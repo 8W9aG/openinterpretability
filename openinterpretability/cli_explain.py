@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import click
 from labinacan.progress import Stages
 
-from openinterpretability import explain_plan
+from openinterpretability import explain_plan, explain_slots
 from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_model_options
 from openinterpretability.cli_patch import patch_options, patch_target
 from openinterpretability.explain_backend import narrator
@@ -82,6 +82,8 @@ from openinterpretability.patches.session import patched
     "--max-attempts", default=5, show_default=True, type=click.IntRange(1),
     help="--run: runs per unit before giving up on it.",
 )  # fmt: skip
+@click.option("--parallel", default=1, show_default=True, type=click.IntRange(1),
+              help="--run: experiments at once, a process and worktree each (#7389).")  # fmt: skip
 @click.option(
     "--record", "write_record", is_flag=True,
     help="Write the explanation to wiki/explanations/, for its page on the site (#3744).",
@@ -117,8 +119,8 @@ from openinterpretability.patches.session import patched
 @with_model_options
 def explain_command(  # long-function: one argument per option, then one line per step
     prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show, level,
-    narrator_model, run, proposer, reviewer, provider, max_attempts, write_record, local, land,
-    complete, as_json, yes, quiet, patch_ref, evidence_out,
+    narrator_model, run, proposer, reviewer, provider, max_attempts, parallel, write_record,
+    local, land, complete, as_json, yes, quiet, patch_ref, evidence_out,
     wiki_dir, device, dtype,
 ):  # fmt: skip
     """Explain the model's answer to PROMPT as fully as the registry allows.
@@ -134,6 +136,9 @@ def explain_command(  # long-function: one argument per option, then one line pe
     ``--evidence-out``. Nothing goes to the registry, so ``--run``, ``--record`` and
     ``--complete`` are refused (#5229).
     """
+    if parallel > 1:  # each slot runs this command again, with --parallel left out (#7389)
+        explain_slots.start(parallel, run, complete or write_record or local or patch_ref,
+                            proposer or reviewer or provider)  # fmt: skip
     fix = patch_target(patch_ref, evidence_out, wiki_dir, model_name)
     if fix is not None and (complete or write_record or run is not None):
         raise click.UsageError("--patch writes evidence only: drop --run, --record and --complete")
