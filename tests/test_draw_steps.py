@@ -86,6 +86,8 @@ def test_revise_steps_read_the_history_and_supersede(tmp_path, record):
     )
     scan, submit = [line for line in text.splitlines() if "open-interpretability audit" in line]
     assert "--supersedes" not in scan and "--corpus c.jsonl" in scan
+    assert f"--reuse-scan {plan.choice.record}" in scan  # the same unit and corpus (#7392)
+    assert "--reuse-scan" not in submit
     assert "--supersedes" in submit  # with the hypothesis, not the scan
     assert "--explanation-scores" in text
 
@@ -112,6 +114,7 @@ def test_rescan_steps_scan_the_corpus_and_supersede(tmp_path, record):
     assert "open-interpretability show " in text
     scan, submit = [line for line in text.splitlines() if "open-interpretability audit" in line]
     assert "--supersedes" not in scan and "--corpus c.jsonl" in scan
+    assert "--reuse-scan" not in scan  # a rescan exists to change the corpus
     assert f"--supersedes {plan.choice.record}" in submit
     assert 'git commit -m "Rescan ' in text
 
@@ -209,3 +212,34 @@ def test_reevaluate_steps_rerun_the_record_without_llm_calls():
     text = _text(Plan(seed=1, choice=choice, explored=False, candidates=[choice]))
     assert "Re-evaluate (no LLM calls)" in text
     assert f"uv run open-interpretability reevaluate --record {record}" in text
+
+
+def _scan_draw(kind, audit="--model m --layer 1 --neuron 2 --pole positive"):
+    return SimpleNamespace(kind=kind, audit=audit, record="wiki/r.json")
+
+
+@pytest.mark.parametrize(
+    "kind, once",
+    [("revise", " --supersedes wiki/r.json"), ("sister", ""), ("explore", "")],
+)
+def test_scan_with_an_api_proposer_is_one_step(kind, once):
+    (step,) = draw_steps._scan(_scan_draw(kind), "x", "c.jsonl", "p", "s.json")
+    assert step.title == f"Scan and propose ({draw_steps._SLOW})"
+    (command,) = step.commands
+    assert command.endswith(f"--agent-model p{once} --out s.json")
+    assert step.note == draw_steps._STOPPED_CHOSEN
+
+
+@pytest.mark.parametrize(
+    "audit, note",
+    [(None, draw_steps._STOPPED_CHOSEN), ("--model m --random", draw_steps._STOPPED)],
+)
+def test_scan_with_an_external_proposer_is_three_steps(audit, note):
+    scan, agent, submit = draw_steps._scan(_scan_draw("revise", audit), "x", "c", None, "s.json")
+    assert (scan.title, scan.note) == (f"Scan ({draw_steps._SLOW})", note)
+    assert scan.commands[0].endswith("--evidence-out x/ev.json")
+    assert agent.title == "Ask `neuron-proposer` to answer x/ev.prompt.md, then record its cost"
+    assert "--answer x/ev.hypothesis.json" in agent.commands[0]
+    assert submit.title == "Submit the hypothesis"
+    assert submit.commands[0].startswith("uv run open-interpretability audit --evidence x/ev.json")
+    assert "--supersedes wiki/r.json --out s.json" in submit.commands[0]
