@@ -1,0 +1,246 @@
+"""The slots of ``explain --run --parallel N`` share their draws (#7389)."""
+
+import os
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from click.testing import CliRunner
+
+from openinterpretability import experiment_loop, explain_slots
+from openinterpretability.cli import cli
+from openinterpretability.experiment_loop import Finished
+from openinterpretability.explain_slots import SharedDraws
+from openinterpretability.explanation_targets import WAIT_SECONDS, TargetedDraws
+from tests.test_explanation_targets import A, B, registry  # noqa: F401 - a fixture
+
+DEAD = 2**22 + 12345  # a pid that no process has here
+
+
+@pytest.fixture
+def dead_pid(monkeypatch):
+    """Make DEAD the only pid that doesn't run."""
+    monkeypatch.setattr(explain_slots, "alive", lambda pid: pid != DEAD)
+
+
+def test_alive_knows_a_running_process_from_a_gone_one():
+    assert explain_slots.alive(os.getpid())
+    done = subprocess.run([sys.executable, "-c", "import os; print(os.getpid())"],
+                          capture_output=True, text=True, check=True)  # fmt: skip
+    assert not explain_slots.alive(int(done.stdout))
+
+
+def test_alive_counts_a_process_of_another_user(monkeypatch):
+    def denied(pid, sig):
+        raise PermissionError
+
+    monkeypatch.setattr(explain_slots.os, "kill", denied)
+    assert explain_slots.alive(1)
+
+
+def test_a_slot_holds_its_unit_and_counts_the_attempt(tmp_path):
+    one, two = SharedDraws(tmp_path, pid=os.getpid()), SharedDraws(tmp_path, pid=os.getppid())
+    with one.locked() as state:
+        one.take(state, "u")
+    with two.locked() as state:
+        assert two.others(state) == {"u"} and one.others(state) == set()
+        assert state["attempts"] == {"u": 1}
+        two.take(state, "u")
+    with one.locked() as state:
+        assert state == {"holds": {"u": os.getppid()}, "attempts": {"u": 2}}
+
+
+def test_a_new_take_drops_the_slots_old_hold(tmp_path):
+    one = SharedDraws(tmp_path, pid=1)
+    with one.locked() as state:
+        one.take(state, "u")
+        one.take(state, "v")
+        assert state["holds"] == {"v": 1}
+
+
+def test_a_dead_slots_hold_doesnt_count(tmp_path, dead_pid):
+    with SharedDraws(tmp_path, pid=DEAD).locked() as state:
+        SharedDraws(tmp_path, pid=DEAD).take(state, "u")
+    with SharedDraws(tmp_path, pid=1).locked() as state:
+        assert SharedDraws(tmp_path, pid=1).others(state) == set()
+
+
+def test_give_back_returns_an_attempt_and_the_hold(tmp_path):
+    one = SharedDraws(tmp_path, pid=1)
+    with one.locked() as state:
+        one.take(state, "u")
+    one.give_back("u")
+    one.give_back("v")  # no attempt to give back
+    with one.locked() as state:
+        assert state == {"holds": {}, "attempts": {"u": 0}}
+
+
+def test_from_env_and_the_slot(monkeypatch, tmp_path):
+    monkeypatch.delenv(explain_slots.RUN_DIR_ENV, raising=False)
+    monkeypatch.delenv(explain_slots.SLOT_ENV, raising=False)
+    assert explain_slots.from_env() is None and explain_slots.slot() == 0
+    monkeypatch.setenv(explain_slots.RUN_DIR_ENV, str(tmp_path))
+    monkeypatch.setenv(explain_slots.SLOT_ENV, "3")
+    assert explain_slots.from_env().root == tmp_path and explain_slots.slot() == 3
+
+
+def test_slot_two_and_up_get_their_own_worktree(monkeypatch):
+    monkeypatch.setattr("openinterpretability.cli_loop._git", lambda *a: "/r/repo/.git")
+    monkeypatch.setenv(explain_slots.SLOT_ENV, "1")
+    assert explain_slots.slot_worktree() is None
+    monkeypatch.setenv(explain_slots.SLOT_ENV, "2")
+    assert explain_slots.slot_worktree() == Path("/r/repo-loop-2")
+
+
+def test_child_args_leave_out_parallel_but_not_the_prompt():
+    assert explain_slots.child_args(["a", "--parallel", "2", "b"]) == ["a", "b"]
+    assert explain_slots.child_args(["a", "--parallel=2"]) == ["a"]
+    assert explain_slots.child_args(["a", "--", "--parallel", "2"]) == [
+        "a",
+        "--",
+        "--parallel",
+        "2",
+    ]
+
+
+def test_run_slots_starts_each_slot_and_returns_the_worst_code(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    started = []
+
+    def popen(args, env, stdout, stderr):
+        started.append((args, env[explain_slots.SLOT_ENV], env[explain_slots.RUN_DIR_ENV],
+                        Path(stdout.name).name, Path(stderr.name).name))  # fmt: skip
+        return SimpleNamespace(wait=lambda: len(started) % 2)
+
+    when = datetime(2026, 11, 28, 20, 0, 0, tzinfo=UTC)
+    code = explain_slots.run_slots(2, ["oi", "explain", "--parallel", "2", "--run"], popen, when)
+    root = str(tmp_path.resolve() / "logs" / "explain-run-20261128T200000Z")
+    assert started == [
+        (["oi", "explain", "--run"], "1", root, "slot-1.out", "slot-1.err"),
+        (["oi", "explain", "--run"], "2", root, "slot-2.out", "slot-2.err"),
+    ]
+    assert code == 0  # each wait() reads len(started) == 2, so both exit 0
+    out = capsys.readouterr().out
+    assert f"slot 1: {root}/slot-1.out" in out and "slot 2 exited 0" in out
+
+
+def test_run_slots_returns_a_failed_slots_code(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    codes = iter([0, 3])
+
+    def popen(args, **kw):
+        code = next(codes)
+        return SimpleNamespace(wait=lambda: code)
+
+    assert explain_slots.run_slots(2, ["oi"], popen) == 3
+    assert "slot 2 exited 3" in capsys.readouterr().out
+
+
+def test_two_slots_draw_two_different_units(registry, tmp_path):  # noqa: F811
+    one, two = SharedDraws(tmp_path, pid=os.getpid()), SharedDraws(tmp_path, pid=os.getppid())
+    first = TargetedDraws([A, B], reviewer="rev/model", shared=one)
+    second = TargetedDraws([A, B], reviewer="rev/model", shared=two)
+    assert first(tmp_path, claims=[]).choice.slug == A.slug
+    assert second(tmp_path, claims=[]).choice.slug == B.slug
+    assert first.attempts == {A.slug: 1} and second.attempts == {A.slug: 1, B.slug: 1}
+
+
+def test_a_slot_waits_while_another_holds_the_last_target(registry, tmp_path):  # noqa: F811
+    waits = []
+    other = SharedDraws(tmp_path, pid=os.getppid())  # a live process
+    with other.locked() as state:
+        other.take(state, A.slug)
+
+    def wait(seconds):
+        waits.append(seconds)
+        with other.locked() as state:
+            other.release(state)  # the other slot's session ends
+
+    draws = TargetedDraws([A], reviewer="rev/model", shared=SharedDraws(tmp_path, pid=1),
+                          wait=wait)  # fmt: skip
+    assert draws(tmp_path, claims=[]).choice.slug == A.slug
+    assert waits == [WAIT_SECONDS]
+    assert draws.attempts == {A.slug: 2}  # the other slot's attempt counts too
+
+
+def test_a_slot_finishes_when_no_target_is_left(registry, tmp_path):  # noqa: F811
+    registry.states = {A.slug: SimpleNamespace(standing=("VERIFIED", None))}
+    draws = TargetedDraws([A], reviewer="rev/model", shared=SharedDraws(tmp_path, pid=1),
+                          wait=lambda s: pytest.fail("no wait"))  # fmt: skip
+    with pytest.raises(Finished, match="L1/N2\\+ VERIFIED"):
+        draws(tmp_path, claims=[])
+
+
+def test_a_session_that_ran_nothing_gives_back_the_shared_attempt(registry, tmp_path):  # noqa: F811
+    shared = SharedDraws(tmp_path, pid=1)
+    draws = TargetedDraws([A], reviewer="rev/model", shared=shared)
+    draws(tmp_path, claims=[])
+    draws.unstart(A.slug)
+    with shared.locked() as state:
+        assert state == {"holds": {}, "attempts": {A.slug: 0}}
+    assert draws.attempts == {A.slug: 0} and draws.started == 0
+
+
+def test_a_slots_progress_lines_name_it(monkeypatch, capsys):
+    monkeypatch.setenv(explain_slots.SLOT_ENV, "2")
+    experiment_loop.say("drew x")
+    monkeypatch.delenv(explain_slots.SLOT_ENV)
+    experiment_loop.say("drew y")
+    assert capsys.readouterr().out == "loop[2]: drew x\nloop: drew y\n"
+
+
+ALONE = "--parallel takes --run alone: no --complete, --record, --local or --patch"
+SESSIONS = "--parallel runs Claude Code sessions: drop --proposer, --reviewer and --provider"
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        (["--record"], ALONE),
+        (["--run", "--complete"], ALONE),
+        (["--run", "--local"], ALONE),
+        (["--run", "--proposer", "x/y"], SESSIONS),
+        (["--run", "--reviewer", "x/y"], SESSIONS),
+        (["--run", "--provider", "p"], SESSIONS),
+    ],
+)
+def test_parallel_is_refused_outside_a_session_run(extra, message):
+    result = CliRunner().invoke(cli, ["explain", "--parallel", "2", *extra, "--", "a b"])
+    assert result.exit_code == 2 and message in " ".join(result.output.split())
+
+
+def test_parallel_runs_the_slots(monkeypatch):
+    calls = []
+    monkeypatch.setattr(explain_slots, "run_slots", lambda n, argv: calls.append((n, argv)) or 4)
+    result = CliRunner().invoke(cli, ["explain", "--parallel", "2", "--run", "--", "a b"])
+    assert calls == [(2, sys.argv)] and result.exit_code == 4
+
+
+def test_a_slot_holds_its_target_not_its_follow_ups_slug(registry, tmp_path):  # noqa: F811
+    from tests.test_explanation_targets import _candidate, _state
+
+    registry.states = {B.slug: _state("NEEDS_REVISION")}
+    registry.follow = [_candidate("revise", 0.9)]  # its slug is A's
+    shared = SharedDraws(tmp_path, pid=os.getpid())
+    draws = TargetedDraws([B], reviewer="rev/model", shared=shared)
+    plan = draws(tmp_path, claims=[])
+    assert plan.choice.slug == A.slug and plan.candidates == [plan.choice]
+    with shared.locked() as state:
+        assert state["holds"] == {B.slug: os.getpid()}
+
+
+def test_a_draw_hands_the_claims_to_the_follow_ups(registry, tmp_path, monkeypatch):  # noqa: F811
+    from openinterpretability import planner
+    from tests.test_explanation_targets import _candidate, _state
+
+    seen = []
+    registry.states = {A.slug: _state("NEEDS_REVISION")}
+    follow = [_candidate("revise", 0.9)]
+    monkeypatch.setattr(planner, "candidates_for", lambda s, slugs, claims, now: seen.append(
+        (claims, type(now))) or iter(follow))  # fmt: skip
+    for shared in (None, SharedDraws(tmp_path, pid=os.getpid())):
+        TargetedDraws([A], reviewer="rev/model", shared=shared)(tmp_path, claims=["x"])
+    assert seen == [(["x"], datetime), (["x"], datetime)]

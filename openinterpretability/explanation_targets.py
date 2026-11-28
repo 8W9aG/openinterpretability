@@ -31,6 +31,7 @@ from pathlib import Path
 from openinterpretability.experiment_loop import Finished
 
 MAX_ATTEMPTS = 5  # runs per unit before the loop gives up on it
+WAIT_SECONDS = 60  # a slot waits this long while the other slots hold every target left
 
 
 @dataclass(frozen=True)
@@ -187,18 +188,55 @@ class TargetedDraws:
     window: int | None = None  # the model's scan window, for a superposition's draw
     started: int = 0
     shares: list = field(default_factory=list)  # each measured share, for the page (#4479)
+    shared: object = None  # the run's explain_slots.SharedDraws, in a parallel run (#7389)
+    wait: object = None  # sleeps, while the slots of a parallel run hold every target left
 
     def __call__(self, wiki_dir: Path, *, epsilon: float = 0.0, claims=()):  # noqa: ARG002
         # The keywords of planner.plan_next, so the loop calls either one the same way.
         """The next experiment for the first target that needs one, as a planner ``Plan``."""
-        from openinterpretability.planner import Plan, claim_key, load_states, stopped
+        from openinterpretability.planner import load_states, stopped
 
         self._stop_if_done()
         states, now = load_states(wiki_dir), datetime.now(UTC)
         stops = {ident.slug for ident in stopped(wiki_dir)}
         claimed = {claim for claim in claims}
+        while self.shared is not None:  # a slot of a parallel run (#7389)
+            with self.shared.locked() as state:
+                self.attempts = dict(state["attempts"])
+                held = self.shared.others(state)
+                found = self._pick(states, stops, claimed, claims, now, held)
+                if found is not None:
+                    self.shared.take(state, found[0].slug)
+                else:
+                    self.shared.release(state)
+            if found is not None:
+                return self._start(*found)
+            if not held - set(self.done):
+                raise Finished(self.summary())
+            self.wait(WAIT_SECONDS)  # another slot runs each target left: it may still fail
+        found = self._pick(states, stops, claimed, claims, now, set())
+        if found is None:
+            raise Finished(self.summary())
+        return self._start(*found)
+
+    def _pick(self, states, stops, claimed, claims, now, held):
+        """The first target that needs an experiment, and its choice, or None.
+
+        Args:
+            states: The registry's states (``load_states``).
+            stops: The slugs of stopped units.
+            claimed: What open PRs claim.
+            claims: The same claims, for the follow-ups' choice.
+            now: The time of the draw.
+            held: The targets that another slot of a parallel run holds now.
+
+        Returns:
+            ``(target, choice)``, or None when no target needs one now.
+        """
+        from openinterpretability.planner import claim_key
+
         for t in self.targets:
-            if t.slug in self.done:
+            if t.slug in self.done or t.slug in held:
                 continue
             state = states.get(t.slug)
             if why := self._finished(t, state, stops):
@@ -211,11 +249,25 @@ class TargetedDraws:
             if choice is None:
                 self.done[t.slug] = "no follow-up the reviewer can run"
                 continue
-            self.attempts[t.slug] = self.attempts.get(t.slug, 0) + 1
-            self.started += 1
-            self._say_start(t)
-            return Plan(seed=0, choice=choice, explored=False, candidates=[choice])
-        raise Finished(self.summary())
+            return t, choice
+        return None
+
+    def _start(self, t: Target, choice):
+        """Count the experiment's attempt, say that it starts, and return its ``Plan``.
+
+        Args:
+            t: The target.
+            choice: The planner's candidate for it.
+
+        Returns:
+            The plan that the loop runs.
+        """
+        from openinterpretability.planner import Plan
+
+        self.attempts[t.slug] = self.attempts.get(t.slug, 0) + 1
+        self.started += 1
+        self._say_start(t)
+        return Plan(seed=0, choice=choice, explored=False, candidates=[choice])
 
     def _say_start(self, t: Target) -> None:
         """Say which experiment starts: its count of the run's, its unit and its attempt (#5830).
@@ -289,6 +341,8 @@ class TargetedDraws:
         Args:
             slug: The drawn target's slug.
         """
+        if self.shared is not None:
+            self.shared.give_back(slug)
         if self.attempts.get(slug, 0) > 0:
             self.attempts[slug] -= 1
             self.started = max(0, self.started - 1)

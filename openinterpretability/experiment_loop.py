@@ -10,6 +10,7 @@ posts the result, and lands it as the ``land-experiment`` skill does.
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import sys
@@ -248,7 +249,10 @@ def say(text: str) -> None:
     goes to the iteration's log and to the console that runs the loop. The ``RESULT``
     line at the end is separate, and its form is unchanged.
     """
-    line = f"loop: {text}"
+    from openinterpretability.explain_slots import SLOT_ENV
+
+    slot = os.environ.get(SLOT_ENV)  # a slot of explain --run --parallel N (#7389)
+    line = f"loop[{slot}]: {text}" if slot else f"loop: {text}"
     print(line, flush=True)
     for console in _CONSOLE:
         if console is not sys.stdout:
