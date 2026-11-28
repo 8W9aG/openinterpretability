@@ -309,6 +309,111 @@ def test_audit_records_the_experiment_it_supersedes(flow, record):
     assert result.exit_code != 0 and "--supersedes goes on the step" in result.output
 
 
+def _scanned_record(flow, record, *scan_args):
+    """Scan the toy unit, submit a hypothesis on it, and archive it as a reviewed record."""
+    from openinterpretability.builder.wiki import archive_record
+
+    run("audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
+        *scan_args, "--evidence-out", "ev.json")  # fmt: skip
+    (flow.path / "ev.hypothesis.json").write_text(flow.draft.model_dump_json())
+    run("audit", "--evidence", "ev.json", "--hypothesis", "ev.hypothesis.json",
+        "--agent-model", "external/proposer", "--out", "sub.json")  # fmt: skip
+    sub = NeuronAuditSubmission.model_validate_json((flow.path / "sub.json").read_text())
+    return archive_record(record.model_copy(update={"submission": sub}), flow.path / "wiki")
+
+
+def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, monkeypatch):
+    toy_runner.model_revision = "rev-1"
+    old = _scanned_record(flow, record)
+    before = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
+
+    def no_scan(*_args, **_kwargs):
+        raise AssertionError("scanned again")
+
+    with monkeypatch.context() as m:
+        m.setattr("openinterpretability.cli_evidence.scan_evidence", no_scan)
+        result = run("audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus",
+                     "corpus.txt", "--reuse-scan", old, "--evidence-out", "again.json")  # fmt: skip
+    assert f"Reused the scan of {old}" in result.output
+    again = ScanEvidence.model_validate_json((flow.path / "again.json").read_text())
+    # The same evidence and provenance, without the earlier experiment's costs.
+    assert before.provenance.costs.stages
+    assert not again.provenance.costs.stages and not again.provenance.costs.llm_calls
+    assert again.provenance.model_copy(update={"costs": None}) == before.provenance.model_copy(
+        update={"costs": None}
+    )
+    assert again.model_copy(update={"provenance": before.provenance}) == before
+    assert (flow.path / "again.prompt.md").exists()
+
+
+@pytest.mark.parametrize(
+    "change, reason",
+    [
+        (["--corpus", "other.txt"], "the corpus differs"),
+        (["--neuron", 3], "the record is on toy/L1/N2-positive, not toy/L1/N3-positive"),
+        (["--max-tokens", 30], "the corpus sample differs"),
+        (["--window-tokens", 4], "the windows differ"),
+        (["--top-k", 5], "top examples, not 5"),
+    ],
+)
+def test_audit_scans_again_when_the_scan_would_differ(flow, record, toy_runner, change, reason):
+    toy_runner.model_revision = "rev-1"
+    old = _scanned_record(flow, record)
+    (flow.path / "other.txt").write_text("\n".join(reversed(TEXTS)))
+    args = {"--model": "toy", "--layer": 1, "--neuron": 2, "--corpus": "corpus.txt"}
+    args.update(dict(zip(change[::2], change[1::2], strict=True)))
+    flat = [x for pair in args.items() for x in pair]
+    result = run("audit", *flat, "--reuse-scan", old, "--evidence-out", "again.json")
+    assert "Scanning again: " in result.output and reason in result.output.replace(
+        "differ (", "differs ("
+    )
+    assert "Reused" not in result.output
+
+
+def test_audit_scans_again_for_another_model_revision_or_none(flow, record, toy_runner):
+    old = _scanned_record(flow, record)  # the toy model has no revision
+    args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
+            "--reuse-scan", old, "--evidence-out", "again.json"]  # fmt: skip
+    assert "Scanning again: the record does not pin the model revision" in run(*args).output
+    toy_runner.model_revision = "rev-2"
+    assert "Scanning again: the model revision differs" in run(*args).output
+
+
+def test_audit_scans_again_for_a_record_without_provenance(flow, record, toy_runner):
+    from openinterpretability.builder.wiki import archive_record
+
+    toy_runner.model_revision = "rev-1"
+    sub = record.submission.model_copy(update={"provenance": None})
+    old = archive_record(record.model_copy(update={"submission": sub}), flow.path / "bare")
+    result = run("audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus",
+                 "corpus.txt", "--reuse-scan", old, "--evidence-out", "again.json")  # fmt: skip
+    assert "Scanning again: the record has no provenance" in result.output
+
+
+@pytest.mark.parametrize(
+    "args, message",
+    [
+        (
+            ["--model", "toy", "--random", "--evidence-out", "e.json"],
+            "--reuse-scan needs a chosen unit",
+        ),
+        (
+            ["--evidence", "x.json", "--hypothesis", "x.json", "--agent-model", "p"],
+            "--evidence already skips it",
+        ),
+        (
+            ["--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "e.json"],
+            "not an audit record",
+        ),
+    ],
+)
+def test_audit_reuse_scan_usage(flow, args, message):
+    (flow.path / "x.json").write_text("{}")
+    result = CliRunner().invoke(cli, ["audit", *map(str, args), "--corpus", "corpus.txt",
+                                      "--reuse-scan", "x.json"])  # fmt: skip
+    assert result.exit_code != 0 and message in result.output
+
+
 @pytest.mark.parametrize(
     "args, message",
     [

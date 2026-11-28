@@ -26,3 +26,4 @@ openinterpretability/builder/css.py::main  downloads the Tailwind CLI and builds
 openinterpretability/explain_batched.py::KeptSets.masks  needs a runner and unit means
 openinterpretability/explain_batched.py::KeptSets.raw  needs a model's forward passes
 openinterpretability/explain_batched.py::KeptSets.raw_masks  needs a model's forward passes
+openinterpretability/scan_reuse.py::reuse_scan  needs a loaded model runner and an archived record; tests/test_cli_agent_flow.py runs it through audit on a toy model

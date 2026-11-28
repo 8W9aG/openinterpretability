@@ -42,7 +42,7 @@ Both matter, and so do null results. A REJECTED or NEEDS_REVISION verdict is dat
 
 In Claude Code, use the `neuron-proposer`, `neuron-reviewer` and `explanation-judge` subagents with the two-step commands instead of an LLM API. Wherever this skill or the planner says `open-interpretability audit …` or `open-interpretability verify …`:
 
-1. `uv run open-interpretability audit <same options> --evidence-out exchange/ev.json` scans and writes `exchange/ev.prompt.md`.
+1. `uv run open-interpretability audit <same options> --evidence-out exchange/ev.json` scans and writes `exchange/ev.prompt.md`. If the planner's command has `--reuse-scan <record>`, keep it here: the audit then reuses that record's scan when nothing has changed.
 2. Ask `neuron-proposer` to answer `exchange/ev.prompt.md`. It writes `exchange/ev.hypothesis.json` and reports its model ID.
 3. `uv run open-interpretability audit --evidence exchange/ev.json --hypothesis exchange/ev.hypothesis.json --agent-model external/<proposer model ID> --out submissions/<key>.json`. If the planner's command has `--supersedes <record>`, pass it here, not in step 1. If the user gave you a handle to credit, pass `--contributor <handle>` here and to `review` in step 9, unless `$OPENINTERPRETABILITY_CONTRIBUTOR` is already set. Never guess one.
 4. `uv run open-interpretability review --audit-file <submission or record> --emit-prompt exchange/review.prompt.md`
