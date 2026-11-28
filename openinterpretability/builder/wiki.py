@@ -332,8 +332,26 @@ def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
     return path
 
 
+def file_stamp(path: Path) -> tuple[int, int, int] | None:
+    """The file's change time, size and inode, or None if there is no file.
+
+    A file with the same stamp has the same contents, so a parse of it still holds.
+
+    Args:
+        path: The file.
+
+    Returns:
+        ``(mtime_ns, size, inode)``, or None when the file doesn't exist.
+    """
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return None
+    return st.st_mtime_ns, st.st_size, st.st_ino
+
+
 def load_archive_paths(
-    wiki_dir: Path, skip_missing: bool = False, keep=None
+    wiki_dir: Path, skip_missing: bool = False, keep=None, cache: dict | None = None
 ) -> list[tuple[Path, AuditRecord]]:
     """Every archived experiment record with its path, oldest first.
 
@@ -342,6 +360,11 @@ def load_archive_paths(
     reached the dataset can't stop them. The site build and the checks keep the default and
     fail on it. ``keep(path, record)`` returns what to hold of each record as it loads: the
     site build holds it slim (``builder.slim.SlimArchive``, #4652).
+
+    ``cache`` maps a path to its :func:`file_stamp` and record. A record whose file has the
+    same stamp is not parsed again, and the paths that are gone leave the cache. Records
+    are write-once, so a long run that reads the archive before each draw parses only the
+    new records (#7391).
     """
     import sys
 
@@ -349,14 +372,25 @@ def load_archive_paths(
 
     root = experiments_dir(wiki_dir)
     pairs = []
+    seen = set()
     for p in sorted(root.rglob("*.json")):
+        seen.add(p)
+        stamp = file_stamp(p) if cache is not None else None
+        hit = cache.get(p) if cache is not None else None
         try:
-            record = AuditRecord.model_validate_json(p.read_text(encoding="utf-8"))
+            if hit is not None and hit[0] == stamp:  # the same file: its parse still holds
+                record = hit[1]
+            else:
+                record = AuditRecord.model_validate_json(p.read_text(encoding="utf-8"))
+                if cache is not None:
+                    cache[p] = (stamp, record)
             pairs.append((p, keep(p, record) if keep else record))
         except EvidenceMissing as error:
             if not skip_missing:
                 raise
             print(f"warning: skipping {p}: {error}", file=sys.stderr)
+    for gone in set(cache or ()) - seen:  # a pending record that the run took away again
+        del cache[gone]
     return sorted(pairs, key=lambda pr: (pr[1].verdict.timestamp, pr[1].submission.identifier.slug))
 
 
