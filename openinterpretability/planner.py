@@ -412,8 +412,10 @@ def plan_next(
     seed = random.SystemRandom().getrandbits(32) if seed is None else seed
     rng = random.Random(seed)
     now = now or datetime.now(UTC)
+    from openinterpretability.planner_states import studied
+
     states = load_states(wiki_dir)
-    slugs = set(states)
+    slugs = studied(states, wiki_dir)  # a stopped unit is studied too (#7454)
     root = Path(wiki_dir).parent
     pyproject = root / DEFAULT_PYPROJECT
     pool = _model_pool(models, pyproject, states)
