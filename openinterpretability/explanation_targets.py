@@ -287,7 +287,7 @@ class TargetedDraws:
             odds = VerifyOdds.from_states(states)
             open_.sort(key=lambda pair: expected_gain(odds, *pair))
         for t, state in open_:
-            choice = self._choice(t, state, set(states), claims, now)
+            choice = self._choice(t, state, set(states) | stops, claims, now)  # #7454
             if choice is not None:
                 return t, choice
             self.done[t.slug] = "no follow-up the reviewer can run"

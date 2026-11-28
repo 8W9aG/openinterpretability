@@ -86,6 +86,25 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     return read.states
 
 
+def studied(states: dict, wiki_dir: Path) -> set[str]:
+    """The slugs of the units with an experiment, and of every unit that a scan stopped on.
+
+    A follow-up such as ``opposite_pole`` is offered only for a unit outside this set. A
+    stopped unit has no experiment, so ``states`` alone would offer it again (#7454).
+
+    Args:
+        states: The registry's states, by slug (:func:`load_states`).
+        wiki_dir: The registry, whose stop and draw records count too (``planner.stopped``).
+
+    Returns:
+        The slugs.
+    """
+    from openinterpretability.core.draws import load_draws, load_stops
+
+    stops = (*load_draws(Path(wiki_dir)), *load_stops(Path(wiki_dir)))
+    return set(states) | {stop.identifier.slug for stop in stops}
+
+
 def states_of(pairs, errata) -> dict[str, NeuronState]:
     """The states of :func:`load_states`, from records that are already loaded.
 
