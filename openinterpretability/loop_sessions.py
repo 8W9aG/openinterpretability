@@ -88,9 +88,11 @@ def session_iteration(options: el.Options, plan_next, claims) -> el.Result:
     """
     from openinterpretability.draw_steps import render
 
+    begun = datetime.now(UTC)  # the time between sessions, in the log (#7391)
     el.reset()
     with options.pending.applied():  # the open PRs' records count too (#5826)
         plan = el.draw(options, plan_next, claims)
+    drawn = (datetime.now(UTC) - begun).total_seconds()
     slug = el.draw_slug(plan.choice)
     if slug is None:
         raise el.LoopError(
@@ -99,7 +101,10 @@ def session_iteration(options: el.Options, plan_next, claims) -> el.Result:
     corpus = options.corpus or "corpus.jsonl"
     # None for each agent: the steps name the subagents that answer each prompt.
     steps = el.steps(plan, corpus, None, None, options.corpus is None)
-    el.say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}: a Claude Code session runs it")
+    el.say(
+        f"drew {plan.choice.kind} {slug} on {plan.choice.model} in {drawn:.0f} s: "
+        "a Claude Code session runs it"
+    )
     run = options.sessions
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")  # one per session, however quick
     run.log_dir.mkdir(parents=True, exist_ok=True)
