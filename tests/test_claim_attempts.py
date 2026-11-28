@@ -337,3 +337,79 @@ def test_git_runs_git_and_drops_a_failed_commands_output(monkeypatch):
     assert ls._git("ls-remote", "origin") == "out"  # exit 0
     assert ls._git("log") == ""  # exit 1: its output is dropped
     assert calls[0] == (["git", "ls-remote", "origin"], {"capture_output": True, "text": True})
+
+
+UNIT = "m--x/L1/N2-positive"
+
+
+def _record(tmp_path, name, status, idx=2, stamp="2026-11-28T10:00:00Z"):
+    """Write a slim experiment record, and return its path relative to ``tmp_path``."""
+    import json
+
+    path = Path("wiki/experiments/m--x/L1") / f"N{idx}-positive" / name
+    ident = {"model_name": "m/x", "layer": 1, "kind": "mlp_neuron_pole",
+             "neuron_idx": idx, "pole": "positive"}  # fmt: skip
+    data = {"submission": {"identifier": ident}, "verdict": {"status": status, "timestamp": stamp}}
+    (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / path).write_text(json.dumps(data))
+    return str(path)
+
+
+def _kept(*paths):
+    return SimpleNamespace(pending=SimpleNamespace(keep=lambda: list(paths)))
+
+
+def test_the_records_verdict_wins_over_the_sessions_line(tmp_path, monkeypatch, capsys):
+    # #7384: a session wrote "unknown", or a slash slug, for a PR whose record was VERIFIED.
+    monkeypatch.chdir(tmp_path)
+    options = _kept(_record(tmp_path, "a.json", "VERIFIED"), "wiki/ledger/l.json")
+    line = "m--x/L1/N2-positive unknown https://x/pull/3 merged"
+    result = ls._result(line, Path("log"), options, UNIT, None)
+    assert (result.slug, result.verdict, result.url, result.merged) == (
+        UNIT, "VERIFIED", "https://x/pull/3", True)  # fmt: skip
+    assert (
+        "the session said unknown, and its record says VERIFIED (#7384)" in capsys.readouterr().out
+    )
+
+
+def test_a_line_that_agrees_with_the_record_says_nothing_more(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    options = _kept(_record(tmp_path, "a.json", "REJECTED"))
+    result = ls._result(f"{UNIT} REJECTED u open", Path("log"), options, UNIT, None)
+    assert (result.verdict, result.merged) == ("REJECTED", False)
+    assert capsys.readouterr().out == ""
+
+
+def test_the_newest_record_on_the_unit_gives_the_verdict(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    older = _record(tmp_path, "a.json", "NEEDS_REVISION", stamp="2026-11-28T10:00:00Z")
+    newer = _record(tmp_path, "b.json", "VERIFIED", stamp="2026-11-28T11:00:00Z")
+    other = _record(tmp_path, "c.json", "REJECTED", idx=9, stamp="2026-11-28T12:00:00Z")
+    ledger = "wiki/ledger/l.json"
+    assert ls.recorded_verdict([newer, older, other], UNIT) == "VERIFIED"
+    assert ls.recorded_verdict([ledger, other, older, newer], UNIT) == "VERIFIED"
+    assert ls.recorded_verdict([other], UNIT) is None
+
+
+def test_records_of_the_same_time_are_told_apart_by_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    first = _record(tmp_path, "a.json", "NEEDS_REVISION")
+    second = _record(tmp_path, "b.json", "VERIFIED")
+    assert ls.recorded_verdict([second, first], UNIT) == "VERIFIED"
+    assert ls.recorded_verdict([first, second], UNIT) == "VERIFIED"
+
+
+def test_no_line_but_a_landed_pr_takes_the_records_verdict(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    options = _kept(_record(tmp_path, "a.json", "NEEDS_REVISION"))
+    found = lambda slug, since: ("https://x/pull/9", False)  # noqa: E731
+    result = ls._result(None, Path("log"), options, UNIT, START, found)
+    assert (result.slug, result.verdict, result.url, result.merged) == (
+        UNIT, "NEEDS_REVISION", "https://x/pull/9", False)  # fmt: skip
+
+
+def test_with_no_record_the_line_still_gives_the_verdict(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = ls._result(f"{UNIT} VERIFIED u open", Path("log"), _kept("wiki/ledger/l.json"),
+                        UNIT, None)  # fmt: skip
+    assert (result.slug, result.verdict) == (UNIT, "VERIFIED")

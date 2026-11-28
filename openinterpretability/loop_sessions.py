@@ -19,6 +19,7 @@ from pathlib import Path
 
 from openinterpretability import experiment_loop as el
 from openinterpretability.claude_sessions import Session, result_line, session_text
+from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 SUBAGENTS = "external/claude-code"  # the proposer and reviewer: the session's subagents
 # A prefix rule in ALLOWED_TOOLS matches only a command that starts with it, and an
@@ -264,8 +265,47 @@ def _result(line: str | None, log: Path, options: el.Options, slug: str,
         found = find(slug, since) if slug and since else None
         if found is None:
             _nothing_landed(slug, since, line or "no RESULT line", log, strand)
-        options.pending.keep()
-        return el.Result(slug, "unknown", found[0], found[1])
-    slug, verdict, url, state = parts[:4]
-    options.pending.keep()  # the session's branch is checked out: keep what its PR adds
-    return el.Result(slug, verdict, url, state == "merged")
+        said, url, merged = "unknown", found[0], found[1]
+    else:
+        said, url, merged = parts[1], parts[2], parts[3] == "merged"
+    # The session's branch is checked out: keep what its PR adds, and read its verdict there.
+    verdict = recorded_verdict(options.pending.keep() or [], slug)
+    if verdict is None:  # no record on the unit, such as a ledger entry alone
+        return el.Result(slug or parts[0], said, url, merged)
+    if verdict != said:
+        el.say(f"the session said {said}, and its record says {verdict} (#7384)")
+    return el.Result(slug, verdict, url, merged)
+
+
+def recorded_verdict(added: list[str], slug: str) -> str | None:
+    """The verdict of the newest experiment record on ``slug`` among ``added`` (#7384).
+
+    A session writes its ``RESULT:`` line as free text, and its record holds the verdict.
+    The record is read as JSON, with no evidence fetch, since only its verdict is needed.
+
+    Args:
+        added: The paths that the session's branch added, relative to the worktree.
+        slug: The drawn unit's slug.
+
+    Returns:
+        The verdict, or None when the branch adds no record on the unit.
+
+    Examples:
+        >>> recorded_verdict(["wiki/ledger/x.json", "wiki/experiments/a.md"], "m/L1/N2-positive")
+    """
+    from pydantic import TypeAdapter
+
+    from openinterpretability.core.identifiers import ComponentIdentifier
+
+    identifier = TypeAdapter(ComponentIdentifier)
+    found = []  # (verdict time, path, verdict): the newest wins, and the path breaks a tie
+    for path in added:
+        if not (path.startswith(f"{DEFAULT_WIKI_DIR}/experiments/") and path.endswith(".json")):
+            continue
+        # "utf-8" and "UTF-8" name the same codec, so a mutant of the name changes nothing.
+        text = Path(path).read_text(encoding="utf-8")  # pragma: no mutate, equivalent: see above
+        data = json.loads(text)
+        if identifier.validate_python(data["submission"]["identifier"]).slug != slug:
+            continue  # another unit's record, from a merge of main
+        found.append((data["verdict"]["timestamp"], path, data["verdict"]["status"]))
+    return max(found)[2] if found else None
