@@ -11,7 +11,7 @@ from pathlib import Path
 
 from openinterpretability import planner_states
 from openinterpretability.builder import wiki
-from openinterpretability.core.errata import Erratum, record_ref
+from openinterpretability.core.errata import Erratum, errata_path, record_ref
 from openinterpretability.core.schemas import AuditRecord
 
 
@@ -33,7 +33,106 @@ def test_the_planner_skips_records_whose_evidence_is_missing(monkeypatch, tmp_pa
     calls = []
     monkeypatch.setattr(wiki, "load_archive_paths", lambda d, **kw: calls.append((d, kw)) or [])
     assert planner_states.load_states(tmp_path) == {}
-    assert calls == [(tmp_path, {"skip_missing": True})]
+    ((path, kw),) = calls
+    assert path == tmp_path and kw["skip_missing"] is True and kw["cache"] == {}
+
+
+def _parses(monkeypatch):
+    """Count the records that are parsed from their files."""
+    parsed = []
+    real = AuditRecord.model_validate_json
+
+    def counting(text, *args, **kwargs):
+        record = real(text, *args, **kwargs)
+        parsed.append(record.submission.identifier.slug)
+        return record
+
+    monkeypatch.setattr(AuditRecord, "model_validate_json", counting)
+    return parsed
+
+
+def test_a_second_read_parses_nothing_and_gives_the_same_states(monkeypatch, tmp_path, record):
+    # #7391: explain --run read every record twice before each draw.
+    from tests.test_planner import _record, _registry
+
+    wiki_dir = _registry(tmp_path, _record(record, status="VERIFIED", idx=1))
+    first = planner_states.load_states(wiki_dir)
+    parsed = _parses(monkeypatch)
+    assert planner_states.load_states(wiki_dir) is first
+    assert parsed == []
+
+
+def test_a_new_record_alone_is_parsed(monkeypatch, tmp_path, record):
+    from tests.test_planner import _record, _registry
+
+    old, new = _record(record, status="VERIFIED", idx=1), _record(record, status="REJECTED", idx=2)
+    wiki_dir = _registry(tmp_path, old)
+    assert set(planner_states.load_states(wiki_dir)) == {old.submission.identifier.slug}
+    parsed = _parses(monkeypatch)
+    _registry(tmp_path, new)
+    states = planner_states.load_states(wiki_dir)
+    assert parsed == [new.submission.identifier.slug]
+    assert set(states) == {old.submission.identifier.slug, new.submission.identifier.slug}
+
+
+def test_a_record_that_leaves_the_wiki_leaves_the_states(tmp_path, record):
+    # explain --run adds its open PRs' records and takes them away again (#5826).
+    from tests.test_planner import _record, _registry
+
+    rec = _record(record, status="VERIFIED", idx=1)
+    wiki_dir = _registry(tmp_path, rec)
+    assert planner_states.load_states(wiki_dir)
+    wiki.archive_path(wiki_dir, rec).unlink()
+    assert planner_states.load_states(wiki_dir) == {}
+    assert planner_states._READS[wiki_dir.resolve()].records == {}
+
+
+def test_a_changed_errata_file_builds_the_states_again(tmp_path, record):
+    from tests.test_errata import erratum
+    from tests.test_planner import _record, _registry
+
+    rec = _record(record, status="VERIFIED", idx=1)
+    wiki_dir = _registry(tmp_path, rec)
+    first = planner_states.load_states(wiki_dir)
+    errata = erratum(
+        records=[record_ref(rec)], edits=[{"path": "verdict.status", "value": "REJECTED"}]
+    )
+    errata_path(wiki_dir).write_text(errata.model_dump_json() + "\n")
+    again = planner_states.load_states(wiki_dir)
+    assert again is not first
+    assert again[rec.submission.identifier.slug].record.verdict.status == "REJECTED"
+
+
+def test_a_changed_record_file_is_parsed_again(tmp_path, record):
+    from tests.test_planner import _record, _registry
+
+    rec = _record(record, status="VERIFIED", idx=1)
+    wiki_dir = _registry(tmp_path, rec)
+    planner_states.load_states(wiki_dir)
+    path = wiki.archive_path(wiki_dir, rec)
+    changed = rec.model_copy(
+        update={"verdict": rec.verdict.model_copy(update={"status": "REJECTED"})}
+    )
+    path.write_text(changed.model_dump_json() + "\n")
+    state = planner_states.load_states(wiki_dir)[rec.submission.identifier.slug]
+    assert state.record.verdict.status == "REJECTED"
+
+
+def test_without_a_cache_the_archive_is_parsed_every_time(monkeypatch, tmp_path, record):
+    from tests.test_planner import _record, _registry
+
+    wiki_dir = _registry(tmp_path, _record(record, status="VERIFIED", idx=1))
+    parsed = _parses(monkeypatch)
+    wiki.load_archive_paths(wiki_dir)
+    wiki.load_archive_paths(wiki_dir)
+    assert len(parsed) == 2
+
+
+def test_a_file_stamp_is_none_with_no_file(tmp_path):
+    assert wiki.file_stamp(tmp_path / "missing.json") is None
+    (tmp_path / "a.json").write_text("{}")
+    mtime, size, inode = wiki.file_stamp(tmp_path / "a.json")
+    assert size == 2 and inode == (tmp_path / "a.json").stat().st_ino and mtime > 0
 
 
 def test_a_set_aside_record_after_a_counted_one_is_not_the_units_record(record):

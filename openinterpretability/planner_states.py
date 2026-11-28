@@ -42,6 +42,20 @@ class NeuronState:
         return (self.status or self.record.verdict.status), (self.standing_record or self.record)
 
 
+@dataclass
+class _Read:
+    """One wiki directory's parsed records, and the states that the last read built."""
+
+    records: dict = field(default_factory=dict)  # path → (file stamp, record)
+    key: tuple | None = None  # the record and errata stamps that ``states`` was built from
+    states: dict[str, NeuronState] = field(default_factory=dict)
+
+
+# One per wiki directory, for the life of the process (#7391). A run of ``explain --run``
+# reads the registry twice before each draw, and the parse of every record took minutes.
+_READS: dict[Path, _Read] = {}
+
+
 def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     """One state per neuron pole, derived from all of its archived experiments.
 
@@ -50,14 +64,23 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     An experiment that an erratum sets aside doesn't count. The exception is a pole whose
     experiments are all set aside, as in the standing rule. The count, reviewers and recency
     cover every experiment on the neuron.
+
+    A read parses only the records that are new or changed since the last read of the same
+    directory. When no record file and no errata file changed, it returns the states that
+    the last read built. Callers must not change them (#7391).
     """
     from openinterpretability.builder.wiki import (
+        file_stamp,
         load_archive_paths,  # Jinja: keep the CLI start light
     )
-    from openinterpretability.core.errata import load_errata
+    from openinterpretability.core.errata import errata_path, load_errata
 
-    pairs = load_archive_paths(Path(wiki_dir), skip_missing=True)  # oldest first
-    return states_of(pairs, load_errata(wiki_dir))
+    read = _READS.setdefault(Path(wiki_dir).resolve(), _Read())
+    pairs = load_archive_paths(Path(wiki_dir), skip_missing=True, cache=read.records)
+    key = (tuple((p, read.records[p][0]) for p, _ in pairs), file_stamp(errata_path(wiki_dir)))
+    if key != read.key:
+        read.key, read.states = key, states_of(pairs, load_errata(wiki_dir))
+    return read.states
 
 
 def states_of(pairs, errata) -> dict[str, NeuronState]:
