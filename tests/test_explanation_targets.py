@@ -16,7 +16,7 @@ B = Target("m/L3/H4", "m/x", 3, "open-interpretability audit --model m/x --layer
 
 def _state(status, path="wiki/x.json"):
     return SimpleNamespace(record=SimpleNamespace(verdict=SimpleNamespace(status=status)),
-                           record_path=path, standing=(status, None))  # fmt: skip
+                           record_path=path, standing=(status, None), history=[])  # fmt: skip
 
 
 @pytest.fixture
@@ -198,3 +198,52 @@ def test_each_draw_counts_and_reads_the_wiki_it_is_given(registry, tmp_path, mon
     draws(tmp_path, claims=[])
     assert draws.started == 2 and asked == [tmp_path, tmp_path] and slugs[0] == {A.slug}
     assert plan.explored is False and plan.seed == 0
+
+
+def test_a_draw_takes_the_largest_expected_gain_not_the_first_target(registry, tmp_path):
+    from dataclasses import replace
+
+    small, large = replace(A, gain=0.1), replace(B, gain=0.3)
+    assert TargetedDraws([small, large], reviewer="r")(tmp_path, claims=[]).choice.slug == \
+        small.slug  # the default: the plan's order  # fmt: skip
+    draws = TargetedDraws([small, large], reviewer="rev/model", rank="expected")
+    assert draws(tmp_path, claims=[]).choice.slug == large.slug  # both unstudied: 0.3 > 0.1
+    # The head failed far from passing, and no head ever verified. So its chance is the
+    # floor. Its expected gain (0.3 x 0.1) then falls below the unstudied pole's (0.1 x 0.5).
+    failed = _state("NEEDS_REVISION")
+    failed.history = [("NEEDS_REVISION", 0.3)]
+    registry.states = {large.slug: failed}
+    registry.follow = [_candidate("revise", 0.9)]
+    assert draws(tmp_path, claims=[]).choice.slug == small.slug
+
+
+def test_targets_with_no_gain_come_after_and_keep_their_order(registry, tmp_path):
+    from dataclasses import replace
+
+    unmeasured, measured = A, replace(B, gain=0.01)
+    ranked = TargetedDraws([unmeasured, measured], reviewer="r", rank="expected")
+    assert ranked(tmp_path, claims=[]).choice.slug == measured.slug
+    first = TargetedDraws([A, replace(B, gain=None)], reviewer="r", rank="expected")(
+        tmp_path, claims=[]
+    )
+    assert first.choice.slug == A.slug  # a tie: the plan's order
+
+
+def test_a_target_with_no_follow_up_gives_way_to_the_next_best(registry, tmp_path):
+    from dataclasses import replace
+
+    best, next_ = replace(A, gain=0.5), replace(B, gain=0.1)
+    registry.states = {best.slug: _state("NEEDS_REVISION")}
+    registry.follow = []  # nothing the reviewer can run on the best target
+    draws = TargetedDraws([best, next_], reviewer="rev/model", rank="expected")
+    assert draws(tmp_path, claims=[]).choice.slug == next_.slug
+    assert draws.done == {best.slug: "no follow-up the reviewer can run"}
+
+
+def test_targets_carry_the_plans_gain():
+    from openinterpretability.explanation_targets import targets
+
+    planned = [SimpleNamespace(entity="pole", units=[(1, 2, "positive")], commands=[],
+                               target="L1/N2+", gain=0.25)]  # fmt: skip
+    (t,) = targets(planned, "m/x")
+    assert t.gain == 0.25
