@@ -7,6 +7,9 @@ This script keeps its ridge readout and its random-feature null, and predicts tw
 * ``next-token``: the model's own log-probabilities of the 200 commonest tokens, and the
   entropy of its distribution, on the corpus sample's windows.
 * ``concepts``: human labels of `openinterpretability/concepts.py`, for each token of each document.
+* ``mirror``: the next-token distribution again, against a mirrored control (#3195). The
+  mirror keeps each neuron's learned direction, turned round about its median: the
+  negative side of ``2 * median - h``. Its low tail is where ``h`` is high.
 
 Token identity explains much of each target, so each row also has a lookup baseline that
 reads only the current token. ``concepts`` also scores the ambiguous tokens: the token
@@ -100,6 +103,67 @@ def read_sides(runner, fit, test, layer: int, keep_fit=None, keep_test=None) -> 
         seed = layer + draw * NULL_SEED_STEP
         sides[f"null_{draw}"] = random_negative_side(h, x, x_test, seed)
     return sides
+
+
+def mirrored_negative_side(h: torch.Tensor, h_test: torch.Tensor):
+    """Return the negative side of each neuron's own direction, turned round (#3195).
+
+    The feature is ``gelu(2 * median - h).clamp(max=0)``, with the fit rows' median. It is
+    the random null's form with ``-h`` as its input. So each feature keeps its neuron's
+    median and SD, and its low tail is where ``h`` is high.
+
+    Args:
+        h: The pre-activations on the fit rows, ``[rows, neurons]``.
+        h_test: The pre-activations on the test rows.
+    """
+    gelu, median = torch.nn.functional.gelu, h.median(0).values
+    return gelu(2 * median - h).clamp(max=0), gelu(2 * median - h_test).clamp(max=0)
+
+
+def mirror_row(runner, split, targets: NextTokenTargets, layer: int) -> dict:
+    """Return how well the negative side, its mirror and the null predict the distribution.
+
+    Args:
+        runner: GPT-2 small.
+        split: The corpus sample's fit and test windows.
+        targets: The model's next-token distribution on them.
+        layer: The layer whose sides are read.
+    """
+    sides = read_sides(runner, split.fit, split.test, layer)
+    h = read_pre_activations(runner, split.fit, [layer])[layer]
+    h_test = read_pre_activations(runner, split.test, [layer])[layer]
+    sides["mirror"] = mirrored_negative_side(h, h_test)
+    floor = token_lookup(targets.tokens_fit, targets.y_fit, targets.tokens_test)
+    row = {"part": "targets_next_token_mirror", "layer": layer}
+    keep = ("negative", "positive", "mirror", *(f"null_{d}" for d in range(NULL_DRAWS)))
+    predictions = {name: ridge(sides[name][0], targets.y_fit, sides[name][1]) for name in keep}
+    for name, prediction in predictions.items():
+        row[name] = _distribution_scores(prediction, targets.y_test, floor)
+
+    def lead(side: str, over: str):
+        """The bootstrap metric: ``side``'s R^2 minus ``over``'s.
+
+        Args:
+            side: The arm that leads.
+            over: The arm that it is measured against.
+        """
+
+        def metric(rows: torch.Tensor) -> float:
+            """The lead on the test rows ``rows``.
+
+            Args:
+                rows: One bootstrap draw of the test rows.
+            """
+            target = targets.y_test[rows, :-1]
+            base = explained(predictions[over][rows, :-1], target)
+            return explained(predictions[side][rows, :-1], target) - base
+
+        return metric
+
+    for side, over in (("negative", "mirror"), ("mirror", "null_0"), ("negative", "null_0")):
+        row[f"{side}_minus_{over}_interval"] = bootstrap_interval(lead(side, over),
+                                                                 targets.groups_test)  # fmt: skip
+    return row
 
 
 def resample_groups(groups: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
@@ -352,6 +416,29 @@ def next_token(corpus, device, layers, out):
         row = next_token_row(runner, split, targets, layer)
         write_row(out, {"model": GPT2, "sample": split.sample, **row})
         click.echo(f"next-token layer {layer} done", err=True)
+
+
+@cli.command()
+@click.option("--corpus", type=click.Path(path_type=Path), default=Path("corpus.jsonl"))
+@click.option("--device", default="auto", show_default=True)
+@click.option("--layers", type=int, multiple=True, help="Default: every layer.")
+@click.option("--out", type=click.Path(path_type=Path), required=True)
+def mirror(corpus, device, layers, out):
+    """Append each layer's mirrored-control row to ``--out`` (#3195).
+
+    Args:
+        corpus: The scan corpus that the sample comes from.
+        device: Where GPT-2 runs.
+        layers: The layers to read; every layer if none.
+        out: The JSONL file to append to.
+    """
+    runner = _load(GPT2, resolve_device(device), torch.float32, None, None)
+    split = load_split(runner.tokenizer, corpus, DEFAULT_SAMPLE_TOKENS, DEFAULT_SAMPLE_SEED)
+    targets = next_token_targets(runner, split)
+    for layer in layers or range(runner.n_layers):
+        row = mirror_row(runner, split, targets, layer)
+        write_row(out, {"model": GPT2, "sample": split.sample, **row})
+        click.echo(f"mirror layer {layer} done", err=True)
 
 
 @cli.command()
