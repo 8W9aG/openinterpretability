@@ -247,3 +247,19 @@ def test_targets_carry_the_plans_gain():
                                target="L1/N2+", gain=0.25)]  # fmt: skip
     (t,) = targets(planned, "m/x")
     assert t.gain == 0.25
+
+
+def test_a_stopped_opposite_pole_counts_as_studied(registry, tmp_path, monkeypatch):
+    # The follow-ups see the stopped units as studied, so opposite_pole isn't offered (#7454).
+    seen = []
+
+    def follow_ups(state, slugs, claims, now):
+        seen.append(set(slugs))
+        return iter(registry.follow)
+
+    monkeypatch.setattr(planner, "candidates_for", follow_ups)
+    registry.states = {A.slug: _state("NEEDS_REVISION")}
+    registry.stops = {"m/L1/N2-negative"}
+    registry.follow = [_candidate("revise", 0.9)]
+    TargetedDraws([A], reviewer="rev/model")(tmp_path, claims=[])
+    assert seen == [{A.slug, "m/L1/N2-negative"}]
