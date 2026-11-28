@@ -10,13 +10,18 @@ from pathlib import Path
 import click
 
 from openinterpretability.audit_options import (  # noqa: F401  (re-exported)
+    check_reuse,
+    check_scan,
+    check_steps,
     inverse_option,
     inverse_preamble,
     open_scan_cache,
     read_superposition,
     resolve_unit,
+    reuse_scan_option,
     scan_cache_option,
     selection_option,
+    top_k_option,
 )
 from openinterpretability.cli import (
     cli,
@@ -212,7 +217,7 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
     help="Seed for the --max-tokens sample. Keep the default so audits of one corpus read "
     "the same documents.",
 )
-@click.option("--top-k", default=20, show_default=True, help="Examples shown to the proposer.")
+@top_k_option
 @click.option(
     "--full-snippets",
     is_flag=True,
@@ -272,6 +277,7 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
     help="Show the proposer the pole's sister neurons in other models that this registry "
     "has studied (`open-interpretability sisters`), with their explanations.",
 )
+@reuse_scan_option
 @click.option(
     "--supersedes",
     "superseded_file",
@@ -319,6 +325,7 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
     hypothesis_file,
     sister_file,
     sisters,
+    reuse_file,
     superseded_file,
     out,
     wiki_dir,
@@ -344,6 +351,7 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
     if unit == "feature" and evidence_file is None:
         model_name = check_dictionary(dictionary, model_name, window_tokens)
     check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model)
+    check_reuse(reuse_file, evidence_file, random_pick)
     check_scan(evidence_file, model_name, stride, window_tokens)
     superseded = superseded_file and load_superseded(superseded_file)
     if evidence_file is not None:
@@ -373,7 +381,7 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
             selection=selection,
             inverse=inverse,
         )
-        runner, evidence = scan_or_record(request, use_scan_cache, wiki_dir, device)
+        runner, evidence = scan_or_record(request, use_scan_cache, wiki_dir, device, reuse_file)
         related = proposer_context(evidence, wiki_dir, sisters, sister_file, superseded)
         if evidence_out is not None:
             write_evidence(evidence, evidence_out, full_snippets, related)
@@ -403,30 +411,6 @@ def check_dictionary(dictionary, model_name, window_tokens) -> str:
             f"scan with --window-tokens {limit}."
         )
     return spec.model_name
-
-
-def check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model):
-    """Options that go together, or apart, across the one- and two-step audits."""
-    if (evidence_file is None) != (hypothesis_file is None):
-        raise click.UsageError("--evidence and --hypothesis go together.")
-    if superseded_file is not None and evidence_out is not None:
-        raise click.UsageError(
-            "--supersedes goes on the step that writes the submission (with --hypothesis)."
-        )
-    if evidence_file is not None and evidence_out is not None:
-        raise click.UsageError("--evidence-out scans; --evidence reuses a scan. Pick one.")
-    if evidence_file is not None and not agent_model:
-        raise click.UsageError(
-            "--agent-model is required with --hypothesis: name the model that wrote it."
-        )
-
-
-def check_scan(evidence_file, model_name, stride, window_tokens) -> None:
-    """Reject scan options that do not go together, before any model loads."""
-    if stride is not None and (window_tokens is None or stride > window_tokens):
-        raise click.UsageError("--stride needs --window-tokens, and can't exceed it.")
-    if evidence_file is None and model_name is None:
-        raise click.UsageError("--model is required unless --evidence is given.")
 
 
 def scan_corpus(corpus: Path | None) -> Path:
@@ -462,12 +446,15 @@ def load_answer(evidence_file, hypothesis_file, agent_model, device, dtype):
     return evidence, draft, runner, ProposerAgent(agent_model)
 
 
-def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device):
-    """Load the model and scan; keep a unit the scan stops on (see record_draw)."""
+def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_file=None):
+    """Load the model and scan, or reuse ``reuse_file``'s scan; keep a unit the scan stops on."""
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
+    from openinterpretability.scan_reuse import reuse_scan
 
     attn = "eager" if request.unit == "head" else None  # heads need attention patterns
     runner = _load_runner(request.model_name, device, request.dtype, None, attn)
+    if reuse_file is not None and (reused := reuse_scan(reuse_file, request, runner)):
+        return runner, reused
     try:
         return runner, scan_evidence(runner, request, open_scan_cache(use_scan_cache))
     except Unauditable as exc:

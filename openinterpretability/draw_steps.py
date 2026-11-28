@@ -28,6 +28,7 @@ SCAN_KINDS = (
 )
 NEW_UNIT_KINDS = ("explore", "opposite_pole", "superposition", "explanation", "circuit")
 SUPERSEDING_KINDS = ("revise", "new_hypothesis", "rescan")
+REUSE_KINDS = ("revise", "new_hypothesis")  # same unit and corpus; a rescan changes the corpus
 REVIEW_KINDS = ("independent_review", "replicate", "resolve", "challenge")
 
 
@@ -259,8 +260,9 @@ def _scan(c, out, corpus, proposer, submission) -> list[Step]:
     supersedes = f" --supersedes {c.record}" if c.kind in SUPERSEDING_KINDS else ""
     if c.kind == "sister":  # the scan's options carry it; the submit step needs it too
         supersedes = f" --sister-of {c.record}"
-    stopped = _STOPPED if "--random" in (c.audit or "").split() else _STOPPED_CHOSEN
-    audit = f"uv run open-interpretability audit {c.audit} --corpus {corpus}"
+    stopped = _STOPPED if c.audit and "--random" in c.audit.split() else _STOPPED_CHOSEN
+    reuse = f" --reuse-scan {c.record}" if c.kind in REUSE_KINDS else ""
+    audit = f"uv run open-interpretability audit {c.audit} --corpus {corpus}{reuse}"
     if proposer:
         once = "" if c.kind == "sister" else supersedes  # already in c.audit
         command = f"{audit} --agent-model {proposer}{once} --out {submission}"
