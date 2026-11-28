@@ -8,10 +8,12 @@ explain the answer again, as the registry stands after the run, and record that.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import click
 
+from openinterpretability import explain_slots
 from openinterpretability.loop_pending import PendingRecords
 
 
@@ -59,10 +61,12 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
              CoverageMeter(runner, means, ask.prompt, result.token_id, ask.position, model,
                            result.order, groups, wiki_dir))  # fmt: skip
     window = configured_windows().get(model)
+    shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
     draws = TargetedDraws(chosen, reviewer, max_attempts, meter=meter, target=target,
-                          limit=limit, window=window)  # fmt: skip
+                          limit=limit, window=window, shared=shared, wait=time.sleep)  # fmt: skip
     out: dict = {}
-    code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions)
+    code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
+                    worktree=explain_slots.slot_worktree())  # fmt: skip
     loop = out.get("loop")
     ran = _ran(loop, found.coverage.get("coverage") or 0.0, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
