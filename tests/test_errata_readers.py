@@ -2,6 +2,7 @@
 
 import ast
 import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -46,19 +47,42 @@ def test_the_planner_skips_a_set_aside_record(tmp_path, record):
     assert "replicate" not in kinds and "revise" in kinds
 
 
+def _calls(tree):
+    """Every call in ``tree``, except those inside mutmut's mutants of a function.
+
+    ``make mutation`` copies the package with each mutant of a function beside the original,
+    as ``<name>__mutmut_<n>``. A mutant that drops ``errata`` is one to kill, not a bug in
+    the source, so this test reads the original (``__mutmut_orig``) only.
+    """
+    defs = [f for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)]
+    mutants = [f for f in defs if re.search(r"__mutmut_\d+$", f.name)]
+    skip = {id(node) for f in mutants for node in ast.walk(f)}
+    return [n for n in ast.walk(tree) if isinstance(n, ast.Call) and id(n) not in skip]
+
+
 def test_every_build_tree_call_passes_errata():
     """``build_tree`` has no default for ``errata``; this also catches a call by keyword."""
     missing = []
     for folder in ("openinterpretability", "scripts"):
         for path in (ROOT / folder).rglob("*.py"):
-            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-                if not isinstance(node, ast.Call):
-                    continue
+            for node in _calls(ast.parse(path.read_text(encoding="utf-8"))):
                 name = getattr(node.func, "id", getattr(node.func, "attr", None))
                 given = len(node.args) >= 2 or any(k.arg == "errata" for k in node.keywords)
                 if name == "build_tree" and not given:
                     missing.append(f"{path.relative_to(ROOT)}:{node.lineno}")
     assert not missing, f"build_tree without errata: {missing}"
+
+
+def test_the_errata_check_reads_originals_not_mutmuts_mutants():
+    source = (
+        "def x_f__mutmut_orig(r, e):\n    return build_tree(r, e)\n"
+        "def x_f__mutmut_1(r, e):\n    return build_tree(r)\n"
+        "def g(r):\n    return build_tree(r)\n"
+    )
+    calls = [
+        (n.lineno, len(n.args)) for n in _calls(ast.parse(source)) if n.func.id == "build_tree"
+    ]
+    assert calls == [(2, 2), (6, 1)]  # the original and the plain function, not the mutant
 
 
 def _draft(wiki, *args):
