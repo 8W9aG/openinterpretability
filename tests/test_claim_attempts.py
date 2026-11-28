@@ -198,7 +198,36 @@ def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
     assert seen["result"][1] == tmp_path / "logs/loop/20261124T030405678901Z.log"  # in UTC
     assert seen["cwd"] == Path.cwd()
     assert "a revise draw on m/L1/N2-positive" in seen["prompt"] and "STEPS" in seen["prompt"]
-    assert seen["result"][3] == "m/L1/N2-positive" and seen["result"][4] is not None
+    assert seen["result"][3] == "m/L1/N2-positive" and seen["result"][4] == clock  # in UTC
+
+
+def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
+    # #7391: the time between sessions, which the reset and the draw take, is in the log.
+    plan = SimpleNamespace(choice=SimpleNamespace(kind="revise", model="m"))
+    said = []
+    monkeypatch.setattr(el, "reset", lambda: None)
+    monkeypatch.setattr(el, "draw", lambda options, plan_next, claims: plan)
+    monkeypatch.setattr(el, "draw_slug", lambda choice: "m/L1/N2-positive")
+    monkeypatch.setattr(el, "steps", lambda *a: [])
+    monkeypatch.setattr(el, "say", said.append)
+    monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
+    monkeypatch.setattr(ls, "result_line", lambda text: None)
+    monkeypatch.setattr(ls, "session_text", lambda result: "")
+    monkeypatch.setattr(ls, "_result", lambda *a: None)
+    session = SimpleNamespace(run=lambda *a: 0)
+    applied = SimpleNamespace(applied=lambda: __import__("contextlib").nullcontext())
+    sessions = SimpleNamespace(session=session, log_dir=tmp_path / "logs")
+    options = SimpleNamespace(pending=applied, corpus=None, sessions=sessions)
+    times = iter(datetime(2026, 11, 28, 18, 0, s, tzinfo=UTC) for s in (0, 42, 43, 44))
+
+    class Clock:
+        @staticmethod
+        def now(tz=None):
+            return next(times)
+
+    monkeypatch.setattr(ls, "datetime", Clock)
+    ls.session_iteration(options, None, None)
+    assert said == ["drew revise m/L1/N2-positive on m in 42 s: a Claude Code session runs it"]
 
 
 def test_the_session_prompt_asks_for_one_plain_command_per_call():
