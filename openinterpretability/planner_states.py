@@ -35,6 +35,9 @@ class NeuronState:
     # hypothesis standing (#4900). ``explain`` reads these, the follow-ups read ``record``.
     status: str = ""
     standing_record: AuditRecord | None = None
+    # Each counted experiment's verdict and balanced accuracy, oldest first: the history
+    # that ``verify_odds`` estimates the next attempt's chance from (#7393).
+    history: list[tuple[str, float | None]] = field(default_factory=list)
 
     @property
     def standing(self) -> tuple[str, AuditRecord]:
@@ -107,6 +110,8 @@ def states_of(pairs, errata) -> dict[str, NeuronState]:
             state.record, state.record_path = record, path
         if not aside:
             counted.add(slug)
+            metrics = record.verdict.metrics
+            state.history.append((record.verdict.status, metrics and metrics.balanced_accuracy))
         state.experiments += 1
         state.reviewers.add(canonical_agent(record.verdict.reviewer_agent_model))
         state.independent_reviews += not record.self_reviewed
