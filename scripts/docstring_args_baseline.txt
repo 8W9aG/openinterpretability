@@ -582,8 +582,6 @@ openinterpretability/cli_evidence.py::load_sister
 openinterpretability/cli_evidence.py::write_evidence
 openinterpretability/cli_evidence.py::audit
 openinterpretability/cli_evidence.py::check_dictionary
-openinterpretability/cli_evidence.py::check_steps
-openinterpretability/cli_evidence.py::check_scan
 openinterpretability/cli_evidence.py::scan_corpus
 openinterpretability/cli_evidence.py::load_answer
 openinterpretability/cli_evidence.py::scan_or_record
