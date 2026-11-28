@@ -30,7 +30,9 @@ def test_a_run_with_only_a_provider_takes_the_providers_model(toy_runner, tmp_pa
     monkeypatch.setattr("openinterpretability.cli_explain._load_runner", lambda *a, **k: toy_runner)
     seen = {}
 
-    def run_loop(proposer, reviewer, plan_next, out=None, local=False, sessions=None):
+    def run_loop(
+        proposer, reviewer, plan_next, out=None, local=False, sessions=None, worktree=None
+    ):
         seen.update(proposer=proposer, reviewer=reviewer)
         return 0
 
@@ -94,7 +96,9 @@ def test_a_run_with_no_model_and_claude_on_path_runs_sessions(toy_runner, tmp_pa
                         lambda *a: (tmp_path / "repo", tmp_path / "wt"))  # fmt: skip
     seen = {}
 
-    def run_loop(proposer, reviewer, plan_next, out=None, local=False, sessions=None):
+    def run_loop(
+        proposer, reviewer, plan_next, out=None, local=False, sessions=None, worktree=None
+    ):
         seen.update(agents=(proposer, reviewer), sessions=sessions)
         return 0
 

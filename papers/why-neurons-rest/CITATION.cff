@@ -7,6 +7,10 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-06'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/why-neurons-rest/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
+identifiers:
+- type: other
+  value: sha256:6034a556f03b45191ce9c028f7d7ec97b9a09446787652c28f909fa0a3773575
+  description: SHA-256 of the published text above its addenda, and of its results files

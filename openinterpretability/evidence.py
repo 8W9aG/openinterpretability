@@ -15,7 +15,7 @@ from pathlib import Path
 import click
 from labinacan import sensitive  # cheap: Presidio loads only on the first search
 
-from openinterpretability.audit_options import selection as chosen_selection
+from openinterpretability import audit_options
 
 
 def read_corpus(path: Path | None):
@@ -81,7 +81,7 @@ class ScanRequest:
     random_pick: bool = False
     seed: int | None = None
     corpus: Path | None = None
-    top_k: int = 20
+    top_k: int = audit_options.DEFAULT_TOP_K
     dtype: str | None = None
     window_tokens: int | None = None
     stride: int | None = None
@@ -351,7 +351,7 @@ def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_s
         tokens_scanned=tokens_scanned,
         snippet_tokens=request.window_tokens,
         snippet_stride=corpus.stride if windowed else None,
-        selection=chosen_selection(request.random_pick, request.selection),
+        selection=audit_options.selection(request.random_pick, request.selection),
         seed=seed if request.random_pick else None,
         pole_forced=pole_forced(request),
         harness_version=__version__,
