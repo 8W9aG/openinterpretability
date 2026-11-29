@@ -1,0 +1,33 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    When a neuron pole in one model has a passing explanation, does it describe a matched pole
+    in another model? We read 89 transfer studies, on 80 poles of GPT-2 small, Qwen2.5-0.5B
+    and Qwen2.5-1.5B, each audited with another model's explanation. {link}
+- section: How often does an explanation verify on another model's pole?
+  text: >-
+    The explanation verifies on 8 of 50 closest matches (16%), 1 of 26 other top matches and
+    none of 4 random poles. Closest matches verify four times as often as other matches, but
+    the difference is not significant (Fisher p = 0.15).
+- section: How much of an explanation carries over?
+  text: >-
+    It mostly carries in part. The median balanced accuracy is 0.78 on closest matches, 0.55
+    on other matches and 0.45 on random poles. Closest matches fail 12 of 50 times (24%), other
+    matches 14 of 26 (54%), Fisher p = 0.012.
+  media: [transfer]
+- section: Does crossing tokenizers matter?
+  text: >-
+    For closest matches, the tokenizer matters little: 4 of 28 verify within the Qwen family
+    and 4 of 22 across tokenizers, GPT-2 to Qwen, with median balanced accuracies of 0.75 and
+    0.79.
+- section: Does a higher correlation predict transfer?
+  text: >-
+    The median correlation between the two poles is 0.49 for the 9 studies that verified, and
+    0.38 for the other 67. But closest matches also have a higher correlation, so it may
+    predict transfer only because it predicts the class.
+- section: Conclusion
+  text: >-
+    A passing explanation seldom describes a matched pole in another model in full, but often
+    in part. A mutual best match is a useful start for explaining a pole of a new model, and
+    its explanation still needs a review of its own. {link}

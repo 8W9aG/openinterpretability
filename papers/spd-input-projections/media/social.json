@@ -3,5 +3,25 @@
  "sha256": "fa7539736fa1119a30c765c41e1e23885190db1d72869c4fa172446aa7b63166",
  "files": [
   "social.png"
- ]
+ ],
+ "figures": {
+  "alignment": {
+   "sha256": "a3100ef9bcd0ab9ded91f045445fa49f676e45b9ef5a6588ae0532bd82ac78bc",
+   "files": [
+    "social-alignment.png"
+   ]
+  },
+  "whole-model": {
+   "sha256": "fa7539736fa1119a30c765c41e1e23885190db1d72869c4fa172446aa7b63166",
+   "files": [
+    "social-whole-model.png"
+   ]
+  },
+  "yardstick": {
+   "sha256": "d3bfc2e574cd6cf11dd200358cba364504136be27f18ae635fe963461e4faf50",
+   "files": [
+    "social-yardstick.png"
+   ]
+  }
+ }
 }

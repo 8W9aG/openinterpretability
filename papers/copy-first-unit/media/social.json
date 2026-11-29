@@ -3,5 +3,26 @@
  "sha256": "6030d4f26f16b02fc844b16e47bd843861cf1cb527f3025d09dd7f9372d70490",
  "files": [
   "social.png"
- ]
+ ],
+ "figures": {
+  "heads": {
+   "sha256": "52bd82245636312dbf5377e320e5d134c6a626a5c42c63323b2fc5c1e2e888e3",
+   "files": [
+    "social-heads.png"
+   ]
+  },
+  "layers": {
+   "sha256": "711a3e1dd637a23106c367cac195f98ccdbc71a9683467cca6232be0fed87012",
+   "files": [
+    "social-layers.mp4",
+    "social-layers.png"
+   ]
+  },
+  "single": {
+   "sha256": "6030d4f26f16b02fc844b16e47bd843861cf1cb527f3025d09dd7f9372d70490",
+   "files": [
+    "social-single.png"
+   ]
+  }
+ }
 }

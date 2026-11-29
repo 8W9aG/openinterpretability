@@ -4,5 +4,25 @@
  "files": [
   "social.mp4",
   "social.png"
- ]
+ ],
+ "figures": {
+  "control": {
+   "sha256": "55583121aec91f69778f41c52b445b3400ee8e4b06d597928564793c1e6c51ee",
+   "files": [
+    "social-control.png"
+   ]
+  },
+  "coverage": {
+   "sha256": "6818f671e8d28dd92fdaef6f7879a13834e4c45034b34b6f3f0816a5ef358706",
+   "files": [
+    "social-coverage.png"
+   ]
+  },
+  "overlap": {
+   "sha256": "1cc6474230e5cf9bbee9f7e5021aa0a5bc72e93e65621fd96bb820b392b68c8b",
+   "files": [
+    "social-overlap.png"
+   ]
+  }
+ }
 }

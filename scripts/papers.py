@@ -45,10 +45,11 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(
     0, str(Path(__file__).resolve().parent)
-)  # paper_terms, paper_abstract, paper_captions
+)  # paper_terms, paper_abstract, paper_captions, paper_threads
 
 import paper_captions  # noqa: E402
 import paper_terms  # noqa: E402
+import paper_threads  # noqa: E402
 from labinacan.config import config, site_url, use  # noqa: E402
 from paper_abstract import ABSTRACT_WORDS, abstract, abstract_words  # noqa: E402
 
@@ -168,6 +169,7 @@ def problems(folder: Path, date: str) -> list[str]:
         stored = [i.get("value") for i in cff.get("identifiers", []) if i.get("type") == "other"]
         if stored != [frozen_hash(folder)]:
             out.append("the published text or results changed: add an addendum instead")
+        out += paper_threads.problems(folder)  # it would post as one post (#7505)
     url = cited_alphaxiv(folder)
     if url and status.preprint:
         out.append("a preprint has an alphaXiv URL: only a published paper goes there")

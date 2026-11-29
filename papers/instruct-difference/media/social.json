@@ -3,5 +3,13 @@
  "sha256": "6b552a42c72d1a37b29769aec42b9710cdc53545620cc89e4eeacc8c23fdddf1",
  "files": [
   "social.png"
- ]
+ ],
+ "figures": {
+  "layers": {
+   "sha256": "6b552a42c72d1a37b29769aec42b9710cdc53545620cc89e4eeacc8c23fdddf1",
+   "files": [
+    "social-layers.png"
+   ]
+  }
+ }
 }
