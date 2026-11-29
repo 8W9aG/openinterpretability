@@ -364,9 +364,10 @@ def build_tree(
         found = covering(errata, r)
         edited, edits = apply_errata(r, found)
         is_latest = latest[r.submission.identifier.slug] is r
-        experiment = _add_experiment(models, units, edited, is_latest, widths)
-        if claims and edited is r and id(r) in claims:  # a slim record's (builder/slim.py)
-            experiment.claim = claims[id(r)]
+        # A known claim (a slim record's, builder/slim.py, or the planner's cache, #7519)
+        # holds only for a record that no erratum edited.
+        known = claims.get(id(r)) if claims and edited is r else None
+        experiment = _add_experiment(models, units, edited, is_latest, widths, known)
         experiment.errata, experiment.edits = found, edits
         experiment.loaded = id(r)  # builder/slim.py finds its file by this
         experiment.user = r.submission.contributor or (users or {}).get(record_ref(r))
@@ -395,9 +396,13 @@ def claim_of(r: AuditRecord) -> str:
 
 
 def _add_experiment(
-    models: dict, units: dict, r: AuditRecord, is_latest: bool, widths: dict[str, int]
-) -> Experiment:
-    """File ``r`` under its unit, creating the model and unit nodes on first sight."""
+    models: dict, units: dict, r: AuditRecord, is_latest: bool, widths: dict[str, int],
+    claim: str | None = None,
+) -> Experiment:  # fmt: skip
+    """File ``r`` under its unit, creating the model and unit nodes on first sight.
+
+    ``claim`` is ``r``'s claim when the caller knows it, so that it isn't hashed again.
+    """
     ident = r.submission.identifier
     mslug = ident.model_slug
     model = models.get(ident.model_name)
@@ -429,7 +434,7 @@ def _add_experiment(
         significance(r),
         experiment_id(r),
         is_latest,
-        claim=claim_of(r),
+        claim=claim if claim is not None else claim_of(r),
     )
     units[key].experiments.append(experiment)
     return experiment
