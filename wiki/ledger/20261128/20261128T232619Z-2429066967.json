@@ -1,0 +1,1 @@
+{"timestamp":"2026-11-28T23:26:19Z","seed":2429066967,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L22/N1629-positive","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 22 --neuron 1629 --pole positive --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.6.2"}
