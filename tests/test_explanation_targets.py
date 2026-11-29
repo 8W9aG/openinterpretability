@@ -95,6 +95,42 @@ def test_the_run_stops_when_the_share_reaches_the_target(registry, tmp_path, cap
     assert "measured 50.0%, target 80%" in out and "measured 82.0%" in out
 
 
+def test_the_log_gives_the_measure_and_the_registry_read_times(registry, tmp_path, capsys,
+                                                                monkeypatch):  # fmt: skip
+    # #7519: a draw's stages, so a slow gap can be read from the log.
+    from openinterpretability import explanation_targets as et
+
+    clock = iter([10.0, 16.4, 20.0, 22.6])
+    monkeypatch.setattr(et.time, "monotonic", lambda: next(clock))
+    draws = TargetedDraws([A], reviewer="rev/model", meter=lambda: 0.5, target=0.8)
+    draws(tmp_path, claims=[])
+    out = capsys.readouterr().out
+    assert "loop: measured 50.0%, target 80%, in 6 s\n" in out
+    assert "loop: read the registry in 3 s\n" in out
+
+
+def test_the_share_is_kept_to_four_places_and_the_target_itself_ends_the_run(registry, tmp_path):
+    shares = iter([0.81234567, 0.8])
+    draws = TargetedDraws([A, B], reviewer="rev/model", meter=lambda: next(shares), target=0.82)
+    draws(tmp_path, claims=[])
+    assert draws.shares == [0.8123]
+    draws.target = 0.8
+    with pytest.raises(Finished, match="the measure 80.0% reached the target 80%"):
+        draws(tmp_path, claims=[])
+
+
+def test_the_follow_ups_get_the_time_of_the_draw_in_utc(registry, tmp_path, monkeypatch):
+    from datetime import UTC
+
+    seen = []
+    registry.states = {A.slug: _state("NEEDS_REVISION")}
+    follow = [_candidate("revise", 0.9)]
+    monkeypatch.setattr(planner, "candidates_for",
+                        lambda s, slugs, claims, now: seen.append(now) or iter(follow))  # fmt: skip
+    TargetedDraws([A], reviewer="rev/model")(tmp_path, claims=[])
+    assert seen[0].tzinfo is UTC
+
+
 def test_run_n_stops_after_n_experiments(registry, tmp_path):
     draws = TargetedDraws([A, B], reviewer="rev/model", limit=1)
     draws(tmp_path, claims=[])

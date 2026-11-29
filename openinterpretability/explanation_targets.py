@@ -31,6 +31,7 @@ VERIFIED, when a scan stops on it (dead or default-on), or when it has used
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -226,14 +227,24 @@ class TargetedDraws:
     wait: object = None  # sleeps, while the slots of a parallel run hold every target left
     rank: str = "first"  # "first": the plan's order; "expected": by expected gain (#7393)
 
-    def __call__(self, wiki_dir: Path, *, epsilon: float = 0.0, claims=()):  # noqa: ARG002
-        # The keywords of planner.plan_next, so the loop calls either one the same way.
+    # The keywords of planner.plan_next, so the loop calls either one the same way. Nothing
+    # here reads epsilon, so a mutant of its default changes nothing.
+    def __call__(
+        self,
+        wiki_dir: Path,
+        *,
+        epsilon: float = 0.0,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
+        claims=(),
+    ):
         """The next experiment for the first target that needs one, as a planner ``Plan``."""
+        from openinterpretability.experiment_loop import say
         from openinterpretability.planner import load_states, stopped
 
         self._stop_if_done()
+        begun = time.monotonic()
         states, now = load_states(wiki_dir), datetime.now(UTC)
         stops = {ident.slug for ident in stopped(wiki_dir)}
+        say(f"read the registry in {time.monotonic() - begun:.0f} s")  # #7519
         claimed = {claim for claim in claims}
         while self.shared is not None:  # a slot of a parallel run (#7389)
             with self.shared.locked() as state:
@@ -329,10 +340,12 @@ class TargetedDraws:
         from openinterpretability.experiment_loop import say
 
         if self.meter is not None:
+            begun = time.monotonic()
             share = self.meter()
+            took = time.monotonic() - begun  # each draw's stages, in the log (#7519)
             self.shares.append(round(share, 4))
             note = getattr(self.meter, "note", "")
-            say(f"measured {share:.1%}{note}, target {self.target:.0%}")
+            say(f"measured {share:.1%}{note}, target {self.target:.0%}, in {took:.0f} s")
             if share >= self.target:
                 raise Finished(f"the measure {share:.1%} reached the target "
                                f"{self.target:.0%}. {self.summary()}")  # fmt: skip
