@@ -101,7 +101,7 @@ def _points(found: dict, standings, own_model: str | None) -> list[MapPoint]:
             x, y, neuron_href(model_slug(p["model"]), p["layer"], p["neuron"]),
             f"L{p['layer']}/N{p['neuron']}{mark}",
             status.status if status is not None else "unstudied", p["cluster"],
-            slot.get(number.get(p["cluster"], 0), 0), named.get(p["cluster"], ""),
+            slot.get(number.get(p["cluster"]), 0), named.get(p["cluster"], ""),
             p["model"], own_model is None or p["model"] == own_model, rank[i],
             _why(status),
         ))  # fmt: skip
