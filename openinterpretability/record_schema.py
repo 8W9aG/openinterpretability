@@ -51,7 +51,9 @@ def _refs(node) -> set[str]:
         node: Part of a JSON Schema.
     """
     if isinstance(node, dict):
-        found = {node["$ref"].rsplit("/", 1)[-1]} if "$ref" in node else set()
+        found = set()
+        if "$ref" in node:  # "#/$defs/<name>": rsplit gives two parts, so [1] is [-1] too
+            found = {node["$ref"].rsplit("/", 1)[-1]}  # pragma: no mutate, equivalent: above
         return found.union(*(_refs(v) for v in node.values()))
     if isinstance(node, list):
         return set().union(*(_refs(v) for v in node))
@@ -148,7 +150,12 @@ def main(argv: list[str] | None = None) -> int:
     1
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--check", action="store_true", help="Fail if the file is stale.")
+    stale = "Fail if the file is stale."  # pragma: no mutate, equivalent: help text only
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help=stale,  # pragma: no mutate, equivalent: help text only
+    )
     parser.add_argument("--folder", type=Path, default=FOLDER)
     args = parser.parse_args(argv)
     path, new = current(args.folder), text()
@@ -158,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(new, encoding="utf-8")
+    path.write_text(new, encoding="utf-8")  # pragma: no mutate, equivalent: the codec's name
     return 0
 
 

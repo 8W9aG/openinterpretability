@@ -47,16 +47,19 @@ def test_a_reference_is_allowed_only_where_the_store_puts_one():
     assert list(validator.iter_errors(record))
 
 
-def test_the_file_is_written_checked_and_copied_to_the_site(tmp_path):
-    folder = tmp_path / "schema"
+def test_the_file_is_written_checked_and_copied_to_the_site(tmp_path, capsys):
+    folder = tmp_path / "new" / "schema"  # a folder and its parent that don't exist yet
     assert record_schema.main(["--folder", str(folder)]) == 0
+    assert record_schema.main(["--folder", str(folder)]) == 0  # again, into the same folder
     path = folder / record_schema.file_name(PROTOCOL_VERSION)
     assert path.read_text() == record_schema.text() and record_schema.text().endswith("}\n")
     assert record_schema.main(["--check", "--folder", str(folder)]) == 0
     path.write_text("{}\n")
     assert record_schema.main(["--check", "--folder", str(folder)]) == 1
+    assert capsys.readouterr().out == (f"{path}: missing or stale; run python -m "
+                                       "openinterpretability.record_schema\n")  # fmt: skip
     (folder / "audit-record-0.1.json").write_text("{}\n")  # an older protocol's file stays
-    copied = record_schema.copy_schemas(tmp_path / "site", folder)
+    copied = record_schema.copy_schemas(tmp_path / "site", folder)  # written as it is
     assert [p.name for p in copied] == ["audit-record-0.1.json", path.name]
     assert (tmp_path / "site" / "schema" / path.name).read_text() == "{}\n"
 
