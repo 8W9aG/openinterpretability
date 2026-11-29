@@ -1,5 +1,6 @@
 """The per-layer scan cache: replaying it gives the model's scan exactly."""
 
+import os
 from dataclasses import astuple
 from types import SimpleNamespace
 
@@ -113,6 +114,55 @@ def test_an_unfinished_scan_leaves_nothing(named, cache):
     next(chunks)
     chunks.close()
     assert not cache.entries() and not any(cache.root.rglob("acts.bin"))
+
+
+def test_a_scan_that_raises_leaves_no_temporary_folder(named, cache):
+    from openinterpretability.harness.scan import layer_chunks
+
+    pieces = list(cut_pieces(named.tokenizer, TEXTS, None, None))
+
+    def failing():
+        yield from list(layer_chunks(named, pieces, 1, 16))[:1]
+        raise RuntimeError("out of memory")
+
+    with pytest.raises(RuntimeError, match="out of memory"):
+        list(cache.through(named, 1, pieces, 16, failing()))
+    assert not list(cache.root.rglob(".*")) and not cache.entries()
+
+
+def _temporary(cache, pid, name=None):
+    folder = cache.root / "toy--model" / "L1" / (name or f".{'a' * 20}.{pid}.{'b' * 8}")
+    folder.mkdir(parents=True)
+    (folder / "acts.bin").write_bytes(b"x" * 10)
+    return folder
+
+
+DEAD_PID = 2**22 + 12345  # above Linux's pid_max default, so no process has it
+
+
+def test_sweep_removes_only_dead_scans_folders(cache):
+    dead, live = _temporary(cache, DEAD_PID), _temporary(cache, os.getpid())
+    other = _temporary(cache, DEAD_PID, name=".notes")  # not a scan's folder
+    assert cache.sweep() == [dead]
+    assert not dead.exists() and live.exists() and other.exists()
+    assert cache.sweep() == []
+
+
+def test_sweep_keeps_a_folder_whose_process_runs_as_another_user(cache, monkeypatch):
+    folder = _temporary(cache, DEAD_PID)
+
+    def denied(pid, signal):
+        raise PermissionError
+
+    monkeypatch.setattr(os, "kill", denied)
+    assert cache.sweep() == [] and folder.exists()
+
+
+def test_opening_the_default_cache_sweeps(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENINTERPRETABILITY_SCAN_CACHE", str(tmp_path / "scans"))
+    folder = _temporary(LayerCache(tmp_path / "scans"), DEAD_PID)
+    assert LayerCache.default().root == tmp_path / "scans"
+    assert not folder.exists()
 
 
 def test_least_recently_used_scans_are_evicted(named, cache):
