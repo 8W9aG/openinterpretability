@@ -58,10 +58,14 @@ deploy-prepare:
 # only shows in parallel.
 # The whole output goes to logs/test-last.log too, so a hang's stack dump (pytest-timeout)
 # is kept even when only the exit code was read (#4376). pipefail keeps pytest's exit code.
+# A failed run's log is also copied to logs/test-failed-<UTC time>.log, because the next
+# run overwrites test-last.log. A failure that shows once in many runs is then still there
+# to read (#7554).
 TEST_WORKERS ?= auto
 test:
 	@mkdir -p logs
-	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) 2>&1 | tee logs/test-last.log'
+	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) 2>&1 | tee logs/test-last.log' \
+	  || { cp logs/test-last.log "logs/test-failed-$$(date -u +%Y%m%dT%H%M%SZ).log"; exit 1; }
 
 # The suite with branch coverage (#3166) of PACKAGES: it fails below fail_under in .coveragerc.
 # Then diff-cover requires fail_under in .diff-cover.toml of the lines this branch changes
