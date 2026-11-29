@@ -347,6 +347,7 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 | Page | Status | Why |
 | --- | --- | --- |
 | [Best-Paper-Writing-Skill](best-paper-writing-skill.md) (gulucaptain, 2026) | planned | A writing skill fitted to 55 award papers. Its abstract budget (#6929) and takeaway-first captions (#6930) suit `write-paper`. Its ban on limits in the abstract and introduction does not, and its held-out test reports no result. |
+| [SciWrite](sciwrite.md) (Barba, 2026) | planned | An Agent Skill that reviews a manuscript's writing in six passes. Its with-and-without eval gives a pass rate of 0.74 against 0.56, on one run per test. The skill didn't load in 3 of 7 tests. The repo's STE linter and paper checks cover some passes. #7521 tests which of the others find real problems in our papers. |
 
 ## Philosophy of mind
 
