@@ -273,8 +273,7 @@ def config_findings(
         The ``models``, ``licence`` and ``CI`` findings.
 
     Examples:
-        >>> import tempfile
-        >>> root = Path(tempfile.mkdtemp())
+        >>> root = Path(getfixture("tmp_path"))
         >>> _ = (root / "p.toml").write_text('[tool.openinterpretability]\\nmodels = ["a/x"]\\n')
         >>> [f.status for f in config_findings("a/x", root / "p.toml", root / "ci.yml")]
         ['pass', 'fail', 'warn']

@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path
 
@@ -17,6 +18,22 @@ def _script():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(autouse=True)
+def _own_folder(tmp_path, monkeypatch):
+    """Keep ``main``'s ``mutants/`` in ``tmp_path``, and give back TMPDIR (#7550).
+
+    ``main`` makes ``mutants/tmp/``, points TMPDIR at it, and removes ``mutants/`` after a
+    run with no surviving mutant. In the repository, that would remove the checkout's own
+    ``mutants/`` and change TMPDIR for the rest of the worker.
+    """
+    _script()  # puts scripts/ on the path, so mutation_runs is the module that main uses
+    import mutation_runs
+
+    monkeypatch.setattr(mutation_runs, "MUTANTS", tmp_path / "mutants")
+    monkeypatch.setenv("TMPDIR", tempfile.gettempdir())
+    monkeypatch.setattr(tempfile, "tempdir", tempfile.tempdir)
 
 
 def _git(root: Path, *args: str) -> None:
@@ -352,3 +369,39 @@ def test_a_run_with_no_results_fails(monkeypatch, tmp_path, capsys):
 def test_a_failing_mutant_in_every_run_fails_although_it_never_changes(monkeypatch, tmp_path):
     timeout = "    a__mutmut_1: timeout\n"
     assert _repeat(monkeypatch, tmp_path, [timeout, timeout])[0] == 1
+
+
+@pytest.mark.parametrize(
+    ("results", "argv", "kept"),
+    [("", [], False), ("", ["--keep"], True), ("    m__mutmut_1: survived", [], True)],
+)
+def test_main_runs_in_a_private_temp_folder_and_tidies_mutants(monkeypatch, tmp_path, results,
+                                                                argv, kept):  # fmt: skip
+    seen = []
+    _fake_mutmut(monkeypatch, results, [])
+    fake = sys.modules["mutmut.__main__"]
+    real = fake.cli
+
+    def cli(args, **kwargs):  # what mutmut's run sees as the temporary folder (#7550)
+        seen.append(tempfile.gettempdir())
+        return real(args, **kwargs)
+
+    monkeypatch.setattr(fake, "cli", cli)
+    _script().main(argv)
+    assert seen[0] == str((tmp_path / "mutants" / "tmp").resolve())
+    assert not (tmp_path / "mutants" / "tmp").exists()  # the temporary files always go
+    assert (tmp_path / "mutants").exists() is kept  # mutants/ stays for show, or --keep
+
+
+def test_an_order_seed_run_keeps_mutants_for_the_outer_run(monkeypatch, tmp_path):
+    _fake_mutmut(monkeypatch, "", [])
+    _script().main(["--order-seed", "3"])
+    assert (tmp_path / "mutants").exists() and not (tmp_path / "mutants" / "tmp").exists()
+
+
+def test_runs_tidy_after_the_repeats(monkeypatch, tmp_path):
+    script = _script()
+    (tmp_path / "mutants").mkdir()
+    monkeypatch.setattr(script, "repeat", lambda *args: 0)
+    assert script.main(["--runs", "2", "--keep"]) == 0 and (tmp_path / "mutants").exists()
+    assert script.main(["--runs", "2"]) == 0 and not (tmp_path / "mutants").exists()

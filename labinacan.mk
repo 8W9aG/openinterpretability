@@ -61,10 +61,14 @@ deploy-prepare:
 # A failed run's log is also copied to logs/test-failed-<UTC time>.log, because the next
 # run overwrites test-last.log. A failure that shows once in many runs is then still there
 # to read (#7554).
+# The tests get a fresh temporary folder of their own, from mktemp, outside the repository,
+# and removed when the run ends. A test that leaves a folder or file there fails the run
+# (LABINACAN_TEMP_CHECK, tests/conftest.py, #7550). Leaks of tempfile.mkdtemp once filled a
+# disk. A shared /tmp holds other processes' files, so only a folder of the run's own works.
 TEST_WORKERS ?= auto
 test:
 	@mkdir -p logs
-	bash -o pipefail -c 'OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) 2>&1 | tee logs/test-last.log' \
+	bash -o pipefail -c 'tmp=$$(mktemp -d) && trap "rm -rf \"$$tmp\"" EXIT && TMPDIR="$$tmp" LABINACAN_TEMP_CHECK=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run $(TEST_WRAPPER) pytest -n $(TEST_WORKERS) 2>&1 | tee logs/test-last.log' \
 	  || { cp logs/test-last.log "logs/test-failed-$$(date -u +%Y%m%dT%H%M%SZ).log"; exit 1; }
 
 # The suite with branch coverage (#3166) of PACKAGES: it fails below fail_under in .coveragerc.
