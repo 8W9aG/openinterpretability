@@ -9,6 +9,7 @@ explain the answer again, as the registry stands after the run, and record that.
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import click
@@ -18,7 +19,7 @@ from openinterpretability.loop_pending import PendingRecords
 
 
 def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit: int,
-         wiki_dir: Path, measure=(None, None), local: bool = False):  # fmt: skip
+         wiki_dir: Path, measure=(None, None), local: bool = False, prepared=None):  # fmt: skip
     """Run the plan through the experiment loop, and return what it did.
 
     It returns the run's summary, its exit code and the records of its open PRs
@@ -31,42 +32,79 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     ends, its worktree is reset to ``origin/main``. Its PRs land without waiting for CI, so
     the caller measures with the pending records in place (#5826). A ``local`` run works
     in the user's checkout, opens no PR and never resets, so its records count at once
-    (#5827).
+    (#5827). ``prepared`` is a :class:`Prepared` plan, which ``explain-family`` passes for
+    a family of prompts (#7819). Without it, the plan is ``found``'s, for its one prompt.
     """
     from openinterpretability.cli_loop import _api_model, run_loop
-    from openinterpretability.explanation_targets import (
-        TargetedDraws,
-        by_gain,
-        circuit_notes,
-        standby_targets,
-        targets,
-    )
+    from openinterpretability.explanation_targets import TargetedDraws
     from openinterpretability.planner import configured_windows
 
     for model_name in agents[:2]:
         if model_name:
             _api_model(None, None, model_name)  # an external model has nobody to answer it
     proposer, reviewer, sessions = _agents(agents, local)
-    result, planned, model = found.result, found.planned, ask.model
-    ordered = [*planned.experiments, *by_gain(planned.groups)]  # units in greedy order (#4558)
-    chosen = targets(ordered, model, found.groups)
-    target = _reachable(found.reach, planned, circuit_notes(ordered))
-    click.echo(f"Running {len(chosen)} experiments, by coverage gain, until the coverage "
-               f"reaches {target:.0%}: " + ", ".join(t.label for t in chosen))  # fmt: skip
-    meter = _meter(found, ask, measure, wiki_dir)
-    window = configured_windows().get(model)
+    plan = prepared or prepare(found, ask, measure, wiki_dir)
+    labels = ", ".join(t.label for t in plan.chosen)
+    click.echo(f"Running {len(plan.chosen)} experiments, by coverage gain, until the coverage "
+               f"reaches {plan.target:.0%}: {labels}")  # fmt: skip
+    window = configured_windows().get(ask.model)
     shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
-    standby = standby_targets(result.order, chosen, model, wiki_dir)  # if one loses VERIFIED
-    draws = TargetedDraws(chosen, reviewer, max_attempts, meter=meter, target=target,
-                          limit=limit, window=window, shared=shared, wait=time.sleep,
-                          standby=standby)  # fmt: skip
+    draws = TargetedDraws(plan.chosen, reviewer, max_attempts, meter=plan.meter,
+                          target=plan.target, limit=limit, window=window, shared=shared,
+                          wait=time.sleep, standby=plan.standby)  # fmt: skip
     out: dict = {}
     code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
                     worktree=explain_slots.slot_worktree())  # fmt: skip
     loop = out.get("loop")
-    ran = _ran(loop, found.coverage.get("coverage") or 0.0, code, local)
+    ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
     return ran.model_copy(update={"shares": draws.shares}), code, pending
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """What a run draws for, and when it stops.
+
+    ``chosen`` holds the targets, in the order that the run draws them. The run ends when
+    ``meter`` gives ``target`` or more, and the meter measures again before each draw.
+    ``standby`` holds the units that were VERIFIED at the start. Each one is a target again
+    if it loses VERIFIED (#7773). ``before`` is the coverage at the start, for the record.
+    """
+
+    chosen: list
+    target: float
+    meter: object
+    standby: list
+    before: float
+
+
+def prepare(found, ask, measure, wiki_dir: Path) -> Prepared:
+    """One prompt's run: its plan's targets, by coverage gain, and its meter.
+
+    Args:
+        found: explain's result, plan and groups.
+        ask: The question: the model, the prompt and the position.
+        measure: ``(runner, means)`` for the causal coverage, or ``(None, None)`` to count
+            the share of |attribution|.
+        wiki_dir: The registry.
+
+    Returns:
+        The prepared run.
+    """
+    from openinterpretability.explanation_targets import (
+        by_gain,
+        circuit_notes,
+        standby_targets,
+        targets,
+    )
+
+    result, planned, model = found.result, found.planned, ask.model
+    ordered = [*planned.experiments, *by_gain(planned.groups)]  # units in greedy order (#4558)
+    chosen = targets(ordered, model, found.groups)
+    target = _reachable(found.reach, planned, circuit_notes(ordered))
+    standby = standby_targets(result.order, chosen, model, wiki_dir)  # if one loses VERIFIED
+    before = found.coverage.get("coverage") or 0.0
+    return Prepared(chosen, target, _meter(found, ask, measure, wiki_dir), standby, before)
 
 
 def _meter(found, ask, measure, wiki_dir: Path):
