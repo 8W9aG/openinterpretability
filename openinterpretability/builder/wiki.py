@@ -361,10 +361,10 @@ def load_archive_paths(
     fail on it. ``keep(path, record)`` returns what to hold of each record as it loads: the
     site build holds it slim (``builder.slim.SlimArchive``, #4652).
 
-    ``cache`` maps a path to its :func:`file_stamp` and record. A record whose file has the
-    same stamp is not parsed again, and the paths that are gone leave the cache. Records
-    are write-once, so a long run that reads the archive before each draw parses only the
-    new records (#7391).
+    ``cache`` maps a path to its :func:`file_stamp` and what ``keep`` held of its record. A
+    record whose file has the same stamp is not parsed again, and ``keep`` doesn't see it
+    again. The paths that are gone leave the cache. Records are write-once, so a long run
+    that reads the archive before each draw parses only the new records (#7391).
     """
     import sys
 
@@ -379,12 +379,13 @@ def load_archive_paths(
         hit = cache.get(p) if cache is not None else None
         try:
             if hit is not None and hit[0] == stamp:  # the same file: its parse still holds
-                record = hit[1]
+                held = hit[1]
             else:
                 record = AuditRecord.model_validate_json(p.read_text(encoding="utf-8"))
+                held = keep(p, record) if keep else record
                 if cache is not None:
-                    cache[p] = (stamp, record)
-            pairs.append((p, keep(p, record) if keep else record))
+                    cache[p] = (stamp, held)  # what keep held: a slim record (#7537)
+            pairs.append((p, held))
         except EvidenceMissing as error:
             if not skip_missing:
                 raise
