@@ -118,7 +118,11 @@ def _tokens(fig, reading, original, top: float, height: float) -> list[tuple[flo
     """Each token, with a bar for the route's total strength at it; their anchor points."""
     totals = [sum(v[i] for v in reading.strength.values() if i < len(v))
               for i in range(len(reading.tokens))]  # fmt: skip
-    base = _peak([sum(col) for col in zip(*original.strength.values(), strict=False)]) or 1.0
+    # Mutants: strict=None and no strict are the same as False. The rows of unequal length
+    # that make strict=True raise are tested in test_builder_route_figures_exact.py.
+    rows = original.strength.values()
+    columns = zip(*rows, strict=False)  # pragma: no mutate, equivalent: see above
+    base = _peak([sum(col) for col in columns]) or 1.0
     out = []
     for i, tok in enumerate(reading.tokens):
         y = top + (i + 1) * height / (len(reading.tokens) + 1)
