@@ -203,3 +203,57 @@ def test_build_tree_uses_a_known_claim_only_for_an_unedited_record(monkeypatch, 
     assert found[edited.submission.identifier.slug] == real(edited.model_copy(
         update={"verdict": edited.verdict.model_copy(update={"status": "REJECTED"})}))  # fmt: skip
     assert hashed == [edited.submission.identifier.slug]
+
+
+def test_the_cache_holds_slim_records_with_their_full_claims(tmp_path, record):
+    # #7537: in full, 4,619 records took 6.8 GB, and the draw was killed.
+    from openinterpretability.builder.tree import claim_of
+    from tests.test_planner import _record, _registry
+
+    full = _record(record, status="VERIFIED", idx=1)
+    assert full.submission.top_examples  # the evidence that a slim record drops
+    wiki_dir = _registry(tmp_path, full)
+    states = planner_states.load_states(wiki_dir)
+    read = planner_states._READS[wiki_dir.resolve()]
+    ((_, held),) = read.records.values()
+    assert (
+        held.submission.top_examples == []
+        and held is states[full.submission.identifier.slug].record
+    )
+    assert list(read.claims.values()) == [claim_of(full)]  # not the slim record's own hash
+    assert read.archive.claims == {} and read.archive.paths == {}  # moved to read.claims
+
+
+def test_a_record_that_an_erratum_edits_stays_full_once_the_errata_change(tmp_path, record):
+    from tests.test_errata import erratum
+    from tests.test_planner import _record, _registry
+
+    rec = _record(record, status="VERIFIED", idx=1)
+    wiki_dir = _registry(tmp_path, rec)
+    planner_states.load_states(wiki_dir)
+    read = planner_states._READS[wiki_dir.resolve()]
+    ((_, slim),) = read.records.values()
+    assert slim.submission.top_examples == []
+    edit = erratum(
+        records=[record_ref(rec)], edits=[{"path": "verdict.status", "value": "REJECTED"}]
+    )
+    errata_path(wiki_dir).write_text(edit.model_dump_json() + "\n")
+    states = planner_states.load_states(wiki_dir)
+    ((_, held),) = read.records.values()  # parsed again, under the new errata
+    assert held.submission.top_examples == rec.submission.top_examples
+    assert states[rec.submission.identifier.slug].record.verdict.status == "REJECTED"
+
+
+def test_a_cached_record_is_not_kept_again(tmp_path, record):
+    from tests.test_planner import _record, _registry
+
+    wiki_dir = _registry(tmp_path, _record(record, status="VERIFIED", idx=1))
+    kept, cache = [], {}
+
+    def keep(path, rec):
+        kept.append(path)
+        return rec.model_copy()
+
+    first = wiki.load_archive_paths(wiki_dir, keep=keep, cache=cache)
+    second = wiki.load_archive_paths(wiki_dir, keep=keep, cache=cache)
+    assert len(kept) == 1 and second[0][1] is first[0][1] is next(iter(cache.values()))[1]
