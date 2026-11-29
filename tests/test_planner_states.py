@@ -157,3 +157,49 @@ def test_independent_reviews_add_up(record):
     state = planner_states.states_of(pairs, [])[record.submission.identifier.slug]
     assert state.independent_reviews == 2
     assert len(state.reviewers) == 2
+
+
+def test_a_rebuild_hashes_only_the_new_records_claims(monkeypatch, tmp_path, record):
+    # #7519: claim_of took 6 of the 10 s that states_of took when a record landed.
+    from openinterpretability.builder import tree
+    from tests.test_planner import _record, _registry
+
+    old, new = _record(record, status="VERIFIED", idx=1), _record(record, status="REJECTED", idx=2)
+    wiki_dir = _registry(tmp_path, old)
+    planner_states.load_states(wiki_dir)
+    hashed = []
+    real = tree.claim_of
+    monkeypatch.setattr(tree, "claim_of", lambda r: hashed.append(r.submission.identifier.slug)
+                        or real(r))  # fmt: skip
+    _registry(tmp_path, new)
+    states = planner_states.load_states(wiki_dir)
+    assert hashed == [new.submission.identifier.slug]
+    read = planner_states._READS[wiki_dir.resolve()]
+    assert sorted(read.claims.values()) == sorted([real(old), real(new)])
+    assert set(states) == {old.submission.identifier.slug, new.submission.identifier.slug}
+
+
+def test_build_tree_uses_a_known_claim_only_for_an_unedited_record(monkeypatch, record):
+    from openinterpretability.builder import tree
+    from tests.test_errata import erratum
+    from tests.test_planner import _record
+
+    plain, edited = (
+        _record(record, status="VERIFIED", idx=1),
+        _record(record, status="VERIFIED", idx=2),
+    )
+    edit = erratum(
+        records=[record_ref(edited)], edits=[{"path": "verdict.status", "value": "REJECTED"}]
+    )
+    hashed = []
+    real = tree.claim_of
+    monkeypatch.setattr(tree, "claim_of", lambda r: hashed.append(r.submission.identifier.slug)
+                        or real(r))  # fmt: skip
+    claims = {id(plain): "known-plain", id(edited): "known-edited"}
+    models = tree.build_tree([plain, edited], [edit], claims=claims)
+    found = {e.record.submission.identifier.slug: e.claim for m in models for layer in m.layers
+             for u in layer.units for e in u.experiments}  # fmt: skip
+    assert found[plain.submission.identifier.slug] == "known-plain"
+    assert found[edited.submission.identifier.slug] == real(edited.model_copy(
+        update={"verdict": edited.verdict.model_copy(update={"status": "REJECTED"})}))  # fmt: skip
+    assert hashed == [edited.submission.identifier.slug]
