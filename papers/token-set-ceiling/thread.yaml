@@ -1,0 +1,33 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    A check that reads a neuron from its weights alone can test a rule on the current token,
+    not one on the other tokens of the text. How many of our explanations could it test? We
+    labelled the 826 that pass our adversarial review, in four models. {link}
+- section: What share of the explanations are token sets?
+  text: >-
+    Only 147 of 826 are token-set rules: 17.8% (95% interval 15.3% to 20.6%), the ceiling
+    for any weight-only check. The share falls from 27.5% in Pythia-70m to 9.3% in
+    Qwen2.5-1.5B, but the models differ in more than size.
+- section: Where are the token-set rules?
+  text: >-
+    Mostly in the first third of each model, where they are 54% of Pythia-70m's and GPT-2's
+    poles. In the middle third, the share is 0% to 9% in every model. Layer 0 holds 68 of
+    the 147.
+  media: [share]
+- section: Are the labels reliable?
+  text: >-
+    A second rater relabelled a seeded fifth, 165 poles, and agreed on 142 (86.1%, kappa
+    0.77). On token-set against the rest, the split that sets the ceiling, kappa is 0.88.
+- section: Do the labels match behaviour?
+  text: >-
+    The labels match behaviour. The share of a pole's activation variance that a mean per
+    token explains separates token-set poles from the rest with an AUROC of 0.91 (95%
+    interval 0.88 to 0.93).
+  media: [token-r2]
+- section: Conclusion
+  text: >-
+    Only 17.8% of our passing explanations are token-set rules, which a reading of the
+    weights alone could test. They sit mostly in the first third of each model. The next
+    step is a weight-only check on these 147 poles. {link}

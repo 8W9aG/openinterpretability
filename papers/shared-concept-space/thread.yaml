@@ -1,0 +1,29 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Do the explained neurons of different language models fall in the same regions of
+    meaning? We placed 1,998 studied neuron poles of Pythia-70m, GPT-2 small, Qwen2.5-0.5B
+    and Qwen2.5-1.5B in one shared map, by the text each pole fires on. {link}
+- section: Every model reaches every region
+  text: >-
+    No model keeps a region to itself. Each model has poles in every region up to 29
+    regions. At 60, Pythia-70m reaches 57, GPT-2 59, Qwen2.5-0.5B 60 and Qwen2.5-1.5B 58.
+  media: [coverage]
+- section: Pooled over corpora, the models spread differently
+  text: >-
+    Pooled over scan corpora, at the map's 7 regions every pair of models overlaps less
+    than its shuffled null. Pythia-70m and Qwen2.5-0.5B differ most: 75% against a null
+    of 93% (p = 0.005).
+  media: [overlap]
+- section: The scan corpus explains most of the difference
+  text: >-
+    But the scan corpus explains most of that. One model's poles from two corpora overlap
+    62–69%, against nulls of 84–92%. With both models scanned on pile-10k, no pair differs
+    from its null, with p from 0.48 to 0.995.
+  media: [control]
+- section: Conclusion
+  text: >-
+    On this evidence the studied poles of the four models cover the same concepts, and the
+    map can't yet tell the models apart once the corpus is fixed. An untrained-network
+    control is still to run. {link}

@@ -3,5 +3,19 @@
  "sha256": "c8fef7ae7c7b9746fec596dd2ff85481b325f8f7f639020446c1a273444d0e4f",
  "files": [
   "social.png"
- ]
+ ],
+ "figures": {
+  "share": {
+   "sha256": "c8fef7ae7c7b9746fec596dd2ff85481b325f8f7f639020446c1a273444d0e4f",
+   "files": [
+    "social-share.png"
+   ]
+  },
+  "token-r2": {
+   "sha256": "b1101653eb20adb43ef84ecca0f38153eb29fce3591066d374ae3d512dd5b10a",
+   "files": [
+    "social-token-r2.png"
+   ]
+  }
+ }
 }

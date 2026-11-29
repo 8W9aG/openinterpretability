@@ -1,0 +1,34 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Neuron explanations are written for a finished model. Do they describe it for most of
+    training? We followed 86 neurons of Pythia-70m, each with an explanation that passed an
+    adversarial review, back through 20 public training checkpoints. {link}
+- section: Does the loss settle before the poles?
+  text: >-
+    The loss is within 1% of its final value by step 16,000. There, the poles' activations
+    correlate with their final form at a median of only 0.62. The median rises to 0.71 at
+    step 32,000, 0.80 at 64,000 and 0.94 at 128,000.
+  media: [development]
+- section: When does each explanation start to hold?
+  text: >-
+    38 of the 86 explanations hold without a break from step 16,000 or earlier, 10 from step
+    32,000, and 38 only from step 64,000 or later.
+  media: [holding]
+- section: Do explanations that fail come back?
+  text: >-
+    Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again at an
+    intermediate checkpoint. Of their 23 failures, 13 are one test prompt short of a gate,
+    which is what test prompt noise would produce.
+  media: [savings]
+- section: Do the layers lose plasticity?
+  text: >-
+    Over whole layers, the deeper layers lose effective rank after the loss settles: layer 5
+    falls from 1,281 at step 2,000 to 882. But late in training, at most 0.37% of a layer's
+    poles are dormant by the sign rule.
+  media: [dormant]
+- section: Conclusion
+  text: >-
+    Fewer than half of the explanations hold at the step where the loss stops improving. A
+    neuron's explanation should be read as a description of one checkpoint. {link}

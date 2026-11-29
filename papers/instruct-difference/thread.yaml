@@ -1,0 +1,22 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Instruction tuning changes what a model writes. Do the neurons whose explanations passed
+    our review carry that change? In Qwen2.5-0.5B and its instruct model, we patched each
+    layer's passing poles from one model into the other on 128 chat conversations. {link}
+- section: Results
+  text: >-
+    One layer wholly at its base activation gives a median KL from the instruct model of 0.0193
+    nats per response token, against 0.181 for the whole base model. The layer's passing poles
+    close a median 0.20% of that gap. As many random poles close 0.14%.
+  media: [layers]
+- section: Results
+  text: >-
+    The poles' activations are still specific to the prompt. Giving the passing poles another
+    conversation's instruct activations makes the output further from the instruct model at 18
+    of 24 layers.
+- section: Conclusion
+  text: >-
+    In Qwen2.5-0.5B, the explained neurons look like parts that instruction tuning keeps, and
+    its change lies elsewhere. One pair of models, one layer at a time. {link}
