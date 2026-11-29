@@ -257,3 +257,23 @@ def test_a_cached_record_is_not_kept_again(tmp_path, record):
     first = wiki.load_archive_paths(wiki_dir, keep=keep, cache=cache)
     second = wiki.load_archive_paths(wiki_dir, keep=keep, cache=cache)
     assert len(kept) == 1 and second[0][1] is first[0][1] is next(iter(cache.values()))[1]
+
+
+def test_a_rewritten_record_gets_its_own_claim_not_a_stale_one(tmp_path, record):
+    # Found by the sweep for v0.6.3. A record parsed again can take the id() of the object
+    # that it replaced. So a claim kept by id() could be the old one. It is kept by stamp.
+    from openinterpretability.builder import tree, wiki
+    from tests.test_planner import _record, _registry
+
+    rec = _record(record, status="VERIFIED", idx=1)
+    wiki_dir = _registry(tmp_path, rec)
+    planner_states.load_states(wiki_dir)
+    path = wiki.archive_path(wiki_dir, rec)
+    old_stamp = wiki.file_stamp(path)
+    changed = rec.model_copy(update={"submission": rec.submission.model_copy(
+        update={"natural_language_explanation": "A changed explanation."})})  # fmt: skip
+    path.write_text(changed.model_dump_json() + "\n")
+    planner_states.load_states(wiki_dir)
+    claims = planner_states._READS[wiki_dir.resolve()].claims
+    assert list(claims) == [(path, wiki.file_stamp(path))] != [(path, old_stamp)]
+    assert list(claims.values()) == [tree.claim_of(changed)] != [tree.claim_of(rec)]

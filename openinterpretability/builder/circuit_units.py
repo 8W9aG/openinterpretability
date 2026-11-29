@@ -47,10 +47,10 @@ def load_circuit_data(wiki_dir: Path, circuits_dir: Path = CIRCUITS_DIR, hubs_di
 
     out: dict[str, CircuitData] = {}
     for path in sorted(Path(circuits_dir).glob("*.jsonl")):
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_bytes().splitlines()  # json reads UTF-8 bytes
         out.setdefault(path.stem, CircuitData()).lineage = [json.loads(x) for x in lines if x]
     for path in sorted((Path(wiki_dir) / CIRCUITS_WIKI).glob("*/*/*.json")):
-        record = CircuitRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        record = CircuitRecord.model_validate_json(path.read_bytes())
         source = path.relative_to(Path(wiki_dir).parent).as_posix()
         out.setdefault(path.parts[-3], CircuitData()).records.append((source, record))
     for path in sorted(Path(hubs_dir or HUBS_DIR).glob("*.jsonl")):
@@ -168,7 +168,7 @@ def link_revisions(views: list[ExperimentView]) -> None:
     by_name = {key: v for v in views for key in (v.id, v.source)}
     for view in views:
         named = view.record.hypothesis.supersedes
-        older = by_name.get(named) if named else None
+        older = by_name.get(named)  # no key is None: each is a record's path or name
         if older is not None and older is not view:
             view.supersedes = older
             older.superseded_by.append(view)
