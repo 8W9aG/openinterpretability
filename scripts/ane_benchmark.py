@@ -321,11 +321,12 @@ def main(name: str, layer: int) -> None:
         hf = agreement(hf_activations(model, layer, ids), ref)
         out["rewrite_vs_hf_rel_err"] = hf["rel_rms_err"]
         out.update(torch_times(net, ids, ref))
-    path = Path(tempfile.mkdtemp()) / "to_layer.mlpackage"
-    with torch.no_grad():
-        out["coreml_convert_s"] = convert(ToLayer(load(name), layer).eval(), ids, path)
-    out["coreml"] = coreml_times(path, ids, ref)
-    out["ane_plan_ops"] = ane_plan(path)
+    with tempfile.TemporaryDirectory() as work:  # removed at the end: it leaked (#7552)
+        path = Path(work) / "to_layer.mlpackage"
+        with torch.no_grad():
+            out["coreml_convert_s"] = convert(ToLayer(load(name), layer).eval(), ids, path)
+        out["coreml"] = coreml_times(path, ids, ref)
+        out["ane_plan_ops"] = ane_plan(path)
     print(json.dumps(out))
 
 

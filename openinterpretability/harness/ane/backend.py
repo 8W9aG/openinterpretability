@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
-from openinterpretability.harness.ane import chunks, convert
+from openinterpretability.harness.ane import bundles, chunks, convert
 from openinterpretability.harness.ane.cache import (
     MAX_ERROR,
     META,
@@ -93,6 +93,7 @@ class AneScan:
         """
         if not convert.available() or not supported(model) or not qualified(model_name):
             return None
+        bundles.bound()  # macOS keeps every compiled model: bound its cache (#7552)
         return cls(model, model_name, revision, ConversionCache.default())
 
     def longest(self) -> int:
