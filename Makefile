@@ -16,10 +16,12 @@ include labinacan.mk
 
 .PHONY: project-lint project-deploy-prepare perf check check-all stats maps sample-run loop
 
-# This project's checks inside `make lint`: the data files, and the old package name.
+# This project's checks inside `make lint`: the data files, the old package name, and the
+# record schema of the current protocol (schema/, #3291).
 project-lint:
 	uv run python scripts/check_data_files.py
 	python3 scripts/check_old_name.py
+	uv run python -m openinterpretability.record_schema --check
 
 # What the deploy runs before its build (deploy.yml, `make deploy-prepare`, #6992). First it
 # publishes the evidence blobs that main's slim records need and the dataset lacks, from the

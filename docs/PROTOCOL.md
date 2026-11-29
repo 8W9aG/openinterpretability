@@ -372,7 +372,7 @@ Reproduction can't show that the reviewer wrote its probes without seeing activa
 
 ## 6. Changing the protocol
 
-Any change to the decision rule or its defaults bumps `PROTOCOL_VERSION` in `core/schemas.py` and adds an entry below. Records keep the version they were judged under. Re-evaluating them is an explicit step, never a silent one.
+Any change to the decision rule or its defaults bumps `PROTOCOL_VERSION` in `core/schemas.py` and adds an entry below. Records keep the version they were judged under. Re-evaluating them is an explicit step, never a silent one. A bump also writes the new version's record schema, `schema/audit-record-<version>.json` (`python -m openinterpretability.record_schema`, #3291). The older files stay, and `make lint` fails while the current one is missing or stale.
 
 | Version | Change |
 | --- | --- |
