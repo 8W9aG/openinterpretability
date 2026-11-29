@@ -176,3 +176,54 @@ def test_muse_issue_calls_gh_by_default(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake)
     assert papers.muse_issue("p", root) == "url"
     assert seen[0][:3] == ["gh", "issue", "list"] and seen[1][:3] == ["gh", "issue", "create"]
+
+
+def _posted(tmp_path, *entries):
+    import json
+
+    path = tmp_path / "x-posted.json"
+    rows = [{"entry": e, "post": "9", "url": "https://x.com/i/status/9"} for e in entries]
+    path.write_text(json.dumps(rows))
+    return path
+
+
+def test_muse_posted_opens_an_issue_for_each_posted_paper_only(tmp_path):
+    root = _published(tmp_path)
+    posted = _posted(
+        tmp_path,
+        "https://example.org/research/p/index.html",  # the paper
+        "https://example.org/posts/explain/index.html",  # a site post: no issue
+    )
+    created = []
+
+    def run(*args, stdin=None):
+        if args[1] == "create":
+            created.append(args)
+            return "https://github.com/o/r/issues/9\n"
+        return "[]"
+
+    opened = papers.muse_posted(posted, lambda slug: papers.muse_issue(slug, root, run))
+    assert opened == ["https://github.com/o/r/issues/9"]
+    assert len(created) == 1 and "Post p v1 to the alphaXiv AI Track" in created[0]
+
+
+def test_muse_posted_with_no_paper_opens_nothing(tmp_path, monkeypatch, capsys):
+    root = _published(tmp_path)
+    posted = _posted(tmp_path, "https://example.org/posts/explain/index.html")
+    assert papers.muse_posted(posted, lambda slug: pytest.fail("no issue")) == []
+    monkeypatch.setattr(papers, "PAPERS", root)
+    monkeypatch.setattr(sys, "argv", ["papers.py", "muse-posted", str(posted)])
+    assert papers.main() == 0
+    assert capsys.readouterr().out == "No paper was posted.\n"
+
+
+def test_main_muse_posted_prints_each_issue(tmp_path, monkeypatch, capsys):
+    posted = _posted(tmp_path, "https://example.org/research/p/index.html")
+
+    def fake(path, opener):
+        return [f"{opener.__name__} {path.name}", "two"]
+
+    monkeypatch.setattr(papers, "muse_posted", fake)
+    monkeypatch.setattr(sys, "argv", ["papers.py", "muse-posted", str(posted)])
+    assert papers.main() == 0
+    assert capsys.readouterr().out == "muse_issue x-posted.json\ntwo\n"
