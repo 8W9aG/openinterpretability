@@ -89,6 +89,18 @@ def test_only_newer_records_count_as_landed_since(tmp_path, monkeypatch):
     assert landed_since([LOCAL, LOCAL.with_name(LOCAL.name + ".sig"), missing]) == []
 
 
+def test_a_newer_record_is_named_but_not_the_local_one_or_its_signature(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / UNIT).mkdir(parents=True)
+    (tmp_path / LOCAL).write_text("{}")  # the local record itself is no newer record
+    assert landed_since([LOCAL]) == []
+    (tmp_path / UNIT / "20261121T000000Z.json").write_text("{}")
+    signature = LOCAL.with_name(LOCAL.name + ".sig")  # not a record, though a newer one is there
+    assert landed_since([LOCAL, signature]) == [
+        f"{UNIT.as_posix()}: 20261121T000000Z.json landed after {LOCAL.name}"
+    ]
+
+
 def test_a_body_with_nothing_landed_since_has_no_such_section():
     body = _share_body(_shared(_local_record()), [LOCAL], [])
     assert "1 experiment record(s)" in body and "Landed since" not in body

@@ -95,6 +95,24 @@ def test_the_ci_allow_list_is_read_from_the_workflow(tmp_path, ci, status):
     assert _status(found) == {"models": "pass", "licence": "pass", "CI": status}
 
 
+def test_each_config_finding_names_its_status_and_detail(tmp_path):
+    pyproject, ci = tmp_path / "p.toml", tmp_path / "ci.yml"
+    pyproject.write_text('[tool.openinterpretability]\nmodels = ["a/x"]\n')
+    found = [(f.item, f.status, f.detail) for f in config_findings("b/y", pyproject, ci)]
+    assert found == [
+        ("models", "warn", "not in [tool.openinterpretability] models"),
+        ("licence", "warn", "an entry in [tool.openinterpretability.licenses]"),
+        ("CI", "warn", f"no {ci} here"),  # outside a clone: no workflow to read
+    ]
+    ci.write_text("env:\n  ALLOWED_MODELS: c/z\n")
+    found = [(f.item, f.status, f.detail) for f in config_findings("a/x", pyproject, ci)]
+    assert found == [
+        ("models", "pass", "configured"),
+        ("licence", "fail", "an entry in [tool.openinterpretability.licenses]"),
+        ("CI", "fail", f"ALLOWED_MODELS in {ci}"),  # a configured model's gap fails
+    ]
+
+
 def test_the_command_prints_each_finding_and_exits_1_on_a_failure(monkeypatch, toy_runner):
     monkeypatch.setattr(cli_model_check, "_load_runner", lambda *a: toy_runner)
     result = CliRunner().invoke(cli, ["model-check", "toy/model"])

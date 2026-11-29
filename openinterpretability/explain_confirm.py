@@ -68,8 +68,7 @@ def estimate(wiki_dir: Path, model: str, recent: int = RECENT) -> Estimate | Non
         The estimate, or None when no record reports an LLM call.
 
     Examples:
-        >>> import tempfile
-        >>> wiki = Path(tempfile.mkdtemp())
+        >>> wiki = Path(getfixture("tmp_path"))
         >>> estimate(wiki, "a/m") is None
         True
     """

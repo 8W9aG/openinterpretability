@@ -58,8 +58,7 @@ class SharedDraws:
             ``{"holds": {slug: pid}, "attempts": {slug: n}}``. Changes are saved on exit.
 
         Examples:
-            >>> import tempfile
-            >>> draws = SharedDraws(Path(tempfile.mkdtemp()), pid=os.getpid())
+            >>> draws = SharedDraws(Path(getfixture("tmp_path")), pid=os.getpid())
             >>> with draws.locked() as state:
             ...     state
             {'holds': {}, 'attempts': {}}
@@ -128,8 +127,7 @@ class SharedDraws:
             slug: The unit.
 
         Examples:
-            >>> import tempfile
-            >>> draws = SharedDraws(Path(tempfile.mkdtemp()), pid=os.getpid())
+            >>> draws = SharedDraws(Path(getfixture("tmp_path")), pid=os.getpid())
             >>> with draws.locked() as state:
             ...     draws.take(state, "u")
             >>> draws.give_back("u")

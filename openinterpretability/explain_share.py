@@ -60,10 +60,10 @@ def share_files(run) -> list[Path]:
         FileNotFoundError: A record that the run lists is no longer in the checkout.
 
     Examples:
-        >>> import os, tempfile
+        >>> import os
         >>> from openinterpretability.core.explanation_records import ExplainRun
         >>> here = os.getcwd()
-        >>> os.chdir(tempfile.mkdtemp())
+        >>> os.chdir(getfixture("tmp_path"))
         >>> _ = Path("r.json").write_text("{}"), Path("r.json.sig").write_text("sig")
         >>> run = ExplainRun(share_before=0, share_after=0, stopped="done",
         ...                  local=["m/L1/N2-positive VERIFIED r.json"])
@@ -129,9 +129,9 @@ def landed_since(files: list[Path]) -> list[str]:
         One line for each unit that gained a record, naming it and the newer record.
 
     Examples:
-        >>> import os, tempfile
+        >>> import os
         >>> here = os.getcwd()
-        >>> os.chdir(tempfile.mkdtemp())
+        >>> os.chdir(getfixture("tmp_path"))
         >>> Path("u").mkdir()
         >>> _ = Path("u/20261121T000000Z.json").write_text("{}")
         >>> landed_since([Path("u/20261120T000000Z.json")])
