@@ -35,11 +35,10 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     """
     from openinterpretability.cli_loop import _api_model, run_loop
     from openinterpretability.explanation_targets import (
-        CoverageMeter,
-        ShareMeter,
         TargetedDraws,
         by_gain,
         circuit_notes,
+        standby_targets,
         targets,
     )
     from openinterpretability.planner import configured_windows
@@ -54,16 +53,13 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     target = _reachable(found.reach, planned, circuit_notes(ordered))
     click.echo(f"Running {len(chosen)} experiments, by coverage gain, until the coverage "
                f"reaches {target:.0%}: " + ", ".join(t.label for t in chosen))  # fmt: skip
-    carrying = {(g.kind, g.name) for g in result.groups}  # the groups that carry the answer
-    groups = [g for g in found.groups if (g.kind, g.name) in carrying]
-    runner, means = measure
-    meter = (ShareMeter(model, result.order, groups, wiki_dir) if runner is None else
-             CoverageMeter(runner, means, ask.prompt, result.token_id, ask.position, model,
-                           result.order, groups, wiki_dir))  # fmt: skip
+    meter = _meter(found, ask, measure, wiki_dir)
     window = configured_windows().get(model)
     shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
+    standby = standby_targets(result.order, chosen, model, wiki_dir)  # if one loses VERIFIED
     draws = TargetedDraws(chosen, reviewer, max_attempts, meter=meter, target=target,
-                          limit=limit, window=window, shared=shared, wait=time.sleep)  # fmt: skip
+                          limit=limit, window=window, shared=shared, wait=time.sleep,
+                          standby=standby)  # fmt: skip
     out: dict = {}
     code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
                     worktree=explain_slots.slot_worktree())  # fmt: skip
@@ -71,6 +67,31 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     ran = _ran(loop, found.coverage.get("coverage") or 0.0, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
     return ran.model_copy(update={"shares": draws.shares}), code, pending
+
+
+def _meter(found, ask, measure, wiki_dir: Path):
+    """The run's meter of the prompt's explained share, which ends it at the target (#4473).
+
+    Args:
+        found: explain's result, plan and groups.
+        ask: The question: the model, the prompt and the position.
+        measure: ``(runner, means)`` for the causal coverage, or ``(None, None)`` to count
+            the share of |attribution|.
+        wiki_dir: The registry.
+
+    Returns:
+        A ``CoverageMeter``, or a ``ShareMeter`` with no runner.
+    """
+    from openinterpretability.explanation_targets import CoverageMeter, ShareMeter
+
+    result, model = found.result, ask.model
+    carrying = {(g.kind, g.name) for g in result.groups}  # the groups that carry the answer
+    groups = [g for g in found.groups if (g.kind, g.name) in carrying]
+    runner, means = measure
+    if runner is None:
+        return ShareMeter(model, result.order, groups, wiki_dir)
+    return CoverageMeter(runner, means, ask.prompt, result.token_id, ask.position, model,
+                         result.order, groups, wiki_dir)  # fmt: skip
 
 
 def _agents(agents: tuple[str, str, str], local: bool):

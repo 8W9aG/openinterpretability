@@ -222,8 +222,10 @@ def test_the_meter_counts_the_poles_of_a_verified_superposition(tmp_path, monkey
 
 
 def test_each_draw_counts_and_reads_the_wiki_it_is_given(registry, tmp_path, monkeypatch):  # #6066
-    asked, slugs = [], []
+    asked, slugs, read = [], [], []
     monkeypatch.setattr(planner, "stopped", lambda wiki: asked.append(wiki) or [])
+    monkeypatch.setattr(planner, "load_states",
+                        lambda wiki: read.append(wiki) or dict(registry.states))  # fmt: skip
     monkeypatch.setattr(
         planner, "candidates_for", lambda state, s, *a: slugs.append(s) or iter(registry.follow)
     )
@@ -233,6 +235,7 @@ def test_each_draw_counts_and_reads_the_wiki_it_is_given(registry, tmp_path, mon
     plan = draws(tmp_path, claims=[])
     draws(tmp_path, claims=[])
     assert draws.started == 2 and asked == [tmp_path, tmp_path] and slugs[0] == {A.slug}
+    assert read == [tmp_path, tmp_path]
     assert plan.explored is False and plan.seed == 0
 
 
@@ -299,3 +302,70 @@ def test_a_stopped_opposite_pole_counts_as_studied(registry, tmp_path, monkeypat
     registry.follow = [_candidate("revise", 0.9)]
     TargetedDraws([A], reviewer="rev/model")(tmp_path, claims=[])
     assert seen == [{A.slug, "m/L1/N2-negative"}]
+
+
+def test_a_unit_verified_at_the_start_is_drawn_once_it_turns_contested(registry, tmp_path,
+                                                                       capsys):  # fmt: skip
+    # #7773: another loop's record made L2/H3 CONTESTED, and the run never drew it.
+    import dataclasses
+
+    low, high = dataclasses.replace(A, gain=0.1), dataclasses.replace(B, gain=0.5)
+    C = Target("m/L2/H3", "m/x", 2, "open-interpretability audit --model m/x --layer 2 "
+               "--head 3 --selection attribution", "L2/H3", gain=0.3)  # fmt: skip
+    registry.states = {C.slug: _state("VERIFIED")}
+    draws = TargetedDraws([high, low], reviewer="rev/model", standby=[C])
+    assert draws(tmp_path, claims=[]).choice.slug == B.slug and draws.standby == [C]
+    registry.states = {C.slug: _state("CONTESTED"), B.slug: _state("VERIFIED")}
+    registry.follow = [planner.Candidate(kind="resolve", model="m/x", weight=1.0,
+                                         rationale="resolve", commands=["run resolve"],
+                                         slug=C.slug, record="wiki/x.json")]  # fmt: skip
+    plan = draws(tmp_path, claims=[])
+    assert (plan.choice.kind, plan.choice.slug) == ("resolve", C.slug)
+    assert [t.slug for t in draws.targets] == [B.slug, C.slug, A.slug]  # by gain
+    assert draws.standby == [] and draws.attempts[C.slug] == 1
+    assert "L2/H3 lost VERIFIED: a target again" in capsys.readouterr().out
+
+
+def test_a_target_that_left_as_verified_rejoins_when_its_standing_falls(registry, tmp_path):
+    registry.states = {A.slug: _state("VERIFIED")}
+    draws = TargetedDraws([A, B], reviewer="rev/model")
+    assert draws(tmp_path, claims=[]).choice.slug == B.slug
+    assert draws.done == {A.slug: "VERIFIED"}
+    registry.states = {A.slug: _state("CONTESTED")}
+    registry.follow = [_candidate("resolve", 1.0)]
+    assert draws(tmp_path, claims=[]).choice.slug == A.slug and draws.done == {}
+    registry.states, registry.stops = {}, {A.slug}
+    draws(tmp_path, claims=[])  # a done target for another reason stays done
+    registry.stops = set()
+    assert draws.done == {A.slug: "stopped (dead or default-on)"}
+    assert draws(tmp_path, claims=[]).choice.slug == B.slug
+
+
+def test_a_standby_unit_with_no_gain_goes_last(registry, tmp_path):
+    C = Target("m/L2/H3", "m/x", 2, "audit", "L2/H3")
+    draws = TargetedDraws([A, B], reviewer="rev/model", standby=[C])
+    draws(tmp_path, claims=[])
+    assert [t.slug for t in draws.targets] == [A.slug, B.slug, C.slug]
+
+
+def test_standby_targets_are_the_orders_verified_units_not_already_chosen(tmp_path, monkeypatch):
+    from openinterpretability import explain
+    from openinterpretability.explanation_targets import standby_targets
+
+    order = [((1, 2, "positive"), 3.0, "", True), ((2, 3, "head"), 1.0, "", True),
+             ((4, 5, "negative"), 4.0, "", False)]  # fmt: skip
+    slugs = [explain._slug("m/x", u) for u, *_ in order]
+    labels = {slugs[0]: ("VERIFIED", None, None), slugs[1]: ("VERIFIED", None, None),
+              slugs[2]: ("REJECTED", None, None)}  # fmt: skip
+    monkeypatch.setattr(explain, "registry_labels", lambda wiki, model: labels)
+    chosen = [Target(slugs[0], "m/x", 1, "audit", "L1/N2+")]
+    (head,) = standby_targets(order, chosen, "m/x", tmp_path)
+    assert (head.slug, head.layer, head.label, head.gain) == (slugs[1], 2, "L2/H3", 1.0 / 8.0)
+    assert head.audit.startswith("open-interpretability audit --model m/x --layer 2 --head 3")
+
+
+def test_a_standby_unit_with_a_gain_goes_before_a_target_with_none(registry, tmp_path):
+    C = Target("m/L2/H3", "m/x", 2, "audit", "L2/H3", gain=0.3)
+    draws = TargetedDraws([A], reviewer="rev/model", standby=[C])
+    assert draws(tmp_path, claims=[]).choice.slug == C.slug
+    assert [t.slug for t in draws.targets] == [C.slug, A.slug]
