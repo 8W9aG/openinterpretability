@@ -348,7 +348,6 @@ openinterpretability/cli_scan.py::activations
 openinterpretability/cli_score.py::score
 openinterpretability/cli_score.py::score_submission
 openinterpretability/cli_score.py::load_scores
-openinterpretability/cli_sisters.py::sisters_command
 openinterpretability/cli_submission.py::read_patchscope
 openinterpretability/cli_submission.py::read_prior_art
 openinterpretability/cli_submission.py::read_steering

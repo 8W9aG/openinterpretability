@@ -132,3 +132,21 @@ def test_local_with_sessions_is_refused(toy_runner, tmp_path, monkeypatch):
     _claude_on_path(tmp_path, monkeypatch)
     out = CliRunner().invoke(cli, _run_args(toy_runner, tmp_path, monkeypatch, "--local"))
     assert out.exit_code == 2 and "--local needs a LiteLLM model" in out.output
+
+
+def test_a_run_with_a_runner_measures_the_causal_coverage(tmp_path):
+    from types import SimpleNamespace
+
+    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.explain_run import _meter
+    from openinterpretability.explanation_targets import CoverageMeter, ShareMeter
+
+    kept, other = GroupDef("circuit", "C1", "C1", ()), GroupDef("circuit", "C2", "C2", ())
+    result = SimpleNamespace(groups=[kept], order=[((1, 2, "positive"), 1.0, "", False)],
+                             token_id=7)  # fmt: skip
+    found = SimpleNamespace(result=result, groups=[kept, other])
+    ask = SimpleNamespace(model="m/x", prompt="p", position=-1)
+    share = _meter(found, ask, (None, None), tmp_path)
+    assert isinstance(share, ShareMeter) and share.groups == [kept]  # only the answer's groups
+    causal = _meter(found, ask, ("runner", "means"), tmp_path)
+    assert isinstance(causal, CoverageMeter) and causal.groups == [kept]

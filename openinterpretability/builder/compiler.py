@@ -19,7 +19,7 @@ from labinacan.site.pii import save_spans, scrub
 from labinacan.site.render import Renderer, clean_owned, number_filters, write_redirect
 from pydantic import ValidationError
 
-from openinterpretability import __version__
+from openinterpretability import __version__, record_schema
 from openinterpretability import sisters as sister_lib
 from openinterpretability.builder import charts, palette, pieces, statuses
 from openinterpretability.builder.agents import (
@@ -122,6 +122,7 @@ def _environment(grid_scale: int = 1) -> Environment:
     env.globals["language_mix"] = language_mix  # a scan's tokens per language
     env.globals["heat_html"] = heat_html  # token heatmaps, built in Python for speed
     env.globals["values_rows"] = values_rows  # and the rows of their values tables
+    env.globals["record_schema"] = record_schema.current().as_posix()  # records' schema (#3291)
     return env
 
 
@@ -177,8 +178,9 @@ def explanation_view(scores, scale: float) -> dict | None:
 
 # Paths the builder (and the Pagefind step after it) owns inside the output dir.
 # They are removed before each build so deleted records leave no stale pages.
-OWNED_PATHS = ("index.html", "about.html", "learned-baseline.html", "models", "agents", "users",
-               "neurons", "research", "posts", "data", "pagefind")  # fmt: skip
+OWNED_PATHS = ("index.html", "about.html", "404.html", "learned-baseline.html", "models",
+               "agents", "users", "neurons", "research", "posts", "data", "pagefind",
+               "schema")  # fmt: skip
 
 
 def _experiment_view(
