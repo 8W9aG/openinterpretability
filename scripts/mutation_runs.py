@@ -93,16 +93,17 @@ def repeat(runs: int, base: str | None, script: Path, failing: Sequence[str],
 
 
 def private_temp() -> Path:
-    """Send every temporary file of this run, and of its forks, to ``mutants/tmp/`` (#7550).
+    """Send every temporary file of this run, and of its forks, to a folder of its own (#7550).
 
     mutmut starts pytest once per mutant. Each start left its ``pytest-of-<user>`` folder
-    and the tests' ``tmp*`` folders in the shared temporary folder, 75 GB once.
+    and the tests' ``tmp*`` folders in the shared temporary folder, 75 GB once. The folder
+    is made in the system's temporary folder, outside the repository. A test that runs git
+    in its ``tmp_path`` needs to be outside a repository (#7533).
 
     Returns:
         The folder, which the caller removes.
     """
-    temp = (MUTANTS / "tmp").resolve()
-    temp.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix="mutation-"))
     os.environ["TMPDIR"] = str(temp)
     tempfile.tempdir = None  # tempfile caches the folder that it found first
     return temp

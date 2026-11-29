@@ -387,16 +387,20 @@ def test_main_runs_in_a_private_temp_folder_and_tidies_mutants(monkeypatch, tmp_
         return real(args, **kwargs)
 
     monkeypatch.setattr(fake, "cli", cli)
+    (tmp_path / "mutants").mkdir()  # mutmut's copy, which a real run makes
+    system = Path(tempfile.gettempdir())
     _script().main(argv)
-    assert seen[0] == str((tmp_path / "mutants" / "tmp").resolve())
-    assert not (tmp_path / "mutants" / "tmp").exists()  # the temporary files always go
+    temp = Path(seen[0])
+    assert temp.name.startswith("mutation-") and temp.parent == system
+    assert not temp.exists()  # the temporary files always go, from outside the repository
     assert (tmp_path / "mutants").exists() is kept  # mutants/ stays for show, or --keep
 
 
 def test_an_order_seed_run_keeps_mutants_for_the_outer_run(monkeypatch, tmp_path):
     _fake_mutmut(monkeypatch, "", [])
+    (tmp_path / "mutants").mkdir()
     _script().main(["--order-seed", "3"])
-    assert (tmp_path / "mutants").exists() and not (tmp_path / "mutants" / "tmp").exists()
+    assert (tmp_path / "mutants").exists()
 
 
 def test_runs_tidy_after_the_repeats(monkeypatch, tmp_path):
