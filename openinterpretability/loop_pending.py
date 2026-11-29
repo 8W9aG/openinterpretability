@@ -39,9 +39,9 @@ class PendingRecords:
             The paths kept, relative to the worktree.
 
         Examples:
-            >>> import os, tempfile
+            >>> import os
             >>> here = os.getcwd()
-            >>> os.chdir(tempfile.mkdtemp())
+            >>> os.chdir(getfixture("tmp_path"))
             >>> git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c",
             ...     "user.email=t@t", *a], check=True, capture_output=True)
             >>> _ = git("init", "-q", "-b", "main"), git("commit", "-q", "--allow-empty", "-m", "a")
@@ -70,9 +70,9 @@ class PendingRecords:
             The paths written, which are removed when the block ends.
 
         Examples:
-            >>> import os, tempfile
+            >>> import os
             >>> here = os.getcwd()
-            >>> os.chdir(tempfile.mkdtemp())
+            >>> os.chdir(getfixture("tmp_path"))
             >>> with PendingRecords({"wiki/a/rec.json": b"{}"}).applied() as written:
             ...     print(written, Path("wiki/a/rec.json").read_bytes())
             [PosixPath('wiki/a/rec.json')] b'{}'

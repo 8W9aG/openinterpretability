@@ -42,6 +42,14 @@ def test_keep_takes_only_the_files_the_branch_adds_under_wiki(branch):
     assert pending.files == {"wiki/a/rec.json": b"rec"}
 
 
+def test_keep_fails_when_git_cannot_diff_against_the_base(branch):
+    # A base that git doesn't know must stop the loop, not count as "nothing added".
+    pending = PendingRecords()
+    with pytest.raises(subprocess.CalledProcessError):
+        pending.keep(base="origin/no-such-branch")
+    assert pending.files == {}
+
+
 def test_applied_writes_missing_files_and_removes_them_after(branch):
     pending = PendingRecords()
     pending.keep()

@@ -15,7 +15,6 @@ removed on the same runner between them.
 
 from __future__ import annotations
 
-import tempfile
 from collections.abc import Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -81,13 +80,13 @@ def _randomised(value, generator: torch.Generator, root: Path):
     return value
 
 
-def random_patch(ops: Sequence, root: Path | None = None) -> tuple[list, Path]:
+def random_patch(ops: Sequence, root: Path) -> tuple[list, Path]:
     """``ops`` with every stored tensor replaced by noise of the same shape and norm.
 
     Gates keep their parameters, so the noise acts where the patch would. Return the ops
-    and the store that holds the noise.
+    and the store that holds the noise, ``root``, which the caller removes (#7550).
     """
-    root = Path(root or tempfile.mkdtemp(prefix="interference-floor-"))
+    root = Path(root)
     generator = torch.Generator().manual_seed(SEED)
     out = []
     for ref, op in ops:

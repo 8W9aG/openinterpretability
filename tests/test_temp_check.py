@@ -1,0 +1,54 @@
+"""`make test` fails when the tests leave entries in their temporary folder (#7550)."""
+
+import tempfile
+from types import SimpleNamespace
+
+import pytest
+
+from tests import conftest
+
+
+def _session(worker=False):
+    config = SimpleNamespace(**({"workerinput": {}} if worker else {}))
+    return SimpleNamespace(config=config, exitstatus=pytest.ExitCode.OK)
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    """A run's own temporary folder, with the check on."""
+    run = tmp_path / "run"
+    run.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(run))
+    monkeypatch.setenv(conftest.TEMP_CHECK, "1")
+    return run
+
+
+def test_tools_state_is_not_a_leftover(folder):
+    for name in ("pytest-of-me", "torchinductor_me", "uv-0a.lock", ".ses"):
+        (folder / name).mkdir()
+    assert conftest.temp_leftovers(folder) == []
+    (folder / "tmpab12").mkdir()
+    (folder / "interference-floor-x").mkdir()
+    assert conftest.temp_leftovers(folder) == ["interference-floor-x", "tmpab12"]
+
+
+def test_a_leftover_fails_the_session_on_the_controller(folder, capsys):
+    session = _session()
+    conftest.pytest_sessionfinish(session, 0)
+    assert session.exitstatus == pytest.ExitCode.OK  # nothing left
+    (folder / "tmpab12").mkdir()
+    conftest.pytest_sessionfinish(session, 0)
+    assert session.exitstatus == pytest.ExitCode.TESTS_FAILED
+    err = capsys.readouterr().err
+    assert "left 1 entries" in err and err.rstrip().endswith("tmpab12")
+
+
+def test_a_worker_or_a_run_without_the_check_does_not_check(folder, monkeypatch):
+    (folder / "tmpab12").mkdir()
+    worker = _session(worker=True)
+    conftest.pytest_sessionfinish(worker, 0)
+    assert worker.exitstatus == pytest.ExitCode.OK
+    monkeypatch.delenv(conftest.TEMP_CHECK)
+    plain = _session()
+    conftest.pytest_sessionfinish(plain, 0)
+    assert plain.exitstatus == pytest.ExitCode.OK
