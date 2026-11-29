@@ -6,6 +6,11 @@ gives the same evidence. Then ``audit --reuse-scan <record>`` doesn't scan again
 rebuilds the :class:`~openinterpretability.core.schemas.ScanEvidence` from the record's
 submission, with the record's provenance. The provenance drops the record's costs:
 they are what the earlier experiment spent, and this one spends no scan.
+
+The reused evidence becomes the input of a new experiment, and records come from any
+contributor. So only evidence that the registry has verified is reused (#7729): a record
+that an allowed signer signed, as ``origin/main`` lists them (:mod:`.signing`). The record
+must also name its corpus sample. Any other record is scanned again.
 """
 
 from __future__ import annotations
@@ -40,7 +45,7 @@ def reuse_scan(reuse_file: Path, request: ScanRequest, runner):
     except ValueError as exc:
         raise click.BadParameter(f"not an audit record: {exc}", param_hint="--reuse-scan") from exc
     submission = record.submission
-    reason = _difference(submission, request, runner)
+    reason = _difference(submission, request, runner) or _unverified(reuse_file)
     if reason is not None:
         click.echo(f"Scanning again: {reason}.", err=True)
         return None
@@ -78,9 +83,34 @@ def _difference(submission, request: ScanRequest, runner) -> str | None:
             return f"the {name} differs (record {recorded!r}, this scan {wanted!r})"
     if not _same_top_k(len(submission.top_examples), request.top_k):
         return f"the record has {len(submission.top_examples)} top examples, not {request.top_k}"
+    if prov.corpus_sample is None:  # nothing names the documents that the scan read (#7729)
+        return "the record has no corpus sample"
     if prov.model_revision is None:  # an unpinned model can change under the same name
         return "the record does not pin the model revision"
     return None
+
+
+def _unverified(record_path: Path) -> str | None:
+    """Why the record's evidence isn't verified, or None when an allowed signer signed it.
+
+    Args:
+        record_path: The archived record. Its signature is ``<record>.sig`` beside it.
+    """
+    from openinterpretability import signing
+
+    try:
+        if signing.verify_record(record_path, _trusted_signers()):
+            return None
+    except signing.SignatureError as exc:  # a bad signature, or a key outside its window
+        return f"its signature does not verify: {exc}"
+    return "the record is not signed by an allowed signer"
+
+
+def _trusted_signers() -> str:
+    """The allowed signers as ``origin/main`` lists them, so a branch can't add its own key."""
+    from openinterpretability import signing
+
+    return signing.allowed_signers_text(base_ref="origin/main")
 
 
 def _same_top_k(kept: int, top_k: int) -> bool:
