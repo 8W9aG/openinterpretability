@@ -5,5 +5,32 @@
   "social.mp4",
   "social.png"
  ],
- "x_url": "https://x.com/i/status/2126831755973816421"
+ "x_url": "https://x.com/i/status/2126831755973816421",
+ "figures": {
+  "activations": {
+   "sha256": "ae830f8fc310db4cf1e438d6cb90b0d8ca4e17342e0bf3704930c51534f652d8",
+   "files": [
+    "social-activations.mp4",
+    "social-activations.png"
+   ]
+  },
+  "loss": {
+   "sha256": "91c558e790e2a475de7ae267251b32bf9bed41822b3e9000f6aa0a3c7591a6ac",
+   "files": [
+    "social-loss.png"
+   ]
+  },
+  "push": {
+   "sha256": "3ad2f0a3ae010ab0e699105b57781953207ee2b0714b7eb2d191106c4b70f7d1",
+   "files": [
+    "social-push.png"
+   ]
+  },
+  "rates": {
+   "sha256": "8210036365374c506254f34ee17f8511281d24dad64fbbac82c03564498e1dd7",
+   "files": [
+    "social-rates.png"
+   ]
+  }
+ }
 }
