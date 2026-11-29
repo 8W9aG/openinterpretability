@@ -37,6 +37,7 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
     monkeypatch.setattr(sections, "metadata", lambda dist: {"License-Expression": f"L:{dist}"})
     monkeypatch.setattr(sections, "taxonomy_rows", lambda url: f"taxonomy:{url}")
     monkeypatch.setattr(sections, "write_brand", lambda out: [f"brand:{out}"])
+    monkeypatch.setattr(sections, "copy_schemas", lambda out: [f"schema:{out}"])
     explain = lambda r, views, units: seen.update(explained=(r, views, units))  # noqa: E731
     monkeypatch.setattr(sections, "render_explanations", explain)
 
@@ -59,7 +60,7 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
     about = {"policy": ReviewPolicy(), "license": f"L:{DISTRIBUTION}",
              "taxonomy": "taxonomy:R", **DATA_TERMS}  # fmt: skip
     assert render.pages == [("about.html", "about.html", about), ("404.html", "404.html", {})]
-    assert report.pages == [f"brand:{tmp_path}"]
+    assert report.pages == [f"schema:{tmp_path}", f"brand:{tmp_path}"]
     assert seen["explained"] == (render, ["view"], {"u"})
     assert seen["kw"] == {"papers_dir": tmp_path / "p", "posts_dir": tmp_path / "q", "pdfs": True,
                           "research_index": {"explained": True}}  # fmt: skip
