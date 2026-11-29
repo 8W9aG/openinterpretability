@@ -79,9 +79,9 @@ def schema() -> dict:
     defs["EvidenceRef"] = EVIDENCE_REF
     for parent, field in FIELDS:
         for name in sorted(_refs(out["properties"][parent])):
-            props = defs[name]["properties"]  # a submission or verdict model: it has fields
-            if field in props:  # a model that holds the field, such as each submission kind
-                props[field] = {"anyOf": [props[field], {"$ref": "#/$defs/EvidenceRef"}]}
+            # Each submission or verdict model holds the field, so a new one without it fails.
+            props = defs[name]["properties"]
+            props[field] = {"anyOf": [props[field], {"$ref": "#/$defs/EvidenceRef"}]}
     return out
 
 
