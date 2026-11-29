@@ -58,7 +58,7 @@ def coverage_view(rows_by_model: dict[str, list[dict]]) -> dict[str, dict]:
     for model, rows in rows_by_model.items():
         if not rows:
             continue
-        layers = [r | model_summary([r]) | {"layer": r["layer"]} for r in rows]
+        layers = [r | model_summary([r]) for r in rows]
         out[model] = {
             "summary": model_summary(rows),
             "corpus": rows[0].get("corpus"),

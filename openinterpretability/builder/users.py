@@ -44,7 +44,7 @@ def merged_prs(wiki_dir: Path | str = DEFAULT_WIKI_DIR, ref: str = "HEAD") -> di
 
     if git("rev-parse", "--is-shallow-repository").strip() != "false":
         return {}
-    root = experiments_dir(wiki_dir).as_posix().rstrip("/") + "/"
+    root = experiments_dir(wiki_dir).as_posix() + "/"
     log = git(
         "log", "--first-parent", "--diff-filter=A", "--name-only", "--format=@%s", ref,
         "--", root,
