@@ -79,7 +79,7 @@ def schema() -> dict:
     defs["EvidenceRef"] = EVIDENCE_REF
     for parent, field in FIELDS:
         for name in sorted(_refs(out["properties"][parent])):
-            props = defs[name].get("properties", {})
+            props = defs[name]["properties"]  # a submission or verdict model: it has fields
             if field in props:  # a model that holds the field, such as each submission kind
                 props[field] = {"anyOf": [props[field], {"$ref": "#/$defs/EvidenceRef"}]}
     return out
@@ -149,7 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     /.../audit-record-...json: missing or stale; run python -m openinterpretability.record_schema
     1
     """
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    summary = __doc__.splitlines()[0]  # pragma: no mutate, equivalent: the help text only
+    parser = argparse.ArgumentParser(description=summary)
     stale = "Fail if the file is stale."  # pragma: no mutate, equivalent: help text only
     parser.add_argument(
         "--check",
@@ -160,7 +161,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     path, new = current(args.folder), text()
     if args.check:
-        if not path.exists() or path.read_text(encoding="utf-8") != new:
+        old = None
+        if path.exists():
+            old = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: the codec
+        if old != new:
             print(f"{path}: missing or stale; run python -m openinterpretability.record_schema")
             return 1
         return 0
