@@ -20,6 +20,7 @@ from pathlib import Path
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, experiments_dir, stops_dir
 from openinterpretability.core.record_kinds import reproducible
 from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps
+from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
 from openinterpretability.until_verified import decide, keep_going, next_turn
@@ -126,7 +127,7 @@ def reset() -> None:
     A branch that another worktree has checked out stays, since git refuses to delete it
     (#6039). It belongs to another session, or to a stale worktree that its owner prunes.
     """
-    sh(["git", "fetch", "--quiet", "origin", "main"])
+    fetch_main_or_raise(LoopError, "`git fetch origin` failed")  # retried on a ref lock (#7533)
     sh(["git", "checkout", "--quiet", "--force", "--detach", "origin/main"])
     sh(["git", "clean", "-fdq"])
     worktrees = sh(["git", "worktree", "list", "--porcelain"])
