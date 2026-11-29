@@ -1,0 +1,21 @@
+{
+ "source": "media/auc.svg",
+ "sha256": "b41954679339d4259a8dbc020145ce5898b425d31d2044cba7be5c1b52170a8e",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "auc": {
+   "sha256": "b41954679339d4259a8dbc020145ce5898b425d31d2044cba7be5c1b52170a8e",
+   "files": [
+    "social-auc.png"
+   ]
+  },
+  "importance": {
+   "sha256": "808b64e542a7652f20c81f8a5aef4cfb5478ccc3e731cfe051e1e6d5a83564cb",
+   "files": [
+    "social-importance.png"
+   ]
+  }
+ }
+}
