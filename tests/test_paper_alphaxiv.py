@@ -10,6 +10,7 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import papers  # noqa: E402
+from tests.test_paper_status import THREAD  # noqa: E402  (a thread on the fixture's section)
 
 PAPER = (
     "# A title\n\nThe abstract has $R^2$ = 0.5\nand a [dataset]"
@@ -24,6 +25,7 @@ def _published(tmp_path, publish=True):
     (root / "README.md").write_text("- 2026-11-01: [A title](p/README.md)\n")
     (root / "p" / "README.md").write_text(PAPER)
     (root / "p" / "results.jsonl").write_text('{"x": 1}\n')
+    (root / "p" / "thread.yaml").write_text(THREAD)  # its X thread (#7505)
     papers.new("p", "#12 (more seeds).", root)
     if publish:
         papers.publish("p", root, today="2026-11-20")

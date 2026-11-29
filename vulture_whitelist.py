@@ -242,3 +242,4 @@ _.motion  # Figure.motion, the CSS animation that labinacan.figures.svg renders,
 _.right_heldout  # scripts/fix_family.py: read by name in evaluate() (#7006)
 _.member_count  # read by builder/templates/_members.html (#7107)
 world  # the click command 'replay_draws.py world' (scripts/replay_draws.py, #7393)
+mirror  # the click command 'default_on_targets.py mirror' (scripts/default_on_targets.py, #3195)

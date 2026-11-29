@@ -1,0 +1,29 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Our review counts a test prompt as firing a neuron pole when its peak reaches a quarter of
+    the pole's maximum, in every model. What error rate does that line imply? We gave 784
+    explained poles in four models a split-conformal line instead. {link}
+- section: The fixed line on corpus text
+  text: >-
+    On held-out corpus text, the fixed line fires the median pole on 23.1% of windows in
+    Pythia-70m, 11.1% in GPT-2, 1.6% in Qwen2.5-0.5B and 0.7% in Qwen2.5-1.5B. A conformal
+    line set for 5% fires on 4.7% to 5.0% in all four.
+  media: [fire]
+- section: Verdicts under a conformal line
+  text: >-
+    With the 5% conformal line, 451 of the 784 explanations still pass both pass thresholds:
+    174 fail on specificity and 159 on sensitivity. Where the new line is higher than the
+    old, sensitivity fails; where it is lower, specificity fails.
+- section: Test prompts predicted quiet
+  text: >-
+    The guarantee holds only for text like the calibration text. Test prompts predicted quiet
+    fire at the 5% line 3.1% of the time in Pythia-70m and 6.2% in GPT-2, but 16.7% in
+    Qwen2.5-0.5B and 26.2% in Qwen2.5-1.5B.
+  media: [hard]
+- section: Conclusion
+  text: >-
+    The fixed line's false-fire rate on corpus text differs about thirtyfold between models.
+    A conformal line removes that gap on corpus text, but gives no guarantee on the
+    adversarial test prompts that decide the verdict. {link}

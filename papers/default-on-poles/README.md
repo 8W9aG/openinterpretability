@@ -1,8 +1,8 @@
 # What default-on negative poles do as a population
 
-Most neurons of GPT-2 small rest below GELU's minimum, so their negative side is on for almost every token and cannot be audited as a detector. We asked what these default-on negative poles do together, with random nulls for each claim. Training produces this rest: at layer 9 the median neuron rests at $h = -1.04$, against 0.00 at random initialisation, and the bias gives only −0.08 of that. The negative side's cost is mostly its resting level. With all 12 layers changed, holding it at its mean adds 0.19 nats of cross-entropy, but setting it to zero adds 3.72. Each reading of its variation does about as well on a matched null. A random direction's low tail is as reliable by token as a real neuron's (0.68 against 0.70), and random features decode token identity and human labels about as well as the negative side does. The negative side leads random features by at most 0.025 of $R^2$ on the next-token distribution, where the positive side leads by up to 0.073. In Qwen2.5-0.5B, a SwiGLU model, the two sides are symmetric and each costs 2.46 nats when clamped. These results support the protocol's choice to stop auditing default-on poles one at a time.
+Most neurons of GPT-2 small rest below GELU's minimum, so their negative side is on for almost every token and cannot be audited as a detector. We asked what these default-on negative poles do together, with random nulls for each claim. Training produces this rest: at layer 9 the median neuron rests at $h = -1.04$, against 0.00 at random initialisation, and the bias gives only −0.08 of that. The negative side's cost is mostly its resting level. With all 12 layers changed, holding it at its mean adds 0.19 nats of cross-entropy, but setting it to zero adds 3.72. Each reading of its variation does about as well on a matched null. A random direction's low tail is as reliable by token as a real neuron's (0.68 against 0.70), and random features decode token identity and human labels about as well as the negative side does. The negative side leads random features by at most 0.025 of $R^2$ on the next-token distribution, where the positive side leads by up to 0.073, and its own learned direction turned round leads by as much. In Qwen2.5-0.5B, a SwiGLU model, the two sides are symmetric and each costs 2.46 nats when clamped. These results support the protocol's choice to stop auditing default-on poles one at a time.
 
-**Status:** Preprint. Work left: #3195 (the negative side's lead on the next-token distribution).
+**Status:** Published 2026-11-28. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -259,9 +259,34 @@ The negative side leads the null a little. Its lead over the best of three draws
 
 The top prediction goes the other way late. The negative side matches the model's top token more often than the null on L0–L6, and less often on L7–L11. At L11 it is 0.545, against 0.634 for the null and 0.717 for the positive side. Entropy agrees with $R^2$. The negative side leads the null on the distribution's entropy by 0.001 at L0, and by 0.009–0.035 on L1–L11.
 
-A lead does not show that training built the negative side for this. Both sides read the same $h$, so weights learned for the positive side would also help the negative side beat random weights. This test cannot separate the two.
+**Whose lead is it?** A lead does not show that training built the negative side for this. Both sides read the same $h$, so weights learned for the positive side would also help the negative side beat random weights. The random-feature null cannot separate the two, because its directions are random. A mirrored control can. It keeps each neuron's learned direction, turned round about the neuron's median $\tilde h$ on the fit windows:
 
-**Human labels.** The labels come from Universal Dependencies (Nivre et al., 2020), CoNLL-2003 (Tjong Kim Sang & De Meulder, 2003), AG News (Zhang et al., 2015) and a language-identification dataset. AG News's topics are its source corpus's categories, and Zhang et al. don't say how they were assigned. There is one row per token, on layers 0, 3, 6, 9 and 11. Documents are split between fit and test, and each is cut to one window. The score is the mean AUROC over labels on the ambiguous tokens. These are the test tokens whose type both has the label and lacks it in the fit documents. The lookup reads the current token's rate of the label (Table 9).
+$$
+h^{\mathrm{mirror}} = 2\tilde h - h .
+$$
+
+The control is the negative side of that, $\min(\mathrm{gelu}(h^{\mathrm{mirror}}), 0)$. Like the null, it has the neuron's own median and SD. Its low tail is where $h$ is high, which is the region that the positive side reads. So if the lead belongs to the negative side, the negative side should beat its mirror. If the lead comes from the learned direction, the mirror should lead the null by as much (Table 9).
+
+| Layer | − | Mirror | + | Best null | − minus mirror (95% interval) | Mirror minus best null | Top agreement: − | Mirror |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| L0 | 0.418 | 0.401 | 0.446 | 0.416 | +0.016 (−0.016 to +0.066) | −0.015 | 0.331 | 0.330 |
+| L1 | 0.488 | 0.492 | 0.490 | 0.466 | −0.004 (−0.012 to +0.002) | +0.027 | 0.358 | 0.353 |
+| L2 | 0.521 | 0.517 | 0.521 | 0.500 | +0.004 (−0.003 to +0.010) | +0.017 | 0.369 | 0.372 |
+| L3 | 0.535 | 0.546 | 0.546 | 0.513 | −0.011 (−0.016 to −0.005) | +0.033 | 0.390 | 0.385 |
+| L4 | 0.567 | 0.575 | 0.555 | 0.545 | −0.008 (−0.013 to −0.003) | +0.029 | 0.398 | 0.395 |
+| L5 | 0.624 | 0.630 | 0.628 | 0.601 | −0.005 (−0.010 to −0.001) | +0.028 | 0.418 | 0.419 |
+| L6 | 0.655 | 0.656 | 0.674 | 0.631 | −0.001 (−0.006 to +0.007) | +0.024 | 0.437 | 0.440 |
+| L7 | 0.688 | 0.694 | 0.720 | 0.667 | −0.006 (−0.011 to −0.002) | +0.027 | 0.456 | 0.465 |
+| L8 | 0.710 | 0.719 | 0.746 | 0.697 | −0.009 (−0.015 to −0.005) | +0.022 | 0.481 | 0.493 |
+| L9 | 0.734 | 0.749 | 0.774 | 0.721 | −0.015 (−0.019 to −0.011) | +0.028 | 0.513 | 0.528 |
+| L10 | 0.767 | 0.772 | 0.792 | 0.742 | −0.005 (−0.010 to +0.001) | +0.030 | 0.527 | 0.554 |
+| L11 | 0.806 | 0.809 | 0.870 | 0.798 | −0.004 (−0.009 to +0.002) | +0.012 | 0.545 | 0.584 |
+
+**Table 9.** The negative side against its mirrored control, on the model's next-token distribution. The columns give $R^2$ on the test windows, for the negative side, the mirror, the positive side and the best of three null draws. The interval is by document. The last two columns give how often the readout's top token matches the model's. This run used an NVIDIA GPU, and its scores for the negative side match Table 8's to 0.001.
+
+The mirror does as well as the negative side, or better. On L1–L11 the negative side's lead over its mirror is −0.015 to +0.004. Its interval is below zero on L3–L5 and L7–L9, and it includes zero on the other layers. The mirror leads the best null draw by 0.012–0.033 on L1–L11, about as much as the negative side does in Table 8. Its interval against the first draw is above zero on all of these layers. Late, the mirror also matches the model's top token more often, at 0.584 against 0.545 on L11. L0 is the exception: there neither leads the null. So the negative side's small lead on the next-token distribution comes from the learned direction that it shares with the positive side, not from its own half of $h$.
+
+**Human labels.** The labels come from Universal Dependencies (Nivre et al., 2020), CoNLL-2003 (Tjong Kim Sang & De Meulder, 2003), AG News (Zhang et al., 2015) and a language-identification dataset. AG News's topics are its source corpus's categories, and Zhang et al. don't say how they were assigned. There is one row per token, on layers 0, 3, 6, 9 and 11. Documents are split between fit and test, and each is cut to one window. The score is the mean AUROC over labels on the ambiguous tokens. These are the test tokens whose type both has the label and lacks it in the fit documents. The lookup reads the current token's rate of the label (Table 10).
 
 | Dataset | Labels | Lookup | − at L6 | + at L6 | Best null at L6 | − minus best null: L0 | L3 | L6 | L9 | L11 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -271,7 +296,7 @@ A lead does not show that training built the negative side for this. Both sides 
 | ag_news | 4 | 0.619 | 0.900 | 0.892 | 0.901 | +0.003 | +0.003 | −0.001 | +0.008 | +0.011 |
 | language-identification | 20 | 0.805 | 0.977 | 0.967 | 0.975 | 0.000 | +0.001 | +0.002 | 0.000 | −0.001 |
 
-**Table 9.** Mean AUROC over each dataset's labels, on the ambiguous tokens. The middle columns give each side and the best null draw at L6. The last five columns give the negative side's lead over the best null at each layer tested.
+**Table 10.** Mean AUROC over each dataset's labels, on the ambiguous tokens. The middle columns give each side and the best null draw at L6. The last five columns give the negative side's lead over the best null at each layer tested.
 
 All sides read context, and the null reads it too. Each side is far above the lookup, so these labels hold more than token identity. But the negative side's lead over the best null is at most 0.011 in all 25 cells, and it is above zero in 17. The interval against the first draw is above zero in 13, with no correction for multiple tests. Most AUROCs are near their ceiling, so a small lead here is weak evidence either way. Only ag_news has much room, and its largest lead is 0.011. Figure 7 shows both targets.
 
@@ -281,7 +306,7 @@ All sides read context, and the null reads it too. Each side is far above the lo
 
 ## Does a SwiGLU model behave the same?
 
-The seventh question is whether the picture holds with another activation function. Qwen's MLP is SwiGLU (Shazeer, 2020), so a neuron is $\mathrm{silu}(\mathrm{gate}) \times \mathrm{up}$. We ran the clamps on the same window design, on every layer together and on layers 0, 5, 11, 17 and 23 alone. We sampled the layers because a full per-layer run would take hours. The clean cross-entropy is 2.75 nats (Table 10 and Table 11).
+The seventh question is whether the picture holds with another activation function. Qwen's MLP is SwiGLU (Shazeer, 2020), so a neuron is $\mathrm{silu}(\mathrm{gate}) \times \mathrm{up}$. We ran the clamps on the same window design, on every layer together and on layers 0, 5, 11, 17 and 23 alone. We sampled the layers because a full per-layer run would take hours. The clean cross-entropy is 2.75 nats (Table 11 and Table 12).
 
 | All 24 layers | Added nats | Top prediction unchanged |
 | --- | --- | --- |
@@ -293,7 +318,7 @@ The seventh question is whether the picture holds with another activation functi
 | Positive side, zero | 8.54 | 5% |
 | Every neuron at its mean | 8.89 | 3% |
 
-**Table 10.** The cost of each intervention on Qwen2.5-0.5B, with all 24 layers changed. Added nats is the rise in cross-entropy over the clean 2.75.
+**Table 11.** The cost of each intervention on Qwen2.5-0.5B, with all 24 layers changed. Added nats is the rise in cross-entropy over the clean 2.75.
 
 | Layer | 0 | 5 | 11 | 17 | 23 |
 | --- | --- | --- | --- | --- | --- |
@@ -304,7 +329,7 @@ The seventh question is whether the picture holds with another activation functi
 | Clamp / null, − | 3.7 | 2.6 | 1.5 | 1.9 | 2.0 |
 | Frozen / clamp, − | 0.18 | 0.46 | 0.51 | 0.50 | 1.00 |
 
-**Table 11.** Single-layer clamps on five layers of Qwen2.5-0.5B. The ratios are as in Table 4.
+**Table 12.** Single-layer clamps on five layers of Qwen2.5-0.5B. The ratios are as in Table 4.
 
 The GPT-2 picture does not carry over. The two sides cost the same, whereas GPT-2's negative clamp costs 0.14× its positive clamp. A clamp costs about 2.2× its null over all layers, and up to 3.7× at L0, so the variation's link to the token matters more here. Later MLPs add to the damage at each layer tested up to L17: freezing them lowers the negative clamp's KL to 0.18–0.51×. GPT-2's later MLPs do the opposite after its early layers. The first token matters on the negative side too, at 5.42 nats with it changed against 2.46.
 
@@ -312,9 +337,9 @@ In this SwiGLU model, then, the negative side costs as much as the positive side
 
 ## Discussion
 
-The results give a consistent picture of GPT-2's default-on negative poles. Training rests most neurons left of GELU's dip, and the negative side then writes a nearly constant offset that carries most of its cost. Each reading of its variation does about as well on a matched null, and the shared $h$ could explain any lead.
+The results give a consistent picture of GPT-2's default-on negative poles. Training rests most neurons left of GELU's dip, and the negative side then writes a nearly constant offset that carries most of its cost. Each reading of its variation does about as well on a matched null. The small lead that is left comes from the learned direction that both sides share: the same direction, turned round, leads as much (Table 9).
 
-This is not a claim that the negative side is meaningless. The clamp's KL is still 1.9× its null's, and the lead on the next-token distribution has an interval above zero on L1–L11. Other readouts or targets could find more. The claim is narrower: a single default-on pole cannot be audited as a detector, and the population's varying content is small against nulls that the first study lacked.
+This is not a claim that the negative side is meaningless. The clamp's KL is still 1.9× its null's, and the learned direction is readable from either half of $h$. What the mirror rules out is content that belongs to the negative half alone, on this target. Other readouts or targets could find more. The claim is narrower: a single default-on pole cannot be audited as a detector, and the population's varying content is small against nulls that the first study lacked.
 
 The finding on cost agrees with work on other models. Tigges et al. (2026) report that mean-ablating the middle half of a neuron's activations costs almost no loss. Our clamp is a mean ablation of one side, and it also costs little, whereas removing the mean costs far more. Their model is a mixture-of-experts SwiGLU model, so the agreement is our reading of two different settings. Haider et al. (2026) find concepts in distinct ranges of a unit. The range below GELU's dip is such a range, but our random-direction null shows that a range can look distinct without learned content. A range-based reading of a unit therefore needs the same null.
 
@@ -322,7 +347,7 @@ The decoding results follow the lesson of the probing literature. Belinkov (2022
 
 The two models differ in a way that the activation function may explain. In Qwen the sides are symmetric, each is on for half the tokens, and later MLPs add to the damage. In Tigges et al. (2026), about half of all firings are negative, so their SwiGLU model's negative side is also in heavy use. A GELU MLP that rests near its dip is the likely reason for GPT-2's low cost, but one model of each kind cannot settle that.
 
-The rebuild matches the first study on most numbers, to within a few hundredths (Appendix B, Table 12). The cost of holding every neuron at its mean, the KL of zeroing N1046 and N1046's reliability differ. The first study's scripts were not kept, so we cannot say what caused each difference.
+The rebuild matches the first study on most numbers, to within a few hundredths (Appendix B, Table 13). The cost of holding every neuron at its mean, the KL of zeroing N1046 and N1046's reliability differ. The first study's scripts were not kept, so we cannot say what caused each difference.
 
 For the protocol, no rule changes. These results support the rule that stops the audit of a default-on pole. The review's checklist of interpretability illusions now names the case of a readable tail that a random direction matches. A future population-level unit should face the nulls of this paper too.
 
@@ -335,11 +360,12 @@ For the protocol, no rule changes. These results support the rule that stops the
 - **Linear readouts and short labelled text.** The decoding tests use linear readouts and one sample. The labelled text is short, and it differs from the Pile sample. The fit sets are smaller than the features would like on the Universal Dependencies data, with 16,476 tokens for 3,072 features. Other readouts or targets could still show more.
 - **One model of each kind.** GPT-2 small is the only GELU model, and Qwen2.5-0.5B is the only SwiGLU model. The Qwen per-layer clamps cover 5 of 24 layers.
 - **Device.** The runs used float32 on Apple's GPU. Activations there match the CPU's to about $1 \times 10^{-4}$ of a neuron's peak.
+- **One mirrored control.** The mirror changes which half of $h$ a feature reads, and keeps the direction. It is tested on the next-token distribution only, not on the human labels.
 - **The resting level's cause.** The noise-gain test uses small noise on fixed weights, and it cannot show what training selects for.
 
 ## Conclusion
 
-Default-on negative poles in GPT-2 small rest below GELU's dip because training sets their input weights so. As a population, they write a nearly constant offset that the model needs, and a small varying signal that matched nulls almost match. It is therefore safe to stop auditing them one by one, as the protocol does, although a population-level test could still find content. In a SwiGLU model the negative side is as costly as the positive side, so this result is about GELU models that rest near their dip. [Why training rests neurons below GELU's dip](../why-neurons-rest/README.md) studies the cause of the rest. Open questions are issues in the Linear project *Default-on poles*, and the research questions are in [docs/research-questions.md](../../docs/research-questions.md).
+Default-on negative poles in GPT-2 small rest below GELU's dip because training sets their input weights so. As a population, they write a nearly constant offset that the model needs, and a small varying signal that matched nulls almost match. Its small lead on the next-token distribution belongs to the learned direction that it shares with the positive side. It is therefore safe to stop auditing them one by one, as the protocol does, although a population-level test could still find content. In a SwiGLU model the negative side is as costly as the positive side, so this result is about GELU models that rest near their dip. [Why training rests neurons below GELU's dip](../why-neurons-rest/README.md) studies the cause of the rest. Open questions are issues in the Linear project *Default-on poles*, and the research questions are in [docs/research-questions.md](../../docs/research-questions.md).
 
 ## References
 
@@ -387,6 +413,7 @@ uv run python scripts/default_on_poles.py rest --out $OUT
 uv run python scripts/default_on_poles.py bands --out $OUT
 uv run python scripts/default_on_decode.py --out $OUT
 uv run python scripts/default_on_targets.py next-token --out $OUT
+uv run python scripts/default_on_targets.py mirror --out $OUT  # Table 9 (#3195)
 uv run python scripts/default_on_targets.py concepts --out $OUT
 uv run python scripts/default_on_clamps.py --model openai-community/gpt2 \
     --neurons 1046,918,1132,1622,1742,1965,2084,2158,2312,2455,2778 --out $OUT
@@ -397,7 +424,7 @@ uv run python scripts/paper_figures.py
 
 ### Appendix B: Against the first study
 
-The first study's scripts were not kept, so we cannot say what caused each difference. Table 12 sets its numbers beside ours.
+The first study's scripts were not kept, so we cannot say what caused each difference. Table 13 sets its numbers beside ours.
 
 | Number | First study | Here |
 | --- | --- | --- |
@@ -417,7 +444,7 @@ The first study's scripts were not kept, so we cannot say what caused each diffe
 | Reliability of 10 controls | 0.79–0.93 | 0.56–0.83 by document, 0.66–0.92 by occurrence |
 | $\rho$ with surprisal | 0.05 | 0.05 |
 
-**Table 12.** The first study's numbers, from [an earlier `TODO.md`](https://github.com/8W9aG/openinterpretability/blob/7b735684/TODO.md), beside this paper's.
+**Table 13.** The first study's numbers, from [an earlier `TODO.md`](https://github.com/8W9aG/openinterpretability/blob/7b735684/TODO.md), beside this paper's.
 
 Reliability depends on the split. A split by occurrence puts one document's tokens in both halves, so the shared context raises the number. We report the split by document. Our controls are a different draw from the first study's.
 
