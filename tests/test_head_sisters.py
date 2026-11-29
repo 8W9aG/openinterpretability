@@ -294,3 +294,14 @@ def test_a_model_and_its_copy_are_each_others_sisters(registry, runner, monkeypa
     again = CliRunner().invoke(cli, args)
     assert "Matched 0 heads of tiny against tiny-twin" in again.output  # it resumes
     assert head_sisters.load_rows(out) == [row]
+
+
+def test_with_no_verified_head_no_file_is_written(registry, monkeypatch, tmp_path):
+    monkeypatch.setattr(wiki_module, "load_archive", lambda d: [])
+    wiki, corpus = registry
+    out = tmp_path / "heads.jsonl"
+    args = ["head-sisters", "--wiki-dir", str(wiki), "--corpus", str(corpus), "--out",
+            str(out), "--model", "tiny"]  # fmt: skip
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 0, result.output
+    assert "Matched 0 heads of tiny against tiny-twin" in result.output and not out.exists()
