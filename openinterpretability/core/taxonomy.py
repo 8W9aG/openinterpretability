@@ -81,7 +81,8 @@ TAXONOMY: tuple[Concept, ...] = (
         "",
         AUDITED,
         "L5/H1",
-        "Planned: a head in another model whose behaviour matches (#4438).",
+        "In the registry: a mutual best match by strength over a shared corpus "
+        "(`open-interpretability head-sisters`).",
     ),
     Concept(
         "Superposition",
