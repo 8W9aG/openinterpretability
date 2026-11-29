@@ -153,8 +153,8 @@ def test_matches_round_both_correlations_to_four_places():
 
 
 def test_the_rotated_reference_is_the_first_matchs_layer_only():
-    # One head in a; b has two layers of one head. b's layer 0 head is the match, and
-    # layer 1's pseudo-head tracks a better: a reference from layer 0 must not see it.
+    # Model a has one head, and b has two layers of one head. The match is b's L0/H0.
+    # The pseudo-head of b's layer 1 tracks a's head better. The reference must not see it.
     torch.manual_seed(0)
     x = torch.randn(40)
     tokens = [Tokens(list(range(41)), list(range(1, 42)))]
