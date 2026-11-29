@@ -424,7 +424,7 @@ def main(argv: list[str]) -> int:
             command, such as ``show <mutant>``, the script runs that command under the same
             selection. ``--runs`` runs ``mutation_runs.repeat``.
             ``--order-seed`` sets one run's test order. ``--keep`` keeps ``mutants/``,
-            which a run with no surviving mutant removes. ``mutants/tmp/`` always goes.
+            which a run with no surviving mutant removes. The run's temporary folder always goes.
 
     Returns:
         The exit status: 1 when a mutant survives or no test reaches it, else 0.
