@@ -43,7 +43,7 @@ class Pending:
 
 def parse(pr: dict) -> Pending | None:
     """A PR from ``gh pr list --json``, or None if its branch names no unit."""
-    found = BRANCH.match(pr.get("headRefName", ""))
+    found = BRANCH.match(str(pr.get("headRefName")))
     if found is None or pr.get("isCrossRepository", True):
         return None
     return Pending(
