@@ -57,8 +57,8 @@ def default_corpus(
         other bytes, :func:`.corpus_rebuild.cached` raises ``ValueError``.
 
     Examples:
-        >>> import hashlib, tempfile
-        >>> local = Path(tempfile.mkdtemp()) / "corpus.jsonl"
+        >>> import hashlib
+        >>> local = Path(getfixture("tmp_path")) / "corpus.jsonl"
         >>> _ = local.write_text('{"text": "one"}\\n')
         >>> digest = hashlib.sha256(local.read_bytes()).hexdigest()
         >>> mine = EXPLAIN_CORPUS.model_copy(update={"sha256": digest})

@@ -301,6 +301,16 @@ jobs:
           body="Each paper's or post's X post, from deploy run $RUN (issue #5840)."
           gh pr create --base main --head "$branch" --title "X links: $names" \
             --body "$body It merges by itself once CI passes."
+      # A paper that posts to X is published and live, so Muse can post it to alphaXiv
+      # (#7538). The issue must be the maintainer's (docs/muse.md), so it needs LEDGER_TOKEN:
+      # with github.token the bot would open it. muse_issue opens no issue twice. It runs
+      # after the link PR, so a failure here never stops the link.
+      - name: Open the Muse issue of each posted paper
+        if: ${{ always() && env.LEDGER_TOKEN != '' }}
+        env:
+          LEDGER_TOKEN: ${{ secrets.LEDGER_TOKEN }}
+          GH_TOKEN: ${{ secrets.LEDGER_TOKEN }}
+        run: uv run --quiet python scripts/papers.py muse-posted x-posted.json
 
   # A failed deploy leaves the site stale, and nobody sees it unless they look at Actions
   # (#4625). So a failure opens an issue, or comments on the one already open. The fixed

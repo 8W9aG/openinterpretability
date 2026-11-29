@@ -8,7 +8,13 @@ experiment loop (:class:`openinterpretability.experiment_loop.Loop`), with
 :class:`TargetedDraws` in place of the planner's draw. So each run is a normal experiment:
 claimed, audited, reviewed, verified, opened as a PR and landed.
 
-Each draw reloads the registry and takes the first target that still needs work:
+Each draw reloads the registry and takes the first target, in the plan's order, that still
+needs work. With ``rank="expected"`` it takes the one with the largest expected gain instead:
+its coverage gain times the chance that its next experiment ends VERIFIED
+(:mod:`openinterpretability.verify_odds`, #7393). Ties, and targets with no measured gain,
+keep the plan's order. The plan's order is the default. A replay of the #7005 pilot found
+it faster than expected gain with the registry's odds (``docs/analyses/expected-gain-replay.md``).
+The experiment that the target gets is:
 
 - an unstudied unit gets an audit chosen by attribution, as the plan gives it;
 - an unstudied superposition gets the planner's superposition draw;
@@ -24,6 +30,7 @@ VERIFIED, when a scan stops on it (dead or default-on), or when it has used
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,6 +51,7 @@ class Target:
     audit: str  # the full `open-interpretability audit …` command; empty for a superposition
     label: str  # L3/N7+, L2/H4 or L20/S0123456789ab, for the summary
     definition: dict | None = None  # a superposition's members, for its first draw
+    gain: float | None = None  # the prompt coverage it would add, as the plan measured it
 
 
 def by_gain(planned) -> list:
@@ -69,12 +77,12 @@ def targets(planned, model: str, groups=()) -> list[Target]:
         if e.entity == "superposition" and e.target in definitions:
             g = definitions[e.target]
             layer = int(e.target.split("/")[0][1:])
-            out.append(Target(g.slug, model, layer, "", e.target, g.definition))
+            out.append(Target(g.slug, model, layer, "", e.target, g.definition, e.gain))
         elif e.entity in ("pole", "head"):
             (unit,) = e.units
             audit = next((c for c in e.commands if c.startswith("open-interpretability audit ")),
                          audit_command(model, unit, None))  # fmt: skip
-            out.append(Target(_slug(model, unit), model, unit[0], audit, e.target))
+            out.append(Target(_slug(model, unit), model, unit[0], audit, e.target, gain=e.gain))
     return out
 
 
@@ -172,6 +180,32 @@ def _group_status(g, labels: dict, circuits: dict) -> str:
     return circuits.get(g.slug, ("unstudied",))[0]
 
 
+def expected_gain(odds, t: Target, state) -> float:
+    """The sort key that puts the target with the largest expected gain first.
+
+    The expected gain is the target's gain times the chance that its next experiment ends
+    VERIFIED. A target with no measured gain gets infinity, so it sorts after every one with
+    a gain. A stable sort keeps the plan's order among ties.
+
+    Args:
+        odds: The registry's :class:`~openinterpretability.verify_odds.VerifyOdds`.
+        t: The target.
+        state: Its planner state, or None for an unstudied unit.
+
+    Returns:
+        Minus the expected gain, or infinity for a target with no gain.
+
+    >>> from openinterpretability.verify_odds import VerifyOdds
+    >>> gained = Target("m/L1/H2", "m", 1, "", "L1/H2", gain=0.2)  # A chance of 0.5.
+    >>> unmeasured = Target("m/L1/H3", "m", 1, "", "L1/H3")  # No gain.
+    >>> expected_gain(VerifyOdds(), gained, None), expected_gain(VerifyOdds(), unmeasured, None)
+    (-0.1, inf)
+    """
+    if t.gain is None:
+        return math.inf
+    return -t.gain * odds.chance(t.slug, state)
+
+
 @dataclass
 class TargetedDraws:
     """A ``plan_next`` for the loop that draws only for ``targets`` (module docstring)."""
@@ -190,6 +224,7 @@ class TargetedDraws:
     shares: list = field(default_factory=list)  # each measured share, for the page (#4479)
     shared: object = None  # the run's explain_slots.SharedDraws, in a parallel run (#7389)
     wait: object = None  # sleeps, while the slots of a parallel run hold every target left
+    rank: str = "first"  # "first": the plan's order; "expected": by expected gain (#7393)
 
     def __call__(self, wiki_dir: Path, *, epsilon: float = 0.0, claims=()):  # noqa: ARG002
         # The keywords of planner.plan_next, so the loop calls either one the same way.
@@ -220,7 +255,7 @@ class TargetedDraws:
         return self._start(*found)
 
     def _pick(self, states, stops, claimed, claims, now, held):
-        """The first target that needs an experiment, and its choice, or None.
+        """The next target that needs an experiment, by :attr:`rank`, and its choice.
 
         Args:
             states: The registry's states (``load_states``).
@@ -234,7 +269,9 @@ class TargetedDraws:
             ``(target, choice)``, or None when no target needs one now.
         """
         from openinterpretability.planner import claim_key
+        from openinterpretability.verify_odds import VerifyOdds
 
+        open_ = []
         for t in self.targets:
             if t.slug in self.done or t.slug in held:
                 continue
@@ -245,11 +282,15 @@ class TargetedDraws:
             if any(claim_key(t.slug) in c for c in claimed):
                 self.claimed.add(t.slug)
                 continue  # an open PR studies it now: wait for it to land
-            choice = self._choice(t, state, set(states), claims, now)
-            if choice is None:
-                self.done[t.slug] = "no follow-up the reviewer can run"
-                continue
-            return t, choice
+            open_.append((t, state))
+        if self.rank == "expected":
+            odds = VerifyOdds.from_states(states)
+            open_.sort(key=lambda pair: expected_gain(odds, *pair))
+        for t, state in open_:
+            choice = self._choice(t, state, set(states) | stops, claims, now)  # #7454
+            if choice is not None:
+                return t, choice
+            self.done[t.slug] = "no follow-up the reviewer can run"
         return None
 
     def _start(self, t: Target, choice):

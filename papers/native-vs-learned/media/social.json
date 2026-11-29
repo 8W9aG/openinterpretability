@@ -4,5 +4,20 @@
  "files": [
   "social.mp4",
   "social.png"
- ]
+ ],
+ "figures": {
+  "layer": {
+   "sha256": "ed6e7c7d95472355cb186959ef32a9f4e236ff8d79935a06f0e176340ff2023a",
+   "files": [
+    "social-layer.png"
+   ]
+  },
+  "shares": {
+   "sha256": "8bd79cf908814df5724afc198088484d87efff2e9bc4cf0927c7440a7581f347",
+   "files": [
+    "social-shares.mp4",
+    "social-shares.png"
+   ]
+  }
+ }
 }

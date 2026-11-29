@@ -7,6 +7,13 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-06'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/default-on-poles/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
+identifiers:
+- type: other
+  value: sha256:7ba936987ce8bccdeb0c3e54ebde16f1de63594c90456b3e9d0a51effe78ca07
+  description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2611.default-on-negative-poles-population
+  description: alphaXiv AI Track

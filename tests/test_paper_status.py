@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import papers  # noqa: E402
 
 PAPER = "# A title\n\nThe abstract.\n\n## Results\n\nOne.\n"
+THREAD = "".join(f"- section: Results\n  text: {w} {{link}}\n" for w in ("One.", "Two."))
 
 
 def _papers(tmp_path):
@@ -17,6 +18,7 @@ def _papers(tmp_path):
     (root / "README.md").write_text("- 2026-11-01: [A title](p/README.md)\n")
     (root / "p" / "README.md").write_text(PAPER)
     (root / "p" / "results.jsonl").write_text('{"x": 1}\n')
+    (root / "p" / "thread.yaml").write_text(THREAD)  # its X thread (#7505)
     return root
 
 
@@ -48,6 +50,25 @@ def test_a_published_paper_changes_only_by_addenda(tmp_path):
     readme.write_text(readme.read_text().replace("One.", "Two."))
     (problem,) = papers.check(root)
     assert problem == "p: the published text or results changed: add an addendum instead"
+
+
+def test_a_paper_that_publishes_needs_its_thread_unless_it_has_posted(tmp_path):
+    root = _papers(tmp_path)
+    thread = root / "p" / "thread.yaml"
+    thread.unlink()
+    papers.new("p", "#12 (x).", root)
+    assert papers.check(root) == []  # a preprint doesn't post
+    papers.publish("p", root, today="2026-11-20")
+    assert papers.check(root) == [f"p: {papers.paper_threads.PROBLEM}"]
+    social = root / "p" / "media" / "social.json"
+    social.parent.mkdir()
+    social.write_text('{"x_url": ""}\n')
+    assert papers.check(root) == [f"p: {papers.paper_threads.PROBLEM}"]  # not posted yet
+    social.write_text('{"x_url": "https://x.com/a/status/1"}\n')
+    assert papers.check(root) == []  # it posted already, before the rule
+    social.unlink()
+    thread.write_text(THREAD)
+    assert papers.check(root) == []
 
 
 def test_a_changed_result_of_a_published_paper_fails(tmp_path):

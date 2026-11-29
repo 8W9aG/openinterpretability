@@ -162,9 +162,8 @@ def search(source: str | Path | None = None, **filters) -> list[dict]:
         One dict per experiment, with the :data:`COLUMNS`. The review date is text, and only
         the first :data:`TOKENS_SHOWN` activating tokens are kept.
 
-    >>> import tempfile
     >>> [(r["experiment_id"], r["activating_tokens"])
-    ...  for r in search(_sample(tempfile.mkdtemp()), token=" def")]
+    ...  for r in search(_sample(getfixture("tmp_path")), token=" def")]
     [('e1', [' def'])]
     """
     import duckdb
@@ -173,7 +172,8 @@ def search(source: str | Path | None = None, **filters) -> list[dict]:
     source = str(source or default_source())
     con = duckdb.connect()
     try:
-        con.execute("SET TimeZone = 'UTC'")  # review dates read the same on every machine
+        # Review dates read the same on every machine. DuckDB's setting names ignore case.
+        con.execute("SET TimeZone = 'UTC'")  # pragma: no mutate, equivalent: see above
         rows = con.execute(sql, [source, *params]).fetchall()
     finally:
         con.close()

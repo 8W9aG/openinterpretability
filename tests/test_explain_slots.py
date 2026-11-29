@@ -167,7 +167,7 @@ def test_a_slot_waits_while_another_holds_the_last_target(registry, tmp_path):  
 
 
 def test_a_slot_finishes_when_no_target_is_left(registry, tmp_path):  # noqa: F811
-    registry.states = {A.slug: SimpleNamespace(standing=("VERIFIED", None))}
+    registry.states = {A.slug: SimpleNamespace(standing=("VERIFIED", None), history=[])}
     draws = TargetedDraws([A], reviewer="rev/model", shared=SharedDraws(tmp_path, pid=1),
                           wait=lambda s: pytest.fail("no wait"))  # fmt: skip
     with pytest.raises(Finished, match="L1/N2\\+ VERIFIED"):

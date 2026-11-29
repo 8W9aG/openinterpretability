@@ -1,0 +1,43 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Most of GPT-2 small's neurons rest below GELU's minimum, so their negative side is on
+    for almost every token. What does that negative side do, as a population? We tested
+    each claim against a random null. {link}
+- section: Does training rest the neurons below the dip?
+  text: >-
+    Training makes the rest. At random initialisation 23-40% of neurons are on by
+    default on their negative side. After training, 75-97% are, on every layer but
+    layer 1.
+  media: [ridges]
+- section: What does each side cost?
+  text: >-
+    The negative side's cost is mostly its level. With all 12 layers changed, holding it
+    at its mean adds 0.19 nats of cross-entropy, but setting it to zero adds 3.72.
+  media: [cost]
+- section: Is the negative side the same signal, scaled down?
+  text: >-
+    An earlier study read the negative side as a scaled-down copy of the positive side.
+    But a shuffled change with no link to the token fits the variance ratio just as well:
+    r = 0.97, against 0.95 for the real clamp.
+  media: [kl-ratio]
+- section: Are the tokens below the dip a readable unit?
+  text: >-
+    A random direction's low tail is as reliable by token as a real neuron's: 0.68
+    against 0.70. A readable set of tokens is not evidence that the neuron means
+    something.
+  media: [tails]
+- section: Does the negative side carry other content?
+  text: >-
+    On the next-token distribution, the negative side leads random features by at most
+    0.025 of R², where the positive side leads by up to 0.073.
+  media: [decoding]
+- section: Does a SwiGLU model behave the same?
+  text: >-
+    In Qwen2.5-0.5B, a SwiGLU model, the two sides are symmetric, and each costs 2.46
+    nats when clamped. So this result is about GELU models that rest near their dip.
+- section: Conclusion
+  text: >-
+    As a population, these negative sides write a nearly constant offset that the model
+    needs, and a small varying signal that matched nulls almost match. {link}

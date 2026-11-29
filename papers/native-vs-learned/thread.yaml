@@ -1,0 +1,34 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Do a model's own neurons explain it as well as a learned dictionary does? On GPT-2 small,
+    we put random positive neuron poles and transcoder latents through one adversarial review,
+    with the same agents and one audit per unit. {link}
+- section: Per unit, how often does each basis verify?
+  text: >-
+    Among latents that fire, 37 of 40 pass the review, against 20 of 40 positive poles. But 21
+    of the 61 latent draws never fired. Counting those as failures, latents pass 37 of 61, and
+    the gap is no longer significant (p = 0.31).
+  media: [shares]
+- section: Was the effort per audit equal?
+  text: >-
+    The effort per audit was equal. The explanation writer's median prompt differs by about 3%
+    between the arms, and the test writer's by 14%. In both cases the poles' prompts are the
+    larger.
+- section: What would a whole layer cost and give?
+  text: >-
+    Per layer, it turns over. A GPT-2 layer has 24,576 latents and 3,072 positive poles. By our
+    extrapolation, covering every live latent once takes 16,115 audits, against 3,072, and gives
+    about 14,907 passing units, against 1,536.
+  media: [layer]
+- section: Is the native basis privileged?
+  text: >-
+    Is the native basis special? On Qwen2.5-0.5B, 18 of 30 native positive poles pass, against
+    1 of 30 units of a random rotation of the same layers. A decomposition of GPT-2's weights
+    finds no basis better than the neurons.
+- section: Conclusion
+  text: >-
+    Per unit, a learned dictionary explains better than the neurons. The neurons are still a
+    privileged basis. A dictionary splits them into narrower units, but those units explain a
+    reconstruction. {link}

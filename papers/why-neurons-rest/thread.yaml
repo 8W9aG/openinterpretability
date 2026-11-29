@@ -1,0 +1,39 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Training moves most of GPT-2's neurons to rest below GELU's dip at -0.75. Why? We
+    trained small GPT-2s from fresh weights and changed one thing at a time. {link}
+  media: [activations]
+- section: What sets the rest, and do the activations differ?
+  text: >-
+    The rest needs a one-sided activation, not GELU's dip. ReLU has no dip, and its
+    neurons rest as deep as GELU's. Under tanh they do not move at all.
+- section: How do the optimizer and the learning rate set the depth?
+  text: >-
+    The optimizer's step size sets the depth. With AdamW, layer 1 rests at -0.37, -1.11
+    and -3.18 at learning rates of 1e-4, 3e-4 and 1e-3. The two larger rates end at the
+    same loss, so the loss does not need a particular depth.
+  media: [rates]
+- section: What pushes the rest down, and where does the push come from?
+  text: >-
+    The gradient on each neuron's rest points down on only 50%-52% of single steps, but
+    in 85%-100% of 100-step windows. Under AdamW a steady sign is what moves a
+    parameter, and a steadier push gives a deeper rest.
+  media: [push]
+- section: Does the model need the rest?
+  text: >-
+    Forcing the rest to 0 costs 0.136 of loss on one seed and 0.155 on another. But a
+    forced rest of -1 trains as badly as a forced rest of 0: a learned rest beats a
+    forced one.
+  media: [loss]
+- section: Is the push there in GPT-2 small and Pythia-70m?
+  text: >-
+    At its trained weights, GPT-2 small has no steady push. Pythia-70m's public
+    checkpoints show only a weak one. With Pythia's full batch, a small run's rest and
+    push follow Pythia-70m's over the first 512 steps.
+- section: Conclusion
+  text: >-
+    Training rests neurons low through a weak push that is steady over many steps, and
+    the optimizer's step size sets how far it goes. The push needs a one-sided
+    activation, but not GELU's dip. {link}

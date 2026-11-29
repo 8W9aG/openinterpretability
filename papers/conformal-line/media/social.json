@@ -3,5 +3,19 @@
  "sha256": "f247a0d8f2cdffe2275c7697b26f3630e21d6bcf1ef23f4870c68a36a4cb2c51",
  "files": [
   "social.png"
- ]
+ ],
+ "figures": {
+  "fire": {
+   "sha256": "f247a0d8f2cdffe2275c7697b26f3630e21d6bcf1ef23f4870c68a36a4cb2c51",
+   "files": [
+    "social-fire.png"
+   ]
+  },
+  "hard": {
+   "sha256": "89e4ae5c8087b2f9d4b065c7abcd15d7f28305a828fb0a3fb71f2caf5307e9de",
+   "files": [
+    "social-hard.png"
+   ]
+  }
+ }
 }

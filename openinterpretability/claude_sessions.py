@@ -137,8 +137,7 @@ def session_text(result: Path) -> str:
         The ``result`` field.
 
     Examples:
-        >>> import tempfile
-        >>> path = Path(tempfile.mkdtemp()) / "s.json"
+        >>> path = Path(getfixture("tmp_path")) / "s.json"
         >>> _ = path.write_text('{"result": "done"}')
         >>> session_text(path), session_text(path.with_name("missing.json"))
         ('done', '')

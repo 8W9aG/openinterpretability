@@ -1,0 +1,30 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Does a parameter decomposition favour GPT-2 small's neurons over a random basis? We ran
+    SPD on both MLP projections in all 12 layers for 50,000 steps, once from random
+    directions and once from the neurons, one seed per start. {link}
+- section: Does the start from the neurons fit better at equal sparsity?
+  text: >-
+    At about the same total of active subcomponents (5,186 against 5,152), the start from
+    the neurons ends with a KL of 0.093 against 0.158. It doesn't start ahead: at step 0
+    its KL is 5.34 against 4.56.
+  media: [whole-model]
+- section: How does each start fit the input projections, site by site?
+  text: >-
+    On a shared neuron yardstick, the start from the neurons is ahead at all 24 sites, by
+    1.10–5.51 times. But on most input projections, neither run beats each token's best
+    neurons at the same count.
+  media: [yardstick]
+- section: Does a random start turn towards the neurons?
+  text: >-
+    A random start moves (its cosine with its start falls to 0.43–0.51), but not towards
+    the neurons: its median closest-neuron cosine ends at 0.07–0.10, near a random
+    direction's 0.07. Started as neurons, it ends at 0.89–0.96.
+  media: [alignment]
+- section: Conclusion
+  text: >-
+    SPD's losses favour GPT-2's neurons, and training does not find them from a random
+    start. The objective favoured the neurons on the down projections alone too, by less,
+    so GELU does not explain all of the lead. {link}

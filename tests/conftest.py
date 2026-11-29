@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import faulthandler
 import os
+import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -43,6 +45,49 @@ def pytest_configure(config):
         config.crash_log.write(f"== worker {worker}, pid {os.getpid()}\n")
         config.crash_log.flush()
         faulthandler.enable(file=config.crash_log, all_threads=True)
+
+
+# `make test` sets this, with TMPDIR at a fresh private folder (labinacan.mk, #7550). The
+# check needs that folder: a shared /tmp holds other processes' files.
+TEMP_CHECK = "LABINACAN_TEMP_CHECK"
+
+
+# What tools keep in the temporary folder by design, and no test's leak. These are
+# pytest's base folders, torch's compile cache, uv's lock files, and a session marker that
+# a tool on the machine writes.
+TOOL_STATE = ("pytest-of-", "torchinductor_", "uv-", ".ses")
+
+
+def temp_leftovers(folder: Path) -> list[str]:
+    """The entries that a test run left in ``folder``, except tools' own (:data:`TOOL_STATE`).
+
+    Args:
+        folder: The run's temporary folder.
+
+    Returns:
+        Their names, sorted.
+    """
+    return sorted(p.name for p in folder.iterdir() if not p.name.startswith(TOOL_STATE))
+
+
+def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook signature)
+    """Fail ``make test`` when the tests left a folder or file in the temporary folder.
+
+    A test or doctest that calls ``tempfile.mkdtemp`` and never removes the folder filled a
+    disk once (#7550). Use ``tmp_path`` (``getfixture("tmp_path")`` in a doctest) instead.
+    Only the controller checks, after every xdist worker has finished.
+
+    Args:
+        session: The pytest session.
+        exitstatus: Its status so far.
+    """
+    if os.environ.get(TEMP_CHECK) != "1" or hasattr(session.config, "workerinput"):
+        return
+    left = temp_leftovers(Path(tempfile.gettempdir()))
+    if left:
+        print(f"\nThe tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
+              + ", ".join(left[:20]), file=sys.stderr)  # fmt: skip
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 @pytest.fixture(autouse=True)

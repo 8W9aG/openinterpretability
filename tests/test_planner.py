@@ -215,6 +215,30 @@ def test_opposite_pole_skipped_when_studied(tmp_path, record):
     assert not any(c.kind == "opposite_pole" for c in plan_next(wiki, seed=1, now=NOW).candidates)
 
 
+@pytest.mark.parametrize("chosen", [True, False])
+def test_opposite_pole_skipped_when_a_scan_stopped_on_it(tmp_path, record, chosen):
+    # A stop record (a chosen unit) or a draw record (a random one) has no experiment (#7454).
+    from openinterpretability.builder.wiki import write_stop_page
+    from openinterpretability.core.draws import UnauditableDraw, write_draw
+
+    rec = _record(record, status="VERIFIED", idx=5, gates={})
+    wiki = _registry(tmp_path, rec)
+    ident = rec.submission.identifier.model_copy(update={"pole": "negative"})
+    selection = {"selection": "manual", "seed": None} if chosen else {"selection": "random"}
+    provenance = ExperimentProvenance(
+        dtype="float32",
+        corpus="c.jsonl",
+        n_snippets=1,
+        tokens_scanned=9,
+        harness_version="t",
+        **selection,
+    )
+    stop = UnauditableDraw(identifier=ident, outcome="dead", timestamp=NOW, provenance=provenance)
+    write_stop_page(stop, wiki) if chosen else write_draw(stop, wiki)
+    assert not any(c.kind == "opposite_pole" for c in plan_next(wiki, seed=1, now=NOW).candidates)
+    assert any(c.kind == "replicate" for c in plan_next(wiki, seed=1, now=NOW).candidates)
+
+
 def test_decay_never_reaches_zero(tmp_path, record):
     rec = _record(record, status="REJECTED", idx=7, gates={})
     claimed_recent = NOW - timedelta(hours=1)

@@ -4,5 +4,32 @@
  "files": [
   "social.mp4",
   "social.png"
- ]
+ ],
+ "figures": {
+  "development": {
+   "sha256": "2f636a38de39eef56ee004a0c7c42dd26689212bb1cd52160b6852a98bb99a6a",
+   "files": [
+    "social-development.mp4",
+    "social-development.png"
+   ]
+  },
+  "dormant": {
+   "sha256": "a2b58880e09986fc7ecca1b3ae0a43160e2c8bbbbed699beaf9dcde4a2d3323f",
+   "files": [
+    "social-dormant.png"
+   ]
+  },
+  "holding": {
+   "sha256": "9c809d831fa16f7402221f72946d027cbf73e91a41b4d73b1f8a92381fae2728",
+   "files": [
+    "social-holding.png"
+   ]
+  },
+  "savings": {
+   "sha256": "9f408c53a7dc3bf589fa8732df6b2f857afa2510a2c1edef678ba7fa60402bff",
+   "files": [
+    "social-savings.png"
+   ]
+  }
+ }
 }

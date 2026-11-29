@@ -191,7 +191,9 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
     repo = common.parent
     worktree = (worktree or repo.parent / f"{repo.name}-loop").resolve()
     if not worktree.exists():
-        _git("fetch", "--quiet", "origin", "main")
+        from openinterpretability.git_fetch import fetch_main_or_raise
+
+        fetch_main_or_raise(click.ClickException, "git fetch failed")  # retried on a lock (#7533)
         # -f: git may still list a worktree whose folder was deleted, and then refuses the
         # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
         _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")

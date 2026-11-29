@@ -4,5 +4,14 @@
  "files": [
   "social.mp4",
   "social.png"
- ]
+ ],
+ "figures": {
+  "transfer": {
+   "sha256": "cd8517d9b171f9b82bd5d09fb05854e664474232a70c0ec4c91a418a763cdb92",
+   "files": [
+    "social-transfer.mp4",
+    "social-transfer.png"
+   ]
+  }
+ }
 }

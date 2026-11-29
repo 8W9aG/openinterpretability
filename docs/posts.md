@@ -60,7 +60,7 @@ Write the post's X thread in `thread.yaml`, in the same PR (#5833). The rules ar
 - Numbers come from the post only.
 - At most 4 figures, or one figure that animates, in a tweet.
 
-Run `scripts/social_images.py` again to draw each figure that the thread names. A post with no `thread.yaml` posts as one post, as before. The thread posts once the post is published, never as a draft.
+Run `scripts/social_images.py` again to draw each figure that the thread names. A post with no `thread.yaml` posts as one post, as before. So `scripts/papers.py check` fails a published paper that has no `thread.yaml` and no `x_url` yet: it would post at the next deploy (#7505). The thread posts once the post is published, never as a draft.
 
 ## The link to X
 

@@ -1,0 +1,34 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Pythia-70m answers "A week has seven days and a year has twelve" with " days": it copies
+    the first clause's unit. Is the right answer missing from the model, or present and
+    outvoted? We measured six such wrong prompts. {link}
+- section: The fact is weak on its own
+  text: >-
+    The model barely knows the facts. With only the second clause, the right unit is its top
+    token for one prompt of six. After four unrelated facts, the right unit falls to rank 3
+    to 254.
+  media: [single]
+- section: Enrichment at the subject fails
+  text: >-
+    At the second clause's subject, no MLP output puts the right unit in the top 1% of the
+    vocabulary, which ends near rank 503. Its best rank on the six wrong prompts is 731 to
+    4,162.
+- section: The right unit is present at the answer position, and outvoted
+  text: >-
+    Yet at the answer position the right unit is rank 2 to 4 after layer 4 on five of the six
+    prompts, and the copied unit is rank 1 or 2. The last layer leaves the order unchanged.
+  media: [layers]
+- section: The verified copy heads are not the whole copy
+  text: >-
+    Switching off the three verified copy heads flips one prompt of six, and there " eggs"
+    gives way to " hours", not " months". With a fourth head, L4/H1, off as well, the copied
+    unit still wins on five prompts.
+  media: [heads]
+- section: Conclusion
+  text: >-
+    Pythia-70m copies the first clause's unit because the right unit is weak, not missing,
+    and the copy outvotes what reaches the answer. The copy runs through more heads than the
+    verified route names. {link}

@@ -3,5 +3,39 @@
  "sha256": "8987b4072899a46ab25bea13aa5c7816ddc5d0b1690f677dc652d3f832b3d852",
  "files": [
   "social.png"
- ]
+ ],
+ "x_url": "https://x.com/i/status/2126868441759953364",
+ "figures": {
+  "cost": {
+   "sha256": "e112f5641f3339238f6ff287129ef1c4a941aa25bd6455c34f58c66759fab5e1",
+   "files": [
+    "social-cost.png"
+   ]
+  },
+  "decoding": {
+   "sha256": "446c8eaf7f91defc838e4ff763d9fe16ab9452ce6d7e6bba8c53a71da1ab767f",
+   "files": [
+    "social-decoding.png"
+   ]
+  },
+  "kl-ratio": {
+   "sha256": "2b0b4d2649de20299dcb1895131fa52b643b7487c5bc93f63773b35d0c2afe8e",
+   "files": [
+    "social-kl-ratio.png"
+   ]
+  },
+  "ridges": {
+   "sha256": "c85b61d3fe6b283f015c8d2c9b08b83835e637d3e323749828cf3c1c28a24fdb",
+   "files": [
+    "social-ridges.mp4",
+    "social-ridges.png"
+   ]
+  },
+  "tails": {
+   "sha256": "0bedd1515f594fbbc12d18ae4b9cb03d838079b21f3bec2389af18b238a67841",
+   "files": [
+    "social-tails.png"
+   ]
+  }
+ }
 }

@@ -265,3 +265,36 @@ def test_main_prints_an_own_resume_with_no_claim_command(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert out.startswith("Next (resume your own): #6 ")
     assert "already yours: no claim needed" in out and "--claim" not in out
+
+
+def _pulled(pick=8, runners=(9, 10)):
+    return {"milestone": "v9.9.9", "pulled": True, "resume": False,
+            "pick": _issue(pick, "site", "medium"), "blocked": {},
+            "runners_up": [_issue(n, "lit", "low") for n in runners]}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "args, number",
+    [(["--pull"], 8), (["--pull", "9"], 9), (["--pull", "#10"], 10), (["--json", "--pull"], 8)],
+)
+def test_pull_takes_the_named_candidate_or_the_pick(args, number):
+    assert next_issue.pull_choice(_pulled(), args)["number"] == number
+
+
+def test_pull_refuses_an_issue_that_is_not_a_candidate():
+    with pytest.raises(SystemExit, match="#11 is not the pick or a runner-up"):
+        next_issue.pull_choice(_pulled(), ["--pull", "11"])
+
+
+@pytest.mark.parametrize("argv, added", [(["--pull", "9"], [9]), ([], [])])
+def test_main_pulls_the_issue_the_skill_chose(monkeypatch, capsys, argv, added):
+    # The skill skipped the pick, #8, and took the runner-up #9 (#3612).
+    pulled = []
+    monkeypatch.setattr(next_issue, "choose", _pulled)
+    monkeypatch.setattr(next_issue, "pull_into", lambda m, issue: pulled.append(issue["number"]))
+    monkeypatch.setattr(sys, "argv", ["next_issue.py", *argv])
+    next_issue.main()
+    assert pulled == added
+    out = capsys.readouterr().out
+    assert ("Added #9 to v9.9.9." in out) == bool(added)
+    assert ("Run again with --pull" in out) != bool(added)

@@ -24,6 +24,7 @@ from default_on_targets import (  # noqa: E402
     auroc,
     bootstrap_interval,
     label_tokens,
+    mirrored_negative_side,
     resample_groups,
     token_lookup,
 )
@@ -134,3 +135,15 @@ def test_resample_groups_keeps_groups_whole():
     for name in set(picked):
         assert picked.count(name) % groups.tolist().count(name) == 0
     assert bootstrap_interval(lambda r: float(len(r) > 0), groups) == [1.0, 1.0]
+
+
+def test_the_mirror_reads_each_neurons_own_direction_turned_round():
+    h = torch.tensor([[-2.0, 0.0], [-1.0, 1.0], [0.0, 2.0], [3.0, 9.0]])
+    fit, test = mirrored_negative_side(h, h[:2])
+    median = h.median(0).values  # the lower median: -1 and 1
+    gelu = torch.nn.functional.gelu
+    assert torch.allclose(fit, gelu(2 * median - h).clamp(max=0))
+    assert torch.allclose(test, fit[:2])  # the test rows use the fit rows' median
+    assert (fit <= 0).all()
+    # The low tail is where h is high: the largest h gives the mirror's most negative input.
+    assert (2 * median - h).argmin(0).tolist() == h.argmax(0).tolist()

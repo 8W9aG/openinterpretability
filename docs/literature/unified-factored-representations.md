@@ -1,6 +1,6 @@
 # Unified Factored Representations Resist Catastrophic Forgetting
 
-**Citation.** Joel Lehman and Kenneth O. Stanley. "Unified Factored Representations Resist Catastrophic Forgetting". [arXiv:2611.11020](https://arxiv.org/abs/2611.11020) [cs.LG, cs.AI], version 1 of 7 November 2026, the only version. Preprint, no venue given. The licence is arXiv's non-exclusive distribution licence. The paper names no affiliations, links no code and gives no acknowledgements or funding in the text that we read. It builds on Kumar, Clune, Lehman and Stanley (2025), *Questioning representational optimism in deep learning* (arXiv:2505.11581), which #7339 will review.
+**Citation.** Joel Lehman and Kenneth O. Stanley. "Unified Factored Representations Resist Catastrophic Forgetting". [arXiv:2611.11020](https://arxiv.org/abs/2611.11020) [cs.LG, cs.AI], version 1 of 7 November 2026, the only version. Preprint, no venue given. The licence is arXiv's non-exclusive distribution licence. The paper names no affiliations, links no code and gives no acknowledgements or funding in the text that we read. It builds on Kumar, Clune, Lehman and Stanley (2025), *Questioning representational optimism in deep learning* (arXiv:2505.11581), reviewed in `fractured-entangled-representation.md` (#7339).
 
 **Status.** Planned. #7340 asks whether this repo's layers with a higher pass rate keep more of their explanations under fine-tuning. That carries the paper's idea to units that the review has tested. No code, skill or protocol here depends on the paper.
 
