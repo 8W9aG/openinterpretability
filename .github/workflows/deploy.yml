@@ -265,6 +265,10 @@ jobs:
     if: ${{ needs.deploy.outputs.x_posted == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Whether the secret is set, never its value. A step's if can't read its own env, and
+      # secrets aren't allowed in a step's if, so the Muse step tests this (#7728).
+      HAS_LEDGER_TOKEN: ${{ secrets.LEDGER_TOKEN != '' }}
     permissions:
       contents: write  # the link branch
       pull-requests: write  # the link PR, when LEDGER_TOKEN is unset
@@ -306,9 +310,8 @@ jobs:
       # with github.token the bot would open it. muse_issue opens no issue twice. It runs
       # after the link PR, so a failure here never stops the link.
       - name: Open the Muse issue of each posted paper
-        if: ${{ always() && env.LEDGER_TOKEN != '' }}
+        if: ${{ always() && env.HAS_LEDGER_TOKEN == 'true' }}
         env:
-          LEDGER_TOKEN: ${{ secrets.LEDGER_TOKEN }}
           GH_TOKEN: ${{ secrets.LEDGER_TOKEN }}
         run: uv run --quiet python scripts/papers.py muse-posted x-posted.json
 

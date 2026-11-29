@@ -80,7 +80,7 @@ def render_reference_pages(
     views = list(explanations)
 
     def about(render) -> None:
-        """Write About, and the mark, favicon and social image.
+        """Write About, the page for a missing path, and the mark, favicon and social image.
 
         Args:
             render: The site's renderer.
@@ -89,6 +89,7 @@ def render_reference_pages(
         taxonomy = taxonomy_rows(render.common["repo_url"])
         render("about.html", "about.html", policy=ReviewPolicy(), license=license,
                taxonomy=taxonomy, **DATA_TERMS)  # fmt: skip
+        render("404.html", "404.html")  # the host serves it for a path with no page (#3286)
         report.pages.extend(write_brand(render.output_dir))
 
     def explained(render) -> None:
