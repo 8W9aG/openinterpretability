@@ -59,9 +59,9 @@ Do these after the generic steps 1 to 4, in this order.
    head -1 docs/analyses/sister-neurons.jsonl | grep -o '"corpus_sha256":"[0-9a-f]*"'
    ```
    If `corpus.jsonl` is missing, rebuild it with the README's `open-interpretability corpus` command. If the two hashes differ, stop and ask the user: a new corpus means rerunning every row, not resuming.
-2. **Refresh the sister rows.** Run this on a machine with a GPU (MPS or CUDA). On CPU the passes against Qwen2.5-1.5B take hours. Run it in the background. A run with nothing new finishes in seconds.
+2. **Refresh the sister rows.** Run this on a machine with a GPU (MPS or CUDA). On CPU the passes against Qwen2.5-1.5B take hours. Run it in the background. A run with nothing new finishes in seconds. On a Mac, pass `--device mps`. The release waits for this run, so it shares the GPU with other jobs. It doesn't fall back to the CPU while they hold it (#7857). Elsewhere, pass `--device auto`. It takes the GPU at the next model load once the GPU is free.
    ```bash
-   uv run open-interpretability sisters --device auto
+   uv run open-interpretability sisters --device mps    # on a Mac; elsewhere --device auto
    ```
    It searches every ordered pair of the configured models (`[tool.openinterpretability] models`) plus `SIBLINGS`. It skips every pole that already has a row for that model. So it only searches the poles VERIFIED since the last run, and any pair that a newly configured model adds. Each pair prints `N VERIFIED poles of A against B`. Then one search covers every pair, in four stages (`source:`, `forward:`, `matches:` and `backward:` positions). Each stage reads each model once, with one model loaded at a time. A pair with nothing new prints nothing. If no accelerator is available, skip this step and say so in the PR body. The next release picks the poles up.
 3. **Record what changed.** If the run wrote rows (`git diff --stat docs/analyses/sister-neurons.jsonl`), count them:
