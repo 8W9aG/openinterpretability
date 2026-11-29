@@ -51,6 +51,7 @@ class _Read:
 
     records: dict = field(default_factory=dict)  # path → (file stamp, record)
     key: tuple | None = None  # the record and errata stamps that ``states`` was built from
+    claims: dict = field(default_factory=dict)  # id() of a cached record → its claim (#7519)
     states: dict[str, NeuronState] = field(default_factory=dict)
 
 
@@ -82,7 +83,13 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     pairs = load_archive_paths(Path(wiki_dir), skip_missing=True, cache=read.records)
     key = (tuple((p, read.records[p][0]) for p, _ in pairs), file_stamp(errata_path(wiki_dir)))
     if key != read.key:
-        read.key, read.states = key, states_of(pairs, load_errata(wiki_dir))
+        from openinterpretability.builder.tree import claim_of
+
+        # The cache holds each record, so its id() stays its own while it is cached. Only a
+        # new record's submission is hashed for its claim (#7519).
+        live = {id(record): record for _, record in pairs}
+        read.claims = {i: read.claims.get(i) or claim_of(r) for i, r in live.items()}
+        read.key, read.states = key, states_of(pairs, load_errata(wiki_dir), read.claims)
     return read.states
 
 
@@ -105,12 +112,13 @@ def studied(states: dict, wiki_dir: Path) -> set[str]:
     return set(states) | {stop.identifier.slug for stop in stops}
 
 
-def states_of(pairs, errata) -> dict[str, NeuronState]:
+def states_of(pairs, errata, claims=None) -> dict[str, NeuronState]:
     """The states of :func:`load_states`, from records that are already loaded.
 
     ``pairs`` are ``(path, record)`` tuples, oldest first, as ``load_archive_paths`` returns
     them. The site build uses this function, so that it does not load the archive again. A
-    second copy of every record made the deploy runner run out of memory.
+    second copy of every record made the deploy runner run out of memory. ``claims`` gives
+    each record's claim by ``id()``, when the caller knows them (``build_tree``).
     """
     from openinterpretability.core.errata import corrected
 
@@ -135,7 +143,7 @@ def states_of(pairs, errata) -> dict[str, NeuronState]:
         state.reviewers.add(canonical_agent(record.verdict.reviewer_agent_model))
         state.independent_reviews += not record.self_reviewed
         state.last = record.verdict.timestamp
-    for slug, standing in standings(records, errata).items():
+    for slug, standing in standings(records, errata, claims).items():
         # Every standing's lead is a record that the loop above already added, so this always
         # holds. It guards against a change to how standings are built.
         if slug in states:  # pragma: no branch
@@ -146,12 +154,15 @@ def states_of(pairs, errata) -> dict[str, NeuronState]:
     return states
 
 
-def standings(records, errata) -> dict:
-    """Map the slug of each native pole and head to its standing (``builder.standing``)."""
+def standings(records, errata, claims=None) -> dict:
+    """Map the slug of each native pole and head to its standing (``builder.standing``).
+
+    ``claims`` gives each record's claim by ``id()``, when the caller knows them.
+    """
     from openinterpretability.builder.standing import native_standings
     from openinterpretability.builder.tree import build_tree
 
     return {
         standing.lead.record.submission.identifier.slug: standing
-        for _, _, standing in native_standings(build_tree(records, errata))
+        for _, _, standing in native_standings(build_tree(records, errata, claims=claims))
     }
