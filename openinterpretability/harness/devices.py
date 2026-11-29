@@ -309,6 +309,21 @@ def planned() -> DevicePlan:
     return _planned
 
 
+def replan() -> None:
+    """Plan again at the next :func:`planned` if this process fell back from a busy GPU (#7857).
+
+    A long run loads its models many times. One that started while another job held the GPU
+    took the CPU, and kept it after the GPU was free. Called before each load, this lets the
+    load take the GPU once it is free. A plan that chose the GPU, a forced device and a
+    forced ANE are kept.
+
+    >>> replan()  # nothing planned yet: nothing to forget
+    """
+    global _planned, _noticed
+    if _planned is not None and _planned.fallback and not _forced_ane:
+        _planned, _noticed = None, False
+
+
 def ane_possible() -> bool:
     """True if this machine can run Core ML models on the ANE: a Mac with coremltools."""
     from openinterpretability.harness.ane import convert
