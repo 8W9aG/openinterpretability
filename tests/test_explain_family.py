@@ -135,8 +135,9 @@ def test_the_command_without_run_reports_each_prompt_and_the_joint_plan(
     assert "The joint plan: " in out.output and "of 2 prompts to 90%." in out.output
 
 
+@pytest.mark.parametrize("code", [0, 3])
 def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
-    toy_runner, tmp_path, monkeypatch
+    toy_runner, tmp_path, monkeypatch, code
 ):
     from openinterpretability.cli import cli
     from openinterpretability.experiment_loop import Finished
@@ -148,7 +149,7 @@ def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
         seen["draws"] = plan_next
         with pytest.raises(Finished, match="reached the target"):
             plan_next(tmp_path / "wiki")
-        return 0
+        return code  # 3: the loop's failures or a rate limit
 
     monkeypatch.setattr("openinterpretability.explain_run._agents",
                         lambda agents, local: ("p", "r", None))  # fmt: skip
@@ -157,11 +158,11 @@ def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
                         lambda self: 0.95)  # fmt: skip
     monkeypatch.setattr("openinterpretability.experiment_loop.reset", lambda: None)
     out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, "--run", "--yes"))
-    assert out.exit_code == 0, out.output
+    assert out.exit_code == code, out.output  # the loop's code is the command's
     draws = seen["draws"]
     assert isinstance(draws.meter, FamilyMeter) and len(draws.meter.meters) == 2
     assert draws.target == 0.9
-    assert "The run stopped: done" in out.output
+    assert ("The run stopped: done" in out.output) == (code == 0)
 
 
 @pytest.mark.parametrize(
