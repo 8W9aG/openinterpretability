@@ -21,6 +21,11 @@ The experiment that the target gets is:
 - a studied unit that isn't VERIFIED gets the planner's heaviest follow-up on its record
   (``planner.candidates_for``). A review of the reviewer's own record is passed over.
 
+A unit that loses VERIFIED during the run is a target again (#7773). Another loop's record
+can make a unit CONTESTED. So each draw moves back any target that left the list as VERIFIED
+and isn't VERIFIED now. It also adds any unit that was VERIFIED at the start
+(:func:`standby_targets`) and isn't now, by gain. Its attempts still count.
+
 A unit stays a target until it stands VERIFIED. So one unit can take several runs:
 revise, a new hypothesis, an independent review and so on. A unit is dropped when it is
 VERIFIED, when a scan stops on it (dead or default-on), or when it has used
@@ -84,6 +89,34 @@ def targets(planned, model: str, groups=()) -> list[Target]:
             audit = next((c for c in e.commands if c.startswith("open-interpretability audit ")),
                          audit_command(model, unit, None))  # fmt: skip
             out.append(Target(_slug(model, unit), model, unit[0], audit, e.target, gain=e.gain))
+    return out
+
+
+def standby_targets(order: list, chosen: list, model: str, wiki_dir: Path) -> list[Target]:
+    """A target for each unit of ``order`` that is VERIFIED now and not in ``chosen``.
+
+    The run draws for one only if it loses VERIFIED (``TargetedDraws._rejoin``, #7773).
+
+    Args:
+        order: explain's ``(unit, |attribution|, status, explained)``, in rank order.
+        chosen: The run's targets.
+        model: The model.
+        wiki_dir: The registry.
+
+    Returns:
+        The targets, in the order's order. Each one's gain is its share of |attribution|.
+    """
+    from openinterpretability.explain import _slug, registry_labels
+    from openinterpretability.explain_plan import _label, audit_command
+
+    labels, taken = registry_labels(wiki_dir, model), {t.slug for t in chosen}
+    total = sum(a for _, a, _, _ in order) or 1.0
+    out = []
+    for unit, share, _, _ in order:
+        slug = _slug(model, unit)
+        if slug not in taken and labels.get(slug, ("",))[0] == "VERIFIED":
+            out.append(Target(slug, model, unit[0], audit_command(model, unit, None),
+                              _label(unit), gain=share / total))  # fmt: skip
     return out
 
 
@@ -226,6 +259,7 @@ class TargetedDraws:
     shared: object = None  # the run's explain_slots.SharedDraws, in a parallel run (#7389)
     wait: object = None  # sleeps, while the slots of a parallel run hold every target left
     rank: str = "first"  # "first": the plan's order; "expected": by expected gain (#7393)
+    standby: list = field(default_factory=list)  # units VERIFIED at the start (#7773)
 
     # The keywords of planner.plan_next, so the loop calls either one the same way. Nothing
     # here reads epsilon, so a mutant of its default changes nothing.
@@ -246,6 +280,7 @@ class TargetedDraws:
         stops = {ident.slug for ident in stopped(wiki_dir)}
         say(f"read the registry in {time.monotonic() - begun:.0f} s")  # #7519
         claimed = {claim for claim in claims}
+        self._rejoin(states)
         while self.shared is not None:  # a slot of a parallel run (#7389)
             with self.shared.locked() as state:
                 self.attempts = dict(state["attempts"])
@@ -264,6 +299,35 @@ class TargetedDraws:
         if found is None:
             raise Finished(self.summary())
         return self._start(*found)
+
+    def _rejoin(self, states) -> None:
+        """Make a target again of each unit that lost VERIFIED since the run began (#7773).
+
+        Args:
+            states: The registry's states (``load_states``).
+        """
+        from openinterpretability.experiment_loop import say
+
+        def verified(slug: str) -> bool:
+            """Whether the unit ``slug`` stands VERIFIED now.
+
+            Args:
+                slug: The unit.
+            """
+            state = states.get(slug)
+            return state is not None and state.standing[0] == "VERIFIED"
+
+        # A unit VERIFIED at the start joins by gain, before the first target that adds less.
+        for t in [t for t in self.standby if not verified(t.slug)]:
+            self.standby.remove(t)
+            later = [i for i, u in enumerate(self.targets) if (u.gain or 0) < (t.gain or 0)]
+            self.targets.insert(later[0] if later else len(self.targets), t)
+            say(f"{t.label} lost VERIFIED: a target again")
+        # A target that left as VERIFIED keeps its place. Other reasons to leave still hold.
+        for t in self.targets:
+            if self.done.get(t.slug) == "VERIFIED" and not verified(t.slug):
+                del self.done[t.slug]
+                say(f"{t.label} lost VERIFIED: a target again")
 
     def _pick(self, states, stops, claimed, claims, now, held):
         """The next target that needs an experiment, by :attr:`rank`, and its choice.
