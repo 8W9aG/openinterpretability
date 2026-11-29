@@ -31,12 +31,13 @@ import contextlib
 import io
 import random
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mutation_runs import repeat  # noqa: E402
+from mutation_runs import private_temp, repeat, tidy  # noqa: E402
 from repo_config import not_copied, packages  # noqa: E402  (a script beside this one)
 
 FAILING = ("survived", "no tests", "timeout", "suspicious")
@@ -422,16 +423,18 @@ def main(argv: list[str]) -> int:
             files, with no cap, and runs the tests that import them (#6491). With a mutmut
             command, such as ``show <mutant>``, the script runs that command under the same
             selection. ``--runs`` runs ``mutation_runs.repeat``.
-            ``--order-seed`` sets one run's test order.
+            ``--order-seed`` sets one run's test order. ``--keep`` keeps ``mutants/``,
+            which a run with no surviving mutant removes. The run's temporary folder always goes.
 
     Returns:
         The exit status: 1 when a mutant survives or no test reaches it, else 0.
     """
-    options, command = _options(argv)
+    keep = "--keep" in argv
+    options, command = _options([a for a in argv if a != "--keep"])
     base = options.get("--base")
     files = [f for f in options.get("--files", "").split(",") if f]
     if "--runs" in options:
-        return repeat(int(options["--runs"]), base, Path(__file__), FAILING)
+        return tidy(repeat(int(options["--runs"]), base, Path(__file__), FAILING), keep)
     from mutmut.__main__ import cli
 
     if base is not None or files:
@@ -458,10 +461,29 @@ def main(argv: list[str]) -> int:
         print(f"Running {len(names)} of the {total} mutants in the changed functions"
               f" (at most {CAP}, sampled with seed {SEED}).")  # fmt: skip
         run += names
-    cli(run, standalone_mode=False)
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        cli(["results"], standalone_mode=False)
+    status = run_and_report(cli, run)
+    # A run of --runs reads mutants/ after each one, so only the outer run tidies it.
+    return status if "--order-seed" in options else tidy(status, keep)
+
+
+def run_and_report(cli, run: list[str]) -> int:
+    """Run mutmut in a private temporary folder, and print the mutants that a run must not leave.
+
+    Args:
+        cli: mutmut's command line.
+        run: The ``run`` command, with the mutants to run.
+
+    Returns:
+        1 when a mutant survives or no test reaches it, else 0.
+    """
+    temp = private_temp()
+    try:
+        cli(run, standalone_mode=False)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli(["results"], standalone_mode=False)
+    finally:
+        shutil.rmtree(temp, ignore_errors=True)
     bad = failing(out.getvalue())
     print(*bad, sep="\n") if bad else print("No mutant survived.")
     return 1 if bad else 0

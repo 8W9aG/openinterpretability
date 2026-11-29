@@ -10,6 +10,7 @@ output. It also measures behaviour. Each measure runs against two noise floors
 from __future__ import annotations
 
 import json
+import tempfile
 from pathlib import Path
 
 import click
@@ -18,8 +19,11 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
 from openinterpretability.cli_patch import patch_options, patch_target
 
 
-def _sides(base, changed: str | None, target, device: str, dtype: str):
-    """The sides of the report, and the neurons that a patch edits directly."""
+def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Path):
+    """The sides of the report, and the neurons that a patch edits directly.
+
+    ``noise`` holds the random patch's stored tensors. The caller removes it (#7550).
+    """
     from openinterpretability.interference.floors import Patched, Perturbed, Plain, random_patch
     from openinterpretability.interference.report import edited
     from openinterpretability.patches.history import replay
@@ -27,9 +31,9 @@ def _sides(base, changed: str | None, target, device: str, dtype: str):
     sides = {"base": Plain(base, "base"), "floor:self": Plain(base, "base again")}
     if target is not None:
         ops = replay(target.patch.id, target.lookup)
-        noise, root = random_patch(ops)
+        random_ops, root = random_patch(ops, noise)
         sides["changed"] = Patched(base, ops, f"patch {target.patch.id[:12]}")
-        sides["floor:random"] = Patched(base, noise, "random patch", root)
+        sides["floor:random"] = Patched(base, random_ops, "random patch", root)
         return sides, edited(ops)
     other = _load_runner(changed, device, dtype)
     sides["changed"] = Plain(other, changed)
@@ -63,18 +67,19 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
         raise click.UsageError("give exactly one of --changed and --patch")
     target = patch_target(patch_ref, evidence_out, wiki_dir, model_name) if patch_ref else None
     base = _load_runner(model_name, device, dtype)
-    sides, direct = _sides(base, changed, target, device, dtype)
-    wiki = Path(wiki_dir)
-    given = Inputs(
-        records=keep.verified_records(wiki, model_name),
-        batches=keep.sample_windows(base.tokenizer, tokens, corpus),
-        prompts=behaviour.explained_prompts(wiki, model_name), n_layers=base.n_layers,
-        known=report.studied(wiki, model_name), direct=direct,
-        answers=routes.answer_records(wiki, model_name),
-        explanations=routes.explanation_records(wiki, model_name),
-        texts=read_corpus(corpus)[0], means_tokens=tokens, key=model_name,
-    )  # fmt: skip
-    rows = compact(run(sides, given))
+    with tempfile.TemporaryDirectory(prefix="interference-floor-") as noise:
+        sides, direct = _sides(base, changed, target, device, dtype, Path(noise))
+        wiki = Path(wiki_dir)
+        given = Inputs(
+            records=keep.verified_records(wiki, model_name),
+            batches=keep.sample_windows(base.tokenizer, tokens, corpus),
+            prompts=behaviour.explained_prompts(wiki, model_name), n_layers=base.n_layers,
+            known=report.studied(wiki, model_name), direct=direct,
+            answers=routes.answer_records(wiki, model_name),
+            explanations=routes.explanation_records(wiki, model_name),
+            texts=read_corpus(corpus)[0], means_tokens=tokens, key=model_name,
+        )  # fmt: skip
+        rows = compact(run(sides, given))
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     if evidence_out is not None:

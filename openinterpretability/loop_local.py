@@ -19,9 +19,9 @@ def wiki_files() -> set[Path]:
         The files' paths, relative to the checkout.
 
     Examples:
-        >>> import os, tempfile
+        >>> import os
         >>> here = os.getcwd()
-        >>> os.chdir(tempfile.mkdtemp())
+        >>> os.chdir(getfixture("tmp_path"))
         >>> Path("wiki/a").mkdir(parents=True)
         >>> _ = Path("wiki/a/r.json").write_text("{}")
         >>> wiki_files()

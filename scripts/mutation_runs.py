@@ -9,12 +9,16 @@ depends on order, timing or state: a flaky test.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
+
+MUTANTS = Path("mutants")  # mutmut's copy of the package, in the folder it runs from
 
 
 def statuses(results: str) -> dict[str, str]:
@@ -86,3 +90,37 @@ def repeat(runs: int, base: str | None, script: Path, failing: Sequence[str],
     print(*bad, sep="\n") if bad else print(f"No mutant failed in {runs} runs.")
     print(*moved, sep="\n") if moved else print("No mutant changed its result between runs.")
     return 1 if bad or moved or not all(tables) else 0
+
+
+def private_temp() -> Path:
+    """Send every temporary file of this run, and of its forks, to a folder of its own (#7550).
+
+    mutmut starts pytest once per mutant. Each start left its ``pytest-of-<user>`` folder
+    and the tests' ``tmp*`` folders in the shared temporary folder, 75 GB once. The folder
+    is made in the system's temporary folder, outside the repository. A test that runs git
+    in its ``tmp_path`` needs to be outside a repository (#7533).
+
+    Returns:
+        The folder, which the caller removes.
+    """
+    temp = Path(tempfile.mkdtemp(prefix="mutation-"))
+    os.environ["TMPDIR"] = str(temp)
+    tempfile.tempdir = None  # tempfile caches the folder that it found first
+    return temp
+
+
+def tidy(status: int, keep: bool) -> int:
+    """Remove ``mutants/`` after a run where no mutant survived, unless ``keep``.
+
+    A run with a surviving mutant keeps it, for ``mutation.py show <mutant>``.
+
+    Args:
+        status: The run's exit status.
+        keep: ``--keep``.
+
+    Returns:
+        ``status``.
+    """
+    if status == 0 and not keep:
+        shutil.rmtree(MUTANTS, ignore_errors=True)
+    return status
