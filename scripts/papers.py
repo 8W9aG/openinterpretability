@@ -52,6 +52,7 @@ import paper_terms  # noqa: E402
 import paper_threads  # noqa: E402
 from labinacan.config import config, site_url, use  # noqa: E402
 from paper_abstract import ABSTRACT_WORDS, abstract, abstract_words  # noqa: E402
+from paper_muse import muse_posted  # noqa: E402
 
 use(Path(__file__).resolve().parents[1] / "pyproject.toml")  # this repository's values (#6629)
 
@@ -459,6 +460,8 @@ def _parser() -> argparse.ArgumentParser:
     submit_cmd.add_argument(
         "--issue", action="store_true", help="Open the issue that asks Muse to post it."
     )
+    posted = sub.add_parser("muse-posted", help="Open the Muse issue of each paper posted to X.")
+    posted.add_argument("posted", type=Path, help="The x-posted.json of a deploy.")
     url_cmd = sub.add_parser("alphaxiv", help="Record a published paper's alphaXiv URL.")
     url_cmd.add_argument("slug")
     url_cmd.add_argument("url")
@@ -478,6 +481,8 @@ def main() -> int:
             print(muse_issue(args.slug))
         else:
             print(f"Wrote {submit(args.slug)}: upload it from the project account.")
+    elif args.command == "muse-posted":
+        print("\n".join(muse_posted(args.posted, muse_issue)) or "No paper was posted.")
     elif args.command == "alphaxiv":
         record(args.slug, args.url)
     else:  # check: offline in lint, with --closing in CI, with --online nightly (#5395)
