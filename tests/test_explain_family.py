@@ -1,0 +1,212 @@
+"""``explain-family``: one joint plan and one run for a family of prompts (#7819)."""
+
+import json
+from types import SimpleNamespace as N
+
+import pytest
+from click.testing import CliRunner
+
+from openinterpretability import explain as ex
+from openinterpretability.explain_family import (
+    FamilyMeter,
+    groups_of,
+    joint_order,
+    read_prompts,
+)
+from openinterpretability.explanation_targets import Target
+from tests.test_explain import PROMPT, TEXTS
+
+OTHER = "h g f e"  # a second prompt for the toy model
+
+
+def _scorer(helps: str, per: float = 0.5):
+    """A prompt whose coverage is ``per`` for each kept unit that is in ``helps``."""
+    return N(raw=lambda sets: [per * sum(u in helps for u in s) for s in sets])
+
+
+def test_the_joint_order_puts_a_unit_that_helps_every_prompt_first():
+    shared = N(target="s", units=["s"], gain=0.1)
+    a, b = N(target="a", units=["a"], gain=0.4), N(target="b", units=["b"], gain=0.4)
+    never = N(target="n", units=["n"], gain=0.2)
+    plans = [N(experiments=[a, shared, never]), N(experiments=[b, shared])]
+    order, plan = joint_order([_scorer("as"), _scorer("bs")], plans, 1.0)
+    assert [e.target for e in order] == ["s", "a", "b", "n"]  # picks first, then the rest
+    assert plan.reached == 2
+    assert shared.gain == pytest.approx(1.0)  # its marginal gain, summed over the 2 prompts
+    assert a.gain == pytest.approx(0.5) and never.gain == 0.2  # an unpicked one keeps its own
+
+
+def test_the_joint_order_keeps_one_experiment_for_each_target():
+    first, again = N(target="s", units=["s"], gain=0.1), N(target="s", units=["s"], gain=0.3)
+    order, _ = joint_order([_scorer("s")], [N(experiments=[first]), N(experiments=[again])], 0.5)
+    assert order == [first]
+
+
+def test_groups_come_once_each_by_gain():
+    low, high = N(target="L1/S1", gain=0.1), N(target="L2/S2", gain=0.3)
+    plans = [N(groups=[low, high]), N(groups=[N(target="L2/S2", gain=0.9)])]
+    assert [g.target for g in groups_of(plans)] == ["L2/S2", "L1/S1"]
+    assert groups_of(plans)[0] is high  # the first prompt's, in first-seen order
+
+
+def test_the_family_meter_gives_the_lowest_prompt_and_says_each():
+    meter = FamilyMeter([lambda: 0.95, lambda: 0.6, lambda: 0.8])
+    assert meter() == 0.6
+    assert meter.shares == [0.95, 0.6, 0.8]
+    assert meter.note == ", the lowest of 3 prompts: 95.0%, 60.0%, 80.0%"
+
+
+def test_read_prompts_keeps_the_order_and_refuses_an_empty_file(tmp_path):
+    f = tmp_path / "family.txt"
+    f.write_text(" b \na\n\n b \n", encoding="utf-8")
+    assert read_prompts(f) == [" b ", "a"]  # a prompt's spaces are part of it
+    f.write_text("\n  \n", encoding="utf-8")
+    with pytest.raises(ValueError, match="holds no prompt"):
+        read_prompts(f)
+
+
+def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_lowest_start(
+    tmp_path, monkeypatch
+):
+    from openinterpretability import explain_family
+
+    unit_a, unit_b = (1, 2, "positive"), (1, 3, "positive")
+    exp_a = N(entity="pole", units=[unit_a], target="L1/N2+", commands=[], gain=0.3)
+    exp_b = N(entity="pole", units=[unit_b], target="L1/N3+", commands=[], gain=0.2)
+
+    def found(coverage, exp, verified):
+        order = [(unit_a, 1.0, "", False), (unit_b, 1.0, "", False), (verified, 1.0, "", True)]
+        result = N(order=order, token_id=7, groups=[])
+        return N(result=result, planned=N(experiments=[exp], groups=[]), groups=[],
+                 coverage={"coverage": coverage})  # fmt: skip
+
+    founds = [found(0.4, exp_a, (2, 1, "positive")), found(0.2, exp_b, (2, 5, "positive"))]
+    asks = [N(model="m/x", prompt=p, position=-1) for p in ("p1", "p2")]
+    kept = []
+
+    def scorer(runner, means, prompt, token, position, explained):
+        kept.append((prompt, explained))
+        return _scorer("".join(str(u) for u in [unit_a, unit_b]))
+
+    standby = {
+        "p": [Target("m/x/L2/N1-positive", "m/x", 2, "", "L2/N1+")],
+        "q": [Target("m/x/L2/N5-positive", "m/x", 2, "", "L2/N5+"),
+              Target("m/x/L2/N1-positive", "m/x", 2, "", "L2/N1+")],
+    }  # fmt: skip
+    calls = iter(["p", "q"])
+    monkeypatch.setattr("openinterpretability.explain_coverage.scorer", scorer)
+    monkeypatch.setattr("openinterpretability.explanation_targets.standby_targets",
+                        lambda *a: standby[next(calls)])  # fmt: skip
+    monkeypatch.setattr("openinterpretability.explain_run._meter", lambda f, a, m, w: a.prompt)
+    joint = ([exp_b, exp_a], N(chosen=[exp_b], reached=1))
+    monkeypatch.setattr(explain_family, "joint_order", lambda scorers, plans, target: joint)
+    plan = explain_family.prepare_family(founds, asks, ("runner", "means"), tmp_path, 0.9)
+    assert [t.label for t in plan.chosen] == ["L1/N3+", "L1/N2+"]  # the joint order
+    assert [t.label for t in plan.standby] == ["L2/N1+", "L2/N5+"]  # each unit once
+    assert plan.meter.meters == ["p1", "p2"] and plan.before == 0.2 and plan.target == 0.9
+    assert kept == [("p1", [(2, 1, "positive")]), ("p2", [(2, 5, "positive")])]
+
+
+# The command, on the toy model.
+
+
+def _args(toy_runner, tmp_path, monkeypatch, *extra):
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
+    monkeypatch.setattr(ex, "WINDOW", 4)
+    monkeypatch.setattr("openinterpretability.cli_explain_family._load_runner",
+                        lambda *a, **k: toy_runner)  # fmt: skip
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text("".join(json.dumps({"text": t}) + "\n" for t in TEXTS))
+    family = tmp_path / "family.txt"
+    family.write_text(f"{PROMPT}\n{OTHER}\n")
+    return ["explain-family", "--prompts", str(family), "--model", "toy", "--corpus",
+            str(corpus), "--mean-tokens", "200", "--wiki-dir", str(tmp_path / "wiki"),
+            "--target", "0.9", *extra]  # fmt: skip
+
+
+def test_the_command_without_run_reports_each_prompt_and_the_joint_plan(
+    toy_runner, tmp_path, monkeypatch
+):
+    from openinterpretability.cli import cli
+
+    out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch))
+    assert out.exit_code == 0, out.output
+    assert f"  {PROMPT}" in out.output and f"  {OTHER}" in out.output
+    assert "The joint plan: " in out.output and "of 2 prompts to 90%." in out.output
+
+
+@pytest.mark.parametrize("code", [0, 3])
+def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
+    toy_runner, tmp_path, monkeypatch, code
+):
+    from openinterpretability.cli import cli
+    from openinterpretability.experiment_loop import Finished
+
+    seen = {}
+
+    def run_loop(proposer, reviewer, plan_next, out=None, local=False, sessions=None,
+                 worktree=None):  # fmt: skip
+        seen["draws"] = plan_next
+        with pytest.raises(Finished, match="reached the target"):
+            plan_next(tmp_path / "wiki")
+        return code  # 3: the loop's failures or a rate limit
+
+    monkeypatch.setattr("openinterpretability.explain_run._agents",
+                        lambda agents, local: ("p", "r", None))  # fmt: skip
+    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", run_loop)
+    monkeypatch.setattr("openinterpretability.explain_family.FamilyMeter.__call__",
+                        lambda self: 0.95)  # fmt: skip
+    monkeypatch.setattr("openinterpretability.experiment_loop.reset", lambda: None)
+    out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, "--run", "--yes"))
+    assert out.exit_code == code, out.output  # the loop's code is the command's
+    draws = seen["draws"]
+    assert isinstance(draws.meter, FamilyMeter) and len(draws.meter.meters) == 2
+    assert draws.target == 0.9
+    assert ("The run stopped: done" in out.output) == (code == 0)
+
+
+@pytest.mark.parametrize(
+    ("extra", "says"),
+    [
+        (["--run", "--record"], "--run and --record are separate steps"),
+        (["--parallel", "2"], "--parallel takes --run alone"),
+        (["--parallel", "2", "--run", "--record"], "--run and --record are separate steps"),
+    ],
+)
+def test_the_command_refuses_options_that_cannot_go_together(
+    toy_runner, tmp_path, monkeypatch, extra, says
+):
+    from openinterpretability.cli import cli
+
+    out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, *extra))
+    assert out.exit_code == 2 and says in out.output
+
+
+def test_the_command_refuses_an_empty_family(tmp_path):
+    from openinterpretability.cli import cli
+
+    family = tmp_path / "family.txt"
+    family.write_text("\n")
+    out = CliRunner().invoke(cli, ["explain-family", "--prompts", str(family)])
+    assert out.exit_code == 2 and "holds no prompt" in out.output
+
+
+def test_record_writes_each_prompts_own_record_through_explain(tmp_path, monkeypatch):
+    from openinterpretability.cli import cli
+
+    calls = []
+    monkeypatch.setattr("openinterpretability.cli_explain._explain",
+                        lambda *a, **k: calls.append(a))  # fmt: skip
+    family = tmp_path / "family.txt"
+    family.write_text("one\ntwo\n")
+    args = ["explain-family", "--prompts", str(family), "--model", "toy", "--record",
+            "--no-land", "--target", "0.8", "--wiki-dir", str(tmp_path / "wiki"),
+            "--device", "cpu", "--dtype", "float32"]  # fmt: skip
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 0, out.output
+    assert [a[0] for a in calls] == ["one", "two"]
+    # explain's own defaults, with no run, a record, no land, not --complete, and JSON out.
+    assert calls[0][:21] == ("one", "toy", None, -1, 20, 8, None, 20_000, 0.8, 10, "mechanism",
+                             None, None, "", "", "", 5, True, False, False, True)  # fmt: skip
+    assert calls[0][21:] == (tmp_path / "wiki", "cpu", "float32")  # the registry and model
+    assert "Recording prompt 2 of 2: two" in out.output
