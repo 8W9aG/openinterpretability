@@ -428,13 +428,23 @@ def test_one_scan_gets_one_answer(tiny_qwen2, monkeypatch, tmp_path):
     assert ane.prepare([10], 1, 64) is None  # the cache key and the pass must agree
 
 
-def test_only_a_qualified_model_scans_on_the_ane(tiny_qwen2, monkeypatch):
+def test_only_a_qualified_model_scans_on_the_ane(tiny_qwen2, monkeypatch, tmp_path):
     from openinterpretability.harness.ane import qualified
 
+    bounds = []
+    monkeypatch.setattr(backend.bundles, "bound", lambda: bounds.append(1))
     monkeypatch.setattr(backend.convert, "available", lambda: True)
     assert backend.AneScan.for_model(tiny_qwen2, "tiny", None) is None
+    assert bounds == []  # a scan that won't use the ANE leaves macOS's cache alone
     monkeypatch.setitem(qualified.QUALIFIED, "tiny", ((1,), "2026-11-12"))
-    assert backend.AneScan.for_model(tiny_qwen2, "tiny", None) is not None
+    monkeypatch.setattr(backend, "supported", lambda model: False)
+    assert backend.AneScan.for_model(tiny_qwen2, "tiny", None) is None  # not supported
+    monkeypatch.setattr(backend, "supported", lambda model: model is tiny_qwen2)
+    monkeypatch.setenv(cache.ENV, str(tmp_path))
+    ane = backend.AneScan.for_model(tiny_qwen2, "tiny", "rev")
+    assert (ane.model, ane.model_name, ane.revision) == (tiny_qwen2, "tiny", "rev")
+    assert ane.cache.root == tmp_path
+    assert bounds == [1]  # an ANE scan bounds macOS's cache of compiled models (#7552)
 
 
 def test_a_layer_past_the_deepest_qualified_one_scans_on_torch(tiny_qwen2, monkeypatch):

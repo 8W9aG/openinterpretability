@@ -49,9 +49,11 @@ class NeuronState:
 class _Read:
     """One wiki directory's parsed records, and the states that the last read built."""
 
-    records: dict = field(default_factory=dict)  # path → (file stamp, record)
+    records: dict = field(default_factory=dict)  # path → (file stamp, slim record)
     key: tuple | None = None  # the record and errata stamps that ``states`` was built from
-    claims: dict = field(default_factory=dict)  # id() of a cached record → its claim (#7519)
+    claims: dict = field(default_factory=dict)  # (path, file stamp) → its record's claim
+    archive: object = None  # the SlimArchive of the errata below (#7537)
+    errata: object = None  # the errata file's stamp that ``records`` were slimmed under
     states: dict[str, NeuronState] = field(default_factory=dict)
 
 
@@ -72,7 +74,12 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     A read parses only the records that are new or changed since the last read of the same
     directory. When no record file and no errata file changed, it returns the states that
     the last read built. Callers must not change them (#7391).
+
+    Each record is held slim, as the site build holds it (``builder.slim.SlimArchive``).
+    In full, the records of 4,619 experiments took 6.8 GB, and the draw was killed (#7537).
+    No state's reader uses the evidence that a slim record lacks.
     """
+    from openinterpretability.builder.slim import SlimArchive
     from openinterpretability.builder.wiki import (
         file_stamp,
         load_archive_paths,  # Jinja: keep the CLI start light
@@ -80,16 +87,29 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     from openinterpretability.core.errata import errata_path, load_errata
 
     read = _READS.setdefault(Path(wiki_dir).resolve(), _Read())
-    pairs = load_archive_paths(Path(wiki_dir), skip_missing=True, cache=read.records)
-    key = (tuple((p, read.records[p][0]) for p, _ in pairs), file_stamp(errata_path(wiki_dir)))
+    errata = file_stamp(errata_path(wiki_dir))
+    if read.archive is None or read.errata != errata:  # the errata decide which stay full
+        read.records.clear()
+        read.archive, read.errata = SlimArchive(load_errata(wiki_dir)), errata
+    pairs = load_archive_paths(
+        Path(wiki_dir), skip_missing=True, keep=read.archive, cache=read.records
+    )
+    key = (tuple((p, read.records[p][0]) for p, _ in pairs), errata)
     if key != read.key:
         from openinterpretability.builder.tree import claim_of
 
-        # The cache holds each record, so its id() stays its own while it is cached. Only a
-        # new record's submission is hashed for its claim (#7519).
-        live = {id(record): record for _, record in pairs}
-        read.claims = {i: read.claims.get(i) or claim_of(r) for i, r in live.items()}
-        read.key, read.states = key, states_of(pairs, load_errata(wiki_dir), read.claims)
+        # A claim is kept by its file's path and stamp, never by id(). A record parsed again
+        # can take the id() of the object that it replaced, and so its stale claim (#7519).
+        # A slim record's claim is its full submission's. The archive hashed it as it loaded
+        # the record in this read. Only a new record that stayed full is hashed here.
+        stamped = {(p, read.records[p][0]): record for p, record in pairs}
+        fresh = read.archive.claims  # by id() of the records that this read loaded
+        read.claims = {k: read.claims.get(k) or fresh.get(id(r)) or claim_of(r)
+                       for k, r in stamped.items()}  # fmt: skip
+        by_id = {id(r): read.claims[k] for k, r in stamped.items()}  # for this call only
+        read.archive.claims.clear()
+        read.archive.paths.clear()
+        read.key, read.states = key, states_of(pairs, read.archive.errata, by_id)
     return read.states
 
 

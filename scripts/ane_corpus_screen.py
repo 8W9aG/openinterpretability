@@ -62,11 +62,14 @@ def batches(docs: list[list[int]]):
             yield (rows, seq), fits[start : start + rows]
 
 
-def build(name: str, layer: int, shape: tuple[int, int]):
-    """The fp32 model on MPS and the Core ML model on the ANE, for one input shape."""
+def build(name: str, layer: int, shape: tuple[int, int], work: Path):
+    """The fp32 model on MPS and the Core ML model on the ANE, for one input shape.
+
+    The package goes in ``work``, which the scan removes when it ends (#7552).
+    """
     ab.BATCH, ab.SEQ = shape
     exact = ab.ToLayer(ab.load(name), layer).eval().to("mps")
-    path = Path(tempfile.mkdtemp()) / "to_layer.mlpackage"
+    path = work / f"to_layer-{shape[0]}x{shape[1]}.mlpackage"
     with torch.no_grad():
         ab.convert(
             ab.ToLayer(ab.load(name), layer).eval(), torch.zeros(shape, dtype=torch.long), path
@@ -121,15 +124,16 @@ class Peaks:
 def scan(name: str, layer: int, docs: list[list[int]]) -> tuple[Peaks, torch.Tensor]:
     """Run every document on both backends. Return the peaks and the two total times."""
     peaks, times, models, current = None, torch.zeros(2), None, None
-    for shape, fits in batches(docs):
-        if shape != current:
-            models, current = build(name, layer, shape), shape
-        a32, a16, took = run_batch(models, docs, shape, fits)
-        times += took
-        peaks = peaks or Peaks(len(docs), a32.shape[-1])
-        for row, doc in enumerate(fits):
-            length = len(docs[doc])
-            peaks.add(doc, a32[row, :length], a16[row, :length])
+    with tempfile.TemporaryDirectory() as work:
+        for shape, fits in batches(docs):
+            if shape != current:
+                models, current = build(name, layer, shape, Path(work)), shape
+            a32, a16, took = run_batch(models, docs, shape, fits)
+            times += took
+            peaks = peaks or Peaks(len(docs), a32.shape[-1])
+            for row, doc in enumerate(fits):
+                length = len(docs[doc])
+                peaks.add(doc, a32[row, :length], a16[row, :length])
     return peaks, times
 
 

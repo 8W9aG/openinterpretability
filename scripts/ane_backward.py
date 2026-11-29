@@ -166,18 +166,20 @@ def measure(module: FromEmbeddings, half: FromEmbeddings, neuron: int, emb: torc
         "cpu_fp32_ms": (time.perf_counter() - start) / TIMED * 1000,
         "cpu_fp16": compare(ref, gradient_fn(half, neuron)(emb.half()).float()),
     }
-    work = Path(tempfile.mkdtemp(prefix="openinterpretability-backward-"))
-    try:
-        row["convert_s"] = convert(fn, emb, work / "grad.mlpackage")
-    except Exception as exc:  # report every conversion failure, then go on
-        return {**row, "error": f"conversion: {type(exc).__name__}: {str(exc)[:200]}"}
-    row["ane_ops"] = placement(work / "grad.mlpackage")
-    for unit in ("CPU_AND_NE", "CPU_AND_GPU"):
+    # The package goes when the neuron is measured: each run left one behind (#7552).
+    with tempfile.TemporaryDirectory(prefix="openinterpretability-backward-") as work:
+        package = Path(work) / "grad.mlpackage"
         try:
-            got, ms = on_core_ml(work / "grad.mlpackage", emb, unit, ref.shape)
-            row[unit] = {**compare(ref, got), "ms": ms}
-        except Exception as exc:  # for example the ANE can't build the plan
-            row[unit] = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
+            row["convert_s"] = convert(fn, emb, package)
+        except Exception as exc:  # report every conversion failure, then go on
+            return {**row, "error": f"conversion: {type(exc).__name__}: {str(exc)[:200]}"}
+        row["ane_ops"] = placement(package)
+        for unit in ("CPU_AND_NE", "CPU_AND_GPU"):
+            try:
+                got, ms = on_core_ml(package, emb, unit, ref.shape)
+                row[unit] = {**compare(ref, got), "ms": ms}
+            except Exception as exc:  # for example the ANE can't build the plan
+                row[unit] = {"error": f"{type(exc).__name__}: {str(exc)[:200]}"}
     return row
 
 

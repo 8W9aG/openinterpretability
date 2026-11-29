@@ -1,0 +1,309 @@
+"""Sister heads across models (`open-interpretability head-sisters`, #4438).
+
+This takes every VERIFIED head of a model. It finds the heads of another model whose
+strength over the corpus correlates best with it, as :mod:`openinterpretability.sisters`
+does for poles. Each match has its own best partner back in the first model, and a
+rotated-head reference (:mod:`openinterpretability.harness.head_sisters`). Rows go to
+``docs/analyses/sister-heads.jsonl``, one per head and other model.
+
+A *sister* is a mutual best match above the rotated reference: a candidate for the same
+behaviour in both models. A row is observational evidence for that. Reported, not gated.
+"""
+
+from __future__ import annotations
+
+import gc
+from collections import Counter, defaultdict
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from openinterpretability.core.identifiers import model_slug
+from openinterpretability.core.strict import StrictModel
+
+DEFAULT_PATH = Path("docs/analyses/sister-heads.jsonl")
+
+
+class HeadSisterMatch(StrictModel):
+    """A head of the other model, and how its strength correlates with the source head's.
+
+    ``back_slug`` is its best partner among all of the source model's heads.
+    """
+
+    layer: int
+    head_idx: int
+    pearson: float
+    back_slug: str
+    back_pearson: float
+
+
+class HeadSisterRow(StrictModel):
+    """One VERIFIED head against one other model.
+
+    ``matches`` are its best-correlated heads there, strongest first. ``rotated`` is the
+    best correlation that it reaches with a pseudo-head of a random rotation of the first
+    match's layer. ``tokens`` positions were paired. They are the share ``coverage`` of the
+    source model's positions, with each text's first token left out.
+    """
+
+    slug: str
+    other: str
+    model_revision: str | None
+    other_revision: str | None
+    corpus: str
+    corpus_sha256: str
+    tokens: int
+    coverage: float
+    matches: list[HeadSisterMatch]
+    rotated: float
+    layers: int
+    other_layers: int
+
+    @property
+    def sister(self) -> HeadSisterMatch | None:
+        """The best match, if its best partner back is this head and it beats ``rotated``."""
+        top = self.matches[0] if self.matches else None
+        if top is None or top.back_slug != self.slug or top.pearson <= self.rotated:
+            return None
+        return top
+
+
+def load_rows(path: Path | None = DEFAULT_PATH) -> list[HeadSisterRow]:
+    """The rows in ``path``, or none if it doesn't exist.
+
+    Args:
+        path: The JSONL of rows.
+
+    Returns:
+        Every row, in the file's order.
+
+    >>> load_rows(getfixture("tmp_path") / "missing.jsonl")
+    []
+    """
+    if path is None or not Path(path).exists():
+        return []
+    lines = Path(path).read_text().splitlines()
+    return [HeadSisterRow.model_validate_json(line) for line in lines if line.strip()]
+
+
+def verified_heads(records: Sequence, errata: Sequence, model_name: str) -> dict:
+    """``{slug: (identifier, revisions)}`` for each VERIFIED head of ``model_name``.
+
+    Args:
+        records: The registry's records.
+        errata: Its errata, which decide the standings, as on the site.
+        model_name: The model.
+
+    Returns:
+        Each VERIFIED head, and a count of the model revisions its records pin.
+
+    >>> verified_heads([], [], "gpt2")
+    {}
+    """
+    from openinterpretability.builder.tree import build_tree
+
+    revisions: dict[str, Counter] = defaultdict(Counter)
+    for r in records:
+        ident = r.submission.identifier
+        if ident.kind == "attn_head" and ident.model_name == model_name:
+            prov = r.submission.provenance
+            revisions[ident.slug][prov.model_revision if prov else None] += 1
+    out = {}
+    for model in build_tree(records, errata):
+        for layer in model.layers if model.name == model_name else ():
+            for node in layer.units:
+                for standing in node.standings.values() if node.is_head else ():
+                    if standing.verified:
+                        ident = standing.lead.record.submission.identifier
+                        out[ident.slug] = (ident, revisions[ident.slug])
+    return out
+
+
+def pinned(revisions: Counter) -> str | None:
+    """The revision that the most records pin, or None if none pins one.
+
+    Args:
+        revisions: A count of revisions, with None for a record that pins none.
+
+    Returns:
+        The commonest revision.
+
+    >>> pinned(Counter({"a": 1, "b": 2, None: 5}))
+    'b'
+    """
+    found = [(n, r) for r, n in revisions.items() if r is not None]
+    return max(found)[1] if found else None
+
+
+def matches_of(column: int, s_a, s_b, heads: tuple[int, int], prefix: str, k: int) -> list:
+    """The ``k`` heads of the other model whose strength best tracks one source head's.
+
+    Args:
+        column: The source head's column of ``s_a``.
+        s_a: ``[n, layers × heads]`` strengths of the source model.
+        s_b: The same of the other model, over the same positions.
+        heads: The heads per layer of the source model and of the other model.
+        prefix: The source model's slug, for the partners back.
+        k: How many matches to keep.
+
+    Returns:
+        :class:`HeadSisterMatch` objects, strongest first.
+
+    >>> import torch
+    >>> s = torch.eye(2)
+    >>> matches_of(0, s, s, (2, 1), "m", 1)[0].back_slug
+    'm/L0/H0'
+    """
+    from openinterpretability.harness.head_sisters import head_of, pearson
+
+    forward = pearson(s_a[:, [column]], s_b)[0]
+    top = forward.topk(min(k, forward.numel()))
+    back = pearson(s_b[:, top.indices], s_a)  # [k, source columns]
+    out = []
+    for i, (r, col) in enumerate(zip(top.values.tolist(), top.indices.tolist(), strict=True)):
+        layer, head = head_of(col, heads[1])
+        partner, back_r = int(back[i].argmax()), float(back[i].max())
+        b_layer, b_head = head_of(partner, heads[0])
+        out.append(HeadSisterMatch(
+            layer=layer, head_idx=head, pearson=round(r, 4),
+            back_slug=f"{prefix}/L{b_layer}/H{b_head}", back_pearson=round(back_r, 4),
+        ))  # fmt: skip
+    return out
+
+
+def head_sisters(records, load_runner: Callable, load_reader: Callable, out: Path,
+                 texts: Sequence[str], todo: Sequence[tuple[str, str]], *, corpus: str,
+                 corpus_sha256: str, errata: Sequence, k: int = 5,
+                 echo: Callable[[str], None] = print) -> dict[tuple[str, str], int]:  # fmt: skip
+    """Append a row to ``out`` for each VERIFIED head without one yet, for each pair.
+
+    Each model is read once (:func:`measure`), at the revision that its head records pin
+    most often. Then each pair takes the rows of the positions it shares.
+
+    Args:
+        records: The registry's records.
+        load_runner: Loads a model: ``load_runner(name, revision)``.
+        load_reader: Loads only its tokenizer and config, for :func:`.sisters.tokenize`.
+        out: The JSONL of rows. Heads with a row there for the pair are skipped.
+        texts: The corpus that both models read.
+        todo: ``(model, other)`` pairs. The rows of a pair are for ``other``.
+        corpus: The corpus's name, for the rows.
+        corpus_sha256: Its hash.
+        errata: The registry's errata.
+        k: Matches kept per head.
+        echo: Where progress goes.
+
+    Returns:
+        How many rows each pair got.
+    """
+    done = {(r.slug, r.other) for r in load_rows(out)}  # a rerun resumes
+    plans = []
+    for source, other in todo:
+        heads = verified_heads(records, errata, source)
+        plans.append((source, other, {s: v for s, v in heads.items() if (s, other) not in done}))
+    # Only the models of a pair with heads left to match are read.
+    names = sorted({m for s, o, heads in plans if heads for m in (s, o)})
+    measured = {}
+    for name in names:
+        echo(f"Reading the corpus with {name}")
+        measured[name] = measure(name, _revision_of(records, name), load_runner, load_reader, texts)
+    wrote = {pair: 0 for pair in todo}
+    common = {"corpus": corpus, "corpus_sha256": corpus_sha256}
+    for source, other, heads in plans:  # rows are appended, so a stopped run keeps its pairs
+        if heads:
+            echo(f"{len(heads)} VERIFIED heads of {source} against {other}")
+            rows = pair_rows(heads, measured[source], measured[other], k, common)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with out.open("a") as f:
+                f.writelines(row.model_dump_json() + "\n" for row in rows)
+            wrote[(source, other)] = len(rows)
+    return wrote
+
+
+def _revision_of(records: Sequence, name: str) -> str | None:
+    """The revision that most of ``name``'s head records pin.
+
+    Args:
+        records: The registry's records.
+        name: The model.
+    """
+    count: Counter = Counter()
+    for r in records:
+        ident, prov = r.submission.identifier, r.submission.provenance
+        if ident.kind == "attn_head" and ident.model_name == name:
+            # Each record adds the same, so a larger step picks the same revision.
+            count[prov.model_revision if prov else None] += 1  # pragma: no mutate, equivalent
+    return pinned(count)
+
+
+@dataclass
+class Measured:
+    """One model's reading of the corpus: its tokens, and its heads' strengths."""
+
+    name: str
+    revision: str | None
+    tokens: list
+    strengths: object  # [positions, layers × heads]
+    rotated: object  # the same, for each layer's rotated pseudo-heads
+    layers: int
+    heads: int
+
+
+def measure(name: str, revision: str | None, load_runner, load_reader, texts) -> Measured:
+    """Read ``texts`` with model ``name``, and take every head's strength.
+
+    Args:
+        name: The model.
+        revision: Its revision, or None for the latest.
+        load_runner: Loads a model: ``load_runner(name, revision)``.
+        load_reader: Loads its tokenizer and config.
+        texts: The corpus.
+
+    Returns:
+        The model's :class:`Measured` reading. The model is freed after it.
+    """
+    from openinterpretability.harness import head_sisters as hs
+    from openinterpretability.harness.sister_passes import _revision
+    from openinterpretability.harness.sisters import tokenize
+
+    reader = load_reader(name, revision)
+    tokens = [tokenize(reader, t) for t in texts]
+    runner = load_runner(name, revision)
+    strengths, rotated = hs.head_strengths(runner, hs.model_docs(tokens), name)
+    found = Measured(name, _revision(runner), tokens, strengths, rotated, runner.n_layers,
+                     runner.n_heads)  # fmt: skip
+    del runner
+    gc.collect()
+    return found
+
+
+def pair_rows(heads: dict, a: Measured, b: Measured, k: int, common: dict) -> list:
+    """The rows of one pair: each source head's matches, and the rotated reference.
+
+    Args:
+        heads: The source model's heads to match (:func:`verified_heads`).
+        a: The source model's reading.
+        b: The other model's reading.
+        k: Matches kept per head.
+        common: The corpus fields of every row.
+
+    Returns:
+        One :class:`HeadSisterRow` per head, by slug.
+    """
+    from openinterpretability.harness.head_sisters import paired_rows, pearson
+
+    rows_a, rows_b = paired_rows(a.tokens, b.tokens)
+    s_a, s_b, r_b = a.strengths[rows_a], b.strengths[rows_b], b.rotated[rows_b]
+    fields = common | {
+        "other": b.name, "model_revision": a.revision, "other_revision": b.revision,
+        "tokens": len(rows_a), "coverage": round(len(rows_a) / max(len(a.strengths), 1), 4),
+        "layers": a.layers, "other_layers": b.layers,
+    }  # fmt: skip
+    out = []
+    for slug, (ident, _) in sorted(heads.items()):
+        column = ident.layer * a.heads + ident.head_idx
+        found = matches_of(column, s_a, s_b, (a.heads, b.heads), model_slug(a.name), k)
+        pseudo = r_b[:, found[0].layer * b.heads : (found[0].layer + 1) * b.heads]
+        best = float(pearson(s_a[:, [column]], pseudo).max())
+        out.append(HeadSisterRow(slug=slug, matches=found, rotated=round(best, 4), **fields))
+    return out
