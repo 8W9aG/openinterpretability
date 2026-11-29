@@ -24,6 +24,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
 from collections.abc import Iterator, Sequence
@@ -44,6 +45,9 @@ FORMAT = 2  # 2: batches by token budget, recorded in meta.json
 ENV = "OPENINTERPRETABILITY_SCAN_CACHE"  # cache directory, or "off"
 SIZE_ENV = "OPENINTERPRETABILITY_SCAN_CACHE_GB"
 DEFAULT_GB = 40.0
+
+# A scan's folder while it writes: ``.<key>.<pid>.<hex>`` (LayerCache._record).
+TEMPORARY = re.compile(r"\.[0-9a-f]{20}\.(\d+)\.[0-9a-f]{8}")
 
 # numpy has no bfloat16: store its bits as int16 and view them back.
 _BITS = {torch.bfloat16: torch.int16}
@@ -128,9 +132,34 @@ class LayerCache:
 
     @classmethod
     def default(cls) -> LayerCache | None:
-        """The cache at the default location, or ``None`` when caching is off."""
+        """The cache at the default location, or ``None`` when caching is off.
+
+        Opening it removes the temporary folders of scans whose process died (:meth:`sweep`).
+        """
         root = default_root()
-        return None if root is None else cls(root)
+        if root is None:
+            return None
+        cache = cls(root)
+        cache.sweep()
+        return cache
+
+    def sweep(self) -> list[Path]:
+        """Remove the temporary folders of scans whose process no longer runs (#7532).
+
+        A scan writes into ``.<key>.<pid>.<hex>`` and renames it when it finishes, and its
+        ``finally`` removes the folder if it fails. A killed process runs no ``finally``, so
+        its folder stays, up to gigabytes. A folder whose pid still runs is left alone.
+
+        Returns:
+            The folders removed.
+        """
+        removed = []
+        for tmp in self.root.glob("*/L*/.*"):
+            match = TEMPORARY.fullmatch(tmp.name)
+            if match and tmp.is_dir() and not _running(int(match[1])):
+                shutil.rmtree(tmp, ignore_errors=True)
+                removed.append(tmp)
+        return removed
 
     # -- keys ----------------------------------------------------------------
 
@@ -278,6 +307,22 @@ class LayerCache:
         for entry in entries:
             shutil.rmtree(entry.path, ignore_errors=True)
         return len(entries)
+
+
+def _running(pid: int) -> bool:
+    """Whether a process with ``pid`` runs: one of another user's counts, as it may be a scan.
+
+    Args:
+        pid: The process id.
+    """
+    try:
+        # Signal 0 only tests the pid. A mutant's real signal would hit a live process.
+        os.kill(pid, 0)  # pragma: no mutate
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
 
 
 def _write_index(tmp: Path, fields: dict, pieces, rows: dict, width, storage, sizes) -> None:
