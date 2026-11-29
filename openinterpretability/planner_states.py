@@ -35,6 +35,9 @@ class NeuronState:
     # hypothesis standing (#4900). ``explain`` reads these, the follow-ups read ``record``.
     status: str = ""
     standing_record: AuditRecord | None = None
+    # Each counted experiment's verdict and balanced accuracy, oldest first: the history
+    # that ``verify_odds`` estimates the next attempt's chance from (#7393).
+    history: list[tuple[str, float | None]] = field(default_factory=list)
 
     @property
     def standing(self) -> tuple[str, AuditRecord]:
@@ -83,6 +86,25 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     return read.states
 
 
+def studied(states: dict, wiki_dir: Path) -> set[str]:
+    """The slugs of the units with an experiment, and of every unit that a scan stopped on.
+
+    A follow-up such as ``opposite_pole`` is offered only for a unit outside this set. A
+    stopped unit has no experiment, so ``states`` alone would offer it again (#7454).
+
+    Args:
+        states: The registry's states, by slug (:func:`load_states`).
+        wiki_dir: The registry, whose stop and draw records count too (``planner.stopped``).
+
+    Returns:
+        The slugs.
+    """
+    from openinterpretability.core.draws import load_draws, load_stops
+
+    stops = (*load_draws(Path(wiki_dir)), *load_stops(Path(wiki_dir)))
+    return set(states) | {stop.identifier.slug for stop in stops}
+
+
 def states_of(pairs, errata) -> dict[str, NeuronState]:
     """The states of :func:`load_states`, from records that are already loaded.
 
@@ -107,6 +129,8 @@ def states_of(pairs, errata) -> dict[str, NeuronState]:
             state.record, state.record_path = record, path
         if not aside:
             counted.add(slug)
+            metrics = record.verdict.metrics
+            state.history.append((record.verdict.status, metrics and metrics.balanced_accuracy))
         state.experiments += 1
         state.reviewers.add(canonical_agent(record.verdict.reviewer_agent_model))
         state.independent_reviews += not record.self_reviewed

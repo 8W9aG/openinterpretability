@@ -1,6 +1,7 @@
 """Options that ``open-interpretability audit`` and ``scan`` share, and how unit options resolve.
 
-The shared ones are the scan cache and ``--selection``.
+The shared ones are the scan cache and ``--selection``. The checks of ``audit``'s options
+that go together, or apart, are here too.
 
 ``--selection`` says how a chosen unit was selected, as its provenance records it.
 
@@ -19,6 +20,9 @@ import click
 
 from openinterpretability.inverse_claims import inverse_preamble  # noqa: F401  (re-exported)
 
+DEFAULT_TOP_K = 20
+"""Top examples that a scan keeps by default (``audit --top-k``)."""
+
 scan_cache_option = click.option(
     "--scan-cache/--no-scan-cache",
     "use_scan_cache",
@@ -26,6 +30,19 @@ scan_cache_option = click.option(
     show_default=True,
     help="Replay a cached scan of the layer, or store this one "
     "(see `open-interpretability scan-cache`).",
+)
+
+
+reuse_scan_option = click.option(
+    "--reuse-scan",
+    "reuse_file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Archived record of this unit (wiki/experiments/<slug>/<id>.json): reuse its scan "
+    "instead of scanning again, if the model revision, corpus and scan options are the same. "
+    "Otherwise scan as usual. A revise draw passes the record it revises.",
+)
+top_k_option = click.option(
+    "--top-k", default=DEFAULT_TOP_K, show_default=True, help="Examples shown to the proposer."
 )
 
 
@@ -87,3 +104,72 @@ inverse_option = click.option(
     help="Audit a default-on neuron pole with an inverse claim: when it goes quiet. "
     "Reviewed with the gates' sides swapped (docs/PROTOCOL.md, Inverse claims, #4951).",
 )
+
+
+def check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model):
+    """Refuse options that don't go together, or apart, across the one- and two-step audits.
+
+    Args:
+        evidence_file: The ``--evidence`` file, or None.
+        hypothesis_file: The ``--hypothesis`` file, or None.
+        evidence_out: The ``--evidence-out`` file, or None.
+        superseded_file: The ``--supersedes`` record, or None.
+        agent_model: The ``--agent-model``, or None.
+
+    Raises:
+        click.UsageError: Two options that go together are apart, or two that don't are together.
+    """
+    if (evidence_file is None) != (hypothesis_file is None):
+        raise click.UsageError("--evidence and --hypothesis go together.")
+    if superseded_file is not None and evidence_out is not None:
+        raise click.UsageError(
+            "--supersedes goes on the step that writes the submission (with --hypothesis)."
+        )
+    if evidence_file is not None and evidence_out is not None:
+        raise click.UsageError("--evidence-out scans; --evidence reuses a scan. Pick one.")
+    if evidence_file is not None and not agent_model:
+        raise click.UsageError(
+            "--agent-model is required with --hypothesis: name the model that wrote it."
+        )
+
+
+def check_scan(evidence_file, model_name, stride, window_tokens) -> None:
+    """Reject scan options that do not go together, before any model loads.
+
+    Args:
+        evidence_file: The ``--evidence`` file, or None.
+        model_name: The ``--model``, or None.
+        stride: The ``--stride``, or None.
+        window_tokens: The ``--window-tokens``, or None.
+
+    Raises:
+        click.UsageError: ``--stride`` without fitting windows, or no ``--model`` to scan.
+    """
+    if stride is not None and (window_tokens is None or stride > window_tokens):
+        raise click.UsageError("--stride needs --window-tokens, and can't exceed it.")
+    if evidence_file is None and model_name is None:
+        raise click.UsageError("--model is required unless --evidence is given.")
+
+
+def check_reuse(reuse_file: Path | None, evidence_file: Path | None, random_pick: bool) -> None:
+    """Refuse ``--reuse-scan`` where there is no scan of a chosen unit to replace.
+
+    Args:
+        reuse_file: The ``--reuse-scan`` record, or None.
+        evidence_file: The ``--evidence`` file, or None. It already skips the scan.
+        random_pick: Whether ``--random`` draws the unit.
+
+    Raises:
+        click.UsageError: ``--reuse-scan`` with ``--evidence`` or with ``--random``.
+
+    >>> check_reuse(None, Path("ev.json"), True)  # no --reuse-scan: nothing to check
+    >>> check_reuse(Path("r.json"), None, True)
+    Traceback (most recent call last):
+    click.exceptions.UsageError: --reuse-scan needs a chosen unit, not --random.
+    """
+    if reuse_file is None:
+        return
+    if evidence_file is not None:
+        raise click.UsageError("--reuse-scan replaces a scan; --evidence already skips it.")
+    if random_pick:
+        raise click.UsageError("--reuse-scan needs a chosen unit, not --random.")
