@@ -177,8 +177,8 @@ def explanation_view(scores, scale: float) -> dict | None:
 
 # Paths the builder (and the Pagefind step after it) owns inside the output dir.
 # They are removed before each build so deleted records leave no stale pages.
-OWNED_PATHS = ("index.html", "about.html", "learned-baseline.html", "models", "agents", "users",
-               "neurons", "research", "posts", "data", "pagefind")  # fmt: skip
+OWNED_PATHS = ("index.html", "about.html", "404.html", "learned-baseline.html", "models",
+               "agents", "users", "neurons", "research", "posts", "data", "pagefind")  # fmt: skip
 
 
 def _experiment_view(

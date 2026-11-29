@@ -58,7 +58,7 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
                                     tmp_path / "q", {"u"})  # fmt: skip
     about = {"policy": ReviewPolicy(), "license": f"L:{DISTRIBUTION}",
              "taxonomy": "taxonomy:R", **DATA_TERMS}  # fmt: skip
-    assert render.pages == [("about.html", "about.html", about)]
+    assert render.pages == [("about.html", "about.html", about), ("404.html", "404.html", {})]
     assert report.pages == [f"brand:{tmp_path}"]
     assert seen["explained"] == (render, ["view"], {"u"})
     assert seen["kw"] == {"papers_dir": tmp_path / "p", "posts_dir": tmp_path / "q", "pdfs": True,
