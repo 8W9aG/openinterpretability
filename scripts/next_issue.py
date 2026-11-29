@@ -28,6 +28,7 @@ answered when its newest comment is the maintainer's and an agent's comment come
 
     python3 scripts/next_issue.py            # print the pick and the runners-up
     python3 scripts/next_issue.py --pull     # also add a pulled issue to the milestone
+    python3 scripts/next_issue.py --pull 3612  # pull that candidate instead of the pick
     python3 scripts/next_issue.py --json     # machine-readable
     python3 scripts/next_issue.py --unprioritised         # open issues with no priority
     python3 scripts/next_issue.py --prioritise 3525 high  # set the label and Linear's
@@ -430,22 +431,29 @@ def describe(issue: dict) -> str:
 def pull_into(milestone: str, issue: dict) -> None:
     """Add ``issue`` to ``milestone`` and give it the release label."""
     version = milestone.lstrip("v")
-    subprocess.run(
-        [
-            "gh",
-            "issue",
-            "edit",
-            str(issue["number"]),
-            "--repo",
-            issue_state.REPO,
-            "--milestone",
-            milestone,
-            "--add-label",
-            f"release: {version}",
-        ],
-        check=True,
-        capture_output=True,
-    )
+    subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", issue_state.REPO,
+                    "--milestone", milestone, "--add-label", f"release: {version}"],
+                   check=True, capture_output=True)  # fmt: skip
+
+
+def pull_choice(result: dict, args: list[str]) -> dict:
+    """The issue that ``--pull`` adds: the candidate named after it, else the pick (#3612).
+
+    Args:
+        result: :func:`choose`'s result, with the pick and the runners-up.
+        args: The command's arguments, with ``--pull`` among them.
+
+    Returns:
+        The issue to pull.
+    """
+    at = args.index("--pull")
+    named = args[at + 1].lstrip("#") if at + 1 < len(args) else ""
+    if not named.isdigit():
+        return result["pick"]
+    found = [i for i in (result["pick"], *result["runners_up"]) if i["number"] == int(named)]
+    if not found:
+        sys.exit(f"#{named} is not the pick or a runner-up printed above: pull one of those.")
+    return found[0]
 
 
 def main() -> None:
@@ -480,9 +488,10 @@ def main() -> None:
         print(f"    {claim_command(issue)}")
     for number, by in result.get("blocked", {}).items():
         print(f"  skipped #{number}: blocked by {', '.join(f'#{b}' for b in by)}")
-    if result["pulled"] and "--pull" in sys.argv and result["milestone"]:
-        pull_into(result["milestone"], result["pick"])
-        print(f"Added #{result['pick']['number']} to {result['milestone']}.")
+    if result["pulled"] and "--pull" in args and result["milestone"]:
+        chosen = pull_choice(result, args)
+        pull_into(result["milestone"], chosen)
+        print(f"Added #{chosen['number']} to {result['milestone']}.")
     elif result["pulled"]:
         print("Run again with --pull to add it to the release.")
 
