@@ -150,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     1
     """
     summary = __doc__.splitlines()[0]  # pragma: no mutate, equivalent: the help text only
-    parser = argparse.ArgumentParser(description=summary)
+    parser = argparse.ArgumentParser(description=summary)  # pragma: no mutate, equivalent: help
     stale = "Fail if the file is stale."  # pragma: no mutate, equivalent: help text only
     parser.add_argument(
         "--check",
@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     path, new = current(args.folder), text()
     if args.check:
-        old = None
+        old = None  # pragma: no mutate, equivalent: no missing file's "" equals the schema either
         if path.exists():
             old = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: the codec
         if old != new:
