@@ -14,6 +14,27 @@ from openinterpretability.head_sisters import DEFAULT_PATH as HEAD_PATH
 from openinterpretability.sisters import DEFAULT_PATH
 
 
+def _load(name: str, revision: str | None, device: str):
+    """Load a model in float32 on ``device``, choosing the device again for ``auto`` (#7857).
+
+    A sister run loads each model once per stage, for hours. If the GPU was busy when the
+    run began, a later load takes it once it is free (``harness.devices.replan``).
+
+    Args:
+        name: The model.
+        revision: Its revision, or None for the latest.
+        device: ``--device``.
+
+    Returns:
+        The loaded runner.
+    """
+    if device == "auto":
+        from openinterpretability.harness import devices
+
+        devices.replan()
+    return _load_runner(name, device, "float32", revision)
+
+
 def _todo(wiki_dir: Path, model_name: str | None, others: tuple[str, ...]) -> list:
     """The ``(model, other)`` pairs that ``--model`` and ``--other`` choose.
 
@@ -97,7 +118,7 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     records = load_archive(wiki_dir)
 
     def load(name, revision):  # not cached: each stage frees its model before the next
-        return _load_runner(name, device, "float32", revision)
+        return _load(name, revision, device)
 
     wrote = sisters(
         records, load, path, texts, todo, corpus=corpus_name, corpus_sha256=corpus_sha,
@@ -197,7 +218,7 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
             name: The model.
             revision: Its revision, or None for the latest.
         """
-        return _load_runner(name, device, "float32", revision)
+        return _load(name, revision, device)
 
     wrote = head_sisters(
         load_archive(wiki_dir), load, _reader, path, texts, todo, corpus=corpus_name,
