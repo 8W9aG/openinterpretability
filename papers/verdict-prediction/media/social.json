@@ -1,0 +1,29 @@
+{
+ "source": "media/paradox.svg",
+ "sha256": "3f8b11ead7779eb704261d8887fe89961d32ef9989f519957bae10f14f445ac6",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "auc": {
+   "sha256": "91ea3e65e485c4a6670716a7a24695c400f7dd329196e8fab3f2b9a6fbe3821c",
+   "files": [
+    "social-auc.png"
+   ]
+  },
+  "headroom": {
+   "sha256": "64c86c2e2f82325045cc5ece7131d12694747b9257637a28a4b1b3b69157e9df",
+   "files": [
+    "social-headroom.png"
+   ]
+  },
+  "paradox": {
+   "sha256": "3f8b11ead7779eb704261d8887fe89961d32ef9989f519957bae10f14f445ac6",
+   "files": [
+    "social-paradox.mp4",
+    "social-paradox.png"
+   ]
+  }
+ }
+}

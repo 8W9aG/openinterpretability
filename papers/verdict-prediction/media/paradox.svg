@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 495" width="760" height="495" role="img">
+<title>The plan&#x27;s order reaches 0.562 after 54 experiments. Ranked by a perfect next-attempt predictor it needs 79, and by one of AUC 0.7, 69.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes p1{0%{opacity:0}6.1%{opacity:1}100%{opacity:1}}.p1{animation:p1 10s step-end infinite;opacity:1}@keyframes p2{0%{opacity:0}7.2%{opacity:1}100%{opacity:1}}.p2{animation:p2 10s step-end infinite;opacity:1}@keyframes p3{0%{opacity:0}8.2%{opacity:1}100%{opacity:1}}.p3{animation:p3 10s step-end infinite;opacity:1}@keyframes p4{0%{opacity:0}9.3%{opacity:1}100%{opacity:1}}.p4{animation:p4 10s step-end infinite;opacity:1}@keyframes p5{0%{opacity:0}10.4%{opacity:1}100%{opacity:1}}.p5{animation:p5 10s step-end infinite;opacity:1}@keyframes p6{0%{opacity:0}11.5%{opacity:1}100%{opacity:1}}.p6{animation:p6 10s step-end infinite;opacity:1}@keyframes p7{0%{opacity:0}12.5%{opacity:1}100%{opacity:1}}.p7{animation:p7 10s step-end infinite;opacity:1}@keyframes p8{0%{opacity:0}13.6%{opacity:1}100%{opacity:1}}.p8{animation:p8 10s step-end infinite;opacity:1}@keyframes p9{0%{opacity:0}14.7%{opacity:1}100%{opacity:1}}.p9{animation:p9 10s step-end infinite;opacity:1}@keyframes p10{0%{opacity:0}15.8%{opacity:1}100%{opacity:1}}.p10{animation:p10 10s step-end infinite;opacity:1}@keyframes p11{0%{opacity:0}16.8%{opacity:1}100%{opacity:1}}.p11{animation:p11 10s step-end infinite;opacity:1}@keyframes p12{0%{opacity:0}17.9%{opacity:1}100%{opacity:1}}.p12{animation:p12 10s step-end infinite;opacity:1}@keyframes p13{0%{opacity:0}19.0%{opacity:1}100%{opacity:1}}.p13{animation:p13 10s step-end infinite;opacity:1}@keyframes p14{0%{opacity:0}20.1%{opacity:1}100%{opacity:1}}.p14{animation:p14 10s step-end infinite;opacity:1}@keyframes p15{0%{opacity:0}21.1%{opacity:1}100%{opacity:1}}.p15{animation:p15 10s step-end infinite;opacity:1}@keyframes p16{0%{opacity:0}22.2%{opacity:1}100%{opacity:1}}.p16{animation:p16 10s step-end infinite;opacity:1}@keyframes p17{0%{opacity:0}23.3%{opacity:1}100%{opacity:1}}.p17{animation:p17 10s step-end infinite;opacity:1}@keyframes p18{0%{opacity:0}24.4%{opacity:1}100%{opacity:1}}.p18{animation:p18 10s step-end infinite;opacity:1}@keyframes p19{0%{opacity:0}25.4%{opacity:1}100%{opacity:1}}.p19{animation:p19 10s step-end infinite;opacity:1}@keyframes p20{0%{opacity:0}26.5%{opacity:1}100%{opacity:1}}.p20{animation:p20 10s step-end infinite;opacity:1}@keyframes p21{0%{opacity:0}27.6%{opacity:1}100%{opacity:1}}.p21{animation:p21 10s step-end infinite;opacity:1}@keyframes p22{0%{opacity:0}28.7%{opacity:1}100%{opacity:1}}.p22{animation:p22 10s step-end infinite;opacity:1}@keyframes p23{0%{opacity:0}29.7%{opacity:1}100%{opacity:1}}.p23{animation:p23 10s step-end infinite;opacity:1}@keyframes p24{0%{opacity:0}30.8%{opacity:1}100%{opacity:1}}.p24{animation:p24 10s step-end infinite;opacity:1}@keyframes p25{0%{opacity:0}31.9%{opacity:1}100%{opacity:1}}.p25{animation:p25 10s step-end infinite;opacity:1}@keyframes p26{0%{opacity:0}33.0%{opacity:1}100%{opacity:1}}.p26{animation:p26 10s step-end infinite;opacity:1}@keyframes p27{0%{opacity:0}34.1%{opacity:1}100%{opacity:1}}.p27{animation:p27 10s step-end infinite;opacity:1}@keyframes p28{0%{opacity:0}35.1%{opacity:1}100%{opacity:1}}.p28{animation:p28 10s step-end infinite;opacity:1}@keyframes p29{0%{opacity:0}36.2%{opacity:1}100%{opacity:1}}.p29{animation:p29 10s step-end infinite;opacity:1}@keyframes p30{0%{opacity:0}37.3%{opacity:1}100%{opacity:1}}.p30{animation:p30 10s step-end infinite;opacity:1}@keyframes p31{0%{opacity:0}38.4%{opacity:1}100%{opacity:1}}.p31{animation:p31 10s step-end infinite;opacity:1}@keyframes p32{0%{opacity:0}39.4%{opacity:1}100%{opacity:1}}.p32{animation:p32 10s step-end infinite;opacity:1}@keyframes p33{0%{opacity:0}40.5%{opacity:1}100%{opacity:1}}.p33{animation:p33 10s step-end infinite;opacity:1}@keyframes p34{0%{opacity:0}41.6%{opacity:1}100%{opacity:1}}.p34{animation:p34 10s step-end infinite;opacity:1}@keyframes p35{0%{opacity:0}42.7%{opacity:1}100%{opacity:1}}.p35{animation:p35 10s step-end infinite;opacity:1}@keyframes p36{0%{opacity:0}43.7%{opacity:1}100%{opacity:1}}.p36{animation:p36 10s step-end infinite;opacity:1}@keyframes p37{0%{opacity:0}44.8%{opacity:1}100%{opacity:1}}.p37{animation:p37 10s step-end infinite;opacity:1}@keyframes p38{0%{opacity:0}45.9%{opacity:1}100%{opacity:1}}.p38{animation:p38 10s step-end infinite;opacity:1}@keyframes p39{0%{opacity:0}47.0%{opacity:1}100%{opacity:1}}.p39{animation:p39 10s step-end infinite;opacity:1}@keyframes p40{0%{opacity:0}48.0%{opacity:1}100%{opacity:1}}.p40{animation:p40 10s step-end infinite;opacity:1}@keyframes p41{0%{opacity:0}49.1%{opacity:1}100%{opacity:1}}.p41{animation:p41 10s step-end infinite;opacity:1}@keyframes p42{0%{opacity:0}50.2%{opacity:1}100%{opacity:1}}.p42{animation:p42 10s step-end infinite;opacity:1}@keyframes p43{0%{opacity:0}51.3%{opacity:1}100%{opacity:1}}.p43{animation:p43 10s step-end infinite;opacity:1}@keyframes p44{0%{opacity:0}52.3%{opacity:1}100%{opacity:1}}.p44{animation:p44 10s step-end infinite;opacity:1}@keyframes p45{0%{opacity:0}53.4%{opacity:1}100%{opacity:1}}.p45{animation:p45 10s step-end infinite;opacity:1}@keyframes p46{0%{opacity:0}54.5%{opacity:1}100%{opacity:1}}.p46{animation:p46 10s step-end infinite;opacity:1}@keyframes p47{0%{opacity:0}55.6%{opacity:1}100%{opacity:1}}.p47{animation:p47 10s step-end infinite;opacity:1}@keyframes p48{0%{opacity:0}56.6%{opacity:1}100%{opacity:1}}.p48{animation:p48 10s step-end infinite;opacity:1}@keyframes p49{0%{opacity:0}57.7%{opacity:1}100%{opacity:1}}.p49{animation:p49 10s step-end infinite;opacity:1}@keyframes p50{0%{opacity:0}58.8%{opacity:1}100%{opacity:1}}.p50{animation:p50 10s step-end infinite;opacity:1}@keyframes p51{0%{opacity:0}59.9%{opacity:1}100%{opacity:1}}.p51{animation:p51 10s step-end infinite;opacity:1}@keyframes p52{0%{opacity:0}60.9%{opacity:1}100%{opacity:1}}.p52{animation:p52 10s step-end infinite;opacity:1}@keyframes p53{0%{opacity:0}62.0%{opacity:1}100%{opacity:1}}.p53{animation:p53 10s step-end infinite;opacity:1}@keyframes p54{0%{opacity:0}63.1%{opacity:1}100%{opacity:1}}.p54{animation:p54 10s step-end infinite;opacity:1}@keyframes p55{0%{opacity:0}64.2%{opacity:1}100%{opacity:1}}.p55{animation:p55 10s step-end infinite;opacity:1}@keyframes p56{0%{opacity:0}65.3%{opacity:1}100%{opacity:1}}.p56{animation:p56 10s step-end infinite;opacity:1}@keyframes p57{0%{opacity:0}66.3%{opacity:1}100%{opacity:1}}.p57{animation:p57 10s step-end infinite;opacity:1}@keyframes p58{0%{opacity:0}67.4%{opacity:1}100%{opacity:1}}.p58{animation:p58 10s step-end infinite;opacity:1}@keyframes p59{0%{opacity:0}68.5%{opacity:1}100%{opacity:1}}.p59{animation:p59 10s step-end infinite;opacity:1}@keyframes p60{0%{opacity:0}69.6%{opacity:1}100%{opacity:1}}.p60{animation:p60 10s step-end infinite;opacity:1}@keyframes p61{0%{opacity:0}70.6%{opacity:1}100%{opacity:1}}.p61{animation:p61 10s step-end infinite;opacity:1}@keyframes p62{0%{opacity:0}71.7%{opacity:1}100%{opacity:1}}.p62{animation:p62 10s step-end infinite;opacity:1}@keyframes p63{0%{opacity:0}72.8%{opacity:1}100%{opacity:1}}.p63{animation:p63 10s step-end infinite;opacity:1}@keyframes p64{0%{opacity:0}73.9%{opacity:1}100%{opacity:1}}.p64{animation:p64 10s step-end infinite;opacity:1}@keyframes p65{0%{opacity:0}74.9%{opacity:1}100%{opacity:1}}.p65{animation:p65 10s step-end infinite;opacity:1}@keyframes p66{0%{opacity:0}76.0%{opacity:1}100%{opacity:1}}.p66{animation:p66 10s step-end infinite;opacity:1}@keyframes p67{0%{opacity:0}77.1%{opacity:1}100%{opacity:1}}.p67{animation:p67 10s step-end infinite;opacity:1}@keyframes p68{0%{opacity:0}78.2%{opacity:1}100%{opacity:1}}.p68{animation:p68 10s step-end infinite;opacity:1}@keyframes p69{0%{opacity:0}79.2%{opacity:1}100%{opacity:1}}.p69{animation:p69 10s step-end infinite;opacity:1}@keyframes p70{0%{opacity:0}80.3%{opacity:1}100%{opacity:1}}.p70{animation:p70 10s step-end infinite;opacity:1}@keyframes p71{0%{opacity:0}81.4%{opacity:1}100%{opacity:1}}.p71{animation:p71 10s step-end infinite;opacity:1}@keyframes p72{0%{opacity:0}82.5%{opacity:1}100%{opacity:1}}.p72{animation:p72 10s step-end infinite;opacity:1}@keyframes p73{0%{opacity:0}83.5%{opacity:1}100%{opacity:1}}.p73{animation:p73 10s step-end infinite;opacity:1}@keyframes p74{0%{opacity:0}84.6%{opacity:1}100%{opacity:1}}.p74{animation:p74 10s step-end infinite;opacity:1}@keyframes p75{0%{opacity:0}85.7%{opacity:1}100%{opacity:1}}.p75{animation:p75 10s step-end infinite;opacity:1}@keyframes p76{0%{opacity:0}86.8%{opacity:1}100%{opacity:1}}.p76{animation:p76 10s step-end infinite;opacity:1}@keyframes p77{0%{opacity:0}87.8%{opacity:1}100%{opacity:1}}.p77{animation:p77 10s step-end infinite;opacity:1}@keyframes p78{0%{opacity:0}88.9%{opacity:1}100%{opacity:1}}.p78{animation:p78 10s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="495" rx="10"/>
+<text x="20.0" y="30.0" class="title">A perfect predictor of the next attempt needs more experiments</text>
+<text x="20.0" y="53.0" class="title">than the plan&#x27;s own order</text>
+<text x="20.0" y="73.0" class="sub">Coverage of the prompt after each experiment, in replays of a pilot run. The</text>
+<text x="20.0" y="91.0" class="sub">horizontal line is the coverage that the pilot&#x27;s own experiments reached.</text>
+<path class="grid" d="M70.0 345.0L670.0 345.0"/>
+<text x="63.0" y="349.0" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M70.0 295.0L670.0 295.0"/>
+<text x="63.0" y="299.0" class="small" text-anchor="end">0.3</text>
+<path class="grid" d="M70.0 245.0L670.0 245.0"/>
+<text x="63.0" y="249.0" class="small" text-anchor="end">0.4</text>
+<path class="grid" d="M70.0 195.0L670.0 195.0"/>
+<text x="63.0" y="199.0" class="small" text-anchor="end">0.5</text>
+<path class="grid" d="M70.0 145.0L670.0 145.0"/>
+<text x="63.0" y="149.0" class="small" text-anchor="end">0.6</text>
+<path class="grid" d="M70.0 135.0L70.0 395.0"/>
+<text x="70.0" y="410.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M214.6 135.0L214.6 395.0"/>
+<text x="214.6" y="410.0" class="small" text-anchor="middle">20</text>
+<path class="grid" d="M359.2 135.0L359.2 395.0"/>
+<text x="359.2" y="410.0" class="small" text-anchor="middle">40</text>
+<path class="grid" d="M503.7 135.0L503.7 395.0"/>
+<text x="503.7" y="410.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M648.3 135.0L648.3 395.0"/>
+<text x="648.3" y="410.0" class="small" text-anchor="middle">80</text>
+<path class="dip" d="M70.0 163.9L670.0 163.9"/>
+<text x="77.2" y="157.9" class="small">the pilot&#x27;s coverage</text>
+<path class="curve sneutral p1" d="M77.2 361.4L84.5 361.4"/>
+<path class="curve sneutral p2" d="M84.5 361.4L91.7 344.7"/>
+<path class="curve sneutral p3" d="M91.7 344.7L98.9 344.7"/>
+<path class="curve sneutral p4" d="M98.9 344.7L106.1 344.7"/>
+<path class="curve sneutral p5" d="M106.1 344.7L113.4 329.4"/>
+<path class="curve sneutral p6" d="M113.4 329.4L120.6 329.4"/>
+<path class="curve sneutral p7" d="M120.6 329.4L127.8 310.3"/>
+<path class="curve sneutral p8" d="M127.8 310.3L135.1 310.3"/>
+<path class="curve sneutral p9" d="M135.1 310.3L142.3 310.3"/>
+<path class="curve sneutral p10" d="M142.3 310.3L149.5 310.3"/>
+<path class="curve sneutral p11" d="M149.5 310.3L156.7 310.3"/>
+<path class="curve sneutral p12" d="M156.7 310.3L164.0 310.3"/>
+<path class="curve sneutral p13" d="M164.0 310.3L171.2 296.2"/>
+<path class="curve sneutral p14" d="M171.2 296.2L178.4 296.2"/>
+<path class="curve sneutral p15" d="M178.4 296.2L185.7 296.2"/>
+<path class="curve sneutral p16" d="M185.7 296.2L192.9 296.2"/>
+<path class="curve sneutral p17" d="M192.9 296.2L200.1 296.2"/>
+<path class="curve sneutral p18" d="M200.1 296.2L207.3 296.2"/>
+<path class="curve sneutral p19" d="M207.3 296.2L214.6 284.8"/>
+<path class="curve sneutral p20" d="M214.6 284.8L221.8 284.8"/>
+<path class="curve sneutral p21" d="M221.8 284.8L229.0 268.7"/>
+<path class="curve sneutral p22" d="M229.0 268.7L236.3 268.7"/>
+<path class="curve sneutral p23" d="M236.3 268.7L243.5 255.4"/>
+<path class="curve sneutral p24" d="M243.5 255.4L250.7 255.4"/>
+<path class="curve sneutral p25" d="M250.7 255.4L258.0 255.4"/>
+<path class="curve sneutral p26" d="M258.0 255.4L265.2 243.5"/>
+<path class="curve sneutral p27" d="M265.2 243.5L272.4 243.5"/>
+<path class="curve sneutral p28" d="M272.4 243.5L279.6 243.5"/>
+<path class="curve sneutral p29" d="M279.6 243.5L286.9 243.5"/>
+<path class="curve sneutral p30" d="M286.9 243.5L294.1 243.5"/>
+<path class="curve sneutral p31" d="M294.1 243.5L301.3 232.1"/>
+<path class="curve sneutral p32" d="M301.3 232.1L308.6 221.9"/>
+<path class="curve sneutral p33" d="M308.6 221.9L315.8 212.5"/>
+<path class="curve sneutral p34" d="M315.8 212.5L323.0 212.5"/>
+<path class="curve sneutral p35" d="M323.0 212.5L330.2 201.0"/>
+<path class="curve sneutral p36" d="M330.2 201.0L337.5 201.0"/>
+<path class="curve sneutral p37" d="M337.5 201.0L344.7 189.8"/>
+<path class="curve sneutral p38" d="M344.7 189.8L351.9 189.8"/>
+<path class="curve sneutral p39" d="M351.9 189.8L359.2 189.8"/>
+<path class="curve sneutral p40" d="M359.2 189.8L366.4 189.8"/>
+<path class="curve sneutral p41" d="M366.4 189.8L373.6 189.8"/>
+<path class="curve sneutral p42" d="M373.6 189.8L380.8 189.8"/>
+<path class="curve sneutral p43" d="M380.8 189.8L388.1 181.1"/>
+<path class="curve sneutral p44" d="M388.1 181.1L395.3 181.1"/>
+<path class="curve sneutral p45" d="M395.3 181.1L402.5 181.1"/>
+<path class="curve sneutral p46" d="M402.5 181.1L409.8 181.1"/>
+<path class="curve sneutral p47" d="M409.8 181.1L417.0 181.1"/>
+<path class="curve sneutral p48" d="M417.0 181.1L424.2 181.1"/>
+<path class="curve sneutral p49" d="M424.2 181.1L431.4 181.1"/>
+<path class="curve sneutral p50" d="M431.4 181.1L438.7 181.1"/>
+<path class="curve sneutral p51" d="M438.7 181.1L445.9 173.1"/>
+<path class="curve sneutral p52" d="M445.9 173.1L453.1 173.1"/>
+<path class="curve sneutral p53" d="M453.1 173.1L460.4 163.9"/>
+<text x="466.4" y="167.9" class="small p53">plan</text>
+<path class="curve sc2 p1" d="M77.2 361.4L84.5 353.3"/>
+<path class="curve sc2 p2" d="M84.5 353.3L91.7 341.7"/>
+<path class="curve sc2 p3" d="M91.7 341.7L98.9 337.4"/>
+<path class="curve sc2 p4" d="M98.9 337.4L106.1 332.3"/>
+<path class="curve sc2 p5" d="M106.1 332.3L113.4 314.1"/>
+<path class="curve sc2 p6" d="M113.4 314.1L120.6 307.8"/>
+<path class="curve sc2 p7" d="M120.6 307.8L127.8 307.8"/>
+<path class="curve sc2 p8" d="M127.8 307.8L135.1 307.8"/>
+<path class="curve sc2 p9" d="M135.1 307.8L142.3 305.3"/>
+<path class="curve sc2 p10" d="M142.3 305.3L149.5 305.3"/>
+<path class="curve sc2 p11" d="M149.5 305.3L156.7 305.3"/>
+<path class="curve sc2 p12" d="M156.7 305.3L164.0 297.2"/>
+<path class="curve sc2 p13" d="M164.0 297.2L171.2 297.2"/>
+<path class="curve sc2 p14" d="M171.2 297.2L178.4 297.2"/>
+<path class="curve sc2 p15" d="M178.4 297.2L185.7 297.2"/>
+<path class="curve sc2 p16" d="M185.7 297.2L192.9 297.2"/>
+<path class="curve sc2 p17" d="M192.9 297.2L200.1 297.2"/>
+<path class="curve sc2 p18" d="M200.1 297.2L207.3 297.2"/>
+<path class="curve sc2 p19" d="M207.3 297.2L214.6 297.2"/>
+<path class="curve sc2 p20" d="M214.6 297.2L221.8 297.2"/>
+<path class="curve sc2 p21" d="M221.8 297.2L229.0 286.9"/>
+<path class="curve sc2 p22" d="M229.0 286.9L236.3 286.9"/>
+<path class="curve sc2 p23" d="M236.3 286.9L243.5 286.9"/>
+<path class="curve sc2 p24" d="M243.5 286.9L250.7 286.9"/>
+<path class="curve sc2 p25" d="M250.7 286.9L258.0 286.9"/>
+<path class="curve sc2 p26" d="M258.0 286.9L265.2 286.9"/>
+<path class="curve sc2 p27" d="M265.2 286.9L272.4 286.9"/>
+<path class="curve sc2 p28" d="M272.4 286.9L279.6 286.9"/>
+<path class="curve sc2 p29" d="M279.6 286.9L286.9 286.9"/>
+<path class="curve sc2 p30" d="M286.9 286.9L294.1 279.0"/>
+<path class="curve sc2 p31" d="M294.1 279.0L301.3 271.5"/>
+<path class="curve sc2 p32" d="M301.3 271.5L308.6 271.5"/>
+<path class="curve sc2 p33" d="M308.6 271.5L315.8 271.5"/>
+<path class="curve sc2 p34" d="M315.8 271.5L323.0 271.5"/>
+<path class="curve sc2 p35" d="M323.0 271.5L330.2 271.5"/>
+<path class="curve sc2 p36" d="M330.2 271.5L337.5 271.5"/>
+<path class="curve sc2 p37" d="M337.5 271.5L344.7 271.5"/>
+<path class="curve sc2 p38" d="M344.7 271.5L351.9 271.5"/>
+<path class="curve sc2 p39" d="M351.9 271.5L359.2 268.4"/>
+<path class="curve sc2 p40" d="M359.2 268.4L366.4 268.4"/>
+<path class="curve sc2 p41" d="M366.4 268.4L373.6 263.2"/>
+<path class="curve sc2 p42" d="M373.6 263.2L380.8 263.2"/>
+<path class="curve sc2 p43" d="M380.8 263.2L388.1 263.2"/>
+<path class="curve sc2 p44" d="M388.1 263.2L395.3 263.2"/>
+<path class="curve sc2 p45" d="M395.3 263.2L402.5 257.4"/>
+<path class="curve sc2 p46" d="M402.5 257.4L409.8 257.4"/>
+<path class="curve sc2 p47" d="M409.8 257.4L417.0 257.4"/>
+<path class="curve sc2 p48" d="M417.0 257.4L424.2 257.4"/>
+<path class="curve sc2 p49" d="M424.2 257.4L431.4 257.4"/>
+<path class="curve sc2 p50" d="M431.4 257.4L438.7 257.4"/>
+<path class="curve sc2 p51" d="M438.7 257.4L445.9 235.9"/>
+<path class="curve sc2 p52" d="M445.9 235.9L453.1 235.9"/>
+<path class="curve sc2 p53" d="M453.1 235.9L460.4 222.0"/>
+<path class="curve sc2 p54" d="M460.4 222.0L467.6 222.0"/>
+<path class="curve sc2 p55" d="M467.6 222.0L474.8 208.4"/>
+<path class="curve sc2 p56" d="M474.8 208.4L482.0 208.4"/>
+<path class="curve sc2 p57" d="M482.0 208.4L489.3 208.4"/>
+<path class="curve sc2 p58" d="M489.3 208.4L496.5 187.4"/>
+<path class="curve sc2 p59" d="M496.5 187.4L503.7 187.4"/>
+<path class="curve sc2 p60" d="M503.7 187.4L511.0 187.4"/>
+<path class="curve sc2 p61" d="M511.0 187.4L518.2 187.4"/>
+<path class="curve sc2 p62" d="M518.2 187.4L525.4 187.4"/>
+<path class="curve sc2 p63" d="M525.4 187.4L532.7 187.4"/>
+<path class="curve sc2 p64" d="M532.7 187.4L539.9 187.4"/>
+<path class="curve sc2 p65" d="M539.9 187.4L547.1 187.4"/>
+<path class="curve sc2 p66" d="M547.1 187.4L554.3 187.4"/>
+<path class="curve sc2 p67" d="M554.3 187.4L561.6 187.4"/>
+<path class="curve sc2 p68" d="M561.6 187.4L568.8 187.4"/>
+<path class="curve sc2 p69" d="M568.8 187.4L576.0 187.4"/>
+<path class="curve sc2 p70" d="M576.0 187.4L583.3 183.9"/>
+<path class="curve sc2 p71" d="M583.3 183.9L590.5 183.9"/>
+<path class="curve sc2 p72" d="M590.5 183.9L597.7 183.9"/>
+<path class="curve sc2 p73" d="M597.7 183.9L604.9 183.9"/>
+<path class="curve sc2 p74" d="M604.9 183.9L612.2 183.9"/>
+<path class="curve sc2 p75" d="M612.2 183.9L619.4 172.1"/>
+<path class="curve sc2 p76" d="M619.4 172.1L626.6 172.1"/>
+<path class="curve sc2 p77" d="M626.6 172.1L633.9 172.1"/>
+<path class="curve sc2 p78" d="M633.9 172.1L641.1 152.9"/>
+<text x="647.1" y="156.9" class="small p78">perfect</text>
+<path class="curve sc1 p1" d="M77.2 366.6L84.5 359.4"/>
+<path class="curve sc1 p2" d="M84.5 359.4L91.7 353.1"/>
+<path class="curve sc1 p3" d="M91.7 353.1L98.9 337.4"/>
+<path class="curve sc1 p4" d="M98.9 337.4L106.1 337.4"/>
+<path class="curve sc1 p5" d="M106.1 337.4L113.4 337.4"/>
+<path class="curve sc1 p6" d="M113.4 337.4L120.6 337.4"/>
+<path class="curve sc1 p7" d="M120.6 337.4L127.8 332.3"/>
+<path class="curve sc1 p8" d="M127.8 332.3L135.1 314.1"/>
+<path class="curve sc1 p9" d="M135.1 314.1L142.3 314.1"/>
+<path class="curve sc1 p10" d="M142.3 314.1L149.5 314.1"/>
+<path class="curve sc1 p11" d="M149.5 314.1L156.7 314.1"/>
+<path class="curve sc1 p12" d="M156.7 314.1L164.0 317.3"/>
+<path class="curve sc1 p13" d="M164.0 317.3L171.2 317.3"/>
+<path class="curve sc1 p14" d="M171.2 317.3L178.4 317.3"/>
+<path class="curve sc1 p15" d="M178.4 317.3L185.7 299.7"/>
+<path class="curve sc1 p16" d="M185.7 299.7L192.9 299.7"/>
+<path class="curve sc1 p17" d="M192.9 299.7L200.1 299.7"/>
+<path class="curve sc1 p18" d="M200.1 299.7L207.3 299.7"/>
+<path class="curve sc1 p19" d="M207.3 299.7L214.6 289.7"/>
+<path class="curve sc1 p20" d="M214.6 289.7L221.8 289.7"/>
+<path class="curve sc1 p21" d="M221.8 289.7L229.0 289.7"/>
+<path class="curve sc1 p22" d="M229.0 289.7L236.3 284.3"/>
+<path class="curve sc1 p23" d="M236.3 284.3L243.5 284.3"/>
+<path class="curve sc1 p24" d="M243.5 284.3L250.7 284.3"/>
+<path class="curve sc1 p25" d="M250.7 284.3L258.0 271.1"/>
+<path class="curve sc1 p26" d="M258.0 271.1L265.2 271.1"/>
+<path class="curve sc1 p27" d="M265.2 271.1L272.4 259.1"/>
+<path class="curve sc1 p28" d="M272.4 259.1L279.6 245.1"/>
+<path class="curve sc1 p29" d="M279.6 245.1L286.9 245.1"/>
+<path class="curve sc1 p30" d="M286.9 245.1L294.1 245.1"/>
+<path class="curve sc1 p31" d="M294.1 245.1L301.3 245.1"/>
+<path class="curve sc1 p32" d="M301.3 245.1L308.6 245.1"/>
+<path class="curve sc1 p33" d="M308.6 245.1L315.8 235.4"/>
+<path class="curve sc1 p34" d="M315.8 235.4L323.0 223.6"/>
+<path class="curve sc1 p35" d="M323.0 223.6L330.2 215.9"/>
+<path class="curve sc1 p36" d="M330.2 215.9L337.5 205.0"/>
+<path class="curve sc1 p37" d="M337.5 205.0L344.7 205.0"/>
+<path class="curve sc1 p38" d="M344.7 205.0L351.9 183.7"/>
+<path class="curve sc1 p39" d="M351.9 183.7L359.2 183.7"/>
+<path class="curve sc1 p40" d="M359.2 183.7L366.4 183.7"/>
+<path class="curve sc1 p41" d="M366.4 183.7L373.6 183.7"/>
+<path class="curve sc1 p42" d="M373.6 183.7L380.8 183.7"/>
+<path class="curve sc1 p43" d="M380.8 183.7L388.1 183.7"/>
+<path class="curve sc1 p44" d="M388.1 183.7L395.3 183.7"/>
+<path class="curve sc1 p45" d="M395.3 183.7L402.5 183.7"/>
+<path class="curve sc1 p46" d="M402.5 183.7L409.8 183.7"/>
+<path class="curve sc1 p47" d="M409.8 183.7L417.0 183.7"/>
+<path class="curve sc1 p48" d="M417.0 183.7L424.2 176.7"/>
+<path class="curve sc1 p49" d="M424.2 176.7L431.4 176.7"/>
+<path class="curve sc1 p50" d="M431.4 176.7L438.7 176.7"/>
+<path class="curve sc1 p51" d="M438.7 176.7L445.9 176.7"/>
+<path class="curve sc1 p52" d="M445.9 176.7L453.1 176.7"/>
+<path class="curve sc1 p53" d="M453.1 176.7L460.4 167.1"/>
+<path class="curve sc1 p54" d="M460.4 167.1L467.6 167.1"/>
+<path class="curve sc1 p55" d="M467.6 167.1L474.8 167.1"/>
+<path class="curve sc1 p56" d="M474.8 167.1L482.0 167.1"/>
+<path class="curve sc1 p57" d="M482.0 167.1L489.3 167.1"/>
+<path class="curve sc1 p58" d="M489.3 167.1L496.5 167.1"/>
+<path class="curve sc1 p59" d="M496.5 167.1L503.7 167.1"/>
+<path class="curve sc1 p60" d="M503.7 167.1L511.0 167.1"/>
+<path class="curve sc1 p61" d="M511.0 167.1L518.2 167.1"/>
+<path class="curve sc1 p62" d="M518.2 167.1L525.4 167.1"/>
+<path class="curve sc1 p63" d="M525.4 167.1L532.7 167.1"/>
+<path class="curve sc1 p64" d="M532.7 167.1L539.9 167.1"/>
+<path class="curve sc1 p65" d="M539.9 167.1L547.1 167.1"/>
+<path class="curve sc1 p66" d="M547.1 167.1L554.3 167.1"/>
+<path class="curve sc1 p67" d="M554.3 167.1L561.6 167.1"/>
+<path class="curve sc1 p68" d="M561.6 167.1L568.8 157.3"/>
+<text x="574.8" y="161.3" class="small p68">AUC 0.7</text>
+<text x="370.0" y="426.0" class="small" text-anchor="middle">experiments</text>
+<path class="curve sneutral" d="M20.0 443.0L38.0 443.0"/>
+<text x="44.0" y="447.0" class="small">the plan&#x27;s order</text>
+<path class="curve sc2" d="M149.6 443.0L167.6 443.0"/>
+<text x="173.6" y="447.0" class="small">ranked by a perfect next-attempt predictor</text>
+<path class="curve sc1" d="M424.8 443.0L442.8 443.0"/>
+<text x="448.8" y="447.0" class="small">ranked by a predictor of AUC 0.7</text>
+</svg>
