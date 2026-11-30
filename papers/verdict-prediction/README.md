@@ -1,8 +1,8 @@
-# Predicting which neuron explanations will pass does not make an explanation run cheaper
+# Predicting which neuron explanations will pass saves few experiments in an explanation run
 
-Testing a neuron explanation costs a corpus scan and two language-model agents, and most attempts fail. We asked whether a model trained on values known before the agents run can predict which attempts will pass, and whether ranking experiments by that prediction saves experiments. On 4,400 attempts on four language models, gradient boosting predicts a pass with an AUC of 0.764 on units it never trained on, against 0.556 for a rate by the unit's history. Venn–ABERS calibration and tuning bring its Brier score on the newest attempts down to the base rate's. More data helps slowly: about 0.015 AUC for each doubling. But in replays of a real explanation run, no rule built on the prediction needed fewer experiments than the plan's own order of 54. Even a perfect predictor of the next attempt needed 79, because most units pass only after a failed attempt. A perfect predictor of whether a unit ever passes needed 49, so the headroom on that run was about 9%. The prediction is accurate, but on this run the decision that it serves gave it little to save. The waste lay in units that never pass.
+Testing a neuron explanation costs a corpus scan and two language-model agents, and most attempts fail. We asked whether a model trained on values known before the agents run can predict which attempts will pass, and whether ranking experiments by that prediction saves experiments. On 4,400 attempts on four language models, gradient boosting predicts a pass with an AUC of 0.764 on units it never trained on, against 0.556 for a rate by the unit's history. Venn–ABERS calibration and tuning bring its Brier score on the newest attempts down to the base rate's. More data helps slowly: about 0.015 AUC for each doubling. But in replays of a real explanation run, no rule built on a prediction of the next attempt needed fewer experiments than the plan's own order of 54. Even a perfect predictor of the next attempt needed 79, because most units pass only after a failed attempt. A perfect predictor of whether a unit ever passes needed 49. A hazard model of each unit, ranked by the Kelly criterion with the expected cost to a pass as the stake, needed 50. The prediction is accurate, but on this run it could save at most about 9% of the experiments, all of them in units that never pass.
 
-**Status:** Preprint. Work left: #7959 (a unit-level predictor, tested on the joint run's prompts).
+**Status:** Preprint. Work left: #8049 (a replay of a joint run of many prompts).
 
 ## Introduction
 
@@ -147,7 +147,7 @@ At that rate, one more doubling would give an AUC near 0.78, and the pilot's set
 
 ## Does ranking by the prediction save experiments?
 
-The next question is whether the predictor makes a run cheaper. We replayed the pilot's run under each rule, with chances from a model fitted only on attempts that finished before the pilot began. The plan's order needs 54 experiments to reach the pilot's coverage of 0.562 (Table 4). No rule that uses the prediction needs fewer. A stop rule at $\tau = 0.10$ drops nothing that matters and needs 54. At $\tau = 0.15$ it needs 64, and from $\tau = 0.2$ it often fails to reach the goal, because it drops units that would have passed.
+The next question is whether the predictor makes a run cheaper. We replayed the pilot's run under each rule, with chances from a model fitted only on attempts that finished before the pilot began. The plan's order needs 54 experiments to reach the pilot's coverage of 0.562 (Table 4). No rule that uses the prediction of the next attempt needs fewer. A stop rule at $\tau = 0.10$ drops nothing that matters and needs 54. At $\tau = 0.15$ it needs 64, and from $\tau = 0.2$ it often fails to reach the goal, because it drops units that would have passed.
 
 **Table 4.** Experiments to reach the pilot's coverage, as a median over the replays' seeds.
 
@@ -174,9 +174,36 @@ The pilot's own attempts explain why. Of its 53 attempts on 22 targets, 34 went 
 
 ![Even a perfect unit-level oracle saves only 5 of the plan's 54 experiments on this prompt. The median experiments to reach the pilot's coverage, over the replays' seeds.](media/headroom.svg)
 
-**Figure 5.** Even a perfect unit-level oracle saves only 5 of the plan's 54 experiments on this prompt. Each bar is the median of experiments to reach the pilot's coverage, over the replays' seeds, with its value at the bar's end. Grey is the plan's own order, green the expected gain by the history strata, blue the rules that use our predictor, and orange the perfect oracles. The vertical line marks the plan's 54.
+**Figure 5.** Even a perfect unit-level oracle saves only 5 of the plan's 54 experiments on this prompt. Each bar is the median of experiments to reach the pilot's coverage, over the replays' seeds, with its value at the bar's end. Grey is the plan's own order, green the expected gain by the history strata, blue the rules that use our predictors, including Kelly on the unit-level hazard, and orange the perfect oracles. The vertical line marks the plan's 54.
 
 The right question is therefore whether a unit will pass within its remaining attempts. A perfect oracle of that question drops the units that never pass, and needs 49 experiments (Figure 5). It does not reach the 34 of a naive count, for two reasons. Four of the five units that failed in the pilot's window passed in later attempts, and the dropped units' attempts go to untried targets, which pass less often. A model of the same question gains little. Trained on the 1,257 units whose end is known, it needs 53 experiments at $\tau = 0.7$ and 57.5 at 0.8. Only 1,257 of the 3,230 units have a known end: they passed, or failed three times or more. The other units stopped after one or two attempts, so their outcome is censored.
+
+## Does a unit-level hazard model close the gap?
+
+The per-attempt model already defines a discrete-time hazard: $h_k$, the chance that attempt $k$ passes, given no pass before. To score a unit at attempt $k$, we predict $h_k$ from its own row. We predict each later hazard from a copy of the row, as a retry after a typical miss. Its attempt number rises, its last outcome becomes a partial pass, and its earlier scores take the median of the training attempts at that number. With $K = 5$ attempts, the chance of a pass and the expected attempts are
+
+$$
+P = 1 - \prod_{j=k}^{K} (1 - h_j), \qquad E = \sum_{j=k}^{K} \prod_{i=k}^{j-1} (1 - h_i).
+$$
+
+The Kelly rule then stakes the expected cost to a pass, $c E$, on the unit's coverage gain, with $p = P$. The model fits only on attempts that finished before the pilot began.
+
+**Table 5.** Experiments to reach the pilot's coverage under the hazard rules, over 10 seeds.
+
+| Rule | Experiments (median) | Range | Seeds that reach it |
+| --- | --- | --- | --- |
+| The plan's order | 54 | 54 | 10 of 10 |
+| Kelly on the hazard, \$1,120 per unit of coverage | 50 | 50 | 10 of 10 |
+| Kelly on the hazard, \$560 | 54.5 | 51 to 58 | 10 of 10 |
+| Stop when $P < 0.5$ | 57.5 | | 10 of 10 |
+| Stop when $P < 0.7$ | 63 | | 10 of 10 |
+| A perfect unit-level oracle | 49 | | 10 of 10 |
+
+At \$1,120 per unit of coverage, Kelly on the hazard needs 50 experiments in every seed, four fewer than the plan's order and one more than the unit-level oracle (Table 5, Figure 5). It is the only rule in this paper that beats the plan's order. Every attempt that it makes is one that the pilot made, so the count does not rest on simulated outcomes. At \$560 it needs 51 to 58, with a median of 54.5, and the stop rules on $P$ need more experiments than the plan, as the stop rules on the next attempt did. The gain comes from two changes together: a chance for the unit, not for its next attempt, and a stake that counts every attempt the unit is likely to need.
+
+The hazard model's calibration is hard to check, because the outcome of most units is censored. Among the units of our set whose end is known, 1,122 of 1,295 passed within 3 attempts, and 1,160 of 1,180 within 5. A unit that fails is rarely pursued to its limit, so these units are mostly ones that passed early. On them the hazard model scores an AUC of 0.639 within 3 attempts, against 0.714 for a model trained on their labels. Within 5 attempts it scores 0.494, against 0.884, but the second model there mostly learns which units pass at the first attempt.
+
+The #7005 joint run gives a cleaner check, because it pursued each of its targets to 5 attempts. Of the 30 units that it settled, 26 passed and 4 failed 5 times. Fitted before the run began, the hazard model scores an AUC of 0.663 on them, and two of the four failures have two of its three lowest chances. Most units that a run pursues pass in the end, so the attempts worth saving lie in a few units. That favours a rule that pays for a unit's whole cost over one that skips single attempts.
 
 ## Discussion
 
@@ -184,7 +211,7 @@ The results separate two questions that the companion paper joins: whether an ou
 
 The companion paper estimates that a threshold could skip 26% of attempts while it keeps 90% of the passes. That count treats attempts as interchangeable. In a run, an attempt is not interchangeable: its value is the coverage that its unit adds, and a failed attempt often leads to the next attempt's pass. Our replays measure that directly. They suggest that a saving per attempt overstates the saving per run, at least where the plan already puts high-value units first.
 
-The headroom that remains lies in units that never pass. In the pilot, 19 of 53 attempts went to them. A predictor at the unit level, rather than at the attempt, aims at those attempts. A model of the chance of a pass at each attempt, given no pass before, would use every attempt, including the censored units. A unit's chance of passing within its remaining attempts is then one less the product of its chances of failure. A run that takes each unit to its attempt limit also produces the uncensored outcomes that such a model needs.
+The headroom that remains lies in units that never pass. In the pilot, 19 of 53 attempts went to them. A predictor at the unit level, rather than at the attempt, aims at those attempts. The hazard model of Section *Does a unit-level hazard model close the gap?* aims at those attempts, and with Kelly's stake it saves 4 of them on this run. A run that takes each unit to its attempt limit also produces the uncensored outcomes that such a model needs.
 
 The data suggest that the identity of the agent is a lever. A Claude attempt in the harness costs about \$1.57 and passed 44.6% of the time. A Muse attempt, which runs without the harness, costs about \$0.03 in its priced calls and passed 9.5% to 14% of the time. This comparison is confounded, because the agents worked on different units, with different protocols and at different times. It suggests that choosing the agent for each unit may save more than choosing the unit. That claim needs a test in which the same units go to each agent.
 
@@ -200,7 +227,7 @@ The data suggest that the identity of the agent is a lever. A Claude attempt in 
 
 ## Conclusion
 
-Values known before review predict which attempts on a neuron explanation will pass, with an AUC of 0.764 on held-out units, and calibration brings their Brier score over time to the base rate's. But on a real explanation run, no rule built on that prediction needed fewer experiments than the plan's own order, and even a perfect predictor of the next attempt needed more. Most failed attempts are steps toward a pass. The waste is in units that never pass, which saved at most about 9% of this run. On this run, the cost of explaining the answer lay in those units and in the plan's own order, not in ranking attempts.
+Values known before review predict which attempts on a neuron explanation will pass, with an AUC of 0.764 on held-out units, and calibration brings their Brier score over time to the base rate's. But on a real explanation run, no rule built on a prediction of the next attempt needed fewer experiments than the plan's own order, and even a perfect predictor of the next attempt needed more. Most failed attempts are steps toward a pass. The waste is in units that never pass, which make up at most about 9% of this run. A hazard model of each unit, with Kelly's stake set to the expected cost to a pass, recovered 4 of those 5 experiments. So a prediction helps when it judges a unit's whole cost, not one attempt.
 
 ## References
 
@@ -251,15 +278,26 @@ uv run python scripts/replay_draws.py replay $A --seeds 10 --chances $R/eventual
   --skip-below 0.5 --skip-below 0.7 --skip-below 0.8 --skip-below 0.9 --out $R/replay-eventual.json
 # replay-oracle-eventual.json: the same replay with each pilot attempt's chance set to 0.999 when its
 # unit passes at it or later, else 0.001, and --skip-below 0.5.
+# The unit-level hazard model (#7959).
+uv run python scripts/verdict_hazard.py check --rows $R/verdicts.jsonl --within 3 --out $R/hazard-check3.json
+uv run python scripts/verdict_hazard.py check --rows $R/verdicts.jsonl --within 5 --out $R/hazard-check5.json
+uv run python scripts/verdict_hazard.py joint --rows $R/verdicts.jsonl --run logs/explain-run-20261129T220746Z \
+  --start 2026-11-29T22:07:44Z --out $R/hazard-joint.json
+uv run python scripts/verdict_hazard.py chances --rows $R/verdicts.jsonl --before 2026-11-27T14:27:00Z --out $R/hazard.json
+python3 -c "import json;d=json.load(open('$R/hazard.json'));json.dump({u:[c[0] for c in v] for u,v in d.items()},open('$R/hazard-p.json','w'))"
+uv run python scripts/replay_draws.py replay $A --seeds 10 --chances $R/hazard-p.json --skip-below 0.3 \
+  --skip-below 0.5 --skip-below 0.6 --skip-below 0.7 --skip-below 0.8 --out $R/replay-hazard-skip.json
+uv run python scripts/replay_draws.py replay $A --seeds 10 --calibrated $R/hazard.json --rate 140 --rate 280 \
+  --rate 560 --rate 1120 --variant kelly --variant kelly_order --out $R/replay-hazard-kelly.json
 uv run python scripts/verdict_results.py --runs $R --wiki wiki --out papers/verdict-prediction/results.jsonl
 uv run python scripts/paper_figures.py
 ```
 
-The oracle loop needs `bash`, which splits `$spec` into its two words.
+The oracle loop needs `bash`, which splits `$spec` and `$A` into words. The cost rows read the registry and the session logs, which grow, so the paper keeps the rows of 2026-11-30.
 
 ### The pilot's attempts
 
-**Table 5.** The pilot's attempts on its targets before the replays' window ends.
+**Table 6.** The pilot's attempts on its targets before the replays' window ends.
 
 | Measure | Value |
 | --- | --- |
