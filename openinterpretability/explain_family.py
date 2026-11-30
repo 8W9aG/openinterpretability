@@ -126,17 +126,61 @@ class FamilyMeter:
     meters: list
     note: str = ""
     shares: list[float] = field(default_factory=list)  # each prompt's, at the last measure
+    shared: object = None  # the slots' SharedDraws, which keep the last measure (#7873)
+    last: tuple | None = None  # (key, shares) of this process's last measure
 
     def __call__(self) -> float:
-        """Measure each prompt, and give the lowest coverage.
+        """Measure each prompt, or reuse the last measure while no prompt's units changed.
+
+        Measuring every prompt against random sets took 283 s of a 290 s draw (#7873).
 
         Returns:
             The lowest prompt's coverage.
         """
-        self.shares = [meter() for meter in self.meters]
+        key = self._key()
+        found = self._reused(key)
+        self.shares = found if found is not None else [meter() for meter in self.meters]
+        if found is None and key is not None:
+            self._keep(key, self.shares)
         each = ", ".join(f"{share:.1%}" for share in self.shares)
-        self.note = f", the lowest of {len(self.shares)} prompts: {each}"
+        again = ", reused" if found is not None else ""
+        self.note = f", the lowest of {len(self.shares)} prompts: {each}{again}"
         return min(self.shares)
+
+    def _key(self) -> list | None:
+        """Each prompt's explained units, or None if a meter can't say (it is measured)."""
+        keys = [getattr(meter, "key", None) for meter in self.meters]
+        return None if None in keys else [k() for k in keys]
+
+    def _reused(self, key: list | None) -> list | None:
+        """The last measure's shares, if it had ``key``: this process's, else the slots'.
+
+        Args:
+            key: The registry's key now, or None.
+        """
+        if key is None:
+            return None
+        if self.last is not None and self.last[0] == key:
+            return list(self.last[1])
+        if self.shared is not None:
+            with self.shared.locked() as state:
+                kept = state.get("measure")
+            if kept is not None and kept["key"] == key:
+                self.last = (key, kept["shares"])
+                return list(kept["shares"])
+        return None
+
+    def _keep(self, key: list, shares: list[float]) -> None:
+        """Keep a new measure here and, in a parallel run, for the other slots.
+
+        Args:
+            key: The registry's key that it was measured at.
+            shares: Each prompt's coverage.
+        """
+        self.last = (key, list(shares))
+        if self.shared is not None:
+            with self.shared.locked() as state:
+                state["measure"] = {"key": key, "shares": list(shares)}
 
 
 def prepare_family(founds, asks, measure, wiki_dir: Path, target: float):

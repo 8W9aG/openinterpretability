@@ -152,8 +152,20 @@ def explained_now(model: str, order: list, groups: list, wiki_dir: Path) -> set:
     return covered | verified
 
 
+class _Keyed:
+    """A prompt's meter, whose ``key`` says which of its units are explained now (#7873)."""
+
+    def key(self) -> list[str]:
+        """The prompt's explained units now, so a measure can be reused until they change.
+
+        Returns:
+            The units, as sorted text (#7873).
+        """
+        return sorted(map(str, explained_now(self.model, self.order, self.groups, self.wiki_dir)))
+
+
 @dataclass
-class ShareMeter:
+class ShareMeter(_Keyed):
     """The prompt's explained share of |attribution|, measured again from the registry.
 
     The prompt's attributions don't change, only the registry's statuses.
@@ -173,7 +185,7 @@ class ShareMeter:
 
 
 @dataclass
-class CoverageMeter:
+class CoverageMeter(_Keyed):
     """The prompt's causal coverage, measured again after each landed experiment (#4476).
 
     The explained units are kept, the rest mean-ablated, and the share of the answer's
