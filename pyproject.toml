@@ -75,6 +75,10 @@ map = [
     "sentence-transformers>=5.0", "umap-learn>=0.5.7", "leidenalg>=0.10.2", "igraph>=0.11",
     "labinacan[map]",
 ]
+predict = [  # scripts/verdict_predict.py (#3960); nothing in the package imports these
+    "catboost>=1.2", "scikit-learn>=1.5", "pandas>=2.2", "sentence-transformers>=5.0",
+    "optuna>=4.0",
+]
 mcp = [
     "mcp>=2.0",
 ]

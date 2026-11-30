@@ -36,6 +36,7 @@ import figures_template_tuning
 import figures_token_set
 import figures_traffic_map
 import figures_transfer
+import figures_verdict
 import figures_verify
 import figures_weight_average_keep
 import figures_why_rest
@@ -115,6 +116,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
         "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
+        "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
         "sequential-tuning": figures_sequential_tuning.build(_rows("sequential-tuning")),
         "why-neurons-rest": {
             "surface.svg": figures_depth.surface(resting, dip),
