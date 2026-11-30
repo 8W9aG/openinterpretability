@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: If you use this paper, please cite it as below.
 type: article
-title: Predicting which neuron explanations will pass does not make an explanation run cheaper
+title: Predicting which neuron explanations will pass saves few experiments in an explanation run
 authors:
 - given-names: Will
   family-names: Sackfield

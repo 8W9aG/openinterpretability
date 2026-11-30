@@ -290,6 +290,11 @@ def headroom(rows: list[dict]) -> Figure:  # long-function: one figure, drawn ma
             "c1",
         ),
         (
+            "Kelly on a unit's hazard, $1,120",
+            _find(rows, "replay", replay="replay-hazard-kelly", rule="kelly_1120"),
+            "c1",
+        ),
+        (
             "perfect next-attempt oracle",
             _find(rows, "replay", replay="replay-oracle-1.0-0", rule="kelly_order_560"),
             "c2",
