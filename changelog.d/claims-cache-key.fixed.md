@@ -1,1 +1,0 @@
-- **The planner keeps each record's claim by its file's path and stamp, not by `id()`.** A record that is parsed again can take the `id()` of the object that it replaced, and so take its claim. One example is an open PR's record, which `explain --run` puts back before each draw. The pre-release sweep for v0.6.3 found this in #7519's cache.
