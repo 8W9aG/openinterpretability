@@ -1,0 +1,31 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Can predicting which neuron explanations will pass make an explanation run cheaper? A
+    good predictor exists, but in replays of a real run, even a perfect one needed more
+    experiments than the plan's own order. {link}
+  media: [paradox]
+- section: Does a model predict a pass better than the history?
+  text: >-
+    On 4,400 attempts on four models, gradient boosting predicts a pass with an AUC of
+    0.764 on units it never saw, against 0.556 for a rate by the unit's history. With one
+    model held out it keeps 0.690.
+  media: [auc]
+- section: Does the calibration hold over time?
+  text: >-
+    Over time the raw scores drift: a Brier score of 0.234 on the newest attempts, against
+    0.190 for the base rate. Venn–ABERS and a tuned model bring it to 0.190.
+- section: Does ranking by the prediction save experiments?
+  text: >-
+    The plan's order reaches the run's coverage in 54 experiments. A stop rule needs 54 to
+    83, and Kelly's order 54.5 to 59. None needs fewer.
+- section: Is the limit the predictor or the decision?
+  text: >-
+    17 of the run's 34 attempts on units that passed were failures on the way to the pass.
+    A perfect unit-level oracle needs 49 experiments: about 9% saved. {section_link}
+  media: [headroom]
+- section: Conclusion
+  text: >-
+    The cost of explaining a model's answer lies in planning and in units that never pass,
+    not in ranking attempts. {link}
