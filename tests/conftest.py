@@ -343,6 +343,29 @@ def _one_build_job(monkeypatch):
     monkeypatch.setenv(JOBS_ENV, "1")
 
 
+# A test that checks the changelog, the literature review or the feeds marks itself with
+# this, and reads the repo's real ones (#8064).
+REAL_REFERENCE = "real_reference_pages"
+
+
+@pytest.fixture(autouse=True)
+def _no_real_reference_pages(request, monkeypatch):
+    """A site build in a test reads no real changelog and no real literature reviews (#8064).
+
+    labinacan's ``render_sections`` loads the repo's ``CHANGELOG.md`` and every page of
+    ``docs/literature/``, and renders them, the map and the feeds. That took about three
+    quarters of each site build, in tests that check other pages. It made each builder
+    mutant run for minutes, until it timed out. A test marked ``real_reference_pages``
+    keeps the real ones.
+    """
+    if request.node.get_closest_marker(REAL_REFERENCE):
+        return
+    import labinacan.site.sections as sections
+
+    monkeypatch.setattr(sections, "load_versions", lambda repo_url: [])
+    monkeypatch.setattr(sections, "load_reviews", lambda repo_url: [])
+
+
 @pytest.fixture(autouse=True)
 def _fixed_memory_budget(monkeypatch):
     """Plan for 64 GB free, whatever the machine has free now (tests opt into less).

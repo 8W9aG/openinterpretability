@@ -288,6 +288,9 @@ timeout = 180
 timeout_method = "thread"
 # Remove each passing test's tmp_path folder, and keep only the last run's base folder.
 # pytest's default keeps every folder of its last 3 runs, and mutation runs start many (#7550).
+markers = [
+    "real_reference_pages: the site build reads the repo's real changelog and literature (#8064)",
+]
 tmp_path_retention_policy = "failed"
 tmp_path_retention_count = 1
 
