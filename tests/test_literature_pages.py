@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from labinacan.site.literature_pages import load_reviews
 
 from openinterpretability.builder.compiler import compile_site
@@ -36,6 +37,7 @@ def test_each_file_is_a_page_and_links_between_them_stay_on_the_site(tmp_path):
     assert load_reviews(REPO, tmp_path / "missing") == []
 
 
+@pytest.mark.real_reference_pages
 def test_the_site_has_the_review_under_research(tmp_path, record):
     compile_site([record], tmp_path / "site")
     section = tmp_path / "site" / "research" / "literature"
