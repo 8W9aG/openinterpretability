@@ -49,6 +49,8 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
                f"reaches {plan.target:.0%}: {labels}")  # fmt: skip
     window = configured_windows().get(ask.model)
     shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
+    if hasattr(plan.meter, "shared"):  # a family's meter shares its last measure (#7873)
+        plan.meter.shared = shared
     draws = TargetedDraws(plan.chosen, reviewer, max_attempts, meter=plan.meter,
                           target=plan.target, limit=limit, window=window, shared=shared,
                           wait=time.sleep, standby=plan.standby)  # fmt: skip
