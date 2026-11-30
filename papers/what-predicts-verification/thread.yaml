@@ -1,0 +1,28 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Can cheap statistics tell which neuron explanations will pass an adversarial review,
+    before any agent runs? On 4,498 attempts on neuron poles of four models, a random forest
+    can. {link}
+  media: [auc]
+- section: Does the forest predict a pass better than layer and scale?
+  text: >-
+    On poles it never trained on, the forest's AUC is 0.742, against 0.654 for the layer and
+    the activation scale. The lead, 0.088, has a 95% interval of 0.071 to 0.106. With one
+    model held out, it is 0.700 against 0.589.
+- section: How much of the lead does each part of the table carry?
+  text: >-
+    The scan carries most of it. Without the lookahead measure or the pole's history, the
+    forest still reaches 0.698. A pole that barely moves the next token's distribution
+    rarely passes: 13% in the lowest quartile, 42% in the highest.
+  media: [importance]
+- section: How much agent spend could the score save?
+  text: >-
+    As a check after the scan, a threshold that keeps 90% of the passing attempts would
+    skip 26% of attempts, against 19% for layer and scale. It should never steer the draws
+    that measure a model.
+- section: Conclusion
+  text: >-
+    What a neuron's scan shows, more than its history, predicts whether its explanation will
+    pass. {link}
