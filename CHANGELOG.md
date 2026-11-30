@@ -40,6 +40,7 @@ Ships with protocol version **0.10**.
 - When the deploy posts a paper to X, it opens the paper's Muse issue (`docs/muse.md`) for alphaXiv. So a published paper no longer waits for the next release (#7538).
 - A literature page reviews *Rigorously Assessing Natural Language Explanations of Neurons* (Huang et al., 2023). It compares the paper's tests with the verdict rule, and it corrects the two skills that cite the paper.
 - `open-interpretability explain-family --prompts <file> --run` explains a family of prompts with one joint plan (#7819). A unit that helps several prompts is drawn first, and the run stops when every prompt reaches `--target`. `--record` then writes each prompt's own record. On eight copy-family prompts, a joint plan needed 118 experiments against 160 for separate plans (#7061).
+- A preprint, `papers/what-predicts-verification/`, asks whether values known before the review tell which attempts on neuron poles will pass. It uses 4,498 attempts. On poles that it never trained on, a random forest has an AUC of 0.742, against 0.654 for the layer and the activation scale. `scripts/verify_features.py` builds the feature table, and `scripts/verify_forest.py` fits and scores the forests.
 
 ### Changed
 
@@ -62,6 +63,7 @@ Ships with protocol version **0.10**.
 
   Pythia-70m gained the most, from the #7005 pilot's runs. GPT-2's mean stays negative, as in 0.6.2.
 - The sister search ran again for v0.6.3, on the 82 poles VERIFIED since v0.6.2. They are 56 poles of pythia-70m, 12 of Qwen2.5-0.5B, 11 of Qwen2.5-1.5B and 3 of GPT-2. It added 246 rows and 49 sisters (`docs/analyses/sister-neurons.jsonl`). By pair, pythia-70m's poles found 13 sisters in Qwen2.5-0.5B, 13 in Qwen2.5-1.5B and 5 in GPT-2. Qwen2.5-0.5B's found 7 in Qwen2.5-1.5B. The strongest are GPT-2's L1/N478+ and Qwen2.5-0.5B's L0/N3048− (Pearson 0.95), and Qwen2.5-0.5B's L0/N848− and GPT-2's L0/N2874+ (0.91). The run took about 5.5 hours, on the CPU with 2 threads, because the GPU was busy when it started (#7857).
+- `explain-family --run` now measures the family's coverage only when a prompt's explained units change, and its slots share that measure. Before, each slot measured every prompt against random sets before each draw, about 283 s of a 290 s draw. A reused measure says "reused" in the log.
 
 ### Fixed
 
@@ -81,6 +83,7 @@ Ships with protocol version **0.10**.
 - The deploy's step that opens each posted paper's Muse issue now runs when `LEDGER_TOKEN` is set. Its condition read the step's own `env`, which a step's `if` can't see, so the step never ran. A job-level flag now says whether the secret is set, without its value.
 - `explain --run` now draws again for a unit that loses VERIFIED during the run. Before, a unit that was VERIFIED at the start, or that turned VERIFIED during the run, left the run's targets for good. So when another loop's record made it CONTESTED, the run never drew it. Each draw now puts such a unit back among the targets, by its gain.
 - **The planner keeps each record's claim by its file's path and stamp, not by `id()`.** A record that is parsed again can take the `id()` of the object that it replaced, and so take its claim. One example is an open PR's record, which `explain --run` puts back before each draw. The pre-release sweep for v0.6.3 found this in #7519's cache.
+- `sisters` and `head-sisters` with `--device auto` now choose the device again before each model load. A run that began while another job held the GPU took the CPU and kept it for hours after the GPU was free. Now a later load takes the GPU. The release skill's sister step passes `--device mps` on a Mac.
 
 ### Security
 
