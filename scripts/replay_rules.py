@@ -103,11 +103,13 @@ def kelly_score(  # long-function: two closures, each documented
         >>> u = SimpleNamespace(slug="u", gain=0.05, observed=[["VERIFIED", 1.0, True]], attempts=0)
         >>> round(kelly_score("kelly", {"u": [[0.6, 12.0, 8.0]]}, None, 140.0, 1.57)(u), 3)
         0.484
+        >>> round(kelly_score("kelly", {"u": [[0.6, 12.0, 8.0, 2.0]]}, None, 140.0, 1.57)(u), 3)
+        0.275
     """
     from scipy.stats import beta as beta_dist
     # A pilot attempt has a calibrated chance; any other gets the strata's rate.
 
-    def chance(unit: SimpleNamespace) -> tuple[float, float, float]:
+    def chance(unit: SimpleNamespace) -> tuple[float, ...]:
         """The unit's next attempt's ``(p, alpha, beta)``.
 
         Args:
@@ -120,9 +122,9 @@ def kelly_score(  # long-function: two closures, each documented
             and unit.observed[unit.attempts][2]
             and index < len(own)
         ):
-            return tuple(own[index])
+            return tuple(own[index])  # a fourth entry, if any, is the expected attempts
         p = odds.chance(unit.slug, SimpleNamespace(history=unit.history))
-        return p, 20 * p, 20 * (1 - p)
+        return p, 20 * p, 20 * (1 - p), 1.0
 
     def value(unit: SimpleNamespace) -> float:
         """The unit's score.
@@ -130,14 +132,15 @@ def kelly_score(  # long-function: two closures, each documented
         Args:
             unit: The target.
         """
-        mean, a, b = chance(unit)
+        mean, a, b, *rest = chance(unit)
+        stake = cost * (rest[0] if rest else 1.0)  # a unit-level chance stakes every attempt
         v = (unit.gain or 0.0) * rate
         p = beta_dist.ppf(0.25, a, b) if variant in ("kelly_q25", "value_q25") else mean
         if variant == "value_q25":
-            return (p * v - cost) / cost
-        if v <= cost:
+            return (p * v - stake) / stake
+        if v <= stake:
             return -1.0
-        f = p - (1 - p) / ((v - cost) / cost)
+        f = p - (1 - p) / ((v - stake) / stake)
         if variant == "kelly_fractional":
             var = a * b / ((a + b) ** 2 * (a + b + 1))
             f *= mean**2 / (mean**2 + var)
