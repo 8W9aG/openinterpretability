@@ -181,6 +181,31 @@ def replay_rows(name: str, result: dict) -> list[dict]:
     return rows
 
 
+def hazard_rows(runs: Path) -> list[dict]:
+    """The unit-level hazard model's checks (#7959), from the files that exist in ``runs``.
+
+    Args:
+        runs: The folder of run outputs.
+
+    Returns:
+        One row per check on settled units, and one for the run that pursued its units.
+    """
+    out = []
+    for within in (3, 5):
+        path = runs / f"hazard-check{within}.json"
+        if path.exists():
+            found = json.loads(path.read_text(encoding="utf-8"))
+            for model, s in found["scores"].items():
+                out.append({"table": "hazard_check", "within": within, "units": found["units"],
+                            "passed": found["passed"], "model": model} | s)  # fmt: skip
+    path = runs / "hazard-joint.json"
+    if path.exists():
+        found = json.loads(path.read_text(encoding="utf-8"))
+        out.append({"table": "hazard_joint"} | {k: v for k, v in found.items() if k != "each"})
+        out += [{"table": "hazard_joint_unit"} | u for u in found["each"]]
+    return out
+
+
 def dataset_rows(rows_file: Path) -> list[dict]:
     """The dataset's size, and the units whose end is known (#3960).
 
@@ -312,6 +337,7 @@ def main(  # long-function: one table of results per input
         if path.exists():
             rows += replay_rows(path.stem, json.loads(path.read_text(encoding="utf-8")))
     rows += pilot_rows(load("outcomes.json"), load("world.json"))
+    rows += hazard_rows(runs)
     rows += cost_rows(wiki, sessions)
     if rows_file is not None:
         rows += agent_rows(rows_file) + dataset_rows(rows_file)

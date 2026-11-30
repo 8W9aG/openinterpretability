@@ -2,7 +2,7 @@
 
 Each folder holds one paper. `README.md` is the paper, `results.jsonl` is its recorded output, and `media/` holds its figures. `scripts/paper_figures.py` draws the figures from the results, and a test fails if they differ. The site's Research section publishes the papers listed here, newest first, by the date before each one: the day it was first published. The `write-paper` skill describes how to write one.
 
-- 2026-11-30: [Predicting which neuron explanations will pass does not make an explanation run cheaper](verdict-prediction/README.md)
+- 2026-11-30: [Predicting which neuron explanations will pass saves few experiments in an explanation run](verdict-prediction/README.md)
 - 2026-11-29: [Can cheap statistics tell which neuron explanations will pass?](what-predicts-verification/README.md)
 - 2026-11-27: [Planning the experiments that explain an answer](coverage-planner/README.md)
 - 2026-11-26: [Does pruning a few instruct-model neurons bring back the explanations that instruction tuning breaks?](wrapper-prune/README.md)
