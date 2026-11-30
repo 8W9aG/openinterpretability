@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 401" width="760" height="401" role="img">
+<title>A bar chart. The plan&#x27;s order needs 54. The best rule, a perfect unit-level oracle, needs 49, and a perfect next-attempt oracle 79.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="401" rx="10"/>
+<text x="20.0" y="30.0" class="title">Even a perfect unit-level oracle saves only 5 of the plan&#x27;s</text>
+<text x="20.0" y="53.0" class="title">54 experiments on this prompt</text>
+<text x="20.0" y="73.0" class="sub">The median experiments to reach the pilot&#x27;s coverage, over the replays&#x27; seeds.</text>
+<text x="20.0" y="91.0" class="sub">The grey line is the plan&#x27;s own order.</text>
+<path class="grid" d="M250.0 145.0L250.0 313.0"/>
+<text x="250.0" y="328.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M393.3 145.0L393.3 313.0"/>
+<text x="393.3" y="328.0" class="small" text-anchor="middle">30</text>
+<path class="grid" d="M536.7 145.0L536.7 313.0"/>
+<text x="536.7" y="328.0" class="small" text-anchor="middle">60</text>
+<path class="grid" d="M680.0 145.0L680.0 313.0"/>
+<text x="680.0" y="328.0" class="small" text-anchor="middle">90</text>
+<path class="dip" d="M508.0 145.0L508.0 313.0"/>
+<text x="465.0" y="344.0" class="small" text-anchor="middle">experiments to the pilot&#x27;s coverage</text>
+<text x="238.0" y="161.0" class="small" text-anchor="end">the plan&#x27;s order</text>
+<rect class="fneutral" x="250.0" y="150.0" width="258.0" height="14.0" rx="1.5"/>
+<text x="514.0" y="161.0" class="small">54</text>
+<text x="238.0" y="185.0" class="small" text-anchor="end">expected gain, history strata</text>
+<rect class="fc3" x="250.0" y="174.0" width="329.7" height="14.0" rx="1.5"/>
+<text x="585.7" y="185.0" class="small">69</text>
+<text x="238.0" y="209.0" class="small" text-anchor="end">stop below 0.15, next attempt</text>
+<rect class="fc1" x="250.0" y="198.0" width="305.8" height="14.0" rx="1.5"/>
+<text x="561.8" y="209.0" class="small">64</text>
+<text x="238.0" y="233.0" class="small" text-anchor="end">Kelly&#x27;s order, $560</text>
+<rect class="fc1" x="250.0" y="222.0" width="272.3" height="14.0" rx="1.5"/>
+<text x="528.3" y="233.0" class="small">57</text>
+<text x="238.0" y="257.0" class="small" text-anchor="end">stop below 0.7, unit level</text>
+<rect class="fc1" x="250.0" y="246.0" width="253.2" height="14.0" rx="1.5"/>
+<text x="509.2" y="257.0" class="small">53</text>
+<text x="238.0" y="281.0" class="small" text-anchor="end">perfect next-attempt oracle</text>
+<rect class="fc2" x="250.0" y="270.0" width="377.4" height="14.0" rx="1.5"/>
+<text x="633.4" y="281.0" class="small">79</text>
+<text x="238.0" y="305.0" class="small" text-anchor="end">perfect unit-level oracle</text>
+<rect class="fc2" x="250.0" y="294.0" width="234.1" height="14.0" rx="1.5"/>
+<text x="490.1" y="305.0" class="small">49</text>
+</svg>

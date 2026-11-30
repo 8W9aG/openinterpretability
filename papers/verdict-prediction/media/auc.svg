@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 387" width="760" height="387" role="img">
+<title>Three panels. On held-out units, gradient boosting has an AUC of 0.764, against 0.556 for the history strata.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="387" rx="10"/>
+<text x="20.0" y="30.0" class="title">Values known before review predict a pass far better</text>
+<text x="20.0" y="53.0" class="title">than the unit&#x27;s history alone</text>
+<text x="20.0" y="73.0" class="sub">Each dot is a method&#x27;s AUC on attempts it never trained on. The line marks</text>
+<text x="20.0" y="91.0" class="sub">0.5, a guess.</text>
+<path class="grid" d="M250.0 145.0L250.0 299.0"/>
+<text x="250.0" y="314.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M290.0 145.0L290.0 299.0"/>
+<text x="290.0" y="314.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M330.0 145.0L330.0 299.0"/>
+<text x="330.0" y="314.0" class="small" text-anchor="middle">0.7</text>
+<path class="grid" d="M370.0 145.0L370.0 299.0"/>
+<text x="370.0" y="314.0" class="small" text-anchor="middle">0.8</text>
+<path class="axis soft" d="M250.0 145.0L250.0 299.0"/>
+<text x="230.0" y="137.0" class="head">held-out units</text>
+<text x="216.0" y="160.0" class="small" text-anchor="end">gradient boosting</text>
+<path class="sc1 soft" d="M230.0 156.0L355.5 156.0"/>
+<circle class="fc1" cx="355.5" cy="156.0" r="4.5"/>
+<text x="216.0" y="182.0" class="small" text-anchor="end">logistic regression</text>
+<path class="sc1 soft" d="M230.0 178.0L348.3 178.0"/>
+<circle class="fc1" cx="348.3" cy="178.0" r="4.5"/>
+<text x="216.0" y="204.0" class="small" text-anchor="end">boosting with text embeddings</text>
+<path class="sc1 soft" d="M230.0 200.0L350.5 200.0"/>
+<circle class="fc1" cx="350.5" cy="200.0" r="4.5"/>
+<text x="216.0" y="226.0" class="small" text-anchor="end">embeddings, no agent identity</text>
+<path class="sc1 soft" d="M230.0 222.0L341.2 222.0"/>
+<circle class="fc1" cx="341.2" cy="222.0" r="4.5"/>
+<text x="216.0" y="248.0" class="small" text-anchor="end">history strata</text>
+<path class="sc3 soft" d="M230.0 244.0L272.5 244.0"/>
+<circle class="fc3" cx="272.5" cy="244.0" r="4.5"/>
+<text x="216.0" y="270.0" class="small" text-anchor="end">layer alone</text>
+<path class="sc3 soft" d="M230.0 266.0L266.7 266.0"/>
+<circle class="fc3" cx="266.7" cy="266.0" r="4.5"/>
+<text x="216.0" y="292.0" class="small" text-anchor="end">base rate</text>
+<path class="sc3 soft" d="M230.0 288.0L246.4 288.0"/>
+<circle class="fc3" cx="246.4" cy="288.0" r="4.5"/>
+<path class="grid" d="M415.0 145.0L415.0 299.0"/>
+<text x="415.0" y="314.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M455.0 145.0L455.0 299.0"/>
+<text x="455.0" y="314.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M495.0 145.0L495.0 299.0"/>
+<text x="495.0" y="314.0" class="small" text-anchor="middle">0.7</text>
+<path class="grid" d="M535.0 145.0L535.0 299.0"/>
+<text x="535.0" y="314.0" class="small" text-anchor="middle">0.8</text>
+<path class="axis soft" d="M415.0 145.0L415.0 299.0"/>
+<text x="395.0" y="137.0" class="head">held-out model</text>
+<text x="465.0" y="330.0" class="small" text-anchor="middle">AUC</text>
+<path class="sc1 soft" d="M395.0 156.0L490.9 156.0"/>
+<circle class="fc1" cx="490.9" cy="156.0" r="4.5"/>
+<path class="sc1 soft" d="M395.0 178.0L485.1 178.0"/>
+<circle class="fc1" cx="485.1" cy="178.0" r="4.5"/>
+<path class="sc1 soft" d="M395.0 200.0L488.3 200.0"/>
+<circle class="fc1" cx="488.3" cy="200.0" r="4.5"/>
+<path class="sc1 soft" d="M395.0 222.0L472.4 222.0"/>
+<circle class="fc1" cx="472.4" cy="222.0" r="4.5"/>
+<path class="sc3 soft" d="M395.0 244.0L417.7 244.0"/>
+<circle class="fc3" cx="417.7" cy="244.0" r="4.5"/>
+<path class="sc3 soft" d="M395.0 266.0L401.4 266.0"/>
+<circle class="fc3" cx="401.4" cy="266.0" r="4.5"/>
+<path class="sc3 soft" d="M395.0 288.0L401.4 288.0"/>
+<circle class="fc3" cx="401.4" cy="288.0" r="4.5"/>
+<path class="grid" d="M580.0 145.0L580.0 299.0"/>
+<text x="580.0" y="314.0" class="small" text-anchor="middle">0.5</text>
+<path class="grid" d="M620.0 145.0L620.0 299.0"/>
+<text x="620.0" y="314.0" class="small" text-anchor="middle">0.6</text>
+<path class="grid" d="M660.0 145.0L660.0 299.0"/>
+<text x="660.0" y="314.0" class="small" text-anchor="middle">0.7</text>
+<path class="grid" d="M700.0 145.0L700.0 299.0"/>
+<text x="700.0" y="314.0" class="small" text-anchor="middle">0.8</text>
+<path class="axis soft" d="M580.0 145.0L580.0 299.0"/>
+<text x="560.0" y="137.0" class="head">newest 20%</text>
+<path class="sc1 soft" d="M560.0 156.0L650.0 156.0"/>
+<circle class="fc1" cx="650.0" cy="156.0" r="4.5"/>
+<path class="sc1 soft" d="M560.0 178.0L643.8 178.0"/>
+<circle class="fc1" cx="643.8" cy="178.0" r="4.5"/>
+<path class="sc1 soft" d="M560.0 200.0L649.5 200.0"/>
+<circle class="fc1" cx="649.5" cy="200.0" r="4.5"/>
+<path class="sc1 soft" d="M560.0 222.0L643.5 222.0"/>
+<circle class="fc1" cx="643.5" cy="222.0" r="4.5"/>
+<path class="sc3 soft" d="M560.0 244.0L604.1 244.0"/>
+<circle class="fc3" cx="604.1" cy="244.0" r="4.5"/>
+<path class="sc3 soft" d="M560.0 266.0L584.6 266.0"/>
+<circle class="fc3" cx="584.6" cy="266.0" r="4.5"/>
+<path class="sc3 soft" d="M560.0 288.0L580.0 288.0"/>
+<circle class="fc3" cx="580.0" cy="288.0" r="4.5"/>
+</svg>
