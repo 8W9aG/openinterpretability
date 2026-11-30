@@ -161,6 +161,7 @@ def test_the_command_runs_the_joint_plan_until_every_prompt_is_there(
     assert out.exit_code == code, out.output  # the loop's code is the command's
     draws = seen["draws"]
     assert isinstance(draws.meter, FamilyMeter) and len(draws.meter.meters) == 2
+    assert draws.meter.shared is draws.shared  # one measure for every slot (#7873)
     assert draws.target == 0.9
     assert ("The run stopped: done" in out.output) == (code == 0)
 
@@ -210,3 +211,63 @@ def test_record_writes_each_prompts_own_record_through_explain(tmp_path, monkeyp
                              None, None, "", "", "", 5, True, False, False, True)  # fmt: skip
     assert calls[0][21:] == (tmp_path / "wiki", "cpu", "float32")  # the registry and model
     assert "Recording prompt 2 of 2: two" in out.output
+
+
+class _Prompt:
+    """A prompt's meter whose explained units the test sets, and that counts its measures."""
+
+    def __init__(self, share):
+        self.units, self.share, self.measured = ["L1/N2"], share, 0
+
+    def key(self):
+        return list(self.units)
+
+    def __call__(self):
+        self.measured += 1
+        return self.share
+
+
+def test_a_measure_is_reused_until_a_prompts_explained_units_change():
+    # #7873: every draw measured every prompt again, 283 s of a 290 s draw.
+    a, b = _Prompt(0.6), _Prompt(0.8)
+    meter = FamilyMeter([a, b])
+    assert meter() == 0.6 and meter() == 0.6
+    assert (a.measured, b.measured) == (1, 1) and meter.note.endswith("80.0%, reused")
+    b.units.append("L2/H3")  # a record landed for the second prompt
+    b.share = 0.5
+    assert meter() == 0.5 and (a.measured, b.measured) == (2, 2)
+    assert not meter.note.endswith("reused")
+
+
+def test_a_meter_without_a_key_is_measured_every_time():
+    calls = []
+    meter = FamilyMeter([lambda: calls.append(1) or 0.7, _Prompt(0.9)])
+    meter(), meter()
+    assert len(calls) == 2 and meter.last is None
+
+
+def test_two_slots_share_one_measure(tmp_path):
+    from openinterpretability.explain_slots import SharedDraws
+
+    first, second = _Prompt(0.6), _Prompt(0.6)
+    one = FamilyMeter([first], shared=SharedDraws(tmp_path, pid=1))
+    two = FamilyMeter([second], shared=SharedDraws(tmp_path, pid=2))
+    assert one() == 0.6 and two() == 0.6
+    assert (first.measured, second.measured) == (1, 0)  # the second slot reads the first's
+    assert two.note.endswith("reused") and two.last == ([["L1/N2"]], [0.6])
+    second.units.append("L3/N4")
+    second.share = 0.7
+    assert two() == 0.7 and second.measured == 1  # a new key: measured again
+    with SharedDraws(tmp_path, pid=3).locked() as state:
+        assert state["measure"] == {"key": [["L1/N2", "L3/N4"]], "shares": [0.7]}
+
+
+def test_each_prompt_meter_keys_on_its_explained_units(tmp_path, monkeypatch):
+    from openinterpretability import explanation_targets as et
+
+    asked, done = [], {(2, 3, "head"), (1, 2, "positive")}
+    monkeypatch.setattr(et, "explained_now", lambda *a: asked.append(a) or done)
+    order, groups = [((1, 2, "positive"), 1.0, "", False)], ["g"]
+    meter = et.ShareMeter("m", order, groups, tmp_path)
+    assert meter.key() == ["(1, 2, 'positive')", "(2, 3, 'head')"]
+    assert asked == [("m", order, groups, tmp_path)]
