@@ -241,3 +241,4 @@ mutants/
 # The token cache of scripts/train_resting.py (--cache tokens.pt), over 100 MB (#6785).
 /tokens.pt
 /tokens_280m.pt
+catboost_info/  # CatBoost's training logs (scripts/verdict_*.py, #3960)
