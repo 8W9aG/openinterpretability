@@ -36,3 +36,8 @@ openinterpretability/head_sisters.py::pair_rows  needs two models' readings of a
 openinterpretability/head_sisters.py::HeadSisterRow.sister  a row has twelve fields; tests/test_head_sisters.py checks each case
 openinterpretability/explain_family.py::prepare_family  needs a model runner for each prompt's scorer and meter; tests/test_explain_family.py runs it with fakes
 openinterpretability/cli_explain_family.py::explain_family_command  a Click command that loads a model; tests/test_explain_family.py runs it on the toy model
+openinterpretability/cli_sweep.py::sweep_command  a Click command that loads a model; tests/test_sweep.py runs it on the toy model
+openinterpretability/sweep.py::LayerSums.add  needs the maxima of a first pass over a model; tests/test_sweep.py checks its sums on the toy model
+openinterpretability/sweep.py::pole_rows  needs a layer's sums from a model; tests/test_sweep.py checks its rows on the toy model
+openinterpretability/sweep.py::sweep  needs a model runner; tests/test_sweep.py runs it on the toy model against a direct computation
+openinterpretability/sweep.py::weight_stats  needs a model runner; tests/test_sweep.py checks it on the toy model
