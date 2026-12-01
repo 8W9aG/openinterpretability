@@ -112,17 +112,20 @@ def align(offsets: Sequence[tuple[int, int]], spans: Sequence[Span]) -> list[str
     # stops when no earlier span reaches past the token's start.
     order = sorted(range(len(spans)), key=lambda i: spans[i].start)
     starts = [spans[i].start for i in order]
-    reach = list(accumulate((spans[i].end for i in order), max))
+    ends = (spans[i].end for i in order)
+    reach = list(accumulate(ends, max))  # pragma: no mutate, equivalent: pruning only
+    n = len(spans)
     out: list[str | None] = []
     for start, end in offsets:
-        best, most, first = None, 0, len(spans)
-        i = bisect_left(starts, end) - 1
-        while i >= 0 and reach[i] > start:
+        best, most = None, 0
+        for i in range(bisect_left(starts, end) - 1, -1, -1):
+            if reach[i] <= start:  # pragma: no mutate, equivalent: pruning only
+                break  # pragma: no mutate, equivalent: pruning only
             span = spans[order[i]]
             overlap = min(end, span.end) - max(start, span.start)
-            if overlap > most or (overlap == most and overlap > 0 and order[i] < first):
-                best, most, first = span.label, overlap, order[i]
-            i -= 1
+            key = overlap * n - order[i]
+            if key > most:
+                best, most = span.label, key
         out.append(best)
     return out
 
@@ -221,12 +224,12 @@ class LabelAccumulator:
     def finalize(self, names: Sequence[str], line: float) -> LabelConfound:
         """The confound, counting a token active at or above ``line``."""
         labels = torch.cat(self.labels) if self.labels else torch.zeros(0, dtype=torch.long)
-        values = torch.cat(self.values) if self.values else torch.zeros(0, dtype=torch.float64)
+        values = torch.cat(self.values) if self.values else torch.zeros(0)
         seen = labels != UNLABELLED
         labels, values = labels[seen], values[seen]
         size = len(names)
-        n = torch.bincount(labels, minlength=size).double()
-        s = torch.bincount(labels, weights=values, minlength=size)
+        n = torch.bincount(labels).double()
+        s = torch.bincount(labels, weights=values)
         active = torch.bincount(labels[values >= line], minlength=size) if line > 0 else n * 0
         order = n.argsort(descending=True)[:MAX_LEVELS]
         return LabelConfound(

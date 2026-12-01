@@ -33,13 +33,19 @@ def test_logit_diff_is_the_batch_mean_of_one_logit_minus_another():
 def test_patch_many_takes_one_source_and_one_target(runner):
     effect = metric_change(token_logit_metric(3))
     two = torch.cat([CLEAN, CORRUPT])
-    with pytest.raises(ValueError, match="one source and one target prompt"):
+    with pytest.raises(ValueError, match=r"^patch_many takes one source and one target prompt$"):
         ActivationPatcher(runner).patch_many(two, CORRUPT, 1, [0], "positive", effect=effect)
 
 
 def test_patch_many_at_every_position_needs_prompts_of_one_length(runner):
     effect = metric_change(token_logit_metric(3))
-    with pytest.raises(ShapeMismatchError, match="differ in sequence length"):
+    with pytest.raises(
+        ShapeMismatchError,
+        match=(
+            r"^source \(1, 5\) and target \(1, 3\) differ in sequence length; "
+            r"use positions='last' or align the prompts\.$"
+        ),
+    ):
         ActivationPatcher(runner).patch_many(
             CLEAN, CORRUPT[:, :3], 1, [0], "positive", effect=effect
         )
@@ -56,3 +62,80 @@ def test_resample_ablation_scores_every_source_with_a_given_metric(runner):
     assert only.baseline_metric == pytest.approx(
         float(metric(runner.run_with_interventions(CLEAN)))
     )
+
+
+def test_normalised_exact_eps_and_logit_direction_moves_to_device():
+    from openinterpretability.harness.patcher import _normalised, logit_direction_metric
+
+    assert _normalised(1.0, 0.0, 1e-6, eps=1e-6) == pytest.approx(1e6)
+    meta = torch.empty(1, 2, 3, device="meta")
+    assert logit_direction_metric(torch.tensor([1.0, 0.0, -1.0]))(meta).device.type == "meta"
+
+
+def test_patch_many_defaults_positions_and_stream_rows(monkeypatch):
+    from openinterpretability.harness import patcher as patcher_mod
+
+    stream_calls = []
+
+    def fake_stream_rows(runner, seq, want, *, logits):
+        stream_calls.append((seq, want, logits))
+        return want
+
+    monkeypatch.setattr(patcher_mod, "stream_rows", fake_stream_rows)
+    seen_acts = []
+    seen_frozen = []
+
+    class StubRunner:
+        n_layers = 2
+
+        def layer_activations(self, inputs, layers):
+            return {layers[0]: torch.full((1, inputs.shape[1], 2), 9.0)}
+
+        def encode(self, inputs):
+            return {"input_ids": inputs}
+
+        def run_with_interventions(
+            self, encoded, neuron_interventions=None, output_interventions=None
+        ):
+            seen_frozen.append(bool(output_interventions))
+            if neuron_interventions and 0 in neuron_interventions:
+                out = neuron_interventions[0](torch.ones(1, encoded["input_ids"].shape[1], 2))
+                if out is not None:
+                    seen_acts.append(out.clone())
+            return torch.zeros(encoded["input_ids"].shape[0], encoded["input_ids"].shape[1], 4)
+
+    p = ActivationPatcher(StubRunner())
+    src = torch.tensor([[1, 2, 3, 4]])
+    tgt = torch.tensor([[5, 6, 7, 8]])
+    p.patch_many(src, tgt, 0, [0], "positive", effect=lambda a, b: 0.0)
+    assert stream_calls[-1] == (4, 8, True)
+    assert not any(seen_frozen)
+    assert seen_acts[-1][0, :, 0].tolist() == [9.0, 9.0, 9.0, 9.0]
+
+    p.patch_many(src, tgt, 0, [0], "positive", effect=lambda a, b: 0.0, positions="last")
+    assert seen_acts[-1][0, :, 0].tolist() == [1.0, 1.0, 1.0, 9.0]
+
+
+def test_resample_ablation_defaults_positions_freeze_and_target_argmax(monkeypatch):
+    logits = torch.zeros(1, 4, 5)
+    logits[0, 0, 0] = 10.0
+    logits[0, 1, 1] = 10.0
+    logits[0, 2, 2] = 10.0
+    logits[0, 3, 4] = 10.0
+    stub = SimpleNamespace(run_with_interventions=lambda target: logits)
+    patcher = ActivationPatcher(stub)
+    calls = []
+
+    def fake_patch(src, target, neuron, *, metric, positions, freeze_downstream):
+        calls.append((metric, positions, freeze_downstream))
+        return SimpleNamespace(metric_delta=0.0, recovery=0.0)
+
+    monkeypatch.setattr(patcher, "patch", fake_patch)
+    patcher.resample_ablation(
+        "t", ["s"], SimpleNamespace(layer=0, neuron_idx=0, pole="positive"), freeze_downstream=True
+    )
+    metric, positions, freeze = calls[0]
+    assert positions == "last" and freeze is True and metric is not None
+    probe = torch.zeros(1, 1, 5)
+    probe[0, 0, 4] = 7.0
+    assert float(metric(probe)) == pytest.approx(7.0)

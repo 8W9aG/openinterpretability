@@ -324,7 +324,7 @@ def _log_probs(logits: torch.Tensor) -> torch.Tensor:
     """``log_softmax(logits.float(), -1)``, computed in place one block at a time."""
     logits = logits.float()
     for row in logits.flatten(0, -2).split(_KL_BLOCK):
-        row -= row.logsumexp(-1, keepdim=True)
+        row -= row.logsumexp(1, keepdim=True)
     return logits
 
 
