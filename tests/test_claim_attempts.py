@@ -174,7 +174,7 @@ def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
     monkeypatch.setattr(el, "reset", lambda: None)
     monkeypatch.setattr(el, "draw", lambda options, plan_next, claims: plan)
     monkeypatch.setattr(el, "draw_slug", lambda choice: choice and "m/L1/N2-positive")
-    monkeypatch.setattr(el, "steps", lambda *a: seen.setdefault("steps", a) and [])
+    monkeypatch.setattr(el, "steps", lambda *a, **kw: seen.setdefault("steps", (a, kw)) and [])
     monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
     monkeypatch.setattr(ls, "result_line", lambda text: None)
     monkeypatch.setattr(ls, "session_text", lambda result: "")
@@ -194,7 +194,10 @@ def test_a_session_runs_the_draws_steps_on_its_unit(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ls, "datetime", Clock)
     ls.session_iteration(options, None, None)
-    assert seen["steps"][1:] == ("corpus.jsonl", None, None, True)  # a fresh corpus by default
+    assert seen["steps"] == (
+        (plan, "corpus.jsonl", None, None),
+        {"weekly_corpus": True},
+    )  # shared weekly corpus by default
     assert seen["result"][1] == tmp_path / "logs/loop/20261124T030405678901Z.log"  # in UTC
     assert seen["cwd"] == Path.cwd()
     assert "a revise draw on m/L1/N2-positive" in seen["prompt"] and "STEPS" in seen["prompt"]
@@ -208,7 +211,7 @@ def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
     monkeypatch.setattr(el, "reset", lambda: None)
     monkeypatch.setattr(el, "draw", lambda options, plan_next, claims: plan)
     monkeypatch.setattr(el, "draw_slug", lambda choice: "m/L1/N2-positive")
-    monkeypatch.setattr(el, "steps", lambda *a: [])
+    monkeypatch.setattr(el, "steps", lambda *a, **kw: [])
     monkeypatch.setattr(el, "say", said.append)
     monkeypatch.setattr("openinterpretability.draw_steps.render", lambda steps: "STEPS")
     monkeypatch.setattr(ls, "result_line", lambda text: None)

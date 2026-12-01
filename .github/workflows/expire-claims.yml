@@ -1,0 +1,57 @@
+name: Expire abandoned claims
+
+# An agent claims a unit with a draft experiment PR. When the agent stops, the claim keeps
+# other agents off the unit, because the planner gives a claimed unit less weight (#3243).
+# Once a day this finds the drafts that hold only their claim commit, with no commit,
+# update or comment for 3 days (scripts/expire_claims.py). A claim with the draw's ledger
+# entry is marked ready, so auto-merge lands the entry. An empty claim closes with its
+# branch. A PR with any other change, a comment or a review is left alone.
+
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would change, and change nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write  # delete an empty claim's branch
+  pull-requests: write  # comment, close, mark ready
+
+concurrency:
+  group: expire-claims
+  cancel-in-progress: false
+
+jobs:
+  expire:
+    name: Close or land abandoned claims
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Expire the claims
+        shell: bash  # sets pipefail, so a failed script fails the step through tee
+        env:
+          # A PR that github.token marks ready starts no workflow, so auto-merge would
+          # never see it. LEDGER_TOKEN acts as the maintainer, as for the benchmark ledger.
+          GH_TOKEN: ${{ secrets.LEDGER_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          # The schedule acts. A dispatch prints only, unless dry_run is unticked.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python3 scripts/expire_claims.py --dry-run | tee expired.log
+          else
+            python3 scripts/expire_claims.py | tee expired.log
+          fi
+          {
+            echo "### Expired claims"
+            echo
+            if [ -s expired.log ]; then sed 's/^/- /' expired.log; else echo "None."; fi
+          } >> "$GITHUB_STEP_SUMMARY"

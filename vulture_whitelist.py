@@ -247,3 +247,6 @@ world  # the click command 'replay_draws.py world' (scripts/replay_draws.py, #73
 mirror  # the click command 'default_on_targets.py mirror' (scripts/default_on_targets.py, #3195)
 _.tempdir  # tempfile.tempdir, reset so that tempfile reads TMPDIR again (scripts/mutation_runs.py, #7550)
 sweep_command  # unused function (openinterpretability/cli_sweep.py)
+METHOD_BUDGET_CHARS  # the method's size limit, which tests/test_proposer_method.py holds it to (#8208)
+prompt_command  # the click command 'codebook.py prompt' (scripts/codebook.py, #3573)
+alpha_command  # the click command 'codebook.py alpha' (scripts/codebook.py, #3573)

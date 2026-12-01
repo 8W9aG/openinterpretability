@@ -86,9 +86,16 @@ class CorpusSource(StrictModel):
         description="A blend's samples, one per preset, each as `open-interpretability corpus` "
         "writes that preset alone with the same seed and its share of the documents.",
     )
+    corpus_week: str | None = Field(
+        default=None,
+        description="ISO week (YYYY-Www) of the shared weekly corpus, when built with --weekly; "
+        "None for ad-hoc or pre-#8209 corpora.",
+    )
 
     def __str__(self) -> str:
         how = f"{self.documents} docs, seed {self.seed}"
+        if self.corpus_week:
+            how += f", week {self.corpus_week}"
         if self.blend:
             return f"{self.blend} ({len(self.components or [])} presets, {how})"
         at = f"@{self.revision[:8]}" if self.revision else ""

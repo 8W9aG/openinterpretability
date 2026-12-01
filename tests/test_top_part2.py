@@ -219,8 +219,8 @@ def test_loop_local_wiki_files_and_local_iteration(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "steps",
-        lambda p, c, prop, rev, is_def: (
-            seen_steps.append((p, c, prop, rev, is_def)) or ["claim", "w1", "w2", "post"]
+        lambda p, c, prop, rev, *, weekly_corpus=False: (
+            seen_steps.append((p, c, prop, rev, weekly_corpus)) or ["claim", "w1", "w2", "post"]
         ),
     )
     monkeypatch.setattr(el, "say", lambda msg: said.append(msg))

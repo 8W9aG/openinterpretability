@@ -98,6 +98,17 @@ from openinterpretability.corpus import LAYOUTS, PRESETS
     + "), or none.",
 )
 @click.option(
+    "--weekly",
+    metavar="MODEL",
+    help="Build or reuse the shared weekly corpus for MODEL (one per model per ISO week). "
+    "Reuses an existing matching file or cache entry without re-sampling.",
+)
+@click.option(
+    "--week",
+    metavar="YYYY-Www",
+    help="ISO week for --weekly (default: current UTC ISO week).",
+)
+@click.option(
     "--same-as",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="Rebuild the corpus this record scanned, at its pinned dataset commits, and check "
@@ -124,6 +135,8 @@ def corpus(
     detect_lang,
     detect_code,
     chat_template,
+    weekly,
+    week,
     same_as,
     out,
 ):
@@ -133,22 +146,72 @@ def corpus(
     pins the dataset commit, files, seed and licence. `open-interpretability audit --corpus <out>`
     records that source in the submission's provenance.
     """
-    from openinterpretability.corpus import build_from_hub
-
     if same_as:
         _same_as(ctx, same_as, out)
         return
+    if week and not weekly:
+        raise click.UsageError("--week requires --weekly MODEL.")
+    per_dataset = {
+        "--files": files, "--text-column": text_column, "--revision": revision,
+        "--layout": layout, "--docs-per-row-group": docs_per_row_group, "--first": first,
+        "--lang-pattern": lang_pattern, "--detect-lang": detect_lang,
+        "--detect-code": detect_code, "--chat-template": chat_template,
+    }  # fmt: skip
+    if weekly:
+        _weekly(ctx, weekly, week, dataset, per_dataset, out, documents, max_chars, ascii_)
+        return
     if dataset in BLENDS or dataset in BLEND_ALIASES:
-        per_dataset = {
-            "--files": files, "--text-column": text_column, "--revision": revision,
-            "--layout": layout, "--docs-per-row-group": docs_per_row_group, "--first": first,
-            "--lang-pattern": lang_pattern, "--detect-lang": detect_lang,
-            "--detect-code": detect_code, "--chat-template": chat_template,
-        }  # fmt: skip
         _blend(dataset, per_dataset, out, documents, seed, max_chars, ascii_)
         return
+    _single_dataset(
+        dataset, out, files, text_column, revision, layout, documents, seed, max_chars,
+        docs_per_row_group, first, ascii_, lang_pattern, detect_lang, detect_code, chat_template,
+    )  # fmt: skip
+
+
+def _single_dataset(
+    dataset,
+    out,
+    files,
+    text_column,
+    revision,
+    layout,
+    documents,
+    seed,
+    max_chars,
+    docs_per_row_group,
+    first,
+    ascii_,
+    lang_pattern,
+    detect_lang,
+    detect_code,
+    chat_template,
+) -> None:
+    """Sample one Hugging Face dataset or preset and report its source.
+
+    Args:
+        dataset: Preset name or Hugging Face dataset identifier.
+        out: Output JSONL file path.
+        files: Optional Parquet file glob override.
+        text_column: Optional text column override.
+        revision: Optional dataset revision override.
+        layout: Optional document layout override.
+        documents: Target number of documents to sample.
+        seed: Sampling seed.
+        max_chars: Character cap per document.
+        docs_per_row_group: Optional row-group sample cap.
+        first: Whether to take the first documents in file order.
+        ascii_: Whether to ASCII-escape JSONL output.
+        lang_pattern: Optional language regex override.
+        detect_lang: Whether to run fastText language detection.
+        detect_code: Whether to run Magika code-language detection.
+        chat_template: Optional chat-template model override.
+    """
+    from openinterpretability.corpus import build_from_hub
+
     preset = PRESETS.get(dataset)
     _check_dataset(dataset, preset, files, lang_pattern, detect_lang, detect_code)
+    # Resolve preset defaults once before delegating to Hugging Face Hub sampling.
     try:
         source = build_from_hub(
             preset.dataset if preset else dataset,
@@ -226,6 +289,61 @@ def _same_as(ctx, record: Path, out: Path) -> None:
     except ValueError as error:
         raise click.ClickException(f"{record}: {error}") from error
     _report(source, out, source.documents)
+
+
+def _weekly(
+    ctx,
+    model: str,
+    week: str | None,
+    dataset: str,
+    per_dataset: dict,
+    out: Path,
+    documents: int,
+    max_chars: int,
+    ascii_: bool,
+) -> None:
+    """Build or reuse ``model``'s shared weekly blend corpus.
+
+    Args:
+        ctx: Active Click context for checking explicit ``--seed``.
+        model: Hugging Face model identifier.
+        week: Optional ISO week override ``YYYY-Www``.
+        dataset: Blend name or alias.
+        per_dataset: Mapping of per-preset CLI flags to values.
+        out: Target corpus JSONL path.
+        documents: Target number of documents to sample.
+        max_chars: Character cap per document.
+        ascii_: Whether to ASCII-escape JSONL output.
+    """
+    from openinterpretability.weekly_corpus import ensure_weekly_corpus
+
+    if dataset not in BLENDS and dataset not in BLEND_ALIASES:
+        raise click.UsageError(f"--weekly requires a blend dataset, got {dataset!r}.")
+    if ctx.get_parameter_source("seed") != ParameterSource.DEFAULT:
+        raise click.UsageError("--weekly sets the seed from MODEL and week, so not with --seed.")
+    if given := [name for name, value in per_dataset.items() if value]:
+        raise click.UsageError(
+            f"{', '.join(given)}: set per preset, so not with --weekly {dataset!r}."
+        )
+    # Reuse the cached weekly corpus when present; otherwise build and report components.
+    try:
+        source, reused = ensure_weekly_corpus(
+            model,
+            out,
+            week=week,
+            dataset=dataset,
+            documents=documents,
+            max_chars=max_chars,
+            ascii=ascii_,
+        )
+    except ValueError as error:
+        raise click.UsageError(str(error)) from error
+    if reused:
+        click.echo(f"Reused weekly corpus {out}: {source}")
+        return
+    _report(source, out, documents)
+    for part in source.components or []:
+        click.echo(f"  {part.documents} from {part}")
 
 
 def _blend(dataset, per_dataset: dict, out: Path, documents, seed, max_chars, ascii_) -> None:

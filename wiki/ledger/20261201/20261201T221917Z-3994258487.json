@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-01T22:19:17Z","seed":3994258487,"kind":"explore","model":"openai-community/gpt2","slug":"openai-community--gpt2/L9/N1583-negative","record":null,"audit":"--model openai-community/gpt2 --random --seed 1554000835 --window-tokens 128","pole_forced":false,"until_verified":true,"max_turns":3,"harness_version":"0.6.4"}
