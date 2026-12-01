@@ -49,7 +49,7 @@ def read_labels(path: Path | None) -> dict[str, list[str | None]]:
 
     if path is None or path.suffix != ".jsonl":
         return {}
-    rows = [json.loads(line) for line in jsonl_lines(path.read_bytes().decode("utf-8"))]
+    rows = [json.loads(line) for line in jsonl_lines(path.read_bytes().decode())]
     return {
         name: [row.get(field) for row in rows]
         for field, name in DOCUMENT_LABELS.items()
@@ -471,10 +471,10 @@ def check_default_on(ident, values, scale: float, provenance=None) -> None:
 def check_context(runner, texts) -> None:
     """Whole documents must fit the model's context (GPT-2 reads 1,024 positions)."""
     config = getattr(runner.model, "config", None)
-    limit = getattr(config, "n_positions", None) or getattr(config, "max_position_embeddings", 0)
-    if not limit or runner.tokenizer is None:
+    limit = getattr(config, "n_positions", None) or getattr(config, "max_position_embeddings", None)
+    if not limit or runner.tokenizer is None or not texts:
         return
-    longest = max((len(runner.tokenizer.encode(t)) for t in texts), default=0)
+    longest = max(len(runner.tokenizer.encode(t)) for t in texts)
     if longest > limit:
         raise click.UsageError(
             f"a document has {longest:,} tokens but the model reads at most {limit:,}; "

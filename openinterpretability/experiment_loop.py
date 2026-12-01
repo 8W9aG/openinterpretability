@@ -491,9 +491,9 @@ class Loop:
         """Wait, a minute at a time, while ``open-interpretability pause`` is in force."""
         from openinterpretability.core import pause
 
-        said = False
+        say_once = print
         while (paused := pause.read()) is not None and not stop_file().exists():
-            if not said:
-                print(paused.describe(), flush=True)
-                said = True
+            if say_once is not None:
+                say_once(paused.describe(), flush=True)
+                say_once = None
             self.sleep(60)
