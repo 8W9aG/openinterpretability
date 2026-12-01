@@ -431,7 +431,7 @@ def _from_lm_sae(w: dict[str, torch.Tensor], hyperparams: dict) -> dict[str, tor
     norms = hyperparams["dataset_average_activation_norm"]
     s_in, s_out = d**0.5 / norms["in"], d**0.5 / norms["out"]
     w_enc, w_dec = w["encoder.weight"].T, w["decoder.weight"].T  # [d_in, n], [n, d_out]
-    dec_norm = w_dec.norm(dim=-1)  # [n]
+    dec_norm = w_dec.norm(dim=1)  # [n]
     return {
         # a = h·‖W_dec[f]‖ / s_in, so a > θ·‖W_dec[f]‖ exactly where h > θ·s_in
         "W_enc": w_enc * dec_norm,
