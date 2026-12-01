@@ -1,7 +1,7 @@
 """Confound control: how much of a pole's activation trivial explanations account for.
 
-During the scan we accumulate, per token id and per position, the count, sum and sum
-of squares of the pole strength. From that we derive:
+During the scan we accumulate the count and sum of pole strength per token id and per
+position. We also keep the overall count, sum and sum of squares. From that we derive:
 
 * ``token_r2`` / ``position_r2``: variance explained by a group-mean model (between-
   group sum of squares over total sum of squares);
@@ -41,18 +41,16 @@ class ConfoundAccumulator:
     def _add(store: dict[str, torch.Tensor], keys: torch.Tensor, values: torch.Tensor) -> None:
         if keys.numel() == 0:
             return
-        for name, weights in (
-            ("n", torch.ones_like(values)),
-            ("s", values),
-            ("ss", values * values),
-        ):
+        for name, weights in (("n", torch.ones_like(values)), ("s", values)):
             counts = torch.bincount(keys, weights=weights)
-            current = store.get(name, torch.zeros(0, dtype=torch.float64))
-            if current.numel() < counts.numel():
-                pad = torch.zeros(counts.numel() - current.numel(), dtype=torch.float64)
-                current = torch.cat([current, pad])
-            current[: counts.numel()] += counts
-            store[name] = current
+            current = store.get(name)
+            if current is None:
+                store[name] = counts
+            elif current.numel() < counts.numel():
+                counts[: current.numel()] += current
+                store[name] = counts
+            else:
+                current[: counts.numel()] += counts
 
     def update(self, ids: torch.Tensor, positions: torch.Tensor, strengths: torch.Tensor) -> None:
         """Add a batch of token ids, positions and strengths."""

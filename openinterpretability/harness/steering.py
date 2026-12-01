@@ -18,6 +18,7 @@ only at 4× is off-distribution and weak evidence. A head writes a subspace with
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -55,7 +56,7 @@ def steering_interventions(
             act = act.clone()
             a = act[..., idx]
             a = torch.where(ablate.to(a.device)[:, None], a - isolate_pole(a, pole), a)
-            value = signed.to(a.device, a.dtype)[:, None]
+            value = signed.to(a)[:, None]
             act[..., idx] = torch.where(clamped.to(a.device)[:, None], value, a)
             return act
 
@@ -67,7 +68,7 @@ def steering_interventions(
         def steer_latent(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
             a = dictionary.feature(x, f)
             target = torch.where(ablate.to(a.device)[:, None], torch.zeros_like(a), a)
-            value = clamp.to(a.device, a.dtype)[:, None]
+            value = clamp.to(a)[:, None]
             target = torch.where(clamped.to(a.device)[:, None], value, target)
             return out + ((target - a).unsqueeze(-1) * direction).to(out.dtype)
 
@@ -135,7 +136,7 @@ def steering_samples(
     if runner.tokenizer is None:
         raise ValueError("steering samples need a tokenizer")
     # Each prompt's rows: baseline, ablated, then clamped at each multiple.
-    strengths = [float("nan"), float("nan"), *(max_activation * m for m in multiples)]
+    strengths = [math.nan, math.nan, *(max_activation * m for m in multiples)]
     per_prompt = len(strengths)
     clamp = torch.tensor(strengths * len(prompts))
     ablate = torch.tensor(([False, True] + [False] * len(multiples)) * len(prompts))

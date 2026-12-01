@@ -57,7 +57,7 @@ def unembedding(runner: NeuronHookRunner) -> torch.Tensor:
     if weight is not None:
         unembed = unembed * weight.detach().float().cpu()
     if isinstance(norm, nn.LayerNorm):
-        unembed = unembed - unembed.mean(-1, keepdim=True)
+        unembed = unembed - unembed.mean(1, keepdim=True)
     return unembed
 
 
