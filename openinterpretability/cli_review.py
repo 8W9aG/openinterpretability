@@ -190,7 +190,7 @@ def aligned_latents_text(submission, wiki_dir) -> str:
     from openinterpretability.crossref import describe, format_for_reviewer, load_rows
     from openinterpretability.crossref import registry_explanations as explanations
 
-    rows = load_rows().get(submission.identifier.slug, [])
+    rows = load_rows().get(submission.identifier.slug)
     if not rows:
         click.echo(f"warning: no aligned latents for {submission.identifier.slug}", err=True)
         return ""

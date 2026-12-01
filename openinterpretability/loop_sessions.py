@@ -202,7 +202,7 @@ def stranded_branch(slug: str, since: datetime, git=_git) -> tuple[str, bool] | 
 
     listed = git("ls-remote", "--heads", "origin", f"refs/heads/experiment/{claim_key(slug)}*")
     for row in listed.splitlines():
-        branch = row.split()[-1].removeprefix("refs/heads/")
+        branch = row.split()[1].removeprefix("refs/heads/")
         git("fetch", "--quiet", "origin", branch)
         stamp = git("log", "-1", "--format=%cI", "FETCH_HEAD").strip()
         if not stamp or datetime.fromisoformat(stamp) < since:

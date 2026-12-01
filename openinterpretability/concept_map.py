@@ -136,7 +136,10 @@ def centred(raw, centre):
 
     moved = raw - np.asarray(centre)
     norms = np.linalg.norm(moved, axis=1)
-    return moved / np.where(norms > 0, norms, 1.0)[:, None], norms
+    unit = np.zeros_like(moved, dtype=float)
+    nz = norms > 0
+    unit[nz] = moved[nz] / norms[nz, None]
+    return unit, norms
 
 
 def clusters(vectors, k: int = NEIGHBOURS, target: int = TARGET) -> list[int]:
@@ -150,9 +153,12 @@ def clusters(vectors, k: int = NEIGHBOURS, target: int = TARGET) -> list[int]:
     import numpy as np
 
     sims = vectors @ vectors.T
-    np.fill_diagonal(sims, -np.inf)
-    nearest = np.argsort(-sims, axis=1)[:, : min(k, len(vectors) - 1)]
-    edges = {tuple(sorted((i, int(j)))) for i in range(len(vectors)) for j in nearest[i]}
+    order = np.argsort(-sims)
+    edges = {
+        tuple(sorted((i, int(j))))
+        for i, row in enumerate(order)
+        for j in [x for x in row if int(x) != i][:k]
+    }
     graph = ig.Graph(n=len(vectors), edges=sorted(edges))
     best = None
     for resolution in RESOLUTIONS:
@@ -176,8 +182,10 @@ def layout(vectors, init=None) -> list[tuple[float, float]]:
                         n_neighbors=min(15, len(vectors) - 1))  # fmt: skip
     xy = reducer.fit_transform(vectors)
     low, span = xy.min(0), np.ptp(xy, axis=0)
-    xy = (xy - low) / np.where(span > 0, span, 1.0)
-    return [(round(float(x), 4), round(float(y), 4)) for x, y in xy]
+    scaled = np.zeros_like(xy, dtype=float)
+    nz = span > 0
+    scaled[:, nz] = (xy[:, nz] - low[nz]) / span[nz]
+    return [(round(float(x), 4), round(float(y), 4)) for x, y in scaled]
 
 
 def place_new(old_vectors, old_points: list[dict], new_vectors, k: int = NEIGHBOURS):
@@ -194,11 +202,11 @@ def place_new(old_vectors, old_points: list[dict], new_vectors, k: int = NEIGHBO
         near = np.argsort(-row)[: min(k, len(old_points))]
         weights = np.clip(row[near], 0.0, None)
         weights = weights if weights.sum() > 0 else np.ones(len(near))
-        x = sum(w * old_points[j]["x"] for w, j in zip(weights, near, strict=True)) / weights.sum()
-        y = sum(w * old_points[j]["y"] for w, j in zip(weights, near, strict=True)) / weights.sum()
+        x = sum(weights[i] * old_points[j]["x"] for i, j in enumerate(near)) / weights.sum()
+        y = sum(weights[i] * old_points[j]["y"] for i, j in enumerate(near)) / weights.sum()
         votes = Counter()
-        for w, j in zip(weights, near, strict=True):
-            votes[old_points[j]["cluster"]] += float(w)
+        for i, j in enumerate(near):
+            votes[old_points[j]["cluster"]] += float(weights[i])
         region = min(votes, key=lambda r: (-votes[r], r))
         out.append((round(float(x), 4), round(float(y), 4), int(region)))
     return out
@@ -230,8 +238,7 @@ def _fit(poles: list[Pole], raw, old: dict | None, place, group):
     init = _start(poles, vectors, old) if old else None
     xy = place(vectors) if init is None else place(vectors, init=init)
     member = group(vectors)
-    rows = zip(poles, xy, member, norms, strict=True)
-    return centre, [_point(p, x, y, c, n) for p, (x, y), c, n in rows]
+    return centre, [_point(p, xy[i][0], xy[i][1], member[i], norms[i]) for i, p in enumerate(poles)]
 
 
 def _extend(poles: list[Pole], raw, old: dict):
@@ -242,13 +249,13 @@ def _extend(poles: list[Pole], raw, old: dict):
     vectors, norms = centred(raw, centre)
     kept = {p["slug"]: p for p in old["points"]}
     is_old = [p.slug in kept for p in poles]
-    olds = [kept[p.slug] for p, o in zip(poles, is_old, strict=True) if o]
+    olds = [kept[p.slug] for i, p in enumerate(poles) if is_old[i]]
     placed = iter(place_new(vectors[is_old], olds, vectors[[not o for o in is_old]]))
     points = []
-    for p, o, n in zip(poles, is_old, norms, strict=True):
+    for i, p in enumerate(poles):
         was = kept.get(p.slug)
-        x, y, c = (was["x"], was["y"], was["cluster"]) if o else next(placed)
-        points.append(_point(p, x, y, c, n))
+        x, y, c = (was["x"], was["y"], was["cluster"]) if is_old[i] else next(placed)
+        points.append(_point(p, x, y, c, norms[i]))
     return centre, points
 
 
@@ -260,11 +267,11 @@ def _start(poles: list[Pole], vectors, old: dict):
     is_old = np.array([p.slug in kept for p in poles])
     if not is_old.any():
         return None
-    olds = [kept[p.slug] for p, o in zip(poles, is_old, strict=True) if o]
+    olds = [kept[p.slug] for i, p in enumerate(poles) if is_old[i]]
     new = iter(place_new(vectors[is_old], olds, vectors[~is_old]))
     start = [
-        (kept[p.slug]["x"], kept[p.slug]["y"]) if o else next(new)[:2]
-        for p, o in zip(poles, is_old, strict=True)
+        (kept[p.slug]["x"], kept[p.slug]["y"]) if is_old[i] else next(new)[:2]
+        for i, p in enumerate(poles)
     ]
     return np.array(start, dtype=float)
 
@@ -292,9 +299,9 @@ def write(found: dict, path: Path = SHARED) -> None:
     points = ",\n  ".join(json.dumps(p, ensure_ascii=False) for p in found["points"])
     centre = json.dumps(found["centre"])
     text = f'{head},\n "points": [\n  {points}\n ],\n "centre": {centre}\n}}\n'
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode())
 
 
 def load(path: Path = SHARED) -> dict | None:
     """A written map, or None when there is none."""
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    return json.loads(path.read_bytes()) if path.exists() else None

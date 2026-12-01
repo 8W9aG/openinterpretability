@@ -283,7 +283,8 @@ def test_auto_sign_does_nothing_otherwise(auto_signing, keys, monkeypatch, setti
     assert not signature_path(record).exists()
 
 
-GATE = Path(__file__).parents[1] / "openinterpretability" / "signing.py"
+_ROOT = Path(__file__).parents[1]
+GATE = (_ROOT.parent if _ROOT.name == "mutants" else _ROOT) / "openinterpretability" / "signing.py"
 
 
 def gate_records(tmp_path, monkeypatch, keys):
