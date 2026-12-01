@@ -59,7 +59,9 @@ def local_iteration(options: el.Options, plan_next, claims) -> el.Result:
         )
     corpus = options.corpus or "corpus.jsonl"
     # The work steps only: the claim and the post both call git and gh.
-    _, *work, _ = el.steps(plan, corpus, options.proposer, options.reviewer, options.corpus is None)
+    _, *work, _ = el.steps(
+        plan, corpus, options.proposer, options.reviewer, weekly_corpus=options.corpus is None
+    )
     el.say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}, locally")
     before = wiki_files()  # so that only this draw's files count as its record
     el.run_steps(work)

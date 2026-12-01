@@ -24,7 +24,7 @@ Usage: scripts/experiment-loop.sh [options]
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
                        muse, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
-  --corpus PATH        Scan corpus (default: each new scan builds a fresh `mixed` corpus)
+  --corpus PATH        Scan corpus (default: each model's shared weekly `mixed` corpus)
   --max N              Stop after N experiments; 0 = until claude fails (default: 0)
   --epsilon P          Exploration probability passed to `open-interpretability next` (default: 0.7)
   --worktree DIR       Worktree to run in (default: ../<repo>-loop, created if missing)
@@ -101,10 +101,10 @@ fi
 # Records name the product that drove them (RunEnvironment.agent_product, issue #3235).
 export OPENINTERPRETABILITY_AGENT_PRODUCT="${OPENINTERPRETABILITY_AGENT_PRODUCT:-claude-code-loop}"
 command -v gh >/dev/null || { echo "gh is required to claim and post experiments" >&2; exit 1; }
-CORPUS_OPTION="--fresh-corpus"
+CORPUS_OPTION=""
 if [[ -n $CORPUS ]]; then
   [[ -f $CORPUS ]] || { echo "corpus not found: $CORPUS" >&2; exit 1; }
-  CORPUS_OPTION="--corpus $(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
+  CORPUS_OPTION=" --corpus $(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
 fi
 if [[ $REVIEWER == "$PROPOSER" ]]; then
   echo "warning: proposer and reviewer are both $PROPOSER, so every review will be badged" \
@@ -125,7 +125,7 @@ Run exactly one experiment end to end and land it, following the land-experiment
 (which builds on choose-next-experiment), then stop. You are in an unattended loop: don't ask questions; make the call the skill
 describes and note it in the PR description.
 
-- Plan with: uv run open-interpretability next --top 5 --epsilon $EPSILON --steps $CORPUS_OPTION$STEP_MODELS
+- Plan with: uv run open-interpretability next --top 5 --epsilon $EPSILON --steps$CORPUS_OPTION$STEP_MODELS
   and follow the steps it prints.
 - Proposer: pass --agent-model $PROPOSER to every \`open-interpretability audit\`.
 - Reviewer: pass --agent-model $REVIEWER to every \`open-interpretability verify\`, replacing any

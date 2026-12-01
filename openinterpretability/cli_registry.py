@@ -161,13 +161,13 @@ def _refuse_while_paused() -> None:
     "--corpus",
     default="corpus.jsonl",
     show_default=True,
-    help="For --steps: the corpus a new scan reads.",
+    help="For --steps: a fixed corpus a new scan reads (default: the model's weekly corpus).",
 )
 @click.option(
     "--fresh-corpus",
     is_flag=True,
-    help="For --steps: a new scan first builds its own corpus (the default blend, with the "
-    "draw's seed). Not with --corpus.",
+    help="For --steps: build a per-draw corpus from the draw's seed instead of the weekly "
+    "corpus. Not with --corpus.",
 )
 @click.option(
     "--proposer",
@@ -219,11 +219,11 @@ def next_experiment(
 
     _refuse_while_paused()
     max_turns = max_turns or uv.MAX_TURNS
-    if continue_slug:
-        _print_next_turn(continue_slug, wiki_dir, corpus, proposer, reviewer)
-        return
-
     source = click.get_current_context().get_parameter_source("corpus")
+    weekly_corpus = not fresh_corpus and source == ParameterSource.DEFAULT
+    if continue_slug:
+        _print_next_turn(continue_slug, wiki_dir, corpus, proposer, reviewer, weekly_corpus)
+        return
     if fresh_corpus and source != ParameterSource.DEFAULT:
         raise click.UsageError("--fresh-corpus and --corpus both set the scan's corpus.")
     plan = plan_next(
@@ -244,7 +244,7 @@ def next_experiment(
         click.echo(f"Until verified: yes, at most {max_turns} turns (#4485).")
     if steps:
         turns = max_turns if keep else None
-        _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns)
+        _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns, weekly_corpus)
 
 
 def _describe(plan, top: int) -> None:
@@ -267,7 +267,9 @@ def _describe(plan, top: int) -> None:
     _list_candidates(plan, top)
 
 
-def _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns=None) -> None:
+def _print_steps(
+    plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns=None, weekly_corpus=False
+) -> None:
     """Record the draw in the ledger, then print its steps, whose claim commits the entry.
 
     ``turns`` is an until-verified draw's turns, at most, or None for one turn.
@@ -279,12 +281,20 @@ def _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns
     ledger = record_draw_entry(plan, wiki_dir, turns)
     click.echo(f"\nDraw recorded in the ledger: {ledger}")
     click.echo("\nSteps:")
-    click.echo(render(draw_steps(plan, corpus, proposer, reviewer, fresh_corpus, ledger)))
+    click.echo(
+        render(
+            draw_steps(
+                plan, corpus, proposer, reviewer, fresh_corpus, ledger, weekly_corpus=weekly_corpus
+            )
+        )
+    )
     if turns:
         click.echo("\n" + uv.rule(draw_slug(plan.choice), turns))
 
 
-def _print_next_turn(slug: str, wiki_dir, corpus, proposer, reviewer) -> None:
+def _print_next_turn(
+    slug: str, wiki_dir, corpus, proposer, reviewer, weekly_corpus: bool = False
+) -> None:
     """The steps of an until-verified draw's next turn on ``slug``, after its claim (#4485)."""
     from openinterpretability import until_verified as uv
     from openinterpretability.draw_steps import render
@@ -295,7 +305,8 @@ def _print_next_turn(slug: str, wiki_dir, corpus, proposer, reviewer) -> None:
         raise click.ClickException(f"{slug} has no superseding follow-up: the draw ends here.")
     c = plan.choice
     click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
-    click.echo(render(draw_steps(plan, corpus, proposer, reviewer)[1:]))
+    next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus)
+    click.echo(render(next_steps[1:]))
 
 
 @cli.command(name="ledger")

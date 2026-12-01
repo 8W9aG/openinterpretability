@@ -190,6 +190,7 @@ def test_corpus_rebuild_scanned_source_and_build_args(tmp_path, monkeypatch):
         "max_chars": 500,
         "ascii": True,
         "revisions": {},
+        "corpus_week": None,
     }
 
     hub_src = CorpusSource(

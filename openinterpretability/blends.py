@@ -191,6 +191,7 @@ def build_blend(
     max_chars: int = 3000,
     ascii: bool = False,
     revisions: dict[str, str | None] | None = None,
+    corpus_week: str | None = None,
 ) -> CorpusSource:
     """Sample each of a blend's presets (:data:`BLENDS`) and write one corpus.
 
@@ -236,4 +237,5 @@ def build_blend(
         license="; ".join(f"{c.dataset}: {c.license or 'not stated'}" for c in components),
         blend=name,
         components=components,
+        corpus_week=corpus_week,
     )
