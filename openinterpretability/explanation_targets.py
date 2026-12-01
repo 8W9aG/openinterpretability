@@ -148,7 +148,8 @@ def explained_now(model: str, order: list, groups: list, wiki_dir: Path) -> set:
     circuits = circuit_labels(wiki_dir, model)
     covered = {u for g in groups if _group_status(g, labels, circuits) == "VERIFIED"
                for u in g.units}  # fmt: skip
-    verified = {u for u, *_ in order if labels.get(_slug(model, u), ("",))[0] == "VERIFIED"}
+    verified = {u for u, *_ in order
+                if (lbl := labels.get(_slug(model, u))) and lbl[0] == "VERIFIED"}  # fmt: skip
     return covered | verified
 
 
@@ -180,8 +181,8 @@ class ShareMeter(_Keyed):
     def __call__(self) -> float:
         """The share of the total |attribution| that is explained now."""
         done = explained_now(self.model, self.order, self.groups, self.wiki_dir)
-        total = sum(a for _, a, _, _ in self.order) or 1.0
-        return sum(a for unit, a, _, _ in self.order if unit in done) / total
+        total = sum(a for _, a, _, _ in self.order)
+        return sum(a for unit, a, _, _ in self.order if unit in done) / total if total else 0.0
 
 
 @dataclass

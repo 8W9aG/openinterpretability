@@ -157,7 +157,17 @@ def test_a_pr_that_may_not_merge_is_left_open(repo, fakes, monkeypatch, capsys, 
 
 
 def test_a_failed_step_closes_the_pr_and_counts(repo, fakes, monkeypatch, capsys):
-    monkeypatch.setattr(el, "steps", _steps_with("boom"))
+    real_steps = _steps_with("boom")
+    calls = 0
+
+    def bounded_steps(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls > 3:
+            pytest.fail("loop did not stop after max_failures")
+        return real_steps(*args, **kwargs)
+
+    monkeypatch.setattr(el, "steps", bounded_steps)
     assert _loop(max_experiments=5, max_failures=2).run() == 1
     out = capsys.readouterr().out
     assert out.count("RESULT: none verify failed") == 2
@@ -540,6 +550,7 @@ def test_a_local_run_writes_each_record_with_no_git_or_gh(tmp_path, monkeypatch,
 
 
 def test_a_local_draw_with_an_unknown_unit_is_a_loop_error(monkeypatch):
+    monkeypatch.setattr(el, "reset", lambda: pytest.fail("local draw must not reset"))
     monkeypatch.setattr(el, "draw_slug", lambda choice: None)
     options = el.Options("p", "r", local=True)
     with pytest.raises(el.LoopError, match="is unknown"):
