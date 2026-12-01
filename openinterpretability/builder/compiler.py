@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -89,13 +90,9 @@ def load_records(audits_dir: Path) -> list[AuditRecord]:
     return records
 
 
-def _environment(grid_scale: int = 1) -> Environment:
-    """The templates' environment: their filters and globals.
-
-    Args:
-        grid_scale: The most studied neurons in any block of any status grid, the one scale
-            of every model's grid (#5836).
-    """
+@cache
+def _base_environment() -> Environment:
+    """The shared template environment, compiled once per process (#8092)."""
     env = Environment(
         loader=ChoiceLoader(
             [  # this repo's templates first, then labinacan's (#6628)
@@ -107,12 +104,12 @@ def _environment(grid_scale: int = 1) -> Environment:
         undefined=StrictUndefined,
         trim_blocks=True,
         lstrip_blocks=True,
+        auto_reload=False,
     )
     number_filters(env)  # pct, pct_fine, num, thousands and pval
     env.globals["roles"] = ROLES
     env.globals["charts"] = charts  # page-level charts: the layer map
     env.globals["pieces"] = pieces  # the pieces bars of a model and of a layer
-    env.globals["grid_scale"] = grid_scale  # the most studied neurons in any grid block
     env.globals["statuses"] = statuses  # unit statuses, their order and colours
     env.globals["is_broad"] = is_broad  # a VERIFIED unit active on most held-out text (#4545)
     env.globals["palette"] = palette  # the status and pole colours
@@ -123,6 +120,18 @@ def _environment(grid_scale: int = 1) -> Environment:
     env.globals["heat_html"] = heat_html  # token heatmaps, built in Python for speed
     env.globals["values_rows"] = values_rows  # and the rows of their values tables
     env.globals["record_schema"] = record_schema.current().as_posix()  # records' schema (#3291)
+    return env
+
+
+def _environment(grid_scale: int = 1) -> Environment:
+    """The templates' environment: their filters and globals.
+
+    Args:
+        grid_scale: The most studied neurons in any block of any status grid, the one scale
+            of every model's grid (#5836).
+    """
+    env = _base_environment()
+    env.globals["grid_scale"] = grid_scale  # the most studied neurons in any grid block
     return env
 
 
