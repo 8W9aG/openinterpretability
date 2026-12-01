@@ -91,7 +91,7 @@ def sample_documents(
     # One footer read per file: in parallel, since a dataset of 880 files takes minutes serially.
     with ThreadPoolExecutor(16) as pool:
         counts = list(pool.map(lambda path: row_groups(fs, path), paths))
-    groups = [(path, i) for path, n in zip(paths, counts, strict=True) for i in range(n)]
+    groups = [(paths[k], i) for k, n in enumerate(counts) for i in range(n)]
     rng.shuffle(groups)
     # Few row groups (a small dataset): take more from each, so the sample still fills.
     take = max(docs_per_row_group, math.ceil(documents / max(len(groups), 1)))
@@ -164,7 +164,9 @@ def _read_groups(
         texts = (
             [chat(row) if row else "" for row in parts[0]]
             if chat
-            else ["\n\n".join(filter(None, row)) for row in zip(*parts, strict=True)]
+            else [
+                "\n\n".join(filter(None, (p[idx] for p in parts))) for idx in range(len(parts[0]))
+            ]
         )
         yield texts, table.column(label_column).to_pylist() if label_column else None
 
