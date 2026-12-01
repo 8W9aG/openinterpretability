@@ -224,7 +224,9 @@ class PromptView:
 
 def unit_href(slug: str | None) -> str | None:
     """The unit page of a pole or head slug: ``models/<model>/L3/N7.html``."""
-    found = UNIT_PAGE.match(slug or "")
+    if not slug:
+        return None
+    found = UNIT_PAGE.match(slug)
     return f"models/{found['model']}/L{found['layer']}/{found['unit']}.html" if found else None
 
 
@@ -265,7 +267,7 @@ def load_views(wiki_dir: Path, states: dict | None = None) -> list[PromptView]:
         views = [_view(path, scrub(record), states, wiki_dir) for path, record in records]
         by_id = {v.record.id: v for v in views}
         for v in views:
-            v.previous = by_id.get(v.record.previous or "")
+            v.previous = by_id.get(v.record.previous)
         views.sort(key=lambda v: v.record.written, reverse=True)
         first = views[0].record
         answers = load_answers(wiki_dir, first.model_name, first.prompt_id)
@@ -293,7 +295,7 @@ def _view(path: Path, record, states: dict, wiki_dir: Path) -> ExplanationView:
 
 def _source(path: Path, wiki_dir: Path) -> str:
     """A record's path in the repository, for its page's source link."""
-    return path.relative_to(wiki_dir.parent).as_posix() if wiki_dir.parent else str(path)
+    return path.relative_to(wiki_dir.parent).as_posix()
 
 
 def by_model(views) -> dict[str, list]:
@@ -359,10 +361,11 @@ def write_space(render, model: str) -> str | None:
     href = f"models/{model_slug(model)}/embedding-space.json"
     target = render.output_dir / href
     if not target.exists():
-        data = json.loads(source.read_text(encoding="utf-8"))
+        data = json.loads(source.read_bytes())
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps({"layers": data["layers"], "cloud": data["cloud"]},
-                                     separators=(",", ":")), encoding="utf-8")  # fmt: skip
+        payload = json.dumps({"layers": data["layers"], "cloud": data["cloud"]},
+                             separators=(",", ":"))  # fmt: skip
+        target.write_bytes(payload.encode())
     return href
 
 
@@ -376,8 +379,8 @@ def write_routes(render, answer: AnswerView) -> dict:
     folder = render.output_dir / answer.href.removesuffix(".html")
     folder.mkdir(parents=True, exist_ok=True)
     for _, d in drawn:
-        (folder / f"fig-{d.name}.svg").write_text(d.svg, encoding="utf-8")
-        (folder / f"fig-{d.name}-static.svg").write_text(d.static or d.svg, encoding="utf-8")
+        (folder / f"fig-{d.name}.svg").write_bytes(d.svg.encode())
+        (folder / f"fig-{d.name}-static.svg").write_bytes((d.static or d.svg).encode())
     return dict(drawn)
 
 
@@ -392,7 +395,7 @@ def write_figures(render, view: ExplanationView) -> list:
     folder.mkdir(parents=True, exist_ok=True)
     drawn = with_run(data, getattr(view.record, "run", None), view.record.answer)
     for d in drawn:
-        (folder / f"fig-{d.name}.svg").write_text(d.svg, encoding="utf-8")
+        (folder / f"fig-{d.name}.svg").write_bytes(d.svg.encode())
         if d.static:
-            (folder / f"fig-{d.name}-static.svg").write_text(d.static, encoding="utf-8")
+            (folder / f"fig-{d.name}-static.svg").write_bytes(d.static.encode())
     return drawn
