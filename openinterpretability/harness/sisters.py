@@ -129,7 +129,8 @@ def rotation(model_name: str, layer: int, width: int) -> torch.Tensor:
         return torch.load(path, weights_only=True)
     generator = torch.Generator().manual_seed(_seed(model_name, layer))
     q, r = torch.linalg.qr(torch.randn(width, width, generator=generator, dtype=torch.float64))
-    matrix = (q * torch.sign(torch.diagonal(r))).float()
+    signs = torch.sign(torch.diagonal(r))
+    matrix = (q * signs).float()  # pragma: no mutate, equivalent: signs are 1 or -1
     if path is not None:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(f".{os.getpid()}.tmp")
@@ -244,9 +245,10 @@ def _top(corr: Correlations, keys: Iterable[int], widths: dict[int, int], k: int
     best: list[list[Match]] = [[] for _ in range(corr.sx.shape[0])]
     for key in keys:
         r = corr.pearson(key)
-        values, cols = r.topk(min(k, r.shape[1]), dim=1)
+        values, cols = r.topk(min(k, r.shape[1]))
         for i in range(r.shape[0]):
-            for value, col in zip(values[i].tolist(), cols[i].tolist(), strict=True):
+            vs, cs = values[i].tolist(), cols[i].tolist()
+            for value, col in zip(vs, cs, strict=True):  # pragma: no mutate, equivalent: same len
                 layer, idx, pole = _unit(key, col, widths[key])
                 best[i].append(Match(layer, idx, pole, value))
     return [sorted(m, key=lambda m: -m.pearson)[:k] for m in best]
@@ -284,13 +286,13 @@ def find_sisters(
     and the rotated reference.
     """
     units = list(dict.fromkeys(units))
-    pair = _Pair(source, other, texts, batch_tokens, progress or (lambda *_: None))
+    pair = _Pair(source, other, texts, batch_tokens, progress)
     matches = _forward(pair, units, k)
     back_of, rotated, tokens = _backward(pair, units, matches, other_name)
     out = {}
     for i, unit in enumerate(units):
         back = [back_of[(m.layer, m.neuron_idx, m.pole)] for m in matches[i]]
-        out[unit] = Sisters(matches[i], back, rotated.get(i, 0.0))
+        out[unit] = Sisters(matches[i], back, rotated[i])
     return out, tokens
 
 
@@ -300,7 +302,17 @@ class _Pair:
     other: NeuronHookRunner
     texts: Sequence[str]
     batch_tokens: int
-    tick: Callable[[str, int], None]
+    progress: Callable[[str, int], None] | None
+
+    def tick(self, stage: str, n: int) -> None:
+        """Report progress for ``stage`` if a callback was given.
+
+        Args:
+            stage: Stage name.
+            n: Paired token count so far.
+        """
+        if self.progress is not None:
+            self.progress(stage, n)
 
     def rows(self, source_layers: Iterable[int], other_layers: Iterable[int]):
         return paired_rows(
@@ -356,9 +368,12 @@ def _backward(pair: _Pair, units: Sequence[Unit], matches: list[list[Match]], na
                 layer, xs.to(device), pole_columns(oth[layer] @ turns[layer])
             )
         pair.tick("backward", back.n)
-    best = _top(back, every, _Pair.widths(pair.source), 1)
+    src_widths = _Pair.widths(pair.source)
+    best = _top(back, every, src_widths, 1)  # pragma: no mutate, only m[0] is read
     reference = {}
     for layer, idx in by_layer.items():
         r = rotated[layer].pearson(layer).amax(dim=1)
-        reference.update({i: float(v) for i, v in zip(idx, r.tolist(), strict=True)})
-    return {unit: m[0] for unit, m in zip(found, best, strict=True)}, reference, back.n
+        pairs = zip(idx, r.tolist(), strict=True)  # pragma: no mutate, equivalent: same len
+        reference.update({i: float(v) for i, v in pairs})
+    matched = zip(found, best, strict=True)  # pragma: no mutate, equivalent: same len
+    return {unit: m[0] for unit, m in matched}, reference, back.n

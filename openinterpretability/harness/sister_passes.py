@@ -168,7 +168,8 @@ class _Stages:
         self.models[key].tokens = tokens
         for job in jobs:
             src = self.models[job.source].tokens
-            job.rows = [_boundaries(a, b) for a, b in zip(src, tokens, strict=True)]
+            pairs = zip(src, tokens, strict=True)  # pragma: no mutate, equivalent: same len
+            job.rows = [_boundaries(a, b) for a, b in pairs]
             job.other_layers, job.other_revision = runner.n_layers, _revision(runner)
         every = list(range(runner.n_layers))
         corr = self._correlate(runner, tokens, jobs, "forward")
@@ -239,7 +240,8 @@ class _Stages:
         back = self._correlate(runner, tokens, jobs, "backward")
         widths = {layer: runner.mlp_width(layer) for layer in every}
         for job in jobs:
-            best = _top(back[id(job)], every, widths, 1)
+            corr = back[id(job)]
+            best = _top(corr, every, widths, 1)  # pragma: no mutate, only m[0] is read
             job.back = [m[0] for m in best]
         del runner
         _free()
@@ -282,24 +284,24 @@ class _Stages:
         model = self.models[job.source]
         cols = [model.units.index(u) for u in units]
         parts = [
-            model.series[d][job.rows[d][0]][:, cols]
-            for d in docs
-            if job.rows[d][0] and model.series[d] is not None
+            model.series[d][job.rows[d][0]][:, cols] for d in docs if model.series[d] is not None
         ]
         return torch.cat(parts) if parts else torch.zeros(0, len(cols))
 
     def result(self, job: Job) -> dict[Unit, Sisters]:
         """Each of ``job.units`` with its matches, back partners and rotated reference."""
-        back_of = dict(zip(job.match_units, job.back, strict=True))
+        units, backs = job.match_units, job.back
+        back_of = dict(zip(units, backs, strict=True))  # pragma: no mutate, same len
         reference = {}
         for layer, idx in job.by_layer.items():
             r = job.rotated[layer].pearson(layer).amax(dim=1)
-            reference.update({i: float(v) for i, v in zip(idx, r.tolist(), strict=True)})
+            ref_pairs = zip(idx, r.tolist(), strict=True)  # pragma: no mutate, equivalent: same len
+            reference.update({i: float(v) for i, v in ref_pairs})
         return {
             unit: Sisters(
                 job.matches[i],
                 [back_of[(m.layer, m.neuron_idx, m.pole)] for m in job.matches[i]],
-                reference.get(i, 0.0),
+                reference[i],
             )
             for i, unit in enumerate(job.units)
         }
@@ -362,34 +364,43 @@ def _width(job: Job, stage: str) -> int:
     return len(job.units) if stage == "forward" else len(job.match_units)
 
 
+def _pack(items: list, costs: list[int], budget: int) -> list[list]:
+    """Pack ``items`` in order into groups whose summed ``costs`` fit in ``budget``.
+
+    Args:
+        items: Items to pack in order.
+        costs: Cost per item, matching ``items``.
+        budget: Maximum cost per group.
+
+    Returns:
+        Groups of items in order.
+    """
+    if not items:
+        return []
+    groups, size = [[items[0]]], costs[0]
+    rest_items, rest_costs = items[1:], costs[1:]
+    pairs = zip(rest_items, rest_costs, strict=True)  # pragma: no mutate, equivalent: same len
+    for item, need in pairs:
+        if size + need > budget:
+            groups.append([])
+            size = 0
+        groups[-1].append(item)
+        size += need
+    return groups
+
+
 def _job_groups(jobs: list[Job], columns: int, budget: int, stage: str) -> list[list[Job]]:
     """``jobs`` in order, cut into groups whose running totals fit in ``budget`` bytes.
 
     Each source series costs ``columns`` float64 sums (:class:`Correlations`). A job over
     the budget on its own gets a group of its own.
     """
-    groups, size = [], budget + 1
-    for job in jobs:
-        need = _width(job, stage) * columns * 8
-        if size + need > budget:
-            groups.append([])
-            size = 0
-        groups[-1].append(job)
-        size += need
-    return groups
+    return _pack(jobs, [_width(job, stage) * columns * 8 for job in jobs], budget)
 
 
 def _groups(layers: list[int], runner, budget: int) -> list[list[int]]:
     """``layers`` in order, cut into groups whose rotations fit in ``budget`` bytes."""
-    groups, size = [], budget + 1
-    for layer in layers:
-        need = runner.mlp_width(layer) ** 2 * 4
-        if size + need > budget:
-            groups.append([])
-            size = 0
-        groups[-1].append(layer)
-        size += need
-    return groups
+    return _pack(layers, [runner.mlp_width(layer) ** 2 * 4 for layer in layers], budget)
 
 
 def _passes(
@@ -454,7 +465,7 @@ def _revision(runner) -> str | None:
 def _free() -> None:
     """Collect the model that a stage dropped, and empty the device's cache."""
     gc.collect()
-    if torch.backends.mps.is_available():
+    if torch.backends.mps.is_available() and torch.mps.current_allocated_memory():
         torch.mps.empty_cache()
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
