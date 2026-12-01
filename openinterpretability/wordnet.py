@@ -259,8 +259,7 @@ def format_for_proposer(examples: Sequence[ActivatingExample], lex: Lexicon | No
 def descendants(lex: Lexicon, synset: str) -> list[str]:
     """The hyponyms of ``synset``, transitively, in the order they are found."""
     seen, todo, found = set(), list(lex.hyponyms(synset)), []
-    while todo:
-        s = todo.pop()
+    for s in todo:
         if s not in seen:
             seen.add(s)
             found.append(s)
