@@ -33,20 +33,22 @@ NULLS = 64  # null directions beside the superposition, for the causal metrics
 def directions(ident: SuperpositionIdentifier, profile: SuperpositionProfile, width: int):
     """``[width, 1 + NULLS]``: the unit direction ŵ, then the null directions."""
     rng = random.Random(int(ident.superposition_id, 16))
-    weights = [m.weight for m in profile.members]
-    columns = [list(zip(profile.neurons, weights, strict=True))]
-    magnitudes = [abs(w) for w in weights]
+    columns = [[(m.neuron_idx, m.weight) for m in profile.members]]
+    magnitudes = [abs(m.weight) for m in profile.members]
     for _ in range(NULLS):
-        neurons = rng.sample(range(width), len(weights))
+        neurons = rng.sample(range(width), len(magnitudes))
         shuffled = rng.sample(magnitudes, len(magnitudes))
-        columns.append(
-            [(n, w * rng.choice((1, -1))) for n, w in zip(neurons, shuffled, strict=True)]
-        )
+        col = []
+        for i in range(len(magnitudes)):
+            sign = rng.choice((1, -1))
+            signed = shuffled[i] * sign  # pragma: no mutate, equivalent: sign is 1 or -1
+            col.append((neurons[i], signed))
+        columns.append(col)
     q = torch.zeros(width, len(columns))
     for j, column in enumerate(columns):
         for neuron, weight in column:
             q[neuron, j] = weight
-    return q / q.norm(dim=0, keepdim=True)
+    return q / q.norm(dim=0)
 
 
 def build_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
