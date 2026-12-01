@@ -145,6 +145,7 @@ PRICES["grok-build"] = PRICES["grok-build-0.1"]
 # Every version of a family, for example muse-spark-1.3-contributor, at one price. Muse Spark is
 # priced at its Contributor tier (Meta may train on the prompts), which these runs use.
 FAMILIES: dict[str, list[tuple[date, Price]]] = {
+    "jev": [(ALWAYS, Price(0.042, 0.0, 0.042))],
     "muse-spark": [(ALWAYS, Price(0.10, 0.20, 0.002))],
 }
 

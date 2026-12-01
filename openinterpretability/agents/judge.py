@@ -130,6 +130,11 @@ class ExplanationJudge(LLMAgent):
         self, explanation: str, windows: Sequence[TaskWindow], noun: str = "neuron"
     ) -> DetectionAnswer:
         """Ask the judge the detection question."""
+        from openinterpretability.agents.jev import is_jev_model, judge_windows
+
+        if is_jev_model(self.model):
+            active = judge_windows(self.model, explanation, windows, kind="detection", noun=noun)
+            return DetectionAnswer(active=active)
         prompt = self.detection_prompt(explanation, windows, noun)
         return self.structured(DetectionAnswer, prompt)
 
@@ -137,6 +142,11 @@ class ExplanationJudge(LLMAgent):
         self, explanation: str, windows: Sequence[TaskWindow], noun: str = "neuron"
     ) -> FuzzingAnswer:
         """Ask the judge the fuzzing question."""
+        from openinterpretability.agents.jev import is_jev_model, judge_windows
+
+        if is_jev_model(self.model):
+            correct = judge_windows(self.model, explanation, windows, kind="fuzzing", noun=noun)
+            return FuzzingAnswer(correct=correct)
         return self.structured(FuzzingAnswer, self.fuzzing_prompt(explanation, windows, noun))
 
 

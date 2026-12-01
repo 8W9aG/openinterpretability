@@ -1,0 +1,220 @@
+"""TypeSafe AI Jev backend for explanation simulation scoring (#8212, #8062).
+
+Jev evaluates a shared ``state`` against a map of ``noul`` (yes/no probability) questions
+in one HTTP call to ``/v1/systemone``. Default thresholds come from 5-fold cross-validation
+across 163 Haiku-judged tasks in ``docs/analyses/experiment-throughput.md``.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+from typing import Any, Literal
+
+from openinterpretability.agents.judge import MARK_CLOSE, MARK_OPEN, TaskWindow, _show
+from openinterpretability.core import costs
+from openinterpretability.core.exceptions import AgentError
+
+PREFIX = "typesafe/"
+DEFAULT_BASE_URL = "https://api.typesafe.ai"
+API_KEY_ENV = "TYPESAFE_API_KEY"
+BASE_URL_ENV = "TYPESAFE_BASE_URL"
+INPUT_USD_PER_MILLION = 0.042
+# 5-fold CV thresholds over 163 stored Haiku tasks (all 5 folds chose 0.35 / 0.20).
+DETECTION_THRESHOLD = 0.35
+FUZZING_THRESHOLD = 0.20
+TIMEOUT_SECONDS = 45.0
+
+
+def is_jev_model(model: str) -> bool:
+    """Return True when ``model`` selects a TypeSafe AI Jev model.
+
+    Args:
+        model: Model identifier string such as ``typesafe/jev-latest``.
+
+    Returns:
+        True when ``model`` starts with ``typesafe/``.
+
+    >>> is_jev_model("typesafe/jev-latest")
+    True
+    >>> is_jev_model("anthropic/claude-haiku-5-5")
+    False
+    """
+    return model.startswith(PREFIX)
+
+
+def api_key(env: Mapping[str, str] | None = None, dotenv: Path | None = None) -> str:
+    """Read ``TYPESAFE_API_KEY`` from ``env`` or a git-ignored ``.env`` file.
+
+    Args:
+        env: Environment mapping; defaults to ``os.environ``.
+        dotenv: Fallback ``.env`` path; defaults to ``Path('.env')``.
+
+    Returns:
+        The non-empty API key string.
+
+    Raises:
+        AgentError: When the key is missing from both ``env`` and ``dotenv``.
+
+    >>> api_key({"TYPESAFE_API_KEY": "demo-key"})
+    'demo-key'
+    """
+    source = os.environ if env is None else env
+    if value := source.get(API_KEY_ENV, "").strip():
+        return value
+    path = Path(".env") if dotenv is None else dotenv
+    if path.exists():
+        prefix = f"{API_KEY_ENV}="
+        for line in path.read_text().splitlines():
+            if line.startswith(prefix) and (
+                found := line.removeprefix(prefix).strip().strip("\"'")
+            ):
+                return found
+    raise AgentError(f"{API_KEY_ENV} is not set in the environment or {path}.")
+
+
+def _post_systemone(
+    payload: dict[str, Any], key: str, base_url: str | None = None
+) -> dict[str, Any]:
+    """Send one System One JSON request to TypeSafe AI.
+
+    Args:
+        payload: Request body with ``model``, ``state`` and ``questions``.
+        key: Bearer token for TypeSafe AI.
+        base_url: Optional API base URL overriding ``TYPESAFE_BASE_URL``.
+
+    Returns:
+        Decoded JSON response object.
+
+    Raises:
+        AgentError: On HTTP, network, timeout or JSON decode failures.
+    """
+    root = (base_url or os.environ.get(BASE_URL_ENV) or DEFAULT_BASE_URL).rstrip("/")
+    if not root.startswith(("https://", "http://")):
+        raise AgentError(f"TypeSafe base URL must use http or https: {root!r}")
+    req = urllib.request.Request(  # noqa: S310 (scheme checked above)
+        f"{root}/v1/systemone",
+        data=json.dumps(payload).encode(),
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "User-Agent": "open-interpretability",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:  # noqa: S310 (scheme checked above)
+            return dict(json.loads(resp.read().decode()))
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        raise AgentError(f"TypeSafe Jev request failed: {exc}") from exc
+
+
+def build_payload(
+    model: str,
+    explanation: str,
+    windows: Sequence[TaskWindow],
+    kind: Literal["detection", "fuzzing"],
+    noun: str,
+) -> dict[str, Any]:
+    """Build one batched System One payload for all detection or fuzzing windows.
+
+    Args:
+        model: Full model string with ``typesafe/`` prefix.
+        explanation: Natural-language explanation under test.
+        windows: Held-out windows to judge.
+        kind: Either ``"detection"`` or ``"fuzzing"``.
+        noun: Unit noun shown in the prompt (for example ``"neuron"``).
+
+    Returns:
+        System One request payload dictionary.
+
+    >>> win = TaskWindow(text="a", tokens=["a"])
+    >>> out = build_payload("typesafe/jev-latest", "fires on a", [win], "detection", "neuron")
+    >>> out["model"], list(out["questions"])
+    ('jev-latest', ['t1'])
+    """
+    if kind == "detection":
+        numbered = "\n".join(f"{i}. {_show(w.tokens)}" for i, w in enumerate(windows, 1))
+        note = "Texts are excerpts; line breaks appear as ⏎."
+        ask = (
+            "Apply the explanation literally, as written. Do not reward a related topic "
+            f"if the explanation's condition is not met. Does the {noun} fire on at least "
+            "one token in text {i}?"
+        )
+    else:
+        numbered = "\n".join(
+            f"{i}. {_show(w.tokens, w.highlighted)}" for i, w in enumerate(windows, 1)
+        )
+        note = (
+            f"Tokens marked {MARK_OPEN}like this{MARK_CLOSE} are candidate firing sites. "
+            "Line breaks appear as ⏎."
+        )
+        ask = (
+            "Apply the explanation literally, as written. In text {i}, are the "
+            f"{MARK_OPEN}marked{MARK_CLOSE} tokens where the explanation says the {noun} fires?"
+        )
+    # Send all windows in one shared state so Jev reads the explanation once per prompt.
+    state = f"Explanation of the {noun}:\n{explanation}\n\n{note}\n\nNumbered texts:\n{numbered}"
+    questions = {
+        f"t{i}": {"type": "noul", "instructions": ask.format(i=i)}
+        for i in range(1, len(windows) + 1)
+    }
+    return {"model": model.removeprefix(PREFIX), "state": state, "questions": questions}
+
+
+def judge_windows(
+    model: str,
+    explanation: str,
+    windows: Sequence[TaskWindow],
+    *,
+    kind: Literal["detection", "fuzzing"],
+    noun: str = "neuron",
+    threshold: float | None = None,
+    transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
+) -> list[int]:
+    """Judge ``windows`` in one batched Jev call and record stage time and token usage.
+
+    Args:
+        model: TypeSafe model string starting with ``typesafe/``.
+        explanation: Natural-language explanation under test.
+        windows: Held-out windows to judge.
+        kind: Either ``"detection"`` or ``"fuzzing"``.
+        noun: Unit noun shown in the instructions.
+        threshold: Probability cutoff; defaults to the 5-fold CV cutoff for ``kind``.
+        transport: Optional callable ``(payload, key) -> response`` for testing.
+
+    Returns:
+        Sorted 1-based window numbers whose ``noul`` probability meets ``threshold``.
+
+    >>> judge_windows("typesafe/jev-latest", "fires on a", [], kind="detection")
+    []
+    """
+    if not windows:
+        return []
+    # Calibrated cutoffs offset Jev's conservative bias on 50/50 held-out window samples.
+    default_cut = DETECTION_THRESHOLD if kind == "detection" else FUZZING_THRESHOLD
+    cutoff = default_cut if threshold is None else threshold
+    payload = build_payload(model, explanation, windows, kind, noun)
+    send = _post_systemone if transport is None else transport
+    key = api_key()
+    with costs.stage("judge"):
+        response = send(payload, key)
+    usage = response.get("usage") or {}
+    in_tokens = usage.get("input_tokens")
+    out_tokens = usage.get("output_tokens")
+    usd = round(in_tokens * INPUT_USD_PER_MILLION / 1e6, 8) if in_tokens is not None else None
+    call = costs.LLMCall(
+        agent="judge",
+        model=model,
+        prompt_chars=len(payload["state"]),
+        prompt_tokens=in_tokens,
+        completion_tokens=out_tokens,
+        cost_usd=usd,
+    )
+    costs.add_call(call)
+    answers = response["answers"]
+    return [i for i in range(1, len(windows) + 1) if float(answers[f"t{i}"]["noul"]) >= cutoff]
