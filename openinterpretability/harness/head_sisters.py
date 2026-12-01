@@ -175,7 +175,10 @@ def strengths_of(z: torch.Tensor, mean, weights: torch.Tensor) -> torch.Tensor:
     """
     heads, _, dim = weights.shape
     centred = (z - mean).reshape(z.shape[0], heads, dim)
-    return torch.einsum("nhd,hed->nhe", centred, weights).norm(dim=-1)
+    writes = torch.einsum(
+        "nhd,hed->nhe", centred, weights
+    )  # pragma: no mutate, equivalent: einsum labels ignore case
+    return writes.norm(dim=-1)
 
 
 def _means(runner, docs: Sequence[Doc], batch_tokens: int) -> dict[int, torch.Tensor]:

@@ -27,3 +27,29 @@ def test_top_tokens_stop_when_the_tokens_run_out():
     strength = torch.tensor([3.0, 2.0, 1.0])
     ids = torch.tensor([7, 7, 9])
     assert _top_tokens(strength, -1.0, ids, lambda t: f"<{t[0]}>") == ["<7>", "<9>"]
+
+
+def test_log_probs_kl_sum_and_variant_log_probs_boundaries():
+    import pytest
+
+    from openinterpretability.harness.covariance import _kl_sum, _log_probs, _variant_log_probs
+
+    logits = torch.randn(2, 3, 4)
+    want = torch.log_softmax(logits.float(), dim=-1)
+    torch.testing.assert_close(_log_probs(logits.clone()), want)
+
+    with pytest.raises(ValueError):
+        _kl_sum(torch.zeros(64, 4), torch.zeros(70, 4))
+
+    seen = []
+
+    class StubRunner:
+        def run_with_interventions(self, batch, interventions):
+            seen.append((batch, interventions))
+            return torch.zeros(batch["input_ids"].shape[0], batch["input_ids"].shape[1], 4)
+
+    enc = {"input_ids": torch.tensor([[1, 2, 3]])}
+    out = _variant_log_probs(StubRunner(), enc, [None], {}, 0)
+    assert len(out) == 1
+    assert seen[0][0]["input_ids"].shape == (1, 3)
+    assert seen[0][1] is None
