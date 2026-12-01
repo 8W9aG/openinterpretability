@@ -50,11 +50,11 @@ class ParquetCache:
         """Return how many row groups the file at ``path`` has."""
         entry = self.root / f"{_key(path)}.groups"
         with suppress(OSError, ValueError):
-            count = int(entry.read_text(encoding="utf-8"))
+            count = int(entry.read_bytes())
             os.utime(entry)
             return count
         count = _remote_row_groups(fs, path)
-        self._store(entry, lambda tmp: tmp.write_text(str(count), encoding="utf-8"))
+        self._store(entry, lambda tmp: tmp.write_bytes(str(count).encode()))
         return count
 
     def read(self, fs, path: str, group: int, columns: Sequence[str]) -> pa.Table:

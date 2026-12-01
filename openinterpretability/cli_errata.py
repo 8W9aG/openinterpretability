@@ -50,7 +50,7 @@ def resolve_commit(ref: str) -> str | None:
     """The full hash of the commit that ``ref`` names here, or ``None`` if there is none."""
     done = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
-        capture_output=True, text=True, check=False,
+        capture_output=True, text=True,
     )  # fmt: skip
     return done.stdout.strip() if done.returncode == 0 else None
 
@@ -137,6 +137,6 @@ def draft(wiki_dir, erratum_id, title, bug, fixed_in, day, records, edits, set_a
     click.echo(line)
     if write:
         path = errata_path(wiki_dir)
-        with path.open("a", encoding="utf-8") as f:
+        with path.open("a") as f:
             f.write(line + "\n")
         click.echo(f"Appended to {path}. Read the list, then: open-interpretability sign {path}")
