@@ -1267,7 +1267,24 @@ def test_planner_claims_open_pr_claims_all_paths(monkeypatch):
     # Exact argv/kwargs, same-repo PR, default-missing isCrossRepository, and valid/invalid fork.
     seen_run = []
     payload = [
-        {"title": "Audit L1", "headRefName": "exp/1", "isCrossRepository": False},
+        {
+            "title": "Audit L1",
+            "headRefName": "exp/1",
+            "isCrossRepository": False,
+            "body": "not read: no batch/ branch",
+        },
+        {
+            "title": "Batch",
+            "headRefName": "batch/1",
+            "isCrossRepository": False,
+            "body": "- m-L4-N5: VERIFIED",
+        },
+        {
+            "title": "Batch fork",
+            "headRefName": "batch/2",
+            "isCrossRepository": True,
+            "body": "- m-L6-N7: VERIFIED",
+        },
         {"title": "Fork default", "headRefName": "experiment/m-L2-N3-positive"},
         {"title": "Fork bad", "headRefName": "main", "isCrossRepository": True},
     ]
@@ -1289,10 +1306,14 @@ def test_planner_claims_open_pr_claims_all_paths(monkeypatch):
                 "--limit",
                 "200",
                 "--json",
-                "title,headRefName,isCrossRepository",
+                "title,headRefName,isCrossRepository,body",
             ],
             {"check": True, "capture_output": True, "text": True, "timeout": 30},
         )
     ]
-    assert claims == ["Audit L1 exp/1", pc.ForkClaim("m-L2-N3-positive")]
-    assert isinstance(claims[1], pc.ForkClaim)
+    assert claims == [
+        "Audit L1 exp/1",
+        "Batch batch/1 - m-L4-N5: VERIFIED",
+        pc.ForkClaim("m-L2-N3-positive"),
+    ]
+    assert isinstance(claims[2], pc.ForkClaim)
