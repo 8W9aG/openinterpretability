@@ -59,3 +59,35 @@ def test_a_causal_importance_dictionary_needs_a_gate(tmp_path):
     path = _save(tmp_path)
     with pytest.raises(ValueError, match="has neither gate"):
         load_dictionary(_profile(tmp_path, path, "causal_importance", kind="spd"))
+
+
+def test_dictionary_spec_error_lists_known_and_gate_logits_and_1d_importance():
+    import re
+
+    known = ", ".join(sorted(dictionaries.DICTIONARIES))
+    with pytest.raises(
+        ValueError, match=re.escape(f"unknown dictionary 'missing'; known: {known}")
+    ):
+        dictionaries.dictionary_spec("missing")
+
+    # Non-zero b1, b2, and w2 != 1 catch sign and operator mutations in gate_logits.
+    pre = torch.tensor([1.5, -0.5])
+    w1 = torch.tensor([[2.0, -1.0], [0.5, 1.5]])
+    b1 = torch.tensor([[0.4, -0.3], [-0.2, 0.6]])
+    w2 = torch.tensor([[3.0, -2.0], [1.5, 2.5]])
+    b2 = torch.tensor([0.7, -0.4])
+    want = (torch.nn.functional.gelu(pre.unsqueeze(-1) * w1 + b1) * w2).sum(-1) + b2
+    torch.testing.assert_close(dictionaries.gate_logits(pre, w1, b1, w2, b2), want)
+
+    # 1D input catches mutating `self.gates if f is None` to `tuple(g[None] for g in self.gates)`.
+    d = dictionaries.Dictionary(
+        w_enc=torch.ones(D, 2),
+        b_enc=torch.zeros(2),
+        w_dec=torch.ones(2, D),
+        b_dec=torch.zeros(D),
+        threshold=None,
+        activation="causal_importance",
+        subtract_decoder_bias=False,
+        gates=(w1, b1, w2, b2),
+    )
+    assert d.encode(torch.ones(D)).shape == (2,)

@@ -128,3 +128,128 @@ def test_recomputed_layers_run_plainly_without_gradients(saved_gpt2, monkeypatch
         during = runner.run_with_interventions(["abcde"])
     assert not calls  # no backward pass to recompute for
     torch.testing.assert_close(during, before)
+
+
+def test_stream_device_gb_and_stream_batch_tokens_boundaries():
+    from types import SimpleNamespace
+
+    # Pure unit test kills stream_device mutations before any MPS from_pretrained runs.
+    assert memory.stream_device("mps") == "cpu"
+    assert memory.stream_device("cpu") == "cpu"
+    assert memory.stream_device("cuda") == "cuda"
+    assert memory.stream_device("cuda:0") == "cuda:0"
+
+    # _gb formats GiB cleanly in plan() reasons.
+    gb = 2**30
+    decision = memory.plan("auto", 12 * gb, 8 * gb)
+    assert decision.reason == "it needs about 12.0 GB and 8.0 GB is free (RAM and swap)"
+    assert memory._gb(int(1.5 * gb)) == "1.5 GB"
+
+    # stream_batch_tokens: hidden_size vs n_embd, intermediate_size vs n_inner vs 4*width, dtype.
+    # Use intermediate_size != 4 * width so dropping inner changes per_token.
+    c_inter = SimpleNamespace(hidden_size=1024, intermediate_size=3072)
+    pt_inter = 4 * (4 * 1024 + 3 * 3072)
+    got = memory.stream_batch_tokens(c_inter, torch.float32, 2 * pt_inter * 5000 + pt_inter, 100)
+    assert got == 5000 and type(got) is int
+
+    # float16 halves per_token compared with float32 (catches _itemsize(None)).
+    got16 = memory.stream_batch_tokens(c_inter, torch.float16, pt_inter * 5000, 100)
+    assert got16 == 5000
+
+    # GPT-2 style n_embd + n_inner (no hidden_size, no intermediate_size).
+    c_gpt = SimpleNamespace(n_embd=512, n_inner=1536)
+    pt_gpt = 4 * (4 * 512 + 3 * 1536)
+    assert memory.stream_batch_tokens(c_gpt, torch.float32, 2 * pt_gpt * 3000, 100) == 3000
+
+    # Fallback inner = 4 * width when neither intermediate_size nor n_inner is present.
+    c_fallback = SimpleNamespace(n_embd=512)
+    pt_fb = 4 * (4 * 512 + 3 * 4 * 512)
+    assert memory.stream_batch_tokens(c_fallback, torch.float32, 2 * pt_fb * 4000, 100) == 4000
+
+    # Missing width returns floor.
+    assert memory.stream_batch_tokens(SimpleNamespace(), torch.float32, 10**9, 2048) == 2048
+
+
+def test_open_checkpoint_slice_and_locate_safetensors(tmp_path, monkeypatch):
+    import safetensors
+    from safetensors.torch import save_file
+
+    w = torch.arange(12.0).view(3, 4)
+    path = tmp_path / "weights.safetensors"
+    save_file({"renamed": w, "direct": w * 2}, path)
+
+    opened_args = []
+    real_open = safetensors.safe_open
+
+    def spy_open(p, *args, **kwargs):
+        opened_args.append((p, args, kwargs))
+        return real_open(p, *args, **kwargs)
+
+    monkeypatch.setattr(safetensors, "safe_open", spy_open)
+
+    class StubLoader:
+        def __init__(self):
+            self.state_dict = {"held": torch.arange(6.0).view(2, 3)}
+            self.index = {
+                "held": {"safetensors_file": str(path), "weight_name": "renamed"},
+                "no_file": {"dtype": "float32"},
+                "aliased": {"safetensors_file": str(path), "weight_name": "renamed"},
+                "direct": {"safetensors_file": str(path)},
+            }
+
+        def __getitem__(self, k):
+            return self.state_dict.get(k, torch.full((2, 3), 9.0))
+
+    cp = memory.OpenCheckpoint(StubLoader(), "cpu")
+    assert torch.equal(cp.slice("held", 1), torch.tensor([3.0, 4.0, 5.0]))
+    assert torch.equal(cp.slice("missing", 0), torch.full((3,), 9.0))
+    assert torch.equal(cp.slice("no_file", 0), torch.full((3,), 9.0))
+    assert opened_args == []  # none of those should open safetensors
+
+    assert torch.equal(cp.slice("aliased", 2), w[2])
+    assert torch.equal(cp.slice("direct", 1), (w * 2)[1])
+    assert opened_args == [(str(path), (), {"framework": "pt", "device": "cpu"})]
+
+
+def test_empty_model_and_load_causal_lm_forward_model_name(monkeypatch, tmp_path):
+    import transformers
+
+    from openinterpretability.harness import moe
+
+    seen_config = []
+    seen_model = []
+
+    class DummyModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = torch.nn.ModuleList([torch.nn.Linear(2, 2)])
+
+    def fake_config(name, revision=None):
+        seen_config.append((name, revision))
+        assert name == "org/m"
+        return object()
+
+    def fake_from_config(cfg):
+        return DummyModel()
+
+    def fake_from_pretrained(name, **kwargs):
+        seen_model.append((name, kwargs))
+        assert name == "org/m"
+        return DummyModel()
+
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", fake_config)
+    monkeypatch.setattr(transformers.AutoModelForCausalLM, "from_config", fake_from_config)
+    monkeypatch.setattr(transformers.AutoModelForCausalLM, "from_pretrained", fake_from_pretrained)
+    monkeypatch.setattr(memory, "_plan_load", lambda *a: memory.MemoryPlan(True, 2, 1, "test"))
+    monkeypatch.setattr(memory, "_layers_path", lambda m, n: "layers")
+    monkeypatch.setattr(memory, "keep_checkpoint_open", lambda m, d: None)
+    monkeypatch.setattr(memory, "offload_dir", lambda: tmp_path / "offload")
+    monkeypatch.setattr(moe, "use_openinterpretability_experts", lambda m: None)
+
+    assert isinstance(memory._empty_model("org/m", "rev1"), DummyModel)
+    assert seen_config == [("org/m", "rev1")]
+
+    loaded = memory.load_causal_lm("org/m", "cpu", torch.float32, "rev1")
+    assert isinstance(loaded, DummyModel)
+    assert seen_config == [("org/m", "rev1"), ("org/m", "rev1")]
+    assert seen_model and seen_model[0][0] == "org/m"
