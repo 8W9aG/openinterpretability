@@ -322,9 +322,31 @@ def _scanned_record(flow, record, *scan_args):
     return archive_record(record.model_copy(update={"submission": sub}), flow.path / "wiki")
 
 
-def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, monkeypatch):
+SAMPLE = ("--max-tokens", 60)  # a reused scan must name its corpus sample (#7729)
+
+
+@pytest.fixture
+def trusted(tmp_path, monkeypatch):
+    """A signing key that main's allowed signers list, for records that may be reused."""
+    from openinterpretability import scan_reuse
+    from tests.test_signing import keypair, signer_line
+
+    key = keypair(tmp_path, "maintainer")
+    monkeypatch.setattr(scan_reuse, "_trusted_signers", lambda: signer_line("will", key))
+    return key
+
+
+def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, monkeypatch,
+                                                    trusted):  # fmt: skip
+    from openinterpretability.signing import sign_record
+
     toy_runner.model_revision = "rev-1"
-    old = _scanned_record(flow, record)
+    old = _scanned_record(flow, record, *SAMPLE)
+    reuse = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
+             *SAMPLE, "--reuse-scan", old, "--evidence-out", "again.json"]  # fmt: skip
+    unsigned = run(*reuse)
+    assert "Scanning again: the record is not signed by an allowed signer" in unsigned.output
+    sign_record(old, trusted)
     before = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
 
     def no_scan(*_args, **_kwargs):
@@ -332,8 +354,7 @@ def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, mo
 
     with monkeypatch.context() as m:
         m.setattr("openinterpretability.cli_evidence.scan_evidence", no_scan)
-        result = run("audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus",
-                     "corpus.txt", "--reuse-scan", old, "--evidence-out", "again.json")  # fmt: skip
+        result = run(*reuse)
     assert f"Reused the scan of {old}" in result.output
     again = ScanEvidence.model_validate_json((flow.path / "again.json").read_text())
     # The same evidence and provenance, without the earlier experiment's costs.
@@ -344,6 +365,7 @@ def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, mo
     )
     assert again.model_copy(update={"provenance": before.provenance}) == before
     assert (flow.path / "again.prompt.md").exists()
+    assert again.provenance.corpus_sample is not None
 
 
 @pytest.mark.parametrize(
@@ -358,9 +380,10 @@ def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, mo
 )
 def test_audit_scans_again_when_the_scan_would_differ(flow, record, toy_runner, change, reason):
     toy_runner.model_revision = "rev-1"
-    old = _scanned_record(flow, record)
+    old = _scanned_record(flow, record, *SAMPLE)
     (flow.path / "other.txt").write_text("\n".join(reversed(TEXTS)))
-    args = {"--model": "toy", "--layer": 1, "--neuron": 2, "--corpus": "corpus.txt"}
+    args = {"--model": "toy", "--layer": 1, "--neuron": 2, "--corpus": "corpus.txt",
+            SAMPLE[0]: SAMPLE[1]}  # fmt: skip
     args.update(dict(zip(change[::2], change[1::2], strict=True)))
     flat = [x for pair in args.items() for x in pair]
     result = run("audit", *flat, "--reuse-scan", old, "--evidence-out", "again.json")
@@ -371,9 +394,9 @@ def test_audit_scans_again_when_the_scan_would_differ(flow, record, toy_runner, 
 
 
 def test_audit_scans_again_for_another_model_revision_or_none(flow, record, toy_runner):
-    old = _scanned_record(flow, record)  # the toy model has no revision
+    old = _scanned_record(flow, record, *SAMPLE)  # the toy model has no revision
     args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
-            "--reuse-scan", old, "--evidence-out", "again.json"]  # fmt: skip
+            *SAMPLE, "--reuse-scan", old, "--evidence-out", "again.json"]  # fmt: skip
     assert "Scanning again: the record does not pin the model revision" in run(*args).output
     toy_runner.model_revision = "rev-2"
     assert "Scanning again: the model revision differs" in run(*args).output

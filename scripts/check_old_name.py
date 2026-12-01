@@ -17,6 +17,7 @@ PATTERN = re.compile(OLD + r"(?!retability)", re.IGNORECASE)
 FROZEN = (OLD + "_version", OLD + "-record", "x.com/" + OLD + "ret")
 ALLOWED_PATHS = (
     "wiki/",  # write-once, signed records
+    "schema/",  # generated from the records' fields, frozen ones included (#3291)
     "benchmark/v1/",  # the sealed benchmark
     ".github/allowed_signers",  # the signing namespace of every existing key
     "openinterpretability/core/legacy_names.py",  # the fallbacks for users' machines

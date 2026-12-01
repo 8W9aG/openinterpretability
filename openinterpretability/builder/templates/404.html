@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{#- The page that the host serves for a path with no page (#3286). It can be served at any
+    path, so its links start from the site's URL, not from a relative root. -#}
+{% set root = site_url %}
+
+{% block title %}Page not found · {{ site_title }}{% endblock %}
+
+{% block head %}  <meta name="robots" content="noindex">
+{% endblock %}
+
+{% block content %}
+<h1 class="text-2xl font-semibold">Page not found</h1>
+<div class="mt-6 space-y-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+  <p>No page is at this address. The page may have moved, or the address may have a typo.</p>
+  <p>Search the site with the box above, or start from one of these pages:</p>
+  <ul class="list-disc space-y-1 pl-5">
+    <li><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}index.html">The registry</a></li>
+    <li><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}models/index.html">Models</a></li>
+    <li><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}research/index.html">Research</a></li>
+    <li><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}about.html">About</a></li>
+  </ul>
+</div>
+{% endblock %}

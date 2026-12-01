@@ -358,7 +358,7 @@ def build_tree(
             latest[slug] = r
 
     models: dict[str, ModelNode] = {}
-    units: dict[tuple[str, int, int, str, int], UnitNode] = {}  # neurons, heads, features
+    units: dict[tuple[str, int, int, str | None, int], UnitNode] = {}  # neurons, heads, features
     widths = mlp_widths(reviewed)
     for r in reviewed:
         found = covering(errata, r)
@@ -405,20 +405,24 @@ def _add_experiment(
     """
     ident = r.submission.identifier
     mslug = ident.model_slug
+    n_layers = ident.layer + 1
+    if r.submission.model_num_layers:
+        n_layers = max(n_layers, r.submission.model_num_layers)
     model = models.get(ident.model_name)
     if model is None:
         model = models[ident.model_name] = ModelNode(
             ident.model_name,
             mslug,
-            0,
+            n_layers,
             model_href(mslug),
             widths.get(ident.model_name),
         )
-    model.n_layers = max(model.n_layers, r.submission.model_num_layers or 0, ident.layer + 1)
+    else:
+        model.n_layers = max(model.n_layers, n_layers)
     dictionary = getattr(ident, "dictionary", None)
     sid = getattr(ident, "superposition_id", None)
     order = list(SIDES).index(ident.kind)
-    key = (ident.model_name, ident.layer, order, dictionary or sid or "", ident.index)
+    key = (ident.model_name, ident.layer, order, dictionary or sid, ident.index)
     if key not in units:
         units[key] = UnitNode(
             ident.model_name,
