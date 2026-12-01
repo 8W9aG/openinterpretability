@@ -8,7 +8,7 @@
 
 ## Summary
 
-**Claim.** Ensembles of gradient-boosted decision trees can estimate knowledge uncertainty. That is the uncertainty that comes from too little data, apart from the data's own noise. A virtual ensemble, built from the iterations of one model, gives such an estimate at the cost of one model. It is less good than independent models.
+**Claim.** Ensembles of gradient-boosted decision trees can estimate knowledge uncertainty, the uncertainty from too little data, apart from the data's own noise. A virtual ensemble, from the iterations of one model, gives such an estimate at one model's cost, though less well than independent models.
 
 **Method.**
 
