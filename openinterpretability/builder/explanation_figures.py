@@ -58,7 +58,7 @@ def _figure(title: str, subtitle: str, alt: str) -> Figure:
     return fig
 
 
-def _finish(name: str, fig: Figure, table: list[list[str]], moves: bool) -> Drawn:
+def _finish(name: str, fig: Figure, table: list[list[str]], moves: bool = False) -> Drawn:
     title = fig.alt.split(".")[0]
     svg = fig.render()
     static = None
@@ -69,7 +69,7 @@ def _finish(name: str, fig: Figure, table: list[list[str]], moves: bool) -> Draw
 
 
 def _marker(fig: Figure, x: float, y: float, status: str, cls: str = "fc1") -> None:
-    shape = MARKERS.get(status, "dot")
+    shape = MARKERS.get(status)
     if shape == "circle":
         fig.dot(x, y, 5, cls)
     elif shape == "triangle":
@@ -120,7 +120,7 @@ def graph(data, answer: str = "answer") -> Drawn:
     peak, layer_of = max(weights + [1e-9]), {u.label: u.layer for u in data.units}
     for k, la in enumerate(layers):
         cls = f"layer{k}"
-        fig.motion += reveal(cls, 80 * k / max(1, len(layers)), CYCLE)
+        fig.motion += reveal(cls, 80 * k / len(layers), CYCLE)
         for e in data.edges[:40]:
             a, b = pos.get(e["source"]), pos.get(e["target"])
             if a and b and layer_of[e["target"]] == la:
@@ -173,7 +173,7 @@ def _key(fig: Figure, y: float) -> None:
         ("VERIFIED", "VERIFIED"),
         ("NEEDS_REVISION", "NEEDS REVISION"),
         ("REJECTED", "REJECTED"),
-        ("", "other"),
+        ("", "other"),  # pragma: no mutate, equivalent: any unmapped key draws the dot
     ):
         _marker(fig, x + 5, y - 4, status)
         fig.text(x + 14, y, name, "small")
@@ -205,22 +205,26 @@ def waterfall(data) -> Drawn:
         level += a
         values.append(level)
     low, high = min(values), max(values)
-    panel = Panel(fig, (150, fig.body_top + 10, WIDTH - 190, 16 * len(rows)), (low, high), (0, 1))
+    panel = Panel(
+        fig,
+        (150, fig.body_top + 10, WIDTH - 190, 16 * len(rows)),
+        (low, high),
+        (0, 1),  # pragma: no mutate, equivalent: panel.y is unused
+    )
     level = start
     for i, (label, a, kind) in enumerate(rows):
         y = panel.top + 16 * i
         cls = {"explained": "fc1", "blocked": "fhatch", "unstudied": "outline", "rest": "fneutral"}[
             kind
         ]
-        fig.bar(
-            panel.x(min(level, level + a)), y + 2, abs(panel.x(level + a) - panel.x(level)), 11, cls
-        )
+        x0, x1 = panel.x(level), panel.x(level + a)
+        fig.bar(min(x0, x1), y + 2, abs(x1 - x0), 11, cls)
         fig.text(panel.left - 8, y + 11, f"{label} · {kind}", "small", "end")
         level += a
-    panel.grid_x([low, start, high], 1)
+    panel.grid_x([low, start, high])
     panel.x_title("logit")
     table = [["unit", "attribution", "kind"]] + [[r[0], number(r[1], 3), r[2]] for r in rows]
-    return _finish("waterfall", fig, table, moves=False)
+    return _finish("waterfall", fig, table)
 
 
 def _kind(u) -> str:
@@ -309,7 +313,7 @@ def reading(data) -> Drawn | None:
     fig.bottom = top + 22 * len(labels)
     table = [["unit", *[repr(t)[1:-1] for t in tokens]]]
     table += [[lab, *[number(v, 3) for v in data.reading[lab]]] for lab in labels]
-    return _finish("reading", fig, table, moves=False)
+    return _finish("reading", fig, table)
 
 
 def _cell(fig: Figure, x: float, y: float, width: float, value: float, peak: float) -> None:
@@ -332,7 +336,10 @@ def ablation(data) -> Drawn | None:
     )
     peak = max(max(r["before"], r["after"]) for r in data.ablation) or 1.0
     panel = Panel(
-        fig, (130, fig.body_top + 10, WIDTH - 200, 30 * len(data.ablation)), (0, peak), (0, 1)
+        fig,
+        (130, fig.body_top + 10, WIDTH - 200, 30 * len(data.ablation)),
+        (0, peak),
+        (0, 1),  # pragma: no mutate, equivalent: panel.y is unused
     )
     for i, r in enumerate(data.ablation):
         y = panel.top + 30 * i
@@ -345,7 +352,7 @@ def ablation(data) -> Drawn | None:
     table = [["token", "before", "after"]] + [
         [r["token"], f"{r['before']:.2%}", f"{r['after']:.2%}"] for r in data.ablation
     ]
-    return _finish("ablation", fig, table, moves=False)
+    return _finish("ablation", fig, table)
 
 
 def groups(data) -> Drawn:
@@ -368,4 +375,4 @@ def groups(data) -> Drawn:
     fig.bottom = y
     table = [["group", "kind", "status", "members"]]
     table += [[g["name"], g["kind"], g["status"], ", ".join(g["members"])] for g in data.groups]
-    return _finish("groups", fig, table, moves=False)
+    return _finish("groups", fig, table)
