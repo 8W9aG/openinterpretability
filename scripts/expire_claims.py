@@ -1,0 +1,145 @@
+"""Release the experiment claims that their agents abandoned (issue #3243).
+
+An agent claims a unit with a draft PR from ``experiment/<key>``, whose first commit is
+``Claim <key>`` (``draw_steps._claim``). The planner gives a claimed unit less weight, so a
+claim that its agent abandoned keeps other agents off the unit. A claim is abandoned when:
+
+- the PR is a draft, and every commit in it is a ``Claim`` commit;
+- its last commit and its last update are both more than :data:`DAYS` days old;
+- no one has commented on it or reviewed it.
+
+What happens next depends on what the claim changed:
+
+- **No file:** a comment, then the PR closes. Its branch goes too, unless it is a fork's.
+- **Only the draw's ledger entry** (``wiki/ledger/``): a comment, then the PR is marked
+  ready. ``auto-merge.yml`` lands it, since it changes only ``wiki/``. The draw stays on
+  record, as the loop's rule for a stopped claim asks.
+- **Any other file:** nothing. That is work, not a bare claim.
+
+The daily workflow ``.github/workflows/expire-claims.yml`` runs it::
+
+    python3 scripts/expire_claims.py --dry-run   # print what it would do
+    python3 scripts/expire_claims.py             # do it
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+from datetime import UTC, datetime, timedelta
+
+DAYS = 3  # days with no commit and no update before a claim is abandoned
+LEDGER = "wiki/ledger/"  # the draw's ledger entry, which a claim commit adds
+LIST = "number,headRefName,isDraft,isCrossRepository,updatedAt"  # cheap, for every draft
+DETAIL = "commits,files,reviews,comments"  # per PR: one query for all would be too big
+REASON = (
+    "**Expired claim** (scripts/expire_claims.py, #3243). This draft holds only its claim "
+    "commit, and it has had no commit, update or comment for {days} days, so its agent "
+    "stopped. The claim kept other agents off the unit. {action} To study the unit again, "
+    "draw it with `open-interpretability next`, which makes a new claim."
+)
+CLOSE = "It closes now, with its branch."
+LAND = "It holds the draw's ledger entry, so it is marked ready, and it merges by itself."
+
+
+def stale(when: str, now: datetime, days: int = DAYS) -> bool:
+    """Return whether an ISO 8601 time is more than ``days`` days before ``now``.
+
+    Args:
+        when: The time, as GitHub gives it (``2026-11-24T17:50:54Z``).
+        now: The time now.
+        days: The age limit in days.
+
+    Returns:
+        True when the time is older than the limit.
+
+    Examples:
+        >>> now = datetime(2026, 12, 1, tzinfo=UTC)
+        >>> stale("2026-11-27T23:59:59Z", now), stale("2026-11-28T00:00:01Z", now)
+        (True, False)
+    """
+    return datetime.fromisoformat(when.replace("Z", "+00:00")) < now - timedelta(days=days)
+
+
+def action(pr: dict, now: datetime, days: int = DAYS) -> str | None:
+    """Decide what to do with one open PR.
+
+    Args:
+        pr: The PR, with the fields of :data:`LIST` and :data:`DETAIL`, as ``gh`` gives them.
+        now: The time now.
+        days: Days with no commit and no update before a claim is abandoned.
+
+    Returns:
+        ``"close"`` for an abandoned claim that changes no file, ``"land"`` for one that
+        changes only ledger entries, or None to leave the PR alone.
+    """
+    commits = pr["commits"]
+    if not pr["headRefName"].startswith("experiment/") or not pr["isDraft"] or not commits:
+        return None
+    if not all(c["messageHeadline"].startswith("Claim ") for c in commits):
+        return None
+    if pr["comments"] or pr["reviews"]:
+        return None
+    last = max(c["committedDate"] for c in commits)
+    if not (stale(last, now, days) and stale(pr["updatedAt"], now, days)):
+        return None
+    paths = [f["path"] for f in pr["files"]]
+    if not paths:
+        return "close"
+    return "land" if all(p.startswith(LEDGER) for p in paths) else None
+
+
+def gh(*args: str) -> str:  # pragma: no cover - runs gh
+    """Run ``gh`` and return its output.
+
+    Args:
+        args: The arguments after ``gh``.
+
+    Returns:
+        The standard output.
+    """
+    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+
+
+def act(pr: dict, what: str, days: int) -> None:  # pragma: no cover - runs gh
+    """Comment on the PR, then close it or mark it ready.
+
+    Args:
+        pr: The PR.
+        what: ``"close"`` or ``"land"``, from :func:`action`.
+        days: The age limit, for the comment.
+    """
+    number = str(pr["number"])
+    body = REASON.format(days=days, action=CLOSE if what == "close" else LAND)
+    gh("pr", "comment", number, "--body", body)
+    if what == "land":
+        gh("pr", "ready", number)
+    elif pr["isCrossRepository"]:
+        gh("pr", "close", number)  # a fork's branch can't be deleted from here
+    else:
+        gh("pr", "close", number, "--delete-branch")
+
+
+def main() -> None:  # pragma: no cover - the command line
+    """Find the abandoned claims, and close or land each one."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dry-run", action="store_true", help="print, change nothing")
+    parser.add_argument("--days", type=int, default=DAYS, help="age limit in days")
+    args = parser.parse_args()
+    prs = json.loads(gh("pr", "list", "--state", "open", "--draft", "--search",
+                        "head:experiment/", "--limit", "500", "--json", LIST))  # fmt: skip
+    now = datetime.now(UTC)
+    for pr in sorted(prs, key=lambda p: p["number"]):
+        if not stale(pr["updatedAt"], now, args.days):
+            continue  # a recent update: no need to read its commits
+        pr |= json.loads(gh("pr", "view", str(pr["number"]), "--json", DETAIL))
+        what = action(pr, now, args.days)
+        if what:
+            print(f"{what} #{pr['number']} {pr['headRefName']}")
+            if not args.dry_run:
+                act(pr, what, args.days)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()
