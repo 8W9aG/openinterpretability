@@ -1,0 +1,41 @@
+# The codebook's reliability
+
+Each round codes a sample with the frozen prompt (`scripts/codebook.py prompt`). Two or more coders work alone, blind to each other and to the verdicts. Then the round measures Krippendorff's α for nominal data at both levels, with a 95% bootstrap interval over the explanations (2,000 resamples). The issue's bar is α ≥ 0.8 at the coarse level, and α ≥ 0.67 for provisional use (#3573).
+
+## Round 1: codebook 0.1, 2026-12-01
+
+**The setup.**
+
+- **The sample:** 100 explanations (`samples/reliability.jsonl`), apart from the 200 that made the codes.
+- **The coders:** two Claude models as Claude Code subagents, `claude-opus-5-5` (coder A) and `claude-sonnet-5-5` (coder B). Each read only its prompt.
+- **The files:** `round-1/coder-a.jsonl`, `round-1/coder-b.jsonl` and `round-1/alpha.json`.
+
+**The result.**
+
+| Level | α | 95% interval | Share coded the same |
+| --- | ---: | ---: | ---: |
+| Coarse | 0.838 | 0.753–0.909 | 86% |
+| Fine | 0.829 | 0.745–0.903 | 84% |
+
+Both levels pass the bar for provisional use. The coarse point estimate also passes the bar of 0.8, but the interval's lower end doesn't. So the codebook stays provisional.
+
+**Where the coders differ.** These are the 14 coarse disagreements, from `alpha.json`'s confusion matrix (coder A's code, then coder B's):
+
+- **Around `chunk`:** chunk then concept (3), chunk then token (1), and syntax then chunk (1).
+- **Between `concept`, `syntax`, `token` and `topic`:** concept then syntax, concept then topic, syntax then concept, syntax then token, token then syntax, and token then topic (1 each).
+- **Around `prediction`:** prediction then chunk, and prediction then syntax (1 each). These are claims that a token is coming, which a coder can read as retrospective.
+- **`register` against `other`:** 1.
+
+Both coders also named the same hard boundaries in their reports. They are:
+
+- within `chunk`, between collocations, compounds and slots.
+- between `token.set`, `concept` and `syntax.wordclass`, for a word family that the explanation says is read from the word's form.
+- between `topic.domain` and `register.genre`, for expository and procedural text.
+
+The next version should sharpen those exclusion rules.
+
+**Limits.**
+
+- **One family.** Both coders are Claude models, and models of one family can share their readings. So this α is an upper bound on the agreement of independent coders. A coder from another family, such as DeepSeek, codes the same 100 once a key is set.
+- **No person.** No person has coded a sample, so the codebook is unverified against people. The issue's step 4, an LLM coder measured against human consensus, is still to come.
+- **Codes the sample didn't test.** `position` and `unclear` never occur in the 100. `prediction` and `nonselective` occur only one to two times. Their α is untested, and a later sample should take more of them.
