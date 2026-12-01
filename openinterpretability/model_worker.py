@@ -1,0 +1,315 @@
+"""A local worker that keeps models loaded across ``open-interpretability`` commands (#8210).
+
+An agent's session runs each step of an experiment as its own process: ``audit``, ``review``,
+``score``. Each one loads the model again. :func:`serve` runs ``open-interpretability worker``.
+It listens on a Unix socket, turns :mod:`.runner_cache` on, and runs each request in its own
+process, so that a model loads once.
+
+The console entry point is :func:`main`. When ``OPENINTERPRETABILITY_WORKER`` names a socket
+and the command is a model step (:data:`FORWARDED`), it sends the command to the worker. It
+waits for the output and exits with the command's code. Otherwise, or if the worker can't be
+reached, the command runs in this process as before. :func:`main` imports neither the CLI nor
+PyTorch until it has to, so a forwarded command starts fast.
+
+The protocol is one JSON line from the client: the arguments, the working directory and the
+environment. Then come JSON lines from the worker: ``{"out": text}``, ``{"err": text}``, and
+last ``{"exit": code}``.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import socket
+import sys
+import traceback
+from pathlib import Path
+
+WORKER_ENV = "OPENINTERPRETABILITY_WORKER"
+"""The variable that names the worker's socket. When it is unset, nothing is forwarded."""
+
+FORWARDED = frozenset({"audit", "review", "score", "activations"})
+"""The commands that load a model and finish, and so go to the worker. ``loop`` and other
+long-running commands would hold the worker, so they stay in their own process."""
+
+IDLE_MINUTES = 60  # the worker exits after this long without a request
+MAX_SOCKET_PATH = 104  # bytes: the smallest limit of a Unix socket's path (macOS); Linux allows 107
+
+
+def default_socket() -> Path:
+    """The worker's default socket: in the user's runtime folder, else the system's temp folder.
+
+    Returns:
+        The path, which is short enough for a Unix socket on Linux and macOS.
+
+    Examples:
+        >>> monkeypatch = getfixture("monkeypatch")
+        >>> monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
+        >>> default_socket()
+        PosixPath('/run/user/7/openinterpretability-worker.sock')
+        >>> monkeypatch.delenv("XDG_RUNTIME_DIR")
+        >>> default_socket().parent == Path(__import__("tempfile").gettempdir())
+        True
+    """
+    import tempfile
+
+    folder = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+    return Path(folder) / "openinterpretability-worker.sock"
+
+
+def socket_problem(path: Path) -> str | None:
+    """Why ``path`` can't be the worker's socket, or None.
+
+    Args:
+        path: The socket's path.
+
+    Returns:
+        The reason, or None if the path fits.
+
+    Examples:
+        >>> socket_problem(Path("/run/user/7/w.sock")) is None
+        True
+        >>> socket_problem(Path("/" + "x" * 120)).startswith("the socket path is 121 bytes")
+        True
+    """
+    size = len(os.fsencode(path))
+    if size > MAX_SOCKET_PATH:
+        return (f"the socket path is {size} bytes, and a Unix socket's path may have at most "
+                f"{MAX_SOCKET_PATH}: choose a shorter one")  # fmt: skip
+    return None
+
+
+def command_of(argv: list[str]) -> str | None:
+    """The subcommand in ``argv``, after any group options such as ``--quiet``.
+
+    Args:
+        argv: The arguments after the program's name.
+
+    Returns:
+        The first argument that isn't an option, or None.
+
+    Examples:
+        >>> command_of(["-q", "audit", "--model", "m"]), command_of(["--version"])
+        ('audit', None)
+    """
+    return next((arg for arg in argv if not arg.startswith("-")), None)
+
+
+class _Stream:
+    """A text stream that sends each write to the client as one JSON line under ``key``.
+
+    Args:
+        conn: The client's connection.
+        key: ``out`` or ``err``.
+    """
+
+    def __init__(self, conn, key: str) -> None:
+        self.conn, self.key = conn, key
+
+    def write(self, text: str | bytes) -> int:
+        """Send ``text`` to the client.
+
+        Args:
+            text: What the command wrote. Bytes are decoded as UTF-8.
+
+        Returns:
+            The length written, as a stream returns it.
+        """
+        if isinstance(text, bytes):  # click.echo can write bytes
+            text = text.decode("utf-8", errors="replace")
+        if text:
+            line = json.dumps({self.key: text}) + "\n"
+            self.conn.sendall(line.encode())
+        return len(text)
+
+    def flush(self) -> None:  # every write is sent at once
+        pass
+
+    def isatty(self) -> bool:  # no progress bars over the socket, as for an agent
+        return False
+
+
+@contextlib.contextmanager
+def _as_client(cwd: str, env: dict[str, str]):
+    """Run the block in the client's working directory and environment, then restore ours.
+
+    Args:
+        cwd: The client's working directory.
+        env: The client's environment.
+
+    Yields:
+        Nothing: the block runs as the client.
+    """
+    here, ours = os.getcwd(), dict(os.environ)
+    os.chdir(cwd)
+    os.environ.clear()
+    os.environ.update(env)
+    try:
+        yield
+    finally:
+        os.chdir(here)
+        os.environ.clear()
+        os.environ.update(ours)
+
+
+def run_request(request: dict, out, err) -> int:
+    """Run one forwarded command in this process, as :func:`main` would, and return its code.
+
+    Args:
+        request: ``argv``, ``cwd`` and ``env``, as the client sent them.
+        out: Where the command's stdout goes.
+        err: Where its stderr goes.
+
+    Returns:
+        The exit code. This repo's and labinacan's errors print as ``error: ...`` and give
+        1, as :func:`main` prints them. Any other exception prints its traceback and gives 1.
+        A GPU failure isn't retried here, because the retry starts the process again.
+    """
+    import click
+    from labinacan.errors import LabinacanError
+
+    from openinterpretability.cli import cli
+    from openinterpretability.core.exceptions import OpenInterpretabilityError
+
+    with (
+        _as_client(request["cwd"], request["env"]),
+        contextlib.redirect_stdout(out),
+        contextlib.redirect_stderr(err),
+    ):
+        try:
+            cli.main(args=request["argv"], prog_name="open-interpretability", standalone_mode=False)
+        except SystemExit as exc:  # a command's own exit, or SystemExit("message")
+            if isinstance(exc.code, int) or exc.code is None:
+                return exc.code or 0
+            print(exc.code, file=err)
+            return 1
+        except click.exceptions.Exit as exc:
+            return exc.exit_code
+        except click.ClickException as exc:  # standalone_mode=False lets these through
+            exc.show(file=err)
+            return exc.exit_code
+        except click.Abort:
+            print("Aborted!", file=err)
+            return 1
+        except (OpenInterpretabilityError, LabinacanError) as exc:
+            print(f"error: {exc}", file=err)
+            return 1
+        except Exception:  # any failure of the command; the worker carries on
+            traceback.print_exc(file=err)
+            print("The worker doesn't retry a GPU failure: run the command without "
+                  f"{WORKER_ENV} for that.", file=err)  # fmt: skip
+            return 1
+    return 0
+
+
+def _read_line(conn) -> bytes:
+    """One newline-ended line from ``conn``, without the newline.
+
+    Args:
+        conn: The connection to read.
+
+    Returns:
+        The line, or what came before the connection closed.
+    """
+    data = b""
+    while not data.endswith(b"\n"):
+        chunk = conn.recv(65536)
+        if not chunk:
+            break
+        data += chunk
+    return data.rstrip(b"\n")
+
+
+def handle(conn) -> None:
+    """Serve one client on ``conn``: read its request, run it, stream the output, send the code.
+
+    Args:
+        conn: The accepted connection.
+    """
+    request = json.loads(_read_line(conn))
+    code = run_request(request, _Stream(conn, "out"), _Stream(conn, "err"))
+    conn.sendall((json.dumps({"exit": code}) + "\n").encode())
+
+
+def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
+    """Run the worker on the socket ``path`` until it waits ``idle_minutes`` for a request.
+
+    Args:
+        path: The socket's path. A stale socket file there is replaced.
+        idle_minutes: How long to wait for a request before exiting.
+    """
+    from openinterpretability import runner_cache
+
+    runner_cache.keep()
+    path.unlink(missing_ok=True)
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    old = os.umask(0o177)  # the socket is this user's alone: mode 0600
+    try:
+        server.bind(str(path))
+    finally:
+        os.umask(old)
+    server.listen()
+    server.settimeout(idle_minutes * 60)
+    print(f"worker: listening on {path}; export {WORKER_ENV}={path}", flush=True)
+    try:
+        while True:
+            try:
+                conn, _ = server.accept()
+            except TimeoutError:
+                print(f"worker: idle for {idle_minutes:g} min; stopping", flush=True)
+                return
+            with conn:
+                handle(conn)
+    finally:
+        server.close()
+        path.unlink(missing_ok=True)
+
+
+def forward(path: str, argv: list[str]) -> int | None:
+    """Send the command to the worker at ``path``, print its output, and return its code.
+
+    Args:
+        path: The worker's socket.
+        argv: The arguments after the program's name.
+
+    Returns:
+        The command's exit code, or None if the worker can't be reached.
+    """
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        client.connect(path)
+    except OSError:
+        client.close()
+        return None
+    with client:
+        request = {"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ)}
+        client.sendall((json.dumps(request) + "\n").encode())
+        reader = client.makefile("r", encoding="utf-8")
+        for line in reader:
+            message = json.loads(line)
+            if "exit" in message:
+                return message["exit"]
+            stream = sys.stdout if "out" in message else sys.stderr
+            stream.write(message.get("out", message.get("err", "")))
+            stream.flush()
+    print(f"error: the worker at {path} stopped before the command finished", file=sys.stderr)
+    return 1
+
+
+def main() -> None:
+    """The console entry point: forward a model step to the worker if one runs, else run here.
+
+    Raises:
+        SystemExit: A forwarded command finished, with its exit code.
+    """
+    argv = sys.argv[1:]
+    path = os.environ.get(WORKER_ENV)
+    if path and command_of(argv) in FORWARDED:
+        code = forward(path, argv)
+        if code is not None:
+            raise SystemExit(code)
+        print(f"note: no worker at {path}; running here.", file=sys.stderr)
+    from openinterpretability.cli import main as run_here
+
+    run_here()

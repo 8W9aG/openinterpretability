@@ -64,7 +64,7 @@ Repository = "https://github.com/8W9aG/openinterpretability"
 X = "https://x.com/openinterpret"  # the footer and twitter:site (#5389)
 
 [project.scripts]
-open-interpretability = "openinterpretability.cli:main"
+open-interpretability = "openinterpretability.model_worker:main"
 
 [project.optional-dependencies]
 # `open-interpretability build` makes the site's search index with Pagefind.
