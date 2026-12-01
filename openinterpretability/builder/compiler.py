@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -19,7 +20,7 @@ from labinacan.site.pii import save_spans, scrub
 from labinacan.site.render import Renderer, clean_owned, number_filters, write_redirect
 from pydantic import ValidationError
 
-from openinterpretability import __version__
+from openinterpretability import __version__, record_schema
 from openinterpretability import sisters as sister_lib
 from openinterpretability.builder import charts, palette, pieces, statuses
 from openinterpretability.builder.agents import (
@@ -89,13 +90,9 @@ def load_records(audits_dir: Path) -> list[AuditRecord]:
     return records
 
 
-def _environment(grid_scale: int = 1) -> Environment:
-    """The templates' environment: their filters and globals.
-
-    Args:
-        grid_scale: The most studied neurons in any block of any status grid, the one scale
-            of every model's grid (#5836).
-    """
+@cache
+def _base_environment() -> Environment:
+    """The shared template environment, compiled once per process (#8092)."""
     env = Environment(
         loader=ChoiceLoader(
             [  # this repo's templates first, then labinacan's (#6628)
@@ -107,12 +104,12 @@ def _environment(grid_scale: int = 1) -> Environment:
         undefined=StrictUndefined,
         trim_blocks=True,
         lstrip_blocks=True,
+        auto_reload=False,
     )
     number_filters(env)  # pct, pct_fine, num, thousands and pval
     env.globals["roles"] = ROLES
     env.globals["charts"] = charts  # page-level charts: the layer map
     env.globals["pieces"] = pieces  # the pieces bars of a model and of a layer
-    env.globals["grid_scale"] = grid_scale  # the most studied neurons in any grid block
     env.globals["statuses"] = statuses  # unit statuses, their order and colours
     env.globals["is_broad"] = is_broad  # a VERIFIED unit active on most held-out text (#4545)
     env.globals["palette"] = palette  # the status and pole colours
@@ -122,6 +119,19 @@ def _environment(grid_scale: int = 1) -> Environment:
     env.globals["language_mix"] = language_mix  # a scan's tokens per language
     env.globals["heat_html"] = heat_html  # token heatmaps, built in Python for speed
     env.globals["values_rows"] = values_rows  # and the rows of their values tables
+    env.globals["record_schema"] = record_schema.current().as_posix()  # records' schema (#3291)
+    return env
+
+
+def _environment(grid_scale: int = 1) -> Environment:
+    """The templates' environment: their filters and globals.
+
+    Args:
+        grid_scale: The most studied neurons in any block of any status grid, the one scale
+            of every model's grid (#5836).
+    """
+    env = _base_environment()
+    env.globals["grid_scale"] = grid_scale  # the most studied neurons in any grid block
     return env
 
 
@@ -141,7 +151,7 @@ def explanation_view(scores, scale: float) -> dict | None:
     scale = scale or 1.0
 
     def window(w) -> dict:
-        peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=-1)
+        peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=None)
         marks = set(w.highlighted)
         tokens = [
             HeatToken(
@@ -162,23 +172,24 @@ def explanation_view(scores, scale: float) -> dict | None:
             "offensive": is_offensive(w.text),
         }
 
-    order = list(OUTCOMES.values())
+    rank = {o: i for i, o in enumerate(OUTCOMES.values())}
     detection = sorted(
         (window(w) for w in scores.detection_windows),
-        key=lambda r: (order.index(r["outcome"]) if r["outcome"] in order else 9, -r["peak"]),
+        key=lambda r: (rank.get(r["outcome"], len(rank)), -r["peak"]),
     )
     fuzzing = sorted(
         (window(w) for w in scores.fuzzing_windows),
         key=lambda r: (r["w"].label == r["w"].judged, -r["peak"]),
     )
-    counts = {o: sum(r["outcome"] == o for r in detection) for o in order}
+    counts = {o: sum(r["outcome"] == o for r in detection) for o in rank}
     return {"s": scores, "detection": detection, "fuzzing": fuzzing, "counts": counts}
 
 
 # Paths the builder (and the Pagefind step after it) owns inside the output dir.
 # They are removed before each build so deleted records leave no stale pages.
-OWNED_PATHS = ("index.html", "about.html", "learned-baseline.html", "models", "agents", "users",
-               "neurons", "research", "posts", "data", "pagefind")  # fmt: skip
+OWNED_PATHS = ("index.html", "about.html", "404.html", "learned-baseline.html", "models",
+               "agents", "users", "neurons", "research", "posts", "data", "pagefind",
+               "schema")  # fmt: skip
 
 
 def _experiment_view(
