@@ -95,14 +95,13 @@ QUERIES = {
 
 def registry_stats(parquet: Path, draws: Sequence = ()) -> dict:
     """Totals and leaderboards, queried with DuckDB over the exported parquet."""
-    con = duckdb.connect()
-    # The path is a local file the build wrote, not user input.
-    con.execute(f"CREATE VIEW r AS SELECT * FROM read_parquet('{parquet.as_posix()}')")  # noqa: S608
-    stats = {name: _rows(con, sql) for name, sql in QUERIES.items()}
-    stats["totals"] = stats["totals"][0]
-    stats["current_protocol"] = PROTOCOL_VERSION
-    stats["baseline"] = learned_baseline(con, draws)
-    con.close()
+    with duckdb.connect() as con:
+        # The path is a local file the build wrote, not user input.
+        con.execute(f"CREATE VIEW r AS SELECT * FROM read_parquet('{parquet.as_posix()}')")  # noqa: S608
+        stats = {name: _rows(con, sql) for name, sql in QUERIES.items()}
+        stats["totals"] = stats["totals"][0]
+        stats["current_protocol"] = PROTOCOL_VERSION
+        stats["baseline"] = learned_baseline(con, draws)
     for row in stats["recent"]:
         row["href"] = _experiment_href(row)
         row["unit"] = _unit_label(row)
