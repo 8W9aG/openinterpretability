@@ -98,7 +98,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     seen_loop.clear()
     monkeypatch.chdir(tmp_path)
     assert cli_loop.run_loop("p", "r", plan_fn, local=True) == 7
-    assert seen_loop[0][5] is not planner_mod.open_pr_claims
+    assert seen_loop[0][5] is not planner_claims.unit_claims
     assert seen_loop[0][5]() == []
     assert seen_opt[0][1]["local"] is True
 

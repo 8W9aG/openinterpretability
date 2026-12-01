@@ -48,13 +48,20 @@ def test_drop_local_branches_deletes_each_claim_and_batch_branch(calls):
 
 
 def test_commit_records_commits_and_pushes_without_wiki_or_check(calls, monkeypatch):
-    monkeypatch.setattr(el, "verdict_of", lambda kind, key: ("VERIFIED", f"Audit {key}"))
-    assert loop_batch.commit_records("explore", "m-L1-N2") == "VERIFIED"
+    monkeypatch.setattr(el, "verdict_of", lambda kind, key: ("VERIFIED", f"{kind} {key}"))
+    assert loop_batch.commit_records("Audit", "m-L1-N2") == "VERIFIED"
     assert calls == [
         ("sh", ["git", "add", "wiki"], True),
         ("sh", ["git", "commit", "--quiet", "-m", "Audit m-L1-N2"], True),
         ("sh", ["git", "push", "--quiet"], True),
     ]
+
+
+def test_body_names_one_experiment_in_the_singular():
+    batch = Batch(2, entries=[Entry("b", "m/L1/N2", "VERIFIED", ())])
+    assert batch.body().splitlines()[0] == (
+        "A batch of 1 experiment from `open-interpretability loop --batch` (#8213)."
+    )
 
 
 def test_flush_of_an_empty_batch_does_nothing(calls):
@@ -141,7 +148,9 @@ def _iteration_fakes(monkeypatch, calls, slug_ok=True, fail=False):
     monkeypatch.setattr(el, "draw", lambda options, plan_next, claims: plan)
     monkeypatch.setattr(el, "draw_slug", lambda choice: slug)
     claim = SimpleNamespace(commands=["git switch -c experiment/m-L1-N2", "gh pr create --draft"])
-    monkeypatch.setattr(el, "steps", lambda *a: [claim, "work", "post"])
+    monkeypatch.setattr(
+        el, "steps", lambda *a: calls.append(("steps", a[1:])) or [claim, "work", "post"]
+    )
     monkeypatch.setattr(el, "run_command", lambda command: calls.append(("cmd", command)))
 
     def run_steps(work):
@@ -162,6 +171,7 @@ def test_batch_iteration_claims_with_a_branch_and_waits_for_the_batch(calls, mon
     assert (result.slug, result.verdict, result.url, result.merged) == (
         "m/L1/N2", "VERIFIED", "claim/experiment/m-L1-N2", False,
     )  # fmt: skip
+    assert ("steps", ("corpus.jsonl", "p", "r", True)) in calls  # a fresh corpus per scan
     assert ("cmd", "git switch -c claim/experiment/m-L1-N2") in calls
     assert not any(c[0] == "cmd" and "gh pr create" in c[1] for c in calls)
     assert batch.entries == [Entry("claim/experiment/m-L1-N2", "m/L1/N2", "VERIFIED",
@@ -172,8 +182,10 @@ def test_batch_iteration_flushes_when_the_batch_is_due(calls, monkeypatch):
     _iteration_fakes(monkeypatch, calls)
     batch = Batch(1)
     monkeypatch.setattr(Batch, "flush", lambda self, pending: "https://pr/5")
-    result = loop_batch.batch_iteration(_options(batch), None, None)
+    options = el.Options("p", "r", corpus="/c.jsonl", batch=batch)
+    result = loop_batch.batch_iteration(options, None, None)
     assert result.url == "https://pr/5"
+    assert ("steps", ("/c.jsonl", "p", "r", False)) in calls  # the loop's one corpus
 
 
 def test_batch_iteration_deletes_the_claim_when_the_work_fails(calls, monkeypatch):
@@ -201,10 +213,14 @@ def test_branch_claims_reads_the_claim_branches_on_origin(monkeypatch):
 
     def fake_run(cmd, **kwargs):
         seen.append((cmd, kwargs))
-        return SimpleNamespace(stdout="abc\trefs/heads/claim/experiment/m-L1-N2\n\nnot a ref\n")
+        return SimpleNamespace(
+            stdout="abc\trefs/heads/claim/experiment/m-L1-N2\n\nnot a ref\n"
+            "def\trefs/heads/claim/experiment/x/refs/heads/y\n"
+        )
 
     monkeypatch.setattr(planner_claims.subprocess, "run", fake_run)
-    assert planner_claims.branch_claims() == ["claim/experiment/m-L1-N2"]
+    names = ["claim/experiment/m-L1-N2", "claim/experiment/x/refs/heads/y"]
+    assert planner_claims.branch_claims() == names  # a name may hold "refs/heads/" itself
     kwargs = {"check": True, "capture_output": True, "text": True, "timeout": 30}
     assert seen == [(["git", "ls-remote", "origin", "refs/heads/claim/experiment/*"], kwargs)]
     assert planner_claims.claimed("m-L1-N2", planner_claims.branch_claims())
