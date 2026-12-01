@@ -202,7 +202,7 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
 
 def _git(*args: str) -> str:
     """Run git in the current directory and return its stdout."""
-    done = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+    done = subprocess.run(["git", *args], capture_output=True, text=True)
     if done.returncode != 0:
         raise click.ClickException(f"git {args[0]} failed: {done.stderr.strip()}")
     return done.stdout.strip()
