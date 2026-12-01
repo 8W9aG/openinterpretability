@@ -121,7 +121,7 @@ def _score(classifier: _Classifier, texts: Sequence[str]) -> list[dict[str, floa
         )
         with torch.no_grad():
             logits = model(**batch).logits
-        scores = logits.softmax(-1) if classifier.softmax else logits.sigmoid()
+        scores = logits.softmax(1) if classifier.softmax else logits.sigmoid()
         found += [dict(zip(outputs, row, strict=True)) for row in scores.tolist()]
     return found
 

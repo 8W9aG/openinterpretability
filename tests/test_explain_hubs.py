@@ -38,7 +38,8 @@ def test_a_hub_center_gets_its_note_and_other_units_none(tmp_path, record, monke
     (note,) = notes.values()
     assert note.hub == f"{SLUG}/L5/H1/HUB" and note.href == f"models/{SLUG}/hubs/L5-H1.html"
     assert (note.norm, note.percentile) == (21.3, 0.75) and note.default_on is not None
-    monkeypatch.setattr(hubs.explain_notes, "__defaults__", (folder,))
+    orig = hubs.explain_notes
+    monkeypatch.setattr(hubs, "explain_notes", lambda m, s: orig(m, s, folder))
     result, plan = _result()
     mark_hubs(result, MODEL, {f"{SLUG}/L5/H1": state})
     head, pole = result.poles
@@ -51,7 +52,8 @@ def test_a_hub_center_gets_its_note_and_other_units_none(tmp_path, record, monke
 def test_the_hub_goes_into_the_evidence_and_the_record(tmp_path, record, monkeypatch):
     folder = tmp_path / "hubs"
     _norms(folder)
-    monkeypatch.setattr(hubs.explain_notes, "__defaults__", (folder,))
+    orig = hubs.explain_notes
+    monkeypatch.setattr(hubs, "explain_notes", lambda m, s: orig(m, s, folder))
     result, plan = _result()
     mark_hubs(result, MODEL, {})
     ev = evidence(result, {}, plan)

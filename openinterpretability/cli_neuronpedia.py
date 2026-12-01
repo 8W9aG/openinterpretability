@@ -157,7 +157,7 @@ def _verdict(record, sub, unit_dir: Path, reviewer_model: str, runners: dict, de
 
     prompt, probes = unit_dir / "review.prompt.md", unit_dir / "review.probes.json"
     measured = unit_dir / "verdict.json"
-    (unit_dir / "submission.json").parent.mkdir(parents=True, exist_ok=True)
+    unit_dir.mkdir(parents=True, exist_ok=True)
     (unit_dir / "submission.json").write_text(sub.model_dump_json(indent=2))
     if measured.exists():
         return VerificationVerdict.model_validate_json(measured.read_text())

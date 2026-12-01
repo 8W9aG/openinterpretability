@@ -99,7 +99,7 @@ class Session:
         env = session_env(os.environ, ledger)
         with open(result, "w") as out, open(log, "a") as err:
             done = subprocess.run(self.command(env), input=prompt, text=True, cwd=cwd,
-                                  stdout=out, stderr=err, env=env, check=False)  # fmt: skip
+                                  stdout=out, stderr=err, env=env)  # fmt: skip
         return done.returncode
 
 
@@ -143,7 +143,7 @@ def session_text(result: Path) -> str:
         ('done', '')
     """
     try:
-        return str(json.loads(result.read_text(encoding="utf-8")).get("result", ""))
+        return str(json.loads(result.read_bytes()).get("result", ""))
     except (OSError, ValueError, AttributeError):
         return ""
 
