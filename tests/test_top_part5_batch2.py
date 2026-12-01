@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import cli_loop, cli_submission, show
+from openinterpretability import cli_loop, cli_submission, planner_claims, show
 from openinterpretability.core.examples import ActivatingExample, OppositePole
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.explanation import ExplanationScores, JudgeScore
@@ -31,7 +31,6 @@ from openinterpretability.core.schemas import (
 
 def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     import openinterpretability.experiment_loop as exp_mod
-    import openinterpretability.planner as planner_mod
     import openinterpretability.runner_cache as rc_mod
 
     run_calls = []
@@ -82,7 +81,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     )
     assert seen_opt[0] == (
         ("same", "same", 0.7, None, False, 3),
-        {"local": False, "sessions": "S"},
+        {"local": False, "sessions": "S", "batch": None},
     )
     assert seen_loop[0] == (
         seen_loop[0][0],
@@ -90,7 +89,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
         0,
         3,
         plan_fn,
-        planner_mod.open_pr_claims,
+        planner_claims.unit_claims,
         time.sleep,
     )
 
@@ -98,7 +97,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     seen_loop.clear()
     monkeypatch.chdir(tmp_path)
     assert cli_loop.run_loop("p", "r", plan_fn, local=True) == 7
-    assert seen_loop[0][5] is not planner_mod.open_pr_claims
+    assert seen_loop[0][5] is not planner_claims.unit_claims
     assert seen_loop[0][5]() == []
     assert seen_opt[0][1]["local"] is True
 
