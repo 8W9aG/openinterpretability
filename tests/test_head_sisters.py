@@ -92,19 +92,56 @@ def test_paired_rows_count_past_a_text_of_one_token():
 
 
 def test_the_inputs_go_to_the_models_device():
+    from types import SimpleNamespace
+
     seen = []
-    fake = type("R", (), {"tokenizer": None, "n_layers": 1, "device": torch.device("meta"),
-                          "run_with_interventions": lambda self, i, head_interventions:
-                          seen.append(i)})()  # fmt: skip
-    hs._outputs(fake, [hs.Doc([1, 2], [1])])
+    fake = type(
+        "R",
+        (),
+        {
+            "tokenizer": SimpleNamespace(pad_token_id=7),
+            "n_layers": 1,
+            "device": torch.device("meta"),
+            "run_with_interventions": lambda self, i, head_interventions: seen.append(i),
+        },
+    )()
+    hs._outputs(fake, [hs.Doc([1, 2], [1]), hs.Doc([3, 4, 5], [1, 2])])
     assert {t.device.type for t in seen[0].values()} == {"meta"}
     assert set(seen[0]) == {"input_ids", "attention_mask"}
+
+    seen_cpu = []
+    fake_cpu = type(
+        "R",
+        (),
+        {
+            "tokenizer": SimpleNamespace(pad_token_id=7),
+            "n_layers": 1,
+            "device": torch.device("cpu"),
+            "run_with_interventions": lambda self, i, head_interventions: seen_cpu.append(i),
+        },
+    )()
+    hs._outputs(fake_cpu, [hs.Doc([1, 2], [1]), hs.Doc([3, 4, 5], [1, 2])])
+    assert seen_cpu[0]["input_ids"].tolist() == [[1, 2, 7], [3, 4, 5]]
+    assert seen_cpu[0]["attention_mask"].tolist() == [[1, 1, 0], [1, 1, 1]]
+
+
+def test_strengths_of_subtracts_mean_and_means_handles_single_token(monkeypatch):
+    assert hs.strengths_of(
+        torch.tensor([[3.0, 4.0]]), torch.tensor([3.0, 4.0]), torch.eye(2)[None]
+    ).tolist() == [[0.0]]
+
+    monkeypatch.setattr(hs, "_outputs", lambda r, docs: {0: torch.tensor([[6.0, 8.0]])})
+    means = hs._means(None, [hs.Doc([1, 2], [1])], 16)
+    assert means[0].tolist() == [6.0, 8.0]
 
 
 def test_pearson_and_columns():
     x = torch.tensor([[1.0], [2.0], [3.0], [5.0]])
     y = torch.cat([2 * x, -x, torch.ones(4, 1)], dim=1)
     assert hs.pearson(x, y).round(decimals=4).tolist() == [[1.0, -1.0, 0.0]]
+    # Scale == 1e-12 exactly returns 0.0 (> 1e-12, not >= 1e-12).
+    tiny = torch.tensor([[-0.5e-6], [0.5e-6], [-0.5e-6], [0.5e-6]], dtype=torch.float64)
+    assert hs.pearson(tiny, tiny).item() == 0.0
     assert hs.head_of(5, 2) == (2, 1) and hs.head_of(1, 2) == (0, 1)
     assert hs.head_weights(type("R", (), {"n_heads": 3, "head_output_weights":
                                           lambda self, layer, h: torch.ones(4, 2) * h})(), 0
