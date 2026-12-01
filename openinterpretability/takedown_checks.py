@@ -44,7 +44,7 @@ def check_takedowns(
         if signature_path(path).exists():
             report.add(signature_path(path), f"signature of a {WHAT} that does not exist")
         return
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode()
     try:
         takedowns = parse_takedowns(text)
     except ValueError as exc:

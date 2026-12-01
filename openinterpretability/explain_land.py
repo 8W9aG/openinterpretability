@@ -71,7 +71,7 @@ def land_record(record: ExplanationRecord) -> tuple[str, bool]:
     sh(["git", "switch", "--quiet", "-c", branch])
     path = record_path(DEFAULT_WIKI_DIR, record)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(record.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
     openinterpretability(["check", "--base-ref", "origin/main"])
     title = f"Explanation: {record.model_name} · {record.prompt_id}"
     sh(["git", "add", str(path)])
@@ -87,5 +87,5 @@ def write_local(record: ExplanationRecord, wiki_dir: Path) -> Path:
     """Write ``record`` under ``wiki_dir``, with no PR (``--no-land``)."""
     path = record_path(Path(wiki_dir), record)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(record.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
     return path
