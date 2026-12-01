@@ -346,3 +346,45 @@ def test_a_cuda_out_of_memory_error_is_retried_on_the_cpu():
     devices.take_lease("cuda:1")
     assert devices.gpu_failed(RuntimeError("CUDA out of memory. Tried to allocate 2 GiB")) == "CUDA"
     assert devices.gpu_failed(RuntimeError("MPS backend out of memory")) is None  # not used
+
+
+def test_a_long_run_takes_the_gpu_once_it_is_free(monkeypatch, capsys):
+    # #7857: a sister run that began while another job held the GPU stayed on the CPU.
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)
+    monkeypatch.setattr(devices, "ane_possible", lambda: False)
+    busy, free = devices.Load({"mps": [41]}, None), devices.Load({"mps": []}, None)
+    loads = iter([busy, busy, free])
+    monkeypatch.setattr(devices, "read_load", lambda: next(loads))
+    assert resolve_device("auto") == "cpu"
+    assert "another openinterpretability job uses the GPU" in capsys.readouterr().err
+    assert resolve_device("auto") == "cpu"  # the plan holds until a replan
+    devices.replan()
+    assert resolve_device("auto") == "cpu"  # still busy: the notice says so again
+    assert "another openinterpretability job uses the GPU" in capsys.readouterr().err
+    devices.replan()
+    assert resolve_device("auto") == "mps"
+    devices.replan()  # a plan that took the GPU stays
+    assert devices.planned().device == "mps"
+
+
+def test_a_forced_ane_plan_is_kept(monkeypatch):
+    plan = devices.DevicePlan("cpu", "busy", fallback=True)
+    monkeypatch.setattr(devices, "_planned", plan)
+    monkeypatch.setattr(devices, "_forced_ane", True)
+    devices.replan()
+    assert devices._planned is plan
+    monkeypatch.setattr(devices, "_forced_ane", False)
+    devices.replan()
+    assert devices._planned is None
+
+
+def test_the_sister_runs_plan_again_before_each_auto_load(monkeypatch):
+    from openinterpretability import cli_sisters
+
+    calls = []
+    monkeypatch.setattr(devices, "replan", lambda: calls.append("replan"))
+    monkeypatch.setattr(cli_sisters, "_load_runner", lambda *a: calls.append(a) or "runner")
+    assert cli_sisters._load("m", "rev", "auto") == "runner"
+    assert cli_sisters._load("m", None, "mps") == "runner"
+    assert calls == ["replan", ("m", "auto", "float32", "rev"), ("m", "mps", "float32", None)]

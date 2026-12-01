@@ -6,11 +6,12 @@ import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
-import torch
-from torch import nn
+
+if TYPE_CHECKING:
+    from tests._toy_model import ToyModel
 
 from openinterpretability.core.schemas import (
     ActivatingExample,
@@ -24,10 +25,6 @@ from openinterpretability.core.schemas import (
     NeuronIdentifier,
     VerificationVerdict,
 )
-
-# Tiny models gain nothing from threads, and competing for CPU with other jobs has
-# hung the suite. Covers bare `pytest` and CI too, not just `make test`.
-torch.set_num_threads(1)
 
 # Where each xdist worker writes faulthandler's stack dump (#6561). A worker's stderr is
 # lost when it dies, so a crash that killed one left no trace. CI prints these on failure.
@@ -110,53 +107,24 @@ def _dump_before_timeout(request):
 
 
 VOCAB, D_MODEL, D_MLP, N_LAYERS = 16, 8, 12, 3
+_LAZY_TORCH_EXPORTS = frozenset({"ToyMLP", "ToyBlock", "ToyModel"})
 
 
-class ToyMLP(nn.Module):
-    def __init__(self) -> None:
-        super().__init__()
-        self.up_proj = nn.Linear(D_MODEL, D_MLP)
-        self.act = nn.SiLU()  # signed, so both poles occur
-        self.down_proj = nn.Linear(D_MLP, D_MODEL)
+def __getattr__(name: str):
+    """Import torch-backed toy models only when a test asks for them (#8092)."""
+    if name in _LAZY_TORCH_EXPORTS:
+        from tests import _toy_model
 
-    def forward(self, x):
-        return self.down_proj(self.act(self.up_proj(x)))
-
-
-class ToyBlock(nn.Module):
-    def __init__(self) -> None:
-        super().__init__()
-        self.mlp = ToyMLP()
-
-    def forward(self, x):
-        return x + self.mlp(x)
-
-
-class ToyModel(nn.Module):
-    """Llama-shaped residual MLP stack: ``model.layers[i].mlp.down_proj``."""
-
-    def __init__(self, n_layers: int = N_LAYERS) -> None:
-        super().__init__()
-        self.embed = nn.Embedding(VOCAB, D_MODEL)
-        self.model = nn.Module()
-        self.model.layers = nn.ModuleList(ToyBlock() for _ in range(n_layers))
-        self.lm_head = nn.Linear(D_MODEL, VOCAB, bias=False)
-
-    def get_input_embeddings(self):
-        return self.embed
-
-    def get_output_embeddings(self):
-        return self.lm_head
-
-    def forward(self, input_ids, attention_mask=None):
-        x = self.embed(input_ids)
-        for block in self.model.layers:
-            x = block(x)
-        return SimpleNamespace(logits=self.lm_head(x))
+        return getattr(_toy_model, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @pytest.fixture
 def toy_model() -> ToyModel:
+    import torch
+
+    from tests._toy_model import ToyModel
+
     torch.manual_seed(0)
     return ToyModel().eval()
 
@@ -164,8 +132,10 @@ def toy_model() -> ToyModel:
 @pytest.fixture
 def tiny_gpt2():
     """A randomly initialised GPT-2 built from config: real HF architecture, no download."""
+    import torch
     from transformers import GPT2Config, GPT2LMHeadModel
 
+    torch.set_num_threads(1)
     torch.manual_seed(0)
     config = GPT2Config(n_layer=2, n_embd=32, n_head=2, n_positions=64, vocab_size=VOCAB)
     return GPT2LMHeadModel(config).eval()
@@ -253,6 +223,9 @@ class FakeTokenizer:
             return {"input_ids": ids, "attention_mask": [1] * len(ids), "offset_mapping": spans}
         ids = [[self._id(c) for c in t] or [0] for t in texts]
         width = max(map(len, ids))
+        import torch
+
+        torch.set_num_threads(1)
         return {
             "input_ids": torch.tensor([row + [0] * (width - len(row)) for row in ids]),
             "attention_mask": torch.tensor(
@@ -341,6 +314,29 @@ def _one_build_job(monkeypatch):
     from labinacan.site.parallel import JOBS_ENV
 
     monkeypatch.setenv(JOBS_ENV, "1")
+
+
+# A test that checks the changelog, the literature review or the feeds marks itself with
+# this, and reads the repo's real ones (#8064).
+REAL_REFERENCE = "real_reference_pages"
+
+
+@pytest.fixture(autouse=True)
+def _no_real_reference_pages(request, monkeypatch):
+    """A site build in a test reads no real changelog and no real literature reviews (#8064).
+
+    labinacan's ``render_sections`` loads the repo's ``CHANGELOG.md`` and every page of
+    ``docs/literature/``, and renders them, the map and the feeds. That took about three
+    quarters of each site build, in tests that check other pages. It made each builder
+    mutant run for minutes, until it timed out. A test marked ``real_reference_pages``
+    keeps the real ones.
+    """
+    if request.node.get_closest_marker(REAL_REFERENCE):
+        return
+    import labinacan.site.sections as sections
+
+    monkeypatch.setattr(sections, "load_versions", lambda repo_url: [])
+    monkeypatch.setattr(sections, "load_reviews", lambda repo_url: [])
 
 
 @pytest.fixture(autouse=True)

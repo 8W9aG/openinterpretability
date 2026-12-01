@@ -63,14 +63,15 @@ def _sample(folder: str | Path) -> str:
     import duckdb
 
     path = str(Path(folder) / "registry.parquet")
-    duckdb.sql(
-        "SELECT 'e1' AS experiment_id, 'm--a/L0/N7-positive' AS slug, 'm/a' AS model_name, "
-        "'mlp_neuron_pole' AS kind, 0 AS layer, 7 AS neuron_idx, NULL::INT AS head_idx, "
-        "'positive' AS pole, 'VERIFIED' AS unit_status, 'VERIFIED' AS status, "
-        "'Fires on Python keywords' AS explanation, [' def'] AS activating_tokens, "
-        "0.9 AS balanced_accuracy, TIMESTAMPTZ '2026-11-20 12:00:00+00' AS reviewed_at, "
-        "TRUE AS is_latest"
-    ).write_parquet(path)
+    with duckdb.connect() as con:
+        con.sql(
+            "SELECT 'e1' AS experiment_id, 'm--a/L0/N7-positive' AS slug, 'm/a' AS model_name, "
+            "'mlp_neuron_pole' as kind, 0 as layer, 7 as neuron_idx, null::int as head_idx, "
+            "'positive' AS pole, 'VERIFIED' AS unit_status, 'VERIFIED' AS status, "
+            "'Fires on Python keywords' AS explanation, [' def'] AS activating_tokens, "
+            "0.9 as balanced_accuracy, timestamptz '2026-11-20 12:00:00+00' as reviewed_at, "
+            "true as is_latest"
+        ).write_parquet(path)
     return path
 
 

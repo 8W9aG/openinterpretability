@@ -26,19 +26,18 @@ ROWS = [
 @pytest.fixture
 def parquet(tmp_path):
     path = tmp_path / "registry.parquet"
-    con = duckdb.connect()
-    con.execute(
-        "CREATE TABLE r (experiment_id VARCHAR, model_name VARCHAR, kind VARCHAR, layer INT, "
-        "neuron_idx INT, head_idx INT, pole VARCHAR, unit_status VARCHAR, explanation VARCHAR, "
-        "activating_tokens VARCHAR[], is_latest BOOLEAN)"
-    )
-    con.executemany("INSERT INTO r VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ROWS)
-    con.execute(
-        "COPY (SELECT *, model_name || '/L' || layer AS slug, unit_status AS status, "
-        "0.9 AS balanced_accuracy, TIMESTAMPTZ '2026-11-20 12:00:00+00' AS reviewed_at "
-        f"FROM r) TO '{path}' (FORMAT parquet)"
-    )
-    con.close()
+    with duckdb.connect() as con:
+        con.execute(
+            "CREATE TABLE r (experiment_id VARCHAR, model_name VARCHAR, kind VARCHAR, layer INT, "
+            "neuron_idx INT, head_idx INT, pole VARCHAR, unit_status VARCHAR, explanation VARCHAR, "
+            "activating_tokens VARCHAR[], is_latest BOOLEAN)"
+        )
+        con.executemany("INSERT INTO r VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", ROWS)
+        con.execute(
+            "COPY (SELECT *, model_name || '/L' || layer AS slug, unit_status AS status, "
+            "0.9 AS balanced_accuracy, TIMESTAMPTZ '2026-11-20 12:00:00+00' AS reviewed_at "
+            f"FROM r) TO '{path}' (FORMAT parquet)"
+        )
     return path
 
 

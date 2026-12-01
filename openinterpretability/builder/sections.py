@@ -14,6 +14,7 @@ from openinterpretability.builder.explanation_pages import render_explanations
 from openinterpretability.builder.taxonomy_view import taxonomy_rows
 from openinterpretability.core.licenses import DATA_TERMS
 from openinterpretability.core.schemas import ReviewPolicy
+from openinterpretability.record_schema import copy_schemas
 
 
 def with_explanations(stats: dict, explanations) -> dict:
@@ -80,7 +81,7 @@ def render_reference_pages(
     views = list(explanations)
 
     def about(render) -> None:
-        """Write About, the page for a missing path, and the mark, favicon and social image.
+        """Write About, the page for a missing path, the record schemas, and the brand files.
 
         Args:
             render: The site's renderer.
@@ -90,6 +91,7 @@ def render_reference_pages(
         render("about.html", "about.html", policy=ReviewPolicy(), license=license,
                taxonomy=taxonomy, **DATA_TERMS)  # fmt: skip
         render("404.html", "404.html")  # the host serves it for a path with no page (#3286)
+        report.pages.extend(copy_schemas(render.output_dir))  # each protocol's (#3291)
         report.pages.extend(write_brand(render.output_dir))
 
     def explained(render) -> None:

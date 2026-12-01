@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 473" width="760" height="473" role="img">
+<title>A bar chart of the 12 most important features. lookahead KL is first, at 0.0164.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="473" rx="10"/>
+<text x="20.0" y="30.0" class="title">The lookahead measure carries the most,</text>
+<text x="20.0" y="53.0" class="title">then the scan&#x27;s evidence and the pole&#x27;s scale</text>
+<text x="20.0" y="73.0" class="sub">Each bar is the fall in the forest&#x27;s out-of-bag AUC when one feature&#x27;s</text>
+<text x="20.0" y="91.0" class="sub">values are shuffled, on a forest trained on every attempt.</text>
+<path class="grid" d="M260.0 145.0L260.0 385.0"/>
+<text x="260.0" y="400.0" class="small" text-anchor="middle">0.000</text>
+<path class="grid" d="M376.6 145.0L376.6 385.0"/>
+<text x="376.6" y="400.0" class="small" text-anchor="middle">0.005</text>
+<path class="grid" d="M493.2 145.0L493.2 385.0"/>
+<text x="493.2" y="400.0" class="small" text-anchor="middle">0.010</text>
+<path class="grid" d="M609.9 145.0L609.9 385.0"/>
+<text x="609.9" y="400.0" class="small" text-anchor="middle">0.015</text>
+<text x="470.0" y="416.0" class="small" text-anchor="middle">fall in AUC when shuffled</text>
+<text x="248.0" y="159.0" class="small" text-anchor="end">lookahead KL</text>
+<rect class="fc1" x="260.0" y="149.0" width="381.8" height="12.0" rx="1.5"/>
+<text x="248.0" y="179.0" class="small" text-anchor="end">position R²</text>
+<rect class="fc1" x="260.0" y="169.0" width="145.8" height="12.0" rx="1.5"/>
+<text x="248.0" y="199.0" class="small" text-anchor="end">max activation, ranked</text>
+<rect class="fc1" x="260.0" y="189.0" width="126.0" height="12.0" rx="1.5"/>
+<text x="248.0" y="219.0" class="small" text-anchor="end">input weight norm</text>
+<rect class="fc1" x="260.0" y="209.0" width="118.0" height="12.0" rx="1.5"/>
+<text x="248.0" y="239.0" class="small" text-anchor="end">active share</text>
+<rect class="fc1" x="260.0" y="229.0" width="88.9" height="12.0" rx="1.5"/>
+<text x="248.0" y="259.0" class="small" text-anchor="end">last attempt&#x27;s score</text>
+<rect class="fc1" x="260.0" y="249.0" width="87.2" height="12.0" rx="1.5"/>
+<text x="248.0" y="279.0" class="small" text-anchor="end">histogram kurtosis</text>
+<rect class="fc1" x="260.0" y="269.0" width="82.6" height="12.0" rx="1.5"/>
+<text x="248.0" y="299.0" class="small" text-anchor="end">lookahead flag</text>
+<rect class="fc1" x="260.0" y="289.0" width="68.6" height="12.0" rx="1.5"/>
+<text x="248.0" y="319.0" class="small" text-anchor="end">lens direction cosine</text>
+<rect class="fc1" x="260.0" y="309.0" width="66.7" height="12.0" rx="1.5"/>
+<text x="248.0" y="339.0" class="small" text-anchor="end">an earlier VERIFIED</text>
+<rect class="fc1" x="260.0" y="329.0" width="45.0" height="12.0" rx="1.5"/>
+<text x="248.0" y="359.0" class="small" text-anchor="end">attempt number</text>
+<rect class="fc1" x="260.0" y="349.0" width="39.9" height="12.0" rx="1.5"/>
+<text x="248.0" y="379.0" class="small" text-anchor="end">token R²</text>
+<rect class="fc1" x="260.0" y="369.0" width="39.2" height="12.0" rx="1.5"/>
+</svg>
