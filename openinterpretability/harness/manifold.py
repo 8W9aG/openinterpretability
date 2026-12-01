@@ -19,7 +19,6 @@ order, so it pays for the choice.
 
 from __future__ import annotations
 
-import cmath
 import math
 from collections.abc import Sequence
 
@@ -31,7 +30,7 @@ from openinterpretability.core.schemas import (
     ActivatingExample,
     CorrelatedNeuron,
 )
-from openinterpretability.core.stats import spearman
+from openinterpretability.core.stats import spearman_columns
 from openinterpretability.harness.hooks import NeuronHookRunner, pole_strength
 from openinterpretability.harness.specificity import CARRIERS
 
@@ -74,7 +73,8 @@ def word_vector(runner, layer: int, poles, word: str) -> torch.Tensor | None:
     """
     found = []
     for carrier in CARRIERS:
-        text, start = carrier.format(word), carrier.index("{}")
+        before, after = carrier.split("{}")
+        text, start = f"{before}{word}{after}", len(before)
         offsets = runner.tokenizer(text, return_offsets_mapping=True)["offset_mapping"]
         values = _strengths(_layer(runner, text, layer), poles)
         held = [i for i, (a, b) in enumerate(offsets) if a < start + len(word) and b > start]
@@ -117,30 +117,39 @@ def participation_ratio(variances: torch.Tensor) -> float:
     return round(float(variances.sum()) ** 2 / squares, 4) if squares > 0 else 0.0
 
 
-def circle_score(coords: torch.Tensor, places: Sequence[int], n: int) -> float:
-    """The mean resultant length of angle minus cycle place, in the better direction."""
-    angles = [math.atan2(float(y), float(x)) for x, y in coords]
-    cycle = [2 * math.pi * k / n for k in places]
-    forward = abs(sum(cmath.exp(1j * (a - c)) for a, c in zip(angles, cycle, strict=True)))
-    backward = abs(sum(cmath.exp(1j * (a + c)) for a, c in zip(angles, cycle, strict=True)))
-    return max(forward, backward) / len(angles)
+def circle_score(coords: torch.Tensor, places: torch.Tensor, n: int) -> torch.Tensor:
+    """Mean resultant length for each column of ``places``.
+
+    Args:
+        coords: 2D plane coordinates ``[n, 2]``.
+        places: Cycle indices ``[n, m]``, one ordering per column.
+        n: Cycle length.
+
+    Returns:
+        Resultant length in ``[0, 1]`` for each column of ``places``.
+    """
+    angles = torch.atan2(coords[:, 1], coords[:, 0])[:, None]
+    cycle = 2 * math.pi * places.double() / n
+    forward = torch.exp(1j * (angles - cycle)).sum(dim=0).abs()
+    backward = torch.exp(1j * (angles + cycle)).sum(dim=0).abs()
+    return torch.maximum(forward, backward) / len(angles)
 
 
-def _best(shape: str, coords: torch.Tensor, order: Sequence[int]) -> tuple[float, list[int]]:
-    """The best score over the allowed components, and those components (1-based).
+def _best(shape: str, coords: torch.Tensor, orders: torch.Tensor) -> tuple[torch.Tensor, list[int]]:
+    """The best score for each column of ``orders``, and column 0's components (1-based).
 
-    On a tie the first components win. With no components the score is 0.
+    On a tie the first components win. With no components every score is 0.
     """
     if shape == "circle":
-        planes = [[0, 1], [1, 2]][: max(coords.shape[1] - 1, 0)]
-        found = [(circle_score(coords[:, p], order, len(order)), p) for p in planes]
+        choices = [[0, 1], [1, 2]][: max(coords.shape[1] - 1, 0)]
+        found = [circle_score(coords[:, p], orders, len(orders)) for p in choices]
     else:
-        values = torch.tensor(order, dtype=torch.float64)
-        found = [
-            (abs(spearman(coords[:, k], values)), [k]) for k in range(min(SHOWN, coords.shape[1]))
-        ]
-    score, picked = max(found, key=lambda f: f[0], default=(0.0, []))
-    return score, [k + 1 for k in picked]
+        choices = [[k] for k in range(min(SHOWN, coords.shape[1]))]
+        found = [spearman_columns(coords[:, k], orders).abs() for (k,) in choices]
+    if not found:
+        return torch.zeros(orders.shape[1]), []
+    stacked = torch.stack(found)
+    return stacked.max(dim=0).values, [k + 1 for k in choices[int(stacked[:, 0].argmax())]]
 
 
 def family_manifold(
@@ -153,24 +162,30 @@ def family_manifold(
     """
     shape = FAMILIES[family][0]
     coords, variances, vt = pca(rows if scales is None else scaled(rows, scales))
-    order = list(range(len(rows)))
     if not float(variances.sum()) > 0:  # nothing varies: no shape and no components
         coords = coords[:, :0]
-    score, components = _best(shape, coords, order)
     rng = torch.Generator().manual_seed(len(rows))  # fixed: a record always replays
-    beaten = sum(
-        _best(shape, coords, torch.randperm(len(rows), generator=rng).tolist())[0] >= score - 1e-9
-        for _ in range(SHUFFLES)
+    orders = torch.stack(
+        [
+            torch.arange(len(rows)),
+            *(torch.randperm(len(rows), generator=rng) for _ in range(SHUFFLES)),
+        ],
+        dim=1,
     )
-    share = float((vt[[c - 1 for c in components], 0] ** 2).sum()) if components else 0.0
+    scores, components = _best(shape, coords, orders)
+    score = float(scores[0])
+    cutoff = score - 1e-9
+    shuffled = scores[1:]
+    beaten = int((shuffled >= cutoff).sum())  # pragma: no mutate, equivalent: slack
+    share = float((vt[[c - 1 for c in components], 0] ** 2).sum())
     plane = sorted((float(variances[c - 1]) for c in components), reverse=True)
-    round_ = plane[1] / plane[0] if shape == "circle" and len(plane) == 2 and plane[0] > 0 else None
+    round_ = plane[1] / plane[0] if shape == "circle" and len(plane) == 2 and plane[0] else None
     return FamilyManifold(
         family=family, shape=shape, members=len(rows),
         active_members=int((rows[:, 0] >= threshold).sum()),
         explained_variance=ratios(variances), components=components,
-        score=round(min(score, 1.0), 4), p_value=round((1 + beaten) / (1 + SHUFFLES), 4),
-        pole_share=round(min(share, 1.0), 4),
+        score=round(score, 4), p_value=round((1 + beaten) / (1 + SHUFFLES), 4),
+        pole_share=round(share, 4),
         roundness=None if round_ is None else round(round_, 4),
     )  # fmt: skip
 
@@ -187,7 +202,7 @@ def manifold_check(
     measured = [peak_vector(runner, layer, poles, e, skip_first) for e in examples]
     peaks = [p for p, _ in measured]
     scales = torch.stack([s for _, s in measured]).max(dim=0).values if measured else None
-    variances = pca(scaled(torch.stack(peaks), scales))[1] if len(peaks) > 1 else torch.zeros(0)
+    variances = pca(scaled(torch.stack(peaks), scales))[1] if peaks else torch.tensor(())
     families = []
     for family, (_, words) in FAMILIES.items():
         vectors = [word_vector(runner, layer, poles, w) for w in words]

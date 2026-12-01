@@ -171,3 +171,221 @@ def test_a_tokenizer_whose_offsets_do_not_match_the_tokens_gives_no_family(toy_m
     )  # fmt: skip
     found = manifold.manifold_check(runner, 0, poles, [ex])
     assert found.families == [] and found.activating_examples == 1
+
+
+def test_axes_keeps_audited_pole_and_caps_partners():
+    from openinterpretability.core.schemas import CorrelatedNeuron
+
+    partners = [
+        CorrelatedNeuron(
+            neuron_idx=i,
+            pole="negative" if i % 2 else "positive",
+            coactivation_lift=2.0,
+            coactivation_lift_lower=1.5,
+            coactive_tokens=10,
+            spearman=0.5,
+            pearson=0.5,
+        )
+        for i in range(10, 10 + manifold.PARTNERS + 2)
+    ]
+    got = manifold.axes(3, "positive", partners)
+    assert len(got) == 1 + manifold.PARTNERS
+    assert got[0] == ManifoldPole(neuron_idx=3, pole="positive")
+    assert got[1:] == [
+        ManifoldPole(neuron_idx=c.neuron_idx, pole=c.pole) for c in partners[: manifold.PARTNERS]
+    ]
+
+
+def test_strengths_scaled_pca_ratios_and_participation_precision():
+    import pytest
+
+    acts = torch.tensor([[-3.0, 2.0]])
+    got = manifold._strengths(acts, [ManifoldPole(neuron_idx=0, pole="negative")])
+    assert got.tolist() == [[3.0]]
+
+    assert manifold.scaled(torch.tensor([[1.0, 4.0]]), torch.tensor([0.5, 0.0])).tolist() == [
+        [2.0, 0.0]
+    ]
+
+    coords, variances, _ = manifold.pca(torch.tensor([[0.0, 0.0], [4.0, 0.0]]))
+    assert coords[:, 0].abs().tolist() == pytest.approx([2.0, 2.0])
+    assert variances.tolist() == pytest.approx([8.0, 0.0])
+
+    assert manifold.ratios(torch.tensor([0.1, 0.2])) == [0.3333, 0.6667]
+    assert manifold.participation_ratio(torch.tensor([2.0, 1.0, 1.0])) == 2.6667
+
+
+def test_circle_score_and_best_handle_direction_and_two_columns():
+    import pytest
+
+    # Slightly perturbed forward and backward circles so forward != backward and score < 1.
+    angles = [0.0, math.pi / 2 + 0.3, math.pi, 3 * math.pi / 2]
+    fwd = torch.tensor([[math.cos(a), math.sin(a)] for a in angles], dtype=torch.float64)
+    expected = (
+        abs(
+            sum(
+                complex(math.cos(a - 2 * math.pi * k / 4), math.sin(a - 2 * math.pi * k / 4))
+                for k, a in enumerate(angles)
+            )
+        )
+        / 4
+    )
+    order = torch.arange(4)[:, None]
+    assert float(manifold.circle_score(fwd, order, 4)[0]) == pytest.approx(expected)
+    assert float(manifold.circle_score(fwd.flip(0), order, 4)[0]) == pytest.approx(expected)
+
+    scores, comps = manifold._best("circle", fwd, order)
+    assert comps == [1, 2] and float(scores[0]) == pytest.approx(expected)
+
+
+def test_word_vector_and_peak_vector_boundaries():
+    from types import SimpleNamespace
+
+    import pytest
+
+    # Tokenizer requires return_offsets_mapping=True and emits tokens touching word edges.
+    word = "Monday"
+
+    def tok(text, **kwargs):
+        assert kwargs.get("return_offsets_mapping") is True
+        start = text.index(word)
+        end = start + len(word)
+        return {"offset_mapping": [(0, start), (start, end), (end, len(text))]}
+
+    def acts(text, layers):
+        assert word in text
+        return {layers[0]: torch.tensor([[[100.0], [5.0], [200.0]]])}
+
+    runner = SimpleNamespace(tokenizer=tok, layer_activations=acts)
+    poles = [ManifoldPole(neuron_idx=0, pole="positive")]
+    assert manifold.word_vector(runner, 0, poles, word).tolist() == pytest.approx([5.0])
+
+    # peak_vector skip_first across 1, 2, and 3 tokens.
+    by_len = {
+        "a": torch.tensor([[[10.0, 1.0]]]),
+        "ab": torch.tensor([[[10.0, 1.0], [2.0, 2.0]]]),
+        "abc": torch.tensor([[[10.0, 1.0], [2.0, 2.0], [5.0, 3.0]]]),
+    }
+    p_runner = SimpleNamespace(layer_activations=lambda text, layers: {layers[0]: by_len[text]})
+    two_poles = [
+        ManifoldPole(neuron_idx=0, pole="positive"),
+        ManifoldPole(neuron_idx=1, pole="positive"),
+    ]
+
+    def ex(t):
+        return ActivatingExample(
+            text=t,
+            tokens=list(t),
+            activations=[1.0] * len(t),
+            max_activation=1.0,
+            max_token_index=0,
+        )
+
+    assert manifold.peak_vector(p_runner, 0, two_poles, ex("abc"), False)[0].tolist() == [10.0, 1.0]
+    assert manifold.peak_vector(p_runner, 0, two_poles, ex("abc"), True)[0].tolist() == [5.0, 3.0]
+    assert manifold.peak_vector(p_runner, 0, two_poles, ex("ab"), True)[0].tolist() == [2.0, 2.0]
+    assert manifold.peak_vector(p_runner, 0, two_poles, ex("a"), True)[0].tolist() == [10.0, 1.0]
+
+
+def test_family_manifold_rounding_scales_and_degenerate_cases(monkeypatch):
+    # Constant line rows also give no components.
+    const_line = manifold.family_manifold("numbers", torch.ones(12, 3), 0.5)
+    assert (const_line.score, const_line.p_value, const_line.components, const_line.pole_share) == (
+        0.0,
+        1.0,
+        [],
+        0.0,
+    )
+
+    # Small tilted ellipse: total variance < 1, fractional roundness, pole_share uses both PCs.
+    rows = torch.tensor(
+        [
+            [
+                0.2 * math.cos(2 * math.pi * k / 7) - 0.1 * math.sin(2 * math.pi * k / 7),
+                0.2 * math.cos(2 * math.pi * k / 7) + 0.1 * math.sin(2 * math.pi * k / 7),
+                0.09 * ((-1) ** k),
+            ]
+            for k in range(7)
+        ],
+        dtype=torch.float32,
+    )
+    rows[0, 0] += 0.05  # perturb so score, pole_share, and roundness have >4 decimal places
+    monkeypatch.setattr(manifold, "SHUFFLES", 6)
+    got = manifold.family_manifold("weekdays", rows, 0.0)
+    _, variances, vt = manifold.pca(rows)
+    want_share = round(float((vt[[0, 1], 0] ** 2).sum()), 4)
+    want_round = round(float(variances[1]) / float(variances[0]), 4)
+    assert got.components == [1, 2]
+    assert got.p_value == round(1 / 7, 4)
+    assert 0.0 < got.score < 1.0 and got.score == round(got.score, 4)
+    assert got.roundness == want_round and want_round != round(
+        float(variances[1]) / float(variances[0]), 5
+    )
+    assert got.pole_share == want_share and want_share != round(
+        float((vt[[0, 1], 0] ** 2).sum()), 5
+    )
+
+    # 1D line in a circle family has roundness == 0.0 (not None).
+    line_in_circle = torch.tensor([[float(k), 0.0, 0.0] for k in range(7)])
+    assert manifold.family_manifold("weekdays", line_in_circle, 0.0).roundness == 0.0
+
+    # Scaling changes components / explained variance.
+    unscaled = manifold.family_manifold("weekdays", rows, 0.0)
+    rescaled = manifold.family_manifold(
+        "weekdays", rows, 0.0, scales=torch.tensor([1.0, 0.01, 1.0])
+    )
+    assert rescaled.roundness != unscaled.roundness
+
+
+def test_manifold_check_empty_examples_default_skip_first_and_scales(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(manifold, "SHUFFLES", 6)
+    poles = [
+        ManifoldPole(neuron_idx=0, pole="positive"),
+        ManifoldPole(neuron_idx=1, pole="positive"),
+        ManifoldPole(neuron_idx=2, pole="positive"),
+    ]
+
+    def tok(text, **kwargs):
+        return {"offset_mapping": [(0, len(text))]}
+
+    def acts(text, layers):
+        if text == "ex1":
+            return {layers[0]: torch.tensor([[[10.0, 1.0, 0.1], [0.5, 0.5, 0.1]]])}
+        if text == "ex2":
+            return {layers[0]: torch.tensor([[[1.0, 10.0, 0.1], [0.5, 0.5, 0.1]]])}
+        if "Monday" in text:
+            return {layers[0]: torch.tensor([[[4.0, 0.5, 0.05]]])}
+        if "Tuesday" in text:
+            return {layers[0]: torch.tensor([[[0.5, 4.0, 0.05]]])}
+        if "Wednesday" in text:
+            return {layers[0]: torch.tensor([[[0.2, 0.2, 0.2]]])}
+        return {layers[0]: torch.tensor([[[0.2, 0.2, 0.05]]])}
+
+    runner = SimpleNamespace(tokenizer=tok, layer_activations=acts)
+    empty = manifold.manifold_check(runner, 0, poles, [])
+    assert empty.activating_examples == 0 and empty.activating_explained_variance == []
+    assert empty.families[0].active_members == 7  # threshold == 0.0 -> all active
+
+    e1 = ActivatingExample(
+        text="ex1",
+        tokens=["a", "b"],
+        activations=[10.0, 0.5],
+        max_activation=10.0,
+        max_token_index=0,
+    )
+    e2 = ActivatingExample(
+        text="ex2", tokens=["a", "b"], activations=[1.0, 0.5], max_activation=1.0, max_token_index=0
+    )
+    full = manifold.manifold_check(runner, 0, poles, [e1, e2])
+    assert full.activating_explained_variance != []  # default skip_first=False keeps token 0
+    assert full.families[0].active_members == 1  # only Monday >= ACTIVATION_THRESHOLD * 10.0
+    unscaled = manifold.family_manifold(
+        "weekdays",
+        torch.stack(
+            [manifold.word_vector(runner, 0, poles, w) for w in manifold.FAMILIES["weekdays"][1]]
+        ),
+        1.0,
+    )
+    assert full.families[0].explained_variance != unscaled.explained_variance

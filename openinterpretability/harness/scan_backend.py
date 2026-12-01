@@ -163,6 +163,8 @@ def rescore(top: TopExamples, measure: Callable[[list[str]], list[list[float]]],
 
 def chosen(candidates: list) -> set[int]:
     """Indices of the candidates to measure again, by their peak with and without token 0."""
+    if not candidates:
+        return set()
     picked: set[int] = set()
     for start in (0, 1):
         peaks = torch.tensor(
@@ -170,8 +172,6 @@ def chosen(candidates: list) -> set[int]:
         )
         order = peaks.argsort(descending=True)
         ranked = peaks[order]
-        if not len(ranked):
-            continue
         nth = ranked[min(RESCORE_RANK, len(ranked)) - 1]
         line = nth - RESCORE_MARGIN * nth.abs() - 1e-3 * ranked[0].abs()
         for rank, index in enumerate(order.tolist()):
