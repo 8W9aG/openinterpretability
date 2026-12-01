@@ -245,7 +245,7 @@ def _product(record) -> dict:
 
 def _columns(obj, columns: dict[str, str]) -> dict:
     """``column -> obj.<attribute>`` for each pair in ``columns``; all ``None`` without ``obj``."""
-    return {col: getattr(obj, attr) if obj else None for col, attr in columns.items()}
+    return {col: getattr(obj, attr) if obj is not None else None for col, attr in columns.items()}
 
 
 # Parquet column -> attribute, per object a row reads; the order is the column order.
@@ -439,10 +439,7 @@ def _row_order(row: dict) -> tuple:
 
 def _experiment_order(e: Experiment) -> tuple:
     """:func:`_row_order` of ``e``'s row, from its unit's columns alone."""
-    sub = e.record.submission
-    return _row_order(
-        _unit_columns(sub.identifier, sub.superposition_profile) | {"experiment_id": e.id}
-    )
+    return _row_order(_unit_columns(e.record.submission.identifier, None) | {"experiment_id": e.id})
 
 
 def _with_width(row: dict, widths: dict[str, int]) -> dict:
@@ -465,13 +462,17 @@ def export_registry(
     (data_dir / "snapshots").mkdir(parents=True, exist_ok=True)
     latest = Path(output_dir) / LATEST
     # One row group per batch, so no column is ever whole in memory (#4652).
-    with pq.ParquetWriter(latest, registry_schema(with_json), compression="zstd") as writer:
+    with pq.ParquetWriter(
+        latest,
+        registry_schema(with_json),
+        compression="zstd",  # pragma: no mutate, equivalent: pyarrow ignores case in codec names
+    ) as writer:
         for batch in record_batches(experiments, corpus_sources, with_json):
             writer.write_batch(batch)
             pa.default_memory_pool().release_unused()  # Arrow keeps freed buffers otherwise
 
     with latest.open("rb") as f:
-        digest = hashlib.file_digest(f, "sha256").hexdigest()[:16]
+        digest = hashlib.file_digest(f, hashlib.sha256).hexdigest()[:16]
     snapshot = data_dir / "snapshots" / f"registry-{digest}.parquet"
     shutil.copyfile(latest, snapshot)
 

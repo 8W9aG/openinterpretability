@@ -143,9 +143,11 @@ def test_marker_edge_key_cell_and_kind_exact_marks():
     ef._cell(fig_c, 10.0, 20.0, 40.0, 1.1, 2.0)
     ef._cell(fig_c, 50.0, 20.0, 40.0, 1.12, 2.0)
     assert fig_c.marks[3:] == [
-        '<path class="fc1 cell" fill-opacity="0.52" d="M10.0 20.0L50.0 20.0L50.0 40.0L10.0 40.0Z"/>',
+        '<path class="fc1 cell" fill-opacity="0.52" '
+        'd="M10.0 20.0L50.0 20.0L50.0 40.0L10.0 40.0Z"/>',
         '<text x="30.0" y="34.0" class="small" text-anchor="middle">1.1</text>',
-        '<path class="fc1 cell" fill-opacity="0.53" d="M50.0 20.0L90.0 20.0L90.0 40.0L50.0 40.0Z"/>',
+        '<path class="fc1 cell" fill-opacity="0.53" '
+        'd="M50.0 20.0L90.0 20.0L90.0 40.0L50.0 40.0Z"/>',
         '<text x="70.0" y="34.0" class="oncell" text-anchor="middle">1.1</text>',
     ]
 
@@ -264,7 +266,7 @@ def test_graph_exact_svg_table_and_40_edge_limit():
     assert len(capped.table) == 41
     assert 'stroke-width="2.6" d="M296.7 194.0L670.0 194.0"' in capped.svg
     assert capped.svg.count('d="M296.7 194.0L473.3 194.0"') == 40
-    assert '>tok</text>' in capped.svg
+    assert ">tok</text>" in capped.svg
 
 
 def test_waterfall_exact_svg_and_table():
@@ -536,15 +538,15 @@ def test_figures_and_with_run_defaults_and_empty_shares():
         "ablation",
         "groups",
     ]
-    assert '>answer</text>' in default_figs[0].svg
+    assert ">answer</text>" in default_figs[0].svg
     assert "The explained share before each draw" not in default_figs[2].svg
 
     no_run = ef.with_run(data, None)
-    assert '>answer</text>' in no_run[0].svg
+    assert ">answer</text>" in no_run[0].svg
     assert "The explained share before each draw" not in no_run[2].svg
 
     empty_shares = ef.with_run(
         data, ExplainRun(share_before=0.1, share_after=0.2, stopped="done", shares=[]), "tok"
     )
-    assert '>tok</text>' in empty_shares[0].svg
+    assert ">tok</text>" in empty_shares[0].svg
     assert "The explained share before each draw" not in empty_shares[2].svg
