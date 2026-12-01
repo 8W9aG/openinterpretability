@@ -46,6 +46,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import click
+import replay_rules
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -89,9 +90,11 @@ def outcome(unit: Unit, odds, rng: random.Random) -> tuple[str, float | None, bo
     return "NEEDS_REVISION", None, True
 
 
-def simulate(units: list[Unit], rule: str, coverage: Callable, goal: float, prior: dict,
+def simulate(  # long-function: the replay loop, one draw at a time
+    units: list[Unit], rule: str, coverage: Callable, goal: float, prior: dict,
              rng: random.Random, max_attempts: int = MAX_ATTEMPTS, limit: int = 400,
-             learn: bool = True):  # fmt: skip
+             learn: bool = True, skip: Callable | None = None, score: Callable | None = None,
+             stop: bool = False):  # fmt: skip
     """Run draws under ``rule`` until ``coverage`` reaches ``goal``; return the experiments.
 
     Args:
@@ -106,6 +109,10 @@ def simulate(units: list[Unit], rule: str, coverage: Callable, goal: float, prio
         limit: Experiments after which the replay gives up.
         learn: Count the odds again before each draw, with the replay's attempts added,
             as a run does. False keeps the odds of ``prior`` fixed.
+        skip: With a unit, whether to drop it before its next attempt (#3960). A dropped
+            unit costs no experiment and gets no more attempts.
+        score: With ``rule="score"``, a unit's score; the highest runs first (#3960).
+        stop: With ``score``, end the run when the best score is 0 or less.
 
     Returns:
         ``(experiments, the coverage after each)``. ``experiments`` is None if the goal
@@ -132,6 +139,15 @@ def simulate(units: list[Unit], rule: str, coverage: Callable, goal: float, prio
                 return expected_gain(odds, t, SimpleNamespace(history=u.history))
 
             open_.sort(key=key)
+        if rule == "score":
+            open_.sort(key=lambda u: -score(u))
+            if stop and score(open_[0]) <= 0:
+                return None, trace
+        while skip is not None and open_ and skip(open_[0]):
+            open_[0].attempts = max_attempts  # dropped before it is run: it costs nothing
+            open_.pop(0)
+        if not open_:
+            return None, trace
         unit = open_[0]
         status, accuracy, counts = outcome(unit, start, rng)
         unit.attempts += 1
@@ -326,9 +342,33 @@ def _coverage(world_: dict, wiki: Path) -> Callable:
     "--odds", type=click.Choice(["registry", "pilot"]), default="registry", show_default=True,
     help="Count the odds from the registry before the pilot, or from the pilot's own draws.",
 )  # fmt: skip
+@click.option("--chances", type=click.Path(exists=True, path_type=Path),
+              help="verdict_chances.py's output: replay the stop rule of #3960 too.")  # fmt: skip
+@click.option(
+    "--skip-below",
+    multiple=True,
+    type=float,
+    help="--chances: drop a target if its next attempt's chance is below this.",
+)
+@click.option(
+    "--calibrated",
+    type=click.Path(exists=True, path_type=Path),
+    help="verdict_chances.py --calibrated's output: the Kelly rules (#3960).",
+)
+@click.option(
+    "--rate", multiple=True, type=float, help="--calibrated: dollars per unit of coverage."
+)
+@click.option(
+    "--cost", default=1.57, show_default=True, help="--calibrated: dollars per experiment."
+)
+@click.option("--variant", "variants", multiple=True, type=click.Choice(replay_rules.KELLY),
+              help="--calibrated: the Kelly rules to replay; all with none.")  # fmt: skip
 @click.option("--out", type=click.Path(path_type=Path))
-def replay(world_file: Path, outcomes_file: Path, wiki: Path, until: str, seeds: int,
-           odds: str, out: Path | None) -> None:  # fmt: skip
+def replay(  # long-function: one argument per option, then one replay per rule
+    world_file: Path, outcomes_file: Path, wiki: Path, until: str, seeds: int,
+           odds: str, chances: Path | None, skip_below: tuple[float, ...],
+           calibrated: Path | None, rate: tuple[float, ...], cost: float,
+           variants: tuple[str, ...], out: Path | None) -> None:  # fmt: skip
     """Replay both rules on the pilot's outcomes, and print the experiments each needs.
 
     Args:
@@ -340,6 +380,12 @@ def replay(world_file: Path, outcomes_file: Path, wiki: Path, until: str, seeds:
         odds: ``registry`` or ``pilot``: what the odds are counted from. ``pilot`` is a
             check of what better-fitted odds would give, and it uses the outcomes that it
             replays.
+        chances: The predicted chance of each pilot attempt, by unit (#3960).
+        skip_below: The thresholds of the stop rule, one replay each.
+        calibrated: The calibrated chance and Beta of each pilot attempt (#3960).
+        rate: The dollars per unit of coverage, one set of Kelly replays each.
+        cost: The dollars per experiment.
+        variants: The Kelly rules to replay.
         out: A JSON file for the full result.
     """
     from openinterpretability.planner import load_states
@@ -359,18 +405,39 @@ def replay(world_file: Path, outcomes_file: Path, wiki: Path, until: str, seeds:
     result = {"goal": goal, "start": coverage(frozenset()), "pilot": spent, "odds": odds,
               "rules": {}}  # fmt: skip
     for rule in ("first", "expected"):
-        counts = []
+        counts, traces = [], []
         for seed in range(seeds):
             units = _units(world_, rows, registry)
-            n, _ = simulate(units, rule, coverage, goal, prior, random.Random(seed),
+            n, trace = simulate(units, rule, coverage, goal, prior, random.Random(seed),
                             learn=odds == "registry")  # fmt: skip
             counts.append(n)
+            traces.append(trace)
         done = [n for n in counts if n is not None]
         summary = dict(median=statistics.median(done) if done else None,
                        low=min(done, default=None), high=max(done, default=None),
                        missed=len(counts) - len(done))  # fmt: skip
-        result["rules"][rule] = summary | {"counts": counts}
+        result["rules"][rule] = summary | {"counts": counts, "traces": traces}
         click.echo(f"{rule}: {summary}")
+
+    def run(seed: int, **rules):
+        """One replay of the pilot under ``rules`` (``simulate``'s keywords), from ``seed``.
+
+        Args:
+            seed: The seed of the attempts that the pilot didn't make.
+            **rules: ``rule``, ``skip``, ``score`` and ``stop``.
+        """
+        units = _units(world_, rows, registry)
+        return simulate(units, rules.pop("rule", "first"), coverage, goal, prior,
+                        random.Random(seed), learn=False, **rules)  # fmt: skip
+
+    from openinterpretability.verify_odds import VerifyOdds
+
+    base = VerifyOdds.from_states({s: SimpleNamespace(history=h) for s, h in registry.items()})
+    predicted = json.loads(chances.read_text()) if chances else {}
+    beliefs = json.loads(calibrated.read_text()) if calibrated else {}
+    replay_rules.replay_stops(result, run, predicted, skip_below, seeds)
+    replay_rules.replay_kelly(result, run, beliefs, base, rate if calibrated else (), cost,
+                              variants, seeds)  # fmt: skip
     if out is not None:
         out.write_text(json.dumps(result, indent=1) + "\n")
 

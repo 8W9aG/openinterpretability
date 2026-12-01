@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Literal
 
@@ -99,6 +100,7 @@ def home_link(slug: str) -> str:
     return "../" * (len(slug.split("/")) + 1) + "README.md"
 
 
+@cache
 def _environment() -> Environment:
     # The wiki is Markdown, so HTML escaping would corrupt it. _cell makes values safe in
     # tables. The site's HTML templates escape (compiler._environment).
@@ -108,6 +110,7 @@ def _environment() -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
         keep_trailing_newline=True,
+        auto_reload=False,
     )
     env.filters["cell"] = _cell
     env.filters["num"] = lambda v, d=3: "—" if v is None else f"{v:.{d}f}"
@@ -136,7 +139,7 @@ def _front_matter(meta: dict) -> str:
 
 
 def _read_front_matter(path: Path) -> dict:
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_bytes().decode().splitlines()
     if not lines or lines[0] != "---":
         return {}
     meta = {}
@@ -169,8 +172,7 @@ def write_experiment_page(
 
     meta = _page_meta(record, kind)
     body = _page_body(record, wiki_dir, meta, kind, previous_status)
-    page.parent.mkdir(parents=True, exist_ok=True)
-    page.write_text(_front_matter(meta) + "\n" + body, encoding="utf-8")
+    page.write_bytes((_front_matter(meta) + "\n" + body).encode())
     rebuild_indexes(wiki_dir)
     return page
 
@@ -267,7 +269,7 @@ def write_stop_page(draw: UnauditableDraw, wiki_dir: Path) -> Path:
     page = path.with_suffix(".md")
     if not page.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(stop.model_dump_json() + "\n", encoding="utf-8")
+        path.write_bytes((stop.model_dump_json() + "\n").encode())
         meta = _stop_meta(stop)
         template = _environment().get_template("stop.md")
         body = template.render(
@@ -277,7 +279,7 @@ def write_stop_page(draw: UnauditableDraw, wiki_dir: Path) -> Path:
             policy=ReviewPolicy(),
             root=home_link(stop.identifier.slug).removesuffix("README.md"),
         )
-        page.write_text(_front_matter(meta) + "\n" + body, encoding="utf-8")
+        page.write_bytes((_front_matter(meta) + "\n" + body).encode())
     rebuild_indexes(wiki_dir)
     return page
 
@@ -328,7 +330,7 @@ def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
         text = record.model_dump_json()
         if evidence.offload_enabled():
             text = json.dumps(evidence.split(json.loads(text)))
-        path.write_text(text + "\n", encoding="utf-8")
+        path.write_bytes((text + "\n").encode())
     return path
 
 
@@ -381,7 +383,7 @@ def load_archive_paths(
             if hit is not None and hit[0] == stamp:  # the same file: its parse still holds
                 held = hit[1]
             else:
-                record = AuditRecord.model_validate_json(p.read_text(encoding="utf-8"))
+                record = AuditRecord.model_validate_json(p.read_bytes())
                 held = keep(p, record) if keep else record
                 if cache is not None:
                     cache[p] = (stamp, held)  # what keep held: a slim record (#7537)
@@ -449,7 +451,7 @@ def rebuild_indexes(wiki_dir: Path) -> None:
         by_neuron.setdefault(entry.meta["slug"], []).append(entry)
     for slug, history in by_neuron.items():
         index = experiments_dir(wiki_dir) / slug / "README.md"
-        index.write_text(_neuron_index(env, slug, history, stops.get(slug, [])), encoding="utf-8")
+        index.write_bytes(_neuron_index(env, slug, history, stops.get(slug, [])).encode())
 
     counts: dict[str, int] = {}
     for entry in entries:
@@ -463,14 +465,15 @@ def rebuild_indexes(wiki_dir: Path) -> None:
         }
         for e in entries
     ]
-    (wiki_dir / "README.md").write_text(
-        env.get_template("index.md").render(
+    (wiki_dir / "README.md").write_bytes(
+        env.get_template("index.md")
+        .render(
             rows=rows,
             counts=counts,
             neurons=len(by_neuron),
             unindexed_stops=_unindexed_stops(stops, by_neuron),
-        ),
-        encoding="utf-8",
+        )
+        .encode()
     )
 
 
