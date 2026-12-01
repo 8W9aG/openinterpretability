@@ -160,7 +160,7 @@ def annotate(session: Path, provider: Provider) -> None:
     becomes unpriced (None), which ``open-interpretability costs`` reports as such.
     """
     try:
-        data = json.loads(session.read_text(encoding="utf-8"))
+        data = json.loads(session.read_bytes())
     except (OSError, ValueError):
         return
     if not isinstance(data, dict):
@@ -169,4 +169,4 @@ def annotate(session: Path, provider: Provider) -> None:
     if not provider.anthropic and data.get("total_cost_usd") is not None:
         data["claude_code_cost_usd"] = data["total_cost_usd"]
         data["total_cost_usd"] = None
-    session.write_text(json.dumps(data), encoding="utf-8")
+    session.write_bytes(json.dumps(data).encode())
