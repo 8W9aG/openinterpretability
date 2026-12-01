@@ -64,7 +64,7 @@ def choose_cuda(
     """The first of ``count`` GPUs that is free, else the CPU."""
     reasons = []
     for gpu in range(count):
-        others = jobs.get(gpu, [])
+        others = jobs.get(gpu)
         percent = (percents or {}).get(gpu)
         if others:
             ids = ", ".join(str(pid) for pid in others)
