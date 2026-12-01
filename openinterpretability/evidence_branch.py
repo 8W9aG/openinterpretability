@@ -38,7 +38,7 @@ def record_refs(paths: Iterable[Path]) -> set[str]:
     """The blob hashes that the slim records at ``paths`` refer to."""
     found = set()
     for path in paths:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(Path(path).read_bytes())
         for parent, field in evidence.FIELDS:
             value = (data.get(parent) or {}).get(field)
             if evidence.is_ref(value):
@@ -204,7 +204,7 @@ def unresolved(paths: Iterable[Path]) -> list[str]:
     problems = []
     for path in paths:
         try:
-            AuditRecord.model_validate_json(Path(path).read_text(encoding="utf-8"))
+            AuditRecord.model_validate_json(Path(path).read_bytes())
         except evidence.EvidenceMissing as exc:
             problems.append(f"{path}: {exc}")
     return problems

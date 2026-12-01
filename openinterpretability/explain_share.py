@@ -161,7 +161,7 @@ def share(record_file: Path) -> tuple[str, bool]:
     from openinterpretability.experiment_loop import land, openinterpretability, pr_url, reset, sh
     from openinterpretability.explain_land import branch_name
 
-    original = ExplanationRecord.model_validate_json(record_file.read_text("utf-8"))
+    original = ExplanationRecord.model_validate_json(record_file.read_bytes())
     files, record = share_files(original.run), _shared(original)
     contents = {path: path.read_bytes() for path in files}  # read before leaving the checkout
     os.chdir(loop_worktree()[1])
@@ -173,7 +173,7 @@ def share(record_file: Path) -> tuple[str, bool]:
         path.write_bytes(data)
     target = record_path(DEFAULT_WIKI_DIR, record)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(record.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    target.write_bytes((record.model_dump_json(indent=1) + "\n").encode())
     openinterpretability(["wiki"])  # the pages that the records add, as a loop commits them
     openinterpretability(["check", "--base-ref", "origin/main"])
     title = f"Explanation: {record.model_name} · {record.prompt_id} (shared from a local run)"

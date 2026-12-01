@@ -33,7 +33,7 @@ def show(path: Path, full: bool = False) -> str:
     """
     if path.is_dir():
         return show_unit(path, full)
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode()
     data = json.loads(text)  # to tell the kinds apart; strict models validate the text
     if "submission" in data:
         return show_record(AuditRecord.model_validate_json(text), path, full)
@@ -47,11 +47,8 @@ def show(path: Path, full: bool = False) -> str:
 def show_unit(unit_dir: Path, full: bool = False) -> str:
     """Every experiment on the unit in ``unit_dir``, oldest first, with each page's Discussion."""
     records = sorted(
-        (
-            (AuditRecord.model_validate_json(p.read_text(encoding="utf-8")), p)
-            for p in unit_dir.glob("*.json")
-        ),
-        key=lambda rp: rp[0].verdict.timestamp if rp[0].verdict else 0,
+        ((AuditRecord.model_validate_json(p.read_bytes()), p) for p in unit_dir.glob("*.json")),
+        key=lambda rp: rp[0].verdict.timestamp.timestamp() if rp[0].verdict else 0,
     )
     if not records:
         raise ValueError(f"no experiment records in {unit_dir}")
@@ -208,7 +205,7 @@ def _discussion(page: Path) -> str:
     """The page's Discussion section without the template comment, or ''."""
     if not page.exists():
         return ""
-    text = page.read_text(encoding="utf-8").split("\n## Discussion", 1)
+    text = page.read_bytes().decode().split("\n## Discussion", 1)
     if len(text) < 2:
         return ""
     body = re.sub(r"<!--.*?-->", "", text[1], flags=re.S)
@@ -219,8 +216,8 @@ def _peak(ex, full: bool) -> str:
     i = ex.max_token_index
     start = 0 if full else max(0, i - CONTEXT_TOKENS)
     end = len(ex.tokens) if full else i + 3
-    before, peak, after = ex.tokens[start:i], ex.tokens[i : i + 1], ex.tokens[i + 1 : end]
-    text = "".join(before) + "[" + "".join(peak) + "]" + "".join(after)
+    before, after = ex.tokens[start:i], ex.tokens[i + 1 : end]
+    text = "".join(before) + "[" + ex.tokens[i] + "]" + "".join(after)
     return ("…" if start else "") + text.replace("\n", "⏎")
 
 

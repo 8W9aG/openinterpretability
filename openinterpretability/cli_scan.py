@@ -109,7 +109,7 @@ def activations(
         click.echo(text, nl=False)
     else:
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8")
+        out.write_bytes(text.encode())
         click.echo(f"Wrote {len(rows):,} tokens to {out}", err=True)
 
 
@@ -164,7 +164,7 @@ def _select(scan: _Strengths, tokenizer, min_strength, tokens, top: int) -> torc
     if tokens:
         seen = ids_t[keep].unique().tolist()
         wanted = [i for i in seen if tokenizer.decode([i]) in set(tokens)]
-        keep &= torch.isin(ids_t, torch.tensor(wanted, dtype=ids_t.dtype))
+        keep &= torch.isin(ids_t, torch.tensor(wanted))
     rows = keep.nonzero().flatten()
     if top:
         rows = rows[values[rows].argsort(descending=True, stable=True)[:top]]
@@ -175,7 +175,7 @@ def _format(scan: _Strengths, pieces, row: int, tokenizer, context, windowed, fm
     ids_t, index = scan.ids, scan.index
     piece = pieces[scan.piece_of[row]]
     first = row - index[row]
-    left = ids_t[max(first, row - context) : row].tolist() if context else []
+    left = ids_t[max(first, row - context) : row].tolist()
     record = {
         "doc": piece.doc,
         "window_start": piece.start if windowed else 0,
