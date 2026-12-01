@@ -295,7 +295,7 @@ def _file_judge(directory: Path):
                 answer = DetectionAnswer.model_validate_json(answer_path.read_text())
                 result = answered(answer.active, len(texts), "detection")
             except (ValidationError, ValueError) as exc:
-                error_path.write_text(f"{exc}\n", encoding="utf-8")
+                error_path.write_bytes(f"{exc}\n".encode())
                 answer_path.replace(directory / f"{name}.rejected.json")
             else:
                 error_path.unlink(missing_ok=True)
@@ -303,7 +303,7 @@ def _file_judge(directory: Path):
         windows = [TaskWindow(text=t, tokens=[t]) for t in texts]
         prompt = ExplanationJudge.detection_prompt(explanation, windows)
         text = ExplanationJudge.render_prompt(DetectionAnswer, prompt, answer_path)
-        (directory / f"{name}.prompt.md").write_text(text, encoding="utf-8")
+        (directory / f"{name}.prompt.md").write_bytes(text.encode())
         return None
 
     return judge

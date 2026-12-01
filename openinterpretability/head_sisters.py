@@ -105,9 +105,8 @@ def verified_heads(records: Sequence, errata: Sequence, model_name: str) -> dict
     revisions: dict[str, Counter] = defaultdict(Counter)
     for r in records:
         ident = r.submission.identifier
-        if ident.kind == "attn_head" and ident.model_name == model_name:
-            prov = r.submission.provenance
-            revisions[ident.slug][prov.model_revision if prov else None] += 1
+        prov = r.submission.provenance
+        revisions[ident.slug][prov.model_revision if prov else None] += 1
     out = {}
     for model in build_tree(records, errata):
         for layer in model.layers if model.name == model_name else ():
@@ -160,8 +159,9 @@ def matches_of(column: int, s_a, s_b, heads: tuple[int, int], prefix: str, k: in
     top = forward.topk(min(k, forward.numel()))
     back = pearson(s_b[:, top.indices], s_a)  # [k, source columns]
     out = []
-    for i, (r, col) in enumerate(zip(top.values.tolist(), top.indices.tolist(), strict=True)):
-        layer, head = head_of(col, heads[1])
+    values, indices = top.values.tolist(), top.indices.tolist()
+    for i, r in enumerate(values):
+        layer, head = head_of(indices[i], heads[1])
         partner, back_r = int(back[i].argmax()), float(back[i].max())
         b_layer, b_head = head_of(partner, heads[0])
         out.append(HeadSisterMatch(
