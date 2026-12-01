@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-01T11:58:03Z","seed":3100552998,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L5/N1118-positive","record":null,"audit":"--model EleutherAI/pythia-70m --random --seed 611723752","pole_forced":false,"until_verified":false,"max_turns":null,"harness_version":"0.6.4"}
