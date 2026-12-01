@@ -151,6 +151,9 @@ class ExperimentProvenance(StrictModel):
     harness_version: str
     environment: RunEnvironment | None = None
     corpus_source: CorpusSource | None = None
+    corpus_week: str | None = Field(
+        default=None, description="ISO week (YYYY-Www) of the shared weekly corpus, or None."
+    )
     label_detector: str | None = Field(
         default=None,
         description="What fixes the scan's match labels (labinacan.sensitive.detector, "

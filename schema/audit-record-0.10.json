@@ -695,6 +695,19 @@
      "description": "A blend's samples, one per preset, each as `open-interpretability corpus` writes that preset alone with the same seed and its share of the documents.",
      "title": "Components"
     },
+    "corpus_week": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO week (YYYY-Www) of the shared weekly corpus, when built with --weekly; None for ad-hoc or pre-#8209 corpora.",
+     "title": "Corpus Week"
+    },
     "dataset": {
      "examples": [
       "HuggingFaceFW/fineweb-edu"
@@ -1194,6 +1207,19 @@
       }
      ],
      "default": null
+    },
+    "corpus_week": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO week (YYYY-Www) of the shared weekly corpus, or None.",
+     "title": "Corpus Week"
     },
     "costs": {
      "anyOf": [

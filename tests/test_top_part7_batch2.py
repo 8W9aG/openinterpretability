@@ -177,11 +177,13 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
     monkeypatch.setattr(
         ds_mod,
         "steps",
-        lambda *a: ps_calls.append(("steps", a)) or ["S0", "S1"],
+        lambda *a, **kw: ps_calls.append(("steps", a, kw)) or ["S0", "S1"],
     )
     monkeypatch.setattr(ds_mod, "render", lambda s: f"RENDER:{s}")
     monkeypatch.setattr(uv_mod, "rule", lambda slug, turns: f"RULE:{slug}:{turns}")
-    cli_registry._print_steps(plan_exp, tmp_path, "corp.jsonl", "prop", "rev", True, turns=4)
+    cli_registry._print_steps(
+        plan_exp, tmp_path, "corp.jsonl", "prop", "rev", True, turns=4, weekly_corpus=False
+    )
     out_ps = capsys.readouterr().out
     assert out_ps == (
         "\nDraw recorded in the ledger: LEDGER.json\n"
@@ -191,7 +193,11 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
     )
     assert ps_calls == [
         ("rec", plan_exp, tmp_path, 4),
-        ("steps", (plan_exp, "corp.jsonl", "prop", "rev", True, "LEDGER.json")),
+        (
+            "steps",
+            (plan_exp, "corp.jsonl", "prop", "rev", True, "LEDGER.json"),
+            {"weekly_corpus": False},
+        ),
     ]
 
     # _print_next_turn: None raises ClickException; non-None prints rendered steps[1:].
@@ -205,13 +211,15 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
     assert nt_calls[-1] == ("m/L0/N0-positive", tmp_path)
 
     monkeypatch.setattr(uv_mod, "next_turn", lambda sl, wd: plan_zero)
-    cli_registry._print_next_turn("m/a/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
+    cli_registry._print_next_turn(
+        "m/a/L0/N0-positive", tmp_path, "c.jsonl", "p", "r", weekly_corpus=True
+    )
     assert capsys.readouterr().out == (
         "Next turn: revise on m/a/L0/N0-positive. Why: why-z\n"
         "Steps (no claim: same PR):\n"
         "RENDER:['S1']\n"
     )
-    assert ps_calls[-1] == ("steps", (plan_zero, "c.jsonl", "p", "r"))
+    assert ps_calls[-1] == ("steps", (plan_zero, "c.jsonl", "p", "r"), {"weekly_corpus": True})
 
     # _ledger_rows: skipped verdict=None record before a valid record (kills continue -> break).
     exp_dir = tmp_path / "experiments" / "m"
