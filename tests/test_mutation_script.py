@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,7 @@ def _own_folder(tmp_path, monkeypatch):
     import mutation_runs
 
     monkeypatch.setattr(mutation_runs, "MUTANTS", tmp_path / "mutants")
+    monkeypatch.setattr(mutation_runs, "_TEMP_ROOT", None)
     monkeypatch.setenv("TMPDIR", tempfile.gettempdir())
     monkeypatch.setattr(tempfile, "tempdir", tempfile.tempdir)
 
@@ -409,3 +411,52 @@ def test_runs_tidy_after_the_repeats(monkeypatch, tmp_path):
     monkeypatch.setattr(script, "repeat", lambda *args: 0)
     assert script.main(["--runs", "2", "--keep"]) == 0 and (tmp_path / "mutants").exists()
     assert script.main(["--runs", "2"]) == 0 and not (tmp_path / "mutants").exists()
+
+
+def test_main_fails_on_a_segfaulted_mutant(monkeypatch, capsys):
+    # #8122: a crashed worker must not be treated as a killed mutant.
+    _fake_mutmut(monkeypatch, "    m__mutmut_1: segfault\n    m__mutmut_2: killed", [])
+    assert _script().main([]) == 1
+    assert capsys.readouterr().out.strip() == "m__mutmut_1: segfault"
+
+
+def test_forked_worker_gets_its_own_temp_folder_and_keeps_the_parents():
+    # #8122: parallel pytest workers must not share pytest-current.
+    # A forked child must not remove the parent's temp folder either.
+    _script()
+    import mutation_runs
+
+    mutation_runs._child_temp()  # no-op before private_temp sets _TEMP_ROOT
+    temp = mutation_runs.private_temp()
+    owner = os.getpid()
+    try:
+        mutation_runs.cleanup_temp(temp, owner + 1)  # non-owner never removes temp
+        assert temp.is_dir()
+        mutation_runs._child_temp()
+        assert Path(tempfile.gettempdir()) == temp / f"worker-{owner}"
+    finally:
+        mutation_runs.cleanup_temp(temp, owner)
+    assert not temp.exists() and mutation_runs._TEMP_ROOT is None
+    mutation_runs._child_temp()  # no-op after cleanup
+
+    # Verify real os.fork() in a single-threaded subprocess runs the after_in_child hook.
+    scripts_dir = Path(__file__).resolve().parents[1] / "scripts"
+    code = (
+        f"import os, sys, tempfile; from pathlib import Path; "
+        f"sys.path.insert(0, {str(scripts_dir)!r}); import mutation_runs as m; "
+        "temp = m.private_temp(); owner = os.getpid(); "
+        "r, w = os.pipe(); pid = os.fork(); "
+        "(\n"
+        "  os.close(r), "
+        "  m.cleanup_temp(temp, owner), "
+        "  os.write(w, b'1' if Path(tempfile.gettempdir()) == temp / f'worker-{os.getpid()}'"
+        " and temp.is_dir() else b'0'), "
+        "  os.close(w), os._exit(0)\n"
+        ") if pid == 0 else None; "
+        "os.close(w); data = os.read(r, 1); os.close(r); _, st = os.waitpid(pid, 0); "
+        "ok = data == b'1' and temp.is_dir() and os.WIFEXITED(st) and os.WEXITSTATUS(st) == 0; "
+        "m.cleanup_temp(temp, owner); "
+        "sys.exit(0 if ok and not temp.exists() else 1)"
+    )
+    result = subprocess.run([sys.executable, "-c", code], check=False)
+    assert result.returncode == 0
