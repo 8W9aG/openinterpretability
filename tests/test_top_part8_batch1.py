@@ -265,7 +265,7 @@ def test_sisters_verified_pinned_run_common_row_view_linked_and_format(
     assert ("m--c/L0/N1-positive", 0.2, True) in linked
     assert ("m--c/L0/N2-positive", sisters.MIN_PROMPT_PEARSON, False) in linked
 
-    # format_sisters: equal-r keeps first, higher r replaces lower, and output sorts by r descending.
+    # format_sisters: equal-r keeps first, higher r wins, output sorts by r descending.
     r_dup1 = row_obj.model_copy(
         update={
             "other": "a/m",
