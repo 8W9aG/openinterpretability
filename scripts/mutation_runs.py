@@ -124,6 +124,9 @@ def private_temp() -> Path:
     temp = Path(tempfile.mkdtemp(prefix="mutation-"))
     _TEMP_ROOT = temp
     os.environ["TMPDIR"] = str(temp)
+    # Single-threaded BLAS avoids macOS Accelerate post-fork SIGSEGV and worker oversubscription.
+    for var in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ.setdefault(var, "1")
     tempfile.tempdir = None  # tempfile caches the folder that it found first
     if not _FORK_HOOKED and hasattr(os, "register_at_fork"):
         os.register_at_fork(after_in_child=_child_temp)

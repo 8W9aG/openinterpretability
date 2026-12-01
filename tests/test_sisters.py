@@ -524,3 +524,219 @@ def test_sister_tests_keep_the_newest_verdict_of_each_study(record):
     assert sister_tests(experiments) == {
         ("o--m/L2/N9-negative", record.submission.identifier.slug): "REJECTED"
     }
+
+
+def test_correlations_dtypes_single_row_boundary_and_clamp():
+    from openinterpretability.harness.sisters import Correlations
+
+    c = Correlations(2)
+    assert c.sx.dtype is torch.float64 and c.sxx.dtype is torch.float64
+    c.add_sources(torch.tensor([[2.0, 2.0]]))
+    c.add_targets(0, torch.tensor([[2.0, 2.0]]), torch.tensor([[2.0]], dtype=torch.float16))
+    assert c.sy[0].dtype is torch.float64 and c.syy[0].dtype is torch.float64
+    # With n=1, max(n, 1) gives variance 0 -> correlation 0 (max(n, 2) would give 1).
+    assert c.pearson(0).tolist() == [[0.0], [0.0]]
+
+    # Exact denom == 1e-12 returns 0 (> 1e-12, not >= 1e-12).
+    c2 = Correlations(1)
+    c2.n = 1
+    c2.sxx = torch.tensor([1e-12], dtype=torch.float64)
+    c2.sy[0] = torch.zeros(1, dtype=torch.float64)
+    c2.syy[0] = torch.tensor([1e-12], dtype=torch.float64)
+    c2.sxy[0] = torch.tensor([[1e-12]], dtype=torch.float64)
+    assert c2.pearson(0).item() == 0.0
+
+    # Values outside [-1, 1] are clamped to [-1, 1].
+    c3 = Correlations(1)
+    c3.n = 1
+    c3.sxx = torch.tensor([1.0], dtype=torch.float64)
+    c3.sy[0] = torch.zeros(2, dtype=torch.float64)
+    c3.syy[0] = torch.tensor([1.0, 1.0], dtype=torch.float64)
+    c3.sxy[0] = torch.tensor([[2.5, -2.5]], dtype=torch.float64)
+    assert c3.pearson(0).tolist() == [[1.0, -1.0]]
+
+
+def test_rotation_and_cache_paths_seeds_precision_and_weights_only(tmp_path, monkeypatch):
+    from openinterpretability.harness import sisters as s
+
+    monkeypatch.delenv(s.ROTATION_CACHE_ENV, raising=False)
+    default_path = s.rotation_cache("org/m", 2, 4)
+    assert default_path is not None and default_path.parent == s._cache_base() / "rotations"
+    assert f"--seed{s._seed('org/m', 2)}--" in default_path.name
+    assert s.rotation_cache("org/a", 0, 4) != s.rotation_cache("org/b", 0, 4)
+    assert s.rotation_cache("org/a", 0, 4) != s.rotation_cache("org/a", 1, 4)
+
+    nested = tmp_path / "deep" / "rot"
+    monkeypatch.setenv(s.ROTATION_CACHE_ENV, str(nested))
+    m0 = s.rotation("org/a", 0, 4)
+    assert not torch.equal(m0, s.rotation("org/b", 0, 4))
+    assert not torch.equal(m0, s.rotation("org/a", 1, 4))
+    # Verify float64 QR (differs from float32 randn draw on the same seed).
+    g = torch.Generator().manual_seed(s._seed("org/a", 0))
+    q32, r32 = torch.linalg.qr(torch.randn(4, 4, generator=g, dtype=torch.float32))
+    assert not torch.allclose(m0, q32 * torch.sign(torch.diagonal(r32)), atol=1e-4)
+
+    loads = []
+    real_load = torch.load
+
+    def spy_load(path, **kwargs):
+        loads.append(kwargs)
+        return real_load(path, **kwargs)
+
+    monkeypatch.setattr(torch, "load", spy_load)
+    assert torch.equal(s.rotation("org/a", 0, 4), m0)
+    assert loads == [{"weights_only": True}]
+
+
+def test_context_tokenize_shared_boundaries_paired_rows_and_gather(monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability.harness import sisters as s
+
+    # _context checks n_positions, then max_position_embeddings, else None.
+    assert (
+        s._context(SimpleNamespace(model=SimpleNamespace(config=SimpleNamespace(n_positions=5))))
+        == 5
+    )
+    assert (
+        s._context(
+            SimpleNamespace(
+                model=SimpleNamespace(config=SimpleNamespace(max_position_embeddings=7))
+            )
+        )
+        == 7
+    )
+    assert s._context(SimpleNamespace(model=SimpleNamespace(config=SimpleNamespace()))) is None
+    assert s._context(SimpleNamespace(model=SimpleNamespace())) is None
+
+    # tokenize requires return_offsets_mapping=True, marks zero-width tokens -1, and truncates.
+    def strict_tok(text, **kwargs):
+        assert kwargs == {"return_offsets_mapping": True}
+        return {"input_ids": [10, 11, 12, 13], "offset_mapping": [(0, 0), (0, 2), (2, 4), (4, 6)]}
+
+    r_tok = SimpleNamespace(
+        tokenizer=strict_tok, model=SimpleNamespace(config=SimpleNamespace(n_positions=3))
+    )
+    assert s.tokenize(r_tok, "abcdef") == s.Tokens([10, 11, 12], [-1, 2, 4])
+
+    # shared_boundaries skips i==0 and end<0 on both sides, and keeps end==0 at i>0.
+    assert s.shared_boundaries([5, 0, -1], [5, 0, -1]) == ([1], [1])
+    assert s.shared_boundaries([3, 5], [-1, 3, 5]) == ([1], [2])
+    assert s.shared_boundaries([2, -1, 5], [2, -1, 5]) == ([2], [2])
+
+    # _gather: pad_token_id, fallback 0, attention_mask, meta device, and empty rows dtype.
+    seen = []
+
+    class StubGather:
+        def __init__(self, pad_id, device):
+            self.tokenizer = SimpleNamespace(pad_token_id=pad_id)
+            self.device = torch.device(device)
+
+        def run_with_cache(self, enc, layers):
+            seen.append(enc)
+            b, seq = enc["input_ids"].shape
+            return None, {layers[0]: torch.empty(b, seq, 2, device=self.device)}
+
+    orig_to = torch.Tensor.to
+
+    def strict_to(self, *args, **kwargs):
+        assert not (args and args[0] is None)
+        return orig_to(self, *args, **kwargs)
+
+    monkeypatch.setattr(torch.Tensor, "to", strict_to)
+    s._gather(StubGather(7, "cpu"), [[1, 2], [3, 4, 5]], [[1], [1, 2]], [0])
+    assert seen[-1]["input_ids"].tolist() == [[1, 2, 7], [3, 4, 5]]
+    assert seen[-1]["attention_mask"].tolist() == [[1, 1, 0], [1, 1, 1]]
+
+    s._gather(StubGather(None, "cpu"), [[1, 2], [3, 4, 5]], [[], []], [0])
+    assert seen[-1]["input_ids"].tolist() == [[1, 2, 0], [3, 4, 5]]
+
+    meta_out = s._gather(StubGather(0, "meta"), [[1, 2]], [[1]], [0])
+    assert meta_out[0].device.type == "meta"
+
+    # paired_rows drops texts empty in either model and advances across batches.
+    def make_runner(lengths):
+        def tok(text, **kw):
+            n = lengths[text]
+            return {
+                "input_ids": list(range(1, n + 1)),
+                "offset_mapping": [(i, i + 1) for i in range(n)],
+            }
+
+        return SimpleNamespace(
+            tokenizer=tok,
+            model=SimpleNamespace(config=None),
+            device=torch.device("cpu"),
+            run_with_cache=lambda enc, layers: (None, {0: torch.zeros(*enc["input_ids"].shape, 2)}),
+        )
+
+    ra = make_runner({"empty_a": 0, "t1": 3, "t2": 3})
+    rb = make_runner({"empty_a": 2, "t1": 3, "t2": 3})
+    batches = list(s.paired_rows(ra, rb, ["empty_a", "t1", "t2"], [0], [0], batch_tokens=3))
+    assert len(batches) == 2 and all(a[0].shape == (2, 2) for a, _ in batches)
+
+
+def test_find_sisters_defaults_progress_and_device_forwarding(tiny_gpt2, monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability.harness import sisters as s
+
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    ticks = []
+    texts = ["abc def ghi", "jkl mno pqr", "stu vwx yza"]
+    monkeypatch.setenv(s.ROTATION_CACHE_ENV, "0")
+    found, tokens = s.find_sisters(
+        runner,
+        runner,
+        [(0, 0, "positive")],
+        texts,
+        other_name="tiny",
+        batch_tokens=12,
+        progress=lambda *a: ticks.append(a),
+    )
+    assert len(found[(0, 0, "positive")].matches) == 5
+    stages = [st for st, _ in ticks]
+    assert "forward" in stages and "backward" in stages
+    assert ticks[-1] == ("backward", tokens)
+    assert stages.count("forward") >= 2
+    assert all(isinstance(n, int) and n > 0 for _, n in ticks)
+
+    # Verify _forward and _backward move x, turns, and xs to the target device.
+    devices_seen = []
+
+    class SpyCorr:
+        def __init__(self, n):
+            self.n = 1
+            self.sx = torch.zeros(n)
+
+        def add_sources(self, x):
+            pass
+
+        def add_targets(self, key, x, y):
+            devices_seen.append((x.device.type, y.device.type))
+
+        def pearson(self, key):
+            return torch.zeros(self.sx.shape[0], 2)
+
+    orig_to = torch.Tensor.to
+
+    def strict_to(self, *args, **kwargs):
+        assert not (args and args[0] is None)
+        return orig_to(self, *args, **kwargs)
+
+    monkeypatch.setattr(torch.Tensor, "to", strict_to)
+    monkeypatch.setattr(s, "Correlations", SpyCorr)
+    monkeypatch.setattr(s, "rotation", lambda name, layer, width: torch.eye(width))
+    meta_dev = torch.device("meta")
+    stub = SimpleNamespace(n_layers=1, device=meta_dev, mlp_width=lambda layer: 2)
+    pair = SimpleNamespace(
+        source=stub,
+        other=stub,
+        tick=lambda *a: None,
+        rows=lambda a, b: [
+            ({0: torch.empty(2, 2, device=meta_dev)}, {0: torch.empty(2, 2, device=meta_dev)})
+        ],
+    )
+    matches = s._forward(pair, [(0, 0, "positive")], 1)
+    s._backward(pair, [(0, 0, "positive")], matches, "m")
+    assert devices_seen == [("meta", "meta"), ("meta", "meta"), ("meta", "meta")]

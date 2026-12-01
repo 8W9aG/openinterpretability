@@ -95,23 +95,25 @@ def choose(
     """
     if not mps_available:
         return DevicePlan("cpu", "this machine has no Apple GPU")
-    busy = _busy(load.jobs.get("mps", []), "the GPU", load.gpu_percent, busy_percent)
+    busy = _busy(load.jobs.get("mps"), "the GPU", load.gpu_percent, busy_percent)
     if busy is None:
         return DevicePlan("mps", "the GPU is free")
     if ane_ok and not load.jobs.get("ane"):
         return DevicePlan("cpu", busy, True, scan="ane")
     if ane_ok:
-        busy += " and " + _busy(load.jobs["ane"], "the ANE", None, busy_percent)
+        busy += " and " + _busy(load.jobs["ane"], "the ANE")
     return DevicePlan("cpu", busy, True)
 
 
-def _busy(others: list[int], name: str, percent: float | None, limit: float) -> str | None:
+def _busy(
+    others: list[int] | None, name: str, percent: float | None = None, limit: float | None = None
+) -> str | None:
     """Why ``name`` is busy, or None if it is free."""
     if others:
         ids = ", ".join(str(pid) for pid in others)
         noun = "job uses" if len(others) == 1 else "jobs use"
         return f"another openinterpretability {noun} {name} (process {ids})"
-    if percent is not None and percent > limit:
+    if percent is not None and limit is not None and percent > limit:
         return f"{name} is {percent:.0f}% busy, more than {limit:.0f}%"
     return None
 
@@ -223,7 +225,8 @@ def _drop(lease: Path) -> None:
 
 def _running(pid: int) -> bool:
     try:
-        os.kill(pid, 0)
+        # Signal 0 only tests the pid. A mutant's real signal would hit a live process.
+        os.kill(pid, 0)  # pragma: no mutate
     except ProcessLookupError:
         return False
     except PermissionError:  # it runs, as another user
@@ -355,9 +358,10 @@ def gpu_failed(exc: BaseException) -> str | None:
     seen: set[int] = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
-        text = str(exc).lower() if isinstance(exc, Exception) else ""
-        if found := next((k for k in sorted(kinds) if k in text), None):
-            return found.upper()
+        if isinstance(exc, Exception):
+            text = str(exc).lower()
+            if found := next((k for k in sorted(kinds) if k in text), None):
+                return found.upper()
         exc = exc.__cause__ or exc.__context__
     return None
 
@@ -365,7 +369,7 @@ def gpu_failed(exc: BaseException) -> str | None:
 def batch_scale() -> int:
     """How much smaller batches are in this process: 1, or more after a GPU ran out of memory."""
     try:
-        return max(1, int(os.environ.get(BATCH_SCALE_ENV, "1")))
+        return max(1, int(os.environ.get(BATCH_SCALE_ENV) or 1))
     except ValueError:
         return 1
 

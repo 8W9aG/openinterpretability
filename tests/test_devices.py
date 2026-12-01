@@ -39,7 +39,7 @@ def test_the_planner_uses_a_free_gpu():
 def test_another_openinterpretability_job_on_the_gpu_sends_this_one_to_the_cpu():
     plan = devices.choose(devices.Load({"mps": [41, 42]}, None), True, 50.0)
     assert (plan.device, plan.fallback) == ("cpu", True)
-    assert "41, 42" in plan.reason
+    assert plan.reason == "another openinterpretability jobs use the GPU (process 41, 42)"
 
 
 def test_a_busy_gpu_sends_the_job_to_the_cpu():
@@ -50,6 +50,7 @@ def test_a_busy_gpu_sends_the_job_to_the_cpu():
 def test_no_apple_gpu_means_the_cpu_without_a_fallback_note():
     plan = devices.choose(devices.Load(), False, 50.0)
     assert (plan.device, plan.fallback) == ("cpu", False)
+    assert plan.reason == "this machine has no Apple GPU"
 
 
 def test_an_unreadable_utilization_does_not_count_as_busy():
@@ -232,7 +233,10 @@ def test_a_first_mps_operation_that_fails_is_reported_at_once(monkeypatch):
 
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs Apple's GPU")
 def test_a_working_gpu_starts_in_time():
-    assert devices._probe_mps(60) is None
+    # Run in a fresh subprocess so Metal is not initialised in a parent that mutmut forks.
+    code = "from openinterpretability.harness import devices; assert devices._probe_mps(60) is None"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
 
 
 # -- what the record says about the device ------------------------------------

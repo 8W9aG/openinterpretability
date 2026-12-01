@@ -420,16 +420,20 @@ def test_main_fails_on_a_segfaulted_mutant(monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == "m__mutmut_1: segfault"
 
 
-def test_forked_worker_gets_its_own_temp_folder_and_keeps_the_parents():
+def test_forked_worker_gets_its_own_temp_folder_and_keeps_the_parents(monkeypatch):
     # #8122: parallel pytest workers must not share pytest-current.
     # A forked child must not remove the parent's temp folder either.
     _script()
     import mutation_runs
 
+    blas_vars = ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS")
+    for var in blas_vars:
+        monkeypatch.delenv(var, raising=False)
     mutation_runs._child_temp()  # no-op before private_temp sets _TEMP_ROOT
     temp = mutation_runs.private_temp()
     owner = os.getpid()
     try:
+        assert all(os.environ.get(var) == "1" for var in blas_vars)
         mutation_runs.cleanup_temp(temp, owner + 1)  # non-owner never removes temp
         assert temp.is_dir()
         mutation_runs._child_temp()
