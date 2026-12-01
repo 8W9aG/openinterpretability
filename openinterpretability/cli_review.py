@@ -110,8 +110,8 @@ def verify(
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.reviewer import ReviewerAgent
-    from openinterpretability.cli import _add_costs, _load_unit_runner, _write_copy, _write_wiki
-    from openinterpretability.cli_score import load_scores, score_submission
+    from openinterpretability.cli import _add_costs, _write_copy, _write_wiki
+    from openinterpretability.cli_score import load_scores
     from openinterpretability.core.schemas import AuditRecord
 
     submission = load_submission(audit_file)
@@ -129,11 +129,11 @@ def verify(
     scores = load_scores(scores_file, submission)
     reviewer = ReviewerAgent(agent_model or DEFAULT_MODEL)
     warn_self_review(reviewer.model, submission)
-    probes = review_probes(reviewer, submission, probes_file, n_probes, full_snippets, latents)
-    runner = _load_unit_runner(submission.identifier, device, dtype)
+    probes, runner, scores = _probes_and_scores(
+        reviewer, submission, probes_file, (n_probes, full_snippets, latents),
+        scores, inverse, corpus, judge_model, (device, dtype),
+    )  # fmt: skip
     warn_unequal_lengths(probes, runner, submission)
-    if scores is None and not inverse:  # one step: score here, on the scan's corpus
-        scores = score_submission(runner, submission, corpus, judge_model or reviewer.model)
     verdict = reviewer.review(submission, runner, probes=probes)
     # The scores' costs move into the record's provenance with everything else.
     scored = scores and scores.costs
@@ -144,6 +144,44 @@ def verify(
     click.echo(f"{verdict.status} (confidence {verdict.confidence_score:.2f}) — {verdict.notes}")
     _write_copy(record, out)
     _write_wiki(record, wiki_dir, kind="review")
+
+
+def _probes_and_scores(
+    reviewer, submission, probes_file, probe_opts, scores, inverse: bool, corpus, judge_model, hw
+):
+    """Get reviewer probes, runner and explanation scores, overlapping LLM work (#8211).
+
+    Args:
+        reviewer: Reviewer agent instance.
+        submission: Submission under review.
+        probes_file: Existing probes JSON path, or ``None`` for an API review.
+        probe_opts: Tuple of ``(n_probes, full_snippets, latents)``.
+        scores: Precomputed explanation scores, or ``None``.
+        inverse: Whether the submission is an inverse claim.
+        corpus: Scan corpus path used when scoring in one step.
+        judge_model: Optional override model for the judge.
+        hw: Tuple of ``(device, dtype)`` for loading the runner.
+
+    Returns:
+        Tuple of ``(probes, runner, scores)``.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    from openinterpretability.cli import _load_unit_runner
+    from openinterpretability.cli_score import score_submission
+
+    n_probes, full_snippets, latents = probe_opts
+    device, dtype = hw
+    if scores is None and not inverse:  # one step: score beside the reviewer (#8211)
+        with ThreadPoolExecutor() as pool:
+            probes_job = pool.submit(
+                review_probes, reviewer, submission, probes_file, n_probes, full_snippets, latents
+            )
+            runner = _load_unit_runner(submission.identifier, device, dtype)
+            scores = score_submission(runner, submission, corpus, judge_model or reviewer.model)
+            return probes_job.result(), runner, scores
+    probes = review_probes(reviewer, submission, probes_file, n_probes, full_snippets, latents)
+    return probes, _load_unit_runner(submission.identifier, device, dtype), scores
 
 
 def load_submission(audit_file: Path):

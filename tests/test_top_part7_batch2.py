@@ -674,43 +674,44 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
         "--audit-file wiki/experiments/m/r.json --emit-prompt ex/k/review.prompt.md"
         in rev_ext[0].commands[0]
     )
-    assert (
-        rev_ext[1].title
-        == "Ask `neuron-reviewer` to answer ex/k/review.prompt.md, then record its cost"
+    assert rev_ext[1].title == "Draw held-out windows for the judges"
+    assert "--audit-file wiki/experiments/m/r.json" in rev_ext[1].commands[0]
+    assert "--corpus c.jsonl --emit-task ex/k/score.task.json" in rev_ext[1].commands[0]
+    assert rev_ext[2].title == (
+        "Ask `neuron-reviewer` to answer ex/k/review.prompt.md, one `explanation-judge` to "
+        "answer ex/k/score.detection.prompt.md, and a second to answer "
+        "ex/k/score.fuzzing.prompt.md (if written) in parallel, then record costs"
     )
-    assert rev_ext[1].commands == [
-        "uv run open-interpretability usage <agent ID> --answer ex/k/review.probes.json"
+    assert rev_ext[2].commands == [
+        "uv run open-interpretability usage <reviewer agent ID> --answer ex/k/review.probes.json",
+        "uv run open-interpretability usage <first judge agent ID> "
+        "--answer ex/k/score.detection.json",
+        "uv run open-interpretability usage <second judge agent ID> "
+        "--answer ex/k/score.fuzzing.json",
     ]
-    assert rev_ext[1].note == "Give it only that path. Note the model ID it reports."
-    assert rev_ext[2].title == "Show the reviewer its probes as tokens (every review)"
+    assert rev_ext[2].note == (
+        "Start all three subagents in parallel in one turn: the judges need only the submission, "
+        "not the probes. Give each only its own path so the reviewer stays isolated. "
+        "Note the model IDs they report."
+    )
+    assert rev_ext[3].title == "Show the reviewer its probes as tokens (every review)"
     assert (
         "--audit-file wiki/experiments/m/r.json --check-probes ex/k/review.probes.json"
-        in rev_ext[2].commands[0]
+        in rev_ext[3].commands[0]
     )
-    assert rev_ext[2].note == (
+    assert rev_ext[3].note == (
         "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; "
         "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
         "guess about a token split fails correct hypotheses (issue #3592). If it changed "
         "any probe, run the check again, so new probes are checked too, until it "
         "changes none (at most 3 rounds)."
     )
-    assert rev_ext[3].title == "Draw held-out windows for the judges"
-    assert "--emit-task ex/k/score.task.json" in rev_ext[3].commands[0]
-    assert rev_ext[4].title == (
-        "Ask one `explanation-judge` to answer ex/k/score.detection.prompt.md and a "
-        "second to answer ex/k/score.fuzzing.prompt.md (if written), then record costs"
-    )
+    assert rev_ext[4].title == "Score"
     assert rev_ext[4].commands == [
-        "uv run open-interpretability usage <first agent ID> --answer ex/k/score.detection.json",
-        "uv run open-interpretability usage <second agent ID> --answer ex/k/score.fuzzing.json",
-    ]
-    assert rev_ext[4].note == "Give each only its own path. Note the model ID they report."
-    assert rev_ext[5].title == "Score"
-    assert rev_ext[5].commands == [
         "uv run open-interpretability score --task ex/k/score.task.json "
         "--judge-model external/<judge model ID>"
     ]
-    assert rev_ext[6].title == "Review" and rev_ext[6].note == draw_steps._INDEPENDENT
+    assert rev_ext[5].title == "Review" and rev_ext[5].note == draw_steps._INDEPENDENT
 
     c_sup = Candidate(
         kind="superposition",
@@ -735,7 +736,7 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     assert rev_spy[-1][0] == "ex/k" and rev_spy[-1][1] is False
     assert sup_steps[-1].title == "Review" and sup_steps[-1].note == ""
     assert "--audit-file submissions/k.json" in sup_steps[-1].commands[0]
-    assert "--corpus corp.jsonl" in sup_steps[-4].commands[0]
+    assert "--corpus corp.jsonl" in sup_steps[-5].commands[0]
     monkeypatch.setattr(draw_steps, "_review", orig_review)
 
     # steps(): default corpus="corpus.jsonl", ledger + seed + known + key forwarded to _claim/_post.

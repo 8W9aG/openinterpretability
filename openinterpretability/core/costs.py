@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
@@ -204,15 +205,17 @@ def merge(*parts: ExperimentCosts | None) -> ExperimentCosts | None:
 
 
 # This process's measurements. Commands are short-lived, so module state is enough; the
-# CLI resets it when each command starts.
+# CLI resets it when each command starts. A lock guards concurrent LLM calls (#8211).
+_LOCK = threading.Lock()
 _stages: list[StageTiming] = []
 _calls: list[LLMCall] = []
 
 
 def reset() -> None:
     """Clear this process's measurements, so that one command does not count another's."""
-    _stages.clear()
-    _calls.clear()
+    with _LOCK:
+        _stages.clear()
+        _calls.clear()
 
 
 def add_stage(name: str, seconds: float) -> None:
@@ -224,7 +227,8 @@ def add_stage(name: str, seconds: float) -> None:
     timing = StageTiming(
         stage=name, seconds=round(max(seconds, 0.0), 3), peak_rss_mb=rss, peak_cuda_mb=cuda
     )
-    _stages.append(timing)
+    with _LOCK:
+        _stages.append(timing)
     _reset_cuda_peak()
     _release_mps_cache()
 
@@ -272,7 +276,8 @@ def _reset_cuda_peak() -> None:
 
 def add_call(call: LLMCall) -> None:
     """Record one LLM request of this process."""
-    _calls.append(call)
+    with _LOCK:
+        _calls.append(call)
 
 
 @contextmanager
@@ -302,7 +307,8 @@ def laps() -> Callable[[str], None]:
 
 def measured() -> ExperimentCosts:
     """What this process has measured so far."""
-    return ExperimentCosts(stages=list(_stages), llm_calls=list(_calls))
+    with _LOCK:
+        return ExperimentCosts(stages=list(_stages), llm_calls=list(_calls))
 
 
 def usage_path(answer: Path) -> Path:

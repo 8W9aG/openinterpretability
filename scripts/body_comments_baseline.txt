@@ -77,8 +77,6 @@ openinterpretability/corpus_rebuild.py::_build
 openinterpretability/crossref.py::crossref
 openinterpretability/crossref.py::describe
 openinterpretability/crossref.py::format_for_reviewer
-openinterpretability/draw_steps.py::_probes
-openinterpretability/draw_steps.py::_scores
 openinterpretability/errata_checks.py::check_errata
 openinterpretability/evidence.py::_Texts.taggers
 openinterpretability/evidence.py::scan_evidence

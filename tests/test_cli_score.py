@@ -62,8 +62,9 @@ def test_one_step_scoring_asks_the_llm_judge_and_writes_the_scores(flow, monkeyp
               "--judge-model", "openai/judge", "--embedding-model", "",
               "--out", "scores/s.json").stdout  # fmt: skip
     scores = ExplanationScores.model_validate_json((flow.path / "scores/s.json").read_text())
-    assert [a[:2] for a in asked] == [("detect", "openai/judge"), ("fuzz", "openai/judge")]
-    assert asked[0][2] == len(scores.detection_windows)
+    assert {a[:2] for a in asked} == {("detect", "openai/judge"), ("fuzz", "openai/judge")}
+    det_call = next(a for a in asked if a[0] == "detect")
+    assert det_call[2] == len(scores.detection_windows)
     assert scores.judge_model == "openai/judge" and scores.seed == 3
     assert scores.embedding_model is None and scores.costs is not None
     assert [w.judged for w in scores.detection_windows][0] is True

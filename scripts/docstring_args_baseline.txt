@@ -1003,8 +1003,6 @@ openinterpretability/draw_steps.py::_definition
 openinterpretability/draw_steps.py::_scan
 openinterpretability/draw_steps.py::_agent
 openinterpretability/draw_steps.py::_review
-openinterpretability/draw_steps.py::_probes
-openinterpretability/draw_steps.py::_scores
 openinterpretability/draw_steps.py::_post
 openinterpretability/draw_steps.py::render
 openinterpretability/embedding_space.py::path_for

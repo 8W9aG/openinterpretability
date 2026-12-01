@@ -196,6 +196,29 @@ def _score_answers(task_file: Path, judge_model: str, embedding_model, device, d
     return scores.model_copy(update={"costs": costs.merge(task.costs, costs.measured())})
 
 
+def _judge_windows(judge, task, noun: str):
+    """Run detection and fuzzing judges concurrently when fuzzing windows exist (#8211).
+
+    Args:
+        judge: Judge agent instance.
+        task: Held-out scoring task with detection and fuzzing windows.
+        noun: Unit noun shown in the judge prompts.
+
+    Returns:
+        Tuple of ``(detection_answer, fuzzing_answer)``.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    from openinterpretability.agents.judge import FuzzingAnswer
+
+    if not task.fuzzing:
+        return judge.detect(task.explanation, task.detection, noun), FuzzingAnswer(correct=[])
+    with ThreadPoolExecutor() as pool:
+        det = pool.submit(judge.detect, task.explanation, task.detection, noun)
+        fuz = pool.submit(judge.fuzz, task.explanation, task.fuzzing, noun)
+        return det.result(), fuz.result()
+
+
 def score_submission(
     runner,
     submission,
@@ -210,7 +233,7 @@ def score_submission(
     controls: bool = False,
 ):
     """Draw held-out windows and score the explanation with an LLM judge, in one step."""
-    from openinterpretability.agents.judge import ExplanationJudge, FuzzingAnswer
+    from openinterpretability.agents.judge import ExplanationJudge
     from openinterpretability.score_controls import judge_controls
 
     sampling = (seed, window_tokens, quantiles, per_quantile, max_windows, controls)
@@ -218,12 +241,7 @@ def score_submission(
     judge = ExplanationJudge(judge_model)
     click.echo(f"Asking {judge.model} to judge {len(task.detection)} windows…", err=True)
     noun = _noun(task.identifier)
-    detection = judge.detect(task.explanation, task.detection, noun)
-    fuzzing = (
-        judge.fuzz(task.explanation, task.fuzzing, noun)
-        if task.fuzzing
-        else FuzzingAnswer(correct=[])
-    )
+    detection, fuzzing = _judge_windows(judge, task, noun)
     judged = judge_controls(judge, task, noun)
     return _score_task(task, runner, detection, fuzzing, judge.model, embedding_model, judged)
 
