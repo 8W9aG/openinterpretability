@@ -10,9 +10,8 @@ that the release has served least, then oldest first.
 An issue labelled ``muse`` is for Muse (``docs/muse.md``), not for this loop. It is never a
 candidate, never answered, and never listed as unprioritised.
 
-A candidate that another open issue blocks is skipped until that issue closes (#3842). The
-relation is GitHub's native "blocked by" dependency, which ``scripts/linear_sync.py`` keeps
-the same as Linear's.
+A candidate, or this agent's started issue (#8222), waits while an open issue blocks it.
+The relation is GitHub's "blocked by", which ``linear_sync.py`` syncs with Linear (#3842).
 
 An answered issue comes before all of them, and this agent's own stalled issues come next
 (#7221). Those are the issues that this agent's claims name (``claims.own_claims``), that are
@@ -48,6 +47,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
 from claims import own_claims  # noqa: E402
+from issue_blockers import unblocked  # noqa: E402
 from issue_resume import open_pr_mentions, own_stalled, view_issue  # noqa: E402
 
 PRIORITIES = {"urgent": 1, "high": 2, "medium": 3, "low": 4}  # Linear's numbering
@@ -366,7 +366,7 @@ def choose() -> dict:
     mentions = open_pr_mentions(issue_state.REPO, issue_state.MAINTAINER)
     found = own_stalled(states, own_claims(), mentions, lambda n: view_issue(issue_state.REPO, n),
                         waits)  # fmt: skip
-    mine = [i for i in found if not for_muse(i)]
+    mine = unblocked([i for i in found if not for_muse(i)], blocked, open_blockers)
     if mine:
         others = (mine[1:] + release_candidates(in_release, states, served, blocked))[:RUNNERS_UP]
         return {"milestone": milestone, "pulled": False, "resume": "own", "pick": mine[0],

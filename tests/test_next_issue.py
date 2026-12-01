@@ -246,6 +246,15 @@ def test_an_own_issue_with_an_open_pr_or_a_question_is_not_resumed(monkeypatch):
     assert not result["resume"] and result["pick"]["number"] == 9
 
 
+def test_a_blocked_own_issue_is_skipped_for_the_next_pick(monkeypatch):
+    # The maintainer asked to keep 6 paused until 8 is done (#8222).
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}})
+    monkeypatch.setattr(next_issue, "open_blockers", lambda n: [8] if n == "6" else [])
+    result = next_issue.choose()
+    assert not result["resume"] and result["pick"]["number"] == 9
+    assert result["blocked"] == {"6": [8]}
+
+
 def test_an_answered_issue_still_comes_before_an_own_one(monkeypatch):
     _own_setup(monkeypatch, {"6": {"state": "In Progress"}})
     monkeypatch.setattr(next_issue, "answered", lambda states: [_issue(3, "lit") | {
