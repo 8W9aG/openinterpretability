@@ -104,7 +104,7 @@ def _masks(runner, members, kind: str, keep: bool, layer: int) -> torch.Tensor |
     head_dim = runner.head_dim(layer) if kind == "H" else 1
     width = runner.n_heads * head_dim if kind == "H" else runner.mlp_width(layer)
     chosen = _by_layer(members, kind).get(layer, [])
-    mask = torch.full((width,), keep, dtype=torch.bool)  # True: replace
+    mask = torch.full((width,), keep)  # True: replace
     for index in chosen:
         mask[index * head_dim : (index + 1) * head_dim] = not keep
     return mask if mask.any() else None
