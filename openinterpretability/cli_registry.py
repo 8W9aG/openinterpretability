@@ -363,7 +363,7 @@ def record_draw_entry(plan, wiki_dir, turns: int | None = None) -> str:
     from openinterpretability.draw_steps import draw_slug
 
     c = plan.choice
-    options = (c.audit or "").split()
+    options = c.audit.split() if c.audit else []
     entry = DrawEntry(
         timestamp=datetime.now(UTC).replace(microsecond=0),
         seed=plan.seed,
@@ -392,9 +392,10 @@ def _scan_cache_note(c) -> None:
 
 def _list_candidates(plan, top: int) -> None:
     """The ``top`` heaviest follow-ups by share of the weight, and the explore draws."""
-    total = sum(x.weight for x in plan.candidates) or 1.0
+    total = sum(x.weight for x in plan.candidates)
     for x in plan.candidates[:top]:
-        click.echo(f"  {x.weight / total:6.1%}  {x.kind:18s} {x.slug}  — {x.rationale}")
+        share = x.weight / total if total else 0.0
+        click.echo(f"  {share:6.1%}  {x.kind:18s} {x.slug}  — {x.rationale}")
     if top and len(plan.explore_models) > 1:
         click.echo("Explore draws by model (neurons covered):")
         for model, p in sorted(plan.explore_models.items(), key=lambda kv: -kv[1]):

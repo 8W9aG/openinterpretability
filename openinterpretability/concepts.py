@@ -164,7 +164,9 @@ def locate_words(
     cursor = i = 0
     while i < len(words):
         last, form = fused.get(i, (i, words[i]))
-        start = text.find(form, cursor) if form else -1
+        if not form:
+            return None
+        start = text.find(form, cursor)
         if start < 0 or text[cursor:start].strip():
             return None
         cursor = start + len(form)
@@ -266,8 +268,8 @@ def _documents(preset: ConceptPreset, column: str, rows, names, max_chars: int):
             continue
         spans = [
             Span(start, end, label)
-            for (start, end), tag in zip(offsets, row[column], strict=True)
-            if (label := _tag(tag, names, preset.bio)) is not None
+            for i, (start, end) in enumerate(offsets)
+            if (label := _tag(row[column][i], names, preset.bio)) is not None
         ]
         sentences.append(Sentence(text, spans, newdoc, newpar))
     return group_sentences(sentences, max_chars), skipped
@@ -397,5 +399,5 @@ def build_concept(
         license=loaded.license,
         sha256=hashlib.sha256(data).hexdigest(),
     )
-    source_path(out).write_text(source.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    source_path(out).write_bytes((source.model_dump_json(indent=2) + "\n").encode())
     return source

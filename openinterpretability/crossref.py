@@ -182,7 +182,7 @@ def crossref(
 def _pinned(revisions: Counter) -> str | None:
     """The revision most records pin; an unpinned record says nothing about which."""
     pinned = Counter({r: n for r, n in revisions.items() if r is not None})
-    return pinned.most_common(1)[0][0] if pinned else None
+    return pinned.most_common()[0][0] if pinned else None
 
 
 def _side(side) -> AlignmentSide:
@@ -249,7 +249,9 @@ def user_agent() -> str:
         urls = metadata(DISTRIBUTION).get_all("Project-URL") or []
     except PackageNotFoundError:
         urls = []
-    repo = next((u.split(", ", 1)[1] for u in urls if u.startswith("Repository, ")), None)
+    repo = next(
+        (u.removeprefix("Repository, ") for u in urls if u.startswith("Repository, ")), None
+    )
     return f"openinterpretability/{__version__}" + (f" (+{repo})" if repo else "")
 
 
@@ -277,7 +279,7 @@ def _get_json(url: str, *, timeout: float, retries: int, sleep: Callable, opener
             if not busy or attempt == retries:
                 return None
             try:
-                wait = float(err.headers.get("Retry-After", ""))
+                wait = float(err.headers.get("Retry-After"))
             except (TypeError, ValueError):
                 wait = 2.0 * 2**attempt
             sleep(min(wait, MAX_WAIT))
