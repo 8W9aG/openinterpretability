@@ -69,6 +69,7 @@ def test_the_loop_and_its_worktree_raise_with_gits_error(monkeypatch, tmp_path):
     from openinterpretability import cli_loop, experiment_loop
 
     monkeypatch.setattr(git_fetch, "fetch_main", lambda: "fatal: no remote\nmiddle\nlast line")
+    monkeypatch.setattr(experiment_loop, "sh", lambda *a, **kw: pytest.fail(f"ran sh({a!r})"))
     with pytest.raises(experiment_loop.LoopError, match="`git fetch origin` failed: last line$"):
         experiment_loop.reset()
     monkeypatch.setattr(cli_loop, "_git", lambda *args: str(tmp_path / ".git"))
