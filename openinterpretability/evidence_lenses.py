@@ -9,6 +9,10 @@ import click
 if TYPE_CHECKING:
     from openinterpretability.evidence import ScanRequest, _Texts
 
+# 32 x 256-token excerpts reach cos 0.997 and 10/10 top-10 overlap vs 100 full docs (#8214).
+LENS_PROMPTS = 32
+LENS_MAX_TOKENS = 256
+
 
 def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan):
     """Return the vocabulary lens and, for a neuron, the top examples' input attribution.
@@ -27,9 +31,9 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
     kind = request.unit
     if kind != "head":
         click.echo("Reading the output direction through the logit and Jacobian lenses…", err=True)
-        # The first 100 documents, each cut to its first window when scanning windows.
-        texts, window = corpus.texts[:100], request.window_tokens
-        pieces = cut_pieces(runner.tokenizer, texts, window, corpus.stride)
+        # First LENS_PROMPTS docs, capped at LENS_MAX_TOKENS so long unwindowed docs stay fast.
+        window = min(request.window_tokens or LENS_MAX_TOKENS, LENS_MAX_TOKENS)
+        pieces = cut_pieces(runner.tokenizer, corpus.texts[:LENS_PROMPTS], window, corpus.stride)
         lens_texts = [p.text for p in pieces if p.start == 0]
         with costs.stage("lenses"):
             if kind == "neuron":
