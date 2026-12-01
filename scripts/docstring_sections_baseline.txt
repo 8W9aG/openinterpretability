@@ -891,7 +891,6 @@ openinterpretability/harness/manifold.py::scaled
 openinterpretability/harness/manifold.py::pca
 openinterpretability/harness/manifold.py::ratios
 openinterpretability/harness/manifold.py::participation_ratio
-openinterpretability/harness/manifold.py::circle_score
 openinterpretability/harness/manifold.py::family_manifold
 openinterpretability/harness/manifold.py::manifold_check
 openinterpretability/harness/memory.py::requested

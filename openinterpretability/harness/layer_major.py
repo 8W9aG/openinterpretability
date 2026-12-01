@@ -48,7 +48,7 @@ class LayerScheduler:
     def __init__(self, layers: Sequence[nn.Module]) -> None:
         self.layers = list(layers)
         self.streamed = [
-            [m for m in layer.modules() if getattr(getattr(m, "_hf_hook", None), "offload", False)]
+            [m for m in layer.modules() if getattr(getattr(m, "_hf_hook", None), "offload", None)]
             for layer in self.layers
         ]
         self.cond = threading.Condition()
@@ -97,7 +97,9 @@ class LayerScheduler:
         targets = set(self.waiting.values())
         if self.loaded in targets:
             return  # its waiters are being let through
-        after = [layer for layer in targets if self.loaded is None or layer > self.loaded]
+        after = [
+            layer for layer in targets if self.loaded is None or layer > self.loaded
+        ]  # pragma: no mutate, equivalent: self.loaded is not in targets
         self._load(min(after) if after else min(targets))
 
     def _load(self, layer: int) -> None:

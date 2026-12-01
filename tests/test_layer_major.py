@@ -1,5 +1,7 @@
 """Layer-major passes over a streamed model: the same results, fewer reads of the layers."""
 
+import threading
+
 import pytest
 import torch
 
@@ -8,6 +10,27 @@ from openinterpretability.harness.hooks import ablate_pole
 from openinterpretability.harness.layer_major import map_layer_major
 
 TEXTS = [f"text {i} " + "abc" * i for i in range(10)]
+
+
+def _bounded(fn, seconds: float = 10.0):
+    """Run ``fn`` in a daemon thread so a deadlocked scheduler fails fast."""
+    out: list = []
+    err: list[BaseException] = []
+
+    def run():
+        try:
+            out.append(fn())
+        except BaseException as exc:
+            err.append(exc)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if thread.is_alive():
+        raise TimeoutError(f"deadlocked after {seconds}s")
+    if err:
+        raise err[0]
+    return out[0]
 
 
 @pytest.fixture
@@ -58,7 +81,9 @@ def test_layer_major_passes_measure_the_same_and_read_fewer_layers(runners, monk
     in_order = [_two_passes(streamed, t) for t in TEXTS]
     read_in_order = len(reads)
     reads.clear()
-    layer_major = map_layer_major(streamed, lambda t: _two_passes(streamed, t), TEXTS)
+    layer_major = _bounded(
+        lambda: map_layer_major(streamed, lambda t: _two_passes(streamed, t), TEXTS)
+    )
     # Each pass computes what it computes alone, so not even rounding changes. A hook
     # registered for one item (the ablation) doesn't touch another item's pass.
     assert layer_major == in_order == expected
@@ -75,7 +100,7 @@ def test_an_item_that_fails_raises_in_the_caller(runners):
         return _two_passes(streamed, text)
 
     with pytest.raises(ValueError, match="item 3"):
-        map_layer_major(streamed, fn, TEXTS)
+        _bounded(lambda: map_layer_major(streamed, fn, TEXTS))
     # The scheduler is gone: the model streams pass by pass again.
     assert _two_passes(streamed, TEXTS[0]) == _two_passes(runners[0], TEXTS[0])
 
@@ -86,14 +111,14 @@ def test_a_loop_inside_a_running_one_runs_in_order(runners):
     def outer(text):
         return map_layer_major(streamed, lambda t: _two_passes(streamed, t), [text, text + "z"])
 
-    nested = map_layer_major(streamed, outer, TEXTS[:4])
+    nested = _bounded(lambda: map_layer_major(streamed, outer, TEXTS[:4]))
     whole = runners[0]
     assert nested == [[_two_passes(whole, t), _two_passes(whole, t + "z")] for t in TEXTS[:4]]
 
 
 def test_a_model_that_fits_runs_the_loop_in_order(runners):
     whole, _ = runners
-    assert map_layer_major(whole, lambda t: _two_passes(whole, t), TEXTS) == [
+    assert _bounded(lambda: map_layer_major(whole, lambda t: _two_passes(whole, t), TEXTS)) == [
         _two_passes(whole, t) for t in TEXTS
     ]
     assert not hasattr(whole, "layer_loads")
@@ -105,6 +130,6 @@ def test_rescoring_a_streamed_scan_reads_each_layer_once(runners, monkeypatch):
     whole, streamed = runners
     texts = TEXTS * 4  # 40 pieces: three passes of RESCORE_BATCH
     want = scan_backend._measure(whole, 1, 7, "positive")(texts)
-    got = scan_backend._measure(streamed, 1, 7, "positive")(texts)
+    got = _bounded(lambda: scan_backend._measure(streamed, 1, 7, "positive")(texts))
     assert got == want
     assert streamed.layer_loads <= streamed.n_layers  # one sweep for all three passes
