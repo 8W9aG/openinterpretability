@@ -158,7 +158,7 @@ def _char_offsets(text: str) -> list[int]:
 
 def _encode(text: str) -> bytes:
     """UTF-8 of ``text``. A corpus's JSON can hold a lone surrogate, so this keeps it."""
-    return text.encode("utf-8", "surrogatepass")
+    return text.encode(errors="surrogatepass")
 
 
 def _node_kind(node_type: str, named: bool, text: str) -> str:
@@ -211,13 +211,14 @@ def _paint(text: str, language: str) -> tuple[list[str], list[str]]:
             nodes[start:end] = [kind] * (end - start)
         else:
             todo.extend(reversed(node.children))
-    return [_gap_kind(c) if n is None else n for n, c in zip(nodes, text, strict=True)], constructs
+    return [_gap_kind(text[i]) if n is None else n for i, n in enumerate(nodes)], constructs
 
 
 def _open_brackets(text: str, nodes: Sequence[str]) -> str:
     """Return the closing brackets of the brackets still open at the end of ``text``."""
     stack: list[str] = []
-    for char, node in zip(text, nodes, strict=True):
+    for i, char in enumerate(text):
+        node = nodes[i]
         if node == BRACKET and char in OPENING:
             stack.append(CLOSER[char])
         elif node == BRACKET and char in CLOSING and stack:
@@ -266,7 +267,7 @@ def _endings(text: str, nodes: Sequence[str], language: str) -> list[str]:
         brackets = _open_brackets(text, start_nodes)
         tails = {brackets, brackets.replace("}", ";}")}
         if language in END_KEYWORD_LANGUAGES:
-            for n in range(1, MAX_END_KEYWORDS + 1):
+            for n in range(MAX_END_KEYWORDS + 1):
                 tails |= {brackets + "\nend" * n, "\nend" * n + brackets}
         out |= {start + tail for tail in tails}
     return sorted(out - {""}, key=lambda ending: (len(ending), ending))
@@ -289,9 +290,8 @@ def parse_labels(text: str, language: str) -> tuple[list[str], list[str]]:
     scored = (
         (_error_chars(text + e, len(text), language), e) for e in _endings(text, nodes, language)
     )
-    fewest, ending = min(scored, key=lambda pair: pair[0], default=(errors, ""))
-    if fewest >= errors:
-        ending = _missing_closers(text, nodes)
+    best = min(scored, key=lambda pair: pair[0], default=None)
+    ending = best[1] if best is not None and best[0] < errors else _missing_closers(text, nodes)
     if not ending:
         return nodes, constructs
     nodes, constructs = _paint(text + ending, language)
@@ -315,7 +315,8 @@ def bracket_depths(text: str, nodes: Sequence[str], kinds: str = "([{") -> list[
     """
     openers, closers = set(kinds), {CLOSER[k] for k in kinds}
     out, depth = [], 0
-    for char, node in zip(text, nodes, strict=True):
+    for i, char in enumerate(text):
+        node = nodes[i]
         if node == BRACKET and char in openers:
             depth += 1
         out.append(_depth_label(depth))
@@ -331,8 +332,10 @@ def _indent_unit(widths: Sequence[int]) -> int:
     level. So this takes the step that the lines repeat most. ``DEFAULT_INDENT`` if there
     is no step.
     """
-    steps = Counter(b - a for a, b in zip(widths, widths[1:], strict=False) if b > a)
-    return steps.most_common(1)[0][0] if steps else DEFAULT_INDENT
+    steps = Counter(
+        widths[i + 1] - widths[i] for i in range(len(widths) - 1) if widths[i + 1] > widths[i]
+    )
+    return steps.most_common()[0][0] if steps else DEFAULT_INDENT
 
 
 def indent_depths(text: str) -> list[str]:
@@ -340,14 +343,14 @@ def indent_depths(text: str) -> list[str]:
     lines = text.splitlines(keepends=True)
     tabbed = [len(line) - len(line.lstrip(" \t")) for line in lines]
     blank = [not line.strip() for line in lines]
-    tabs = [line[:n].count("\t") for line, n in zip(lines, tabbed, strict=True)]
-    spaces = [n - t for n, t in zip(tabbed, tabs, strict=True)]
-    solid = [s for s, b, t in zip(spaces, blank, tabs, strict=True) if not b and not t]
+    tabs = [lines[i][: tabbed[i]].count("\t") for i in range(len(lines))]
+    spaces = [tabbed[i] - tabs[i] for i in range(len(lines))]
+    solid = [spaces[i] for i in range(len(lines)) if not blank[i] and not tabs[i]]
     unit = _indent_unit(solid)
     out, level = [], 0
-    for line, is_blank, tab, space in zip(lines, blank, tabs, spaces, strict=True):
-        if not is_blank:
-            level = tab + space // unit
+    for i, line in enumerate(lines):
+        if not blank[i]:
+            level = tabs[i] + spaces[i] // unit
         out += [_depth_label(level)] * len(line)
     return out
 
@@ -355,8 +358,8 @@ def indent_depths(text: str) -> list[str]:
 def _runs(labels: Sequence[str]) -> list[Span]:
     """Join neighbouring characters of one label into spans."""
     lengths = [(label, len(list(run))) for label, run in groupby(labels)]
-    ends = accumulate(n for _, n in lengths)
-    return [Span(end - n, end, label) for (label, n), end in zip(lengths, ends, strict=True)]
+    ends = list(accumulate(n for _, n in lengths))
+    return [Span(ends[i] - n, ends[i], label) for i, (label, n) in enumerate(lengths)]
 
 
 @dataclass(frozen=True)

@@ -75,7 +75,7 @@ def draw_slug(choice: Candidate) -> str | None:
     For a random pick (an explore draw, or a sister study of a random pole), it is worked
     out from the draw's seed.
     """
-    options = (choice.audit or "").split()
+    options = choice.audit.split() if choice.audit else []
     if choice.slug or "--random" not in options:
         return choice.slug
     if "--seed" not in options:

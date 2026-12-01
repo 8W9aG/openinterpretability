@@ -244,14 +244,14 @@ def write_jsonl(path: Path, rows: Iterable[dict]) -> None:
     """Write ``rows`` to ``path``, one JSON object per line, keys sorted."""
     path.parent.mkdir(parents=True, exist_ok=True)
     text = "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows)
-    path.write_text(text, encoding="utf-8")
+    path.write_bytes(text.encode())
 
 
 def read_jsonl(path: Path) -> list[dict]:
     """Read the JSON objects in ``path``, one per line."""
     from openinterpretability.corpus import jsonl_lines
 
-    return [json.loads(line) for line in jsonl_lines(Path(path).read_text(encoding="utf-8"))]
+    return [json.loads(line) for line in jsonl_lines(Path(path).read_bytes().decode())]
 
 
 def write(frozen: Frozen, out_dir: Path) -> None:
@@ -267,12 +267,12 @@ def write(frozen: Frozen, out_dir: Path) -> None:
 def write_manifest(out_dir: Path, manifest: dict) -> None:
     """Write ``manifest.json`` in ``out_dir``."""
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
-    (out_dir / MANIFEST).write_text(text, encoding="utf-8")
+    (out_dir / MANIFEST).write_bytes(text.encode())
 
 
 def read_manifest(bench_dir: Path) -> dict:
     """Read ``manifest.json`` in ``bench_dir``."""
-    return json.loads((Path(bench_dir) / MANIFEST).read_text(encoding="utf-8"))
+    return json.loads((Path(bench_dir) / MANIFEST).read_bytes())
 
 
 def read_units(bench_dir: Path) -> dict[str, Unit]:
@@ -356,8 +356,11 @@ def unit_score(
     """
 
     def rate(active: bool):
-        pairs = zip(probes, predicted, strict=True)
-        rows = [(p["text"], pr == active) for p, pr in pairs if p["active"] is active]
+        rows = [
+            (p["text"], predicted[i] == active)
+            for i, p in enumerate(probes)
+            if p["active"] is active
+        ]
         return effective_counts([t for t, _ in rows], [ok for _, ok in rows], cluster_threshold)
 
     inactive, active = rate(False), rate(True)
