@@ -101,9 +101,8 @@ def name_clusters(poles: list, member: list[int]) -> list[dict]:
     holding = Counter(w for c in counts.values() for w in c)  # clusters that use each word
     out = []
     for cid, words in counts.items():
-        total = sum(words.values()) or 1
         # a word in every cluster scores 0: it names none of them
-        score = {w: n / total * math.log(len(counts) / holding[w]) for w, n in words.items()}
+        score = {w: n * math.log(len(counts) / holding[w]) for w, n in words.items()}
         score = {w: v for w, v in score.items() if v > 0 and words[w] >= 2}
         top = sorted(score, key=lambda w: (-score[w], w))[:NAME_WORDS]
         size = sum(1 for m in member if m == cid)
@@ -122,8 +121,10 @@ def counts(points: list[dict]) -> dict[str, Counter]:
 
 def intersection(a: Counter, b: Counter) -> float:
     """The histogram intersection of two region counts, each made a share first."""
-    ta, tb = sum(a.values()) or 1, sum(b.values()) or 1
-    return sum(min(a[r] / ta, b[r] / tb) for r in set(a) | set(b))
+    ta, tb = sum(a.values()), sum(b.values())
+    if not (ta and tb):
+        return 0.0
+    return sum(min(a[r] / ta, b[r] / tb) for r in a)
 
 
 def _pair(a: str, b: str, seen: float, null: list[float]) -> dict:
@@ -150,7 +151,7 @@ def coverage(points: list[dict], regions: list[int]) -> dict:
     for _ in range(SHUFFLES):
         rng.shuffle(labels)
         shuffled = counts(
-            [{"model": m, "cluster": p["cluster"]} for m, p in zip(labels, points, strict=True)]
+            [{"model": labels[i], "cluster": p["cluster"]} for i, p in enumerate(points)]
         )
         for i, a in enumerate(models):
             for b in models[i + 1 :]:
