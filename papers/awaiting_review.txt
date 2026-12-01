@@ -3,4 +3,3 @@
 # Delete a line when its page lands. tests/test_papers.py fails on a stale line.
 2107.07511 #6413
 1907.10902 #7968
-2006.10562 #7969
