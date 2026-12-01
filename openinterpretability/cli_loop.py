@@ -88,6 +88,12 @@ def _api_model(_ctx, param, value: str) -> str:
 )  # fmt: skip
 @click.option("--max-turns", default=3, show_default=True, type=click.IntRange(1),
               help="Turns of an until-verified draw, at most.")  # fmt: skip
+@click.option("--batch", "batch_size", default=0, type=click.IntRange(0),
+              help="Land this many experiments in one PR, each claimed by a branch and no PR "
+              "(#8213). Each draw takes one turn. Default: 0, one PR per experiment.")  # fmt: skip
+@click.option("--batch-minutes", default=0.0, type=click.FloatRange(0),
+              help="With --batch, also open the PR this many minutes after the batch's first "
+              "experiment. Default: 0, no time limit.")  # fmt: skip
 def loop_command(
     proposer,
     reviewer,
@@ -100,6 +106,8 @@ def loop_command(
     max_failures,
     until_verified,
     max_turns,
+    batch_size,
+    batch_minutes,
 ):
     """Run experiments back to back: draw, claim, audit, review, post and land each one.
 
@@ -111,14 +119,19 @@ def loop_command(
 
     proposer, reviewer = _models(proposer, reviewer, provider)
     options = (max_experiments, epsilon, corpus, worktree, one_heavy_job, max_failures)
-    raise SystemExit(run_loop(proposer, reviewer, plan_next, *options,
-                              until_verified=until_verified, max_turns=max_turns))  # fmt: skip
+    batch = None
+    if batch_size:
+        from openinterpretability.loop_batch import Batch
+
+        batch = Batch(batch_size, batch_minutes)
+    turns = {"until_verified": until_verified, "max_turns": max_turns}
+    raise SystemExit(run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch))
 
 
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
-    local=False, sessions=None,
+    local=False, sessions=None, batch=None,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -129,13 +142,14 @@ def run_loop(
     A ``local`` loop runs in the current checkout, and reads no PR claims: it makes no
     worktree, fetch, push or ``gh`` call (``explain --local``, #5827). ``sessions``
     (:class:`~openinterpretability.loop_sessions.SessionRun`) runs each draw in a headless
-    Claude Code session (#5831).
+    Claude Code session (#5831). ``batch`` (:class:`~openinterpretability.loop_batch.Batch`)
+    lands many experiments in one PR, and its last PR opens when the loop ends (#8213).
     """
     import time
 
     from openinterpretability import runner_cache
     from openinterpretability.experiment_loop import Loop, Options
-    from openinterpretability.planner import open_pr_claims
+    from openinterpretability.planner_claims import unit_claims
 
     repo, worktree = (Path.cwd(), Path.cwd()) if local else loop_worktree(worktree)
     corpus = corpus and str(Path(corpus).resolve())
@@ -152,13 +166,17 @@ def run_loop(
     runner_cache.keep()
     os.chdir(worktree)
     options = Options(proposer, reviewer, epsilon, corpus, until_verified, max_turns,
-                      local=local, sessions=sessions)  # fmt: skip
-    claims = (lambda: []) if local else open_pr_claims
+                      local=local, sessions=sessions, batch=batch)  # fmt: skip
+    claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
     if out is not None:
         out["loop"] = loop
-    return loop.run()
+    try:
+        return loop.run()
+    finally:
+        if batch is not None:  # the last batch opens however the loop ends
+            batch.flush(options.pending)
 
 
 def _models(proposer: str, reviewer: str, provider: str) -> tuple[str, str]:

@@ -10,6 +10,7 @@ posts the result, and lands it as the ``land-experiment`` skill does.
 
 from __future__ import annotations
 
+import json
 import os
 import shlex
 import subprocess
@@ -17,6 +18,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.core.legacy_names import cache_base
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, experiments_dir, stops_dir
 from openinterpretability.core.record_kinds import reproducible
 from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps
@@ -58,6 +60,7 @@ class Options:
     # explain --run with no LiteLLM model: a headless Claude Code session runs each draw
     # (loop_sessions.SessionRun, #5831).
     sessions: object = None
+    batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
 
 
 @dataclass(frozen=True)
@@ -267,8 +270,6 @@ def land(url: str) -> bool:
     that it qualifies once CI passes, and a maintainer takes any other. A PR that is still
     a draft is marked ready, so the workflow sees it.
     """
-    import json
-
     view = json.loads(sh(["gh", "pr", "view", url, "--json", "state,isDraft,files"]))
     if view.get("state") == "MERGED":  # the auto-merge workflow got there first
         return True
@@ -291,7 +292,7 @@ def delete_branch() -> None:
 
 
 def _variant(options: Options):
-    """The iteration of a local run (#5827) or a run in sessions (#5831), or None.
+    """The iteration of a local run (#5827), a run in sessions (#5831) or a batch (#8213), or None.
 
     Args:
         options: The loop's options.
@@ -307,6 +308,10 @@ def _variant(options: Options):
         from openinterpretability.loop_sessions import session_iteration
 
         return session_iteration
+    if options.batch is not None:
+        from openinterpretability.loop_batch import batch_iteration
+
+        return batch_iteration
     return None
 
 
@@ -406,10 +411,6 @@ def is_rate_limit(exc: BaseException) -> bool:
 
 def stop_file() -> Path:
     """The kill switch that ``scripts/experiment-loop.sh`` also honours."""
-    import os
-
-    from openinterpretability.core.legacy_names import cache_base
-
     return Path(os.environ.get("OPENINTERPRETABILITY_STOP_FILE") or cache_base() / "stop")
 
 

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import click
 import pytest
 
-from openinterpretability import cli_loop, cli_submission, show
+from openinterpretability import cli_loop, cli_submission, planner_claims, show
 from openinterpretability.core.examples import ActivatingExample, OppositePole
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.core.explanation import ExplanationScores, JudgeScore
@@ -82,7 +82,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     )
     assert seen_opt[0] == (
         ("same", "same", 0.7, None, False, 3),
-        {"local": False, "sessions": "S"},
+        {"local": False, "sessions": "S", "batch": None},
     )
     assert seen_loop[0] == (
         seen_loop[0][0],
@@ -90,7 +90,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
         0,
         3,
         plan_fn,
-        planner_mod.open_pr_claims,
+        planner_claims.unit_claims,
         time.sleep,
     )
 

@@ -214,7 +214,8 @@ def next_experiment(
     While `open-interpretability pause` is in force it draws nothing and exits 75.
     """
     from openinterpretability import until_verified as uv
-    from openinterpretability.planner import open_pr_claims, plan_next
+    from openinterpretability.planner import plan_next
+    from openinterpretability.planner_claims import unit_claims
 
     _refuse_while_paused()
     max_turns = max_turns or uv.MAX_TURNS
@@ -231,7 +232,7 @@ def next_experiment(
         epsilon=epsilon,
         temperature=temperature,
         models=models,
-        claims=open_pr_claims() if claims else (),
+        claims=unit_claims() if claims else (),
     )
     keep = uv.decide(plan.seed, until_verified)
     if as_json:
