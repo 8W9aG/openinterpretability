@@ -45,7 +45,7 @@ def _strength(runner, means, prompt: str, route) -> dict[tuple, list[float]]:
             cols = slice(index * d, (index + 1) * d)
             offset = heads[layer][0, :, cols].float().cpu() - means.heads[layer][cols]
             w_o = runner.head_output_weights(layer, index).float().cpu()
-            values = (offset @ w_o.T).norm(dim=-1)
+            values = (offset @ w_o.T).norm(dim=1)
         else:
             act = neurons[layer][0, :, index].float().cpu()
             values = act.clamp(min=0) if pole == "positive" else (-act).clamp(min=0)
@@ -56,8 +56,9 @@ def _strength(runner, means, prompt: str, route) -> dict[tuple, list[float]]:
 
 def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteReading:
     """The route on ``prompt`` (module docstring)."""
-    route = [parse_unit(u) for u in claim.route]
-    label = dict(zip(route, claim.route, strict=True))
+    route_pairs = [(parse_unit(u), u) for u in claim.route]
+    route = [u for u, _ in route_pairs]
+    label = dict(route_pairs)
 
     def lp(p=prompt, hooks=None) -> float:
         return _log_prob(runner, p, token, -1, hooks)
@@ -69,7 +70,10 @@ def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteRea
     if len(ids) > 1:  # attribution leaves out the first token, so one token has none
         graph = Graph(runner, prompt, means, token, -1)
         scores = graph.scores(graph.grads)
-        pole = {PoleAttribution(*u, 0.0, 0.0).label: label[u] for u in route}
+        pole = {
+            PoleAttribution(*u, 0.0, 0.0).label: label[u]  # pragma: no mutate, equivalent
+            for u in route
+        }
         edges = [e | {"source": pole[e["source"]], "target": pole[e["target"]]}
                  for e in paths(graph, route, len(route))]  # fmt: skip
         del graph
@@ -81,7 +85,7 @@ def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteRea
         answer_log_prob=clean,
         route_share=cut / (clean - ablated) if clean - ablated > 1e-9 else None,
         strength={label[u]: v for u, v in _strength(runner, means, prompt, route).items()},
-        attribution={label[u]: round(scores.get(u, (0.0, 0.0))[0], 4) for u in route},
+        attribution={label[u]: round(scores.get(u, (0.0,))[0], 4) for u in route},
         edges=[e | {"weight": round(e["weight"], 4)} for e in edges],
         patched_log_prob=_patched(runner, claim, route, prompt, lp) if prompt != claim.prompt
         else None,

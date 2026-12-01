@@ -71,7 +71,7 @@ def basis(hidden: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
     rows = torch.cat([_scaled(h).reshape(-1, h.shape[-1]) for h in hidden.values()])
     mean = rows.mean(0)
     _, _, v = torch.linalg.svd(rows - mean, full_matrices=False)
-    return mean, v[: min(COMPONENTS, v.shape[0])]
+    return mean, v[:COMPONENTS]
 
 
 def _scaled(h: torch.Tensor) -> torch.Tensor:
@@ -120,13 +120,12 @@ def measures(runner, means, prompts: list[str], answer: int, route: list,
         route_space(runner, means, route, labels, prompts[0], texts) if texts else (None, None)
     )
     tokens = candidates(probs, answer)
-    names = [runner.tokenizer.decode([t]) for t in tokens]
+    token_names = [(runner.tokenizer.decode([t]), t) for t in tokens]
     mean, directions = basis(hidden)
 
     def view(h: torch.Tensor, p: torch.Tensor | None = None) -> dict:
         p = lens(runner, h) if p is None else p
-        table = [{n: round(float(row[t]), 5) for n, t in zip(names, tokens, strict=True)}
-                 for row in p]  # fmt: skip
+        table = [{n: round(float(row[t]), 5) for n, t in token_names} for row in p]
         spectrum = ((_scaled(h) - mean) @ directions.T).tolist()  # [layer][token][direction]
         placed = es.project(space, h).tolist() if space is not None else []
         in_route = es.project(routed, h).tolist() if routed is not None else []

@@ -32,10 +32,12 @@ def plain(text: str | None) -> str:
     """
     out = []
     for c in text or "":
-        if unicodedata.category(c) != "Cc":
+        if c in "\t\n\r":
+            out.append(" ")
+        elif unicodedata.category(c) != "Cc":
             out.append(c)
         else:
-            out.append(" " if c in "\t\n\r" else f"\\x{ord(c):02x}")
+            out.append(f"\\x{ord(c):02x}")
     return "".join(out)
 
 

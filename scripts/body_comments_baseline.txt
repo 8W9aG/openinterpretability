@@ -134,7 +134,6 @@ openinterpretability/reproduce.py::_check_example
 openinterpretability/reproduce.py::_compare_verdicts
 openinterpretability/reproduce.py::_compare_result
 openinterpretability/reproduce.py::_compare_decision
-openinterpretability/revision.py::_attempt
 openinterpretability/show.py::_metrics
 openinterpretability/show.py::show_evidence
 openinterpretability/sisters.py::sisters

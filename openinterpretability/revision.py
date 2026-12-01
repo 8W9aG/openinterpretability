@@ -27,9 +27,12 @@ def previous_attempt(record, wiki_dir: Path | None = None) -> str:
 
     With ``wiki_dir``, the attempts that ``record`` itself superseded follow, newest first.
     """
-    brief = _attempt(record)
+    brief = (
+        "This hypothesis revises an earlier one about this unit. Fix what failed, and "
+        "keep what the earlier review confirmed.\n" + _attempt(record)
+    )
     for i, earlier in enumerate(_chain(record, wiki_dir), 2):
-        brief += f"\nAttempt {i} before this one:\n" + _attempt(earlier, intro=False)
+        brief += f"\nAttempt {i} before this one:\n" + _attempt(earlier)
     return brief
 
 
@@ -47,12 +50,12 @@ def _chain(record, wiki_dir: Path | None) -> list:
         path = folder / f"{stamp}.json"
         if not path.exists():
             break
-        current = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        current = AuditRecord.model_validate_json(path.read_bytes())
         out.append(current)
     return out
 
 
-def _attempt(record, intro: bool = True) -> str:
+def _attempt(record) -> str:
     """The brief on one earlier attempt: its hypothesis, verdict, failed gates and wrong probes."""
     verdict = record.verdict
     gates = verdict.metrics.gates if verdict.metrics else {}
@@ -63,14 +66,6 @@ def _attempt(record, intro: bool = True) -> str:
         if r.kind in PROBES and r.measured and not r.passed
     ]
     lines = [
-        *(
-            [
-                "This hypothesis revises an earlier one about this unit. Fix what failed, and "
-                "keep what the earlier review confirmed."
-            ]
-            if intro
-            else []
-        ),
         f"Earlier hypothesis:\n{fence(record.submission.natural_language_explanation)}",
         f"Its verdict: {verdict.status}. Failed gates: {', '.join(failed) or 'none'}.",
     ]
