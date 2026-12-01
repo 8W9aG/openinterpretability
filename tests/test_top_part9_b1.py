@@ -228,8 +228,8 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "steps",
-        lambda p, corp, prop, rev, fresh: (
-            it_calls.append(("steps", p, corp, prop, rev, fresh))
+        lambda p, corp, prop, rev, *, weekly_corpus=False: (
+            it_calls.append(("steps", p, corp, prop, rev, weekly_corpus))
             or [
                 SimpleNamespace(commands=[]),
                 SimpleNamespace(title="w", commands=[]),
@@ -318,8 +318,8 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "steps",
-        lambda p, corp, prop, rev, fresh: (
-            mt_calls.append(("steps", p, corp, prop, rev, fresh)) or ["C", "W1", "P"]
+        lambda p, corp, prop, rev, *, weekly_corpus=False: (
+            mt_calls.append(("steps", p, corp, prop, rev, weekly_corpus)) or ["C", "W1", "P"]
         ),
     )
     monkeypatch.setattr(

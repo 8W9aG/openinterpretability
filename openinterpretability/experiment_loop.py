@@ -50,7 +50,7 @@ class Options:
     proposer: str
     reviewer: str
     epsilon: float = 0.7
-    corpus: str | None = None  # None: each new scan builds a fresh corpus from its seed
+    corpus: str | None = None  # None: each new scan uses the model's shared weekly corpus
     until_verified: bool | None = False  # None: a seeded chance per draw (until_verified.py)
     max_turns: int = 3  # an until-verified draw's turns, at most (until_verified.MAX_TURNS)
     # The records of the loop's open PRs, which draws and measures count (#5826).
@@ -327,7 +327,7 @@ def iteration(options: Options, plan_next, claims) -> Result:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
     corpus = options.corpus or "corpus.jsonl"
     claim, *work, _ = steps(
-        plan, corpus, options.proposer, options.reviewer, options.corpus is None
+        plan, corpus, options.proposer, options.reviewer, weekly_corpus=options.corpus is None
     )
     say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
     for command in claim.commands:
@@ -365,7 +365,7 @@ def more_turns(options: Options, kind: str, slug: str, status: str) -> str:
         say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
         corpus = options.corpus or "corpus.jsonl"
         _, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
-                            options.corpus is None)  # fmt: skip
+                            weekly_corpus=options.corpus is None)  # fmt: skip
         status = run_work(work, kind, claim_key(slug))
     return status
 

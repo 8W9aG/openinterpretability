@@ -101,7 +101,7 @@ def session_iteration(options: el.Options, plan_next, claims) -> el.Result:
         )
     corpus = options.corpus or "corpus.jsonl"
     # None for each agent: the steps name the subagents that answer each prompt.
-    steps = el.steps(plan, corpus, None, None, options.corpus is None)
+    steps = el.steps(plan, corpus, None, None, weekly_corpus=options.corpus is None)
     el.say(
         f"drew {plan.choice.kind} {slug} on {plan.choice.model} in {drawn:.0f} s: "
         "a Claude Code session runs it"

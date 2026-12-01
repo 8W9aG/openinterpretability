@@ -97,20 +97,23 @@ def steps(
     reviewer: str | None = None,
     fresh_corpus: bool = False,
     ledger: str | None = None,
+    weekly_corpus: bool = False,
+    week: str | None = None,
 ) -> list[Step]:
     """Return every step of ``plan``'s draw.
 
     A ``proposer`` or ``reviewer`` of None, or one named ``external/…``, means that a
-    Claude Code subagent answers a prompt that the CLI writes. A new scan reads ``corpus``,
-    or with ``fresh_corpus`` a corpus that it first builds from the draw's seed. A review of
-    a record reads the corpus that the record scanned, whichever these say. ``ledger`` is
-    the draw's ledger entry (:mod:`openinterpretability.core.ledger`), which the claim commits.
+    Claude Code subagent answers a prompt that the CLI writes. A new scan reads ``corpus``.
+    With ``weekly_corpus``, it uses the model's shared weekly corpus. With ``fresh_corpus``,
+    it builds one from the draw's seed. A review of a record reads the corpus that the
+    record scanned, whichever these say. ``ledger`` is the draw's ledger entry
+    (:mod:`openinterpretability.core.ledger`), which the claim commits.
     """
     c = plan.choice
     slug = draw_slug(c)
     key = claim_key(slug) if slug else "<KEY>"
     out = f"{DEFAULT_EXCHANGE_DIR}/{key}"
-    corpus, build = _corpus(c, out, corpus, plan.seed, fresh_corpus)
+    corpus, build = _corpus(c, out, corpus, plan.seed, fresh_corpus, weekly_corpus, week)
     run = _run(c, key, out, corpus, _api(proposer), _api(reviewer))
     return [
         _claim(c, key, plan.seed, known=slug is not None, ledger=ledger),
@@ -121,7 +124,9 @@ def steps(
     ]
 
 
-def _corpus(c, out, corpus, seed, fresh: bool) -> tuple[str, list[Step]]:
+def _corpus(
+    c, out, corpus, seed, fresh: bool, weekly: bool = False, week: str | None = None
+) -> tuple[str, list[Step]]:
     """Return the corpus that the draw reads, and the steps that build it, if any."""
     if c.kind in REVIEW_KINDS:
         scanned = f"{out}/scan-corpus.jsonl"
@@ -132,6 +137,15 @@ def _corpus(c, out, corpus, seed, fresh: bool) -> tuple[str, list[Step]]:
         built = f"{DEFAULT_EXCHANGE_DIR}/fresh/corpus-{seed}.jsonl"
         command = f"uv run open-interpretability corpus --seed {seed} --out {built}"
         return built, [Step("Build a fresh scan corpus (about a minute)", [command])]
+    if weekly and c.kind in SCAN_KINDS:
+        from openinterpretability.weekly_corpus import iso_week, validate_week, weekly_path
+
+        wk = iso_week() if week is None else validate_week(week)
+        built = str(weekly_path(c.model, wk))
+        command = (
+            f"uv run open-interpretability corpus --weekly {c.model} --week {wk} --out {built}"
+        )
+        return built, [Step("Build or reuse this week's scan corpus", [command])]
     return corpus, []
 
 

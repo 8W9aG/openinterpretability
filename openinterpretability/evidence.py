@@ -341,7 +341,6 @@ def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_s
     from openinterpretability.core.schemas import ExperimentProvenance
     from openinterpretability.harness.environment import run_environment
 
-    windowed = request.window_tokens is not None
     return ExperimentProvenance(
         model_revision=run_environment(runner).model_revision,
         dtype=request.dtype,
@@ -350,13 +349,14 @@ def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_s
         n_snippets=len(corpus.texts),
         tokens_scanned=tokens_scanned,
         snippet_tokens=request.window_tokens,
-        snippet_stride=corpus.stride if windowed else None,
+        snippet_stride=corpus.stride if request.window_tokens is not None else None,
         selection=audit_options.selection(request.random_pick, request.selection),
         seed=seed if request.random_pick else None,
         pole_forced=pole_forced(request),
         harness_version=__version__,
         environment=_scan_environment(runner),
         corpus_source=corpus.source,
+        corpus_week=corpus.source.corpus_week if corpus.source is not None else None,
         corpus_sample=corpus.sample,
         label_detector=f"{sensitive.detector(PII_DETECTOR)}; {names.DETECTOR}; {toxicity.DETECTOR}"
         + (f"; {syntax.detector()}" if PROGRAMMING_LANGUAGE in corpus.labels else ""),

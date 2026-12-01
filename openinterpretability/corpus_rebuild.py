@@ -129,6 +129,7 @@ def _build(source: CorpusSource, out: Path) -> CorpusSource:
             max_chars=source.max_chars,
             ascii=source.ascii,
             revisions=_revisions(source.components or []),
+            corpus_week=source.corpus_week,
         )
     return build_from_hub(
         source.dataset,
