@@ -327,62 +327,105 @@ def _review(audit_file, out, corpus, reviewer, independent: bool) -> list[Step]:
         f"--explanation-scores {out}/score.scores.json"
     )
     return [
-        *_probes(audit_file, out),
-        *_scores(audit_file, out, corpus),
+        *_review_prompts(audit_file, out, corpus),
+        _parallel_review_and_judges(out),
+        _token_check(audit_file, out),
+        _score_step(out),
         Step("Review", [review], note),
     ]
 
 
-def _probes(audit_file, out) -> list[Step]:
-    """The reviewer subagent writes probes, and checks them as tokens when that matters."""
-    emit = (
+def _review_prompts(audit_file, out, corpus) -> list[Step]:
+    """Emit the reviewer prompt and held-out judge task before starting the subagents (#8211).
+
+    Args:
+        audit_file: Submission or record path under review.
+        out: Exchange directory for prompt and task files.
+        corpus: Scan corpus path for held-out windows.
+
+    Returns:
+        Two steps that write the reviewer prompt and the judge task.
+    """
+    emit_review = (
         f"uv run open-interpretability review --audit-file {audit_file} "
         f"--emit-prompt {out}/review.prompt.md"
     )
+    emit_score = (
+        f"uv run open-interpretability score --audit-file {audit_file} --corpus {corpus} "
+        f"--emit-task {out}/score.task.json"
+    )
+    return [
+        Step("Write the reviewer prompt", [emit_review]),
+        Step("Draw held-out windows for the judges", [emit_score]),
+    ]
+
+
+def _parallel_review_and_judges(out) -> Step:
+    """Start the reviewer and both judges in parallel, keeping each prompt isolated (#8211).
+
+    Args:
+        out: Exchange directory containing the prompt files and answers.
+
+    Returns:
+        One step that runs all three subagents in parallel and records their usage.
+    """
+    return Step(
+        f"Ask `neuron-reviewer` to answer {out}/review.prompt.md, one `explanation-judge` to "
+        f"answer {out}/score.detection.prompt.md, and a second to answer "
+        f"{out}/score.fuzzing.prompt.md (if written) in parallel, then record costs",
+        [
+            f"uv run open-interpretability usage <reviewer agent ID> "
+            f"--answer {out}/review.probes.json",
+            f"uv run open-interpretability usage <first judge agent ID> "
+            f"--answer {out}/score.detection.json",
+            f"uv run open-interpretability usage <second judge agent ID> "
+            f"--answer {out}/score.fuzzing.json",
+        ],
+        "Start all three subagents in parallel in one turn: the judges need only the submission, "
+        "not the probes. Give each only its own path so the reviewer stays isolated. "
+        "Note the model IDs they report.",
+    )
+
+
+def _token_check(audit_file, out) -> Step:
+    """Show the reviewer its probes as tokens so it can fix split guesses.
+
+    Args:
+        audit_file: Submission or record path under review.
+        out: Exchange directory containing ``review.probes.json``.
+
+    Returns:
+        The token-check step for the reviewer subagent.
+    """
     check = (
         f"uv run open-interpretability review --audit-file {audit_file} "
         f"--check-probes {out}/review.probes.json"
     )
-    return [
-        Step("Write the reviewer prompt", [emit]),
-        _agent("neuron-reviewer", f"{out}/review.prompt.md", f"{out}/review.probes.json"),
-        Step(
-            "Show the reviewer its probes as tokens (every review)",
-            [check],
-            f"Send the same reviewer {out}/review.check.prompt.md with SendMessage; "
-            "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
-            "guess about a token split fails correct hypotheses (issue #3592). If it changed "
-            "any probe, run the check again, so new probes are checked too, until it "
-            "changes none (at most 3 rounds).",
-        ),
-    ]
-
-
-def _scores(audit_file, out, corpus) -> list[Step]:
-    """Two judge subagents score the explanation on held-out windows."""
-    emit = (
-        f"uv run open-interpretability score --audit-file {audit_file} --corpus {corpus} "
-        f"--emit-task {out}/score.task.json"
+    return Step(
+        "Show the reviewer its probes as tokens (every review)",
+        [check],
+        f"Send the same reviewer {out}/review.check.prompt.md with SendMessage; "
+        "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
+        "guess about a token split fails correct hypotheses (issue #3592). If it changed "
+        "any probe, run the check again, so new probes are checked too, until it "
+        "changes none (at most 3 rounds).",
     )
+
+
+def _score_step(out) -> Step:
+    """Compute explanation scores from the two judges' answers.
+
+    Args:
+        out: Exchange directory containing ``score.task.json``.
+
+    Returns:
+        The scoring step that reads both judge answer files.
+    """
     score = (
         f"uv run open-interpretability score --task {out}/score.task.json "
         "--judge-model external/<judge model ID>"
     )
-    return [
-        Step("Draw held-out windows for the judges", [emit]),
-        Step(
-            f"Ask one `explanation-judge` to answer {out}/score.detection.prompt.md and a "
-            f"second to answer {out}/score.fuzzing.prompt.md (if written), then record costs",
-            [
-                f"uv run open-interpretability usage <first agent ID> "
-                f"--answer {out}/score.detection.json",
-                f"uv run open-interpretability usage <second agent ID> "
-                f"--answer {out}/score.fuzzing.json",
-            ],
-            "Give each only its own path. Note the model ID they report.",
-        ),
-        Step("Score", [score]),
-    ]
+    return Step("Score", [score])
 
 
 def _post(key: str, kind: str) -> Step:
