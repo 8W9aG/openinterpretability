@@ -244,3 +244,48 @@ def test_the_worker_command_refuses_a_socket_path_that_is_too_long(tmp_path):
     result = CliRunner().invoke(cli_mod.cli, ["worker", "--socket", long_path])
     assert result.exit_code == 2
     assert "a Unix socket's path may have at most 104" in result.output
+
+
+def test_a_stream_replaces_bytes_that_are_not_utf8():
+    sent = []
+    stream = mw._Stream(type("C", (), {"sendall": lambda self, b: sent.append(b)})(), "err")
+    stream.write(b"a\xff")
+    assert json.loads(sent[0]) == {"err": "a�"}
+
+
+def test_the_gpu_note_names_the_variable(monkeypatch, tmp_path):
+    _, _, err, _ = _run(monkeypatch, _raise(RuntimeError("x")), tmp_path)
+    assert err.endswith(
+        "The worker doesn't retry a GPU failure: run the command without "
+        f"{mw.WORKER_ENV} for that.\n"
+    )
+
+
+def test_the_worker_starts_with_no_stale_socket_and_survives_its_removal(monkeypatch, short_dir):
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    failures = []
+    monkeypatch.setattr(threading, "excepthook", lambda args: failures.append(args.exc_value))
+    path = short_dir / "w.sock"  # nothing there yet
+    thread = _serve(path, idle_minutes=0.02)
+    assert path.is_socket()
+    path.unlink()  # someone removes the socket file: the worker still stops cleanly
+    thread.join(timeout=10)
+    assert not thread.is_alive() and failures == []
+
+
+def test_the_worker_flushes_its_status_lines(monkeypatch, short_dir):
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    printed = []
+    monkeypatch.setattr(mw, "print", lambda *a, **k: printed.append(k), raising=False)
+    path = short_dir / "w.sock"
+    mw.serve(path, idle_minutes=0.01)
+    assert printed == [{"flush": True}, {"flush": True}]
+
+
+def test_forward_ignores_a_message_with_neither_stream(short_dir, capsys):
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(path, [b'{"note": "x"}\n{"exit": 0}\n'])
+    assert mw.forward(str(path), ["audit"]) == 0
+    thread.join(timeout=10)
+    server.close()
+    assert capsys.readouterr() == ("", "")

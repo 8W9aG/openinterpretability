@@ -117,7 +117,8 @@ class _Stream:
             The length written, as a stream returns it.
         """
         if isinstance(text, bytes):  # click.echo can write bytes
-            text = text.decode("utf-8", errors="replace")
+            # "UTF-8" names the same codec as "utf-8".
+            text = text.decode("utf-8", errors="replace")  # pragma: no mutate, equivalent
         if text:
             line = json.dumps({self.key: text}) + "\n"
             self.conn.sendall(line.encode())
@@ -243,7 +244,8 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
 
     runner_cache.keep()
     path.unlink(missing_ok=True)
-    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    # AF_UNIX and SOCK_STREAM are both 1 on Linux, and stream is the default type.
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
     old = os.umask(0o177)  # the socket is this user's alone: mode 0600
     try:
         server.bind(str(path))
@@ -276,7 +278,8 @@ def forward(path: str, argv: list[str]) -> int | None:
     Returns:
         The command's exit code, or None if the worker can't be reached.
     """
-    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    # Stream is the default type.
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
     try:
         client.connect(path)
     except OSError:
