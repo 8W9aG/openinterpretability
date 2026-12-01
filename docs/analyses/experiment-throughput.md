@@ -164,7 +164,24 @@ Each judge currently runs as its own Claude Code subagent, taking 39.5 s combine
    - **Fit:** Detection ("does this explanation apply to window *i*?") and fuzzing ("do the `<<marked>>` tokens match where the unit fires?") are binary decisions over short texts, matching Jev's typed output directly. Jev does not fit prose generation (proposer or reviewer probe writing).
    - **Benchmark cost on our data:** The 1,555 stored `exchange/**/score.*.prompt.md` files (804 detection, 751 fuzzing) hold 17.10 MB (~4.28M input tokens). Running Jev across every stored prompt costs about **$0.18 total** at $0.042/M.
    - **Protocol check (`docs/PROTOCOL.md §6`):** Records report explanation scores without gating verdicts (`docs/PROTOCOL.md §4`), and `ExplanationScores.judge_model` stores which judge produced each score. Swapping the judge model from Haiku to Jev does **not** change any decision-rule gate and does **not** require a `PROTOCOL_VERSION` bump. Paired analyses already pair only experiments judged by the same `judge_model`.
-   - **Benchmark status:** Decision #3 directs that the TypeSafe API key (`TYPESAFE_API_KEY`, endpoint `https://api.typesafe.ai/v1/systemone`) live only in git-ignored `.env`. As of 2026-12-01, `.env` on this machine does not yet contain `TYPESAFE_API_KEY`. Once the maintainer adds the key to `.env`, #8212 will run the side-by-side on all 1,555 stored prompts. It will report Cohen's κ, balanced-accuracy delta, score correlation, and calibration before any production switch.
+   - **Measured side-by-side (`jev-1.14.0` vs `external/claude-haiku-5-5`, 2026-12-01):** We ran Jev in one batched `noul` call per prompt across all 163 stored `exchange/**/score.scores.json` tasks judged by Haiku. That covers 8,013 detection windows and 5,914 fuzzing windows (13,927 windows total, 0 errors). All 326 calls finished in 5.4 s wall time at 8 workers for $0.056 total spend.
+
+| Metric | Detection (`n = 163`, 8,013 windows) | Fuzzing (`n = 163`, 5,914 windows) |
+| --- | ---: | ---: |
+| Jev vs Haiku raw agreement (at 0.50) | 80.4% (κ = 0.550) | 89.9% (κ = 0.456) |
+| Per-experiment balanced-accuracy Pearson *r* | 0.718 (at 0.50) / 0.617 (OOF) | 0.669 (at 0.50) / 0.652 (OOF) |
+| Haiku balanced accuracy vs true activations (pooled / mean) | 0.6256 / 0.6218 | 0.6234 / 0.6236 |
+| Jev balanced accuracy at 0.50 (pooled / mean) | 0.6066 / 0.6024 | 0.5907 / 0.5914 |
+| Jev 5-fold CV threshold (all 5 folds agreed) | **0.35** | **0.20** |
+| Jev 5-fold OOF balanced accuracy (pooled / mean) | **0.6240 / 0.6227** (sign-test *p* = 0.37) | **0.6542 / 0.6531** (sign-test *p* = 0.0037) |
+| Jev continuous AUROC vs true activations (pooled / mean) | 0.6638 / 0.6864 | 0.7177 / 0.7347 |
+| Jev Brier score / ECE vs true activations | 0.2462 / 0.1217 | 0.2182 / 0.1548 |
+| Median / p90 call latency | 124 ms / 177 ms | 116 ms / 161 ms |
+| Median input tokens / call | 4,781 | 3,496 |
+| Total cost across 163 tasks | $0.0323 ($0.00020/call) | $0.0240 ($0.00015/call) |
+
+- **Calibration and batching:** Jev's `noul` probabilities rank windows strongly and rise monotonically across deciles. Detection active rate climbs from 0.236 in bin `0.0–0.1` to 0.870 in `0.9–1.0`, and fuzzing climbs from 0.189 to 0.962. However, raw probabilities sit systematically below the 50/50 balanced sample rate (ECE 0.122 detection, 0.155 fuzzing). Five-fold out-of-fold cross-validation chose the same cutoffs in every fold (`0.35` detection, `0.20` fuzzing). At those cutoffs, Jev matches Haiku on detection (+0.09 points, *p* = 0.37). On fuzzing, Jev beats Haiku by +2.96 points (96 wins vs 59 losses, *p* = 0.0037). A 3-task batched vs single-window check (150 windows) gave 90.0% agreement (Pearson *r* = 0.855). Batched scored 0.7267 vs single-window 0.7467 and Haiku 0.7267.
+- **Throughput gain and adoption:** Combined judge latency drops from 39.5 s (Haiku subagents) to **0.24 s** (**~165× faster**). Judge cost drops from $0.0062 (Haiku subagents) or $0.0724 (DeepSeek) to **$0.00035/record** (**18× to 207× cheaper**). Native support lives in `openinterpretability/agents/jev.py` (`--judge-model typesafe/jev-latest`, #8212).
 
 ### Lever 6: Python loop, batched signed PRs, and sitemap limit (#3513, #8213, #7041, #6060)
 
