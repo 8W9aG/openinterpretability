@@ -120,10 +120,8 @@ def verified_poles(records: Sequence[AuditRecord], errata: Sequence, model_name:
 
     revisions: dict[str, Counter] = defaultdict(Counter)
     for r in records:
-        ident = r.submission.identifier
-        if ident.kind == "mlp_neuron_pole" and ident.model_name == model_name:
-            prov = r.submission.provenance
-            revisions[ident.slug][prov.model_revision if prov else None] += 1
+        prov = r.submission.provenance
+        revisions[r.submission.identifier.slug][prov.model_revision if prov else None] += 1
     out = {}
     for model in build_tree(records, errata):
         if model.name != model_name:
@@ -226,10 +224,10 @@ def _row(slug: str, prefix: str, found, common: dict) -> SisterRow:
             neuron_idx=m.neuron_idx,
             pole=m.pole,
             pearson=round(m.pearson, 4),
-            back_slug=f"{prefix}/L{b.layer}/N{b.neuron_idx}-{b.pole}",
-            back_pearson=round(b.pearson, 4),
+            back_slug=f"{prefix}/L{found.back[i].layer}/N{found.back[i].neuron_idx}-{found.back[i].pole}",
+            back_pearson=round(found.back[i].pearson, 4),
         )
-        for m, b in zip(found.matches, found.back, strict=True)
+        for i, m in enumerate(found.matches)
     ]
     return SisterRow(slug=slug, matches=matches, rotated=round(found.rotated, 4), **common)
 
@@ -409,7 +407,7 @@ def _records_of(wiki_dir: Path, slugs) -> list[AuditRecord]:
 
     root = experiments_dir(wiki_dir)
     return [
-        AuditRecord.model_validate_json(p.read_text(encoding="utf-8"))
+        AuditRecord.model_validate_json(p.read_bytes())
         for slug in sorted(slugs)
         for p in sorted((root / slug).glob("*.json"))
     ]

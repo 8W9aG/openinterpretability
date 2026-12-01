@@ -251,7 +251,7 @@ def _check_draws(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
     for path in _chosen(draw_files(wiki_dir), scope):
         report.draws += 1
         try:
-            draw = UnauditableDraw.model_validate_json(path.read_text(encoding="utf-8"))
+            draw = UnauditableDraw.model_validate_json(path.read_bytes())
         except ValidationError:
             report.add(path, "invalid draw record")
             continue
@@ -270,7 +270,7 @@ def _check_ledger(wiki_dir: Path, report: CheckReport, scope: set[Path] | None =
     for path in _chosen(ledger_files(wiki_dir), scope):
         report.ledger += 1
         try:
-            entry = DrawEntry.model_validate_json(path.read_text(encoding="utf-8"))
+            entry = DrawEntry.model_validate_json(path.read_bytes())
         except ValidationError:
             report.add(path, "invalid ledger entry")
             continue
@@ -287,7 +287,7 @@ def _check_stops(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
     for path in _chosen(stop_files(wiki_dir), scope):
         report.stops += 1
         try:
-            stop = ChosenStop.model_validate_json(path.read_text(encoding="utf-8"))
+            stop = ChosenStop.model_validate_json(path.read_bytes())
         except ValidationError:
             report.add(path, "invalid stop record")
             continue
@@ -318,10 +318,10 @@ def _check_pages(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
             continue
         report.pages += 1
         try:
-            meta = _read_front_matter(page)
+            ok = bool(_read_front_matter(page))
         except ValueError:
-            meta = {}
-        if not meta:
+            ok = False
+        if ok is False:
             report.add(page, "experiment page has no valid front matter")
         if not page.with_suffix(".json").exists():
             report.add(page, f"missing experiment record {page.with_suffix('.json').name}")
@@ -378,7 +378,7 @@ def _check_model_fields(paths: list[Path], report: CheckReport) -> None:
         record = _load(path)
         if record is None or record.verdict is None:
             continue  # _check_records reports it
-        written = json.loads(path.read_text(encoding="utf-8"))["submission"]
+        written = json.loads(path.read_bytes())["submission"]
         older = [
             loaded.submission
             for other in path.parent.glob("*.json")
@@ -404,15 +404,13 @@ def _check_model_fields(paths: list[Path], report: CheckReport) -> None:
 
 def _load(path: Path) -> AuditRecord | None:
     try:
-        return AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
+        return AuditRecord.model_validate_json(path.read_bytes())
     except ValidationError:
         return None
 
 
 def _git(*args: str) -> str:
-    return subprocess.run(
-        ["git", *args], check=True, capture_output=True, text=True, encoding="utf-8"
-    ).stdout
+    return subprocess.run(["git", *args], check=True, capture_output=True).stdout.decode()
 
 
 def _check_write_once(
@@ -439,7 +437,7 @@ def _check_write_once(
             report.add(path, "experiment pages are write-once and must not be deleted")
         elif status == "M":
             before = _git("show", f"{base_ref}:{path.as_posix()}")
-            after = path.read_text(encoding="utf-8")
+            after = path.read_bytes().decode()
             head, new_head = before.split(DISCUSSION_HEADING)[0], after.split(DISCUSSION_HEADING)[0]
             if head != new_head and not page_redaction_ok(head, new_head, wiki_dir):
                 report.add(
