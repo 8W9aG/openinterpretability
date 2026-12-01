@@ -196,6 +196,24 @@ jobs:
             tail -n 2 deploy.log
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # A sync can pass while the live site is wrong (#3171). The project's
+      # scripts/check_live_site.py fetches a few pages that it chooses from dist/, and
+      # compares each with the build. A project without the script skips this step. A
+      # failure fails this job, so the report job below opens or updates its issue. It
+      # comes before the posts to X, which link to the live pages.
+      - name: Check the live site
+        if: ${{ env.R2_BUCKET != '' && hashFiles('scripts/check_live_site.py') != '' }}
+        shell: bash
+        run: |
+          status=0
+          python scripts/check_live_site.py dist > live.log 2>&1 || status=$?
+          cat live.log
+          {
+            echo "### Live site"
+            echo
+            sed 's/^/- /' live.log
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       # Post new published papers and site posts to X, once the site that the posts link to
       # is live (#4463, #5533). The state of what was posted lives in the Actions cache. A
