@@ -31,7 +31,6 @@ from openinterpretability.core.schemas import (
 
 def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     import openinterpretability.experiment_loop as exp_mod
-    import openinterpretability.planner as planner_mod
     import openinterpretability.runner_cache as rc_mod
 
     run_calls = []
