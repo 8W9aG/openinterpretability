@@ -83,7 +83,7 @@ def hubs_command(wiki_dir: Path, out_dir: Path, only: str, device: str) -> None:
         lines = [hubs.norm_row(runner, hubs.identifier(h.unit), today) for h in found]
         path = hubs.path_for(model.slug, out_dir)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("a", encoding="utf-8") as f:
+        with path.open("a") as f:
             f.writelines(row.model_dump_json() + "\n" for row in lines)
         click.echo(f"{model.slug}: {len(lines)} hubs → {path}")
 
@@ -118,7 +118,7 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
     circuits, _ = circuit_ids.load(circuit_ids.path_for(model.replace("/", "--"), circuits_dir))
     if circuit_id not in circuits:
         raise click.UsageError(f"{circuit_id} is not a current circuit of {model}")
-    task = CircuitTask.model_validate_json(task_file.read_text(encoding="utf-8"))
+    task = CircuitTask.model_validate_json(task_file.read_bytes())
     base = {"model_name": model, "circuit_id": circuit_id, "explanation": explanation,
             "submitting_agent_model": agent_model}  # fmt: skip
     hypothesis = propose(_model_runner(model, device, None), base, task,
@@ -151,8 +151,8 @@ def review_command(hypothesis_file, probes_file, wiki_dir, device):
         record_path,
     )
 
-    hypothesis = CircuitHypothesis.model_validate_json(hypothesis_file.read_text(encoding="utf-8"))
-    probes = CircuitProbes.model_validate_json(probes_file.read_text(encoding="utf-8"))
+    hypothesis = CircuitHypothesis.model_validate_json(hypothesis_file.read_bytes())
+    probes = CircuitProbes.model_validate_json(probes_file.read_bytes())
     runner = _model_runner(hypothesis.model_name, device, hypothesis.model_revision)
     record = review(runner, hypothesis, probes, CircuitPolicy())
     path = record_path(wiki_dir, record)

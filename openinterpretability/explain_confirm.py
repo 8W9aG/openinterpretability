@@ -47,7 +47,7 @@ def _calls(path: Path) -> list[dict]:
         Its ``provenance.costs.llm_calls``, or an empty list.
     """
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_bytes())
     except (OSError, ValueError):
         return []
     provenance = (data.get("submission") or {}).get("provenance") or {}
