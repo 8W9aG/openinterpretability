@@ -30,7 +30,7 @@ def check_circuits(wiki_dir: Path, report, scope: set[Path] | None = None) -> No
         if scope is not None and path not in scope:
             continue
         try:
-            record = CircuitRecord.model_validate_json(path.read_text(encoding="utf-8"))
+            record = CircuitRecord.model_validate_json(path.read_bytes())
         except ValidationError as error:
             report.add(path, f"not a valid circuit record: {error.errors()[0]['msg']}")
             continue

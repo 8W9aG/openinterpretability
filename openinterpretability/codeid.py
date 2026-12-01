@@ -60,7 +60,7 @@ def predict(text: str) -> tuple[str | None, float]:
 
     The language is ``None`` when Magika's label is not one of those languages.
     """
-    prediction = _magika().identify_bytes(text.encode("utf-8", "surrogatepass")).prediction
+    prediction = _magika().identify_bytes(text.encode(errors="surrogatepass")).prediction
     return MAGIKA_LABELS.get(prediction.dl.label), float(prediction.score)
 
 
