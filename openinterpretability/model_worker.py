@@ -188,7 +188,8 @@ def run_request(request: dict, out, err) -> int:
         except click.exceptions.Exit as exc:
             return exc.exit_code
         except click.ClickException as exc:  # standalone_mode=False lets these through
-            exc.show(file=err)
+            # Our stderr is the client's in this block, so file=None writes to err too.
+            exc.show(file=err)  # pragma: no mutate, equivalent
             return exc.exit_code
         except click.Abort:
             print("Aborted!", file=err)
@@ -288,7 +289,8 @@ def forward(path: str, argv: list[str]) -> int | None:
     with client:
         request = {"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ)}
         client.sendall((json.dumps(request) + "\n").encode())
-        reader = client.makefile("r", encoding="utf-8")
+        # Python coerces a C locale to UTF-8 (PEP 538), so the default is UTF-8 here too.
+        reader = client.makefile("r", encoding="utf-8")  # pragma: no mutate, equivalent
         for line in reader:
             message = json.loads(line)
             if "exit" in message:

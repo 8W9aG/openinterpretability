@@ -227,6 +227,8 @@ def test_main_forwards_only_model_steps_to_a_running_worker(
             mw.main()
         assert stopped.value.code == 0
     assert ("here" in calls) == runs_here
+    if env and argv != ["loop"]:
+        assert calls[0] == (env, argv)
     assert (f"note: no worker at {env}; running here." in capsys.readouterr().err) == note
 
 
@@ -289,3 +291,28 @@ def test_forward_ignores_a_message_with_neither_stream(short_dir, capsys):
     thread.join(timeout=10)
     server.close()
     assert capsys.readouterr() == ("", "")
+
+
+def test_the_worker_waits_its_idle_minutes_for_a_request(monkeypatch, tmp_path):
+    seen = []
+
+    class FakeServer:
+        def bind(self, path):
+            pass
+
+        def listen(self):
+            pass
+
+        def settimeout(self, seconds):
+            seen.append(seconds)
+
+        def accept(self):
+            raise TimeoutError
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    monkeypatch.setattr(mw.socket, "socket", lambda *a: FakeServer())
+    mw.serve(tmp_path / "w.sock", idle_minutes=0.5)
+    assert seen == [30.0]
