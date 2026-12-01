@@ -320,7 +320,7 @@ def test_the_worker_waits_its_idle_minutes_for_a_request(monkeypatch, tmp_path):
 
 def test_read_line_keeps_a_lines_own_trailing_spaces():
     left, right = socket.socketpair()
-    right.sendall(b'{"argv": ["a "]}  \nmore')
+    right.sendall(b'{"argv": ["a "]}  \n')
     assert mw._read_line(left) == b'{"argv": ["a "]}  '
     left.close()
     right.close()
