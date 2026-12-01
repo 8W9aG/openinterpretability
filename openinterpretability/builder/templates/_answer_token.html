@@ -1,0 +1,4 @@
+{# The answer's token, its id and where it is predicted (#4596). Each explanation is of one token: explain rejects a longer --token. Records before ExplanationInputs hold no token id. #}
+<p class="mt-1 text-xs text-slate-600 dark:text-slate-400">
+  Answer token <span class="font-mono">{{ r.answer | replace(" ", "␣") }}</span> (1 token{% if r.inputs %}, id {{ r.inputs.token_id }}{% endif %}), predicted {% if r.position == -1 %}after the prompt's last token{% else %}at token {{ r.position }} of the prompt, counted from 0{% endif %}. ␣ marks a space.
+</p>
