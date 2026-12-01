@@ -49,7 +49,7 @@ def check_errata(
         if signature_path(path).exists():
             report.add(signature_path(path), "signature of an errata file that does not exist")
         return
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode()
     try:
         errata = parse_errata(text)
     except ValueError as exc:

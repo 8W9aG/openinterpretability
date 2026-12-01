@@ -63,10 +63,10 @@ def match(old: dict[str, frozenset], new: list[frozenset]) -> dict[int, str]:
     for i, members in enumerate(new):
         for cid, before in old.items():
             if (overlap := jaccard(members, before)) >= MATCH:
-                graph.add_edge(("new", i), ("old", cid), weight=overlap)
+                graph.add_edge((True, i), (False, cid), weight=overlap)
     pairs = {}
     for a, b in nx.max_weight_matching(graph):
-        n, o = (a, b) if a[0] == "new" else (b, a)
+        n, o = (a, b) if a[0] else (b, a)
         pairs[n[1]] = o[1]
     return pairs
 
@@ -122,7 +122,7 @@ def path_for(model_slug: str, folder: Path = CIRCUITS_DIR) -> Path:
 
 def load(path: Path) -> tuple[dict[str, frozenset], set[str]]:
     """The circuits as the file leaves them, and every id it has used."""
-    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    lines = path.read_bytes().decode().splitlines() if path.exists() else []
     events = [json.loads(line) for line in lines if line.strip()]
     return load_events(events), {event["id"] for event in events}
 
@@ -143,5 +143,5 @@ def append(path: Path, events: list[dict]) -> None:
     if not events:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as out:
+    with path.open("a") as out:
         out.writelines(json.dumps(e, sort_keys=True) + "\n" for e in events)

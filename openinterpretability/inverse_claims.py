@@ -96,7 +96,7 @@ ON (expected_active true), for example one that looks like a silencing text but 
 
 def inverse_preamble(evidence) -> str:
     """The proposer prompt's opening for an inverse claim, else nothing."""
-    return INVERSE_PROPOSAL if getattr(evidence, "claim", "detector") == "inverse" else ""
+    return INVERSE_PROPOSAL if getattr(evidence, "claim", None) == "inverse" else ""
 
 
 def count_line(submission, n: int, negatives: int, holdouts: int) -> str:

@@ -31,7 +31,7 @@ SUPERPOSITION_WEIGHT = BASE_WEIGHTS["sister"]
 
 def load_definitions(path: Path) -> list[dict]:
     """Return the definitions in the JSONL file ``path``, one per non-empty line."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = path.read_bytes().decode().splitlines()
     return [json.loads(line) for line in lines if line.strip()]
 
 
@@ -71,7 +71,7 @@ def superposition_candidates(states, claims: Sequence[str], root: Path) -> list[
     """
     stopped = _stopped(root / DEFAULT_WIKI_DIR)
     folder = root / DEFINITIONS_DIR
-    files = sorted(folder.glob("*.jsonl")) if folder.is_dir() else []
+    files = sorted(folder.glob("*.jsonl"))
     windows = configured_windows(root / "pyproject.toml")
     out = []
     for path in files:
