@@ -843,7 +843,7 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
     problems = []
     report = SimpleNamespace(add=lambda p, m: problems.append((p, m)))
 
-    # 1. Deleted errata file + orphan signature when file missing.
+    # Deleted errata file + orphan signature when file missing.
     sig_path.write_text("sig")
     errata_checks.check_errata(wiki, report, "origin/main", [("D", epath)], tmp_path / "s")
     assert problems == [
@@ -851,13 +851,13 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
         (sig_path, "signature of an errata file that does not exist"),
     ]
 
-    # 2. Invalid errata parse error.
+    # Invalid errata parse error.
     problems.clear()
     epath.write_text("bad json\n")
     errata_checks.check_errata(wiki, report, None, [], tmp_path / "s")
     assert len(problems) == 1 and problems[0][1].startswith("invalid erratum: ")
 
-    # 3. _check_entries: sorted duplicate ids (unique id 'c' NOT reported) + missing record files.
+    # _check_entries: sorted duplicate ids (unique id 'c' NOT reported) + missing record files.
     problems.clear()
     (exp / "ok.json").write_text("{}")
     e1 = SimpleNamespace(id="b", records=["ok.json", "miss1.json"])
@@ -872,7 +872,7 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
         (epath, f"erratum b: no record miss1.json in {exp}"),
     ]
 
-    # 4. changed_file: non-D change vs D change vs base_ref vs git status.
+    # changed_file: non-D change vs D change vs base_ref vs git status.
     assert errata_checks.changed_file(epath, "origin/main", [("M", epath)]) is True
     assert errata_checks.changed_file(epath, "origin/main", [("M", sig_path)]) is True
     assert errata_checks.changed_file(epath, "origin/main", [("D", epath)]) is False
@@ -901,7 +901,7 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
     )
     assert errata_checks.changed_file(epath, None, []) is False
 
-    # 5. _load: invalid returns None, valid returns parsed AuditRecord.
+    # _load: invalid returns None, valid returns parsed AuditRecord.
     bad = exp / "bad.json"
     bad.write_text("not json")
     assert errata_checks._load(bad) is None
@@ -916,7 +916,7 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
     )
     assert errata_checks._load(good) == "REC"
 
-    # 6. _check_new_errata: uncovered, apply_errata breaks on first error, cat-file missing commit.
+    # _check_new_errata: uncovered, apply_errata breaks on first error, cat-file missing commit.
     problems.clear()
     (exp / "r1.json").write_text("1")
     (exp / "r2.json").write_text("2")
@@ -957,7 +957,7 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
         (epath, "erratum e_bad: no commit missing in this clone"),
     ]
 
-    # 7. check_signature: unsigned, changed=True (at=None), changed=False (at=landing_time),
+    # check_signature: unsigned, changed=True (at=None), changed=False (at=landing_time),
     # untrusted.
     problems.clear()
     sig_path.unlink()
@@ -986,7 +986,7 @@ def test_errata_checks_all_functions(tmp_path, monkeypatch):
     errata_checks.check_signature(epath, report, "SIGNERS", True, what="custom")
     assert problems == [(sig_path, "the custom's signature is not trusted: bad sig")]
 
-    # 8. Full check_errata: exact forwarding to all helpers + append-only violation & non-trigger
+    # Full check_errata: exact forwarding to all helpers + append-only violation & non-trigger
     # paths.
     problems.clear()
     epath.write_text("new\n")
