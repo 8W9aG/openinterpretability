@@ -202,5 +202,5 @@ def unit_label(row: dict) -> str:
     """
     if row.get("head_idx") is not None:
         return f"L{row['layer']}/H{row['head_idx']}"
-    sign = {"positive": "+", "negative": "−"}.get(row.get("pole") or "", "")
+    sign = {"positive": "+", "negative": "−"}.get(row.get("pole"), "")
     return f"L{row['layer']}/N{row['neuron_idx']}{sign}"
