@@ -65,7 +65,8 @@ def chain(model: nn.Module, layer: int) -> list[tuple[int, int, bool]]:
     final chunk runs from its boundary to ``layer`` and writes ``layer``'s activations.
     """
     starts = [b for b in boundaries(model)[:-1] if b <= layer]
-    links = [(a, b - 1, False) for a, b in zip(starts, starts[1:], strict=False)]
+    pairs = zip(starts, starts[1:], strict=False)  # pragma: no mutate, equivalent: default strict
+    links = [(a, b - 1, False) for a, b in pairs]
     return [*links, (starts[-1], layer, True)]
 
 

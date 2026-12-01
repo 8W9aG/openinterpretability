@@ -70,12 +70,18 @@ def code_digest() -> str:
 
 def machine() -> dict:
     """The macOS version and the chip, which set what the ANE's compiler makes."""
-    chip = None
+    chip = platform.machine()
     with suppress(OSError, subprocess.SubprocessError):
-        chip = subprocess.run(
-            ["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, check=True
-        ).stdout.strip()
-    return {"macos": platform.mac_ver()[0] or None, "chip": chip or platform.machine()}
+        chip = (
+            subprocess.run(
+                ["sysctl", "-n", "machdep.cpu.brand_string"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            or chip
+        )
+    return {"macos": platform.mac_ver()[0] or None, "chip": chip}
 
 
 def fields(
@@ -259,11 +265,8 @@ class ConversionCache:
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 24), b""):
-            digest.update(block)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, hashlib.sha256).hexdigest()
 
 
 def _now() -> str:

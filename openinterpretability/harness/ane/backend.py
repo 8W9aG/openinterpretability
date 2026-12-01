@@ -211,9 +211,10 @@ class AneScan:
         Each part goes through the chain of chunks (``chunks.py``).
         """
         width = batch.ids.shape[1]
-        rows, seq = shape_for(width, self.longest()) or (0, 0)
-        if not rows:
+        shape = shape_for(width, self.longest())
+        if shape is None:
             raise ValueError(f"no ANE shape holds {width} tokens")
+        rows, seq = shape
         from openinterpretability.harness.scan_backend import AneError
 
         try:
@@ -243,9 +244,10 @@ class AneScan:
                 paths = self._build(links, rows, seq)
             self.paths[key] = paths
             cfg = self.model.config
+            pairs = zip(paths, links, strict=True)  # pragma: no mutate, equivalent: same len
             self._loaded[key] = [
                 (convert.load(path), convert.feed(shape_inputs(cfg, seq, start)))
-                for path, (start, _, _) in zip(paths, links, strict=True)
+                for path, (start, _, _) in pairs
             ]
         return self._loaded[key]
 
@@ -257,9 +259,7 @@ class AneScan:
         shape, it checks the next chunk. Only one chunk's weights are in memory at a time.
         """
         cfg = self.model.config
-        x = torch.randint(
-            0, cfg.vocab_size, (rows, seq), generator=torch.Generator().manual_seed(2)
-        )
+        x = torch.randint(cfg.vocab_size, (rows, seq), generator=torch.Generator().manual_seed(2))
         calibration = calibration_ids(cfg)
         paths = []
         for start, last, final in links:

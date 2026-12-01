@@ -60,13 +60,30 @@ def test_with_coremltools_it_is_available_and_gives_its_version(ct):
     assert convert.version() == "9.0-fake"
 
 
-def test_a_chunk_is_traced_converted_to_fp16_and_compiled(ct, tiny_qwen2, tmp_path):
+def test_a_chunk_is_traced_converted_to_fp16_and_compiled(ct, tiny_qwen2, tmp_path, monkeypatch):
     net = forward.ToLayer(tiny_qwen2, 0, 2, 16)
     ids = torch.zeros((2, 16), dtype=torch.long)
     dest = tmp_path / "out.mlmodelc"
+    trace_kwargs = []
+    real_trace = torch.jit.trace
+
+    def spy_trace(mod, args, **kw):
+        trace_kwargs.append(kw)
+        return real_trace(mod, args, **kw)
+
+    rm_kwargs = []
+    real_rmtree = convert.shutil.rmtree
+
+    def spy_rmtree(path, **kw):
+        rm_kwargs.append((Path(path), kw))
+        return real_rmtree(path, **kw)
+
+    monkeypatch.setattr(torch.jit, "trace", spy_trace)
+    monkeypatch.setattr(convert.shutil, "rmtree", spy_rmtree)
     convert.compile_to(net, ids, dest)
     traced, kw = ct.calls["convert"]
     assert isinstance(traced, torch.jit.ScriptModule)
+    assert trace_kwargs == [{"check_trace": False}]
     names = [spec.name for spec in kw["inputs"]]
     assert names == ["ids", *net.extra]
     assert [spec.dtype for spec in kw["inputs"]] == [np.int32, np.float16, np.float16, np.float16]
@@ -74,7 +91,16 @@ def test_a_chunk_is_traced_converted_to_fp16_and_compiled(ct, tiny_qwen2, tmp_pa
     assert kw["compute_precision"] == "fp16" and kw["minimum_deployment_target"] == "macOS15-target"
     package, saved = ct.calls["compile"]
     assert saved and package.name == "to_layer.mlpackage"
+    assert package.parent.name.startswith("openinterpretability-coreml-")
     assert dest.is_dir() and not package.parent.exists()  # the work folder is deleted
+    assert rm_kwargs == [(package.parent, {"ignore_errors": True})]
+
+    # Floating-point sample names its first input "resid" with float16 dtype.
+    resid = torch.zeros((2, 16, 32), dtype=torch.float32)
+    net2 = forward.ToLayer(tiny_qwen2, 1, 2, 16, start=1, sample=resid)
+    convert.compile_to(net2, resid, tmp_path / "out2.mlmodelc")
+    _, kw2 = ct.calls["convert"]
+    assert kw2["inputs"][0].name == "resid" and kw2["inputs"][0].dtype == np.float16
 
 
 def test_a_compiled_model_loads_for_the_cpu_and_the_ane(ct, tmp_path):

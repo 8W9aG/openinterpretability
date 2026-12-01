@@ -59,3 +59,107 @@ def test_a_qwen2_chain_with_its_inputs_by_position_matches_hf(tiny_qwen2):
         tiny_qwen2(IDS)
     handle.remove()
     assert torch.allclose(acts, seen[0], atol=1e-5, rtol=1e-4)
+
+
+def test_shape_inputs_calibration_rms_attend_forward_and_rescale_edges(tiny_gpt2, tiny_qwen2):
+    from types import SimpleNamespace
+
+    import pytest
+    from torch import nn
+
+    # shape_inputs: default start=0 includes int32 positions; rope_theta attribute fallback.
+    g_in = forward.shape_inputs(tiny_gpt2.config, 8)
+    assert "positions" in g_in and g_in["positions"].dtype is torch.int32
+    q_cfg = SimpleNamespace(
+        model_type="qwen2", hidden_size=8, num_attention_heads=2, rope_theta=500000.0
+    )
+    q_in = forward.shape_inputs(q_cfg, 4)
+    assert q_in["cos"].shape == (4, 4) and q_in["sin"].shape == (4, 4)
+
+    # calibration_ids: uses n_positions, exact seed 1, lower bound 0 (vocab_size=2 includes 0).
+    cal_cfg = SimpleNamespace(n_positions=8, max_position_embeddings=64, vocab_size=2)
+    cal = forward.calibration_ids(cal_cfg)
+    want_cal = torch.randint(0, 2, (4, 8), generator=torch.Generator().manual_seed(1))
+    assert torch.equal(cal, want_cal) and int(cal.min()) == 0
+
+    # ToLayer(start=1) passes start to shape_inputs (no "positions" on GPT-2 chunk 1).
+    g_chunk1 = forward.ToLayer(
+        copy.deepcopy(tiny_gpt2), 1, 2, 16, start=1, sample=torch.zeros(2, 16, 32)
+    )
+    assert "positions" not in g_chunk1.extra
+
+    # ToLayer.rms: per-row amax(-1) and clamp_min(1e-6) keep 1e-25 finite (underflows if /1.0).
+    q_net = forward.ToLayer(copy.deepcopy(tiny_qwen2), 0, 2, 16)
+    q_net.eps_root = 0.0
+    extreme = torch.tensor([[1e-25, 2e-25], [1e25, 2e25]], dtype=torch.float32)
+    rms_out = q_net.rms(extreme, torch.ones(2))
+    assert torch.isfinite(rms_out).all()
+
+    # ToLayer.attend and forward: default extra=None vs custom extra changes output; strict zip.
+    g_net = forward.ToLayer(copy.deepcopy(tiny_gpt2), 0, 2, 4).eval()
+    q_zero = torch.zeros(2, 4, 32)
+    k_val = torch.randn(2, 4, 32, generator=torch.Generator().manual_seed(0))
+    v_val = torch.randn(2, 4, 32, generator=torch.Generator().manual_seed(1))
+    a_default = g_net.attend(q_zero, k_val, v_val)
+    a_unmasked = g_net.attend(q_zero, k_val, v_val, {"mask": torch.zeros(4, 4)})
+    assert not torch.allclose(a_default, a_unmasked)
+
+    ids4 = IDS[:, :4]
+    zero_mask = torch.zeros(4, 4)
+    g_causal = g_net(ids4, g_net.extra["mask"], g_net.extra["positions"])
+    g_open = g_net(ids4, zero_mask, g_net.extra["positions"])
+    assert not torch.allclose(g_causal, g_open)
+    with pytest.raises(ValueError):
+        g_net(ids4, g_net.extra["mask"])  # missing positions: strict=True
+
+    q4 = forward.ToLayer(copy.deepcopy(tiny_qwen2), 0, 2, 4).eval()
+    q_causal = q4(ids4, q4.extra["mask"], q4.extra["cos"], q4.extra["sin"])
+    q_open = q4(ids4, zero_mask, q4.extra["cos"], q4.extra["sin"])
+    assert not torch.allclose(q_causal, q_open)
+
+    # rescale_projections: skipped layer before active layer, exact WEIGHT_RMS/rms, OUTPUT_PEAK cap.
+    class _ToyNet(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.blocks = nn.ModuleList(
+                [
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # unused.
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # exact rms scaling.
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # zero peak.
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # capped to scale 8.
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # capped to scale 1.
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # scale below 1 stays put.
+                    nn.Sequential(nn.Linear(2, 2, bias=False)),  # small peak, large scale.
+                ]
+            )
+            with torch.no_grad():
+                for i in (1, 2, 4):
+                    self.blocks[i][0].weight.fill_(forward.WEIGHT_RMS / 4.0)  # raw scale = 4
+                self.blocks[3][0].weight.fill_(forward.WEIGHT_RMS / 16.0)  # raw scale = 16
+                self.blocks[5][0].weight.fill_(forward.WEIGHT_RMS * 2.0)  # raw scale = 0.5
+                self.blocks[6][0].weight.fill_(forward.WEIGHT_RMS / 8192.0)  # raw scale = 8192
+
+        def forward(self, x):
+            self.blocks[1][0](torch.ones(1, 2))  # small peak -> scale stays 4.0
+            self.blocks[2][0](torch.zeros(1, 2))  # peak == 0 -> skips cap without ZeroDivisionError
+            # peak = OUTPUT_PEAK / 9.0 -> floor(log2(9)) = 3 -> cap = 2**3 = 8.0 (not 2*3=6 or 16)
+            v_eight = forward.OUTPUT_PEAK / (9.0 * 2.0 * (forward.WEIGHT_RMS / 16.0))
+            self.blocks[3][0](torch.full((1, 2), v_eight))
+            # huge peak > OUTPUT_PEAK -> clamped at 1.0
+            self.blocks[4][0](torch.full((1, 2), 1e6))
+            # raw scale 0.5 with huge peak -> stays 0.5 (not raised to 1.0)
+            self.blocks[5][0](torch.full((1, 2), 1e6))
+            # peak = 0.5 <= 1 with raw scale 8192 -> peak*8192=4096 > 2048 -> capped to 4096
+            v_half = 0.5 / (2.0 * (forward.WEIGHT_RMS / 8192.0))
+            self.blocks[6][0](torch.full((1, 2), v_half))
+            return x
+
+    toy = _ToyNet()
+    forward.rescale_projections(toy, toy.blocks, torch.zeros(1, 2))
+    assert not isinstance(toy.blocks[0][0], forward.Rescaled)
+    assert toy.blocks[1][0].scale == 4.0
+    assert toy.blocks[2][0].scale == 4.0
+    assert toy.blocks[3][0].scale == 8.0
+    assert toy.blocks[4][0].scale == 1.0
+    assert toy.blocks[5][0].scale == 0.5
+    assert toy.blocks[6][0].scale == 4096.0
