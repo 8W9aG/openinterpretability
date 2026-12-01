@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Literal
 
@@ -99,6 +100,7 @@ def home_link(slug: str) -> str:
     return "../" * (len(slug.split("/")) + 1) + "README.md"
 
 
+@cache
 def _environment() -> Environment:
     # The wiki is Markdown, so HTML escaping would corrupt it. _cell makes values safe in
     # tables. The site's HTML templates escape (compiler._environment).
@@ -108,6 +110,7 @@ def _environment() -> Environment:
         trim_blocks=True,
         lstrip_blocks=True,
         keep_trailing_newline=True,
+        auto_reload=False,
     )
     env.filters["cell"] = _cell
     env.filters["num"] = lambda v, d=3: "—" if v is None else f"{v:.{d}f}"
