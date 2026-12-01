@@ -252,7 +252,7 @@ class ProposerAgent(LLMAgent):
         "counterfactuals that change as little text as possible, including at least one "
         "control pair with expected_delta near 0. Give two rival readings that fit the same "
         "examples but predict differently elsewhere: the review scores them beside your "
-        "hypothesis. " + FENCE_RULE + PROPOSER_METHOD
+        "hypothesis.\n" + PROPOSER_METHOD + "\n" + FENCE_RULE  # the fence rule stays last
     )
 
     def propose(

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
 from openinterpretability.agents.proposer_method import METHOD_BUDGET_CHARS, PROPOSER_METHOD
+from openinterpretability.core.fence import FENCE_RULE
 
 
-def test_the_method_ends_the_proposers_system_prompt():
-    assert ProposerAgent.system_prompt.endswith(PROPOSER_METHOD)
+def test_the_method_comes_before_the_fence_rule_in_the_system_prompt():
+    prompt = ProposerAgent.system_prompt
+    assert PROPOSER_METHOD in prompt and prompt.endswith(FENCE_RULE)
 
 
 def test_the_method_stays_within_its_budget():
