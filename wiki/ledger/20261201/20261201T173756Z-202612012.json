@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-01T17:37:56Z","seed":202612012,"kind":"explore","model":"openai-community/gpt2","slug":"openai-community--gpt2/L7/N1403-positive","record":null,"audit":"--model openai-community/gpt2 --layer 7 --neuron 1403 --pole positive --selection attribution --window-tokens 128","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.6.4"}
