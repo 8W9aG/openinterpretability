@@ -151,7 +151,7 @@ def explanation_view(scores, scale: float) -> dict | None:
     scale = scale or 1.0
 
     def window(w) -> dict:
-        peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=-1)
+        peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=None)
         marks = set(w.highlighted)
         tokens = [
             HeatToken(
@@ -172,16 +172,16 @@ def explanation_view(scores, scale: float) -> dict | None:
             "offensive": is_offensive(w.text),
         }
 
-    order = list(OUTCOMES.values())
+    rank = {o: i for i, o in enumerate(OUTCOMES.values())}
     detection = sorted(
         (window(w) for w in scores.detection_windows),
-        key=lambda r: (order.index(r["outcome"]) if r["outcome"] in order else 9, -r["peak"]),
+        key=lambda r: (rank.get(r["outcome"], len(rank)), -r["peak"]),
     )
     fuzzing = sorted(
         (window(w) for w in scores.fuzzing_windows),
         key=lambda r: (r["w"].label == r["w"].judged, -r["peak"]),
     )
-    counts = {o: sum(r["outcome"] == o for r in detection) for o in order}
+    counts = {o: sum(r["outcome"] == o for r in detection) for o in rank}
     return {"s": scores, "detection": detection, "fuzzing": fuzzing, "counts": counts}
 
 
