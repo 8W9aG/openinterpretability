@@ -54,7 +54,7 @@ def shape_inputs(config, seq: int, start: int = 0) -> dict[str, torch.Tensor]:
         if start == 0:
             out["positions"] = torch.arange(seq, dtype=torch.int32)
         return out
-    head_dim = config.hidden_size // config.num_attention_heads
+    head_dim = config.hidden_size // config.num_attention_heads  # pragma: no mutate, exact division
     theta = getattr(config, "rope_theta", None) or config.rope_parameters["rope_theta"]
     inv = 1.0 / (theta ** (torch.arange(0, head_dim, 2).float() / head_dim))
     angles = torch.outer(torch.arange(seq).float(), inv).repeat(1, 2)
@@ -108,7 +108,7 @@ def calibration_ids(config) -> torch.Tensor:
     context = getattr(config, "n_positions", None) or config.max_position_embeddings
     rows, seq = CALIBRATION
     generator = torch.Generator().manual_seed(1)
-    return torch.randint(0, config.vocab_size, (rows, min(seq, context)), generator=generator)
+    return torch.randint(config.vocab_size, (rows, min(seq, context)), generator=generator)
 
 
 class ToLayer(nn.Module):
@@ -140,9 +140,9 @@ class ToLayer(nn.Module):
         self.gpt2 = cfg.model_type == "gpt2"
         self.body = model.transformer if self.gpt2 else model.model
         self.layer, self.rows, self.seq = layer, rows, seq
-        self.nh = cfg.n_head if self.gpt2 else cfg.num_attention_heads
+        self.nh = cfg.num_attention_heads
         self.nkv = self.nh if self.gpt2 else cfg.num_key_value_heads
-        self.hd = (cfg.n_embd if self.gpt2 else cfg.hidden_size) // self.nh
+        self.hd = cfg.hidden_size // self.nh
         self.config = cfg
         if not self.gpt2:
             self.eps_root = cfg.rms_norm_eps**0.5
@@ -190,7 +190,7 @@ class ToLayer(nn.Module):
             q, k = self.rope(q, extra), self.rope(k, extra)
             rep = self.nh // self.nkv
             k, v = k.repeat_interleave(rep, 1), v.repeat_interleave(rep, 1)
-        scores = (q * self.hd**-0.5) @ k.transpose(-1, -2) + extra["mask"]
+        scores = (q * self.hd**-0.5) @ k.transpose(2, 3) + extra["mask"]
         return (scores.softmax(-1) @ v).transpose(1, 2).reshape(self.rows, self.seq, -1)
 
     def forward(self, inp: torch.Tensor, *extra: torch.Tensor) -> torch.Tensor:
@@ -252,7 +252,8 @@ def rescale_projections(net: ToLayer, blocks: nn.ModuleList, sample: torch.Tenso
             continue
         rms = float(module.weight.detach().pow(2).mean().sqrt())
         scale = 2.0 ** round(math.log2(WEIGHT_RMS / rms))
-        while scale > 1 and peaks[path] * scale > OUTPUT_PEAK:
-            scale /= 2
+        if peaks[path] > 0:
+            cap = max(1.0, 2.0 ** math.floor(math.log2(OUTPUT_PEAK / peaks[path])))
+            scale = min(scale, cap)
         parent, attr = path.rsplit(".", 1)
         setattr(blocks.get_submodule(parent), attr, Rescaled(module, scale))

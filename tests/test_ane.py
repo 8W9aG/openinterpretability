@@ -4,7 +4,6 @@ import json
 import subprocess
 import sys
 
-import numpy as np
 import pytest
 import torch
 
@@ -320,48 +319,73 @@ def test_device_ane_forces_scans_on_the_ane(monkeypatch):
 # -- the real ANE ------------------------------------------------------------
 
 
-@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
-def test_the_ane_scans_a_tiny_model_and_the_cache_keeps_it(tiny_qwen2, tmp_path, monkeypatch):
-    monkeypatch.setattr(backend, "SEQS", (16, 32, 64))
-    monkeypatch.setattr(backend, "SHAPE_TOKENS", 64)
-    runner = NeuronHookRunner(tiny_qwen2, FakeTokenizer())
-    pieces = list(cut_pieces(runner.tokenizer, TEXTS, None, None))
-    store = cache.ConversionCache(tmp_path)
-    builds = []
-    real = backend.convert.compile_to
-    monkeypatch.setattr(backend.convert, "compile_to", lambda *a: builds.append(a) or real(*a))
-    ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, store)
-    got = torch.cat([c.acts for c in ane.chunks(runner, pieces, 1, 64)])
-    want = torch.cat([c.acts for c in layer_chunks(runner, pieces, 1, 64)])
-    assert float((got - want).norm() / want.norm()) < cache.MAX_ERROR
-    assert builds and len(store.entries()) == len(builds)
-    again = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, store)
-    list(again.chunks(runner, pieces, 1, 64))
-    assert len(builds) == len(store.entries())  # the second scan converted nothing
-
-
-@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
-def test_an_idle_model_does_not_crash_the_process(tiny_qwen2, tmp_path, monkeypatch):
-    monkeypatch.setattr(backend, "SEQS", (16, 32, 64))
-    monkeypatch.setattr(backend, "SHAPE_TOKENS", 64)
-    ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, cache.ConversionCache(tmp_path))
-    ane.compiled(1, 4, 16)
-    path = next(tmp_path.rglob(cache.MODEL))
-    extra = tmp_path / "extra.npz"
-    np.savez(extra, **backend.convert.feed(forward.shape_inputs(tiny_qwen2.config, 16, 0)))
-    script = (
-        "import sys, time, numpy, torch\n"
-        "from openinterpretability.harness.ane import convert\n"
-        "model = convert.load(sys.argv[1])\n"
-        "extra = dict(numpy.load(sys.argv[2]))\n"
-        "convert.predict(model, torch.zeros((4, 16), dtype=torch.long), extra)\n"
-        "time.sleep(2)  # Core ML resets an idle stream after about 0.5 s\n"
-        "print('ok')\n"
+def _run_ane_subprocess(body: str, *args: str) -> None:
+    """Run real Core ML / ANE code in a fresh subprocess so macOS Core ML never poisons forks."""
+    setup = (
+        "import sys, time, numpy as np, torch\n"
+        "from pathlib import Path\n"
+        "from transformers import Qwen2Config, Qwen2ForCausalLM\n"
+        "from openinterpretability.harness.ane import backend, cache, chunks, convert, forward\n"
+        "from openinterpretability.harness.hooks import NeuronHookRunner\n"
+        "from openinterpretability.harness.scan import cut_pieces, layer_chunks\n"
+        "from tests.conftest import VOCAB, FakeTokenizer\n"
+        "from tests.test_agents import TEXTS\n"
+        "torch.manual_seed(0)\n"
+        "tiny_qwen2 = Qwen2ForCausalLM(Qwen2Config("
+        "hidden_size=32, intermediate_size=48, num_hidden_layers=2, "
+        "num_attention_heads=4, num_key_value_heads=2, vocab_size=VOCAB, "
+        "max_position_embeddings=64)).eval()\n"
+        "backend.SEQS = (16, 32, 64)\n"
+        "backend.SHAPE_TOKENS = 64\n"
     )
     done = subprocess.run(
-        [sys.executable, "-c", script, str(path), str(extra)], capture_output=True, text=True
+        [sys.executable, "-c", setup + body, *args],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    assert done.returncode == 0 and done.stdout.strip() == "ok"
+    assert done.returncode == 0, done.stderr
+
+
+@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
+def test_the_ane_scans_a_tiny_model_and_the_cache_keeps_it(tmp_path):
+    _run_ane_subprocess(
+        """
+tmp_path = Path(sys.argv[1])
+runner = NeuronHookRunner(tiny_qwen2, FakeTokenizer())
+pieces = list(cut_pieces(runner.tokenizer, TEXTS, None, None))
+store = cache.ConversionCache(tmp_path)
+builds = []
+real = backend.convert.compile_to
+backend.convert.compile_to = lambda *a: builds.append(a) or real(*a)
+ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, store)
+got = torch.cat([c.acts for c in ane.chunks(runner, pieces, 1, 64)])
+want = torch.cat([c.acts for c in layer_chunks(runner, pieces, 1, 64)])
+assert float((got - want).norm() / want.norm()) < cache.MAX_ERROR
+assert builds and len(store.entries()) == len(builds)
+again = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, store)
+list(again.chunks(runner, pieces, 1, 64))
+assert len(builds) == len(store.entries())
+""",
+        str(tmp_path),
+    )
+
+
+@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
+def test_an_idle_model_does_not_crash_the_process(tmp_path):
+    _run_ane_subprocess(
+        """
+tmp_path = Path(sys.argv[1])
+ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, cache.ConversionCache(tmp_path))
+ane.compiled(1, 4, 16)
+path = next(tmp_path.rglob(cache.MODEL))
+extra = convert.feed(forward.shape_inputs(tiny_qwen2.config, 16, 0))
+model = convert.load(path)
+convert.predict(model, torch.zeros((4, 16), dtype=torch.long), extra)
+time.sleep(2)  # Core ML resets an idle stream after about 0.5 s
+""",
+        str(tmp_path),
+    )
 
 
 # -- preparing a scan: shapes, memory and failures ---------------------------
@@ -452,6 +476,7 @@ def test_a_layer_past_the_deepest_qualified_one_scans_on_torch(tiny_qwen2, monke
 
     monkeypatch.setitem(qualified.QUALIFIED, "tiny", ((0,), "2026-11-12"))
     monkeypatch.setitem(qualified.DEEPEST, "tiny", 0)
+    assert qualified.too_deep("tiny", 0) is None
     ane = backend.AneScan(tiny_qwen2, "tiny", None, None)
     assert "only to layer 0" in ane.prepare([10], 1, 64)
 
@@ -516,16 +541,18 @@ def test_a_chunk_reads_the_same_weights_from_the_checkpoint(tiny_qwen2, tmp_path
 
 
 @pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
-def test_a_chain_of_chunks_on_the_ane_matches_torch(tiny_qwen2, tmp_path, monkeypatch):
-    from openinterpretability.harness.ane import chunks
-
-    monkeypatch.setattr(backend, "SEQS", (16, 32, 64))
-    monkeypatch.setattr(backend, "SHAPE_TOKENS", 64)
-    monkeypatch.setattr(chunks, "CHUNK_BYTES", 1)  # every layer its own chunk
-    runner = NeuronHookRunner(tiny_qwen2, FakeTokenizer())
-    pieces = list(cut_pieces(runner.tokenizer, TEXTS, None, None))
-    ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, cache.ConversionCache(tmp_path))
-    got = torch.cat([c.acts for c in ane.chunks(runner, pieces, 1, 64)])
-    want = torch.cat([c.acts for c in layer_chunks(runner, pieces, 1, 64)])
-    assert all(len(paths) == 2 for paths in ane.paths.values())  # two chunks each
-    assert float((got - want).norm() / want.norm()) < cache.MAX_ERROR
+def test_a_chain_of_chunks_on_the_ane_matches_torch(tmp_path):
+    _run_ane_subprocess(
+        """
+tmp_path = Path(sys.argv[1])
+chunks.CHUNK_BYTES = 1  # every layer its own chunk
+runner = NeuronHookRunner(tiny_qwen2, FakeTokenizer())
+pieces = list(cut_pieces(runner.tokenizer, TEXTS, None, None))
+ane = backend.AneScan(tiny_qwen2, "tiny-qwen2", None, cache.ConversionCache(tmp_path))
+got = torch.cat([c.acts for c in ane.chunks(runner, pieces, 1, 64)])
+want = torch.cat([c.acts for c in layer_chunks(runner, pieces, 1, 64)])
+assert all(len(paths) == 2 for paths in ane.paths.values())
+assert float((got - want).norm() / want.norm()) < cache.MAX_ERROR
+""",
+        str(tmp_path),
+    )

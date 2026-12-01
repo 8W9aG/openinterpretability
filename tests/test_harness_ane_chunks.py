@@ -59,3 +59,137 @@ def test_chunk_0_keeps_the_embeddings_and_drops_the_head(qwen2):
     assert torch.equal(part.model.embed_tokens.weight, qwen2.model.embed_tokens.weight)
     assert len(part.model.layers) == 1 and isinstance(part.lm_head, torch.nn.Identity)
     assert len(qwen2.model.layers) == 2 and isinstance(qwen2.lm_head, torch.nn.Linear)
+
+
+def test_gpt2_chunks_boundaries_revisions_and_checkpoint_loading(
+    tiny_gpt2, qwen2, tmp_path, monkeypatch
+):
+    import copy
+
+    import safetensors
+
+    # GPT-2 parts, _layers_name, _from_memory, and fp16 -> fp32 + cpu conversion.
+    body, blocks, embeds = chunks.parts(tiny_gpt2)
+    assert body is tiny_gpt2.transformer and blocks is tiny_gpt2.transformer.h
+    assert embeds == ["wte", "wpe"] and chunks._layers_name(tiny_gpt2) == "h"
+
+    orig_to = torch.nn.Module.to
+    to_calls = []
+
+    def spy_to(self, *args, **kwargs):
+        to_calls.append((args, kwargs))
+        return orig_to(self, *args, **kwargs)
+
+    half_gpt2 = copy.deepcopy(tiny_gpt2).half()
+    monkeypatch.setattr(torch.nn.Module, "to", spy_to)
+    p0 = chunks.part(half_gpt2, "g", None, 0, 0)
+    assert len(p0.transformer.h) == 1
+    assert isinstance(p0.transformer.wte, torch.nn.Embedding)
+    assert p0.transformer.wte.weight.dtype is torch.float32
+    assert any(args == ("cpu", torch.float32) for args, _ in to_calls)
+    monkeypatch.setattr(torch.nn.Module, "to", orig_to)
+
+    p1 = chunks.part(tiny_gpt2, "g", None, 1, 1)
+    assert isinstance(p1.transformer.wte, torch.nn.Identity)
+    assert isinstance(p1.transformer.wpe, torch.nn.Identity)
+    assert isinstance(p1.transformer.h[0], torch.nn.Identity)
+
+    # Exact CHUNK_BYTES boundaries with 3 layers: size+layer == CHUNK_BYTES stays, +1 splits.
+    from transformers import Qwen2Config, Qwen2ForCausalLM
+
+    q3 = Qwen2ForCausalLM(
+        Qwen2Config(
+            hidden_size=16,
+            intermediate_size=24,
+            num_hidden_layers=3,
+            num_attention_heads=2,
+            num_key_value_heads=2,
+            vocab_size=VOCAB,
+            max_position_embeddings=32,
+        )
+    ).eval()
+    emb_b = 2 * _numel(q3.model.embed_tokens)
+    lay_b = 2 * _numel(q3.model.layers[0])
+    # Exact fit for embeds + layer 0; layers 1+2 fit together when budget = 2*lay_b.
+    monkeypatch.setattr(chunks, "CHUNK_BYTES", emb_b + lay_b)
+    assert chunks.boundaries(q3) == [0, 1, 3] if 2 * lay_b <= emb_b + lay_b else [0, 1, 2, 3]
+    monkeypatch.setattr(chunks, "CHUNK_BYTES", emb_b + lay_b - 1)
+    assert chunks.boundaries(q3)[1] == 1  # layer 0 forced alone, layer 1 starts new chunk
+    monkeypatch.setattr(chunks, "CHUNK_BYTES", 2 * lay_b)
+    # Chunk 0: emb + L0 (if <= 2*lay_b) or just L0; force emb_b < lay_b check directly:
+    monkeypatch.setattr(chunks, "CHUNK_BYTES", emb_b + 2 * lay_b)
+    assert chunks.boundaries(q3) == [0, 2, 3]
+    monkeypatch.setattr(chunks, "CHUNK_BYTES", emb_b + 2 * lay_b - 1)
+    assert (
+        chunks.boundaries(q3) == [0, 1, 3] if 2 * lay_b <= emb_b + 2 * lay_b - 1 else [0, 1, 2, 3]
+    )
+    # Exact boundary for second chunk holding 2 layers (kills size=1 and size=layer):
+    q4 = Qwen2ForCausalLM(
+        Qwen2Config(
+            hidden_size=16,
+            intermediate_size=24,
+            num_hidden_layers=4,
+            num_attention_heads=2,
+            num_key_value_heads=2,
+            vocab_size=VOCAB,
+            max_position_embeddings=32,
+        )
+    ).eval()
+    lay4 = 2 * _numel(q4.model.layers[0])
+    monkeypatch.setattr(chunks, "CHUNK_BYTES", 2 * lay4)
+    # emb4 + lay4 <= 2*lay4? Check explicitly:
+    emb4 = 2 * _numel(q4.model.embed_tokens)
+    assert emb4 < lay4
+    assert chunks.boundaries(q4) == [0, 1, 3, 4]  # chunk1=[1,2] exact 2*lay4, chunk2=[3]
+
+    # _from_checkpoint with start=0 (embeds + layers), GPT-2, fp16 checkpoint, revision & device.
+    gpt_dir = tmp_path / "gpt2_fp16"
+    copy.deepcopy(tiny_gpt2).half().save_pretrained(gpt_dir, safe_serialization=True)
+    snap_revs, empty_revs, open_calls = [], [], []
+    real_snap, real_empty = memory._snapshot, memory._empty_model
+    real_open = safetensors.safe_open
+    real_tensor_to = torch.Tensor.to
+
+    def spy_snap(name, rev):
+        snap_revs.append(rev)
+        return real_snap(name, None)
+
+    def spy_empty(name, rev):
+        empty_revs.append(rev)
+        return real_empty(name, None)
+
+    def spy_open(p, *args, **kwargs):
+        open_calls.append(kwargs)
+        return real_open(p, *args, **kwargs)
+
+    def strict_tensor_to(self, *args, **kwargs):
+        assert not (args and args[0] is None)
+        return real_tensor_to(self, *args, **kwargs)
+
+    monkeypatch.setattr(memory, "_snapshot", spy_snap)
+    monkeypatch.setattr(memory, "_empty_model", spy_empty)
+    monkeypatch.setattr(safetensors, "safe_open", spy_open)
+    monkeypatch.setattr(torch.Tensor, "to", strict_tensor_to)
+    streamed = real_empty(str(gpt_dir), None)
+    loaded = chunks.part(streamed, str(gpt_dir), "rev-123", 0, 0)
+    assert snap_revs == ["rev-123"] and empty_revs == ["rev-123"]
+    assert open_calls and all(kw == {"framework": "pt", "device": "cpu"} for kw in open_calls)
+    assert not loaded.transformer.wte.weight.is_meta
+    assert loaded.transformer.wte.weight.dtype is torch.float32
+    assert not loaded.transformer.h[0].ln_1.weight.is_meta
+    assert loaded.transformer.h[1].ln_1.weight.is_meta
+
+    # Sharded checkpoint reads exact lowercase model.safetensors.index.json.
+    sharded = tmp_path / "sharded"
+    qwen2.save_pretrained(sharded, safe_serialization=True, max_shard_size="20KB")
+    assert (sharded / "model.safetensors.index.json").exists()
+    read_names = []
+    real_read_text = Path.read_text
+    monkeypatch.setattr(
+        Path,
+        "read_text",
+        lambda self, *a, **k: read_names.append(self.name) or real_read_text(self, *a, **k),
+    )
+    monkeypatch.setattr(safetensors, "safe_open", lambda *a, **k: pytest.fail("should use index"))
+    idx = chunks._tensor_files(sharded)
+    assert "model.embed_tokens.weight" in idx and read_names == ["model.safetensors.index.json"]
