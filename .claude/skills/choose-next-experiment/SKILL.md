@@ -40,7 +40,18 @@ Both matter, and so do null results. A REJECTED or NEEDS_REVISION verdict is dat
 
 ## Proposer and reviewer without API keys
 
-In Claude Code, use the `neuron-proposer`, `neuron-reviewer` and `explanation-judge` subagents with the two-step commands instead of an LLM API. Wherever this skill or the planner says `open-interpretability audit …` or `open-interpretability verify …`:
+In Claude Code, use the `neuron-proposer`, `neuron-reviewer` and `explanation-judge` subagents with the two-step commands instead of an LLM API.
+
+Start the model worker once per session, before the first experiment (#8210). Each step below then loads its model once in the worker, not once per command:
+
+```bash
+uv run open-interpretability worker &   # run it in the background; it stops after 60 idle minutes
+export OPENINTERPRETABILITY_WORKER=$XDG_RUNTIME_DIR/openinterpretability-worker.sock
+```
+
+The worker prints the path to export. Without the worker, the commands run in their own process, as before. A GPU failure isn't retried in the worker: run that command again without the variable.
+
+Wherever this skill or the planner says `open-interpretability audit …` or `open-interpretability verify …`:
 
 1. `uv run open-interpretability audit <same options> --evidence-out exchange/ev.json` scans and writes `exchange/ev.prompt.md`. If the planner's command has `--reuse-scan <record>`, keep it here: the audit then reuses that record's scan when nothing has changed.
 2. Ask `neuron-proposer` to answer `exchange/ev.prompt.md`. It writes `exchange/ev.hypothesis.json` and reports its model ID.

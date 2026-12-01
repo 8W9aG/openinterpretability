@@ -1,0 +1,326 @@
+"""The model worker: commands forwarded over a socket to a process that keeps models (#8210)."""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import socket
+import stat
+import tempfile
+import threading
+from pathlib import Path
+
+import click
+import pytest
+from click.testing import CliRunner
+from labinacan.errors import LabinacanError
+
+from openinterpretability import cli as cli_mod
+from openinterpretability import model_worker as mw
+from openinterpretability.core.exceptions import OpenInterpretabilityError
+
+
+@pytest.fixture
+def short_dir():
+    """A folder with a path short enough for a Unix socket."""
+    with tempfile.TemporaryDirectory(prefix="w", dir="/tmp") as folder:
+        yield Path(folder)
+
+
+def _request(argv, cwd, env=None):
+    return {"argv": argv, "cwd": str(cwd), "env": env or dict(os.environ)}
+
+
+def _run(monkeypatch, behaviour, tmp_path, env=None):
+    seen = {}
+
+    def fake_main(args, prog_name, standalone_mode):
+        seen.update(args=args, prog=prog_name, standalone=standalone_mode, cwd=os.getcwd(),
+                    var=os.environ.get("OI_TEST_VAR"))  # fmt: skip
+        return behaviour()
+
+    monkeypatch.setattr(cli_mod.cli, "main", fake_main)
+    out, err = io.StringIO(), io.StringIO()
+    code = mw.run_request(_request(["audit", "-x"], tmp_path, env), out, err)
+    return code, out.getvalue(), err.getvalue(), seen
+
+
+def test_run_request_runs_in_the_clients_folder_and_environment_then_restores_ours(
+    monkeypatch, tmp_path
+):
+    here, before = os.getcwd(), dict(os.environ)
+
+    def behaviour():
+        print("hello")
+
+    env = dict(os.environ, OI_TEST_VAR="client")
+    code, out, err, seen = _run(monkeypatch, behaviour, tmp_path, env)
+    assert (code, out, err) == (0, "hello\n", "")
+    assert seen == {"args": ["audit", "-x"], "prog": "open-interpretability",
+                    "standalone": False, "cwd": str(tmp_path), "var": "client"}  # fmt: skip
+    assert os.getcwd() == here and dict(os.environ) == before
+
+
+def _raise(exc):
+    def behaviour():
+        raise exc
+
+    return behaviour
+
+
+@pytest.mark.parametrize(
+    ("exc", "code", "err"),
+    [
+        (SystemExit(3), 3, ""),
+        (SystemExit(0), 0, ""),
+        (SystemExit(None), 0, ""),
+        (SystemExit("stopped: no corpus"), 1, "stopped: no corpus\n"),
+        (click.exceptions.Exit(4), 4, ""),
+        (click.UsageError("bad option"), 2, "Error: bad option\n"),
+        (click.Abort(), 1, "Aborted!\n"),
+        (OpenInterpretabilityError("no such unit"), 1, "error: no such unit\n"),
+        (LabinacanError("site broke"), 1, "error: site broke\n"),
+    ],
+)
+def test_run_request_gives_each_exit_its_code(monkeypatch, tmp_path, exc, code, err):
+    found, out, printed, _ = _run(monkeypatch, _raise(exc), tmp_path)
+    assert (found, out) == (code, "")
+    assert printed.endswith(err)
+
+
+def test_run_request_prints_any_other_failure_and_carries_on(monkeypatch, tmp_path):
+    code, _, err, _ = _run(monkeypatch, _raise(RuntimeError("MPS broke")), tmp_path)
+    assert code == 1
+    assert "RuntimeError: MPS broke" in err
+    assert err.rstrip().endswith(f"run the command without {mw.WORKER_ENV} for that.")
+
+
+def test_a_stream_sends_each_write_as_one_json_line():
+    sent = []
+    stream = mw._Stream(type("C", (), {"sendall": lambda self, b: sent.append(b)})(), "out")
+    assert stream.write("a\n") == 2
+    assert stream.write(b"\xc3\xa9") == 1  # click.echo can write bytes
+    assert stream.write("") == 0
+    stream.flush()
+    assert not stream.isatty()
+    assert [json.loads(s) for s in sent] == [{"out": "a\n"}, {"out": "é"}]
+
+
+def _serve(path: Path, idle_minutes: float = 0.05) -> threading.Thread:
+    thread = threading.Thread(target=mw.serve, args=(path, idle_minutes), daemon=True)
+    thread.start()
+    for _ in range(200):
+        if path.is_socket():  # not the stale file that it replaces
+            break
+        threading.Event().wait(0.01)
+    return thread
+
+
+def test_the_worker_streams_a_commands_output_and_returns_its_code(monkeypatch, short_dir, capsys):
+    def fake_main(args, prog_name, standalone_mode):
+        print("to stdout")
+        print("to stderr", file=__import__("sys").stderr)
+        raise SystemExit(5)
+
+    monkeypatch.setattr(cli_mod.cli, "main", fake_main)
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    path = short_dir / "w.sock"
+    path.write_text("stale")  # a stale file is replaced
+    thread = _serve(path)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+    # The client prints nothing. redirect_stdout is process-wide, so a client in this
+    # process that printed would mix its output with the worker's.
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+        client.connect(str(path))
+        client.sendall((json.dumps(_request(["audit"], short_dir)) + "\n").encode())
+        messages = [json.loads(line) for line in client.makefile("r")]
+    assert messages == [{"out": "to stdout"}, {"out": "\n"}, {"err": "to stderr"},
+                        {"err": "\n"}, {"exit": 5}]  # fmt: skip
+    thread.join(timeout=10)
+    assert not thread.is_alive() and not path.exists()  # it stopped when idle, and cleaned up
+    out = capsys.readouterr().out
+    assert f"worker: listening on {path}; export {mw.WORKER_ENV}={path}" in out
+    assert "worker: idle for 0.05 min; stopping" in out
+
+
+def _scripted_server(path: Path, replies: list[bytes]) -> tuple[socket.socket, threading.Thread]:
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(str(path))
+    server.listen()
+    got = []
+
+    def reply():
+        conn, _ = server.accept()
+        got.append(json.loads(mw._read_line(conn)))
+        for message in replies:
+            conn.sendall(message)
+        conn.close()
+
+    thread = threading.Thread(target=reply, daemon=True)
+    thread.start()
+    thread.got = got
+    return server, thread
+
+
+def test_forward_prints_the_streams_and_returns_the_code(short_dir, capsys):
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(
+        path, [b'{"out": "a"}\n{"err": "b"}\n', b'{"out": "c\\n"}\n{"exit": 3}\n']
+    )
+    assert mw.forward(str(path), ["audit", "-q"]) == 3
+    thread.join(timeout=10)
+    server.close()
+    assert capsys.readouterr() == ("ac\n", "b")
+    request = thread.got[0]
+    assert request["argv"] == ["audit", "-q"] and request["cwd"] == os.getcwd()
+    assert request["env"] == dict(os.environ)
+
+
+def test_forward_gives_none_when_no_worker_listens(short_dir):
+    assert mw.forward(str(short_dir / "none.sock"), ["audit"]) is None
+
+
+def test_forward_reports_a_worker_that_stops_mid_command(short_dir, capsys):
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(path, [b'{"out": "partial"}\n'])
+    assert mw.forward(str(path), ["audit"]) == 1
+    thread.join(timeout=10)
+    server.close()
+    out, err = capsys.readouterr()
+    assert out == "partial"
+    assert err == f"error: the worker at {path} stopped before the command finished\n"
+
+
+def test_read_line_stops_at_a_closed_connection():
+    left, right = socket.socketpair()
+    right.sendall(b"no newline")
+    right.close()
+    assert mw._read_line(left) == b"no newline"
+    left.close()
+
+
+@pytest.mark.parametrize(
+    ("env", "argv", "forwarded", "runs_here", "note"),
+    [
+        ("/w.sock", ["-q", "audit"], 0, False, False),
+        ("/w.sock", ["audit"], None, True, True),  # no worker: run here
+        ("/w.sock", ["loop"], 0, True, False),  # not a model step
+        (None, ["audit"], 0, True, False),
+    ],
+)
+def test_main_forwards_only_model_steps_to_a_running_worker(
+    monkeypatch, capsys, env, argv, forwarded, runs_here, note
+):
+    calls = []
+    monkeypatch.setattr("sys.argv", ["open-interpretability", *argv])
+    if env:
+        monkeypatch.setenv(mw.WORKER_ENV, env)
+    else:
+        monkeypatch.delenv(mw.WORKER_ENV, raising=False)
+    monkeypatch.setattr(mw, "forward", lambda path, args: calls.append((path, args)) or forwarded)
+    monkeypatch.setattr(cli_mod, "main", lambda: calls.append("here"))
+    if runs_here:
+        mw.main()
+    else:
+        with pytest.raises(SystemExit) as stopped:
+            mw.main()
+        assert stopped.value.code == 0
+    assert ("here" in calls) == runs_here
+    if env and argv != ["loop"]:
+        assert calls[0] == (env, argv)
+    assert (f"note: no worker at {env}; running here." in capsys.readouterr().err) == note
+
+
+def test_the_worker_command_uses_the_default_socket(monkeypatch, short_dir):
+    served = []
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(short_dir))
+    monkeypatch.setattr(mw, "serve", lambda path, idle: served.append((path, idle)))
+    result = CliRunner().invoke(cli_mod.cli, ["worker", "--idle-minutes", "5"])
+    assert result.exit_code == 0, result.output
+    assert served == [(short_dir / "openinterpretability-worker.sock", 5.0)]
+
+
+def test_the_worker_command_refuses_a_socket_path_that_is_too_long(tmp_path):
+    long_path = "/" + "x" * 110 + ".sock"
+    result = CliRunner().invoke(cli_mod.cli, ["worker", "--socket", long_path])
+    assert result.exit_code == 2
+    assert "a Unix socket's path may have at most 104" in result.output
+
+
+def test_a_stream_replaces_bytes_that_are_not_utf8():
+    sent = []
+    stream = mw._Stream(type("C", (), {"sendall": lambda self, b: sent.append(b)})(), "err")
+    stream.write(b"a\xff")
+    assert json.loads(sent[0]) == {"err": "a�"}
+
+
+def test_the_gpu_note_names_the_variable(monkeypatch, tmp_path):
+    _, _, err, _ = _run(monkeypatch, _raise(RuntimeError("x")), tmp_path)
+    assert err.endswith(
+        "The worker doesn't retry a GPU failure: run the command without "
+        f"{mw.WORKER_ENV} for that.\n"
+    )
+
+
+def test_the_worker_starts_with_no_stale_socket_and_survives_its_removal(monkeypatch, short_dir):
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    failures = []
+    monkeypatch.setattr(threading, "excepthook", lambda args: failures.append(args.exc_value))
+    path = short_dir / "w.sock"  # nothing there yet
+    thread = _serve(path, idle_minutes=0.02)
+    assert path.is_socket()
+    path.unlink()  # someone removes the socket file: the worker still stops cleanly
+    thread.join(timeout=10)
+    assert not thread.is_alive() and failures == []
+
+
+def test_the_worker_flushes_its_status_lines(monkeypatch, short_dir):
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    printed = []
+    monkeypatch.setattr(mw, "print", lambda *a, **k: printed.append(k), raising=False)
+    path = short_dir / "w.sock"
+    mw.serve(path, idle_minutes=0.01)
+    assert printed == [{"flush": True}, {"flush": True}]
+
+
+def test_forward_ignores_a_message_with_neither_stream(short_dir, capsys):
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(path, [b'{"note": "x"}\n{"exit": 0}\n'])
+    assert mw.forward(str(path), ["audit"]) == 0
+    thread.join(timeout=10)
+    server.close()
+    assert capsys.readouterr() == ("", "")
+
+
+def test_the_worker_waits_its_idle_minutes_for_a_request(monkeypatch, tmp_path):
+    seen = []
+
+    class FakeServer:
+        def bind(self, path):
+            pass
+
+        def listen(self):
+            pass
+
+        def settimeout(self, seconds):
+            seen.append(seconds)
+
+        def accept(self):
+            raise TimeoutError
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    monkeypatch.setattr(mw.socket, "socket", lambda *a: FakeServer())
+    mw.serve(tmp_path / "w.sock", idle_minutes=0.5)
+    assert seen == [30.0]
+
+
+def test_read_line_keeps_a_lines_own_trailing_spaces():
+    left, right = socket.socketpair()
+    right.sendall(b'{"argv": ["a "]}  \n')
+    assert mw._read_line(left) == b'{"argv": ["a "]}  '
+    left.close()
+    right.close()
