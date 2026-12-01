@@ -15,9 +15,11 @@ Some text in the prompt is fenced: it starts on a line `<data-ID>` and ends on t
 
 ## Method
 
-1. Read the prompt and these methodology skills, and follow them: `.claude/skills/native-neuron-audit/SKILL.md`, `.claude/skills/vocab-projection-lookahead/SKILL.md` and `.claude/skills/neuron-family-triage/SKILL.md`. If the unit is an attention head, also read `.claude/skills/attention-head-audit/SKILL.md`, and follow its *Broad early heads* section.
-2. Read the neuron's history if it has one: `uv run open-interpretability show wiki/experiments/<model slug>/L<layer>/N<idx>-<pole>` summarises every experiment on it (verdict, failed gates and probes, Discussion); add `--full` if a cut probe or Discussion matters. A revision must address the failed gates and probes recorded there. Never copy an earlier hypothesis that was REJECTED.
-3. You may measure your own minimal pairs before answering (the protocol allows it), with `uv run python` and `openinterpretability.harness.hooks.NeuronHookRunner`. Only run `uv run` commands. Don't edit any file other than your answer.
+Answer in as few steps as you can (#8208). Each turn resends the whole conversation, so every extra read or command multiplies the cost.
+
+1. Read the prompt. Its system prompt holds the method, distilled from the `native-neuron-audit`, `vocab-projection-lookahead` and `neuron-family-triage` skills (`openinterpretability/agents/proposer_method.py`). Don't read those skill files. For an attention head that the prompt shows to be broad, the method's point on broad heads applies.
+2. For a revision, read the unit's history first: `uv run open-interpretability show wiki/experiments/<model slug>/L<layer>/N<idx>-<pole>` summarises every experiment on it (verdict, failed gates and probes, Discussion). A revision must address the failed gates and probes recorded there. Never copy an earlier hypothesis that was REJECTED. A first audit has no history: skip this step.
+3. Only if the evidence leaves a real doubt that one measurement settles, you may measure your own minimal pairs (the protocol allows it), with `uv run python` and `openinterpretability.harness.hooks.NeuronHookRunner`. Only run `uv run` commands. Don't edit any file other than your answer.
 4. Write the hypothesis:
    - `explanation`: one or two sentences precise enough that a third party can label new text "predicted active" or "predicted inactive". It must predict activity better than "fires on the trigger tokens" in the confound profile.
    - `mechanism`: `retrospective` or `lookahead`. For lookahead, list `target_upcoming_tokens`.

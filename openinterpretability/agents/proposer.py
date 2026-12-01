@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from openinterpretability import wordnet
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import pos_flag
+from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-exported)
     format_dictionary_profile,
     format_head_profile,
@@ -251,7 +252,7 @@ class ProposerAgent(LLMAgent):
         "counterfactuals that change as little text as possible, including at least one "
         "control pair with expected_delta near 0. Give two rival readings that fit the same "
         "examples but predict differently elsewhere: the review scores them beside your "
-        "hypothesis. " + FENCE_RULE
+        "hypothesis. " + FENCE_RULE + PROPOSER_METHOD
     )
 
     def propose(
