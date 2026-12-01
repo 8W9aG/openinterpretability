@@ -1,6 +1,5 @@
 """Device choice: ``--device auto`` picks CUDA, then Apple's GPU if it is free, then the CPU."""
 
-import copy
 import os
 import subprocess
 import sys
@@ -10,11 +9,7 @@ import torch
 
 from openinterpretability.cli import resolve_device
 from openinterpretability.harness import devices
-from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.scan import scan_neuron
-from openinterpretability.reproduce import DEFAULT_TOLERANCE
 from tests.conftest import FakeTokenizer
-from tests.test_agents import TEXTS
 
 REAL_GPU_UTILIZATION = devices.gpu_utilization  # conftest replaces it for every test
 REAL_MPS_STUCK = devices.mps_stuck
@@ -195,16 +190,34 @@ def test_batch_scale_reads_the_retry_setting(monkeypatch):
 
 
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs Apple's GPU")
-def test_an_mps_scan_reproduces_on_the_cpu(tiny_gpt2):
-    cpu = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
-    mps = NeuronHookRunner(copy.deepcopy(tiny_gpt2).to("mps"), FakeTokenizer())
-    texts = [t * 3 for t in TEXTS]
-    on_cpu = scan_neuron(cpu, texts, 1, 2, "positive", batch_tokens=64)
-    on_mps = scan_neuron(mps, texts, 1, 2, "positive", batch_tokens=64)
-    scale = max(on_cpu.values)
-    pairs = zip(on_mps.values, on_cpu.values, strict=True)
-    assert all(DEFAULT_TOLERANCE.close(m, c, scale) for m, c in pairs)
-    assert [ex.text for ex in on_mps.examples] == [ex.text for ex in on_cpu.examples]
+def test_an_mps_scan_reproduces_on_the_cpu():
+    # Run in a fresh subprocess so Metal is not initialized in the parent process (fork-safe).
+    code = (
+        "import copy, torch; "
+        "from transformers import GPT2Config, GPT2LMHeadModel; "
+        "from openinterpretability.harness.hooks import NeuronHookRunner; "
+        "from openinterpretability.harness.scan import scan_neuron; "
+        "from openinterpretability.reproduce import DEFAULT_TOLERANCE; "
+        "from tests.conftest import FakeTokenizer; "
+        "from tests.test_agents import TEXTS; "
+        "torch.manual_seed(0); "
+        "model = GPT2LMHeadModel(GPT2Config("
+        "vocab_size=16, n_positions=64, n_embd=32, n_layer=2, n_head=2)); "
+        "model.eval(); "
+        "cpu = NeuronHookRunner(model, FakeTokenizer()); "
+        "mps = NeuronHookRunner(copy.deepcopy(model).to('mps'), FakeTokenizer()); "
+        "texts = [t * 3 for t in TEXTS]; "
+        "on_cpu = scan_neuron(cpu, texts, 1, 2, 'positive', batch_tokens=64); "
+        "on_mps = scan_neuron(mps, texts, 1, 2, 'positive', batch_tokens=64); "
+        "scale = max(on_cpu.values); "
+        "pairs = zip(on_mps.values, on_cpu.values, strict=True); "
+        "assert all(DEFAULT_TOLERANCE.close(m, c, scale) for m, c in pairs); "
+        "assert [ex.text for ex in on_mps.examples] == [ex.text for ex in on_cpu.examples]"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], check=False, capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr
 
 
 # -- a first MPS operation that never ends -----------------------------------

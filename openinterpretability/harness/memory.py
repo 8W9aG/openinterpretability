@@ -203,17 +203,31 @@ class OpenCheckpoint(Mapping):
         self.files: dict[str, object] = {}
         self.device = torch.device(device)  # where the layers run: tensors are sent there
 
-    def __getitem__(self, key: str) -> torch.Tensor:
+    def _locate(self, key: str) -> tuple[object, str, dict] | None:
+        """Open the safetensors file for ``key`` if offloaded, else return ``None``.
+
+        Args:
+            key: Weight key to locate in ``self.loader``.
+
+        Returns:
+            ``(handle, weight_name, info)`` for an offloaded tensor, or ``None``.
+        """
         info = self.loader.index.get(key)
         if key in self.loader.state_dict or not info or not info.get("safetensors_file"):
-            return self.loader[key]
+            return None
         path = info["safetensors_file"]
         if path not in self.files:
             from safetensors import safe_open
 
             self.files[path] = safe_open(path, framework="pt", device="cpu")
-        tensor = self.files[path].get_tensor(info.get("weight_name", key))
-        return self._sent(tensor, info)
+        return self.files[path], info.get("weight_name", key), info
+
+    def __getitem__(self, key: str) -> torch.Tensor:
+        found = self._locate(key)
+        if found is None:
+            return self.loader[key]
+        handle, name, info = found
+        return self._sent(handle.get_tensor(name), info)
 
     def slice(self, key: str, index: int) -> torch.Tensor:
         """Row ``index`` of the stacked tensor ``key``, read without reading the rest.
@@ -221,16 +235,11 @@ class OpenCheckpoint(Mapping):
         A mixture-of-experts layer stacks its experts in one tensor. A pass reads only
         the experts its tokens are routed to (:mod:`openinterpretability.harness.moe`).
         """
-        info = self.loader.index.get(key)
-        if key in self.loader.state_dict or not info or not info.get("safetensors_file"):
+        found = self._locate(key)
+        if found is None:
             return self.loader[key][index]
-        path = info["safetensors_file"]
-        if path not in self.files:
-            from safetensors import safe_open
-
-            self.files[path] = safe_open(path, framework="pt", device="cpu")
-        row = self.files[path].get_slice(info.get("weight_name", key))[index]
-        return self._sent(row, info)
+        handle, name, info = found
+        return self._sent(handle.get_slice(name)[index], info)
 
     def _sent(self, tensor: torch.Tensor, info: dict) -> torch.Tensor:
         """``tensor`` on the layers' device, then at its dtype.
@@ -360,8 +369,8 @@ def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int
     if not width or have is None:
         return floor
     per_token = _itemsize(dtype) * (4 * width + 3 * (inner or 4 * width))
-    tokens = (have // 2) // per_token
-    return int(max(floor, min(STREAM_BATCH_TOKENS_MAX, tokens)))
+    tokens = have // (2 * per_token)
+    return max(floor, min(STREAM_BATCH_TOKENS_MAX, tokens))
 
 
 def stream_rows(runner, tokens_per_row: int, default: int, *, logits: bool) -> int:
