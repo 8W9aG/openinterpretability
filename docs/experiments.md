@@ -15,7 +15,7 @@ The README's [Run an experiment](../README.md#run-an-experiment) is the shortest
 
 No step needs Node.js. Claude Code's native installer doesn't need it either, only its npm install does. [Vale](https://vale.sh) is needed only for `make lint` and `make vale` when you change code.
 
-A laptop CPU is enough. The default models are small: Qwen2.5-0.5B is about 1 GB, downloaded on first use. An 8 GB machine runs GPT-2 and Qwen2.5-0.5B, and Qwen2.5-1.5B needs 16 GB ([Memory](#memory)). The first scan also downloads about 1.5 GB of labelling models. A scan takes about 10–15 minutes on CPU.
+To use a free GPU instead, see [colab.md](colab.md). A laptop CPU is enough. The default models are small: Qwen2.5-0.5B is about 1 GB, downloaded on first use. An 8 GB machine runs GPT-2 and Qwen2.5-0.5B, and Qwen2.5-1.5B needs 16 GB ([Memory](#memory)). The first scan also downloads about 1.5 GB of labelling models. A scan takes about 10–15 minutes on CPU.
 
 ## Choosing the LLMs
 
