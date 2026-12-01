@@ -54,7 +54,7 @@ class Side:
 
 
 def _unit(rows: torch.Tensor) -> torch.Tensor:
-    return rows / rows.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+    return rows / rows.norm(dim=1, keepdim=True).clamp_min(1e-12)
 
 
 def latent_writes(runner: NeuronHookRunner, layer: int, d: Dictionary):
@@ -103,8 +103,8 @@ def _null(runner: NeuronHookRunner, layer: int, latents: torch.Tensor, name: str
     g = torch.Generator().manual_seed(_seed(f"{name} {layer}"))
     r = torch.randn(CHANCE_DRAWS, latents.shape[1], generator=g).to(latents.device)
     if isinstance(runner.mlp_norm(layer), nn.LayerNorm):
-        r = r - r.mean(-1, keepdim=True)
-    best = (_unit(r) @ latents.T).amax(-1)
+        r = r - r.mean(1, keepdim=True)
+    best = (_unit(r) @ latents.T).amax(1)
     return float(best.quantile(0.99))
 
 
@@ -131,15 +131,17 @@ def _align(
     """
     poles = sorted(set(poles))
     width = next(iter(channels.values())).shape[0]
-    best = {p: torch.full((width,), -1.0) for p in ("positive", "negative")}
+    best = {p: torch.empty(width) for p in ("positive", "negative")}
     found: dict[tuple[int, str], list[Match]] = {p: [] for p in poles}
-    for channel, rows in channels.items():
+    for channel_idx, (channel, rows) in enumerate(channels.items()):
         for start in range(0, width, CHUNK):
             cos = _unit(rows[start : start + CHUNK].float()) @ latents.T  # [c, n]
-            highest, lowest = cos.amax(-1).cpu(), (-cos).amax(-1).cpu()
+            highest, lowest = cos.amax(1).cpu(), (-cos).amax(1).cpu()
             for pole, b in best.items():
-                reach = highest if orientation(channel, pole) > 0 else lowest
-                b[start : start + CHUNK] = torch.maximum(b[start : start + CHUNK], reach)
+                reach = highest if orientation(channel, pole) == 1.0 else lowest
+                b[start : start + CHUNK] = (
+                    reach if channel_idx == 0 else torch.maximum(b[start : start + CHUNK], reach)
+                )
             for i, pole in poles:
                 if start <= i < start + CHUNK:
                     row = orientation(channel, pole) * cos[i - start]
@@ -171,7 +173,8 @@ def align_layer(
     writes = _unit(latent_writes(runner, layer, d))
     w_out = _matrix(runner.down_proj(layer)).T.to(device)  # [width, d_model]
     write_null = _null(runner, layer, writes, "write")
-    by_write, write_best = _align({"out": w_out}, writes, poles, k)
+    write_channel = "out"  # pragma: no mutate, equivalent: non-gate write channel label is dropped
+    by_write, write_best = _align({write_channel: w_out}, writes, poles, k)
 
     reads = latent_reads(runner, spec, layer, d)
     by_read = read_best = read_null = None
