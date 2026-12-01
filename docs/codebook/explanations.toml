@@ -1,0 +1,427 @@
+# The codebook of explanation categories (#3573). The one source: scripts/codebook.py reads it,
+# writes the coders' prompt from it and checks codes against it. Analyses state the version
+# they use. A change to a code, a rule or an example gives a new version.
+#
+# Made by induction from 200 explanations (docs/codebook/samples/induction.jsonl), stratified
+# by model, layer third and verdict, and read blind to the verdicts. Examples name records by
+# their path under wiki/experiments/.
+
+version = "0.1"
+status = "provisional"  # α between two LLM coders only; no person has coded a sample yet
+
+[rules]
+unit = "One explanation gets one coarse code and one fine code under it."
+primary = """
+Code what the explanation says the unit responds to: its main claim, usually in the first \
+sentence. Ignore the evidence, the numbers and the caveats that follow."""
+precedence = """
+When the main claim fits several codes, take the first that applies, in this order: \
+nonselective, position, prediction, reference. Then choose among the rest by the trigger \
+that the claim names."""
+other = "Use other when the claim is clear but no code fits. Use unclear when the claim can't be read."
+
+[[code]]
+name = "subword"
+label = "Pieces of split words"
+definition = """
+Fires on a piece of a word that the tokenizer split, defined by its place in the word, \
+not by which word it is."""
+include = "The first fragment of a split word, or a later or final piece of one, whatever the word."
+exclude = """
+A named piece or a fixed list of pieces (token). A piece that completes a frequent \
+multi-word chunk as well as a split word (chunk)."""
+  [[code.fine]]
+  name = "subword.onset"
+  definition = "The first fragment of a word that the tokenizer splits, which leaves the word open."
+  examples = [
+    "EleutherAI--pythia-70m/L5/N1485-positive/20261123T170949Z.json",
+    "Qwen--Qwen2.5-0.5B/L23/N2135-positive/20261104T042411Z.json",
+    "Qwen--Qwen2.5-1.5B/L27/N5611-positive/20261104T192441Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L2/N1405-positive/20261129T172418Z.json: a later piece (subword.continuation)",
+  ]
+  [[code.fine]]
+  name = "subword.continuation"
+  definition = "A middle or final piece of a split word, after its first piece."
+  examples = [
+    "EleutherAI--pythia-70m/L1/N1413-positive/20261130T063216Z.json",
+    "EleutherAI--pythia-70m/L3/N1511-positive/20261118T042719Z.json",
+    "EleutherAI--pythia-70m/L2/N1405-positive/20261129T172418Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L5/N1485-positive/20261123T170949Z.json: the first piece (subword.onset)",
+  ]
+
+[[code]]
+name = "chunk"
+label = "Completion of a predictable chunk"
+definition = """
+Fires on the token that completes or continues a unit that the tokens just before it \
+make predictable: a collocation, a fixed frame, a compound or a slot that a word selects."""
+include = """
+The second half of a frequent bigram or idiom, with or without split-word pieces; the head \
+of a compound or a multi-token name; the filler of a slot that a preceding word selects."""
+exclude = """
+Split-word pieces only (subword). A grammatical class named without the chunk (syntax). \
+A repeat of text seen earlier (reference)."""
+  [[code.fine]]
+  name = "chunk.collocation"
+  definition = "The predictable second part of a frequent bigram, collocation, idiom or frozen phrase."
+  examples = [
+    "Qwen--Qwen2.5-0.5B/L5/N3581-positive/20261031T123026Z.json",
+    "EleutherAI--pythia-70m/L2/N1786-positive/20261124T210927Z.json",
+    "EleutherAI--pythia-70m/L1/N894-positive/20261125T031822Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L1/N1413-positive/20261130T063216Z.json: split-word pieces only (subword)",
+  ]
+  [[code.fine]]
+  name = "chunk.compound"
+  definition = "The element that completes a compound noun or a multi-token name."
+  examples = [
+    "openai-community--gpt2/L4/N2393-positive/20261107T112056Z.json",
+    "Qwen--Qwen2.5-0.5B/L2/N202-positive/20261026T110952Z.json",
+  ]
+  counterexamples = [
+    "openai-community--gpt2/L5/N1530-negative/20261118T152302Z.json: any head noun of a phrase (syntax)",
+  ]
+  [[code.fine]]
+  name = "chunk.slot"
+  definition = "The word that fills a slot that a preceding verb, preposition or frame selects."
+  examples = [
+    "Qwen--Qwen2.5-0.5B/L13/N1434-positive/20261024T223546Z.json",
+    "openai-community--gpt2/L9/N1343-positive/20261029T214007Z.json",
+    "EleutherAI--pythia-70m/L3/N1094-positive/20261124T044427Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-0.5B/L5/N3581-positive/20261031T123026Z.json: a frozen collocation (chunk.collocation)",
+  ]
+
+[[code]]
+name = "token"
+label = "Fixed tokens or words"
+definition = """
+Fires on particular tokens or word forms, mostly whatever their context or sense: a \
+lookup keyed on the token's identity."""
+include = "One word or lemma in its forms; a fixed list or partition of the vocabulary; a named piece."
+exclude = "A class of words defined by their meaning (concept). A class defined by grammar (syntax)."
+  [[code.fine]]
+  name = "token.word"
+  definition = "One word, lemma or named piece, in its surface forms."
+  examples = [
+    "openai-community--gpt2/L0/N1109-positive/20261115T030007Z.json",
+    "Qwen--Qwen2.5-1.5B/L21/N8122-negative/20261118T083747Z.json",
+    "openai-community--gpt2/L0/gpt2-small-transcoders/F12050/20261028T014728Z.json",
+  ]
+  counterexamples = [
+    "openai-community--gpt2/L0/N376-positive/20261028T100202Z.json: many unrelated tokens (token.set)",
+  ]
+  [[code.fine]]
+  name = "token.set"
+  definition = "A fixed, often heterogeneous set or partition of tokens, read from the token alone."
+  examples = [
+    "EleutherAI--pythia-70m/L0/N801-positive/20261123T105114Z.json",
+    "openai-community--gpt2/L0/N376-positive/20261028T100202Z.json",
+    "EleutherAI--pythia-70m/L0/N1472-negative/20261121T150551Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-0.5B/L5/N2301-positive/20261031T022233Z.json: a set unified by meaning (concept)",
+  ]
+
+[[code]]
+name = "concept"
+label = "A meaning class of words"
+definition = """
+Fires on words or phrases whose meaning falls in one class: a kind of thing, person, \
+action, state or relation, at the word or phrase that carries it."""
+include = "Lexical fields and semantic classes, in any grammatical role, read at the word level."
+exclude = """
+The subject matter of a whole passage (topic). One word in its forms (token.word). A \
+grammatical class (syntax)."""
+  [[code.fine]]
+  name = "concept.thing"
+  definition = "Concrete things and their properties: objects, body parts, materials, places, physical motion."
+  examples = [
+    "Qwen--Qwen2.5-0.5B/L5/N2301-positive/20261031T022233Z.json",
+    "Qwen--Qwen2.5-0.5B/L3/N76-positive/20261027T161555Z.json",
+    "EleutherAI--pythia-70m/L2/N1944-positive/20261129T130532Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L21/N3835-positive/20261125T052039Z.json: social roles (concept.social)",
+  ]
+  [[code.fine]]
+  name = "concept.social"
+  definition = "People and institutions: roles, affiliations, kinds of person, organisations."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L21/N3835-positive/20261125T052039Z.json",
+    "Qwen--Qwen2.5-0.5B/L0/N430-positive/20261115T223432Z.json",
+    "EleutherAI--pythia-70m/L5/N153-positive/20261117T163920Z.json",
+  ]
+  counterexamples = [
+    "openai-community--gpt2/L9/N100-positive/20261030T161733Z.json: a passage about law (topic.domain)",
+  ]
+  [[code.fine]]
+  name = "concept.event"
+  definition = "Actions, events, states and abstract relations: winning, asking, returning, assigning."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L4/N8374-positive/20261128T155409Z.json",
+    "Qwen--Qwen2.5-1.5B/L10/N696-negative/20261103T231842Z.json",
+    "Qwen--Qwen2.5-0.5B/L18/N2906-negative/20261031T205913Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L3/N58-positive/20261125T112033Z.json: a grammatical verb class (syntax.wordclass)",
+  ]
+
+[[code]]
+name = "topic"
+label = "The subject of a passage"
+definition = "Fires through text about one subject matter or domain, not on one class of word."
+include = "Computing, law, statistics, conflict, weather: the passage's subject, read over many tokens."
+exclude = "A class of words (concept). A language, genre or boilerplate whatever its subject (register)."
+  [[code.fine]]
+  name = "topic.domain"
+  definition = "Text about one subject or field."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L3/N317-negative/20261119T214446Z.json",
+    "openai-community--gpt2/L9/N100-positive/20261030T161733Z.json",
+    "Qwen--Qwen2.5-1.5B/L22/N7455-positive/20261104T225928Z.json",
+    "openai-community--gpt2/L11/N48-positive/20261101T154844Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-0.5B/L21/N1244-negative/20261107T000422Z.json: licence boilerplate (register.genre)",
+  ]
+
+[[code]]
+name = "register"
+label = "Language, genre or kind of text"
+definition = """
+Fires on a kind of text, whatever it is about: a natural language or script, a genre or \
+formulaic boilerplate, or code as against prose."""
+include = "Dutch prose; licence headers; citations; computer language as opposed to natural language."
+exclude = "The subject of the text (topic). Single code symbols or markup (format.markup)."
+  [[code.fine]]
+  name = "register.language"
+  definition = "A natural language or writing system."
+  examples = ["Qwen--Qwen2.5-0.5B/L22/N1629-positive/20261129T013923Z.json"]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L3/N1356-positive/20261121T020009Z.json: a computer language (register.code)",
+  ]
+  [[code.fine]]
+  name = "register.genre"
+  definition = "A genre or formula: licence and legal boilerplate, citations, templates, formal prose."
+  examples = [
+    "Qwen--Qwen2.5-0.5B/L17/N3233-positive/20261027T180535Z.json",
+    "Qwen--Qwen2.5-0.5B/L21/N1244-negative/20261107T000422Z.json",
+    "EleutherAI--pythia-70m/L3/N682-positive/20261123T143612Z.json",
+  ]
+  counterexamples = [
+    "openai-community--gpt2/L9/N100-positive/20261030T161733Z.json: the subject of law, not its formulas (topic)",
+  ]
+  [[code.fine]]
+  name = "register.code"
+  definition = "Computer language as opposed to natural language."
+  examples = ["Qwen--Qwen2.5-1.5B/L3/N1356-positive/20261121T020009Z.json"]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L4/N8098-negative/20261102T220603Z.json: prose about software (topic.domain)",
+  ]
+
+[[code]]
+name = "syntax"
+label = "Grammar"
+definition = """
+Fires on a grammatical class, construction or clause relation, defined by its role in the \
+sentence rather than by its meaning or its predictability."""
+include = "Parts of speech, verb classes, determiners, possessives, partitives, coordination, clause connectives."
+exclude = "A predictable completion (chunk). A meaning class (concept). Punctuation as such (format)."
+  [[code.fine]]
+  name = "syntax.wordclass"
+  definition = "A part of speech or a grammatical class of words."
+  examples = [
+    "openai-community--gpt2/L9/N378-positive/20261028T050623Z.json",
+    "EleutherAI--pythia-70m/L3/N58-positive/20261125T112033Z.json",
+    "EleutherAI--pythia-70m/L5/N1571-positive/20261130T105056Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L11/N1555-positive/20261111T052151Z.json: a construction (syntax.construction)",
+  ]
+  [[code.fine]]
+  name = "syntax.construction"
+  definition = "A phrase-level construction: possessive, partitive, measure phrase, modifier position."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L16/N5314-negative/20261112T185002Z.json",
+    "Qwen--Qwen2.5-1.5B/L11/N1555-positive/20261111T052151Z.json",
+    "Qwen--Qwen2.5-0.5B/L15/N4072-positive/20261119T091604Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L18/N853-positive/20261126T045549Z.json: a relation between clauses (syntax.discourse)",
+  ]
+  [[code.fine]]
+  name = "syntax.discourse"
+  definition = "A relation between clauses or items: parallelism, coordination, connectives, continuation."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L18/N853-positive/20261126T045549Z.json",
+    "Qwen--Qwen2.5-0.5B/L14/N3240-positive/20261104T175857Z.json",
+    "Qwen--Qwen2.5-0.5B/L11/N551-positive/20261103T005611Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L5/N1935-positive/20261201T143032Z.json: a repeat of earlier wording (reference.copy)",
+  ]
+
+[[code]]
+name = "format"
+label = "Punctuation, layout and notation"
+definition = "Fires on punctuation, line and paragraph structure, markup, code symbols or number notation."
+include = "Newlines, sentence ends, dashes, quotes, comment markers, LaTeX braces, member access, digit groups."
+exclude = "A whole kind of text such as code or boilerplate (register). A word that ends a line (format.punctuation only if the break defines it)."
+  [[code.fine]]
+  name = "format.punctuation"
+  definition = "Punctuation, line breaks and paragraph breaks."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L22/N5737-negative/20261124T022615Z.json",
+    "openai-community--gpt2/L2/N1424-positive/20261028T122347Z.json",
+    "Qwen--Qwen2.5-0.5B/L13/N1963-negative/20261026T112525Z.json",
+    "Qwen--Qwen2.5-0.5B/L16/Se59a75646633/20261126T143753Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L2/N142-positive/20261116T111922Z.json: comment and markup markers (format.markup)",
+  ]
+  [[code.fine]]
+  name = "format.markup"
+  definition = "Markup, code symbols and notation: comment markers, tags, LaTeX, member access."
+  examples = [
+    "EleutherAI--pythia-70m/L2/N142-positive/20261116T111922Z.json",
+    "EleutherAI--pythia-70m/L3/N520-positive/20261130T015437Z.json",
+    "Qwen--Qwen2.5-1.5B/L18/N3546-negative/20261102T115814Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L3/N1356-positive/20261121T020009Z.json: code as a kind of text (register.code)",
+  ]
+  [[code.fine]]
+  name = "format.number"
+  definition = "Number notation: digits, ordinal suffixes, digit groups."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L7/N983-negative/20261126T091852Z.json",
+    "Qwen--Qwen2.5-0.5B/L9/N917-positive/20261027T164456Z.json",
+  ]
+  counterexamples = [
+    "Qwen--Qwen2.5-1.5B/L16/N5314-negative/20261112T185002Z.json: a measure phrase (syntax.construction)",
+  ]
+
+[[code]]
+name = "position"
+label = "Place in the text"
+definition = "Fires by position: the text's first tokens, or before its first sentence ends, whatever they are."
+include = "First-token units; units active on a text's opening run; broad early-position heads."
+exclude = "A unit that is broad everywhere, not by position (nonselective)."
+  [[code.fine]]
+  name = "position.start"
+  definition = "The start of the text: its first token or opening run."
+  examples = [
+    "EleutherAI--pythia-70m/L1/N707-positive/20261129T160826Z.json",
+    "openai-community--gpt2/L1/N2786-positive/20261028T040343Z.json",
+    "EleutherAI--pythia-70m/L0/H6/20261123T034804Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L0/N596-negative/20261116T193935Z.json: broad on ordinary words anywhere (nonselective)",
+  ]
+
+[[code]]
+name = "prediction"
+label = "What comes next"
+definition = "Fires because of a token or class that the model is about to write: a lookahead claim."
+include = "Peaks before a predictable token; prepares an upcoming word class; retrieves a name to copy next."
+exclude = "A claim about what has been read, however predictable (chunk)."
+  [[code.fine]]
+  name = "prediction.next"
+  definition = "Prepares or predicts the next token or a class of next tokens."
+  examples = [
+    "Qwen--Qwen2.5-1.5B/L25/N4887-positive/20261103T022111Z.json",
+    "Qwen--Qwen2.5-1.5B/L27/N4910-negative/20261113T082403Z.json",
+    "EleutherAI--pythia-70m/L4/N494-positive/20261118T045141Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L2/N1786-positive/20261124T210927Z.json: completes what was read (chunk)",
+  ]
+
+[[code]]
+name = "reference"
+label = "Earlier context"
+definition = """
+Fires because of a link to a particular earlier token: a repeat, a copy, or a head's \
+attention to a structurally chosen earlier position."""
+include = "Induction and copy heads; second mentions; previous-token, governor and nearest-noun heads."
+exclude = "Predictability from the tokens just before it, with no particular earlier token named (chunk)."
+  [[code.fine]]
+  name = "reference.copy"
+  definition = "A repeat of a token, word or phrase seen earlier in the text."
+  examples = [
+    "EleutherAI--pythia-70m/L5/N661-positive/20261123T073521Z.json",
+    "openai-community--gpt2/L6/H9/20261029T122204Z.json",
+    "EleutherAI--pythia-70m/L5/N1935-positive/20261201T143032Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L1/H2/20261124T014649Z.json: attends to a position, not a repeat (reference.attend)",
+  ]
+  [[code.fine]]
+  name = "reference.attend"
+  definition = "A head that attends to an earlier position chosen by structure and writes what it finds."
+  examples = [
+    "EleutherAI--pythia-70m/L1/H2/20261124T014649Z.json",
+    "Qwen--Qwen2.5-1.5B/L22/H1/20261129T121527Z.json",
+    "openai-community--gpt2/L8/H4/20261114T175545Z.json",
+  ]
+  counterexamples = [
+    "openai-community--gpt2/L6/H9/20261029T122204Z.json: an induction head (reference.copy)",
+  ]
+
+[[code]]
+name = "nonselective"
+label = "No selective trigger"
+definition = """
+The explanation says the unit is not selective: it rests at a floor, follows an \
+activation function's dip, or is active on most text."""
+include = "Resting or floor poles; GELU-dip poles; units active on nearly all ordinary tokens."
+exclude = "A broad unit that the explanation ties to position (position)."
+  [[code.fine]]
+  name = "nonselective.floor"
+  definition = "Rests at a floor or an activation function's dip, with no feature."
+  examples = [
+    "openai-community--gpt2/L9/N1046-negative/20261024T144226Z.json",
+    "openai-community--gpt2/L5/N4-negative/20261028T111028Z.json",
+    "Qwen--Qwen2.5-0.5B/L13/N2763-positive/20261027T151151Z.json",
+  ]
+  counterexamples = [
+    "EleutherAI--pythia-70m/L0/N596-negative/20261116T193935Z.json: active on most words (nonselective.broad)",
+  ]
+  [[code.fine]]
+  name = "nonselective.broad"
+  definition = "Active on most ordinary text, with at most what it is weaker on."
+  examples = ["EleutherAI--pythia-70m/L0/N596-negative/20261116T193935Z.json"]
+  counterexamples = [
+    "openai-community--gpt2/L5/N4-negative/20261028T111028Z.json: the GELU dip (nonselective.floor)",
+  ]
+
+[[code]]
+name = "other"
+label = "Other"
+definition = "The claim is clear, but no code fits it."
+include = "Anything clear that the codes above don't cover."
+exclude = "Any claim that a code above fits."
+  [[code.fine]]
+  name = "other"
+  definition = "As the coarse code."
+  examples = []
+  counterexamples = []
+
+[[code]]
+name = "unclear"
+label = "Unclear"
+definition = "The claim can't be read."
+include = "An empty, garbled or self-contradictory explanation."
+exclude = "A clear claim that no code fits (other)."
+  [[code.fine]]
+  name = "unclear"
+  definition = "As the coarse code."
+  examples = []
+  counterexamples = []
