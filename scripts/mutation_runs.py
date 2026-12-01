@@ -19,6 +19,22 @@ from collections.abc import Sequence
 from pathlib import Path
 
 MUTANTS = Path("mutants")  # mutmut's copy of the package, in the folder it runs from
+_TEMP_ROOT: Path | None = None
+_FORK_HOOKED = False
+
+
+def _child_temp() -> None:
+    """Give a forked worker its own temporary folder inside :data:`_TEMP_ROOT`.
+
+    Parallel pytest workers that share one ``TMPDIR`` race to remove
+    ``pytest-of-<user>/pytest-current`` at session end (#8122).
+    """
+    if _TEMP_ROOT is None or not _TEMP_ROOT.exists():
+        return
+    child = _TEMP_ROOT / f"worker-{os.getpid()}"
+    child.mkdir(exist_ok=True)
+    os.environ["TMPDIR"] = str(child)
+    tempfile.tempdir = None
 
 
 def statuses(results: str) -> dict[str, str]:
@@ -96,17 +112,38 @@ def private_temp() -> Path:
     """Send every temporary file of this run, and of its forks, to a folder of its own (#7550).
 
     mutmut starts pytest once per mutant. Each start left its ``pytest-of-<user>`` folder
-    and the tests' ``tmp*`` folders in the shared temporary folder, 75 GB once. The folder
-    is made in the system's temporary folder, outside the repository. A test that runs git
-    in its ``tmp_path`` needs to be outside a repository (#7533).
+    and the tests' ``tmp*`` folders in the shared temporary folder, 75 GB once. Each forked
+    worker gets its own subfolder so parallel pytest runs do not race on ``pytest-current``
+    (#8122). The folder is made in the system's temporary folder, outside the repository. A
+    test that runs git in its ``tmp_path`` needs to be outside a repository (#7533).
 
     Returns:
-        The folder, which the caller removes.
+        The folder, which the caller removes with :func:`cleanup_temp`.
     """
+    global _TEMP_ROOT, _FORK_HOOKED
     temp = Path(tempfile.mkdtemp(prefix="mutation-"))
+    _TEMP_ROOT = temp
     os.environ["TMPDIR"] = str(temp)
     tempfile.tempdir = None  # tempfile caches the folder that it found first
+    if not _FORK_HOOKED and hasattr(os, "register_at_fork"):
+        os.register_at_fork(after_in_child=_child_temp)
+        _FORK_HOOKED = True
     return temp
+
+
+def cleanup_temp(temp: Path, owner: int) -> None:
+    """Remove ``temp`` from the owning process only, never from a forked worker (#8122).
+
+    Args:
+        temp: The folder that :func:`private_temp` made.
+        owner: The PID of the process that made ``temp``.
+    """
+    global _TEMP_ROOT
+    if os.getpid() != owner:
+        return
+    if temp == _TEMP_ROOT:
+        _TEMP_ROOT = None
+    shutil.rmtree(temp, ignore_errors=True)
 
 
 def tidy(status: int, keep: bool) -> int:

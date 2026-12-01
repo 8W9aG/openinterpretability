@@ -104,7 +104,6 @@ openinterpretability/harness/jlens.py::direction_lens
 openinterpretability/harness/layer_major.py::LayerScheduler.installed
 openinterpretability/harness/layer_major.py::_hooks_per_thread
 openinterpretability/harness/memory.py::recompute_below
-openinterpretability/harness/moe.py::experts_forward
 openinterpretability/harness/patcher.py::ActivationPatcher.patch
 openinterpretability/harness/patchscope.py::_continue
 openinterpretability/harness/probing.py::fit_logistic

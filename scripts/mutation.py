@@ -29,18 +29,18 @@ from __future__ import annotations
 import ast
 import contextlib
 import io
+import os
 import random
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mutation_runs import private_temp, repeat, tidy  # noqa: E402
+from mutation_runs import cleanup_temp, private_temp, repeat, tidy  # noqa: E402
 from repo_config import not_copied, packages  # noqa: E402  (a script beside this one)
 
-FAILING = ("survived", "no tests", "timeout", "suspicious")
+FAILING = ("survived", "no tests", "timeout", "suspicious", "segfault")
 # With --base, at most this many mutants run, a seeded sample of those in the changed
 # functions. So a large change still takes minutes, not most of an hour (#5857).
 CAP = 100
@@ -479,14 +479,14 @@ def run_and_report(cli, run: list[str]) -> int:
     Returns:
         1 when a mutant survives or no test reaches it, else 0.
     """
-    temp = private_temp()
+    temp, owner = private_temp(), os.getpid()
     try:
         cli(run, standalone_mode=False)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             cli(["results"], standalone_mode=False)
     finally:
-        shutil.rmtree(temp, ignore_errors=True)
+        cleanup_temp(temp, owner)
     bad = failing(out.getvalue())
     print(*bad, sep="\n") if bad else print("No mutant survived.")
     return 1 if bad else 0

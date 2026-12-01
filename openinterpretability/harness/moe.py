@@ -48,9 +48,7 @@ def experts_forward(self, hidden, top_k_index, top_k_weights) -> torch.Tensor:
     out = torch.zeros_like(hidden)
     hook = getattr(_hooks, "by_module", {}).get(id(self))
     up = "gate_up_proj" if self.has_gate else "up_proj"
-    for e in torch.unique(top_k_index).tolist():
-        if e >= self.num_experts:
-            continue
+    for e in (i for i in torch.unique(top_k_index).tolist() if i < self.num_experts):
         tokens, slot = torch.where(top_k_index == e)
         pre = _linear(
             hidden[tokens], expert_weight(self, up, e), _bias(self, up, e), self.is_transposed

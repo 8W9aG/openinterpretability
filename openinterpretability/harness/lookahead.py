@@ -32,7 +32,8 @@ def output_token_projection(
     if pole == "negative":
         scores = -scores
     top = scores.topk(min(k, scores.numel()))
-    return list(zip(top.indices.tolist(), top.values.tolist(), strict=True))
+    indices, values = top.indices.tolist(), top.values.tolist()
+    return [(indices[i], values[i]) for i in range(len(indices))]
 
 
 def measure_lookahead(

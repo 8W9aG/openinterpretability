@@ -30,8 +30,9 @@ def word_strength(runner: NeuronHookRunner, unit: Unit, carrier: str, word: str)
 
     ``None`` when no measured token overlaps the word.
     """
-    text = carrier.format(word)
-    start = carrier.index("{}")
+    before, after = carrier.split("{}")
+    text = f"{before}{word}{after}"
+    start = len(before)
     end = start + len(word)
     offsets = runner.tokenizer(text, return_offsets_mapping=True)["offset_mapping"]
     strengths = unit.strengths(runner, text)[0]

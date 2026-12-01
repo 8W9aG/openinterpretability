@@ -29,8 +29,9 @@ def test_a_scan_reads_the_heads_ov_circuit_and_maps_its_attended_tokens(runner):
 def test_a_model_whose_attention_weights_are_unknown_gets_no_lens(runner, monkeypatch):
     monkeypatch.setattr(ov, "attention_reads", lambda runner, layer: None)
     assert scan_head(runner, ["abcabc defdef"], HEAD, k=2).profile.ov_lens is None
-    with pytest.raises(ValueError, match="aren't supported"):
+    with pytest.raises(ValueError) as exc:
         ov.ov_circuit(runner, 0, 0)
+    assert str(exc.value) == "this model's attention weights aren't supported"
 
 
 def test_the_unembedding_carries_the_final_layernorm(runner):
@@ -40,6 +41,15 @@ def test_the_unembedding_carries_the_final_layernorm(runner):
 
 def test_a_circuit_with_no_eigenvalues_scores_zero():
     assert ov.copying_score(torch.eye(2), torch.zeros(2, 2), torch.eye(2)) == 0.0
+    rot = torch.tensor([[1.0, -1.0], [1.0, 1.0]])
+    assert ov.copying_score(torch.eye(2), rot, torch.eye(2)) == round(1.0 / (2.0**0.5), 6)
+
+
+def test_own_ranks_across_multiple_chunks(monkeypatch):
+    monkeypatch.setattr(ov, "CHUNK", 2)
+    eye = torch.eye(5)
+    assert ov.own_ranks(eye, eye, eye, torch.arange(5)).tolist() == [1, 1, 1, 1, 1]
+    assert ov.own_ranks(eye, -eye, eye, torch.arange(5)).tolist() == [5, 5, 5, 5, 5]
 
 
 def test_a_profile_without_a_lens_adds_no_note(runner):
@@ -55,6 +65,10 @@ def test_with_no_final_norm_the_unembedding_is_the_output_weights(runner, monkey
 
 def test_a_norm_with_a_gain_but_no_centring_only_scales(runner, monkeypatch):
     norm = torch.nn.RMSNorm(runner.model.config.n_embd)
+    with torch.no_grad():
+        norm.weight.copy_(
+            torch.arange(1, runner.model.config.n_embd + 1, dtype=torch.float32) * 0.5
+        )
     monkeypatch.setattr(runner, "final_norm", lambda: norm)
     weights = runner.model.get_output_embeddings().weight.detach().float()
     assert torch.allclose(ov.unembedding(runner), weights * norm.weight.detach())

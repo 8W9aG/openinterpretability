@@ -3,7 +3,7 @@
 import torch
 from torch import nn
 
-from openinterpretability.harness.prepare import align_parameters
+from openinterpretability.harness.prepare import align_parameters, prepare_model
 
 
 def test_a_misaligned_parameter_is_copied_and_an_aligned_one_is_kept():
@@ -17,3 +17,12 @@ def test_a_misaligned_parameter_is_copied_and_an_aligned_one_is_kept():
     assert model.odd.data_ptr() % 64 == 0
     assert torch.equal(model.odd, torch.arange(1, 17, dtype=torch.float32))
     assert model.even.data_ptr() == even
+
+
+def test_prepare_model_freezes_parameters_and_sets_eval():
+    model = nn.Linear(4, 4)
+    model.train()
+    assert model.training and all(p.requires_grad for p in model.parameters())
+    prepare_model(model)
+    assert not model.training
+    assert all(not p.requires_grad for p in model.parameters())
