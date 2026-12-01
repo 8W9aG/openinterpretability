@@ -5,6 +5,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import pytest
 from labinacan.site.literature_pages import LITERATURE, load_reviews
 from labinacan.site.research import load_papers
 from labinacan.site.research_feeds import (
@@ -80,6 +81,7 @@ def test_a_review_is_dated_by_the_commit_that_added_it(tmp_path):
     assert added_times(tmp_path / "missing") == {}  # no repository: no dates
 
 
+@pytest.mark.real_reference_pages
 def test_the_build_writes_both_feeds_identically_and_their_links_resolve(tmp_path, record):
     from tests.test_compiler import experiment
 

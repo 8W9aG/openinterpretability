@@ -61,6 +61,10 @@ def test_an_oversubscribed_cpu_is_told_how_many_threads_torch_uses(local_gpt2, m
     cli_module._load_runner(local_gpt2, "cpu", "float32")
     assert "The CPU is oversubscribed, so torch uses 3 threads." in capsys.readouterr().err
 
+    monkeypatch.setattr("openinterpretability.harness.cpu_speed.apply_cpu_threads", lambda: None)
+    cli_module._load_runner(local_gpt2, "cpu", "float32")
+    assert "The CPU is oversubscribed" not in capsys.readouterr().err
+
 
 def test_without_a_qualified_model_scans_stay_off_the_ane(local_gpt2, capsys):
     devices.force_ane()  # as --device ane

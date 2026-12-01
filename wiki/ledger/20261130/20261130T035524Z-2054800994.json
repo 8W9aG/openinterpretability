@@ -1,0 +1,1 @@
+{"timestamp":"2026-11-30T03:55:24Z","seed":2054800994,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L20/N2141-negative","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --random --seed 2862793614","pole_forced":false,"until_verified":false,"max_turns":null,"harness_version":"0.6.3"}

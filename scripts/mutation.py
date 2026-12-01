@@ -461,6 +461,9 @@ def main(argv: list[str]) -> int:
         print(f"Running {len(names)} of the {total} mutants in the changed functions"
               f" (at most {CAP}, sampled with seed {SEED}).")  # fmt: skip
         run += names
+    elif files:
+        # Limit clean tests to tests that cover the named modules (#8092).
+        run += [f"{module_name(p)}.*" for p in paths]
     status = run_and_report(cli, run)
     # A run of --runs reads mutants/ after each one, so only the outer run tidies it.
     return status if "--order-seed" in options else tidy(status, keep)

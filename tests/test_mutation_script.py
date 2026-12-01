@@ -177,7 +177,7 @@ def test_main_with_files_mutates_every_function_of_them(monkeypatch, capsys):
     monkeypatch.setattr(script, "selected", lambda paths, base: pytest.fail("no sample"))
     assert script.main(["--files", "aproject/x.py,aproject/y.py"]) == 0
     assert "Mutating 2 files with 1 test files" in capsys.readouterr().out
-    assert ["run"] in calls  # every mutant, none named
+    assert ["run", "aproject.x.*", "aproject.y.*"] in calls  # every mutant of the named modules
     assert configuration._config_reader()("only_mutate", []) == ["aproject/x.py", "aproject/y.py"]
     assert configuration._config_reader()("pytest_add_cli_args_test_selection", []) == [
         "tests/test_2.py"

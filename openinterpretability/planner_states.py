@@ -51,7 +51,7 @@ class _Read:
 
     records: dict = field(default_factory=dict)  # path → (file stamp, slim record)
     key: tuple | None = None  # the record and errata stamps that ``states`` was built from
-    claims: dict = field(default_factory=dict)  # id() of a cached record → its claim (#7519)
+    claims: dict = field(default_factory=dict)  # (path, file stamp) → its record's claim
     archive: object = None  # the SlimArchive of the errata below (#7537)
     errata: object = None  # the errata file's stamp that ``records`` were slimmed under
     states: dict[str, NeuronState] = field(default_factory=dict)
@@ -98,15 +98,18 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     if key != read.key:
         from openinterpretability.builder.tree import claim_of
 
-        # The cache holds each record, so its id() stays its own while it is cached. A slim
-        # record's claim is its full submission's, which the archive hashed as it loaded.
-        # Only a new record that stayed full is hashed here (#7519).
-        live = {id(record): record for _, record in pairs}
-        known = {**read.claims, **read.archive.claims}
-        read.claims = {i: known.get(i) or claim_of(r) for i, r in live.items()}
-        read.archive.claims.clear()  # now in read.claims, which keeps only live records
+        # A claim is kept by its file's path and stamp, never by id(). A record parsed again
+        # can take the id() of the object that it replaced, and so its stale claim (#7519).
+        # A slim record's claim is its full submission's. The archive hashed it as it loaded
+        # the record in this read. Only a new record that stayed full is hashed here.
+        stamped = {(p, read.records[p][0]): record for p, record in pairs}
+        fresh = read.archive.claims  # by id() of the records that this read loaded
+        read.claims = {k: read.claims.get(k) or fresh.get(id(r)) or claim_of(r)
+                       for k, r in stamped.items()}  # fmt: skip
+        by_id = {id(r): read.claims[k] for k, r in stamped.items()}  # for this call only
+        read.archive.claims.clear()
         read.archive.paths.clear()
-        read.key, read.states = key, states_of(pairs, read.archive.errata, read.claims)
+        read.key, read.states = key, states_of(pairs, read.archive.errata, by_id)
     return read.states
 
 
