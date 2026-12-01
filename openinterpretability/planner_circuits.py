@@ -32,10 +32,10 @@ def newest_record(wiki_dir: Path, model_slug: str, circuit_id: str):
     from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
     folder = wiki_dir / CIRCUITS_WIKI / model_slug / circuit_id
-    newest = max(folder.glob("*.json"), default=None) if folder.is_dir() else None
+    newest = max(folder.glob("*.json"), default=None)
     if newest is None:
         return None
-    return newest, CircuitRecord.model_validate_json(newest.read_text(encoding="utf-8"))
+    return newest, CircuitRecord.model_validate_json(newest.read_bytes())
 
 
 def members_of(hrefs) -> frozenset[str]:
@@ -63,7 +63,7 @@ def circuit_candidates(claims: Sequence[str], root: Path) -> list[Candidate]:
 
     folder = root / circuit_ids.CIRCUITS_DIR
     out = []
-    for path in sorted(folder.glob("*.jsonl")) if folder.is_dir() else []:
+    for path in sorted(folder.glob("*.jsonl")):
         model_slug = path.stem
         circuits, _ = circuit_ids.load(path)
         for circuit_id, hrefs in sorted(circuits.items()):

@@ -44,7 +44,7 @@ def load_prompts(root: Path) -> list[dict]:
     path = root / PROMPTS
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    return [json.loads(line) for line in path.read_bytes().decode().splitlines() if line]
 
 
 def explanation_slug(model: str, prompt: str, position: int = -1) -> str:

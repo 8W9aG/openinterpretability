@@ -27,7 +27,7 @@ def wikitext_articles(rows: Sequence[str | None]) -> list[str]:
     Headings become plain lines, and blank lines separate paragraphs. An article cut by
     the start or end of ``rows`` (a row group's edge) is dropped, not truncated.
     """
-    starts = [i for i, row in enumerate(rows) if _WIKITEXT_TITLE.fullmatch(row or "")]
+    starts = [i for i, row in enumerate(rows) if row and _WIKITEXT_TITLE.fullmatch(row)]
     return [_wikitext_article(rows[a:b]) for a, b in pairwise(starts)]
 
 
@@ -68,8 +68,9 @@ def book_passages(rows: Sequence[str | None]) -> list[str]:
     """
     passages = []
     for book in rows:
-        text = book or ""
-        body = text[int(len(text) * BOOK_FRONT) : len(text) - int(len(text) * BOOK_BACK)]
+        if not book:
+            continue
+        body = book[int(len(book) * BOOK_FRONT) : len(book) - int(len(book) * BOOK_BACK)]
         paragraphs = [_LINE_BREAK.sub(" ", p).strip() for p in _PARAGRAPH_BREAK.split(body)]
         passage: list[str] = []
         for paragraph in filter(None, paragraphs[1:-1]):

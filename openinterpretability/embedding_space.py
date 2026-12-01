@@ -129,20 +129,18 @@ def save(space: dict, path: Path, model: str, meta: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
     def sig(t: torch.Tensor):
-        return json.loads(
-            json.dumps(t.tolist(), default=float), parse_float=lambda s: float(f"{float(s):.6g}")
-        )
+        return json.loads(json.dumps(t.tolist()), parse_float=lambda s: float(f"{float(s):.6g}"))
 
     data = {"model": model, **meta, "layers": int(space["cloud"].shape[0]),
             "mean": sig(space["mean"]), "w": sig(space["w"]),
             "cloud": [[[round(x, 3) for x in p] for p in layer]
                       for layer in space["cloud"].tolist()]}  # fmt: skip
-    path.write_text(json.dumps(data, separators=(",", ":")) + "\n", encoding="utf-8")
+    path.write_bytes((json.dumps(data, separators=(",", ":")) + "\n").encode())
 
 
 def load(path: Path) -> dict | None:
     """The space at ``path`` as tensors, or None when it isn't there."""
     if not path.exists():
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_bytes())
     return {"mean": torch.tensor(data["mean"]), "w": torch.tensor(data["w"])}

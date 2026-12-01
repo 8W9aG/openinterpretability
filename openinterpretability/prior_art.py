@@ -25,7 +25,8 @@ ENV = "OPENINTERPRETABILITY_PRIOR_ART"
 
 def enabled() -> bool:
     """False when ``$OPENINTERPRETABILITY_PRIOR_ART`` turns the readout off."""
-    return os.environ.get(ENV, "1").lower() not in ("", "0", "off", "false")
+    val = os.environ.get(ENV)
+    return val is None or val.lower() not in ("", "0", "off", "false")
 
 
 def find_prior_art(submission, runner, *, rows: dict | None = None, fetch: Callable | None = None):
