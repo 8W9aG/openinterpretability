@@ -1188,7 +1188,6 @@ openinterpretability/prior_art.py::find_prior_art
 openinterpretability/prior_art.py::format_for_reviewer
 openinterpretability/providers.py::profiles
 openinterpretability/providers.py::load
-openinterpretability/providers.py::key
 openinterpretability/providers.py::claude_env
 openinterpretability/providers.py::litellm_env
 openinterpretability/providers.py::start_proxy

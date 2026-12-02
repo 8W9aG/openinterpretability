@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -75,6 +76,7 @@ class Session:
     max_turns: int = MAX_TURNS
     provider: str = ""  # a provider profile (docs/providers.md) whose environment it uses
     tools: str = "experiment"  # a key of TOOLS
+    stream: bool = False  # stream-json: one event per line, as they happen (#8420)
 
     def command(self, env: dict[str, str] | None = None) -> list[str]:
         """The command line: the provider wrapper, ``claude`` and its arguments.
@@ -94,12 +96,15 @@ class Session:
             ['uv', 'run', '--quiet', 'open-interpretability', 'provider', 'exec']
             >>> Session("m", 5, tools="issue").command({})[-1]
             'Bash'
+            >>> Session("m", 5, stream=True).command({})[2:5]
+            ['--output-format', 'stream-json', '--verbose']
         """
         launch = [claude_bin(env)]
         if self.provider:
             launch = ["uv", "run", "--quiet", "open-interpretability", "provider", "exec",
                       self.provider, "--", *launch]  # fmt: skip
-        args = ["-p", "--output-format", "json", "--permission-mode", "acceptEdits",
+        output = ["stream-json", "--verbose"] if self.stream else ["json"]
+        args = ["-p", "--output-format", *output, "--permission-mode", "acceptEdits",
                 "--max-turns", str(self.max_turns)]  # fmt: skip
         if self.driver:
             args += ["--model", self.driver]
@@ -107,24 +112,155 @@ class Session:
         args += ["--setting-sources", "project", "--disallowedTools", *denied]
         return [*launch, *args, "--allowedTools", *allowed]
 
-    def run(self, prompt: str, cwd: Path, result: Path, log: Path, ledger: Path) -> int:
+    def run(self, prompt: str, cwd: Path, result: Path, log: Path, ledger: Path,
+            echo: Callable[[str], None] | None = None) -> int:  # fmt: skip
         """Run one session on ``prompt`` in ``cwd``. Return ``claude``'s exit code.
 
         Args:
             prompt: What the session does.
             cwd: The worktree it works in.
-            result: Where its JSON result goes (stdout).
+            result: Where its JSON result goes.
             log: Where its stderr goes.
             ledger: The costs ledger that its ``open-interpretability`` commands append to.
+            echo: With :attr:`stream`, called with one line per step as it happens.
 
         Returns:
             The exit code; not 0 when the session failed, for example at a usage limit.
         """
         env = session_env(os.environ, ledger)
-        with open(result, "w") as out, open(log, "a") as err:
-            done = subprocess.run(self.command(env), input=prompt, text=True, cwd=cwd,
-                                  stdout=out, stderr=err, env=env)  # fmt: skip
-        return done.returncode
+        if not self.stream:
+            with open(result, "w") as out, open(log, "a") as err:
+                done = subprocess.run(self.command(env), input=prompt, text=True, cwd=cwd,
+                                      stdout=out, stderr=err, env=env)  # fmt: skip
+            return done.returncode
+        with open(log, "a") as err:
+            proc = subprocess.Popen(self.command(env), stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd,
+                                    env=env)  # fmt: skip
+            proc.stdin.write(prompt)
+            proc.stdin.close()
+            follow(proc.stdout, result, echo or (lambda _line: None))  # pragma: no mutate, unread
+            return proc.wait()
+
+
+def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> None:
+    """Read a ``stream-json`` session: echo each step, keep the events and the result.
+
+    Every event goes to ``<result stem>.events.jsonl``. The last ``result`` event goes to
+    ``result``, with the fields that ``--output-format json`` writes, so ``costs`` and
+    ``loop-tokens`` read it as before (#8420).
+
+    Args:
+        lines: The session's stdout, one JSON event per line.
+        result: Where the result event goes.
+        echo: Called with each line that :func:`event_lines` makes.
+
+    Examples:
+        >>> folder = Path(getfixture("tmp_path"))
+        >>> said = []
+        >>> follow(['{"type": "result", "result": "RESULT: none x"}', "not json"],
+        ...        folder / "s.json", said.append)
+        >>> said, json.loads((folder / "s.json").read_text())["result"]
+        (['done: RESULT: none x'], 'RESULT: none x')
+        >>> len((folder / "s.events.jsonl").read_text().splitlines())
+        2
+    """
+    final = ""
+    with open(result.with_suffix(".events.jsonl"), "w") as events:
+        for raw in lines:
+            events.write(raw if raw.endswith("\n") else raw + "\n")
+            events.flush()
+            try:
+                event = json.loads(raw)
+            except ValueError:
+                continue
+            if not isinstance(event, dict):
+                continue
+            for line in event_lines(event):
+                echo(line)
+            if event.get("type") == "result":
+                final = json.dumps(event)
+    result.write_text(final)
+
+
+WIDTH = 160  # characters of one echoed line
+
+
+def event_lines(event: dict) -> list[str]:
+    """The terminal lines for one ``stream-json`` event: text, tool calls and the end.
+
+    A subagent's lines are indented, so the reader can tell them from the driver's.
+
+    Args:
+        event: One event.
+
+    Returns:
+        Zero or more lines, each at most :data:`WIDTH` characters.
+
+    Examples:
+        >>> call = {"type": "tool_use", "name": "Bash", "input": {"command": "make test"}}
+        >>> event_lines({"type": "assistant", "message": {"content": [call]}})
+        ['Bash: make test']
+        >>> event_lines({"type": "assistant", "parent_tool_use_id": "t1",
+        ...              "message": {"content": [{"type": "text", "text": "Hi\\nthere"}]}})
+        ['    | Hi']
+        >>> event_lines({"type": "user"}), event_lines({"type": "system", "subtype": "init"})
+        ([], ['session started'])
+    """
+    kind = event.get("type")
+    if kind == "system" and event.get("subtype") == "init":
+        return ["session started"]
+    if kind == "result":
+        text = str(event.get("result", "")).strip().splitlines()
+        return [_cut(f"done: {text[-1] if text else event.get('subtype', '')}")]
+    if kind != "assistant":
+        return []
+    indent = "    " if event.get("parent_tool_use_id") else ""
+    out = []
+    for block in (event.get("message") or {}).get("content") or []:
+        if not isinstance(block, dict):
+            continue
+        if block.get("type") == "text" and (text := str(block.get("text", "")).strip()):
+            out.append(_cut(f"{indent}| {text.splitlines()[0]}"))
+        elif block.get("type") == "tool_use":
+            out.append(_cut(f"{indent}{block.get('name')}: {_argument(block.get('input'))}"))
+    return out
+
+
+# The argument that says what each tool call does, by tool.
+ARGUMENTS = {"Bash": "command", "Read": "file_path", "Edit": "file_path", "Write": "file_path",
+             "Glob": "pattern", "Grep": "pattern", "Agent": "description", "Skill": "skill",
+             "WebFetch": "url", "WebSearch": "query"}  # fmt: skip
+
+
+def _argument(arguments) -> str:
+    """The first known or string argument of a tool call, on one line.
+
+    Args:
+        arguments: The call's ``input``.
+
+    Returns:
+        The argument, or "" when there is none.
+    """
+    if not isinstance(arguments, dict):
+        return ""
+    for name in ARGUMENTS.values():
+        if isinstance(arguments.get(name), str):
+            return " ".join(arguments[name].split())
+    text = next((v for v in arguments.values() if isinstance(v, str)), "")
+    return " ".join(text.split())
+
+
+def _cut(line: str) -> str:
+    """``line`` cut to :data:`WIDTH` characters, with an ellipsis when cut.
+
+    Args:
+        line: The line.
+
+    Returns:
+        The line.
+    """
+    return line if len(line) <= WIDTH else line[: WIDTH - 1] + "…"
 
 
 def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, str]:

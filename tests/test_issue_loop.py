@@ -79,8 +79,8 @@ def test_the_cli_passes_the_tool_profile(tmp_path, monkeypatch):
     seen = {}
 
     class _Stub:
-        def __init__(self, *args):
-            seen["args"] = args
+        def __init__(self, *args, **kwargs):
+            seen["args"], seen["kwargs"] = args, kwargs
 
         def run(self, *args):
             return 0
@@ -90,6 +90,8 @@ def test_the_cli_passes_the_tool_profile(tmp_path, monkeypatch):
             "--log", str(tmp_path / "l"), "--ledger", str(tmp_path / "c")]  # fmt: skip
     assert CliRunner().invoke(cli, args, input="x").exit_code == 0
     assert seen["args"][-1] == "issue"
+    assert CliRunner().invoke(cli, [*args, "--no-watch"], input="x").exit_code == 0
+    assert seen["kwargs"] == {"stream": False}
     bad = CliRunner().invoke(cli, [*args[:1], "--tools", "other", *args[3:]], input="x")
     assert bad.exit_code == 2
 

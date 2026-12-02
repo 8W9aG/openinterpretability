@@ -27,7 +27,7 @@ Put each key in its environment variable, or in the macOS keychain:
 security add-generic-password -s openinterpretability-deepseek -a "$USER" -w   # asks for the key
 ```
 
-The keychain entry names are in the profiles (`key_keychain`). The key is read from the environment variable first, then from the keychain. `open-interpretability provider exec` puts it only in the environment of the command that it runs. Nothing prints it or writes it to a file.
+The keychain entry names are in the profiles (`key_keychain`). The key is read from the environment variable first, then from `.env`, then from the keychain (#8421). The `.env` step reads the current folder's file, then the main checkout's. So a loop, which runs in its own worktree, finds a key in the main checkout's `.env`. `open-interpretability provider exec` puts it only in the environment of the command that it runs. Nothing prints it or writes it to a file.
 
 ## Drive a loop
 

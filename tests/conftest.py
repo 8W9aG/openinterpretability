@@ -446,3 +446,16 @@ def _whole_records(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_BRANCHES", "0")  # no git fetch (#4530)
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", str(tmp_path / "rotations"))  # #3646
     monkeypatch.setenv("OPENINTERPRETABILITY_SLIM_CACHE", "0")  # keep test rows out of ~/.cache
+
+
+@pytest.fixture(autouse=True)
+def _no_real_dotenv(monkeypatch):
+    """Keep tests off the developer's own ``.env`` (#8421).
+
+    Provider keys are read from ``.env`` in the current folder and in the main checkout.
+    A test run from a checkout with real keys would find them, and pass or fail by
+    machine. A test that needs ``.env`` points ``providers.dotenv_paths`` at its own file.
+    """
+    from openinterpretability import providers
+
+    monkeypatch.setattr(providers, "dotenv_paths", lambda: [])
