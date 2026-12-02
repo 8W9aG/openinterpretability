@@ -78,6 +78,16 @@ A PR that only adds records that CI re-measures is squash-merged automatically o
 
 Two more checks run on every pull request but aren't required. *Secret scan* runs gitleaks over the commits the PR adds (`.github/workflows/secret-scan.yml`, rules in `.gitleaks.toml`). Run it by hand to scan the whole history. Workflows pin each action to a full commit SHA, and Dependabot (`.github/dependabot.yml`) opens PRs that update the pins and `uv.lock`.
 
+*Tests on macOS* runs the test suite on an Apple-silicon runner, in `labinacan-ci.yml` (#3183). It isn't required yet. Contributors run experiments on Macs, and float32 sums round differently there, so a test can pass on Linux and fail on a Mac.
+
+### Float differences between platforms
+
+These are the differences found so far. Each one sets how tight a test or a reproduce tolerance can be.
+
+- **BLAS on the CPU.** Apple's Accelerate and Linux's OpenBLAS round float32 sums differently. A batched and a sequential pass of the same coverage differed by 1.2e-4 on a Mac and agreed on Linux (#8344). A test that compares two paths of one sum should run in float64.
+- **Apple's GPU against the CPU.** An explanation record written on MPS didn't reproduce on CI's CPU. One unit's attribution was 7.77 on MPS and 8.12 on the CPU (#8340). Records that CI reproduces should be written on the CPU.
+- **Large activations.** Qwen2.5's very large activations make MPS and CPU differ most. 293 of 413 Qwen2.5-0.5B → GPT-2 sister rows differ on the CPU, by up to 0.058 (#8285).
+
 Run `make check` locally before pushing. The [PR template](../.github/pull_request_template.md) has a checklist for posting experiments.
 
 ## Dead code

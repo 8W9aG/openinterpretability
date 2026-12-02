@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-02T13:29:17Z","seed":3762114352,"kind":"explore","model":"openai-community/gpt2","slug":"openai-community--gpt2/L4/N787-positive","record":null,"audit":"--model openai-community/gpt2 --layer 4 --neuron 787 --pole positive --selection attribution --window-tokens 128","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.6.5"}
