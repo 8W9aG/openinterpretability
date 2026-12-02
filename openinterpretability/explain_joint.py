@@ -106,9 +106,19 @@ class _Search:
         """
         if not group:
             return []
-        sets = [[*self.units, *e.units] for e in group]
-        per_prompt = [[capped(v) for v in s.raw(sets)] for s in self.scorers]
-        return [list(col) for col in zip(*per_prompt, strict=True)]
+        extras = [e.units for e in group]
+        per_prompt = [
+            [
+                capped(v)
+                for v in (
+                    s.raw_add(self.units, extras)
+                    if hasattr(s, "raw_add")
+                    else s.raw([[*self.units, *u] for u in extras])
+                )
+            ]
+            for s in self.scorers
+        ]
+        return [[col[i] for col in per_prompt] for i in range(len(group))]
 
     def rank(self) -> list:
         """Every candidate left, best first by its value now.
