@@ -53,7 +53,7 @@ Per dollar, the order of the families reverses. Muse's attempts cost about a fif
 
 ## Limits
 
-- **The labels skip the poles that a scan stopped on.** Draws that ended dead or default-on have no experiment record, so the predictor never saw them. Its chance for such a pole is an extrapolation. A ranking for exploration should drop poles that the sweep shows to be silent, or add the draw records as failures.
+- **Optional stop labels (#8113).** Without `--draws`, the predictor trains only on audited first attempts and extrapolates on dead or default-on poles. Passing `--draws wiki/draws --draws wiki/stops` adds stop records as negative labels (see below).
 - **First attempts only.** The label is the first attempt's verdict. A pole that passes on a retry counts as a failure here.
 - **Three models in the predictor.** Bounded-memory sweeps (#8007) now cover `Qwen/Qwen2.5-0.5B` below 4 GB. `Qwen/Qwen2.5-1.5B` awaits its own sweep run.
 - **Ties in the calibrated chances.** Venn–ABERS's isotonic steps give many poles the same chance, so the top of the ranking holds long ties.
@@ -102,6 +102,20 @@ The `Qwen/Qwen2.5-0.5B` run included one-time corpus creation and stays well bel
 
 Across all three models, held-out VERIFIED rate rises from **5.7%** in the bottom decile to **62.1%** in the top decile (mean predicted probability 0.625).
 
+## Including dead and default-on draws (#8113, 2026-12-01)
+
+Passing `--draws wiki/draws --draws wiki/stops` to `scripts/sweep_predict.py` joins 956 unique dead or default-on MLP neuron pole stops (not already audited) as negative labels (`verified = 0`). Because a stop happens before any agent runs, training expands each stop across all agent families with unit total weight (`1 / len(COST)` each). `scripts/verdict_calibration.py::venn_abers` also caches `(p0, p1)` by calibration rank interval `(bisect_left, bisect_right)` with exact parity (`max_diff = 0.0`). Ranking all 331,776 poles across three families (995,328 calibrated scores) now finishes in **49.5 s** instead of ~29 minutes.
+
+Refitted across all 3,765 labelled units (2,809 audited first attempts plus 956 stops, 708 VERIFIED):
+
+| Feature set | Units | VERIFIED | Held-out AUC | Brier | ECE | Audited-only AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sweep (`--draws`) | 3,765 | 708 | **0.819** | **0.1197** | **0.0124** | 0.741 |
+| Unit facts (`layer`) | 3,765 | 708 | 0.789 | 0.1279 | 0.0245 | 0.696 |
+| Full scan (audited only) | 2,809 | 708 | 0.752 | 0.1579 | 0.0161 | 0.752 |
+
+Held-out VERIFIED rate rises from **0.80%** in the bottom decile (mean predicted 0.0065) to **58.0%** in the top decile (mean predicted 0.588), a **72.7×** separation. On the prospective `#7989` 20-pole random slice on `pythia-70m`, stop labels cut Brier score **2.7×** (`0.1073` → **`0.0391`**). Mean predicted probability drops from `0.293` to **`0.125`** toward the 0.050 observed rate. Random-slice AUC holds at **0.947**, and all-60 AUC rises from `0.642` to **`0.680`**.
+
 ## Reproduce
 
 ```bash
@@ -113,6 +127,7 @@ uv run python scripts/verdict_dataset.py --wiki wiki --out verdicts.jsonl
 uv run python scripts/sweep_predict.py --sweep data/sweeps/EleutherAI--pythia-70m.jsonl \
   --sweep data/sweeps/openai-community--gpt2.jsonl \
   --sweep data/sweeps/Qwen--Qwen2.5-0.5B.jsonl --rows verdicts.jsonl \
+  --draws wiki/draws --draws wiki/stops \
   --out sweep-predict.json --ranking ranking.jsonl
 ```
 

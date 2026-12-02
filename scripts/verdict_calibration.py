@@ -55,6 +55,9 @@ def entropy(p: float) -> float:
 def venn_abers(cal_scores, cal_labels, scores) -> list[tuple[float, float]]:
     """The inductive Venn–ABERS interval ``(p0, p1)`` of each test score.
 
+    Caches each rank interval ``(bisect_left, bisect_right)`` against sorted unique
+    calibration scores because isotonic regression depends only on ordering and ties (#8113).
+
     Args:
         cal_scores: The calibration fold's scores.
         cal_labels: Its labels, 0 or 1.
@@ -66,17 +69,27 @@ def venn_abers(cal_scores, cal_labels, scores) -> list[tuple[float, float]]:
     >>> venn_abers([0.1, 0.2, 0.8, 0.9], [0, 0, 1, 1], [0.85])
     [(0.5, 1.0)]
     """
+    import bisect
+
     from sklearn.isotonic import IsotonicRegression
 
-    out = []
     xs, ys = list(cal_scores), list(cal_labels)
+    uniq = sorted(set(xs))
+    cache: dict[tuple[int, int], tuple[float, float]] = {}
+    out: list[tuple[float, float]] = []
     for s in scores:
-        pair = []
-        for label in (0, 1):
-            iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
-            iso.fit([*xs, s], [*ys, label])
-            pair.append(float(iso.predict([s])[0]))
-        out.append((pair[0], pair[1]))
+        # Isotonic regression depends only on rank and exact ties, so cache by bracket (#8113).
+        key = (bisect.bisect_left(uniq, s), bisect.bisect_right(uniq, s))
+        pair = cache.get(key)
+        if pair is None:
+            fit = []
+            for label in (0, 1):
+                iso = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
+                iso.fit([*xs, s], [*ys, label])
+                fit.append(float(iso.predict([s])[0]))
+            pair = (fit[0], fit[1])
+            cache[key] = pair
+        out.append(pair)
     return out
 
 
