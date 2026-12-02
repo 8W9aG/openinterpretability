@@ -259,12 +259,13 @@ class Sisters:
     """One source pole's best matches in the other model.
 
     ``back`` is each match's own best partner back in the source model. ``rotated`` is the
-    rotated-basis reference.
+    rotated-basis reference, measured or, when ``estimate`` is set, estimated (#8284).
     """
 
     matches: list[Match]
     back: list[Match]  # per match: its best partner among the source model's units
     rotated: float  # best Pearson with a unit of a rotated basis of matches[0]'s layer
+    estimate: bool = False  # True: from the formula (harness/sister_reference.py), no rotation
 
 
 def find_sisters(

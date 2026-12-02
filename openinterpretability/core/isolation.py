@@ -30,6 +30,7 @@ from openinterpretability.core.paths import (
     DEFAULT_WIKI_DIR,
     PROBES_SUFFIX,
     PROMPT_SUFFIX,
+    REVIEWER_DRIFT_DIR,
     experiments_dir,
 )
 
@@ -41,6 +42,7 @@ BLOCKED_DIRS = (
     Path("dist"),  # the built site (DIST_DIR in the Makefile)
     Path("build"),  # sample records and wikis that `make` builds
     Path("logs"),  # logs of driver sessions
+    REVIEWER_DRIFT_DIR,  # the drift panel's expected verdicts and earlier runs (#3199)
 )
 """Directories, relative to the project root, that hold probe activations."""
 

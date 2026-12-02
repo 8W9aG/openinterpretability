@@ -39,9 +39,9 @@ def test_a_constant_pole_has_no_formula_reference():
 
 
 def test_the_formula_grows_with_the_covariance_and_the_width():
-    small, large = srf.formula(1.0, 1.0, 4.0, 3.0), srf.formula(2.0, 1.0, 4.0, 3.0)
+    small, large = srf.formula(0.1, 1.0, 4.0, 3.0), srf.formula(0.2, 1.0, 4.0, 3.0)
     assert large == 2 * small
-    assert srf.max_abs_normal(3000, draws=200) > srf.max_abs_normal(30, draws=200)
+    assert srf.max_abs_normal(3000) > srf.max_abs_normal(30)
 
 
 def test_units_read_the_slug_and_the_top_match_layer():

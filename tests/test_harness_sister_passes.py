@@ -35,7 +35,7 @@ def test_rotations_of_several_layers_in_one_pass_match_the_search_per_pair(
 ):
     runners, load = _pair(qwen_runner)
     job = Job(("q", None), ("t", None), UNITS, other_name="t")
-    search([job], load, texts, k=3, batch_tokens=64, rotation_bytes=10**9)
+    search([job], load, texts, k=3, batch_tokens=64)
     assert len({m[0].layer for m in job.matches}) > 1  # the rotations span several layers
     found, tokens = find_sisters(runners["q"], runners["t"], UNITS, texts, other_name="t", k=3)
     _same(job.found, found)
@@ -55,7 +55,6 @@ def test_freeing_memory_empties_only_the_caches_of_present_devices(monkeypatch):
 
 
 def test_sister_passes_helper_boundaries_and_budget_packing(monkeypatch):
-    from types import SimpleNamespace
 
     from openinterpretability.harness.sisters import Tokens
 
@@ -106,14 +105,6 @@ def test_sister_passes_helper_boundaries_and_budget_packing(monkeypatch):
     assert sp._job_groups([j0, j1, j2], 10, 319, "forward") == [[j0], [j1], [j2]]
     # Backward: each job needs 1 * 10 * 8 = 80 bytes; 240 holds [j0, j1, j2] then [j3].
     assert sp._job_groups(jobs, 10, 240, "backward") == [[j0, j1, j2], [j3]]
-
-    # _groups: width 4 -> 4**2 * 4 = 64 bytes per layer; 128 holds [0, 1] then [2, 3].
-    r_w = SimpleNamespace(mlp_width=lambda layer: 4)
-    assert sp._groups([], r_w, 128) == []
-    assert sp._groups([0], r_w, 32) == [[0]]
-    assert sp._groups([0, 1, 2, 3], r_w, 128) == [[0, 1], [2, 3]]
-    assert sp._groups([0, 1, 2], r_w, 127) == [[0], [1], [2]]
-    assert sp._groups([0, 1, 2, 3], r_w, 192) == [[0, 1, 2], [3]]
 
     # _passes skips docs with empty ids or empty wanted positions.
     toks = [Tokens([], []), Tokens([1, 2], [1, 2])]
@@ -194,12 +185,13 @@ def test_sister_passes_gather_and_stages_progress_revisions_and_devices(
     )
     assert len(job.found[UNITS[0]].matches) == 5
     assert job.source_revision == "rev-abc"
+    assert job.check is not None and job.check_corr is None  # the check's sums are freed
     assert job.readable == sum(max(len(t) - 1, 0) for t in texts[:4])
     assert {st for st, _ in ticks} == {"source", "forward", "matches", "backward"}
     assert all(isinstance(n, int) and n > 0 for _, n in ticks)
 
-    # _Stages edges: _sources, _incoming, _correlate columns/stage/device, _match_pass first=False.
-    stages = sp._Stages([job], load, [], 1, 16, 1024, 1024, None)
+    # _Stages edges: _sources, _incoming, _correlate columns/stage/device, _match_pass.
+    stages = sp._Stages([job], load, [], 1, 16, 1024, None)
     stages.models[("q", None)] = sp._Model(
         tokens=[],
         units=UNITS[:1],
@@ -237,29 +229,45 @@ def test_sister_passes_gather_and_stages_progress_revisions_and_devices(
     assert jg_args == [(6, "forward")]
     assert corr_devices and all(d == "meta" for d in corr_devices)
 
-    # _match_pass with first=False reads only group layers and moves turns + own to runner.device.
+    # _match_pass reads match and reference layers in one pass. It adds the covariance sums
+    # on the runner's device. It rotates only the check layer of the check job.
     pass_cols = []
-    rot_devices = []
+    added = []
+    checked = []
+    turned = []
 
-    class SpyRot:
+    class SpyCov:
+        def add(self, x, a):
+            added.append((x.device.type, tuple(x.shape), tuple(a.shape)))
+
+    class SpyCheck:
         def add_sources(self, xs):
-            rot_devices.append(xs.device.type)
+            checked.append(xs.device.type)
 
         def add_targets(self, layer, xs, y):
-            rot_devices.append((xs.device.type, y.device.type))
+            checked.append((layer, xs.device.type, y.device.type))
 
     j.by_layer = {1: [0]}
-    j.rotated = {1: SpyRot()}
-    monkeypatch.setattr(sp, "rotation", lambda name, layer, width: torch.eye(width))
+    j.rotated = {1: SpyCov()}
+    j.check_layer, j.check_corr = 1, SpyCheck()
+    monkeypatch.setattr(sp, "_split", lambda series, docs, counts: [])  # meta has no data
+    monkeypatch.setattr(
+        sp, "rotation", lambda name, layer, width: turned.append((name, layer)) or torch.eye(width)
+    )
     monkeypatch.setattr(
         sp,
         "_passes",
         lambda r, toks, wanted, cols, bt: (
-            pass_cols.append(set(cols)) or [([1], {1: torch.empty(1, 3, device="meta")})]
+            pass_cols.append(set(cols))
+            or [([1], {0: torch.empty(1, 3, device="meta"), 1: torch.empty(1, 3, device="meta")})]
         ),
     )
-    stages._match_pass(
-        meta_runner, [j], [sp.Tokens([], []), sp.Tokens([1, 2], [1, 2])], [1], first=False
-    )
-    assert pass_cols == [{1}]  # did not include match_units' layer 0
-    assert rot_devices == ["meta", ("meta", "meta")]
+    stages._match_pass(meta_runner, [j], [sp.Tokens([], []), sp.Tokens([1, 2], [1, 2])])
+    assert pass_cols == [{0, 1}]  # match_units' layer 0 and the reference layer 1, one pass
+    assert added == [("meta", (1, 1), (1, 3))]
+    assert checked == ["meta", (1, "meta", "meta")]
+    assert turned == [("t", 1)]
+    # Without a check job, no rotation is built.
+    j.check_corr, added[:], turned[:] = None, [], []
+    stages._match_pass(meta_runner, [j], [sp.Tokens([], []), sp.Tokens([1, 2], [1, 2])])
+    assert turned == [] and len(added) == 1

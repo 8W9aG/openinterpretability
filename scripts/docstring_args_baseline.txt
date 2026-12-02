@@ -1672,7 +1672,6 @@ openinterpretability/harness/sister_passes.py::_cat
 openinterpretability/harness/sister_passes.py::_strengths
 openinterpretability/harness/sister_passes.py::_width
 openinterpretability/harness/sister_passes.py::_job_groups
-openinterpretability/harness/sister_passes.py::_groups
 openinterpretability/harness/sister_passes.py::_passes
 openinterpretability/harness/sister_passes.py::_gather
 openinterpretability/harness/sister_passes.py::_gather.recorder

@@ -1,0 +1,1 @@
+{"run": "2026-12-02", "reviewer": "external/claude-sonnet-5-5", "units": 20, "good_verified": 0.8, "bad_rejected": 1.0, "verdict_balanced_accuracy": 0.9, "probe_balanced_accuracy": 0.6697222}

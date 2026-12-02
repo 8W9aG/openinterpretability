@@ -121,11 +121,11 @@
           <div class="text-slate-500">{{ p.pole | capitalize }} pole {{ pole_mark(p.pole) }}</div>
           {% for v in p.rows %}
           <div class="mt-2 text-xs font-medium">{{ v.row.other }}{% if v.sister %} · <a class="text-brand-700 underline dark:text-brand-400" href="{{ root }}{{ v.match }}">sister match</a>{% endif %}</div>
-          <div class="text-xs text-slate-500">rotated {{ v.row.rotated | num(2) }} · {{ '{:,}'.format(v.row.tokens) }} positions ({{ (100 * v.row.coverage) | round | int }}% coverage)</div>
+          <div class="text-xs text-slate-500">rotated {% if v.row.estimated %}<span title="The formula's estimate of the rotated baseline (#8284)">≈</span>{% endif %}{{ v.row.reference | num(2) }} · {{ '{:,}'.format(v.row.tokens) }} positions ({{ (100 * v.row.coverage) | round | int }}% coverage)</div>
           <table class="mt-1 w-full font-mono text-xs">
             <tbody>
               {% for x in v.matches %}
-              <tr class="{{ '' if x.m.pearson > v.row.rotated else 'text-slate-500' }}" title="best partner back: {{ x.m.back_slug }}">
+              <tr class="{{ '' if x.m.pearson > v.row.reference else 'text-slate-500' }}" title="best partner back: {{ x.m.back_slug }}">
                 <td>{% if x.href %}<a class="text-brand-700 underline dark:text-brand-400" href="{{ root }}{{ x.href }}">L{{ x.m.layer }}/N{{ x.m.neuron_idx }}</a>{% else %}L{{ x.m.layer }}/N{{ x.m.neuron_idx }}{% endif %} {{ pole_mark(x.m.pole) }}</td>
                 <td class="text-right tabular-nums">r {{ '%+.2f' | format(x.m.pearson) }}</td>
                 <td class="text-right tabular-nums">back {{ '%+.2f' | format(x.m.back_pearson) }}{{ ' ✓' if x.mutual else '' }}</td>
