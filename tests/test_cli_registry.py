@@ -70,7 +70,20 @@ def test_next_says_when_the_layer_of_a_neuron_audit_is_in_the_scan_cache(
     assert "Scan cache: layer 3 is cached, so the audit replays its scan" in out
 
 
-def test_next_lists_the_explore_share_of_each_model(tmp_path):
+# The two models' sizes, as their config.json gives them. `next` reads a model's size from
+# config.json in the Hugging Face cache, which a fresh runner lacks (#8371).
+CONFIGS = {
+    MODEL: {"num_hidden_layers": 24, "intermediate_size": 4864},
+    "EleutherAI/pythia-70m": {"num_hidden_layers": 6, "intermediate_size": 2048},
+}
+
+
+def test_next_lists_the_explore_share_of_each_model(tmp_path, monkeypatch):
+    from openinterpretability import planner_models
+
+    monkeypatch.setattr(
+        planner_models, "model_config", lambda model, download=True: CONFIGS.get(model)
+    )
     out = _run("next", "--wiki-dir", tmp_path, "--no-claims", "--seed", 1, "--top", 2,
                "--model", MODEL, "--model", "EleutherAI/pythia-70m")  # fmt: skip
     assert "Explore draws by model (neurons covered):" in out
