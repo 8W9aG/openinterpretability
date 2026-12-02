@@ -33,7 +33,7 @@ def calls(monkeypatch):
     monkeypatch.setattr(el, "reset", lambda: seen.append(("reset",)))
     monkeypatch.setattr(el, "pr_url", lambda: "https://pr/9")
     monkeypatch.setattr(el, "land", lambda url: seen.append(("land", url)) or False)
-    monkeypatch.setattr(el, "say", lambda text: None)
+    monkeypatch.setattr(el, "say", lambda text: seen.append(("say", text)))
     return seen
 
 
@@ -62,6 +62,12 @@ def test_body_names_one_experiment_in_the_singular():
     assert batch.body().splitlines()[0] == (
         "A batch of 1 experiment from `open-interpretability loop --batch` (#8213)."
     )
+
+
+def test_commit_records_pushes_the_evidence_before_the_branch_when_asked(calls, monkeypatch):
+    monkeypatch.setattr(el, "verdict_of", lambda kind, key: ("VERIFIED", f"{kind} {key}"))
+    assert loop_batch.commit_records("Audit", "m-L1-N2", evidence=True) == "VERIFIED"
+    assert calls[-2:] == [("oi", ["evidence", "push"]), ("sh", ["git", "push", "--quiet"], True)]
 
 
 def test_flush_of_an_empty_batch_does_nothing(calls):
@@ -106,8 +112,10 @@ def test_flush_writes_the_records_checks_once_opens_one_pr_and_frees_the_claims(
         ("oi", ["check", "--base-ref", "origin/main"]),
         ("sh", ["git", "add", "wiki"], True),
         ("sh", ["git", "commit", "--quiet", "-m", title], True),
+        ("oi", ["evidence", "push"]),  # before the push, so CI finds the blobs
         ("sh", ["git", "push", "--quiet", "-u", "origin", "HEAD"], True),
         ("sh", ["gh", "pr", "create", "--title", title, "--body", body], True),
+        ("say", "opened the batch: https://pr/9"),
         ("sh", ["git", "push", "--quiet", "origin", "--delete", "claim/experiment/m-L1-N2"], False),
         ("sh", ["git", "push", "--quiet", "origin", "--delete", "claim/experiment/m-L3-N4"], False),
         ("land", "https://pr/9"),

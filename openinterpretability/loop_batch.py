@@ -61,14 +61,17 @@ def drop_local_branches() -> None:
         el.sh(["git", "branch", "-D", name], check=False)
 
 
-def commit_records(kind: str, key: str) -> str:
-    """Commit the experiment's new records to its claim branch, push them, and say the verdict.
+def commit_records(kind: str, key: str, evidence: bool = False) -> str:
+    """Commit the experiment's new records, push them, and say the verdict.
 
-    ``wiki`` and ``check`` wait for the flush, which runs them once for the batch.
+    In a batch, the claim branch gets them. ``wiki`` and ``check`` wait for the flush,
+    which runs them once for the batch.
 
     Args:
         kind: The draw's kind.
         key: The unit's claim key.
+        evidence: Also push the evidence blobs of the branch's slim records, which CI needs
+            on a PR's branch. A claim branch has no PR, so it needs none.
 
     Returns:
         The verdict, as :func:`.experiment_loop.verdict_of` gives it.
@@ -76,6 +79,8 @@ def commit_records(kind: str, key: str) -> str:
     status, message = el.verdict_of(kind, key)
     el.sh(["git", "add", str(DEFAULT_WIKI_DIR)])
     el.sh(["git", "commit", "--quiet", "-m", message])
+    if evidence:
+        el.openinterpretability(["evidence", "push"])
     el.sh(["git", "push", "--quiet"])
     return status
 
@@ -197,6 +202,7 @@ class Batch:
         title = f"experiments: a batch of {len(self.entries)}"
         el.sh(["git", "add", str(DEFAULT_WIKI_DIR)])
         el.sh(["git", "commit", "--quiet", "-m", title])
+        el.openinterpretability(["evidence", "push"])  # CI needs a slim record's blobs
         el.sh(["git", "push", "--quiet", "-u", "origin", "HEAD"])
         el.sh(["gh", "pr", "create", "--title", title, "--body", body, *draft])
         url = el.pr_url()

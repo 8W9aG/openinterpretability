@@ -127,7 +127,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
         el, "verdict_of", lambda k, key: vo_calls.append((k, key)) or ("VERIFIED", "msg1")
     )
     assert el.post("explore", "k1") == "VERIFIED"
-    assert oi_calls == [["wiki"], ["check", "--base-ref", "origin/main"]]
+    assert oi_calls == [["wiki"], ["check", "--base-ref", "origin/main"], ["evidence", "push"]]
     assert vo_calls == [("explore", "k1")]
     assert sh_calls == [
         (["git", "add", str(DEFAULT_WIKI_DIR)], True),

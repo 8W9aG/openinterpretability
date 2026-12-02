@@ -52,6 +52,31 @@ def top_neurons(x: torch.Tensor, w: torch.Tensor, order: torch.Tensor, k: int) -
     return explained(x @ w, (x * keep) @ w)
 
 
+def spd_curve(ci: torch.Tensor, fit, ks) -> dict:
+    """The fit when each token keeps its ``k`` subcomponents of highest importance (#4104).
+
+    Every run then has at most ``k`` active subcomponents per token, or fewer where fewer
+    have any importance. So two runs compare at one count per site.
+
+    Args:
+        ci: Each token's causal importance of each subcomponent, ``[tokens, C]``.
+        fit: Maps a masked importance to a fit.
+        ks: The counts to keep; those above ``C`` are left out.
+
+    Returns:
+        Each count's fit, rounded to 3 places.
+
+    >>> ci = torch.tensor([[0.9, 0.1, 0.5]])
+    >>> spd_curve(ci, lambda c: float(c.sum()), [1, 2, 4])
+    {1: 0.9, 2: 1.4}
+    """
+    result = {}
+    for k in (k for k in ks if k <= ci.shape[-1]):
+        keep = torch.zeros_like(ci).scatter_(1, ci.topk(k, dim=-1).indices, 1.0)
+        result[k] = round(fit(ci * keep), 3)
+    return result
+
+
 def compare_layer(part: LayerDecomposition, v_init: torch.Tensor, h: torch.Tensor) -> dict:
     """Density, alignment and drift for one layer; ``h`` is ``[tokens, d_mlp]``."""
     x = h - part.mean
@@ -71,6 +96,7 @@ def compare_layer(part: LayerDecomposition, v_init: torch.Tensor, h: torch.Tenso
         "neurons_at_spd_l0": round(top_neurons(x, part.w_target, order, round(spd_l0)), 3),
         "neurons_for_spd_ev": next((k for k in STEPS if curve[k] >= spd_ev), None),
         "neuron_curve": {k: round(v, 3) for k, v in curve.items()},
+        "spd_curve": spd_curve(ci, lambda c: explained(y, (inner * c) @ part.u), STEPS),
         "best_neuron_cosine_median": round(float(best.median()), 3),
         "share_best_neuron_cosine_over_0.7": round(float((best > 0.7).float().mean()), 4),
         "neuron_spread_median": round(float(spread.median()), 1),
@@ -94,6 +120,7 @@ def compare_up(part: LayerDecomposition, u_init: torch.Tensor, h: torch.Tensor, 
         "neurons_at_spd_l0": round(at_l0[round(spd_l0)], 3),
         "neurons_for_spd_ev": next((k for k in STEPS if curve[k] >= spd_ev), None),
         "neuron_curve": {k: round(v, 3) for k, v in curve.items()},
+        "spd_curve": spd_curve(ci, lambda c: explained(*projected(part, x, inner, c, act)), STEPS),
         "best_neuron_cosine_median": round(float(best.median()), 3),
         "share_best_neuron_cosine_over_0.7": round(float((best > 0.7).float().mean()), 4),
         "drift_cosine_median": round(float(F.cosine_similarity(part.u, u_init, dim=1).median()), 3),

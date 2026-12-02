@@ -126,6 +126,7 @@ class Settings:
     scan_corpus: Path
     out: Path
     resume: Path | None
+    lr_schedule: str = "cosine"  # or "constant" (#4104)
 
 
 PATHS = ("scan_corpus", "out", "resume")  # left out of the exported settings
@@ -135,6 +136,25 @@ def cosine_lr(step: int, steps: int, lr: float, final_frac: float = 0.1) -> floa
     """Cosine decay from ``lr`` to ``lr·final_frac``."""
     progress = min(step / max(1, steps - 1), 1.0)
     return lr * (final_frac + (1 - final_frac) * 0.5 * (1 + math.cos(math.pi * progress)))
+
+
+def lr_at(cfg, step: int) -> float:
+    """The learning rate at ``step``: ``--lr`` itself, or its cosine decay (#4104).
+
+    Args:
+        cfg: The run's settings: ``lr``, ``lr_schedule`` and ``steps``.
+        step: The step.
+
+    Returns:
+        The learning rate.
+
+    >>> from types import SimpleNamespace
+    >>> lr_at(SimpleNamespace(lr=1.0, lr_schedule="constant", steps=10), 9)
+    1.0
+    """
+    if cfg.lr_schedule == "constant":
+        return cfg.lr
+    return cosine_lr(step, cfg.steps, cfg.lr)
 
 
 def batches(rows: list[list[int]], cfg: Settings, device):
@@ -213,7 +233,7 @@ def train(dec: Decomposer, cfg: Settings, rows, valid: torch.Tensor) -> None:
         next(data)
     for step in range(first, cfg.steps):
         for group in opt.param_groups:
-            group["lr"] = cosine_lr(step, cfg.steps, cfg.lr)
+            group["lr"] = lr_at(cfg, step)
         parts = losses(dec, cfg, next(data), step)
         opt.zero_grad(set_to_none=True)
         sum(coeff * parts[name] for name, coeff in coeffs.items()).backward()
@@ -357,6 +377,8 @@ def pieces(tokenizer, cfg: Settings) -> tuple[list, list, int]:
 @click.option("--batch-rows", type=int, default=8, show_default=True)
 @click.option("--seq-len", type=int, default=128, show_default=True)
 @click.option("--lr", type=float, default=3e-4, show_default=True)
+@click.option("--lr-schedule", type=click.Choice(["cosine", "constant"]), default="cosine",
+              show_default=True, help="Constant keeps --lr at every step (#4104).")  # fmt: skip
 @click.option("--faith-warmup-steps", type=int, default=400, show_default=True)
 @click.option("--coeff-faith", type=float, default=1e7, show_default=True)
 @click.option("--coeff-stoch", type=float, default=0.5, show_default=True)
