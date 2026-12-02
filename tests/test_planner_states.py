@@ -161,9 +161,10 @@ def test_independent_reviews_add_up(record):
 
 def test_a_rebuild_hashes_only_the_new_records_claims(monkeypatch, tmp_path, record):
     # #7519: claim_of took 6 of the 10 s that states_of took when a record landed.
-    from openinterpretability.builder import tree
+    from openinterpretability.builder import slim_cache, tree
     from tests.test_planner import _record, _registry
 
+    monkeypatch.setenv(slim_cache.SLIM_CACHE_ENV, str(tmp_path / "slim.sqlite"))
     old, new = _record(record, status="VERIFIED", idx=1), _record(record, status="REJECTED", idx=2)
     wiki_dir = _registry(tmp_path, old)
     planner_states.load_states(wiki_dir)
