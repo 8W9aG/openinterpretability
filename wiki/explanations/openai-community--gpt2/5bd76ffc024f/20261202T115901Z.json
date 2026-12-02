@@ -3,16 +3,16 @@
  "prompt": "A week has seven days and a year has twelve",
  "position": -1,
  "answer": " days",
- "explained_share": 0.006656006396347577,
- "blocked_share": 0.007802965734123736,
- "prompt_coverage": -0.0006941612598224066,
- "raw_coverage": -0.0006941612598224066,
- "random_coverage": 0.00934982982857746,
+ "explained_share": 0.006655453021314176,
+ "blocked_share": 0.007802329738025944,
+ "prompt_coverage": -0.0006931159029718798,
+ "raw_coverage": -0.0006931159029718798,
+ "random_coverage": 0.009350079316248669,
  "coverage_detail": {
   "random_matched": true,
-  "random_spread": 0.0055267531911200535,
-  "heads_only": 0.0002783734700699648,
-  "poles_only": -0.0002580428233794617,
+  "random_spread": 0.00552628729289124,
+  "heads_only": 0.00027837236175314663,
+  "poles_only": -0.0002573119808265041,
   "heads_kept": {
    "5": 2,
    "6": 2,
@@ -119,15 +119,15 @@
    "L11/N2411+",
    "L11/N2697+"
   ],
-  "minimal_coverage": -0.0006941612598224066
+  "minimal_coverage": -0.0006931159029718798
  },
  "units": [
   {
    "unit": "L1/H5",
    "slug": "openai-community--gpt2/L1/H5",
    "kind": "head",
-   "share": 0.002735453068389016,
-   "attribution": 11.563061714172363,
+   "share": 0.0027352190137750277,
+   "attribution": 11.563032150268555,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -136,8 +136,8 @@
    "unit": "L6/N2989+",
    "slug": "openai-community--gpt2/L6/N2989-positive",
    "kind": "pole",
-   "share": 0.002280650723229085,
-   "attribution": 9.640562057495117,
+   "share": 0.002280456450633289,
+   "attribution": 9.640541076660156,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -146,18 +146,8 @@
    "unit": "L11/H8",
    "slug": "openai-community--gpt2/L11/H8",
    "kind": "head",
-   "share": 0.002131902617503836,
-   "attribution": 9.011787414550781,
-   "status": "unstudied",
-   "explanation": null,
-   "hub": null
-  },
-  {
-   "unit": "L4/H3",
-   "slug": "openai-community--gpt2/L4/H3",
-   "kind": "head",
-   "share": 0.0018904267117151265,
-   "attribution": -7.991042137145996,
+   "share": 0.002131720692018192,
+   "attribution": 9.01176643371582,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -166,8 +156,18 @@
    "unit": "L10/N2931−",
    "slug": "openai-community--gpt2/L10/N2931-negative",
    "kind": "pole",
-   "share": 0.0018378570964289495,
-   "attribution": 7.768824577331543,
+   "share": 0.0019197427174983037,
+   "attribution": 8.11563777923584,
+   "status": "unstudied",
+   "explanation": null,
+   "hub": null
+  },
+  {
+   "unit": "L4/H3",
+   "slug": "openai-community--gpt2/L4/H3",
+   "kind": "head",
+   "share": 0.0018902682142360608,
+   "attribution": -7.991035461425781,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -176,8 +176,8 @@
    "unit": "L8/H10",
    "slug": "openai-community--gpt2/L8/H10",
    "kind": "head",
-   "share": 0.001606327729504888,
-   "attribution": -6.790124416351318,
+   "share": 0.001606194506111868,
+   "attribution": -6.790124893188477,
    "status": "REJECTED",
    "explanation": null,
    "hub": null
@@ -186,8 +186,8 @@
    "unit": "L4/H11",
    "slug": "openai-community--gpt2/L4/H11",
    "kind": "head",
-   "share": 0.0015903614900451386,
-   "attribution": 6.722633361816406,
+   "share": 0.0015902439169445176,
+   "attribution": 6.722694396972656,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -196,8 +196,8 @@
    "unit": "L4/N492+",
    "slug": "openai-community--gpt2/L4/N492-positive",
    "kind": "pole",
-   "share": 0.0015636436258361142,
-   "attribution": -6.609694004058838,
+   "share": 0.0015635184573220412,
+   "attribution": -6.609713554382324,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -206,8 +206,8 @@
    "unit": "L6/N2923+",
    "slug": "openai-community--gpt2/L6/N2923-positive",
    "kind": "pole",
-   "share": 0.001538003157631584,
-   "attribution": 6.501308917999268,
+   "share": 0.0015378751544647016,
+   "attribution": 6.501307487487793,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -216,8 +216,8 @@
    "unit": "L6/H0",
    "slug": "openai-community--gpt2/L6/H0",
    "kind": "head",
-   "share": 0.0015240024241902936,
-   "attribution": 6.442126274108887,
+   "share": 0.001523870958578486,
+   "attribution": 6.442105293273926,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -226,8 +226,8 @@
    "unit": "L5/N2566+",
    "slug": "openai-community--gpt2/L5/N2566-positive",
    "kind": "pole",
-   "share": 0.0014394136961105258,
-   "attribution": -6.084560394287109,
+   "share": 0.001439295342880342,
+   "attribution": -6.084565162658691,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -236,8 +236,8 @@
    "unit": "L2/H8",
    "slug": "openai-community--gpt2/L2/H8",
    "kind": "head",
-   "share": 0.001425735809215656,
-   "attribution": 6.026742458343506,
+   "share": 0.0014256157714646353,
+   "attribution": 6.026735305786133,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -246,8 +246,8 @@
    "unit": "L6/N2613+",
    "slug": "openai-community--gpt2/L6/N2613-positive",
    "kind": "pole",
-   "share": 0.0013885669443126365,
-   "attribution": -5.869625568389893,
+   "share": 0.001388442547351062,
+   "attribution": -5.869586944580078,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -256,8 +256,8 @@
    "unit": "L7/N1459+",
    "slug": "openai-community--gpt2/L7/N1459-positive",
    "kind": "pole",
-   "share": 0.0013881505828161871,
-   "attribution": -5.867865562438965,
+   "share": 0.0013880371615459857,
+   "attribution": -5.867873191833496,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -266,8 +266,8 @@
    "unit": "L8/H9",
    "slug": "openai-community--gpt2/L8/H9",
    "kind": "head",
-   "share": 0.0013719141765225185,
-   "attribution": -5.799232482910156,
+   "share": 0.0013717982679496495,
+   "attribution": -5.799223899841309,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -276,8 +276,8 @@
    "unit": "L8/N55+",
    "slug": "openai-community--gpt2/L8/N55-positive",
    "kind": "pole",
-   "share": 0.0013644374927011536,
-   "attribution": -5.767627716064453,
+   "share": 0.001364322655924819,
+   "attribution": -5.767621040344238,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -286,8 +286,8 @@
    "unit": "L5/H8",
    "slug": "openai-community--gpt2/L5/H8",
    "kind": "head",
-   "share": 0.0013173937198059447,
-   "attribution": 5.568768501281738,
+   "share": 0.0013172886533328416,
+   "attribution": 5.56878662109375,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -296,8 +296,8 @@
    "unit": "L6/N131+",
    "slug": "openai-community--gpt2/L6/N131-positive",
    "kind": "pole",
-   "share": 0.001252771618004832,
-   "attribution": 5.2956037521362305,
+   "share": 0.0012526643583324467,
+   "attribution": 5.295589923858643,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -306,8 +306,8 @@
    "unit": "L6/N2140+",
    "slug": "openai-community--gpt2/L6/N2140-positive",
    "kind": "pole",
-   "share": 0.00122683458670787,
-   "attribution": -5.185965061187744,
+   "share": 0.0012267299311671212,
+   "attribution": -5.185953140258789,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -316,8 +316,8 @@
    "unit": "L5/N732+",
    "slug": "openai-community--gpt2/L5/N732-positive",
    "kind": "pole",
-   "share": 0.0012044430015863078,
-   "attribution": 5.091313362121582,
+   "share": 0.001204335467303553,
+   "attribution": 5.091281414031982,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -326,8 +326,8 @@
    "unit": "C9",
    "slug": null,
    "kind": "circuit",
-   "share": 0.000157944832921813,
-   "attribution": -0.6676502227783203,
+   "share": 0.00015793077776093668,
+   "attribution": -0.6676462292671204,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -336,8 +336,8 @@
    "unit": "C1",
    "slug": null,
    "kind": "circuit",
-   "share": 0.00012544085279713105,
-   "attribution": -0.5302523151040077,
+   "share": 0.00012543051260778364,
+   "attribution": -0.5302526205778122,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -346,8 +346,8 @@
    "unit": "C10",
    "slug": null,
    "kind": "circuit",
-   "share": 0.00012404304611889725,
-   "attribution": -0.5243436321616173,
+   "share": 0.0001240323659297575,
+   "attribution": -0.5243420097976923,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -356,8 +356,8 @@
    "unit": "C2",
    "slug": null,
    "kind": "circuit",
-   "share": 0.000027383550416496684,
-   "attribution": 0.11575328675098717,
+   "share": 0.000027381340896872987,
+   "attribution": 0.1157535552047193,
    "status": "unstudied",
    "explanation": null,
    "hub": null
@@ -379,13 +379,13 @@
    " has",
    " twelve"
   ],
-  "logit": -74.477,
+  "logit": -74.4771,
   "units": [
    {
     "label": "L1/H5",
     "layer": 1,
     "kind": "head",
-    "attribution": 11.5631,
+    "attribution": 11.563,
     "status": "unstudied",
     "explained": false,
     "blocked": false
@@ -394,7 +394,7 @@
     "label": "L6/N2989+",
     "layer": 6,
     "kind": "pole",
-    "attribution": 9.6406,
+    "attribution": 9.6405,
     "status": "unstudied",
     "explained": false,
     "blocked": false
@@ -409,19 +409,19 @@
     "blocked": false
    },
    {
-    "label": "L4/H3",
-    "layer": 4,
-    "kind": "head",
-    "attribution": -7.991,
+    "label": "L10/N2931−",
+    "layer": 10,
+    "kind": "pole",
+    "attribution": 8.1156,
     "status": "unstudied",
     "explained": false,
     "blocked": false
    },
    {
-    "label": "L10/N2931−",
-    "layer": 10,
-    "kind": "pole",
-    "attribution": 7.7688,
+    "label": "L4/H3",
+    "layer": 4,
+    "kind": "head",
+    "attribution": -7.991,
     "status": "unstudied",
     "explained": false,
     "blocked": false
@@ -439,7 +439,7 @@
     "label": "L4/H11",
     "layer": 4,
     "kind": "head",
-    "attribution": 6.7226,
+    "attribution": 6.7227,
     "status": "unstudied",
     "explained": false,
     "blocked": false
@@ -562,12 +562,12 @@
     "blocked": false
    }
   ],
-  "net": 87.032,
+  "net": 87.3851,
   "edges": [
    {
     "source": "L10/N2931−",
     "target": "L11/H8",
-    "weight": 3.3042
+    "weight": 3.7696
    },
    {
     "source": "L4/H11",
@@ -910,7 +910,7 @@
     "weight": 0.0001
    }
   ],
-  "coverage": -0.0006941612598224066,
+  "coverage": -0.0006931159029718798,
   "random_draws": [
    0.0011,
    0.014,
@@ -954,18 +954,6 @@
     10.2124,
     5.1629
    ],
-   "L4/H3": [
-    0.6153,
-    0.7571,
-    5.1191,
-    3.8072,
-    1.0669,
-    1.6391,
-    2.8995,
-    1.8926,
-    3.7325,
-    2.4576
-   ],
    "L10/N2931−": [
     0.0001,
     0.0,
@@ -977,6 +965,18 @@
     0.0,
     0.0,
     0.0001
+   ],
+   "L4/H3": [
+    0.6153,
+    0.7571,
+    5.1191,
+    3.8072,
+    1.0669,
+    1.6391,
+    2.8995,
+    1.8926,
+    3.7325,
+    2.4576
    ],
    "L8/H10": [
     1.0099,
@@ -1049,10 +1049,10 @@
  "reused": false,
  "inputs": {
   "environment": {
-   "device": "mps:0",
+   "device": "cpu",
    "dtype": "float32",
    "model_revision": "607a30d783dfa663caf39e06633721c8d4cfcd7e",
-   "openinterp_version": "0.6.4",
+   "openinterp_version": "0.6.5",
    "torch_version": "2.15.0",
    "transformers_version": "5.23.0",
    "streamed": null,
@@ -1060,11 +1060,11 @@
    "scan_backend": null,
    "device_name": "Apple M1 Max",
    "os": "macOS-15.6",
-   "device_choice": "auto: mps, because the GPU is free",
+   "device_choice": "--device cpu",
    "coremltools_version": null,
    "host": null,
    "agent_product": "claude-code",
-   "cpu_threads": null
+   "cpu_threads": 2
   },
   "token_id": 1528,
   "means_corpus_sha256": "ded48cfc4898c00bd663c4e26dd02baddc48f54f53469988097030686dd2a2ad",
@@ -1687,6 +1687,6 @@
   "random_seed": 0,
   "random_draws": 4
  },
- "package_version": "0.6.4",
- "written": "2026-12-02T09:51:00.380243Z"
+ "package_version": "0.6.5",
+ "written": "2026-12-02T11:59:01.189593Z"
 }
