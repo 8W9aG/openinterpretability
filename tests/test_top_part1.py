@@ -509,7 +509,7 @@ def test_evidence_lenses_and_manifold(monkeypatch, capsys):
         "v_lens",
         "attr",
     )
-    assert cut_args[-1] == ("tok", 32, 128, 64)
+    assert cut_args[-1] == ("tok", 32, 128, 128)
     assert seen_vl == [(runner, ["t0", "t1"], 2, 5, "positive")]
     assert seen_attr == [((runner, ["ex"], 2, 5, "positive"), {"skip_first": True})]
     assert stages == ["lenses", "input_attribution"]
