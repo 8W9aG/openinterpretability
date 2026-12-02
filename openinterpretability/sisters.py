@@ -54,8 +54,11 @@ class SisterRow(StrictModel):
 
     ``matches`` are its best-correlated poles there, strongest first. ``rotated`` is the
     best correlation that it reaches with a unit of a random rotation of the first
-    match's layer. ``tokens`` positions were paired. They are the share ``coverage`` of
-    the source model's positions, with each text's first token left out.
+    match's layer. Rows since #8284 store ``rotated_estimate`` instead: the formula's
+    estimate of that value (``harness/sister_reference.py``), which runs a little low.
+    :attr:`reference` gives whichever the row has. ``tokens`` positions were paired.
+    They are the share ``coverage`` of the source model's positions, with each text's
+    first token left out.
     ``layers`` and ``other_layers`` are the two models' depths, so a pole's relative depth
     is known for a model the registry has no page for.
     """
@@ -69,9 +72,20 @@ class SisterRow(StrictModel):
     tokens: int
     coverage: float
     matches: list[SisterMatch]
-    rotated: float
+    rotated: float | None = None
+    rotated_estimate: float | None = None
     layers: int | None = None
     other_layers: int | None = None
+
+    @property
+    def reference(self) -> float:
+        """The reference a sister must beat: the measured value, else the estimate."""
+        return self.rotated if self.rotated is not None else (self.rotated_estimate or 0.0)
+
+    @property
+    def estimated(self) -> bool:
+        """Whether :attr:`reference` is the formula's estimate, not a measured rotation."""
+        return self.rotated is None
 
     @property
     def top(self) -> SisterMatch | None:
@@ -87,7 +101,7 @@ class SisterRow(StrictModel):
     def sister(self) -> SisterMatch | None:
         """The best match, if it is mutual and beats the rotated reference."""
         top = self.top
-        return top if self.mutual and top.pearson > self.rotated else None
+        return top if self.mutual and top.pearson > self.reference else None
 
 
 def load_rows(path: Path | None = DEFAULT_PATH) -> dict[str, list[SisterRow]]:
@@ -168,6 +182,7 @@ def sisters(
     the site. Returns how many rows each pair got.
     """
     from openinterpretability.harness.sister_passes import Job, search
+    from openinterpretability.harness.sister_reference import check_line
 
     done = {(r.slug, r.other) for rows in load_rows(out).values() for r in rows}
     jobs, slugs = [], {}
@@ -185,6 +200,9 @@ def sisters(
         search(
             jobs, load_runner, texts, k=k, progress=lambda stage, n: echo(f"{stage}: {n} positions")
         )
+        for job in jobs:
+            if job.check is not None:
+                echo(check_line(job.other[0], *job.check))
     out.parent.mkdir(parents=True, exist_ok=True)
     wrote = {pair: 0 for pair in todo}
     with out.open("a") as f:
@@ -229,7 +247,8 @@ def _row(slug: str, prefix: str, found, common: dict) -> SisterRow:
         )
         for i, m in enumerate(found.matches)
     ]
-    return SisterRow(slug=slug, matches=matches, rotated=round(found.rotated, 4), **common)
+    key = "rotated_estimate" if found.estimate else "rotated"
+    return SisterRow(slug=slug, matches=matches, **{key: round(found.rotated, 4)}, **common)
 
 
 def by_match_slug(rows: dict[str, list[SisterRow]]) -> dict[str, list[SisterRow]]:

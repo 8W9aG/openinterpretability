@@ -108,7 +108,6 @@ openinterpretability/harness/probing.py::fit_logistic
 openinterpretability/harness/probing.py::compare
 openinterpretability/harness/scan.py::TopExamples.top
 openinterpretability/harness/sister_passes.py::_Stages.source_series
-openinterpretability/harness/sister_passes.py::_Stages._match_pass
 openinterpretability/harness/sister_passes.py::_Stages._correlate
 openinterpretability/harness/sister_passes.py::_gather
 openinterpretability/harness/sites.py::site_hooks

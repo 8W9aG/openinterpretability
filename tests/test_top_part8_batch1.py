@@ -106,6 +106,7 @@ def test_sisters_verified_pinned_run_common_row_view_linked_and_format(
         matches=[SimpleNamespace(layer=1, neuron_idx=2, pole="positive", pearson=0.12346)],
         back=[SimpleNamespace(layer=0, neuron_idx=10, pole="positive", pearson=0.56786)],
         rotated=0.23456,
+        estimate=False,
     )
     row_obj = sisters._row(s10, "m--a", found_obj, c_a)
     assert row_obj.matches[0].pearson == 0.1235

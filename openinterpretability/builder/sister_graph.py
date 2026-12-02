@@ -35,7 +35,8 @@ class _Edge:
     b: str
     pearson: float
     sister: bool
-    rotated: float
+    rotated: float  # the reference: measured, or estimated (#8284)
+    estimated: bool = False
 
 
 def _layer(slug: str) -> int:
@@ -62,7 +63,10 @@ def _edges(name: str, rows: dict) -> dict[str, dict[tuple[str, str], _Edge]]:
                 other, pair = names[_source(row)], (match, row.slug)
             else:
                 continue
-            edge = _Edge(*pair, row.top.pearson, row.sister is not None, row.rotated)
+            # The reference is a measured rotation, or the formula's estimate (#8284).
+            edge = _Edge(
+                *pair, row.top.pearson, row.sister is not None, row.reference, row.estimated
+            )
             old = out[other].get(pair)
             if old is None or edge.sister or (edge.pearson > old.pearson and not old.sister):
                 out[other][pair] = edge
@@ -181,4 +185,4 @@ def _panel(other: str, edges: list[_Edge], depth: tuple[int, int], studied) -> d
 
 def _sister_line(e: _Edge, nodes: dict) -> dict:
     return {"a": nodes[e.a], "b": nodes[e.b], "pearson": e.pearson, "rotated": e.rotated,
-            "href": sister_match_href(e.a, e.b)}  # fmt: skip
+            "estimated": e.estimated, "href": sister_match_href(e.a, e.b)}  # fmt: skip
