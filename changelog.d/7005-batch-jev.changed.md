@@ -1,0 +1,2 @@
+- `loop`, `explain-family --run`, and `draw_steps` now accept `--judge-model` (for example `typesafe/jev-latest`) to override the reviewer as judge (#7005, #8212).
+- `explain-family --run` now accepts `--batch` and `--batch-minutes` to land multiple experiments per PR, and `loop_batch` reuses the weekly scan corpus instead of rebuilding a fresh corpus per experiment (#7005, #8213).

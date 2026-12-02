@@ -150,3 +150,54 @@ def test_a_run_with_a_runner_measures_the_causal_coverage(tmp_path):
     assert isinstance(share, ShareMeter) and share.groups == [kept]  # only the answer's groups
     causal = _meter(found, ask, ("runner", "means"), tmp_path)
     assert isinstance(causal, CoverageMeter) and causal.groups == [kept]
+
+
+def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, monkeypatch):
+    import click
+
+    from openinterpretability.explain_run import Prepared, run_plan
+    from openinterpretability.loop_batch import Batch
+
+    seen = {}
+
+    def fake_run_loop(proposer, reviewer, plan_next, **kwargs):
+        seen.update(proposer=proposer, reviewer=reviewer, kwargs=kwargs)
+        return 0
+
+    monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
+    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
+    ask = SimpleNamespace(model="toy")
+    plan = Prepared([], 0.9, lambda: 0.9, [], 0.9)
+    batch = Batch(5, 10.0)
+    run_plan(
+        None,
+        ask,
+        ("a/p", "b/r", ""),
+        3,
+        5,
+        tmp_path,
+        prepared=plan,
+        judge="typesafe/jev-latest",
+        batch=batch,
+    )
+    assert seen["kwargs"]["judge"] == "typesafe/jev-latest"
+    assert seen["kwargs"]["batch"] is batch
+
+    with pytest.raises(click.BadParameter, match="external/j"):
+        run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan, judge="external/j")
+
+    with pytest.raises(click.UsageError, match="--local and --batch"):
+        run_plan(
+            None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, local=True, prepared=plan, batch=batch
+        )
+
+    _claude_on_path(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        "openinterpretability.cli_loop.loop_worktree", lambda *a: (tmp_path, tmp_path)
+    )
+    with pytest.raises(click.UsageError, match="--batch needs a LiteLLM model"):
+        run_plan(None, ask, ("", "", ""), 3, 5, tmp_path, prepared=plan, batch=batch)
+    with pytest.raises(click.UsageError, match="--judge-model needs a LiteLLM model"):
+        run_plan(
+            None, ask, ("", "", ""), 3, 5, tmp_path, prepared=plan, judge="typesafe/jev-latest"
+        )

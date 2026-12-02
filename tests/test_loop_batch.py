@@ -157,7 +157,9 @@ def _iteration_fakes(monkeypatch, calls, slug_ok=True, fail=False):
     monkeypatch.setattr(el, "draw_slug", lambda choice: slug)
     claim = SimpleNamespace(commands=["git switch -c experiment/m-L1-N2", "gh pr create --draft"])
     monkeypatch.setattr(
-        el, "steps", lambda *a: calls.append(("steps", a[1:])) or [claim, "work", "post"]
+        el,
+        "steps",
+        lambda *a, **kw: calls.append(("steps", a[1:], kw)) or [claim, "work", "post"],
     )
     monkeypatch.setattr(el, "run_command", lambda command: calls.append(("cmd", command)))
 
@@ -179,7 +181,7 @@ def test_batch_iteration_claims_with_a_branch_and_waits_for_the_batch(calls, mon
     assert (result.slug, result.verdict, result.url, result.merged) == (
         "m/L1/N2", "VERIFIED", "claim/experiment/m-L1-N2", False,
     )  # fmt: skip
-    assert ("steps", ("corpus.jsonl", "p", "r", True)) in calls  # a fresh corpus per scan
+    assert ("steps", ("corpus.jsonl", "p", "r"), {"weekly_corpus": True}) in calls
     assert ("cmd", "git switch -c claim/experiment/m-L1-N2") in calls
     assert not any(c[0] == "cmd" and "gh pr create" in c[1] for c in calls)
     assert batch.entries == [Entry("claim/experiment/m-L1-N2", "m/L1/N2", "VERIFIED",
@@ -190,10 +192,11 @@ def test_batch_iteration_flushes_when_the_batch_is_due(calls, monkeypatch):
     _iteration_fakes(monkeypatch, calls)
     batch = Batch(1)
     monkeypatch.setattr(Batch, "flush", lambda self, pending: "https://pr/5")
-    options = el.Options("p", "r", corpus="/c.jsonl", batch=batch)
+    options = el.Options("p", "r", corpus="/c.jsonl", batch=batch, judge="typesafe/jev-latest")
     result = loop_batch.batch_iteration(options, None, None)
     assert result.url == "https://pr/5"
-    assert ("steps", ("/c.jsonl", "p", "r", False)) in calls  # the loop's one corpus
+    expected = {"weekly_corpus": False, "judge": "typesafe/jev-latest"}
+    assert ("steps", ("/c.jsonl", "p", "r"), expected) in calls
 
 
 def test_batch_iteration_deletes_the_claim_when_the_work_fails(calls, monkeypatch):
