@@ -137,15 +137,40 @@ class FamilyMeter:
         Returns:
             The lowest prompt's coverage.
         """
-        key = self._key()
-        found = self._reused(key)
-        self.shares = found if found is not None else [meter() for meter in self.meters]
+        from openinterpretability.explanation_targets import _Keyed
+
+        reg = self._registry()
+        keyed = [m for m in self.meters if isinstance(m, _Keyed)]
+        for meter in keyed:
+            meter._cache = reg[(meter.model, meter.wiki_dir)]
+        try:
+            key = self._key()
+            found = self._reused(key)
+            self.shares = found if found is not None else [meter() for meter in self.meters]
+        finally:
+            for meter in keyed:
+                meter._cache = None
         if found is None and key is not None:
             self._keep(key, self.shares)
         each = ", ".join(f"{share:.1%}" for share in self.shares)
         again = ", reused" if found is not None else ""
         self.note = f", the lowest of {len(self.shares)} prompts: {each}{again}"
         return min(self.shares)
+
+    def _registry(self) -> dict:
+        """Load registry and circuit labels once per ``(model, wiki_dir)`` across keyed meters."""
+        from openinterpretability.explain import registry_labels
+        from openinterpretability.explain_groups import circuit_labels
+        from openinterpretability.explanation_targets import _Keyed
+
+        loaded: dict = {}
+        for meter in self.meters:
+            if isinstance(meter, _Keyed) and (pair := (meter.model, meter.wiki_dir)) not in loaded:
+                loaded[pair] = (
+                    registry_labels(meter.wiki_dir, meter.model),
+                    circuit_labels(meter.wiki_dir, meter.model),
+                )
+        return loaded
 
     def _key(self) -> list | None:
         """Each prompt's explained units, or None if a meter can't say (it is measured)."""
@@ -255,6 +280,7 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
     """
     import click
 
+    from openinterpretability.explain import registry_labels
     from openinterpretability.explain_coverage import scorer
     from openinterpretability.explain_run import Prepared, _meter
     from openinterpretability.explanation_targets import standby_targets, targets
@@ -278,9 +304,10 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
                f"{len(founds)} prompts to {target:.0%}.")  # fmt: skip
     model = asks[0].model
     chosen = targets([*order, *groups_of(plans)], model, founds[0].groups)
+    labels = registry_labels(wiki_dir, model)
     standby: dict = {}
     for found in founds:
-        for t in standby_targets(found.result.order, chosen, model, wiki_dir):
+        for t in standby_targets(found.result.order, chosen, model, wiki_dir, labels):
             standby.setdefault(t.slug, t)
     pairs = zip(founds, asks, strict=True)
     meter = FamilyMeter([_meter(found, ask, measure, wiki_dir) for found, ask in pairs])

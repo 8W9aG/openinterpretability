@@ -1,0 +1,2 @@
+- Batched `prompt_coverage(..., minimal=False)` for `CoverageMeter` and shared one registry load across `FamilyMeter`, cutting 8-prompt measurement from 177 s to 2.5 s (#7005).
+- Scoped `TargetedDraws` to one model's records and added SHA-256 blob reuse in `SlimDiskCache` across worktrees, cutting first loop-worktree reads from 91 s to 4.7 s (#7005).

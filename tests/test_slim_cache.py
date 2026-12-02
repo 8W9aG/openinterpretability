@@ -206,3 +206,75 @@ def test_sqlite_for_keep_selects_active_only_for_slim_archive(monkeypatch, tmp_p
     monkeypatch.setenv(slim_cache.SLIM_CACHE_ENV, "0")
     slimmed = wiki.load_archive_paths(wiki_dir, keep=SlimArchive([]))
     assert len(slimmed) == 1 and slimmed[0][1].submission.top_examples == []
+
+
+def test_blob_cache_reuses_slim_record_across_worktrees_and_backfills(
+    monkeypatch, tmp_path, record
+):
+    import hashlib
+
+    from tests.test_errata import erratum
+
+    db = tmp_path / "cache.sqlite"
+    monkeypatch.setenv(slim_cache.SLIM_CACHE_ENV, str(db))
+    wt_a, wt_b = tmp_path / "wt_a" / "wiki", tmp_path / "wt_b" / "wiki"
+    p_a = _write_record(wt_a, record)
+    p_b = wiki.archive_path(wt_b, record)
+    p_b.parent.mkdir(parents=True, exist_ok=True)
+    raw = p_a.read_bytes()
+    p_b.write_bytes(raw)
+    expected_claim = claim_of(record)
+
+    # First worktree populates both slim_records and slim_blobs.
+    arch_a = SlimArchive([])
+    pairs_a = wiki.load_archive_paths(wt_a, keep=arch_a)
+    assert len(pairs_a) == 1
+
+    # Second worktree hits slim_blobs without ever parsing the full raw JSON bytes.
+    orig_validate = AuditRecord.model_validate_json
+    seen_payloads: list[bytes] = []
+
+    def spy_validate(cls, data, *args, **kwargs):
+        seen_payloads.append(data)
+        if data == raw:
+            raise AssertionError("parsed full JSON despite matching slim_blobs SHA-256")
+        return orig_validate(data, *args, **kwargs)
+
+    monkeypatch.setattr(AuditRecord, "model_validate_json", classmethod(spy_validate))
+    arch_b = SlimArchive([])
+    pairs_b = wiki.load_archive_paths(wt_b, keep=arch_b)
+    assert len(pairs_b) == 1 and len(seen_payloads) == 1
+    assert pairs_b[0][1] == pairs_a[0][1]
+    assert arch_b.claims[id(pairs_b[0][1])] == expected_claim
+    assert arch_b.paths[id(pairs_b[0][1])] == p_b
+
+    # Backfill populated wt_b's path+stamp entry, so a second load skips read_bytes() too.
+    monkeypatch.setattr(AuditRecord, "model_validate_json", orig_validate)
+    orig_read = Path.read_bytes
+
+    def fail_read(self):
+        if self == p_b:
+            raise AssertionError("read bytes after blob backfill")
+        return orig_read(self)
+
+    monkeypatch.setattr(Path, "read_bytes", fail_read)
+    arch_b2 = SlimArchive([])
+    pairs_b2 = wiki.load_archive_paths(wt_b, keep=arch_b2)
+    assert pairs_b2[0][1] == pairs_a[0][1]
+    assert arch_b2.claims[id(pairs_b2[0][1])] == expected_claim
+    monkeypatch.setattr(Path, "read_bytes", orig_read)
+
+    # Direct _load_blob edge cases: stamp=None, errata-edited fallback, and SQL error.
+    digest = hashlib.sha256(raw).hexdigest()
+    with slim_cache.SlimDiskCache.open(db) as disk:
+        arch = SlimArchive([])
+        hit = disk._load_blob(p_b, None, digest, arch)
+        assert hit == pairs_a[0][1] and disk._pending == []
+        edit_err = erratum(
+            records=[record_ref(record)], edits=[{"path": "verdict.status", "value": "REJECTED"}]
+        )
+        assert disk._load_blob(p_b, wiki.file_stamp(p_b), digest, SlimArchive([edit_err])) is None
+        assert disk._pending == []
+        assert disk._conn is not None
+        disk._conn.execute("DROP TABLE slim_blobs")
+        assert disk._load_blob(p_b, wiki.file_stamp(p_b), digest, arch) is None

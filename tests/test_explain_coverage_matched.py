@@ -93,24 +93,70 @@ def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
     ]
     batched = ec._leave_one_out(runner, means, prompt, token, -1, keep)
     assert batched == pytest.approx(expected, abs=1e-9)
-    # Also verify None propagation when raw_masks returns None.
+    # minimal=False batches keep + random draws in one pass and skips minimal_set pruning.
+    order = (
+        [(u, 1.0, "VERIFIED", True) for u in keep]
+        + [((0, n, "positive"), 0.1, "unstudied", False) for n in range(6)]
+        + [((1, h, HEAD), 0.1, "unstudied", False) for h in range(2)]
+    )
+    full = ec.prompt_coverage(runner, prompt, means, token, -1, order, draws=3, seed=7)
+    monkeypatch.setattr(
+        ec, "minimal_set", lambda *a, **k: (_ for _ in ()).throw(AssertionError("called minimal"))
+    )
+    fast = ec.prompt_coverage(
+        runner, prompt, means, token, -1, order, draws=3, seed=7, minimal=False
+    )
+    for key in ("units", "clean", "ablated", "kept", "coverage", "raw", "random", "random_spread"):
+        assert fast[key] == pytest.approx(full[key], abs=1e-9)
+    assert fast["random_draws"] == pytest.approx(full["random_draws"], abs=1e-9)
+    assert fast["overshoot"] == full["overshoot"]
+    assert fast["random_matched"] is True
+    assert fast["heads_kept"] == full["heads_kept"] == {1: 1}
+    assert fast["n_heads"] == full["n_heads"] == runner.n_heads
+    assert fast["heads_only"] is None and fast["poles_only"] is None
+    assert fast["minimal_units"] == [] and fast["minimal_coverage"] is None
+
+    # Empty keep set with minimal=False skips random draws cleanly.
+    empty_order = [(u, 0.1, "unstudied", False) for u in keep]
+    empty_fast = ec.prompt_coverage(runner, prompt, means, token, -1, empty_order, minimal=False)
+    assert empty_fast["units"] == 0 and empty_fast["random"] is None
+    assert empty_fast["random_draws"] == [] and empty_fast["heads_kept"] == {}
+
+    # Also verify None propagation and overshoot clamping in _fast_coverage and _leave_one_out.
+    from types import SimpleNamespace
     monkeypatch.setattr(
         ec,
         "scorer",
-        lambda *a, **k: type(
-            "S",
-            (),
-            {
-                "masks": lambda self, sets: (
-                    __import__("torch").zeros(2, 1, 8, dtype=__import__("torch").bool),
-                    __import__("torch").zeros(2, 1, 8, dtype=__import__("torch").bool),
-                    __import__("torch").zeros(2, 1, 2, dtype=__import__("torch").bool),
-                ),
-                "raw_masks": lambda self, m: [None, 1.5, 0.4, 0.2],
-            },
-        )(),
+        lambda *a, **k: SimpleNamespace(
+            clean=-1.0,
+            ablated=-5.0,
+            raw=lambda sets: [1.5, None, 1.2, 0.4][: len(sets)],
+            masks=lambda sets: (
+                __import__("torch").zeros(2, 1, 8, dtype=__import__("torch").bool),
+                __import__("torch").zeros(2, 1, 8, dtype=__import__("torch").bool),
+                __import__("torch").zeros(2, 1, 2, dtype=__import__("torch").bool),
+            ),
+            raw_masks=lambda m: [None, 1.5, 0.4, 0.2],
+        ),
     )
+    over = ec.prompt_coverage(
+        runner, prompt, SimpleNamespace(heads=None), token, -1, order, draws=3, minimal=False
+    )
+    assert over["coverage"] == 1.0 and over["raw"] == 1.5 and over["overshoot"] is True
+    assert over["kept"] == pytest.approx(1.0) and over["random_draws"] == [1.0, 0.4]
+    assert over["n_heads"] is None
     assert ec._leave_one_out(runner, means, prompt, token, -1, keep) == [None, 1.0, 0.4, 0.2]
+
+    monkeypatch.setattr(
+        ec,
+        "scorer",
+        lambda *a, **k: SimpleNamespace(
+            clean=-1.0, ablated=-1.0, raw=lambda sets: [None] * len(sets)
+        ),
+    )
+    flat = ec.prompt_coverage(runner, prompt, means, token, -1, order, draws=2, minimal=False)
+    assert flat["coverage"] is None and flat["kept"] == -1.0 and flat["overshoot"] is False
+    assert flat["random"] is None and flat["random_draws"] == []
 
 
 def test_the_page_cautions_and_marks_an_unmatched_baseline(tmp_path, record):

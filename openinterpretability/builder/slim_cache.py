@@ -10,6 +10,7 @@ representation (~15-25 KB) instead of their full evidence payload.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import sqlite3
 from pathlib import Path
@@ -34,11 +35,20 @@ CREATE TABLE IF NOT EXISTS slim_records (
     slim_json BLOB NOT NULL
 )
 """
+_BLOB_SCHEMA = """
+CREATE TABLE IF NOT EXISTS slim_blobs (
+    sha256 TEXT PRIMARY KEY,
+    claim TEXT NOT NULL,
+    slim_json BLOB NOT NULL
+)
+"""
 _SELECT = (
     "SELECT path, mtime_ns, size, ino, claim, slim_json FROM slim_records "
     "WHERE path >= ? AND path < ?"
 )
+_SELECT_BLOB = "SELECT claim, slim_json FROM slim_blobs WHERE sha256 = ?"
 _UPSERT = "INSERT OR REPLACE INTO slim_records VALUES (?, ?, ?, ?, ?, ?)"
+_UPSERT_BLOB = "INSERT OR REPLACE INTO slim_blobs VALUES (?, ?, ?)"
 
 Stamp = tuple[int, int, int]
 Row = tuple[int, int, int, str, bytes]
@@ -92,6 +102,7 @@ class SlimDiskCache:
         """
         self._conn = conn
         self._pending: list[tuple[str, int, int, int, str, bytes]] = []
+        self._pending_blobs: list[tuple[str, str, bytes]] = []
 
     @property
     def active(self) -> bool:
@@ -127,6 +138,7 @@ class SlimDiskCache:
             conn = sqlite3.connect(target, timeout=5.0)
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute(_SCHEMA)
+            conn.execute(_BLOB_SCHEMA)
             return cls(conn)
         except (OSError, sqlite3.Error):
             return cls(None)
@@ -171,10 +183,17 @@ class SlimDiskCache:
             cached = self.load(path, stamp, keep, rows)
             if cached is not None:
                 return cached
-        record = AuditRecord.model_validate_json(path.read_bytes())
+        raw = path.read_bytes()
+        digest = ""
+        if self._conn is not None:
+            digest = hashlib.sha256(raw).hexdigest()
+            cached = self._load_blob(path, stamp, digest, keep)
+            if cached is not None:
+                return cached
+        record = AuditRecord.model_validate_json(raw)
         held = keep(path, record) if keep else record
         if self._conn is not None:
-            self.put(path, stamp, held, keep)
+            self.put(path, stamp, held, keep, digest=digest)
         return held
 
     def __enter__(self) -> SlimDiskCache:
@@ -215,6 +234,62 @@ class SlimDiskCache:
         except sqlite3.Error:
             return {}
 
+    def _validate(
+        self, path: Path, claim: str, payload: bytes, archive: SlimArchive
+    ) -> AuditRecord | None:
+        """Validate a cached slim JSON payload unless an erratum edits the record.
+
+        Args:
+            path: Experiment JSON path.
+            claim: Cached full-submission claim hash.
+            payload: Serialized slim JSON bytes.
+            archive: Active :class:`~openinterpretability.builder.slim.SlimArchive`.
+
+        Returns:
+            The validated slim :class:`AuditRecord`, or None on error or errata edit.
+        """
+        try:
+            held = AuditRecord.model_validate_json(payload)
+        except ValueError:
+            return None
+        # Errata that edit a record need the full JSON, so fall back to disk.
+        if held.verdict is None or any(e.edits for e in covering(archive.errata, held)):
+            return None
+        archive.paths[id(held)], archive.claims[id(held)] = path, claim
+        return held
+
+    def _load_blob(
+        self,
+        path: Path,
+        stamp: Stamp | None,
+        digest: str,
+        archive: SlimArchive,
+    ) -> AuditRecord | None:
+        """Look up a slim record by raw-file SHA-256 across worktrees (#7005).
+
+        Args:
+            path: Experiment JSON path in the current worktree.
+            stamp: Current ``(mtime_ns, size, ino)`` of ``path``, or None.
+            digest: SHA-256 hex digest of ``path``'s raw bytes.
+            archive: Active :class:`~openinterpretability.builder.slim.SlimArchive`.
+
+        Returns:
+            The validated slim :class:`AuditRecord`, or None on miss or error.
+        """
+        try:
+            row = self._conn.execute(_SELECT_BLOB, (digest,)).fetchone()
+        except sqlite3.Error:
+            return None
+        if row is None:
+            return None
+        held = self._validate(path, row[0], row[1], archive)
+        if held is not None and stamp is not None:
+            # Backfill this worktree's path+stamp entry so the next load avoids reading bytes.
+            self._pending.append(
+                (str(path.resolve()), stamp[0], stamp[1], stamp[2], row[0], row[1])
+            )
+        return held
+
     def load(
         self,
         path: Path,
@@ -238,15 +313,7 @@ class SlimDiskCache:
         row = rows.get(str(path.resolve()))
         if row is None or row[:3] != stamp:
             return None
-        try:
-            held = AuditRecord.model_validate_json(row[4])
-        except ValueError:
-            return None
-        # Errata that edit a record need the full JSON, so fall back to disk.
-        if held.verdict is None or any(e.edits for e in covering(archive.errata, held)):
-            return None
-        archive.paths[id(held)], archive.claims[id(held)] = path, row[3]
-        return held
+        return self._validate(path, row[3], row[4], archive)
 
     def put(
         self,
@@ -254,6 +321,8 @@ class SlimDiskCache:
         stamp: Stamp | None,
         held: AuditRecord,
         archive: SlimArchive,
+        *,
+        digest: str = "",
     ) -> None:
         """Queue a freshly slimmed record for batched persistence on :meth:`close`.
 
@@ -262,6 +331,7 @@ class SlimDiskCache:
             stamp: Current ``(mtime_ns, size, ino)`` of ``path``, or None.
             held: Record returned by ``archive(path, full_record)``.
             archive: Active :class:`~openinterpretability.builder.slim.SlimArchive`.
+            digest: Optional raw-file SHA-256 hex digest for cross-worktree reuse.
         """
         if self._conn is None or stamp is None:
             return
@@ -270,6 +340,8 @@ class SlimDiskCache:
             return
         payload = held.model_dump_json().encode()
         self._pending.append((str(path.resolve()), stamp[0], stamp[1], stamp[2], claim, payload))
+        if digest:
+            self._pending_blobs.append((digest, claim, payload))
 
     def close(self) -> None:
         """Commit queued rows in one transaction and close the SQLite connection.
@@ -286,9 +358,12 @@ class SlimDiskCache:
             if self._pending:
                 with self._conn:
                     self._conn.executemany(_UPSERT, self._pending)
+                    if self._pending_blobs:
+                        self._conn.executemany(_UPSERT_BLOB, self._pending_blobs)
         except sqlite3.Error:
             pass
         finally:
             self._pending.clear()
+            self._pending_blobs.clear()
             self._conn.close()
             self._conn = None
