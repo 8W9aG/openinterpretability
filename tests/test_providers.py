@@ -244,3 +244,26 @@ def test_the_old_keychain_name_is_tried_and_none_when_neither_has_the_key(monkey
     monkeypatch.setattr(providers.subprocess, "run", fake_run)
     assert providers.key(providers.load("muse")) is None
     assert services == [new, old]
+
+
+def test_dotenv_value_and_key_fallback(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setattr(providers.shutil, "which", lambda _: None)
+    assert providers.dotenv_value("DEEPSEEK_API_KEY") is None
+    assert providers.dotenv_key_for_model("deepseek/deepseek-flash") is None
+
+    env_file = tmp_path / ".env"
+    env_file.write_text('# comment\nEMPTY_KEY=\n  DEEPSEEK_API_KEY = "demo-dotenv-key" \nOTHER=x\n')
+    assert providers.dotenv_value("EMPTY_KEY") is None
+    assert providers.dotenv_value("MISSING_KEY") is None
+    assert providers.dotenv_value("DEEPSEEK_API_KEY") == "demo-dotenv-key"
+    assert providers.dotenv_value("DEEPSEEK_API_KEY", env_file) == "demo-dotenv-key"
+    assert providers.key(providers.load("deepseek")) == "demo-dotenv-key"
+    assert providers.dotenv_key_for_model("deepseek/deepseek-flash") == "demo-dotenv-key"
+    assert providers.dotenv_key_for_model("unknown/model") is None
+
+    # Environment variable takes precedence over .env.
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "demo-env-key")
+    assert providers.dotenv_key_for_model("deepseek/deepseek-flash") is None
+    assert providers.key(providers.load("deepseek")) == "demo-env-key"

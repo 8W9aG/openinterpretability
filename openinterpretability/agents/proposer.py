@@ -270,24 +270,28 @@ class ProposerAgent(LLMAgent):
         related: str = "",
         superposition_profile=None,
         manifold=None,
+        runner: NeuronHookRunner | None = None,
     ) -> HypothesisDraft:
-        """Ask the proposer for a hypothesis about ``identifier``."""
+        """Ask the proposer for a hypothesis about ``identifier``.
+
+        When ``runner`` is given for a direct API model, runs one live measurement-and-refinement
+        call on Call 1's counterfactuals (#8208).
+        """
         prompt = self.proposal_prompt(
-            identifier,
-            examples,
-            lens,
-            confounds,
-            correlated,
-            head_profile,
-            attribution,
-            dictionary_profile,
-            first_token_floor,
-            full_snippets,
-            related,
-            superposition_profile,
+            identifier, examples, lens, confounds, correlated, head_profile, attribution,
+            dictionary_profile, first_token_floor, full_snippets, related, superposition_profile,
             manifold,
-        )
-        return self.structured(HypothesisDraft, prompt)
+        )  # fmt: skip
+        draft = self.structured(HypothesisDraft, prompt)
+        if runner is not None and not self.model.startswith("external/"):
+            from openinterpretability.agents.proposer_refine import refine_draft
+
+            return refine_draft(
+                self, prompt, draft, runner, identifier, examples, head_profile=head_profile,
+                dictionary_profile=dictionary_profile, first_token_floor=first_token_floor,
+                superposition_profile=superposition_profile,
+            )  # fmt: skip
+        return draft
 
     @staticmethod
     def proposal_prompt(
