@@ -44,27 +44,51 @@ DRAWS = 4  # random sets for the baseline
 SEED = 0  # their seed, which a record stores (#4793)
 
 
+def _neuron_keep_hook(mean: torch.Tensor, layer_poles: list[tuple[int, str]]):
+    """Mean-ablate a layer's neurons past token 0 except the kept ``layer_poles``.
+
+    Args:
+        mean: Layer mean activation tensor.
+        layer_poles: ``(index, pole)`` pairs to keep active.
+
+    Returns:
+        Forward hook callable.
+    """
+    pos_idx = [n for n, pole in layer_poles if pole == "positive"]
+    neg_idx = [n for n, pole in layer_poles if pole != "positive"]
+
+    def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Keep the active side of each listed pole, replacing everything else with the mean.
+
+        Args:
+            act: Layer neuron activation tensor.
+
+        Returns:
+            Intervened activation tensor.
+        """
+        out = mean.to(act).expand_as(act).clone()
+        if pos_idx:
+            a = act[..., pos_idx]
+            out[..., pos_idx] = torch.where(a > 0, a, out[..., pos_idx])
+        if neg_idx:
+            a = act[..., neg_idx]
+            out[..., neg_idx] = torch.where(a < 0, a, out[..., neg_idx])
+        out[..., 0, :] = act[..., 0, :]  # the first token stays, as in the attribution
+        return out
+
+    return intervene
+
+
 def keep_hooks(runner, means, keep: Iterable[tuple[int, int, str]]):
     """``(neuron hooks, head hooks)`` that mean-ablate every unit but ``keep``, past token 0."""
     poles: dict[int, list[tuple[int, str]]] = {}
     heads: dict[int, set[int]] = {}
+    # Partition kept units by layer so each layer hook inspects only its own poles and heads.
     for layer, index, pole in keep:
         if pole == HEAD:
             heads.setdefault(layer, set()).add(index)
         else:
             poles.setdefault(layer, []).append((index, pole))
-
-    def neurons_at(layer: int):
-        def intervene(act: torch.Tensor) -> torch.Tensor:
-            out = means.neurons[layer].to(act).expand_as(act).clone()
-            for n, pole in poles.get(layer, []):
-                a = act[..., n]
-                active = a > 0 if pole == "positive" else a < 0
-                out[..., n] = torch.where(active, a, out[..., n])
-            out[..., 0, :] = act[..., 0, :]  # the first token stays, as in the attribution
-            return out
-
-        return intervene
 
     def heads_at(layer: int):
         def intervene(z: torch.Tensor) -> torch.Tensor:
@@ -79,7 +103,7 @@ def keep_hooks(runner, means, keep: Iterable[tuple[int, int, str]]):
         return intervene
 
     layers = range(runner.n_layers)
-    return {la: neurons_at(la) for la in layers}, (
+    return {la: _neuron_keep_hook(means.neurons[la], poles.get(la, [])) for la in layers}, (
         {la: heads_at(la) for la in layers} if means.heads else {}
     )
 
@@ -128,11 +152,17 @@ def prompt_coverage(runner, prompt, means, token, position, order, *, draws=DRAW
         progress.step()
     baseline = [r for r in randoms if r is not None]
     raw = _raw(clean, ablated, kept)
+    full = _share(clean, ablated, kept)
     heads = [u for u in keep if u[2] == HEAD]
-    minimal = minimal_set(share, keep, _share(clean, ablated, kept)) if keep else []
+    loo = (
+        _leave_one_out(runner, means, prompt, token, position, keep)
+        if keep and full is not None and full > 0 and runner is not None and means is not None
+        else None
+    )
+    minimal = minimal_set(share, keep, full, leave_one_out=loo) if keep else []
     return {
         "units": len(keep), "clean": clean, "ablated": ablated, "kept": kept,
-        "coverage": _share(clean, ablated, kept), "raw": raw,
+        "coverage": full, "raw": raw,
         "overshoot": raw is not None and raw > 1.0,  # the kept units push past the clean run
         "random": sum(baseline) / len(baseline) if baseline else None,
         "random_draws": baseline,  # each draw's coverage, for the page's figure (#4479)
@@ -171,21 +201,60 @@ def matched_draw(rng: random.Random, units: list, keep: list) -> list:
 MINIMAL = 0.9  # the minimal set keeps at least this share of the kept set's coverage
 
 
-def minimal_set(share, keep: list, full: float | None, keep_share: float = MINIMAL) -> list:
+def _leave_one_out(runner, means, prompt: str, token: int, position: int, keep: list) -> list:
+    """Batched leave-one-out coverages for Pass 1 of :func:`minimal_set` (#7005).
+
+    Args:
+        runner: The model's runner.
+        means: Each unit's corpus mean.
+        prompt: The prompt.
+        token: The answer token id.
+        position: The answer position.
+        keep: The kept units, one dropped per row.
+
+    Returns:
+        Credited coverage with ``keep[i]`` removed, in ``keep`` order.
+    """
+    sets = scorer(runner, means, prompt, token, position, [])
+    base = sets.masks([keep])
+    # Expand the single kept mask to len(keep) rows and clear one unit per row.
+    masks = tuple(m.expand(-1, len(keep), -1).clone() for m in base)
+    for row, (layer, index, pole) in enumerate(keep):
+        target = masks[2] if pole == HEAD else masks[0] if pole == "positive" else masks[1]
+        target[layer, row, index] = False
+    return [None if v is None else min(v, 1.0) for v in sets.raw_masks(masks)]
+
+
+def minimal_set(
+    share, keep: list, full: float | None, keep_share: float = MINIMAL, *, leave_one_out=None
+) -> list:
     """The smallest subset of ``keep`` found whose coverage stays >= ``keep_share`` × ``full``.
 
-    It is greedy, in two passes, at about two forward passes per unit. The first pass
-    measures each unit's drop when it alone is removed. The second removes units in order of
-    smallest drop, while the coverage holds. ``share(units)`` is the coverage of ``units``.
+    It is greedy, in two passes. The first pass measures each unit's drop when it alone is
+    removed (batched when ``leave_one_out`` is supplied). The second removes units in order
+    of smallest drop, while the coverage holds. ``share(units)`` is the coverage of ``units``.
+
+    Args:
+        share: Callable returning the credited coverage for a subset of ``keep``.
+        keep: The explained units to prune.
+        full: The coverage of ``keep``.
+        keep_share: Minimum fraction of ``full`` to retain.
+        leave_one_out: Optional precomputed coverages with ``keep[i]`` removed.
+
+    Returns:
+        The pruned subset of ``keep``.
     """
     if full is None or full <= 0:
         return list(keep)
     floor = keep_share * full
-    drops, progress = [], Progress("units tried for the minimal set", 2 * len(keep))
+    steps = len(keep) if leave_one_out is not None else 2 * len(keep)
+    drops, progress = [], Progress("units tried for the minimal set", steps)
+    # Pass 1: score each single-unit drop (reusing batched values when available).
     for i, unit in enumerate(keep):
-        rest = share(keep[:i] + keep[i + 1 :])
+        rest = share(keep[:i] + keep[i + 1 :]) if leave_one_out is None else leave_one_out[i]
         drops.append(((full - rest) if rest is not None else float("inf"), i, unit))
-        progress.step()
+        if leave_one_out is None:
+            progress.step()
     current = list(keep)
     for _, _, unit in sorted(drops, key=lambda d: (d[0], d[1])):
         trial = [u for u in current if u != unit]

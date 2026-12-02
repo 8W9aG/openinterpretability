@@ -636,7 +636,6 @@ openinterpretability/explain.py::explain
 openinterpretability/explain_coverage.py::keep_hooks
 openinterpretability/explain_coverage.py::prompt_coverage
 openinterpretability/explain_coverage.py::matched_draw
-openinterpretability/explain_coverage.py::minimal_set
 openinterpretability/explain_coverage.py::coverage_plan
 openinterpretability/explain_figure_data.py::figure_data
 openinterpretability/explain_figure_data.py::head_strength
