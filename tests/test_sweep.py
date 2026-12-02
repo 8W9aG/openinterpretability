@@ -86,8 +86,9 @@ def test_the_shape_of_a_pole_that_fires_high():
 
 
 def test_no_variance_explains_nothing():
-    groups = {0: torch.tensor([2.0, 2.0])}
-    assert float(sw.explained(groups, torch.tensor([2.0]), torch.tensor([2.0]), 2)[0]) == 0.0
+    sums = torch.tensor([[2.0]], dtype=torch.float64)
+    counts = torch.tensor([2.0], dtype=torch.float64)
+    assert float(sw.explained(sums, counts, torch.tensor([2.0]), torch.tensor([2.0]), 2)[0]) == 0.0
 
 
 def test_the_command_writes_one_row_per_pole(toy_runner, tmp_path, monkeypatch):
@@ -127,9 +128,10 @@ def test_kurtosis_of_small_and_off_centre_rows():
 
 
 def test_explained_with_a_small_variance():
-    # values 0.1, 0.1, 0.3, 0.3 in two groups: the groups explain all of it
-    groups = {0: torch.tensor([0.2, 2.0]), 1: torch.tensor([0.6, 2.0])}
-    r2 = sw.explained(groups, torch.tensor([0.8]), torch.tensor([0.2]), 4)
+    # values 0.1, 0.1, 0.3, 0.3 in two groups (plus one unused group): the groups explain all of it
+    sums = torch.tensor([[0.2], [0.6], [0.0]], dtype=torch.float64)
+    counts = torch.tensor([2.0, 2.0, 0.0], dtype=torch.float64)
+    r2 = sw.explained(sums, counts, torch.tensor([0.8]), torch.tensor([0.2]), 4)
     assert float(r2[0]) == pytest.approx(1.0)
 
 
@@ -166,13 +168,18 @@ def test_the_spread_and_upper_share_of_a_histogram():
 
 
 def test_the_sums_add_each_windows_frequency_terms():
-    s = sw.LayerSums(1)
+    s = sw.LayerSums(1, n_tokens=3, n_positions=2)
     top = {"positive": torch.tensor([1.0], dtype=torch.float64),
            "negative": torch.tensor([1.0], dtype=torch.float64)}  # fmt: skip
-    s.add(torch.tensor([[0.5], [0.2]]), [3, 4], [-1.0, -2.0], top)
-    s.add(torch.tensor([[0.1], [0.4]]), [3, 5], [-1.0, -3.0], top)
-    assert float(s.freq[0]) == pytest.approx(0.5 * -1 + 0.2 * -2 + 0.1 * -1 + 0.4 * -3)
-    assert s.freq_total == pytest.approx(-7.0) and s.freq_square == pytest.approx(15.0)
+    lf1 = -1.1234567890123
+    s.add(torch.tensor([[0.5], [0.2]]), [0, -1], [lf1, -2.0], top)
+    s.add(torch.tensor([[0.1], [0.4]]), [0, -1], [-1.0, -3.0], top)
+    assert float(s.freq[0]) == pytest.approx(0.5 * lf1 + 0.2 * -2 + 0.1 * -1 + 0.4 * -3)
+    assert s.freq_total == pytest.approx(lf1 - 6.0, abs=1e-12)
+    assert s.freq_square == pytest.approx(lf1**2 + 14.0, abs=1e-12)
+    assert s.singleton_count == 2
+    assert float(s.singleton_sum[0]) == pytest.approx(0.2 + 0.4)
+    assert float(s.singleton_sq[0]) == pytest.approx(0.2**2 + 0.4**2)
 
 
 def test_windows_leave_out_a_short_last_window():
@@ -184,12 +191,12 @@ def test_windows_leave_out_a_short_last_window():
 
 
 def test_pole_rows_give_each_poles_histogram_and_the_neurons_weights():
-    s = sw.LayerSums(1)
+    s = sw.LayerSums(1, n_tokens=2, n_positions=3)
     top = {
         "positive": torch.tensor([1.0], dtype=torch.float64),
         "negative": torch.tensor([1.0], dtype=torch.float64),
     }
-    s.add(torch.tensor([[0.95], [0.0], [-0.5]]), [3, 4, 3], [-1.0, -2.0, -1.0], top)
+    s.add(torch.tensor([[0.95], [0.0], [-0.5]]), [0, 1, 0], [-1.0, -2.0, -1.0], top)
     weights = {"output_norm": torch.tensor([2.5]), "logit_kurtosis": torch.tensor([7.0])}
     pos, neg = sw.pole_rows(4, s, top, weights)
     assert (pos["layer"], pos["neuron"], pos["pole"]) == (4, 0, "positive")
@@ -197,3 +204,86 @@ def test_pole_rows_give_each_poles_histogram_and_the_neurons_weights():
     assert pos["hist_mean"] == pytest.approx(centre) and pos["hist_std"] == 0.0
     assert neg["hist_mean"] == pytest.approx((int(0.5 * sw.BINS) + 0.5) / sw.BINS)
     assert pos["output_norm"] == 2.5 and neg["logit_kurtosis"] == 7.0
+
+
+def test_dense_r2_matches_float64_dict_to_1e_6(toy_runner):
+    """Centered float32 sums + singleton folding match float64 reference R² to 1e-6 (#8007)."""
+    # Put singletons BEFORE repeated tokens so dense repeated indices stay in 0..n_repeated-1.
+    mixed_texts = ["x y z q w e r t u i o p", *TEXTS]
+    rows = sw.sweep(toy_runner, mixed_texts, 450, WIDTH)
+    cut = sw.windows(toy_runner, mixed_texts, 450, WIDTH)
+    act_rows, ids = [], []
+    for window in cut:
+        a_win = _captured(toy_runner, toy_runner.encode(torch.tensor([window])), False)[1][0]
+        act_rows.append(a_win[0, 1:].detach().double().cpu())
+        ids += window[1:]
+    act = torch.cat(act_rows)
+    pos_ids = [i % (WIDTH - 1) for i in range(len(ids))]
+    for neuron in range(act.shape[1]):
+        a = act[:, neuron]
+        row = next(
+            r for r in rows if (r["layer"], r["neuron"], r["pole"]) == (0, neuron, "positive")
+        )
+        for key, group_ids in (("token_r2", ids), ("position_r2", pos_ids)):
+            means = {
+                g: float(a[[i for i, x in enumerate(group_ids) if x == g]].mean())
+                for g in set(group_ids)
+            }
+            fitted = torch.tensor([means[g] for g in group_ids], dtype=torch.float64)
+            denom = float(((a - a.mean()) ** 2).sum())
+            ref = 0.0 if denom <= 1e-12 else 1.0 - float(((a - fitted) ** 2).sum()) / denom
+            assert row[key] == pytest.approx(ref, abs=1e-6)
+    # Pure-singleton slice (all tokens distinct, n_repeated == 0): token_r2 must be 1.0.
+    singles = sw.sweep(toy_runner, ["abcdefghij"], 20, 8)
+    assert any(r["token_r2"] == pytest.approx(1.0, abs=1e-6) for r in singles)
+
+
+def test_token_index_maps_repeated_and_folds_singletons():
+    """Repeated tokens (count >= 2) get dense 0..k-1 indices; singletons get -1 (#8007)."""
+    index_map, n_repeated, log_freq = sw._token_index([[99, 20, 10, 10, 30, 30, 30]])
+    assert n_repeated == 2
+    assert index_map == {20: -1, 10: 0, 30: 1}
+    assert log_freq[20] == pytest.approx(math.log(1 / 6))
+    assert log_freq[10] == pytest.approx(math.log(2 / 6))
+    assert log_freq[30] == pytest.approx(math.log(3 / 6))
+
+
+def test_block_wise_sweep_matches_single_block_and_cli_layers(toy_runner, tmp_path, monkeypatch):
+    """Running pass 2 one layer at a time produces identical rows and --layers forwards."""
+    from openinterpretability.cli import cli
+
+    full = sw.sweep(toy_runner, TEXTS, 400, WIDTH, layers=toy_runner.n_layers)
+    blocked = sw.sweep(toy_runner, TEXTS, 400, WIDTH, layers=1)
+    assert blocked == full
+    assert sw.sweep(toy_runner, ["short"], 400, WIDTH) == []
+    assert sw.block_size(24, 4864, 2214) == 6
+    assert sw.block_size(6, 2048, 2214) == 6
+    assert sw.block_size(10, 1024, 32768) == 2  # exact 256 MB/layer -> 2 layers in 512 MB cap
+    assert sw.block_size(10, 1024, 32769) == 1  # 1 token over 256 MB/layer drops to 1 layer
+    assert sw.block_size(10, 0, 0) == 10  # zero width/tokens clamps per_layer to 1
+    assert sw.block_size(24, 4864, 2214, layers=100) == 24
+    assert sw.block_size(24, 4864, 2214, layers=0) == 1
+
+    seen = []
+    monkeypatch.setattr("openinterpretability.cli_sweep._load_runner", lambda *a, **k: toy_runner)
+    monkeypatch.setattr(
+        sw, "sweep", lambda r, texts, tokens, width, layers=None: seen.append(layers) or []
+    )
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text('{"text": "hello world"}\n')
+    res = CliRunner().invoke(
+        cli,
+        [
+            "sweep",
+            "--model",
+            "toy",
+            "--corpus",
+            str(corpus),
+            "--layers",
+            "2",
+            "--out",
+            str(tmp_path / "o.jsonl"),
+        ],
+    )
+    assert res.exit_code == 0, res.output
+    assert seen == [2]

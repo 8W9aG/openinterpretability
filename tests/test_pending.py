@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 from labinacan.site import github
@@ -93,3 +94,32 @@ def test_open_experiments_asks_for_the_fields_it_reads(monkeypatch):
     monkeypatch.setattr(pending, "open_prs", lambda fields: seen.append(fields) or [])
     assert pending.open_experiments() == []
     assert seen == ["number,url,headRefName,isCrossRepository,isDraft,createdAt"]
+
+
+def test_a_pending_file_replaces_gh(monkeypatch, tmp_path):
+    """$OPENINTERPRETABILITY_PENDING_FILE gives the PRs, so no gh call is made (#5429)."""
+    path = tmp_path / "prs.json"
+    path.write_text(json.dumps([
+        {"number": 7, "url": "u7", "headRefName": "experiment/m-L1-N2-negative",
+         "isCrossRepository": False, "isDraft": True, "createdAt": "2026-12-01T00:00:00Z"},
+        {"number": 8, "url": "u8", "headRefName": "docs/not-an-experiment",
+         "isCrossRepository": False, "isDraft": False, "createdAt": "2026-12-02T00:00:00Z"},
+    ]))  # fmt: skip
+    monkeypatch.setenv(pending.PENDING_FILE_ENV, str(path))
+    monkeypatch.setattr(github.shutil, "which", lambda _: pytest.fail("gh was called"))
+    found = pending.open_experiments()
+    assert [(p.number, p.pole, p.draft) for p in found] == [(7, "negative", True)]
+
+
+def test_the_sample_fixture_names_sample_units():
+    """The sample site's pending rows are units of the sample records, both poles (#5429)."""
+    rows = json.loads((Path(__file__).parent / "fixtures" / "sample-pending.json").read_text())
+    found = [pending.parse(r) for r in rows]
+    assert {p.pole for p in found} == {"positive", "negative"}
+    assert {p.model_slug for p in found} == {"Qwen--Qwen2.5-0.5B"}
+
+
+def test_a_follow_up_branch_with_its_draw_time_is_listed():
+    """A follow-up's branch ends in its draw's time (draw_steps.claim_branch, #6066)."""
+    found = pending.parse(_pr("experiment/m-L4-N1889-positive-revise-1201000000"))
+    assert (found.unit, found.pole, found.kind) == ("N1889", "positive", "revise")

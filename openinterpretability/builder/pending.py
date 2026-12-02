@@ -1,23 +1,31 @@
 """Pending experiments: the open experiment PRs, for the home and model pages (issue #3283).
 
 An experiment PR's branch names its unit (``experiment/<model>-L<layer>-<unit>[-pole][-kind]``,
-``choose-next-experiment``). :func:`open_experiments` lists the open ones with ``gh``.
+``choose-next-experiment``). A follow-up's branch ends in its draw's time
+(``draw_steps.claim_branch``). :func:`open_experiments` lists the open ones with ``gh``.
 Only PRs from this repository are listed, as for the planner's claims
 (:mod:`openinterpretability.planner_claims`). Anyone can open a fork PR, and its title is free text.
 The build lists them only when asked (``open-interpretability build``), so tests and
-offline builds never call GitHub.
+offline builds never call GitHub. When ``$OPENINTERPRETABILITY_PENDING_FILE`` names a JSON
+file of PRs, in ``gh pr list --json`` form, the list comes from that file instead. The
+sample site uses it, so the accessibility check sees the pending table (#5429).
 """
 
 from __future__ import annotations
 
+import json
+import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from labinacan.site.github import open_prs
 
+PENDING_FILE_ENV = "OPENINTERPRETABILITY_PENDING_FILE"  # a JSON file of PRs, in place of gh
+
 BRANCH = re.compile(
     r"^experiment/(?P<model>.+?)-L(?P<layer>\d+)-(?P<unit>[NHFS][0-9a-z]+)"
-    r"(?:-(?P<pole>positive|negative))?(?:-(?P<kind>[a-z][a-z_-]*))?$"
+    r"(?:-(?P<pole>positive|negative))?(?:-(?P<kind>[a-z][a-z_-]*))?(?:-\d{10})?$"
 )
 
 
@@ -55,8 +63,13 @@ def parse(pr: dict) -> Pending | None:
 
 
 def open_experiments() -> list[Pending]:
-    """The open experiment PRs of this repository, newest first; empty without ``gh``."""
+    """The open experiment PRs of this repository, newest first; empty without ``gh``.
+
+    ``$OPENINTERPRETABILITY_PENDING_FILE``, when set, names a JSON file of PRs to read instead.
+    """
     fields = "number,url,headRefName,isCrossRepository,isDraft,createdAt"
-    prs = open_prs(fields)  # labinacan.site.github: none without gh (#6628)
+    path = os.environ.get(PENDING_FILE_ENV)
+    # labinacan.site.github lists none without gh (#6628)
+    prs = json.loads(Path(path).read_text()) if path else open_prs(fields)
     found = [p for p in map(parse, prs) if p is not None]
     return sorted(found, key=lambda p: (p.opened, p.number), reverse=True)

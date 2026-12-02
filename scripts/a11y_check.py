@@ -31,6 +31,7 @@ from repo_config import a11y_pages, package  # noqa: E402  (a script beside this
 AXE_VERSION = "4.10.2"
 AXE_SHA256 = "b511cd9dec01c76f4b2ad1723b66b6db37d4c2eb4ed199076e1829d9ee7b75e3"
 AXE_URL = f"https://cdn.jsdelivr.net/npm/axe-core@{AXE_VERSION}/axe.min.js"
+OPEN_FOLDS = "document.querySelectorAll('details').forEach(d => { d.open = true; })"
 AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"]
 FAIL_IMPACTS = {"serious", "critical"}
 SCHEMES = ("light", "dark")
@@ -130,6 +131,7 @@ def main() -> int:
             page = browser.new_context(color_scheme=scheme).new_page()
             for rel in pages:
                 page.goto((site / rel).as_uri(), wait_until="load")
+                page.evaluate(OPEN_FOLDS)  # axe skips what a closed <details> hides
                 page.add_script_tag(content=axe)
                 violations = page.evaluate(
                     "tags => axe.run(document, {runOnly: {type: 'tag', values: tags}})"
