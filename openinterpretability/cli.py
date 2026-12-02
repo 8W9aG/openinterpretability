@@ -337,7 +337,8 @@ def cli(ctx, quiet) -> None:
     costs.reset()
     start = time.perf_counter()
     command = ctx.invoked_subcommand or "open-interpretability"
-    if command not in ("costs", "usage"):  # bookkeeping, not an experiment step
+    # Bookkeeping, not an experiment step. The worker's forwarded commands log themselves (#8210).
+    if command not in ("costs", "usage", "worker"):
         ctx.call_on_close(lambda: costs.append_ledger(command, time.perf_counter() - start))
 
 

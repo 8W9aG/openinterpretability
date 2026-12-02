@@ -182,6 +182,22 @@ Every experiment runs 5 separate CLI processes (`audit --evidence-out`, `audit -
 - **Wall-time saving:** 16–28 s/record now (a much larger share — 20–30% — once scan and LLM stages shrink).
 - **Token saving:** 0 tokens.
 
+**Measured (#8210, 2026-12-02).** `open-interpretability worker` (#8257) keeps models loaded for a session's commands. On this repo's Linux machine (CPU), the same `activations` command ran five times each way:
+
+| Model | Without the worker | Through the worker |
+| --- | --- | --- |
+| `pythia-70m` | 3.0–3.1 s each | 2.2 s, then 0.17–0.18 s |
+| `Qwen2.5-1.5B` | 4.1–6.5 s each | 2.2 s, then 0.17–0.9 s |
+
+That is about 12 s and 22 s saved for a record's five commands, with output identical byte for byte. This machine loads these models in about 2 s, so the saving is larger where a load takes 12–27 s, as above.
+
+One real experiment showed the count. The same `pythia-70m` unit (L2/N177, positive), seed and corpus ran in API mode, with `audit` and `verify` and DeepSeek proposing and reviewing:
+
+- **Without the worker:** two loads, 3.6 s and 7.0 s.
+- **Through the worker:** one load, 2.6 s, and `verify` reused the loaded model.
+
+The two runs' total times (1,035 s and 123 s) aren't a measure of the worker. The first run's scan, lenses and steering were each many times slower. The cause is one that the worker doesn't touch: the corpus's first pass, or load on the machine.
+
 ### Lever 4: Run judges in parallel with the reviewer (#8211)
 
 Both judges read only the proposer's submission (`submissions/<key>.json`), never the reviewer's probes. Across 695 records with both stages, median `reviewer` time is 117.6 s and median combined `judge` time is 39.4 s (mean 163.5 s). Running judges concurrently with the reviewer hides `min(reviewer, judge)`:

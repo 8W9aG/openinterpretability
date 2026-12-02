@@ -189,18 +189,76 @@ def test_the_fallback_fetches_once_and_a_git_error_is_not_found(
     record, repo, tmp_path, monkeypatch
 ):
     calls = []
+    searched = []
+    ref_scans = []
     monkeypatch.setenv(evidence.BRANCHES_ENV, "1")
     monkeypatch.setattr(evidence, "_BRANCHES", {})
     monkeypatch.setattr(eb, "fetch_branches", lambda *a: calls.append(1))
+    real_git = eb._git
+    monkeypatch.setattr(
+        eb,
+        "_git",
+        lambda *args, **kw: (
+            (ref_scans.append(args) if args[:1] == ("for-each-ref",) else None)
+            or real_git(*args, **kw)
+        ),
+    )
+    real_find = eb.find_in_branches
+    monkeypatch.setattr(
+        eb,
+        "find_in_branches",
+        lambda sha, refs, root=None: searched.append(sha) or real_find(sha, refs, root),
+    )
     monkeypatch.setenv(evidence.DIR_ENV, str(tmp_path / "empty"))
     for _ in range(2):
         with pytest.raises(evidence.EvidenceMissing):
             evidence.get("0" * 64)
     assert calls == [1]  # fetched once per process
+    assert searched == ["0" * 64]  # missed SHA cached so repeated calls skip git scan
+    assert "0" * 64 in evidence._BRANCHES["missed"]
+    # A second distinct SHA reuses cached refs without refetching or re-listing refs.
+    with pytest.raises(evidence.EvidenceMissing):
+        evidence.get("2" * 64)
+    assert calls == [1] and len(ref_scans) == 1 and searched == ["0" * 64, "2" * 64]
     monkeypatch.setattr(evidence, "_BRANCHES", {})
     monkeypatch.setattr(eb, "fetch_branches", lambda *a: (_ for _ in ()).throw(OSError("no git")))
     with pytest.raises(evidence.EvidenceMissing):
         evidence.get("1" * 64)  # a git error is "not found", not a crash
+
+
+def test_find_in_branches_batches_refs_and_skips_missing_or_tampered_blobs(repo, tmp_path):
+    def git(*args, env=None, data=None):
+        done = subprocess.run(["git", *args], input=data, capture_output=True, check=True,
+                              env={**os.environ, **(env or {})})  # fmt: skip
+        return done.stdout.decode().strip()
+
+    assert eb.find_in_branches("0" * 64, []) is None
+    good = b'{"ok": true}'
+    sha = evidence.sha256(good)
+    name = evidence.blob_name(sha)
+    store = tmp_path / "store"
+    # Branch a has another blob, b has a tampered blob under sha's path, c has the good blob.
+    other = evidence.put(b'{"other": 1}', store)
+    c_other = eb.blob_commit([other], store)
+    bad_oid = git("hash-object", "-w", "--stdin", data=b'{"tampered": true}')
+    env = {"GIT_INDEX_FILE": str(tmp_path / "idx-bad")}
+    git("update-index", "--add", "--cacheinfo", f"100644,{bad_oid},{name}", env=env)
+    c_bad = git("commit-tree", git("write-tree", env=env), "-m", "bad")
+    good_oid = git("hash-object", "-w", "--stdin", data=good)
+    env_good = {"GIT_INDEX_FILE": str(tmp_path / "idx-good")}
+    git("update-index", "--add", "--cacheinfo", f"100644,{good_oid},{name}", env=env_good)
+    c_good = git("commit-tree", git("write-tree", env=env_good), "-m", "good")
+    for label, commit in (("a", c_other), ("b", c_bad), ("c", c_good)):
+        subprocess.run(["git", "update-ref", f"{eb.LOCAL_REFS}{label}", commit], check=True)
+
+    fresh = tmp_path / "fresh"
+    # Only missing + tampered branches -> returns None and stores nothing.
+    assert eb.find_in_branches(sha, [f"{eb.LOCAL_REFS}a", f"{eb.LOCAL_REFS}b"], fresh) is None
+    assert not (fresh / name).exists()
+    # Including the valid branch finds and stores the verified blob in one batch-check.
+    refs = [f"{eb.LOCAL_REFS}a", f"{eb.LOCAL_REFS}b", f"{eb.LOCAL_REFS}c"]
+    assert eb.find_in_branches(sha, refs, fresh) == good
+    assert (fresh / name).read_bytes() == good
 
 
 def test_only_experiment_records_are_checked_for_blobs(monkeypatch):

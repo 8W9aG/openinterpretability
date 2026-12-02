@@ -374,3 +374,14 @@ def test_forward_gives_none_for_a_stale_socket_of_this_user(short_dir):
     stale.close()  # the file stays, with no listener
     assert mw.own_socket(str(path))
     assert mw.forward(str(path), ["audit"]) is None
+
+
+def test_the_worker_command_writes_no_ledger_entry_of_its_own(monkeypatch, short_dir, tmp_path):
+    # Each forwarded command logs its own stages; the worker's exit would repeat the last one.
+    ledger = tmp_path / "costs.jsonl"
+    monkeypatch.setenv("OPENINTERPRETABILITY_COSTS_LOG", str(ledger))
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(short_dir))
+    monkeypatch.setattr(mw, "serve", lambda path, idle: None)
+    result = CliRunner().invoke(cli_mod.cli, ["worker"])
+    assert result.exit_code == 0, result.output
+    assert not ledger.exists() or ledger.read_text() == ""

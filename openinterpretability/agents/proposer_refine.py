@@ -41,11 +41,14 @@ REFINE_INSTRUCTIONS = (
     "- If a counterfactual still fired (>= 0.25) when you expected it to drop, revise the "
     "explanation or sharpen the trigger so hard negatives stay inactive.\n"
     "- If a base prompt failed to fire (< 0.25), tighten the explanation to match what fires.\n"
-    "- If ordinary prose fired (>= 0.25), widen your explanation to cover those peak tokens.\n"
+    "- If ordinary prose or your boundary probes fired (>= 0.25), widen your explanation to "
+    "cover those peak tokens instead of falsely excluding them.\n"
     "- Set `mechanism` to match the measured ablation mechanism unless you change the base "
     "prompts so ablation matches.\n"
-    "- Update your 3-10 counterfactual pairs and `expected_delta` values to match the measured "
-    "activations, keeping at least one control pair with expected_delta near 0."
+    "- Keep the exact measured `base_prompt` and `counterfactual_prompt` texts above (drop "
+    "only unmeasured or broken pairs, keeping 3-10) and set `expected_delta` to match each "
+    "pair's measured `observed_delta`, keeping at least one control pair near 0; avoid "
+    "inventing unmeasured counterfactual prompts."
 )
 
 
@@ -75,6 +78,53 @@ def _peak_detail(runner: NeuronHookRunner, unit, text: str) -> tuple[float | Non
     return float(measured[offset]), f" (peak {tok!r}@{pos})"
 
 
+def _probe_lines(
+    runner: NeuronHookRunner,
+    unit,
+    prompts: Sequence[str],
+    scale: float,
+    thresh: float,
+    heading: str,
+) -> list[str]:
+    """Score ``prompts`` in one batch and list any that cross ``thresh * scale``.
+
+    Args:
+        runner: Loaded model hook runner (or lightweight test double).
+        unit: Resolved unit handle.
+        prompts: Texts predicted to stay inactive.
+        scale: Positive unit activation scale from the scan.
+        thresh: Active threshold fraction of ``scale``.
+        heading: Section title prefix before the active count.
+
+    Returns:
+        Summary lines for the refinement prompt, or empty list when unmeasurable.
+    """
+    clean = [p for p in prompts if p.strip()]
+    if not clean or not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
+        return []
+    # Score every specificity probe in one batch to surface triggers missed by the draft.
+    encoded = runner.encode(clean)
+    strengths = unit.strengths(runner, encoded).float()
+    ids = encoded["input_ids"]
+    mask = encoded.get("attention_mask", torch.ones_like(ids)).bool()
+    start = int(unit.skip_first)
+    fired: list[str] = []
+    for row, text in enumerate(clean):
+        keep = mask[row]
+        row_vals, row_ids = strengths[row][keep], ids[row][keep]
+        measured = row_vals[start:]
+        if not measured.numel():
+            continue
+        offset = int(measured.argmax())
+        pos = start + offset
+        ratio = float(measured[offset]) / scale
+        if ratio >= thresh:
+            tok = runner.tokenizer.decode([int(row_ids[pos])])
+            fired.append(f"  - {ratio:.3f} (peak {tok!r}@{pos}) {text!r}")
+    header = f"{heading} ({len(fired)}/{len(clean)} active >= {thresh:.2f} * max):"
+    return [header, *fired]
+
+
 def _baseline_lines(runner: NeuronHookRunner, unit, scale: float, thresh: float) -> list[str]:
     """Measure :data:`BASELINE_PROBES` in one batch to surface broad background triggers.
 
@@ -87,30 +137,9 @@ def _baseline_lines(runner: NeuronHookRunner, unit, scale: float, thresh: float)
     Returns:
         Summary lines for the refinement prompt, or empty list for non-runner test doubles.
     """
-    if not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
-        return []
-    # Score all ordinary-prose baseline sentences in one batch to catch broad triggers.
-    encoded = runner.encode(list(BASELINE_PROBES))
-    strengths = unit.strengths(runner, encoded).float()
-    ids = encoded["input_ids"]
-    mask = encoded.get("attention_mask", torch.ones_like(ids)).bool()
-    start = int(unit.skip_first)
-    fired: list[str] = []
-    for row, text in enumerate(BASELINE_PROBES):
-        keep = mask[row]
-        row_vals, row_ids = strengths[row][keep], ids[row][keep]
-        measured = row_vals[start:]
-        offset = int(measured.argmax())
-        pos = start + offset
-        ratio = float(measured[offset]) / scale
-        if ratio >= thresh:
-            tok = runner.tokenizer.decode([int(row_ids[pos])])
-            fired.append(f"  - {ratio:.3f} (peak {tok!r}@{pos}) {text!r}")
-    total = len(BASELINE_PROBES)
-    header = (
-        f"Ordinary-prose specificity check ({len(fired)}/{total} active >= {thresh:.2f} * max):"
+    return _probe_lines(
+        runner, unit, BASELINE_PROBES, scale, thresh, "Ordinary-prose specificity check"
     )
-    return [header, *fired]
 
 
 def _pair_line(
@@ -217,21 +246,16 @@ def measure_feedback(
     for idx, cf in enumerate(draft.counterfactuals, 1):
         b_act, b_note = _peak_detail(runner, unit, cf.base_prompt)
         c_act, c_note = _peak_detail(runner, unit, cf.counterfactual_prompt)
-        lines.append(
-            _pair_line(
-                idx,
-                cf.base_prompt,
-                cf.counterfactual_prompt,
-                cf.expected_delta,
-                b_act,
-                c_act,
-                scale,
-                active_policy,
-                b_note,
-                c_note,
-            )  # fmt: skip
-        )
+        args = (
+            idx, cf.base_prompt, cf.counterfactual_prompt, cf.expected_delta,
+            b_act, c_act, scale, active_policy, b_note, c_note,
+        )  # fmt: skip
+        lines.append(_pair_line(*args))
     lines.extend(_baseline_lines(runner, unit, scale, thresh))
+    bp = _probe_lines(
+        runner, unit, draft.boundary_probes, scale, thresh, "Your boundary-probe specificity check"
+    )
+    lines.extend(bp)
     if ablation := _ablation_line(runner, unit, draft):
         lines.append(ablation)
     lines.append(REFINE_INSTRUCTIONS)
