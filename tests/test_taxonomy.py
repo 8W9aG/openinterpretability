@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 from openinterpretability.core import identifiers as ids
-from openinterpretability.core.taxonomy import AUDITED, TAXONOMY
+from openinterpretability.core.record_kinds import REMEASURED
+from openinterpretability.core.taxonomy import OWN_VERDICT, TAXONOMY
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -38,8 +39,17 @@ def test_identifier_forms_come_from_the_identifier_classes():
 
 
 def test_the_audited_units_are_the_component_kinds():
-    audited = {c.term for c in TAXONOMY if c.audited == AUDITED}
+    audited = {c.term for c in TAXONOMY if c.own_verdict == OWN_VERDICT}
     assert audited == {"Pole", "Head", "Superposition", "Dictionary feature", "Circuit"}
+
+
+def test_reproduced_comes_from_the_record_kinds():
+    """Each unit with a verdict is re-run by reproduce; a model has no record (#4794)."""
+    by_term = {c.term: c for c in TAXONOMY}
+    for term in ("Pole", "Head", "Superposition", "Dictionary feature", "Explanation"):
+        assert by_term[term].reproduced == REMEASURED
+    assert by_term["Circuit"].reproduced == "re-derived from its own stored measures"
+    assert by_term["Model"].reproduced == "—"
 
 
 def test_the_about_page_shows_each_concept_and_three_figures(tmp_path):
