@@ -43,6 +43,72 @@ def test_a_unit_that_carries_everything_is_the_minimal_set():
     assert found == ["key"]
 
 
+def test_minimal_set_reuses_batched_leave_one_out_without_pass_one_calls():
+    weights = {"a": 0.5, "b": 0.4, "c": 0.05, "d": 0.05}
+    calls = []
+
+    def share(units):
+        calls.append(list(units))
+        return min(1.0, sum(weights[u] for u in units))
+
+    keep = ["a", "b", "c", "d"]
+    loo = [0.5, 0.6, None, 0.95]  # None forces infinite drop so "c" is tried last
+    found = ec.minimal_set(share, keep, 1.0, leave_one_out=loo)
+    assert len(calls) == len(keep)  # Pass 2 only; zero Pass 1 calls
+    assert set(found) == {"a", "b"}
+
+
+def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
+    tiny_gpt2, tmp_path, monkeypatch
+):
+    import pytest
+
+    from openinterpretability import explain as ex
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import FakeTokenizer
+
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
+    monkeypatch.setattr(ex, "WINDOW", 4)
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    texts = ["the cat sat on the mat", "a dog ran in the park and sat", "hello there friend"] * 3
+    means = ex.unit_means(runner, "tiny", texts, 200)
+    prompt, token = "the cat sat on", 5
+    # Include both poles of neuron 3 in layer 0, plus a negative pole and an attention head.
+    keep = [(0, 3, "positive"), (0, 3, "negative"), (1, 2, "negative"), (1, 0, HEAD)]
+    clean = ec._log_prob(runner, prompt, token, -1)
+    ablated = ec._log_prob(runner, prompt, token, -1, ec.keep_hooks(runner, means, []))
+    expected = [
+        ec._share(
+            clean,
+            ablated,
+            ec._log_prob(
+                runner, prompt, token, -1, ec.keep_hooks(runner, means, keep[:i] + keep[i + 1 :])
+            ),
+        )
+        for i in range(len(keep))
+    ]
+    batched = ec._leave_one_out(runner, means, prompt, token, -1, keep)
+    assert batched == pytest.approx(expected, abs=1e-4)
+    # Also verify None propagation when raw_masks returns None.
+    monkeypatch.setattr(
+        ec,
+        "scorer",
+        lambda *a, **k: type(
+            "S",
+            (),
+            {
+                "masks": lambda self, sets: (
+                    __import__("torch").zeros(2, 1, 8, dtype=__import__("torch").bool),
+                    __import__("torch").zeros(2, 1, 8, dtype=__import__("torch").bool),
+                    __import__("torch").zeros(2, 1, 2, dtype=__import__("torch").bool),
+                ),
+                "raw_masks": lambda self, m: [None, 1.5, 0.4, 0.2],
+            },
+        )(),
+    )
+    assert ec._leave_one_out(runner, means, prompt, token, -1, keep) == [None, 1.0, 0.4, 0.2]
+
+
 def test_the_page_cautions_and_marks_an_unmatched_baseline(tmp_path, record):
     from openinterpretability.builder.compiler import compile_site
     from openinterpretability.builder.explanation_pages import load_views

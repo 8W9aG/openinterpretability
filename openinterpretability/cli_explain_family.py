@@ -32,6 +32,27 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
     "reaches --target or no work is left. --run N stops after N experiments too. Without "
     "it, only report the joint plan.",
 )  # fmt: skip
+@click.option("--proposer", default="", help="--run: the LiteLLM proposer model.")
+@click.option("--reviewer", default="", help="--run: the LiteLLM reviewer model.")
+@click.option("--provider", default="", help="--run: a provider profile (docs/providers.md).")
+@click.option(
+    "--judge-model",
+    default="",
+    help="--run: optional judge model override (e.g., typesafe/jev-latest, #8212).",
+)
+@click.option(
+    "--batch",
+    "batch_size",
+    default=0,
+    type=click.IntRange(0),
+    help="--run: land this many experiments in one PR (#8213). Default: 0, one PR each.",
+)
+@click.option(
+    "--batch-minutes",
+    default=0.0,
+    type=click.FloatRange(0),
+    help="--batch: also open the PR this many minutes after the batch's first run.",
+)
 @click.option("--max-attempts", default=5, show_default=True, type=click.IntRange(1),
               help="--run: runs per unit before giving up on it.")  # fmt: skip
 @click.option(
@@ -54,7 +75,8 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
 @click.option("-y", "--yes", is_flag=True, help="Don't ask before the run calls LLMs (#5830).")
 @wiki_dir_option()
 @with_model_options
-def explain_family_command(prompts_file, model_name, position, target, run, max_attempts,
+def explain_family_command(prompts_file, model_name, position, target, run, proposer, reviewer,
+                           provider, judge_model, batch_size, batch_minutes, max_attempts,
                            parallel, write_record, land, corpus, mean_tokens, yes, wiki_dir,
                            device, dtype):  # fmt: skip
     """Plan the experiments of every prompt in --prompts jointly, and run them with --run.
@@ -70,6 +92,12 @@ def explain_family_command(prompts_file, model_name, position, target, run, max_
         position: ``--position``.
         target: ``--target``, or None for explain's default.
         run: ``--run``: None for no run, 0 for no cap, else the cap.
+        proposer: ``--proposer``, the LiteLLM proposer model.
+        reviewer: ``--reviewer``, the LiteLLM reviewer model.
+        provider: ``--provider``, a provider profile.
+        judge_model: ``--judge-model``, optional judge model override.
+        batch_size: ``--batch``, experiments per batch PR (0 disables batching).
+        batch_minutes: ``--batch-minutes``, max minutes before flushing a batch PR.
         max_attempts: ``--max-attempts``.
         parallel: ``--parallel``.
         write_record: ``--record``.
@@ -98,8 +126,28 @@ def explain_family_command(prompts_file, model_name, position, target, run, max_
         _record_each(prompts, model_name, position, target, corpus, mean_tokens, land, wiki_dir,
                      device, dtype)  # fmt: skip
         return
-    _plan_and_run(prompts, model_name, position, target, run, max_attempts, corpus, mean_tokens,
-                  yes, Path(wiki_dir), device, dtype)  # fmt: skip
+    batch = None
+    if batch_size:
+        from openinterpretability.loop_batch import Batch
+
+        batch = Batch(batch_size, batch_minutes)
+    _plan_and_run(
+        prompts,
+        model_name,
+        position,
+        target,
+        run,
+        (proposer, reviewer, provider),
+        judge_model,
+        batch,
+        max_attempts,
+        corpus,
+        mean_tokens,
+        yes,
+        Path(wiki_dir),
+        device,
+        dtype,
+    )
 
 
 def _prompts(path: Path) -> list[str]:
@@ -122,6 +170,9 @@ def _plan_and_run(
     position,
     target,
     run,
+    agents,
+    judge_model,
+    batch,
     max_attempts,
     corpus,  # fmt: skip
     mean_tokens,
@@ -138,6 +189,9 @@ def _plan_and_run(
         position: ``--position``.
         target: The coverage that each prompt must reach.
         run: ``--run``: None for no run, 0 for no cap, else the cap.
+        agents: ``(proposer, reviewer, provider)`` options.
+        judge_model: Optional ``--judge-model`` override.
+        batch: Optional :class:`~openinterpretability.loop_batch.Batch` for ``--batch``.
         max_attempts: ``--max-attempts``.
         corpus: ``--corpus``, or None for explain's.
         mean_tokens: ``--mean-tokens``.
@@ -151,11 +205,11 @@ def _plan_and_run(
     """
     from labinacan.progress import Stages
 
-    from openinterpretability.cli_explain import Ask, _analyse, _default_corpus
+    from openinterpretability.cli_explain import Ask, _default_corpus
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
     from openinterpretability.explain_confirm import confirm, estimate, warning
-    from openinterpretability.explain_family import prepare_family
+    from openinterpretability.explain_family import analyse_family, prepare_family
     from openinterpretability.explain_run import run_plan
 
     runner = _load_runner(model_name, device, dtype)
@@ -165,22 +219,21 @@ def _plan_and_run(
     stages.next("Measuring each unit's mean on the corpus, the attribution's baseline")
     means = unit_means(runner, model_name, texts, mean_tokens)
     asks = [Ask(model_name, p, None, position, 20, 8, target, 10) for p in prompts]
-    founds = []
-    for k, ask in enumerate(asks, start=1):
-        stages.next(f"Analysing prompt {k} of {len(asks)}: {ask.prompt}")
-        founds.append(_analyse(runner, means, ask, wiki_dir))
+    # Fast family analysis skips per-prompt passes that prepare_family discards (#7005).
+    founds, scorers = analyse_family(runner, means, asks, wiki_dir, stages)
     for ask, found in zip(asks, founds, strict=True):
         click.echo(f"{(found.coverage.get('coverage') or 0.0):.1%}  {ask.prompt}")
     stages.next("Planning the family's experiments jointly")
-    plan = prepare_family(founds, asks, (runner, means), wiki_dir, target)
+    plan = prepare_family(founds, asks, (runner, means), wiki_dir, target, scorers=scorers)
     if run is None:
         click.echo("\n".join(f"  {t.label}  ({t.gain or 0.0:+.3f})" for t in plan.chosen[:20]))
         return
     experiments = min(len(plan.chosen), run) if run else len(plan.chosen)
     confirm(warning(experiments, max_attempts, False, estimate(wiki_dir, model_name)), yes)
     stages.next("Running the joint plan's experiments")
-    ran, code, _ = run_plan(founds[0], asks[0], ("", "", ""), max_attempts, run, wiki_dir,
-                            measure=(runner, means), prepared=plan)  # fmt: skip
+    ran, code, _ = run_plan(founds[0], asks[0], agents, max_attempts, run, wiki_dir,
+                            measure=(runner, means), prepared=plan,
+                            judge=judge_model, batch=batch)  # fmt: skip
     click.echo(f"The run stopped: {ran.stopped}")
     if code:
         raise SystemExit(code)

@@ -19,7 +19,8 @@ from openinterpretability.loop_pending import PendingRecords
 
 
 def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit: int,
-         wiki_dir: Path, measure=(None, None), local: bool = False, prepared=None):  # fmt: skip
+         wiki_dir: Path, measure=(None, None), local: bool = False, prepared=None,
+         judge: str = "", batch=None):  # fmt: skip
     """Run the plan through the experiment loop, and return what it did.
 
     It returns the run's summary, its exit code and the records of its open PRs
@@ -34,15 +35,18 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     in the user's checkout, opens no PR and never resets, so its records count at once
     (#5827). ``prepared`` is a :class:`Prepared` plan, which ``explain-family`` passes for
     a family of prompts (#7819). Without it, the plan is ``found``'s, for its one prompt.
+    ``judge`` overrides the judge model (e.g., ``typesafe/jev-latest``, #8212). ``batch``
+    (:class:`~openinterpretability.loop_batch.Batch`) lands many experiments in one PR (#8213).
     """
     from openinterpretability.cli_loop import _api_model, run_loop
     from openinterpretability.explanation_targets import TargetedDraws
     from openinterpretability.planner import configured_windows
 
-    for model_name in agents[:2]:
+    for model_name in (*agents[:2], judge):
         if model_name:
             _api_model(None, None, model_name)  # an external model has nobody to answer it
     proposer, reviewer, sessions = _agents(agents, local)
+    _check_run_options(local, sessions, judge, batch)
     plan = prepared or prepare(found, ask, measure, wiki_dir)
     labels = ", ".join(t.label for t in plan.chosen)
     click.echo(f"Running {len(plan.chosen)} experiments, by coverage gain, until the coverage "
@@ -55,8 +59,9 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
                           target=plan.target, limit=limit, window=window, shared=shared,
                           wait=time.sleep, standby=plan.standby)  # fmt: skip
     out: dict = {}
+    extra = {k: v for k, v in (("judge", judge or None), ("batch", batch)) if v is not None}
     code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
-                    worktree=explain_slots.slot_worktree())  # fmt: skip
+                    worktree=explain_slots.slot_worktree(), **extra)  # fmt: skip
     loop = out.get("loop")
     ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
@@ -132,6 +137,28 @@ def _meter(found, ask, measure, wiki_dir: Path):
         return ShareMeter(model, result.order, groups, wiki_dir)
     return CoverageMeter(runner, means, ask.prompt, result.token_id, ask.position, model,
                          result.order, groups, wiki_dir)  # fmt: skip
+
+
+def _check_run_options(local: bool, sessions, judge: str, batch) -> None:
+    """Refuse incompatible ``--local``, ``--batch``, ``--judge-model`` and session combinations.
+
+    Args:
+        local: ``--local``, which opens no PR.
+        sessions: Claude Code session runner, or None for LiteLLM.
+        judge: Optional ``--judge-model`` override.
+        batch: Optional :class:`~openinterpretability.loop_batch.Batch`.
+
+    Raises:
+        click.UsageError: The chosen options cannot run together.
+    """
+    if local and batch is not None:
+        raise click.UsageError("--local and --batch can't go together: --local opens no PR.")
+    if sessions is not None and batch is not None:
+        raise click.UsageError("--batch needs a LiteLLM model or a --provider: Claude Code "
+                               "sessions land one PR each.")  # fmt: skip
+    if sessions is not None and judge:
+        raise click.UsageError("--judge-model needs a LiteLLM model or a --provider: Claude Code "
+                               "sessions use subagent judges.")  # fmt: skip
 
 
 def _agents(agents: tuple[str, str, str], local: bool):

@@ -243,3 +243,43 @@ def test_scan_with_an_external_proposer_is_three_steps(audit, note):
     assert submit.title == "Submit the hypothesis"
     assert submit.commands[0].startswith("uv run open-interpretability audit --evidence x/ev.json")
     assert "--supersedes wiki/r.json --out s.json" in submit.commands[0]
+
+
+def test_steps_passes_judge_model_to_verify_for_scan_and_independent_review():
+    from openinterpretability.planner import Candidate
+
+    scan_plan = SimpleNamespace(
+        seed=1,
+        choice=Candidate(
+            kind="explore",
+            model="m/a",
+            slug="m/a/L0/N1-positive",
+            weight=1.0,
+            rationale="r",
+            audit="--model m/a --layer 0 --neuron 1 --pole positive",
+            commands=[],
+        ),
+    )
+    out = steps(scan_plan, "c.jsonl", "p/m", "r/m", judge="typesafe/jev-latest")
+    verify_cmd = [s.commands[0] for s in out if s.title == "Review"][0]
+    assert verify_cmd.endswith("--agent-model r/m --judge-model typesafe/jev-latest")
+
+    # External judge names are stripped just like external proposer/reviewer names.
+    ext = steps(scan_plan, "c.jsonl", "p/m", "r/m", judge="external/claude")
+    assert "--judge-model" not in [s.commands[0] for s in ext if s.title == "Review"][0]
+
+    rev_plan = SimpleNamespace(
+        seed=2,
+        choice=Candidate(
+            kind="independent_review",
+            model="m/a",
+            slug="m/a/L0/N1-positive",
+            weight=1.0,
+            rationale="r",
+            record="wiki/experiments/m--a/L0/N1-positive/1.json",
+            commands=[],
+        ),
+    )
+    rev_out = steps(rev_plan, "c.jsonl", "p/m", "r/m", judge="typesafe/jev-latest")
+    rev_cmd = [s.commands[0] for s in rev_out if s.title == "Review"][0]
+    assert rev_cmd.endswith("--agent-model r/m --judge-model typesafe/jev-latest")

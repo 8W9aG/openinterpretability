@@ -183,15 +183,72 @@ class FamilyMeter:
                 state["measure"] = {"key": key, "shares": list(shares)}
 
 
-def prepare_family(founds, asks, measure, wiki_dir: Path, target: float):
+def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
+    """Attribute and plan each prompt for ``explain-family`` without discarded passes (#7005).
+
+    Reads the registry states, labels and groups once for the whole family. Scores each
+    prompt's initial coverage through :class:`~openinterpretability.explain_batched.KeptSets`,
+    and passes the same scorers to :func:`prepare_family`.
+
+    Args:
+        runner: The model's runner.
+        means: Each unit's corpus mean.
+        asks: Each prompt's question (``cli_explain.Ask``).
+        wiki_dir: The registry.
+        stages: Optional :class:`~labinacan.progress.Stages` reporter.
+
+    Returns:
+        ``(founds, scorers)`` in ``asks`` order.
+    """
+    from types import SimpleNamespace
+
+    from openinterpretability import explain_groups, explain_plan
+    from openinterpretability.explain import explain, registry_labels
+    from openinterpretability.explain_coverage import scorer
+    from openinterpretability.planner import configured_windows, load_states
+
+    model = asks[0].model
+    # Load only this model's registry states and group metadata once per family.
+    states = load_states(wiki_dir, model=model)
+    labels = registry_labels(wiki_dir, model, states)
+    groups = explain_groups.superpositions(model) + explain_groups.circuits(model)
+    group_labels = explain_groups.circuit_labels(wiki_dir, model)
+    window = configured_windows().get(model)
+    founds, scorers = [], []
+    for k, ask in enumerate(asks, start=1):
+        if stages is not None:
+            stages.next(f"Analysing prompt {k} of {len(asks)}: {ask.prompt}")
+        result = explain(
+            runner, model, ask.prompt, means, labels, token=ask.token, position=ask.position,
+            top=ask.top, edges=ask.edges, groups=groups, group_labels=group_labels,
+        )  # fmt: skip
+        planned = explain_plan.plan(
+            result, states, model, target=explain_plan.TARGET, window=window, groups=groups
+        )
+        explained = [unit for unit, _, _, done in result.order if done]
+        sc = scorer(runner, means, ask.prompt, result.token_id, ask.position, explained)
+        raw = sc.raw([[]])[0]
+        cov = None if raw is None else min(raw, 1.0)
+        founds.append(
+            SimpleNamespace(
+                result=result, planned=planned, coverage={"coverage": cov}, groups=groups
+            )
+        )
+        scorers.append(sc)
+    return founds, scorers
+
+
+def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers=None):
     """The family's run: the joint plan's targets, and a meter of every prompt (#7819).
 
     Args:
-        founds: Each prompt's analysis (``cli_explain._analyse``).
+        founds: Each prompt's analysis (``analyse_family`` or ``cli_explain._analyse``).
         asks: Each prompt's question, in the same order.
         measure: ``(runner, means)``, which the joint plan and the meters run.
         wiki_dir: The registry.
         target: The coverage that each prompt must reach.
+        scorers: Optional prebuilt :class:`~openinterpretability.explain_batched.KeptSets`
+            list, one per prompt, reused instead of re-running clean and ablated passes.
 
     Returns:
         A :class:`~openinterpretability.explain_run.Prepared` run.
@@ -203,17 +260,18 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float):
     from openinterpretability.explanation_targets import standby_targets, targets
 
     runner, means = measure
-    scorers = [
-        scorer(
-            runner,
-            means,
-            ask.prompt,
-            found.result.token_id,
-            ask.position,
-            [unit for unit, _, _, done in found.result.order if done],
-        )  # fmt: skip
-        for found, ask in zip(founds, asks, strict=True)
-    ]
+    if scorers is None:
+        scorers = [
+            scorer(
+                runner,
+                means,
+                ask.prompt,
+                found.result.token_id,
+                ask.position,
+                [unit for unit, _, _, done in found.result.order if done],
+            )  # fmt: skip
+            for found, ask in zip(founds, asks, strict=True)
+        ]
     plans = [found.planned for found in founds]
     order, plan = joint_order(scorers, plans, target)
     click.echo(f"The joint plan: {len(plan.chosen)} experiments bring {plan.reached} of "

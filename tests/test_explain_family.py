@@ -271,3 +271,113 @@ def test_each_prompt_meter_keys_on_its_explained_units(tmp_path, monkeypatch):
     meter = et.ShareMeter("m", order, groups, tmp_path)
     assert meter.key() == ["(1, 2, 'positive')", "(2, 3, 'head')"]
     assert asked == [("m", order, groups, tmp_path)]
+
+
+def test_explain_family_forwards_backend_options_and_reuses_scorers(
+    toy_runner, tmp_path, monkeypatch
+):
+    from openinterpretability.cli import cli
+
+    seen = {}
+
+    def fake_run_plan(found, ask, agents, max_attempts, limit, wiki_dir, **kwargs):
+        seen["agents"] = agents
+        seen["judge"] = kwargs.get("judge")
+        seen["batch"] = kwargs.get("batch")
+        return N(stopped="done"), 0, N()
+
+    monkeypatch.setattr("openinterpretability.explain_run.run_plan", fake_run_plan)
+    extra = [
+        "--run",
+        "--yes",
+        "--proposer",
+        "deepseek/deepseek-chat",
+        "--reviewer",
+        "anthropic/claude-sonnet-4-5",
+        "--provider",
+        "openrouter",
+        "--judge-model",
+        "typesafe/jev-latest",
+        "--batch",
+        "10",
+        "--batch-minutes",
+        "15",
+    ]
+    out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, *extra))
+    assert out.exit_code == 0, out.output
+    assert seen["agents"] == (
+        "deepseek/deepseek-chat",
+        "anthropic/claude-sonnet-4-5",
+        "openrouter",
+    )
+    assert seen["judge"] == "typesafe/jev-latest"
+    assert (seen["batch"].size, seen["batch"].minutes) == (10, 15.0)
+
+    seen.clear()
+    out2 = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, "--run", "--yes"))
+    assert out2.exit_code == 0, out2.output
+    assert seen["judge"] == "" and seen["batch"] is None
+
+
+def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
+    tmp_path, monkeypatch
+):
+    from openinterpretability import explain_family
+    from openinterpretability.cli_explain import Ask
+
+    loads, stages_seen = [], []
+    monkeypatch.setattr(
+        "openinterpretability.planner.load_states",
+        lambda w, model=None: loads.append((w, model)) or {},
+    )
+    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m": 1024})
+    monkeypatch.setattr("openinterpretability.explain.registry_labels", lambda w, m, s: {})
+    monkeypatch.setattr("openinterpretability.explain_groups.superpositions", lambda m: [])
+    monkeypatch.setattr("openinterpretability.explain_groups.circuits", lambda m: [])
+    monkeypatch.setattr("openinterpretability.explain_groups.circuit_labels", lambda w, m: {})
+    monkeypatch.setattr(
+        "openinterpretability.explain.explain",
+        lambda runner, model, prompt, *a, **k: N(
+            token_id=1, order=[((0, 1, "positive"), 1.0, "", prompt == "p1")], groups=[]
+        ),
+    )
+    plan_windows = []
+    monkeypatch.setattr(
+        "openinterpretability.explain_plan.plan",
+        lambda res, states, model, **k: (
+            plan_windows.append(k["window"]) or N(experiments=[], groups=[])
+        ),
+    )
+    raws = iter([1.4, None, 0.5])
+    scorer_calls = []
+
+    def fake_scorer(runner, means, prompt, token, pos, explained):
+        scorer_calls.append((prompt, explained))
+        val = next(raws)
+        return N(raw=lambda sets: [val for _ in sets])
+
+    monkeypatch.setattr("openinterpretability.explain_coverage.scorer", fake_scorer)
+    asks = [Ask("m", "p1", None, -1, 20, 8, 0.9, 10), Ask("m", "p2", None, -1, 20, 8, 0.9, 10)]
+    stages = N(next=stages_seen.append)
+    founds, scorers = explain_family.analyse_family("r", "means", asks, tmp_path, stages=stages)
+    assert loads == [(tmp_path, "m")]
+    assert plan_windows == [1024, 1024]
+    assert stages_seen == ["Analysing prompt 1 of 2: p1", "Analysing prompt 2 of 2: p2"]
+    assert [f.coverage["coverage"] for f in founds] == [1.0, None]
+    assert scorer_calls == [("p1", [(0, 1, "positive")]), ("p2", [])]
+    # Also works without stages, and prepare_family reuses passed scorers without rebuilding.
+    founds2, scorers2 = explain_family.analyse_family("r", "means", asks[:1], tmp_path, stages=None)
+    assert len(founds2) == 1 and len(scorers2) == 1
+    monkeypatch.setattr(
+        "openinterpretability.explain_coverage.scorer",
+        lambda *a, **k: (_ for _ in ()).throw(AssertionError("rebuilt scorer")),
+    )
+    monkeypatch.setattr("openinterpretability.explanation_targets.standby_targets", lambda *a: [])
+    monkeypatch.setattr("openinterpretability.explain_run._meter", lambda *a: "m")
+    monkeypatch.setattr(
+        explain_family, "joint_order", lambda sc, pl, t: ([], N(chosen=[], reached=2))
+    )
+    plan = explain_family.prepare_family(
+        founds, asks, ("r", "means"), tmp_path, 0.9, scorers=scorers
+    )
+    assert plan.before == 0.0

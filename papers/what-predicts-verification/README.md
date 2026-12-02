@@ -1,8 +1,8 @@
 # Can cheap statistics tell which neuron explanations will pass?
 
-Testing a neuron explanation costs a corpus scan and two language-model agents, one that writes the explanation and one that writes test prompts to break it. In our set of tested explanations, about 72% of attempts on neuron poles fail that adversarial review. This paper asks whether values known before the review can tell which attempts will pass. We built one row for each of 4,498 attempts on 3,079 neuron poles of four language models, from the scan's evidence, a lookahead measure taken before the review, the neuron's weights and the pole's earlier attempts. A random forest predicts a pass with an AUC of 0.742 on units it never trained on, against 0.654 for the layer and the activation scale alone, a lead of 0.088 with a 95% interval of 0.071 to 0.106. With one model held out, the forest keeps an AUC of 0.700 against 0.589. Its lead passes the criterion that we fixed before the run, and it survives without the lookahead measure or the pole's history. A threshold that keeps 90% of the passing attempts would skip 26% of attempts before any agent runs.
+Testing a neuron explanation costs a corpus scan and two language-model agents, one that writes the explanation and one that writes test prompts to break it. In our set of tested explanations, about 72% of attempts on neuron poles fail that adversarial review. This paper asks whether values known before the review can tell which attempts will pass. We built one row for each of 4,498 attempts on 3,079 neuron poles of four language models, from the scan's evidence, a lookahead measure taken before the review, the neuron's weights and the pole's earlier attempts. A random forest predicts a pass with an AUC of 0.742 on units it never trained on, against 0.654 for the layer and the activation scale alone, a lead of 0.088 with a 95% interval of 0.071 to 0.106. With one model held out, the forest keeps an AUC of 0.700 against 0.589. Its lead passes the criterion that we fixed before the run, and it survives without the lookahead measure or the pole's history. A threshold that keeps 90% of the passing attempts would skip 26% of attempts before any agent runs. A second test finds a held-out pole's explanation category from its five nearest poles by a forest's distance 36.5% of the time, against 27.9% for its layer's majority.
 
-**Status:** Preprint. Work left: #3536 (analysis 2 using the shared codebook).
+**Status:** Preprint. Work left: #3536 (analysis 3, a distance and anomaly score that no label shapes, if it is run).
 
 ## Introduction
 
@@ -16,6 +16,7 @@ The paper's contributions are these:
 - A pre-registered test of whether a random forest predicts a pass better than the layer and the activation scale. It passes on units that the forest never saw, and on models that it never saw.
 - Ablations that show how much of the lead the lookahead measure and the pole's history carry. The scan's evidence alone keeps most of it.
 - An estimate of the agent spend that the score could save, at a fixed share of the passing attempts kept.
+- A pre-registered test of whether a forest's distance finds poles whose explanations share a category, against the pole's layer and chance. It passes on held-out poles and on a held-out model.
 
 The paper bears on research question 1, *Are native MLP neurons clean?* ([research questions](../../docs/research-questions.md)). That question asks what share of poles get a passing explanation, and where. A predictor of the outcome says which of a pole's measurable properties go with a clean explanation.
 
@@ -58,6 +59,8 @@ Every score is out of fold. The first evaluation uses five folds grouped by pole
 **Ablations.** Three more forests are reported but are not in the criteria. One drops the lookahead measure, which the review's lookahead test also reads. One drops the earlier attempts. One drops both, so it uses the scan, the unit and the weights alone.
 
 **Spend.** For each method, a threshold on its out-of-fold score keeps 90% or 95% of the passing attempts. The share of all attempts below that threshold is the share that the score would skip before any agent runs.
+
+**Kinds of pole.** Analysis 2 has one row per pole: the features of its latest attempt, without the earlier attempts and without the lookahead flag, which comes from the explanation's own claim. A pole's *kind* is the coarse category of its latest explanation in a frozen codebook of 14 categories, 13 of which occur here ([`docs/codebook/`](../../docs/codebook/README.md), version 0.1). The categories were made from the explanations themselves. Two language models coded a sample blind to the outcomes, and agreed at a Krippendorff's $\alpha$ of 0.838. A YDF random forest with 300 trees learns the kind on each training fold. Then a held-out pole's five nearest training poles, by the forest's distance, vote, and a tie goes to the nearer voters. The distance is about the share of trees in which two poles fall in different leaves. Two baselines were fixed before the run. One is a guess drawn from the training shares, whose expected accuracy is the sum of the squared shares. The other is the majority kind among the training poles of the same model and layer. Analysis 2 passes if the vote beats both, with each difference's 95% bootstrap interval over 2,000 resamples of poles above 0, on five folds.
 
 No figure moves in this paper: its results are comparisons of fixed scores, with no change over time or order to show.
 
@@ -117,6 +120,28 @@ Used as a filter after the scan and before the agents, the forest would skip mor
 
 The forest cannot rank units before they are scanned, because its strongest features come from the scan. A unit's scan exists only once its first experiment starts, so the forest has nothing to read for a unit that no attempt has reached. So it cannot replace the draw, and we did not score it in the replay of `docs/analyses/expected-gain-replay.md`. Its place would be between the scan and the agents.
 
+## Do the cheap statistics find poles of the same kind?
+
+The first analyses ask whether a pole's statistics predict a pass. Analysis 2 asks whether they predict what kind of explanation the pole gets, which would let a planner find poles like a given one before any agent reads them. The question is whether the statistics carry the kind beyond what the layer alone does, since the kinds are not spread evenly over depth.
+
+**Table 4.** Accuracy of each method at naming a held-out pole's kind, over 3,079 poles and 13 kinds. The vote uses the five nearest training poles by the forest's distance. The differences are the vote's lead, with 95% bootstrap intervals.
+
+| Method | Five folds by pole | One model held out |
+| --- | ---: | ---: |
+| Vote of the 5 nearest poles | 0.365 | 0.298 |
+| Vote of the 10 nearest poles | 0.385 | 0.323 |
+| Vote of the nearest pole | 0.322 | 0.238 |
+| The forest's own prediction | 0.400 | 0.353 |
+| Majority kind of the same model and layer | 0.279 | 0.159 |
+| Majority kind overall | 0.191 | 0.159 |
+| Guess at the training shares (expected) | 0.124 | 0.124 |
+| Lead over the layer's majority | 0.087 (0.067 to 0.107) | 0.139 (0.119 to 0.160) |
+| Lead over the guess | 0.241 (0.224 to 0.258) | 0.174 (0.158 to 0.190) |
+
+The vote beats both baselines on both evaluations, so analysis 2 passes its criterion (Table 4). The lead over the layer is larger with a model held out, which suggests that a layer's majority kind transfers poorly between models, whereas the statistics that place a pole near others transfer better. The vote is weaker than the forest's own prediction, which uses the same trees directly. So the distance adds no information beyond the forest, but it yields neighbours that a planner can inspect.
+
+The vote recalls some kinds far better than others. It recalls 75% of the poles whose explanation calls them non-selective, 56% of the token detectors and 50% of the chunk completions. Those kinds leave a mark in the scan's statistics, such as a broad activation share or a high token fit. It recalls 4% of the lookahead poles and none of the poles in the rare category *other*. It recalls 9% of the poles that respond to a kind of text, whose mark is in the text rather than the token. The vote therefore finds a pole's family, in the sense of the neuron-family triage, better than its topic.
+
 ## Discussion
 
 The results fit one picture: a pole's measurable shape, more than its history, predicts whether its explanation passes. Poles that are strong for their model, that move the next token's distribution, and whose activity is not a simple function of position, verify more often. Those are poles with a sharp and consequential role, and a sharp role is easier to state in a sentence that survives adversarial test prompts. We suggest that the weak poles may be polysemantic, or may carry a role that a short explanation cannot capture. That is where research question 1's share of clean neurons is decided.
@@ -124,6 +149,8 @@ The results fit one picture: a pole's measurable shape, more than its history, p
 Other explanations remain. A strong pole may pass more often only because its threshold sits further above the noise, so that the test prompts give it cleaner readings. The outcome itself is noisy. In a test on 30 explanations, a second review changed pass-or-not 18% of the time with 20 test prompts, and about 10% with 30 test prompts, today's default (`docs/analyses/verdict-stability.md`). The estimate is uncertain by about 35% of its value. That noise limits any predictor's AUC, so part of what the forest misses is not in the pole at all.
 
 The lookahead KL's role needs care. The model that writes the explanation measures it, and the review's lookahead test reads the same measurement to test the mechanism that the explanation claims. Some of its predictive value may therefore be mechanical: a pole whose measured mechanism disagrees with a natural claim fails that test. The forest without the measure still leads by 0.080, so the result does not rest on it.
+
+Analysis 2 extends that picture from passing to kind. The same statistics place a pole near poles whose explanations share its category, beyond what the layer does, but mostly for the families that the statistics describe directly: non-selective units, token detectors and chunk completions. A planner could use the neighbours to choose poles like a given one, which would make the draws less random, so it suits targeted runs rather than the draws that estimate a share.
 
 The use of such a score needs the same care that the issue set out. Weighting draws by the predicted outcome would raise the pass rate, but it would bias our set toward easy poles, and the share of clean neurons would stop measuring the model. A filter after the scan would save spend only on draws whose statistics are not used for that share, such as follow-ups. The predictor should never be shown to the model that writes the explanation, as the plan on the issue requires, because it could steer the explanation.
 
@@ -134,11 +161,12 @@ The use of such a score needs the same care that the issue set out. Weighting dr
 - **Attempts are not independent draws.** The planner chooses follow-ups from earlier attempts, so the attempt mix depends on it. Grouping by pole keeps a pole's attempts together, but not the planner's choices.
 - **The lookahead measure overlaps with a test.** The review's lookahead test reads the same measurement, so its importance is partly mechanical. The ablation without it is the cleaner estimate.
 - **Weights from the latest checkpoint.** The weight norms come from each model's current revision, not the revision that each record pins. If a model's weights changed between revisions, a norm could differ from the one that the scan saw.
-- **Analysis 2 is not done.** Whether near neighbours by forest distance share a category needs the shared codebook of #3573.
+- **The kinds are one coder's reading.** One language model coded every explanation with codebook 0.1, which is provisional: its coders were two models of one family, and no person has coded a sample. A kind is also the explanation's category, not the pole's true role, so a wrong explanation gives a wrong kind.
+- **Rare kinds are not tested.** Lookahead, position and *other* poles are 0.6% to 1.7% of the poles each, too few for their recall to mean much.
 
 ## Conclusion
 
-Values known before the review predict which attempts on neuron poles will pass, better than the layer and the activation scale do, on poles and on models that the predictor never saw. The forest's AUC is 0.742 against 0.654, and the scan's evidence alone keeps most of that lead. Its score would skip about a quarter of attempts while keeping 90% of the passing ones, but it should only filter follow-ups after their scan, never steer the draws that measure the model.
+Values known before the review predict which attempts on neuron poles will pass, better than the layer and the activation scale do, on poles and on models that the predictor never saw. The forest's AUC is 0.742 against 0.654, and the scan's evidence alone keeps most of that lead. Its score would skip about a quarter of attempts while keeping 90% of the passing ones, but it should only filter follow-ups after their scan, never steer the draws that measure the model. The same statistics also find poles of the same kind beyond the layer, at 36.5% against 27.9% on held-out poles, mostly for the families that they describe directly.
 
 ## References
 
@@ -159,6 +187,10 @@ uv run python scripts/verify_features.py \
 uv run --with ydf==0.17.0 python scripts/verify_forest.py \
     --table papers/what-predicts-verification/results-features.jsonl \
     --out papers/what-predicts-verification/results.jsonl
+uv run --with ydf==0.17.0 python scripts/verify_neighbours.py \
+    --table papers/what-predicts-verification/results-features.jsonl \
+    --codes docs/codebook/codes-v0.1.jsonl \
+    --out papers/what-predicts-verification/results-neighbours.json
 uv run python scripts/paper_figures.py
 ```
 

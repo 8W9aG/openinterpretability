@@ -20,7 +20,11 @@ from dataclasses import dataclass, field
 
 from labinacan.progress import Progress
 
+from openinterpretability.explain_groups import HEAD
+
 POOL = 256  # candidates rescored at each pick, the best at the last full scan
+GRAD_POOL = 16  # candidates exact-scored per pick when base-state gradients rank them (#7005)
+GRAD_REFRESH = 8  # picks between base-state gradient refreshes (#7005)
 STEPS = 400  # the most experiments a plan picks
 EPSILON = 1e-6  # a pick must raise the plan's value by more than this
 # A prompt within this of its target has reached it. The batched measure rounds float32 sums
@@ -83,6 +87,7 @@ class _Search:
         self.scorers, self.target = scorers, target
         self.left, self.units = list(candidates), []
         self.open = {id(e) for e in self.left}  # the candidates not yet picked, for a fast lookup
+        self.has_grad = bool(scorers) and all(hasattr(s, "grad_deltas") for s in scorers)
 
     def value(self, found: list[float]) -> float:
         """The plan's value: the prompts' coverages, each capped at the target, summed.
@@ -106,9 +111,19 @@ class _Search:
         """
         if not group:
             return []
-        sets = [[*self.units, *e.units] for e in group]
-        per_prompt = [[capped(v) for v in s.raw(sets)] for s in self.scorers]
-        return [list(col) for col in zip(*per_prompt, strict=True)]
+        extras = [e.units for e in group]
+        per_prompt = [
+            [
+                capped(v)
+                for v in (
+                    s.raw_add(self.units, extras)
+                    if hasattr(s, "raw_add")
+                    else s.raw([[*self.units, *u] for u in extras])
+                )
+            ]
+            for s in self.scorers
+        ]
+        return [[col[i] for col in per_prompt] for i in range(len(group))]
 
     def rank(self) -> list:
         """Every candidate left, best first by its value now.
@@ -118,6 +133,36 @@ class _Search:
         """
         found = self.score(self.left)
         best = sorted(range(len(self.left)), key=lambda i: -self.value(found[i]))
+        return [self.left[i] for i in best]
+
+    def grad_rank(self, picked: Sequence[float]) -> list:
+        """Every candidate left, best first by base-state first-order coverage gain (#7005).
+
+        Args:
+            picked: Current coverage on each prompt.
+
+        Returns:
+            The candidates in estimated best-first order.
+        """
+        grads = [s.grad_deltas(self.units) for s in self.scorers]
+        vals = [0.0] * len(self.left)
+        # Sum each prompt's capped first-order coverage after adding each candidate.
+        for p_i, info in enumerate(grads):
+            if info is None:
+                continue
+            n_pos, n_neg, h_del, kept = info
+            pv = picked[p_i]
+            for ci, cand in enumerate(self.left):
+                delta = 0.0
+                for la, ui, pole in cand.units:
+                    if (la, ui, pole) not in kept:
+                        delta += (
+                            h_del[la][ui]
+                            if pole == HEAD
+                            else (n_pos[la][ui] if pole == "positive" else n_neg[la][ui])
+                        )
+                vals[ci] += min(pv + delta, self.target)
+        best = sorted(range(len(self.left)), key=lambda i: -vals[i])
         return [self.left[i] for i in best]
 
     def best(self, window: list, current: float) -> tuple[int | None, list]:
@@ -146,6 +191,49 @@ class _Search:
         self.left.remove(pick)
         self.open.discard(id(pick))
         self.units += pick.units
+
+
+def _pick_grad(
+    search: _Search,
+    plan: Plan,
+    order: list,
+    pool: int,
+    since_scan: int,
+    last_reached: int,
+) -> tuple[int | None, list, list, list, int, int]:
+    """Choose the next candidate using base-state gradient ranking with exact verification.
+
+    Args:
+        search: Active greedy search state.
+        plan: Plan being built.
+        order: Current candidate ordering.
+        pool: Full exact fallback pool size.
+        since_scan: Picks taken since the last gradient refresh.
+        last_reached: Prompt reach count at the last gradient refresh.
+
+    Returns:
+        ``(best_index, window, found, order, since_scan, last_reached)``.
+    """
+    pick_pool = min(pool, GRAD_POOL)
+    if plan.reached != last_reached or since_scan >= GRAD_REFRESH:
+        plan.scans, order, since_scan, last_reached = (
+            plan.scans + 1,
+            search.grad_rank(plan.picked),
+            0,
+            plan.reached,
+        )
+    cur = search.value(plan.picked)
+    window = [e for e in order if id(e) in search.open][:pick_pool]
+    i, found = search.best(window, cur)
+    if i is None and since_scan > 0:  # stale gradient order: refresh once at current base
+        plan.scans, order, since_scan = plan.scans + 1, search.grad_rank(plan.picked), 0
+        window = order[:pick_pool]
+        i, found = search.best(window, cur)
+    if i is None:  # gradient missed a nonlinear gain: fall back to an exact full scan
+        plan.scans, order, since_scan = plan.scans + 1, search.rank(), 0
+        window = order[:pool]
+        i, found = search.best(window, cur)
+    return i, window, found, order, since_scan, last_reached
 
 
 def greedy(scorers: Sequence, candidates: Sequence, target: float, *, pool: int = POOL,
@@ -179,21 +267,31 @@ def greedy(scorers: Sequence, candidates: Sequence, target: float, *, pool: int 
     plan = Plan(target, now, list(now))
     order: list = []
     if plan.reached < len(scorers):
-        plan.scans, order = 1, search.rank()
+        plan.scans = 1
+        order = search.grad_rank(plan.picked) if search.has_grad else search.rank()
+    since_scan, last_reached = 0, plan.reached
     progress = Progress("experiments picked for the plan, at most", min(steps, len(search.left)))
     while plan.reached < len(scorers) and search.left and len(plan.chosen) < steps:
-        window = [e for e in order if id(e) in search.open][:pool]
-        i, found = search.best(window, search.value(plan.picked))
-        if i is None:  # the pool's scores are stale: score every candidate again
-            plan.scans, order = plan.scans + 1, search.rank()
-            window = order[:pool]
-            i, found = search.best(window, search.value(plan.picked))
+        if search.has_grad:
+            i, window, found, order, since_scan, last_reached = _pick_grad(
+                search, plan, order, pool, since_scan, last_reached
+            )
             if i is None:
-                break  # no candidate raises the plan's value
+                break
+        else:
+            window = [e for e in order if id(e) in search.open][:pool]
+            i, found = search.best(window, search.value(plan.picked))
+            if i is None:  # the pool's scores are stale: score every candidate again
+                plan.scans, order = plan.scans + 1, search.rank()
+                window = order[:pool]
+                i, found = search.best(window, search.value(plan.picked))
+                if i is None:
+                    break  # no candidate raises the plan's value
         plan.gains.append(sum(found[i]) - sum(plan.picked))
         plan.picked = found[i]
         plan.chosen.append(window[i])
         search.take(window[i])
+        since_scan += 1
         progress.step()
     return plan
 

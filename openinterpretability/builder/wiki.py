@@ -353,7 +353,11 @@ def file_stamp(path: Path) -> tuple[int, int, int] | None:
 
 
 def load_archive_paths(
-    wiki_dir: Path, skip_missing: bool = False, keep=None, cache: dict | None = None
+    wiki_dir: Path,
+    skip_missing: bool = False,
+    keep=None,
+    cache: dict | None = None,
+    model: str | None = None,
 ) -> list[tuple[Path, AuditRecord]]:
     """Every archived experiment record with its path, oldest first.
 
@@ -366,32 +370,39 @@ def load_archive_paths(
     ``cache`` maps a path to its :func:`file_stamp` and what ``keep`` held of its record. A
     record whose file has the same stamp is not parsed again, and ``keep`` doesn't see it
     again. The paths that are gone leave the cache. Records are write-once, so a long run
-    that reads the archive before each draw parses only the new records (#7391).
+    that reads the archive before each draw parses only the new records (#7391). With
+    :class:`~openinterpretability.builder.slim.SlimArchive`, unchanged files load from
+    :class:`~openinterpretability.builder.slim_cache.SlimDiskCache` instead of full JSON.
+    When ``model`` is given, only that model's experiment directory is scanned.
     """
     import sys
 
+    from openinterpretability.builder.slim_cache import SlimDiskCache
     from openinterpretability.core.evidence import EvidenceMissing
+    from openinterpretability.core.identifiers import model_slug
 
     root = experiments_dir(wiki_dir)
-    pairs = []
-    seen = set()
-    for p in sorted(root.rglob("*.json")):
-        seen.add(p)
-        stamp = file_stamp(p) if cache is not None else None
-        hit = cache.get(p) if cache is not None else None
-        try:
-            if hit is not None and hit[0] == stamp:  # the same file: its parse still holds
-                held = hit[1]
-            else:
-                record = AuditRecord.model_validate_json(p.read_bytes())
-                held = keep(p, record) if keep else record
-                if cache is not None:
-                    cache[p] = (stamp, held)  # what keep held: a slim record (#7537)
-            pairs.append((p, held))
-        except EvidenceMissing as error:
-            if not skip_missing:
-                raise
-            print(f"warning: skipping {p}: {error}", file=sys.stderr)
+    if model is not None:
+        root = root / model_slug(model)
+    pairs, seen = [], set()
+    with SlimDiskCache.for_keep(keep) as disk:
+        rows = disk.preload(root)
+        for p in sorted(root.rglob("*.json")):
+            seen.add(p)
+            stamp = file_stamp(p) if (cache is not None or disk.active) else None
+            hit = cache.get(p) if cache is not None else None
+            try:
+                if hit is not None and hit[0] == stamp:  # the same file: its parse still holds
+                    held = hit[1]
+                else:
+                    held = disk.read_record(p, stamp, keep, rows)
+                    if cache is not None:
+                        cache[p] = (stamp, held)  # what keep held: a slim record (#7537)
+                pairs.append((p, held))
+            except EvidenceMissing as error:
+                if not skip_missing:
+                    raise
+                print(f"warning: skipping {p}: {error}", file=sys.stderr)
     for gone in set(cache or ()) - seen:  # a pending record that the run took away again
         del cache[gone]
     return sorted(pairs, key=lambda pr: (pr[1].verdict.timestamp, pr[1].submission.identifier.slug))

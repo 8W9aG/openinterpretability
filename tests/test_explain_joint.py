@@ -115,3 +115,137 @@ def test_candidates_of_several_plans_keep_each_target_once_in_first_seen_order()
     found = ej.candidates_of([SimpleNamespace(experiments=[b, a]),
                               SimpleNamespace(experiments=[other_b, c])])  # fmt: skip
     assert found == [b, a, c] and found[0] is b
+
+
+def test_greedy_uses_raw_add_when_the_scorer_provides_it():
+    seen = []
+
+    class FastTable(Table):
+        def raw_add(self, prefix, extras):
+            seen.append((list(prefix), [list(u) for u in extras]))
+            return self.raw([[*prefix, *u] for u in extras])
+
+    prompt = FastTable({"": 0.1, "a": 0.4, "b": 0.2, "ab": 0.8})
+    plan = ej.greedy([prompt], _exps("a", "b"), 0.7)
+    assert [e.target for e in plan.chosen] == ["a", "b"]
+    assert seen[0] == ([], [["a"], ["b"]])
+    assert seen[-1][0] == ["a"]
+
+
+class GradTable(Table):
+    """Mock scorer supporting ``raw_add`` and ``grad_deltas`` for gradient-guided greedy tests."""
+
+    def __init__(self, table: dict, deltas_fn):
+        super().__init__(table)
+        self.deltas_fn = deltas_fn
+        self.grad_calls: list[list] = []
+
+    def raw_add(self, prefix, extras):
+        return self.raw([[*prefix, *u] for u in extras])
+
+    def grad_deltas(self, prefix):
+        self.grad_calls.append(list(prefix))
+        return self.deltas_fn(prefix)
+
+
+def test_greedy_grad_guided_ranks_poles_heads_refreshes_and_falls_back(monkeypatch):
+    from openinterpretability.explain_groups import HEAD
+
+    u_pos = (0, 0, "positive")
+    u_neg = (0, 1, "negative")
+    u_head = (0, 0, HEAD)
+    u_kept = (0, 2, "positive")
+    u_nonlin = (0, 3, "positive")
+    cands = [
+        SimpleNamespace(target=f"u{i}", units=[u])
+        for i, u in enumerate([u_pos, u_neg, u_head, u_kept, u_nonlin])
+    ]
+
+    # Prompt 1: u_head and u_neg help linearly; u_nonlin helps only nonlinearly (0 gradient).
+    # Prompt 2: zero-span (grad_deltas returns None), verifying None handling.
+    def deltas1(prefix):
+        if u_head not in prefix:
+            return ([[0.05, 0.0, 0.9, 0.0]], [[0.0, 0.1, 0.0, 0.0]], [[0.4]], {u_kept})
+        return ([[0.05, 0.0, 0.0, 0.0]], [[0.0, 0.3, 0.0, 0.0]], [[0.0]], {u_kept, u_head})
+
+    p1 = GradTable(
+        {
+            frozenset(): 0.1,
+            frozenset([u_head]): 0.5,
+            frozenset([u_head, u_neg]): 0.65,
+            frozenset([u_head, u_neg, u_nonlin]): 0.95,
+        },
+        deltas1,
+    )
+    p2 = SimpleNamespace(
+        raw=lambda sets: [None] * len(sets),
+        raw_add=lambda prefix, extras: [None] * len(extras),
+        grad_deltas=lambda _p: None,
+    )
+    # Use GRAD_REFRESH=1 and pool=2 so stale refresh + exact nonlinear fallback both trigger.
+    monkeypatch.setattr(ej, "GRAD_REFRESH", 1)
+    monkeypatch.setattr(ej, "GRAD_POOL", 2)
+    plan = ej.greedy([p1, p2], cands, 0.9, pool=5)
+    assert [e.target for e in plan.chosen] == ["u2", "u1", "u4"]
+    assert plan.reached == 1 and len(p1.grad_calls) >= 2
+
+    # A stale gradient order with no gain refreshes gradients once before falling back to exact.
+    monkeypatch.setattr(ej, "GRAD_REFRESH", 10)
+    monkeypatch.setattr(ej, "GRAD_POOL", 1)
+    stale_calls = []
+
+    def stale_deltas(prefix):
+        stale_calls.append(list(prefix))
+        if not prefix:
+            # First scan ranks u_pos first, u_neg second; after picking u_pos, pool=1 sees u_neg=0.
+            return ([[0.4, 0.0, 0.0, 0.0]], [[0.0, 0.01, 0.0, 0.0]], [[0.0]], set())
+        # Refresh ranks u_head first, which actually improves coverage.
+        return ([[0.0, 0.0, 0.0, 0.0]], [[0.0, 0.0, 0.0, 0.0]], [[0.5]], set(prefix))
+
+    p_stale = GradTable(
+        {
+            frozenset(): 0.1,
+            frozenset([u_pos]): 0.4,
+            frozenset([u_pos, u_head]): 0.95,
+        },
+        stale_deltas,
+    )
+    plan2 = ej.greedy([p_stale], [cands[0], cands[1], cands[2]], 0.9, pool=3)
+    assert [e.target for e in plan2.chosen] == ["u0", "u2"]
+    assert len(stale_calls) == 2
+
+    # Stops cleanly when neither gradient nor exact fallback finds a gain; empty candidates too.
+    p_dead = GradTable({frozenset(): 0.1}, lambda _p: ([[0.0]], [[0.0]], [[0.0]], set()))
+    dead_plan = ej.greedy([p_dead], [cands[0]], 0.9)
+    assert dead_plan.chosen == [] and len(p_dead.grad_calls) == 1 and dead_plan.scans == 2
+    assert ej.greedy([p_dead], [], 0.9).chosen == []
+
+    # Direct grad_rank check kills pole == "positive" mutations.
+    s_direct = ej._Search(
+        [GradTable({}, lambda _p: ([[0.8, 0.0]], [[0.0, 0.2]], [[]], set()))],
+        [cands[1], cands[0]],
+        0.9,
+    )
+    assert [e.target for e in s_direct.grad_rank([0.1])] == ["u0", "u1"]
+
+    # Exact scan cadence with GRAD_REFRESH=2 (no refresh at pick 2, refresh at pick 3) + Progress.
+    monkeypatch.setattr(ej, "GRAD_REFRESH", 2)
+    monkeypatch.setattr(ej, "GRAD_POOL", 3)
+    prog_labels = []
+    orig_prog = ej.Progress
+    monkeypatch.setattr(
+        ej, "Progress", lambda label, total: prog_labels.append(label) or orig_prog(label, total)
+    )
+    cadence = GradTable(
+        {
+            frozenset(): 0.1,
+            frozenset([u_pos]): 0.3,
+            frozenset([u_pos, u_neg]): 0.5,
+            frozenset([u_pos, u_neg, u_head]): 0.95,
+        },
+        lambda p: ([[0.4, 0.0]], [[0.0, 0.3]], [[0.2]], set(p)),
+    )
+    cad_plan = ej.greedy([cadence], [cands[0], cands[1], cands[2]], 0.9, pool=3)
+    assert [e.target for e in cad_plan.chosen] == ["u0", "u1", "u2"]
+    assert len(cadence.grad_calls) == 2 and cad_plan.scans == 2
+    assert prog_labels == ["experiments picked for the plan, at most"]
