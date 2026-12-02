@@ -24,7 +24,7 @@ from pathlib import Path
 import click
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from verdict_calibration import merged, venn_abers  # noqa: E402
+from verdict_calibration import ece, merged, venn_abers  # noqa: E402
 
 SWEEP = (
     "max_activation",
@@ -94,16 +94,42 @@ def slug(row: dict) -> str:
     return f"{row['model'].replace('/', '--')}/L{row['layer']}/N{row['neuron']}-{row['pole']}"
 
 
-def load(sweeps: tuple[Path, ...], rows: Path):
-    """The sweep's poles, and the labelled first attempts joined to them.
+def load_stops(draws: tuple[Path, ...]) -> set[str]:
+    """Return unique MLP neuron pole slugs that stopped dead or default-on (#8113).
+
+    Args:
+        draws: Directories holding draw or stop JSON records (for example, ``wiki/draws``).
+
+    Returns:
+        Unit slugs in registry folder format.
+    """
+    units: set[str] = set()
+    for root in draws:
+        for path in sorted(root.rglob("*.json")):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            ident = record.get("identifier", {})
+            if ident.get("kind") != "mlp_neuron_pole":
+                continue
+            if record.get("outcome") not in ("dead", "default_on"):
+                continue
+            units.add(
+                f"{ident['model_name'].replace('/', '--')}/L{ident['layer']}"
+                f"/N{ident['neuron_idx']}-{ident['pole']}"
+            )
+    return units
+
+
+def load(sweeps: tuple[Path, ...], rows: Path, draws: tuple[Path, ...] = ()):
+    """The sweep's poles, and the labelled first attempts (plus optional stops) joined to them.
 
     Args:
         sweeps: The sweep files.
         rows: ``verdict_dataset.py``'s rows.
+        draws: Optional draw/stop directories whose dead/default-on poles join as negative labels.
 
     Returns:
         ``(poles, labelled)``: two data frames. ``labelled`` has the sweep's and the scan's
-        features, the label, and the family of the attempt.
+        features, the label, ``stopped``, and the family of the attempt.
     """
     import pandas as pd
 
@@ -117,6 +143,16 @@ def load(sweeps: tuple[Path, ...], rows: Path):
     scan = first[["unit", "verified", "family", *[c for c in SCAN]]].add_prefix("scan_")
     labelled = poles.merge(scan, left_on="unit", right_on="scan_unit", how="inner")
     labelled = labelled.rename(columns={"scan_verified": "verified", "scan_family": "family"})
+    labelled["stopped"] = False
+    if draws:
+        # Join dead/default-on poles not already audited as negative labels (#8113).
+        stop_units = load_stops(draws) - set(labelled.unit)
+        stop_rows = poles[poles.unit.isin(stop_units)].copy()
+        if not stop_rows.empty:
+            stop_rows["verified"] = 0
+            stop_rows["family"] = next(iter(COST))
+            stop_rows["stopped"] = True
+            labelled = pd.concat([labelled, stop_rows], ignore_index=True)
     return poles, labelled.reset_index(drop=True)
 
 
@@ -163,11 +199,59 @@ def model_of(threads: int):
     )
 
 
-def held_out(frame, kind: str, threads: int) -> dict:
-    """The AUC and Brier score of one feature set on units held out in 5 folds.
+def _training_frame(frame):
+    """Expand stopped poles across all agent families at unit total weight (#8113).
 
     Args:
-        frame: The labelled first attempts.
+        frame: Training fold with a boolean ``stopped`` column.
+
+    Returns:
+        Data frame with an added ``_weight`` column.
+    """
+    import pandas as pd
+
+    audited = frame[~frame.stopped].assign(_weight=1.0)
+    stopped = frame[frame.stopped]
+    if stopped.empty:
+        return audited
+    # Dead/default-on stops fail before any family runs, so split weight 1.0 across all families.
+    weight = 1.0 / len(COST)
+    expanded = [stopped.assign(family=fam, _weight=weight) for fam in COST]
+    return pd.concat([audited, *expanded], ignore_index=True)
+
+
+def _predict_units(model, frame, cols: list[str]) -> list[float]:
+    """Predict VERIFIED probability per unit, averaging over families for stopped poles (#8113).
+
+    Args:
+        model: Fitted CatBoost classifier.
+        frame: Evaluation fold with a boolean ``stopped`` column.
+        cols: Feature column names.
+
+    Returns:
+        Predicted probabilities aligned with ``frame``.
+    """
+    from catboost import Pool
+
+    cats = list(CATEGORIES)
+    p_aud = model.predict_proba(Pool(frame[cols], cat_features=cats))[:, 1]
+    if not frame.stopped.any():
+        return [float(p) for p in p_aud]
+    p_stop = sum(
+        model.predict_proba(Pool(frame.assign(family=fam)[cols], cat_features=cats))[:, 1]
+        for fam in COST
+    ) / len(COST)
+    return [
+        float(ps if is_stop else pa)
+        for is_stop, pa, ps in zip(frame.stopped, p_aud, p_stop, strict=True)
+    ]
+
+
+def held_out(frame, kind: str, threads: int) -> dict:
+    """The AUC, Brier and ECE of one feature set on units held out in 5 folds.
+
+    Args:
+        frame: The labelled first attempts (and optional stop rows).
         kind: The feature set.
         threads: CatBoost's threads.
 
@@ -178,25 +262,41 @@ def held_out(frame, kind: str, threads: int) -> dict:
     from sklearn.metrics import brier_score_loss, roc_auc_score
     from sklearn.model_selection import GroupKFold
 
+    work = frame[~frame.stopped].reset_index(drop=True) if kind == "scan" else frame
     cols = columns(kind)
-    chance = [0.0] * len(frame)
-    for train, test in GroupKFold(n_splits=5).split(frame, groups=frame.unit):
+    chance = [0.0] * len(work)
+    for train, test in GroupKFold(n_splits=5).split(work, groups=work.unit):
         # each unit has one first attempt, so grouping by unit only guards against repeats
+        fit_df = _training_frame(work.iloc[train])
         model = model_of(threads)
         model.fit(
-            Pool(frame[cols].iloc[train], frame.verified.iloc[train], cat_features=list(CATEGORIES))
+            Pool(
+                fit_df[cols],
+                fit_df.verified,
+                cat_features=list(CATEGORIES),
+                weight=fit_df._weight,
+            )
         )
-        found = model.predict_proba(Pool(frame[cols].iloc[test], cat_features=list(CATEGORIES)))
-        for i, p in zip(test, found[:, 1], strict=True):
-            chance[i] = float(p)
-    y = frame.verified.tolist()
-    return {
+        found = _predict_units(model, work.iloc[test], cols)
+        for i, p in zip(test, found, strict=True):
+            chance[i] = p
+    y = work.verified.tolist()
+    result = {
         "auc": roc_auc_score(y, chance),
         "brier": brier_score_loss(y, chance),
+        "ece": ece(y, chance),
         "n": len(y),
         "verified": int(sum(y)),
+        "stopped": int(work.stopped.sum()),
         "chance": chance,
     }
+    if work.stopped.any():
+        mask = (~work.stopped).tolist()
+        y_aud = [yi for yi, m in zip(y, mask, strict=True) if m]
+        p_aud = [pi for pi, m in zip(chance, mask, strict=True) if m]
+        result["audited_auc"] = roc_auc_score(y_aud, p_aud)
+        result["audited_brier"] = brier_score_loss(y_aud, p_aud)
+    return result
 
 
 def deciles(frame, chance: list[float]) -> list[dict]:
@@ -247,20 +347,17 @@ def rank(poles, labelled, threads: int) -> list[dict]:
             labelled, groups=labelled.unit
         )
     )
+    fit_df = _training_frame(labelled.iloc[fit])
     model = model_of(threads)
     model.fit(
-        Pool(labelled[cols].iloc[fit], labelled.verified.iloc[fit], cat_features=list(CATEGORIES))
+        Pool(fit_df[cols], fit_df.verified, cat_features=list(CATEGORIES), weight=fit_df._weight)
     )
-    cal_scores = model.predict_proba(Pool(labelled[cols].iloc[cal], cat_features=list(CATEGORIES)))[
-        :, 1
-    ]
+    cal_scores = _predict_units(model, labelled.iloc[cal], cols)
     out = []
     for fam, cost in COST.items():  # one prediction per family, from the same model
         frame = poles.assign(family=fam)
         raw = model.predict_proba(Pool(frame[cols], cat_features=list(CATEGORIES)))[:, 1]
-        intervals = venn_abers(
-            cal_scores.tolist(), labelled.verified.iloc[cal].tolist(), raw.tolist()
-        )
+        intervals = venn_abers(cal_scores, labelled.verified.iloc[cal].tolist(), raw.tolist())
         for unit, (p0, p1) in zip(frame.unit, intervals, strict=True):
             p = merged(p0, p1)
             out.append(
@@ -285,34 +382,57 @@ def rank(poles, labelled, threads: int) -> list[dict]:
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
 )
 @click.option("--rows", type=click.Path(exists=True, dir_okay=False, path_type=Path), required=True)
+@click.option(
+    "--draws",
+    multiple=True,
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="Draw/stop folders (for example, wiki/draws) to include as negative labels (#8113).",
+)
 @click.option("--out", type=click.Path(path_type=Path), required=True, help="The scores, as JSON.")
 @click.option(
     "--ranking", type=click.Path(path_type=Path), required=True, help="Each pole's chance."
 )
 @click.option("--threads", default=4, show_default=True)
-def main(sweeps: tuple[Path, ...], rows: Path, out: Path, ranking: Path, threads: int) -> None:
+def main(
+    sweeps: tuple[Path, ...],
+    rows: Path,
+    draws: tuple[Path, ...],
+    out: Path,
+    ranking: Path,
+    threads: int,
+) -> None:
     """Score the sweep's features on held-out units, and rank every pole.
 
     \f
     Args:
         sweeps: The sweep files.
         rows: ``verdict_dataset.py``'s rows.
+        draws: Optional draw/stop directories whose dead/default-on poles join as negative labels.
         out: The scores.
         ranking: The ranking, one JSON row per pole and family.
         threads: CatBoost's threads.
     """
-    poles, labelled = load(sweeps, rows)
+    poles, labelled = load(sweeps, rows, draws)
+    n_stops = int(labelled.stopped.sum())
     click.echo(
-        f"{len(poles)} poles; {len(labelled)} labelled first attempts, "
-        f"{int(labelled.verified.sum())} VERIFIED"
+        f"{len(poles)} poles; {len(labelled)} labelled units "
+        f"({int(labelled.verified.sum())} VERIFIED, {n_stops} stopped)"
     )
-    result: dict = {"poles": len(poles), "labelled": len(labelled), "scores": {}}
+    result: dict = {
+        "poles": len(poles),
+        "labelled": len(labelled),
+        "stopped": n_stops,
+        "scores": {},
+    }
     for kind in ("sweep", "scan", "layer"):
+        # Score each feature set on held-out units before fitting the full ranking model.
         scores = held_out(labelled, kind, threads)
         if kind == "sweep":
             result["deciles"] = deciles(labelled, scores["chance"])
         result["scores"][kind] = {k: v for k, v in scores.items() if k != "chance"}
-        click.echo(f"{kind}: AUC {scores['auc']:.3f}, Brier {scores['brier']:.4f}")
+        click.echo(
+            f"{kind}: AUC {scores['auc']:.3f}, Brier {scores['brier']:.4f}, ECE {scores['ece']:.4f}"
+        )
     ranked = rank(poles, labelled, threads)
     with ranking.open("w", encoding="utf-8") as fh:
         for row in ranked:
