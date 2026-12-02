@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability import names
+from openinterpretability.names import person_matches as real_person_matches
 from openinterpretability.names import pos_matches as real_pos_matches
 
 
@@ -89,3 +90,18 @@ def test_tags_alone_run_the_model_and_cache_the_names_too(tmp_path, monkeypatch)
     assert names._cached("names", "Ada").exists()
     assert real_pos_matches("Ada") == ((0, 3, "PROPN"),)
     assert calls == ["Ada"]
+
+
+@pytest.mark.parametrize("blank", ["", " ", "   \n\t"])
+def test_whitespace_only_text_skips_spacy_and_returns_empty(tmp_path, monkeypatch, blank):
+    """Empty and whitespace-only probes skip spaCy instead of hitting a gemm shape error (#6966)."""
+    from openinterpretability.agents import probe_hints
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    monkeypatch.setattr(names, "_model", lambda: pytest.fail("spaCy must not run on blank text"))
+    monkeypatch.setattr(names, "pos_matches", real_pos_matches)
+    assert real_person_matches(blank) == ()
+    assert real_pos_matches(blank) == ()
+    assert probe_hints.pos_line(blank) == "   parts of speech: none"
+    assert not names._cached("names", blank).exists()
+    assert not names._cached("pos", blank).exists()
