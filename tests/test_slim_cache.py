@@ -181,6 +181,11 @@ def test_load_states_and_archive_filter_by_model(monkeypatch, tmp_path, record):
     assert set(all_states) == {r_one.submission.identifier.slug, r_two.submission.identifier.slug}
     assert wiki_dir.resolve() in planner_states._READS
     assert (wiki_dir.resolve(), "org/model-one") in planner_states._MODEL_READS
+    # Explicit multi-model states passed to registry_labels still filter to the requested model.
+    from openinterpretability.explain import registry_labels
+
+    labels = registry_labels(wiki_dir, "org/model-one", all_states)
+    assert set(labels) == {r_one.submission.identifier.slug}
 
 
 def test_sqlite_for_keep_selects_active_only_for_slim_archive(monkeypatch, tmp_path, record):
