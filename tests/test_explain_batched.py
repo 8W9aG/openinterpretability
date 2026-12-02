@@ -144,3 +144,96 @@ def test_one_batch_or_many_give_the_same_values(gpt2):
     one = KeptSets(runner, means, PROMPT, 5, -1, explained=[], batch=len(SETS))
     many = KeptSets(runner, means, PROMPT, 5, -1, explained=[], batch=1)
     assert one.raw(SETS) == pytest.approx(many.raw(SETS), abs=1e-4)  # float32 rounding by batch
+
+
+def test_raw_add_matches_raw_and_skips_inactive_or_already_kept_poles(gpt2, monkeypatch):
+    runner, means = gpt2
+    explained = [(0, 1, "positive")]
+    prefix = [(1, 0, HEAD)]
+    # A 2-token prompt leaves 1 token past token 0, so every neuron has an inactive pole.
+    short_prompt = "the cat"
+    sets = KeptSets(runner, means, short_prompt, 5, -1, explained=explained)
+    extras = [
+        [],
+        [(0, 1, "positive")],  # already in explained
+        [(1, 0, HEAD)],  # already in prefix
+        [(0, 0, HEAD)],  # active head
+        *[
+            [(la, i, p)]
+            for la in range(2)
+            for i in range(sets.width)
+            for p in ("positive", "negative")
+        ],
+    ]
+    found = sets.raw_add(prefix, extras)
+    expected = sets.raw([[*prefix, *e] for e in extras])
+    assert found == pytest.approx(expected, abs=1e-4)
+    # Second call with same prefix reuses cached base state and skips raw_masks for no-ops.
+    forward_calls = []
+    orig_raw_masks = sets.raw_masks
+    monkeypatch.setattr(
+        sets, "raw_masks", lambda m: forward_calls.append(m[0].shape[1]) or orig_raw_masks(m)
+    )
+    _, _, pos_act, neg_act = sets._base_state(prefix)
+    inactive_pos = [
+        [(la, i, "positive")] for la in range(2) for i in range(sets.width) if not pos_act[la][i]
+    ]
+    inactive_neg = [
+        [(la, i, "negative")] for la in range(2) for i in range(sets.width) if not neg_act[la][i]
+    ]
+    assert inactive_pos and inactive_neg
+    no_ops = [inactive_pos[0], inactive_neg[0], [(0, 1, "positive")], [(1, 0, HEAD)]]
+    skipped = sets.raw_add(prefix, no_ops)
+    assert forward_calls == []
+    assert skipped == pytest.approx([expected[0]] * len(no_ops), abs=1e-6)
+    # Mixing one active and one inactive pole runs raw_masks for only the active row.
+    active_pos = next(
+        [(la, i, "positive")]
+        for la in range(2)
+        for i in range(sets.width)
+        if pos_act[la][i] and (la, i, "positive") not in explained
+    )
+    mixed = sets.raw_add(prefix, [inactive_pos[0], active_pos])
+    assert forward_calls == [1]
+    assert mixed == pytest.approx(
+        sets.raw([[*prefix, *inactive_pos[0]], [*prefix, *active_pos]]), abs=1e-4
+    )
+
+
+def test_raw_add_handles_zero_span_empty_extras_and_headless_model(
+    toy_runner, tmp_path, monkeypatch
+):
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
+    monkeypatch.setattr(ex, "WINDOW", 4)
+    means = ex.unit_means(toy_runner, "toy", TEXTS, 200)
+    ks = KeptSets(toy_runner, means, PROMPT, 4, -1, explained=[(0, 0, "positive")])
+    extras = [[(0, 1, "positive")], [(1, 2, "negative")], [(0, 0, "positive")]]
+    assert ks.raw_add([], extras) == pytest.approx(ks.raw(extras), abs=1e-4)
+    assert ks.raw_add([], []) == []
+    zero = KeptSets.__new__(KeptSets)
+    zero.clean, zero.ablated = 0.0, 1e-9  # exact tolerance boundary
+    assert zero.raw_add([], extras) == [None, None, None]
+    zero.ablated = 1e-8  # outside tolerance: returns [] for empty extras
+    assert zero.raw_add([], []) == []
+
+
+def test_mask_rows_device_negative_prefix_and_neurons_hook_exact_boundary():
+    sets = KeptSets.__new__(KeptSets)
+    runner = SimpleNamespace(n_layers=1, n_heads=2, device=torch.device("meta"))
+    sets.runner, sets.width, sets.means = runner, 3, SimpleNamespace(heads={0: None})
+    sets.explained = [(0, 1, "negative")]
+    pos, neg, hd = sets._mask_rows([(0, 0, HEAD)], [[]])
+    assert pos.device.type == "meta" and neg.device.type == "meta" and hd.device.type == "meta"
+    # Verify negative pole in explained lands in neg, not pos.
+    sets.runner = SimpleNamespace(n_layers=1, n_heads=2, device=torch.device("cpu"))
+    pos_c, neg_c, hd_c = sets._mask_rows([(0, 0, HEAD)], [[]])
+    assert pos_c.nonzero().tolist() == [] and neg_c.nonzero().tolist() == [[0, 0, 1]]
+    assert hd_c.nonzero().tolist() == [[0, 0, 0]]
+    # _neurons: act == 0.0 is kept by neither pole (> 0 / < 0), and mean casts to act dtype.
+    sets.means = SimpleNamespace(neurons={0: torch.tensor([5.0, 5.0], dtype=torch.float32)})
+    hook = sets._neurons(
+        0, torch.ones(1, 1, 2, dtype=torch.bool), torch.ones(1, 1, 2, dtype=torch.bool)
+    )
+    out = hook(torch.zeros(1, 2, 2, dtype=torch.float16))
+    assert out.dtype == torch.float16
+    assert out[0, 0].tolist() == [0.0, 0.0] and out[0, 1].tolist() == [5.0, 5.0]

@@ -46,6 +46,7 @@ class KeptSets:
             logits = runner.forward({"input_ids": self.ids})[0, position].float()
         self.clean = float(torch.log_softmax(logits, -1)[token])
         self.ablated = self._log_probs(self._empty())[0]
+        self._prefix_cache: dict[tuple, tuple] = {}
 
     def _empty(self) -> tuple[torch.Tensor, ...]:
         """Masks of one row that keeps nothing, not even the explained units.
@@ -73,6 +74,115 @@ class KeptSets:
             return [None] * len(sets)  # skip building masks that can't give a value
         return self.raw_masks(self.masks(sets)) if sets else []
 
+    def raw_add(self, prefix: Sequence, extras: Sequence[Sequence]) -> list[float | None]:
+        """The raw coverage of ``[*prefix, *extra]`` for each ``extra``, skipping exact no-ops.
+
+        Runs one cached base pass for ``[*self.explained, *prefix]`` to see which neuron poles
+        fire past token 0. Adding an inactive or already-kept pole cannot change any layer
+        output, so it keeps the base coverage exactly (#7005).
+
+        Args:
+            prefix: Units kept in every row besides ``self.explained``.
+            extras: Per-row candidate unit sets added on top of ``prefix``.
+
+        Returns:
+            Each candidate's raw coverage, or None when the prompt has no span to cover.
+        """
+        if abs(self.clean - self.ablated) <= 1e-9:
+            return [None] * len(extras)
+        if not extras:
+            return []
+        base_raw, kept, pos_act, neg_act = self._base_state(prefix)
+        out: list[float | None] = [base_raw] * len(extras)
+        active_idx: list[int] = []
+        active_sets: list[Sequence] = []
+        # Any candidate whose units are all kept or inactive past token 0 keeps base_raw.
+        for i, units in enumerate(extras):
+            if any(
+                u not in kept
+                and (
+                    u[2] == HEAD
+                    or (pos_act[u[0]][u[1]] if u[2] == "positive" else neg_act[u[0]][u[1]])
+                )
+                for u in units
+            ):
+                active_idx.append(i)
+                active_sets.append(units)
+        if active_sets:
+            found = self.raw_masks(self._mask_rows(prefix, active_sets))
+            for idx, val in enumerate(found):
+                out[active_idx[idx]] = val
+        return out
+
+    def _capture_hook(
+        self,
+        layer: int,
+        positive: torch.Tensor,
+        negative: torch.Tensor,
+        pos_act: list,
+        neg_act: list,
+    ):
+        """Wrap a layer's neuron hook to record which poles fire past token 0.
+
+        Args:
+            layer: Layer index.
+            positive: Kept positive pole mask.
+            negative: Kept negative pole mask.
+            pos_act: Output list for positive-pole activity flags.
+            neg_act: Output list for negative-pole activity flags.
+
+        Returns:
+            Forward hook callable.
+        """
+        inner = self._neurons(layer, positive, negative)
+
+        def hook(act: torch.Tensor) -> torch.Tensor:
+            """Record active poles past token 0, then apply ablation.
+
+            Args:
+                act: Layer activation tensor of shape ``(1, seq, width)``.
+
+            Returns:
+                Intervened activation tensor.
+            """
+            tail = act[0, 1:]
+            pos_act[layer] = (tail > 0).any(dim=0).tolist()
+            neg_act[layer] = (tail < 0).any(dim=0).tolist()
+            return inner(act)
+
+        return hook
+
+    @torch.no_grad()
+    def _base_state(self, prefix: Sequence) -> tuple:
+        """Cached base coverage and per-layer active pole flags for ``[*explained, *prefix]``.
+
+        Args:
+            prefix: Units kept in addition to ``self.explained``.
+
+        Returns:
+            ``(base_raw, kept_set, pos_active, neg_active)``.
+        """
+        cache = self._prefix_cache
+        key = tuple(prefix)
+        if key in cache:
+            return cache[key]
+        # Run one pass with the base mask to record which poles fire past token 0.
+        positive, negative, heads = self._mask_rows(prefix, [[]])
+        pos_act: list[list[bool]] = [[] for _ in range(self.runner.n_layers)]
+        neg_act: list[list[bool]] = [[] for _ in range(self.runner.n_layers)]
+        layers = range(self.runner.n_layers)
+        neurons = {
+            la: self._capture_hook(la, positive, negative, pos_act, neg_act) for la in layers
+        }
+        heads_at = {la: self._heads(la, heads) for la in layers}
+        with self.runner.hooks(neurons, None, heads_at if self.means.heads else None):
+            logits = self.runner.forward({"input_ids": self.ids})
+        base_lp = float(torch.log_softmax(logits[0, self.position].float(), -1)[self.token])
+        base_raw = (base_lp - self.ablated) / (self.clean - self.ablated)
+        state = (base_raw, set(self.explained) | set(prefix), pos_act, neg_act)
+        cache[key] = state
+        return state
+
     def raw_masks(self, masks: tuple[torch.Tensor, ...]) -> list[float | None]:
         """The raw coverage of each row of prebuilt ``masks`` (:meth:`masks`).
 
@@ -89,6 +199,35 @@ class KeptSets:
         found = self._log_probs(masks)
         return [(kept - self.ablated) / span for kept in found]
 
+    def _mask_rows(self, prefix: Sequence, sets: Sequence[Sequence]) -> tuple[torch.Tensor, ...]:
+        """Build masks for ``[*self.explained, *prefix, *row]`` by expanding one base row.
+
+        Args:
+            prefix: Units kept in every row besides ``self.explained``.
+            sets: Per-row extra units.
+
+        Returns:
+            The positive, negative and head masks on the runner's device.
+        """
+        layers, rows = self.runner.n_layers, len(sets)
+        n_heads = self.runner.n_heads if self.means.heads else 1  # a toy model has no heads
+        # Populate the shared base row once, then expand instead of looping per row.
+        base_p = torch.zeros(layers, 1, self.width, dtype=torch.bool)
+        base_n = torch.zeros(layers, 1, self.width, dtype=torch.bool)
+        base_h = torch.zeros(layers, 1, n_heads, dtype=torch.bool)
+        for layer, index, pole in [*self.explained, *prefix]:
+            mask = base_h if pole == HEAD else base_p if pole == "positive" else base_n
+            mask[layer, 0, index] = True
+        positive = base_p.expand(-1, rows, -1).clone()
+        negative = base_n.expand(-1, rows, -1).clone()
+        heads = base_h.expand(-1, rows, -1).clone()
+        for row, units in enumerate(sets):
+            for layer, index, pole in units:
+                mask = heads if pole == HEAD else positive if pole == "positive" else negative
+                mask[layer, row, index] = True
+        device = self.runner.device
+        return positive.to(device), negative.to(device), heads.to(device)
+
     def masks(self, sets: Sequence[Sequence]) -> tuple[torch.Tensor, ...]:
         """Per layer and row: the kept positive poles, negative poles and heads.
 
@@ -101,17 +240,7 @@ class KeptSets:
         Returns:
             The positive, negative and head masks, on the runner's device.
         """
-        layers, rows = self.runner.n_layers, len(sets)
-        n_heads = self.runner.n_heads if self.means.heads else 1  # a toy model has no heads
-        positive = torch.zeros(layers, rows, self.width, dtype=torch.bool)
-        negative = torch.zeros(layers, rows, self.width, dtype=torch.bool)
-        heads = torch.zeros(layers, rows, n_heads, dtype=torch.bool)
-        for row, units in enumerate(sets):
-            for layer, index, pole in [*self.explained, *units]:
-                mask = heads if pole == HEAD else positive if pole == "positive" else negative
-                mask[layer, row, index] = True
-        device = self.runner.device
-        return positive.to(device), negative.to(device), heads.to(device)
+        return self._mask_rows((), sets)
 
     @torch.no_grad()
     def _log_probs(self, masks: tuple[torch.Tensor, ...]) -> list[float]:
@@ -160,7 +289,7 @@ class KeptSets:
             mean = self.means.neurons[layer].to(act).expand_as(act)
             up, down = positive[layer][:, None, :], negative[layer][:, None, :]
             keep = ((act > 0) & up) | ((act < 0) & down)
-            out = torch.where(keep, act, mean).clone()
+            out = torch.where(keep, act, mean)
             out[:, 0, :] = act[:, 0, :]  # the first token stays, as in the attribution
             return out
 

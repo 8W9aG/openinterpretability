@@ -1,0 +1,2 @@
+- `KeptSets.masks` now expands one shared base row instead of looping per row (~150x faster), and `KeptSets._neurons` drops a redundant `.clone()` (#7005).
+- `KeptSets.raw_add` skips neuron poles that stay inactive past token 0 under the base mask with exact parity, speeding up `explain_joint.greedy` (#7005).

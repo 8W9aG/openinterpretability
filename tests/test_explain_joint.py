@@ -115,3 +115,18 @@ def test_candidates_of_several_plans_keep_each_target_once_in_first_seen_order()
     found = ej.candidates_of([SimpleNamespace(experiments=[b, a]),
                               SimpleNamespace(experiments=[other_b, c])])  # fmt: skip
     assert found == [b, a, c] and found[0] is b
+
+
+def test_greedy_uses_raw_add_when_the_scorer_provides_it():
+    seen = []
+
+    class FastTable(Table):
+        def raw_add(self, prefix, extras):
+            seen.append((list(prefix), [list(u) for u in extras]))
+            return self.raw([[*prefix, *u] for u in extras])
+
+    prompt = FastTable({"": 0.1, "a": 0.4, "b": 0.2, "ab": 0.8})
+    plan = ej.greedy([prompt], _exps("a", "b"), 0.7)
+    assert [e.target for e in plan.chosen] == ["a", "b"]
+    assert seen[0] == ([], [["a"], ["b"]])
+    assert seen[-1][0] == ["a"]
