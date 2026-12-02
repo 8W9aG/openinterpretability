@@ -39,3 +39,22 @@ The next version should sharpen those exclusion rules.
 - **One family.** Both coders are Claude models, and models of one family can share their readings. So this α is an upper bound on the agreement of independent coders. A coder from another family, such as DeepSeek, codes the same 100 once a key is set.
 - **No person.** No person has coded a sample, so the codebook is unverified against people. The issue's step 4, an LLM coder measured against human consensus, is still to come.
 - **Codes the sample didn't test.** `position` and `unclear` never occur in the 100. `prediction` and `nonselective` occur only one to two times. Their α is untested, and a later sample should take more of them.
+
+## The registry's coding: codebook 0.1, 2026-12-01
+
+**The setup.** One Sonnet coder (`claude-sonnet-5-5`) coded the registry's 4,134 distinct explanation texts. It worked with the frozen prompt, in 21 batches of up to 200, blind to the verdicts. The result is `codes-v0.1.jsonl`, with one row for each of the 5,081 records.
+
+**The check.** The 100 reliability explanations are also in the registry, so the coding can be compared with round 1 on them:
+
+| Comparison | Level | α | 95% interval | Share coded the same |
+| --- | --- | ---: | ---: | ---: |
+| Registry against coder A (Opus) | Coarse | 0.783 | 0.693–0.864 | 81% |
+| Registry against coder A (Opus) | Fine | 0.766 | 0.678–0.849 | 78% |
+| Registry against coder B (Sonnet, round 1) | Coarse | 0.806 | 0.715–0.884 | 83% |
+| Registry against coder B (Sonnet, round 1) | Fine | 0.755 | 0.658–0.838 | 77% |
+
+**What this shows.**
+
+- **Test–retest.** The second comparison is the same model coding the same texts twice, in batches of different sizes. So the coding varies with its context.
+- **Against Opus.** The registry's coding agrees with Opus a little less well than round 1's two coders agreed with each other (0.838).
+- **The bar.** Both comparisons pass the bar for provisional use. Neither one's lower end passes 0.8.

@@ -251,3 +251,5 @@ METHOD_BUDGET_CHARS  # the method's size limit, which tests/test_proposer_method
 prompt_command  # the click command 'codebook.py prompt' (scripts/codebook.py, #3573)
 alpha_command  # the click command 'codebook.py alpha' (scripts/codebook.py, #3573)
 worker_command  # the click command 'open-interpretability worker' (cli_worker.py, #8210)
+registry_command  # the click command 'codebook.py registry' (scripts/codebook.py, #3573)
+dataset_command  # the click command 'codebook.py dataset' (scripts/codebook.py, #3573)
