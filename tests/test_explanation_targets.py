@@ -453,3 +453,23 @@ def test_targeted_draws_skips_opposite_pole_candidates_with_different_slug(regis
     with pytest.raises(Finished):
         draws_only_opp(tmp_path, claims=[])
     assert draws_only_opp.done == {A.slug: "no follow-up the reviewer can run"}
+
+
+def test_max_total_attempts_skips_targets_exhausted_in_registry_history(registry, tmp_path):
+    tired = _state("REJECTED")
+    tired.history = [("REJECTED", 0.5), ("NEEDS_REVISION", 0.7)]
+    fresh = _state("REJECTED")
+    fresh.history = [("REJECTED", 0.5)]
+    registry.states = {A.slug: tired, B.slug: fresh}
+    registry.follow = [_candidate("new_hypothesis", 0.9)]
+    # Default max_total_attempts=0 does not cap prior history.
+    assert TargetedDraws([A, B], reviewer="rev/model")(tmp_path, claims=[]).choice.slug == A.slug
+    # With max_total_attempts=2, A (2 prior) is skipped and B (1 prior) is drawn.
+    capped = TargetedDraws([A, B], reviewer="rev/model", max_total_attempts=2)
+    assert capped(tmp_path, claims=[]).choice.slug == A.slug  # candidate mock's slug; target is B
+    assert capped.done == {A.slug: "not VERIFIED after 2 total runs"}
+    assert capped.attempts == {B.slug: 1}
+    # Unstudied target (state=None) is never skipped by max_total_attempts.
+    registry.states = {A.slug: tired}
+    unstudied = TargetedDraws([A, B], reviewer="rev/model", max_total_attempts=2)
+    assert unstudied(tmp_path, claims=[]).choice.slug == B.slug
