@@ -342,7 +342,9 @@ def test_forward_refuses_a_socket_that_others_can_open(short_dir):
 
 def test_own_socket_needs_a_socket_of_this_user(short_dir, monkeypatch):
     path = short_dir / "w.sock"
-    server, _ = _scripted_server(path, [])
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(str(path))
+    os.chmod(path, 0o600)  # as the worker binds its own (serve)
     assert mw.own_socket(str(path))
     plain = short_dir / "file"
     plain.write_text("x")
