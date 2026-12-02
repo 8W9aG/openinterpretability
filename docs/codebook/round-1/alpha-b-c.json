@@ -1,0 +1,71 @@
+{
+  "coarse": {
+    "agree": 0.77,
+    "alpha": 0.7321668909825034,
+    "high": 0.8232995915467946,
+    "low": 0.6263568620548026,
+    "units": 100
+  },
+  "codebook": "0.1",
+  "coders": [
+    "coder-b",
+    "coder-c"
+  ],
+  "confusion": {
+    "chunk": {
+      "chunk": 22,
+      "syntax": 1,
+      "token": 1,
+      "topic": 1
+    },
+    "concept": {
+      "chunk": 5,
+      "concept": 6,
+      "syntax": 2
+    },
+    "format": {
+      "chunk": 1,
+      "format": 4
+    },
+    "nonselective": {
+      "reference": 1
+    },
+    "other": {
+      "concept": 1,
+      "prediction": 1
+    },
+    "reference": {
+      "format": 1,
+      "prediction": 1,
+      "reference": 2
+    },
+    "register": {
+      "register": 5
+    },
+    "subword": {
+      "subword": 9
+    },
+    "syntax": {
+      "chunk": 1,
+      "concept": 2,
+      "syntax": 9
+    },
+    "token": {
+      "chunk": 1,
+      "nonselective": 1,
+      "subword": 1,
+      "syntax": 1,
+      "token": 10
+    },
+    "topic": {
+      "topic": 10
+    }
+  },
+  "fine": {
+    "agree": 0.74,
+    "alpha": 0.7211833809344184,
+    "high": 0.8067127131448306,
+    "low": 0.6270814370616267,
+    "units": 100
+  }
+}

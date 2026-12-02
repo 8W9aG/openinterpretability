@@ -2,7 +2,7 @@
 
 Testing a neuron explanation costs a corpus scan and two language-model agents, one that writes the explanation and one that writes test prompts to break it. In our set of tested explanations, about 72% of attempts on neuron poles fail that adversarial review. This paper asks whether values known before the review can tell which attempts will pass. We built one row for each of 4,498 attempts on 3,079 neuron poles of four language models, from the scan's evidence, a lookahead measure taken before the review, the neuron's weights and the pole's earlier attempts. A random forest predicts a pass with an AUC of 0.742 on units it never trained on, against 0.654 for the layer and the activation scale alone, a lead of 0.088 with a 95% interval of 0.071 to 0.106. With one model held out, the forest keeps an AUC of 0.700 against 0.589. Its lead passes the criterion that we fixed before the run, and it survives without the lookahead measure or the pole's history. A threshold that keeps 90% of the passing attempts would skip 26% of attempts before any agent runs.
 
-**Status:** Preprint. Work left: #3573 (the shared codebook that analysis 2's categories need).
+**Status:** Preprint. Work left: #3536 (analysis 2 using the shared codebook).
 
 ## Introduction
 

@@ -76,6 +76,11 @@ plant  # unused function (scripts/ground_truth.py:245)
 frequency  # unused function (scripts/ln_offset.py:396)
 pythia  # unused function (scripts/pretrained_push.py:173)
 train_command  # unused function (scripts/train_resting.py:398)
+rate_command  # unused function (scripts/codebook_evidence.py, click command)
+levels_command  # unused function (scripts/codebook_evidence.py, click command)
+sample_command  # unused function (scripts/codebook_probes.py, click command)
+parse_prompt_command  # unused function (scripts/codebook_probes.py, click command)
+label_prompt_command  # unused function (scripts/codebook_probes.py, click command)
 
 # Pydantic validators: the decorator registers them.
 _._not_fixed  # unused method (openinterpretability/core/errata.py:55)
