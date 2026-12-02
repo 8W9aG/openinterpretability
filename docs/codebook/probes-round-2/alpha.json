@@ -1,0 +1,458 @@
+{
+  "by_kind": {
+    "scope": {
+      "agree": 0.7277777777777777,
+      "alpha": 0.45691704485813955,
+      "high": 0.5894099100491483,
+      "low": 0.326875,
+      "units": 180
+    },
+    "trigger": {
+      "agree": 0.8580246913580247,
+      "alpha": 0.6714140611199435,
+      "high": 0.7531088664421998,
+      "low": 0.5839500386916764,
+      "units": 324
+    }
+  },
+  "codebook": "0.2",
+  "coders": [
+    "coder-deepseek",
+    "coder-sonnet"
+  ],
+  "per_condition": [
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L0/N697-positive/20261122T031719Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a concrete count noun."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L0/N697-positive/20261122T031719Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The noun names a human role or group, an animate kind, or a singular agentive form (e.g. athletes, employees, mosquitoes, singer, guitarist, comedian)."
+    },
+    {
+      "agree": 0.75,
+      "alpha": 0.48888888888888893,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L0/N697-positive/20261122T031719Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The noun names a concrete place or device (e.g. airports, smartphones)."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.8391608391608392,
+      "cid": "c4",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L0/N697-positive/20261122T031719Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The noun is an ordinary inanimate object or abstract noun (e.g. books, tables, ideas, thoughts)."
+    },
+    {
+      "agree": 0.6666666666666666,
+      "alpha": -0.1499999999999999,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/H6/20261115T121814Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is one of the 1-2 tokens following a demonstrative 'that' used as a pronoun or as a determiner of a bare noun phrase (e.g. 'that direction', 'that period', \"that's\", 'that is', 'that was')."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": -0.045454545454545414,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/H6/20261115T121814Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is one of the 1-2 tokens following a subject or expletive 'it'/'It' (e.g. 'it is', 'it seems', 'it becomes possible')."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/H6/20261115T121814Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a closing '$' that closes an inline-math span opened by an earlier '$'."
+    },
+    {
+      "agree": 0.3333333333333333,
+      "alpha": -0.4375,
+      "cid": "c4",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/H6/20261115T121814Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is English prose containing a demonstrative, anaphoric pronoun, or delimiter near the current token."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": 0.5740740740740741,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L2/N1698-positive/20261122T043715Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token spells out a word that is not an ordinary English word, such as a German, Dutch, Polish, French, Spanish, Italian, Russian, Greek or Persian word, a transliterated foreign name, or another out-of-vocabulary piece."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.6349206349206349,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L2/N1698-positive/20261122T043715Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a word-internal (space-less) piece of such a foreign word."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.6349206349206349,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L2/N1698-positive/20261122T043715Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The surrounding text is not ordinary English prose."
+    },
+    {
+      "agree": 0.3333333333333333,
+      "alpha": -0.2777777777777777,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L2/N1786-positive/20261124T210927Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is narrowly predicted by the immediately preceding token as part of a memorized cross-word chunk (e.g. what/What + 's, What/How + do/does, thou + verb, noun + of, the + Supreme, in + more)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L2/N1786-positive/20261124T210927Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a word-internal subword completion of a strongly constraining predecessor (e.g. H+es, K+om, S+app, s+elt)."
+    },
+    {
+      "agree": 0.25,
+      "alpha": -0.4475524475524475,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L2/N1786-positive/20261124T210927Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The preceding token strongly constrains the current token rather than forming an equally frequent but weakly constraining pair (e.g. as + well, What + eat, the + United)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L5/H3/20261122T153035Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is part of a run of fragmented, low-frequency tokenization such as digit groups and separators of phone numbers, clock times or decimals, subword pieces of non-English words, or terse code."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.6349206349206349,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L5/H3/20261122T153035Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the second or later item of such a run (e.g. a dash of a second phone number, a later foreign subword)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L5/H3/20261122T153035Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is fluent English prose with no such fragmented run near the current token."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a noun of a concrete physical or sensory thing (e.g. instruments, sounds, landscape, rivers, plants, buildings, compass directions)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a linking word right after such a noun (e.g. and/or/comma in a list, 'of' after a sensory head, to/into/through after a motion or connection verb)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c3",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is running word-spaced prose in English, French, Spanish, Italian, Dutch, or Chinese Hanzi."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c4",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is at least about 5 tokens long and not a bare number or price string."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L0/N689-negative/20261111T184754Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is an angle-bracket token beginning with '<' or a '>' token, as in markup or code."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": true,
+      "id": "Qwen--Qwen2.5-0.5B/L0/N689-negative/20261111T184754Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a CamelCase continuation piece (e.g. 'Locker' in 'BitLocker', 'Discover' in 'OutreachDiscovering', 'Ball' in 'Pendulum Ball')."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.6349206349206349,
+      "cid": "c3",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L0/N689-negative/20261111T184754Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a bare capitalised title word or a word-internal piece such as 'able', 'ination', 'occus', 'iers', 'ians'."
+    },
+    {
+      "agree": 0.0,
+      "alpha": -0.9166666666666667,
+      "cid": "c4",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L0/N689-negative/20261111T184754Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The current token is a space-initial spelling of a string, a stem, another derivational suffix, or a common function word."
+    },
+    {
+      "agree": 0.5833333333333334,
+      "alpha": -0.21052631578947367,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L1/N3335-positive/20261026T013106Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token completes a specific locally-licensed chunk strongly constrained by its immediate predecessor (e.g. final\u2192note, quarterly\u2192revenue, senator\u2192announced, year\u2192went, the/cold\u2192wind)."
+    },
+    {
+      "agree": 0.5833333333333334,
+      "alpha": -0.21052631578947367,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L1/N3335-positive/20261026T013106Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The immediately preceding token licenses the current token as its expected completion."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.8067226890756303,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L13/N4336-positive/20261026T211925Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the closing token of a metadata block of short label-plus-value fragments (e.g. a newline, period, or bracketed title end)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L13/N4336-positive/20261026T211925Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the first word of running body prose that follows a metadata block."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.7578947368421053,
+      "cid": "c3",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L13/N4336-positive/20261026T211925Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The metadata block contains three or more attribute fields before the current token."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c4",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L13/N4336-positive/20261026T211925Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The surrounding text is a metadata block followed by body prose, not sentences, a paragraph break between prose sentences, a bare value-less heading, or a dialogue speaker label."
+    },
+    {
+      "agree": 0.08333333333333333,
+      "alpha": -0.7692307692307692,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L14/N3623-negative/20261024T101041Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token completes a conventionalized, locally predictable chunk in fluent running text, such as a calendar/quantity/unit expression, a familiar noun collocation, or a syntax closure."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L14/N3623-negative/20261024T101041Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The current token is a content word carrying new descriptive information in a novel clause, a locative noun, a formal/legal term, a category-list head, or a progressive descriptive predicate."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c3",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L14/N3623-negative/20261024T101041Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is fluent running prose rather than an isolated heading, schedule/table fragment, or bare word or number with no constraining frame."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L16/N3775-negative/20261201T175709Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text describes organized fighting between armed forces, such as wars, invasions, battles, sieges, bombings, ambushes, offensives, conquests or troop actions."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L16/N3775-negative/20261201T175709Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a war noun (e.g. 'battle', 'enemy', 'Allies') or a function word introducing a war noun phrase (e.g. 'the Battle of', 'a battle', 'going to war')."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c3",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L16/N3775-negative/20261201T175709Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a digit of a year anchoring the conflict event (e.g. 1918, 1942, 1870)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c4",
+      "constant": true,
+      "id": "Qwen--Qwen2.5-0.5B/L16/N3775-negative/20261201T175709Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is in English or Chinese."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": true,
+      "id": "Qwen--Qwen2.5-0.5B/L17/N1867-positive/20261023T212236Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a superlative adjective (e.g. 'best', 'fastest', 'greatest', 'latest')."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L17/N1867-positive/20261023T212236Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is an ordinal position marker (e.g. 'first', 'second', 'last')."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": 0.42500000000000004,
+      "cid": "c3",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L17/N1867-positive/20261023T212236Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a hierarchical priority term (e.g. 'main', 'primary', 'only')."
+    },
+    {
+      "agree": 0.0,
+      "alpha": -0.9166666666666667,
+      "cid": "c4",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L17/N1867-positive/20261023T212236Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The current token is a standard non-scalar descriptive adjective or a neutral function word."
+    }
+  ],
+  "pooled": {
+    "agree": 0.8115079365079365,
+    "alpha": 0.6019381925459895,
+    "high": 0.6708537619727342,
+    "low": 0.5276134943773427,
+    "units": 504
+  },
+  "summary": {
+    "conditions": 42,
+    "median_condition_alpha": 0.6349206349206349,
+    "share_ge_0_67": 0.47619047619047616,
+    "share_ge_0_80": 0.4523809523809524
+  }
+}

@@ -1,0 +1,41 @@
+# Probe condition codebook for #3561 (part of #3573).
+# The one source: scripts/codebook_probes.py reads it, writes the frozen prompts
+# for condition parsing and probe labelling, checks outputs and computes
+# per-condition Krippendorff's alpha.
+
+version = "0.2"
+status = "provisional"  # measured between LLM coders; human consensus check still open
+
+allowed_values = ["true", "false", "unclear"]
+condition_kinds = ["trigger", "scope"]
+
+[thresholds]
+provisional_alpha = 0.67
+final_alpha = 0.80
+
+[rules]
+parse = """
+Split the explanation's main claim into 1 to 4 atomic boolean conditions c1, c2, ... \
+that together define when the unit should fire. Keep every condition short, positive \
+and directly observable from a probe text alone. Never write negative exclusion \
+conditions ('not a ...'); frame each requirement positively so coders do not flip \
+true and false. Omit internal mechanism or model-behaviour claims (such as 'depends \
+only on the current token', 'strongly constrains', lookup tables or logit directions) \
+that cannot be verified from the probe text alone. Group lists of examples into one \
+condition. Tag each condition as 'trigger' (the specific token, word class, \
+punctuation or pattern that fires) or 'scope' (the surrounding context, domain, \
+language, syntax or position constraint)."""
+
+label = """
+For each record, read its fixed list of atomic conditions and each blind probe text. \
+For every condition id, code whether that condition is explicitly satisfied in the \
+probe text: 'true' if the probe contains an instance matching the condition, 'false' \
+if the probe does not satisfy it, and reserve 'unclear' strictly for garbled text or \
+genuinely ambiguous fragments (an absent trigger or scope is 'false', never \
+'unclear'). Code alone and blind to the verdict and to whether the probe passed."""
+
+reliability = """
+Measure nominal Krippendorff's alpha per condition across two or more independent \
+coders, plus pooled alpha across all probe-condition pairs with a 95% bootstrap \
+interval over probes. A condition needs alpha >= 0.67 for provisional use and >= 0.80 \
+for final use."""

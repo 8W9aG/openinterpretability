@@ -36,9 +36,27 @@ The next version should sharpen those exclusion rules.
 
 **Limits.**
 
-- **One family.** Both coders are Claude models, and models of one family can share their readings. So this α is an upper bound on the agreement of independent coders. A coder from another family, such as DeepSeek, codes the same 100 once a key is set.
+- **One family (tested below).** Both round-1 Claude coders share one model family, so their 0.838 α is an upper bound. The cross-family check below adds a DeepSeek coder on the same 100 explanations.
 - **No person.** No person has coded a sample, so the codebook is unverified against people. The issue's step 4, an LLM coder measured against human consensus, is still to come.
 - **Codes the sample didn't test.** `position` and `unclear` never occur in the 100. `prediction` and `nonselective` occur only one to two times. Their α is untested, and a later sample should take more of them.
+
+## Cross-family check: DeepSeek on round 1, 2026-12-02
+
+**The setup.** With `DEEPSEEK_API_KEY` set, a third coder (`deepseek/deepseek-chat`, coder C) coded the same 100 explanations (`samples/reliability.jsonl`) using the frozen prompt. It worked blind to verdicts and to coders A and B. The files are `round-1/coder-c.jsonl`, `round-1/alpha-a-c.json`, `round-1/alpha-b-c.json` and `round-1/alpha-3way.json`.
+
+**The result.**
+
+| Comparison | Level | α | 95% interval | Share coded the same |
+| --- | --- | ---: | ---: | ---: |
+| Opus (A) against DeepSeek (C) | Coarse | 0.766 | 0.675–0.850 | 80% |
+| Opus (A) against DeepSeek (C) | Fine | 0.764 | 0.676–0.847 | 78% |
+| Sonnet (B) against DeepSeek (C) | Coarse | 0.732 | 0.626–0.823 | 77% |
+| Sonnet (B) against DeepSeek (C) | Fine | 0.721 | 0.627–0.807 | 74% |
+| Three-way (Opus, Sonnet, DeepSeek) | Super | 0.762 | 0.673–0.839 | 76% |
+| Three-way (Opus, Sonnet, DeepSeek) | Coarse | 0.779 | 0.700–0.846 | 73% |
+| Three-way (Opus, Sonnet, DeepSeek) | Fine | 0.771 | 0.698–0.838 | 70% |
+
+**What this shows.** Cross-family agreement is about 0.07 lower than within-family agreement (0.766 against 0.838). That matches the warning that same-family α was an upper bound. Even so, both Opus against DeepSeek and the three-way check stay above the 0.67 provisional bar at every ontology level, including their 95% lower bounds.
 
 ## The registry's coding: codebook 0.1, 2026-12-01
 
