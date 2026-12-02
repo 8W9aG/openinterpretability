@@ -26,6 +26,14 @@ from openinterpretability.core.schemas import (
     VerificationVerdict,
 )
 
+# The tests never touch the machine's GPU unless asked (#8326). On a machine with a GPU,
+# torch's optimizers create a CUDA context even for tensors on the CPU. (Adam.step asks for
+# the current stream.) So each xdist worker took GPU memory. When other jobs had filled the
+# GPU, tests failed with "CUDA error: out of memory". This runs before any test calls CUDA.
+TEST_GPU_ENV = "OPENINTERPRETABILITY_TEST_GPU"
+if not os.environ.get(TEST_GPU_ENV):
+    os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
 # Where each xdist worker writes faulthandler's stack dump (#6561). A worker's stderr is
 # lost when it dies, so a crash that killed one left no trace. CI prints these on failure.
 CRASH_LOGS = Path(__file__).parents[1] / "logs"

@@ -1,6 +1,7 @@
 """Streaming onto a CUDA GPU (harness/memory.py): the same as the model loaded whole there.
 
-These run only where CUDA is available. CI's runners have no GPU.
+These run only where CUDA is available, and only with OPENINTERPRETABILITY_TEST_GPU=1: the
+test session hides the GPU otherwise (tests/conftest.py, #8326). CI's runners have no GPU.
 """
 
 import pytest
@@ -8,7 +9,9 @@ import torch
 
 from openinterpretability.harness import memory
 
-pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA GPU")
+pytestmark = pytest.mark.skipif(
+    not torch.cuda.is_available(), reason="needs a CUDA GPU and OPENINTERPRETABILITY_TEST_GPU=1"
+)
 
 
 def _load(path, mode, monkeypatch, tmp_path):
