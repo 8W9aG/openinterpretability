@@ -1093,8 +1093,6 @@ openinterpretability/explain.py::_groups
 openinterpretability/explain.py::_check_groups
 openinterpretability/explain.py::explain
 openinterpretability/explain_coverage.py::keep_hooks
-openinterpretability/explain_coverage.py::keep_hooks.neurons_at
-openinterpretability/explain_coverage.py::keep_hooks.neurons_at.intervene
 openinterpretability/explain_coverage.py::keep_hooks.heads_at
 openinterpretability/explain_coverage.py::keep_hooks.heads_at.intervene
 openinterpretability/explain_coverage.py::_log_prob
@@ -1104,7 +1102,6 @@ openinterpretability/explain_coverage.py::prompt_coverage
 openinterpretability/explain_coverage.py::prompt_coverage.share
 openinterpretability/explain_coverage.py::_kind
 openinterpretability/explain_coverage.py::matched_draw
-openinterpretability/explain_coverage.py::minimal_set
 openinterpretability/explain_coverage.py::_spread
 openinterpretability/explain_coverage.py::add_gains
 openinterpretability/explain_coverage.py::add_gains.by_gain

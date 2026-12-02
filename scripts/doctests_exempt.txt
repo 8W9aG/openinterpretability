@@ -34,6 +34,7 @@ openinterpretability/head_sisters.py::measure  loads a model and runs it over a 
 openinterpretability/head_sisters.py::head_sisters  loads two models and runs them over a corpus
 openinterpretability/head_sisters.py::pair_rows  needs two models' readings of a corpus
 openinterpretability/head_sisters.py::HeadSisterRow.sister  a row has twelve fields; tests/test_head_sisters.py checks each case
+openinterpretability/explain_family.py::analyse_family  needs a model runner, corpus means and registry; tests/test_explain_family.py runs it with fakes
 openinterpretability/explain_family.py::prepare_family  needs a model runner for each prompt's scorer and meter; tests/test_explain_family.py runs it with fakes
 openinterpretability/cli_explain_family.py::explain_family_command  a Click command that loads a model; tests/test_explain_family.py runs it on the toy model
 openinterpretability/cli_sweep.py::sweep_command  a Click command that loads a model; tests/test_sweep.py runs it on the toy model
