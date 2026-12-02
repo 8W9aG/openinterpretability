@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-02T15:04:35Z","seed":3461090330,"kind":"explore","model":"openai-community/gpt2","slug":"openai-community--gpt2/L11/N1268-positive","record":null,"audit":"--model openai-community/gpt2 --layer 11 --neuron 1268 --pole positive --selection attribution --window-tokens 128","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.6.5"}
