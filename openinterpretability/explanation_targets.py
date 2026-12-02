@@ -184,10 +184,7 @@ class ShareMeter(_Keyed):
 class CoverageMeter(_Keyed):
     """The prompt's causal coverage, measured again after each landed experiment (#4476).
 
-    The explained units are kept, the rest mean-ablated, and the share of the answer's
-    log-probability that comes back is the coverage. Random sets of the same count are the
-    baseline. Coverage is noisy for small sets, so it counts only when it beats every random
-    set. Otherwise the meter gives 0. :attr:`note` says both numbers.
+    Counts only when the kept units beat every random draw; :attr:`note` says both numbers.
     """
 
     runner: object
@@ -268,6 +265,7 @@ class TargetedDraws:
     wait: object = None  # sleeps, while the slots of a parallel run hold every target left
     rank: str = "first"  # "first": the plan's order; "expected": by expected gain (#7393)
     standby: list = field(default_factory=list)  # units VERIFIED at the start (#7773)
+    max_total_attempts: int = 0  # skip units with >= this many prior registry attempts (#7005)
 
     # The keywords of planner.plan_next, so the loop calls either one the same way. Nothing
     # here reads epsilon, so a mutant of its default changes nothing.
@@ -437,6 +435,9 @@ class TargetedDraws:
             return "stopped (dead or default-on)"
         if self.attempts.get(t.slug, 0) >= self.max_attempts:
             return f"not VERIFIED after {self.max_attempts} runs"
+        cap = self.max_total_attempts
+        if cap and state is not None and len(state.history) >= cap:
+            return f"not VERIFIED after {len(state.history)} total runs"
         return None
 
     def _choice(self, t: Target, state, slugs: set[str], claims, now):

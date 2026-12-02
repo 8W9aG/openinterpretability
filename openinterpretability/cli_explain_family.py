@@ -56,6 +56,20 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
 @click.option("--max-attempts", default=5, show_default=True, type=click.IntRange(1),
               help="--run: runs per unit before giving up on it.")  # fmt: skip
 @click.option(
+    "--max-total-attempts",
+    default=0,
+    show_default=True,
+    type=click.IntRange(0),
+    help="--run: skip units with at least this many prior registry attempts (0: no cap, #7005).",
+)
+@click.option(
+    "--rank",
+    default="first",
+    show_default=True,
+    type=click.Choice(["first", "expected"]),
+    help="--run: draw in plan order (first) or by gain x verify odds (expected, #7393).",
+)
+@click.option(
     "--parallel", default=1, show_default=True, type=click.IntRange(1),
     help="--run: experiments at once, a process and worktree each; --run N counts across all "
     "slots, may overshoot --target by up to N-1 in-flight runs, use 1 for large models "
@@ -77,8 +91,8 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
 @with_model_options
 def explain_family_command(prompts_file, model_name, position, target, run, proposer, reviewer,
                            provider, judge_model, batch_size, batch_minutes, max_attempts,
-                           parallel, write_record, land, corpus, mean_tokens, yes, wiki_dir,
-                           device, dtype):  # fmt: skip
+                           max_total_attempts, rank, parallel, write_record, land, corpus,
+                           mean_tokens, yes, wiki_dir, device, dtype):  # fmt: skip
     """Plan the experiments of every prompt in --prompts jointly, and run them with --run.
 
     A unit that helps several prompts counts for each of them, so the joint plan needs
@@ -99,6 +113,8 @@ def explain_family_command(prompts_file, model_name, position, target, run, prop
         batch_size: ``--batch``, experiments per batch PR (0 disables batching).
         batch_minutes: ``--batch-minutes``, max minutes before flushing a batch PR.
         max_attempts: ``--max-attempts``.
+        max_total_attempts: ``--max-total-attempts``, cap on prior registry attempts (0: none).
+        rank: ``--rank``, ``first`` or ``expected``.
         parallel: ``--parallel``.
         write_record: ``--record``.
         land: ``--land``.
@@ -141,6 +157,8 @@ def explain_family_command(prompts_file, model_name, position, target, run, prop
         judge_model,
         batch,
         max_attempts,
+        max_total_attempts,
+        rank,
         corpus,
         mean_tokens,
         yes,
@@ -174,6 +192,8 @@ def _plan_and_run(
     judge_model,
     batch,
     max_attempts,
+    max_total_attempts,
+    rank,
     corpus,  # fmt: skip
     mean_tokens,
     yes,
@@ -193,6 +213,8 @@ def _plan_and_run(
         judge_model: Optional ``--judge-model`` override.
         batch: Optional :class:`~openinterpretability.loop_batch.Batch` for ``--batch``.
         max_attempts: ``--max-attempts``.
+        max_total_attempts: ``--max-total-attempts``, cap on prior registry attempts.
+        rank: ``--rank``, ``first`` or ``expected``.
         corpus: ``--corpus``, or None for explain's.
         mean_tokens: ``--mean-tokens``.
         yes: ``--yes``.
@@ -233,7 +255,8 @@ def _plan_and_run(
     stages.next("Running the joint plan's experiments")
     ran, code, _ = run_plan(founds[0], asks[0], agents, max_attempts, run, wiki_dir,
                             measure=(runner, means), prepared=plan,
-                            judge=judge_model, batch=batch)  # fmt: skip
+                            judge=judge_model, batch=batch, rank=rank,
+                            max_total_attempts=max_total_attempts)  # fmt: skip
     click.echo(f"The run stopped: {ran.stopped}")
     if code:
         raise SystemExit(code)
