@@ -18,3 +18,5 @@
 {"date": "2026-11-30", "event": "grow", "id": "C8", "members": ["models/openai-community--gpt2/L4/N2999.html", "models/openai-community--gpt2/L5/N1208.html", "models/openai-community--gpt2/L5/N2567.html", "models/openai-community--gpt2/L5/N616.html", "models/openai-community--gpt2/L7/H10.html", "models/openai-community--gpt2/L7/H2.html"]}
 {"date": "2026-12-01", "event": "new", "id": "C9", "members": ["models/openai-community--gpt2/L5/N616.html", "models/openai-community--gpt2/L6/N37.html", "models/openai-community--gpt2/L7/H2.html"]}
 {"date": "2026-12-01", "event": "gone", "id": "C8"}
+{"date": "2026-12-02", "event": "new", "id": "C10", "members": ["models/openai-community--gpt2/L2/N2331.html", "models/openai-community--gpt2/L4/N1350.html", "models/openai-community--gpt2/L8/N689.html", "models/openai-community--gpt2/L9/H11.html", "models/openai-community--gpt2/L9/N340.html"]}
+{"date": "2026-12-02", "event": "gone", "id": "C3"}
