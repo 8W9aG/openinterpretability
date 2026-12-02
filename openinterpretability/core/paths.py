@@ -18,6 +18,10 @@ DEFAULT_SUBMISSIONS_DIR = Path("submissions")
 DEFAULT_EXCHANGE_DIR = Path("exchange")
 """Where the CLI writes agent prompts and answers. ``$OPENINTERPRETABILITY_EXCHANGE_DIR`` changes
 it."""
+REVIEWER_DRIFT_DIR = Path("data/reviewer-drift")
+"""The reviewer drift panel and its runs (``scripts/reviewer_drift.py``, issue #3199). The
+panel says which units are known-good, and the runs hold earlier verdicts, so the reviewer
+must not read it."""
 
 PROMPT_SUFFIX = ".prompt.md"
 """The end of an agent's prompt file name, e.g. ``review.prompt.md``."""

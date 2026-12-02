@@ -143,7 +143,7 @@ mutation_skip = ["wiki/experiments"]
 # The files that a tool writes, which the checks of hand-written files skip (scripts/repo_config.py).
 # The workflows whose failure issues an agent may work, under their fixed titles
 # (scripts/issue_state.py). The link check is left out on purpose.
-automatic_issue_workflows = ["reproduce-nightly.yml", "deploy.yml"]
+automatic_issue_workflows = ["reproduce-nightly.yml", "deploy.yml", "reviewer-drift.yml"]
 # The files that a PR from anyone may add and still auto-merge: the records that CI measures
 # again ("Reproduce records"). auto-merge.yml reads it from the base commit (#6992).
 auto_merge_rule = "openinterpretability/core/record_kinds.py:reproducible"
@@ -171,7 +171,8 @@ generated = [
 # benchmark's private test probes, so it is never published.
 outputs = [
   "bench", "bench-dev", "bench-redteam", "code-detection", "dream-arms", "dreams", "gpt2-spd",
-  "language-detection", "rescore-pilot", "score-backfill", "spd-up-neurons.json", "weekly",
+  "language-detection", "rescore-pilot", "reviewer-drift", "score-backfill", "spd-up-neurons.json",
+  "weekly",
 ]
 contents = "Examples are SPD checkpoints and training logs, reviewer prompts and probe sets, and corpus samples."
 terms = """Text in these files quotes the corpora that the scans read, under their own terms. Examples
