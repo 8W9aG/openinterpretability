@@ -1,0 +1,2 @@
+- `TargetedDraws` skips `opposite_pole` follow-ups so targeted prompt runs audit only the planned unit (#7005).
+- `proposer_refine.measure_feedback` annotates counterfactuals with peak tokens and runs a 6-sentence ordinary-prose specificity check (#7005).
