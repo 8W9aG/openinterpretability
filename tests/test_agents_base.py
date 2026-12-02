@@ -32,3 +32,33 @@ def test_a_set_temperature_goes_to_the_completion(mocker):
     client.chat.completions.create.return_value = "answer"
     assert Dummy("openai/m", temperature=0.3, client=client).structured(ProbeSet, "hi") == "answer"
     assert client.chat.completions.create.call_args.kwargs["temperature"] == 0.3
+
+
+def test_reasoning_effort_and_dotenv_key_in_completion_kwargs(monkeypatch, mocker, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("OPENINTERPRETABILITY_REASONING_EFFORT", raising=False)
+    (tmp_path / ".env").write_text("DEEPSEEK_API_KEY='demo-ds-key'\n")
+
+    client = mocker.Mock(spec=["chat"])
+    client.chat.completions.create.return_value = "answer"
+
+    # DeepSeek defaults to reasoning_effort="none" and loads .env api_key.
+    Dummy("deepseek/deepseek-flash", client=client).structured(ProbeSet, "hi")
+    kw = client.chat.completions.create.call_args.kwargs
+    assert kw["reasoning_effort"] == "none" and kw["api_key"] == "demo-ds-key"
+
+    # Explicit reasoning_effort overrides the default.
+    agent = Dummy("deepseek/deepseek-flash", reasoning_effort="low", client=client)
+    agent.structured(ProbeSet, "hi")
+    assert client.chat.completions.create.call_args.kwargs["reasoning_effort"] == "low"
+
+    # Env var "default" disables the reasoning cap; another value overrides it.
+    monkeypatch.setenv("OPENINTERPRETABILITY_REASONING_EFFORT", "default")
+    Dummy("deepseek/deepseek-flash", client=client).structured(ProbeSet, "hi")
+    assert "reasoning_effort" not in client.chat.completions.create.call_args.kwargs
+
+    monkeypatch.setenv("OPENINTERPRETABILITY_REASONING_EFFORT", "medium")
+    Dummy("openai/m", client=client).structured(ProbeSet, "hi")
+    kw2 = client.chat.completions.create.call_args.kwargs
+    assert kw2["reasoning_effort"] == "medium" and "api_key" not in kw2

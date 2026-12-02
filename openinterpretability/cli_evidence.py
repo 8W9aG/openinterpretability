@@ -386,7 +386,7 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
         if evidence_out is not None:
             write_evidence(evidence, evidence_out, full_snippets, related)
             return
-        agent, draft = ask_proposer(agent_model, evidence, full_snippets, related)
+        agent, draft = ask_proposer(agent_model, evidence, full_snippets, related, runner=runner)
     from openinterpretability.cli_submission import write_submission
 
     write_submission(agent, draft, runner, evidence, superseded, out, contributor, sister_file)
@@ -462,13 +462,14 @@ def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_
         raise
 
 
-def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = ""):
+def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", runner=None):
     """Ask the LLM proposer for a hypothesis about ``evidence``'s unit."""
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.proposer import ProposerAgent
 
     agent = ProposerAgent(agent_model or DEFAULT_MODEL)
     click.echo(f"Asking {agent.model} for a hypothesis…", err=True)
+    extra = {"runner": runner} if runner is not None else {}
     draft = agent.propose(
         evidence.identifier,
         evidence.top_examples,
@@ -483,5 +484,6 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = ""):
         related,
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
+        **extra,
     )
     return agent, draft

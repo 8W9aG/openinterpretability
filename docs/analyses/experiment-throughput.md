@@ -115,6 +115,41 @@ Moving off Opus to Sonnet or DeepSeek (Decision #2) multiplies the USD saving fu
 
 DeepSeek under `claude-ds` self-reviewed (not independent) and cut USD/VERIFIED 2.8×. However, max-effort reasoning inflated wall time 3.4× and prompt tokens 6.5× (86.8k completion tokens on proposer, 89.4k on reviewer, 53.6k on judge). A single direct API call with capped reasoning effort removes that blowup. Under a single call, Sonnet costs ~$0.04 and DeepSeek costs ~$0.005. If matched-seed tests show the VERIFIED rate holds, that delivers a **13× to 100× USD cut** on the proposer.
 
+#### Measured matched A/B test (`n = 40` `pythia-70m` units, #8208, 2026-12-01)
+
+We ran a matched A/B test on 40 recent (`2026-11-28` to `2026-11-30`) first-explore `EleutherAI/pythia-70m` MLP neuron poles from `wiki/experiments/` (stratified across layers L0–L5, `seed = 8208`, blind to verdict). We reconstructed each unit's exact `ProposerAgent.proposal_prompt` from its stored scan evidence so every arm saw byte-for-byte identical snippets, lenses, confounds, and attribution. All single-call and two-call arms used the distilled `PROPOSER_METHOD` system prompt (`agents/proposer_method.py`).
+
+Two preliminary pilot checks (`n = 5`) exposed critical DeepSeek API behavior:
+
+- **Default thinking blowup:** Uncapped `deepseek/deepseek-flash` took **108.4 s** median and **16,973** completion tokens per call. Uncapped `deepseek/deepseek-v4-pro` took **179.6 s** median (**20,602** completion tokens) and dropped 2 of 5 connections with chunked-read timeouts.
+- **Capped reasoning (`reasoning_effort="none"`):** Both models finished with zero errors in **7.0–7.7 s** median (**6.3k** prompt tokens, **0.8–1.2k** completion tokens). `LLMAgent` now defaults DeepSeek direct calls to `reasoning_effort="none"` (overridable via `OPENINTERPRETABILITY_REASONING_EFFORT`).
+
+`evaluate_submission` scored every arm deterministically under strictly independent reviewers (`same_agent == False`). A `claude-sonnet-5-5` single-pass reviewer evaluated Opus and both DeepSeek models. An independent `deepseek/deepseek-v4-pro` reviewer evaluated Opus and Sonnet head-to-head so Sonnet never self-reviewed.
+
+| Proposer arm (`n = 40`, Sonnet reviewer) | VERIFIED | Med `bal_acc` | Med `cf_repro` | Med wall | Med API prompt tok | Med comp tok | Mean USD / call | USD / VERIFIED |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Multi-turn Opus subagent (baseline) | 9/40 (22.5%) | 0.775 | 1.00 | 112.2 s | 446,408 | 8,349 | $0.4240 | $1.885 |
+| Opus 1-call (blind) | 2/40 (5.0%) | 0.729 | 0.67 | 16.3 s | 6,278 | 1,706 | $0.0523 | $1.047 |
+| DeepSeek Flash (`none`) 1-call (blind) | 0/40 (0.0%) | 0.700 | 0.40 | 7.7 s | 6,278 | 1,176 | $0.0014 | — |
+| DeepSeek v4-pro (`none`) 1-call (blind) | 0/40 (0.0%) | 0.663 | 0.37 | 7.0 s | 6,323 | 798 | $0.0049 | — |
+| Opus 2-call (measure + refine) | **4/40 (10.0%)** | 0.700 | **1.00** | 34.7 s | 14,484 | 3,402 | $0.0982 | $0.982 |
+| DeepSeek Flash (`none`) 2-call (measure + refine) | **3/40 (7.5%)** | 0.670 | **0.86** | **16.6 s** | **14,484** | 2,580 | **$0.0026** | **$0.034** |
+| DeepSeek v4-pro (`none`) 2-call (measure + refine) | 3/40 (7.5%) | 0.674 | 0.80 | 17.2 s | 14,100 | 1,776 | $0.0080 | $0.107 |
+
+| Head-to-head Opus vs Sonnet (`deepseek-v4-pro` reviewer) | VERIFIED | Med `bal_acc` | Med `cf_repro` | Med wall | Mean USD / call | USD / VERIFIED |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Opus 1-call (blind) | 1/40 (2.5%) | 0.625 | 0.67 | 16.3 s | $0.0523 | $2.094 |
+| Sonnet 1-call (blind) | 1/39 (2.6%) | 0.600 | 0.75 | 7.7 s | $0.0197 | $0.768 |
+| Opus 2-call (measure + refine) | 4/40 (10.0%) | 0.638 | 1.00 | 34.7 s | $0.0982 | $0.982 |
+| Sonnet 2-call (measure + refine) | 2/40 (5.0%) | 0.649 | 1.00 | 17.9 s | $0.0359 | $0.718 |
+
+Four conclusions follow from the matched test:
+
+1. **Blind single-call breaks `counterfactual_reproduction`:** Multi-turn Opus ran `NeuronHookRunner` to calibrate `expected_delta` (`cf_repro = 1.00`, 37/40 passing). Without live feedback, Opus fell to `cf_repro = 0.67` (22/40 failing) and DeepSeek Flash fell to `0.40` (38/40 failing). That cut VERIFIED rate to 5.0% on Opus (McNemar *p* = 0.0156 vs baseline) and 0.0% on DeepSeek.
+2. **One measurement round restores counterfactuals (31× fewer tokens):** `agents/proposer_refine.py` measures Call 1's counterfactuals and KL locally (~0.2 s, zero tokens). One cached-prefix refinement call restored `cf_repro` to **1.00** on Opus and Sonnet and **0.86** on DeepSeek Flash. Total API prompt tokens stayed at **14.5k** (**31× fewer** than the 446k baseline, clearing the ≥ 20× target).
+3. **Reviewer-pass control explains most of the gap vs baseline:** We re-reviewed the 9 baseline-VERIFIED multi-turn Opus records with the same single-pass Sonnet reviewer (no `token_check_prompt`). Only **5/9 (55.6%)** stayed VERIFIED, and the 4 misses failed only `specificity` (0.60–0.75). Under identical single-pass review, 2-call Opus (**4/40**) tracks multi-turn Opus closely (McNemar *p* = 0.23 even against the 9/40 production baseline).
+4. **Decision #2 outcome (DeepSeek vs Sonnet vs Opus):** Under 2-call refinement, DeepSeek Flash (`3/40`) matched Opus (`4/40`, McNemar *p* = 1.00). It cut proposer wall time **6.8×** (112.2 s → **16.6 s**) and proposer USD per VERIFIED pole **55×** ($1.885 → **$0.034**, **28.5× cheaper** than 2-call Opus). Sonnet (`2/40`) tracked Opus on `bal_acc` (mean diff +0.006, Wilcoxon *p* = 0.65, McNemar *p* = 0.63) at $0.718/VERIFIED. However, 2-call Opus kept a +0.044 mean `bal_acc` edge over DeepSeek Flash (Wilcoxon *p* = 0.027) and +0.047 over v4-pro (*p* = 0.007). We keep `anthropic/claude-opus-5-5` as the general `LLMAgent` default and `.claude/agents/neuron-proposer.md` model. At the same time, `.env` key loading, `reasoning_effort="none"`, and 2-call refinement let `open-interpretability loop --provider deepseek` run out of the box at $0.034/VERIFIED.
+
 ### Lever 2: Weekly corpus refresh (Decision #1, #8209, #3604)
 
 Today `--fresh-corpus` rebuilds a unique corpus per draw, defeating the whole-layer scan cache on almost every run:
