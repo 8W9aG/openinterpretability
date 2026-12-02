@@ -282,6 +282,8 @@ def test_explain_family_forwards_backend_options_and_reuses_scorers(
 
     def fake_run_plan(found, ask, agents, max_attempts, limit, wiki_dir, **kwargs):
         seen["agents"] = agents
+        seen["judge"] = kwargs.get("judge")
+        seen["batch"] = kwargs.get("batch")
         return N(stopped="done"), 0, N()
 
     monkeypatch.setattr("openinterpretability.explain_run.run_plan", fake_run_plan)
@@ -294,6 +296,12 @@ def test_explain_family_forwards_backend_options_and_reuses_scorers(
         "anthropic/claude-sonnet-4-5",
         "--provider",
         "openrouter",
+        "--judge-model",
+        "typesafe/jev-latest",
+        "--batch",
+        "10",
+        "--batch-minutes",
+        "15",
     ]
     out = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, *extra))
     assert out.exit_code == 0, out.output
@@ -302,6 +310,13 @@ def test_explain_family_forwards_backend_options_and_reuses_scorers(
         "anthropic/claude-sonnet-4-5",
         "openrouter",
     )
+    assert seen["judge"] == "typesafe/jev-latest"
+    assert (seen["batch"].size, seen["batch"].minutes) == (10, 15.0)
+
+    seen.clear()
+    out2 = CliRunner().invoke(cli, _args(toy_runner, tmp_path, monkeypatch, "--run", "--yes"))
+    assert out2.exit_code == 0, out2.output
+    assert seen["judge"] == "" and seen["batch"] is None
 
 
 def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(

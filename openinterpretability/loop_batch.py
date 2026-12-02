@@ -244,8 +244,14 @@ def batch_iteration(options: el.Options, plan_next, claims) -> el.Result:
             f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown"
         )
     corpus = options.corpus or "corpus.jsonl"
+    judge = getattr(options, "judge", None)
     claim, *work, _ = el.steps(
-        plan, corpus, options.proposer, options.reviewer, options.corpus is None
+        plan,
+        corpus,
+        options.proposer,
+        options.reviewer,
+        weekly_corpus=options.corpus is None,
+        **({"judge": judge} if judge else {}),
     )
     el.say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}, for a batch")
     for command in claim_commands(claim.commands):
@@ -259,4 +265,4 @@ def batch_iteration(options: el.Options, plan_next, claims) -> el.Result:
         raise
     options.batch.add(Entry(branch, slug, status, tuple(options.pending.keep())))
     url = options.batch.flush(options.pending) if options.batch.due() else ""
-    return el.Result(slug, status, url or branch, merged=False)
+    return el.Result(slug, status, url or branch)

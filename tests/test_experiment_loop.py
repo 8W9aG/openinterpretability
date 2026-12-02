@@ -639,3 +639,35 @@ def test_a_session_draw_with_an_unknown_unit_is_a_loop_error(repo, fakes, monkey
     monkeypatch.setattr(el, "draw_slug", lambda choice: None)
     with pytest.raises(el.LoopError, match="is unknown"):
         el.iteration(_session_loop(repo.tmp).options, lambda *a, **k: _plan(), lambda: [])
+
+
+def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):
+    from openinterpretability import loop_local
+
+    seen = []
+    plan = _plan()
+    claim = SimpleNamespace(commands=["git switch -c experiment/k"])
+    monkeypatch.setattr(el, "reset", lambda: None)
+    monkeypatch.setattr(el, "draw", lambda o, p, c: plan)
+    monkeypatch.setattr(el, "draw_slug", lambda c: SLUG)
+    monkeypatch.setattr(
+        el, "steps", lambda *a, **kw: seen.append((a[1:], kw)) or [claim, "w", "post"]
+    )
+    monkeypatch.setattr(el, "run_command", lambda c: None)
+    monkeypatch.setattr(el, "pr_url", lambda: URL)
+    monkeypatch.setattr(el, "run_work", lambda w, k, key: "NEEDS_REVISION")
+    monkeypatch.setattr(el, "run_steps", lambda w: None)
+    monkeypatch.setattr(el, "verdict_of", lambda k, key, new=None: ("VERIFIED", "msg"))
+    monkeypatch.setattr(el, "land", lambda u: False)
+    monkeypatch.setattr(el, "say", lambda t: None)
+    monkeypatch.setattr(el, "decide", lambda seed, uv: True)
+    monkeypatch.setattr(el, "keep_going", lambda k, s, t, m: t == 1)
+    monkeypatch.setattr(el, "next_turn", lambda slug, w: plan)
+    monkeypatch.setattr(loop_local, "wiki_files", lambda: set())
+
+    opts = el.Options("a/p", "b/r", until_verified=True, max_turns=2, judge="typesafe/jev-latest")
+    monkeypatch.setattr(opts.pending, "keep", lambda: [])
+    el.iteration(opts, lambda *a, **k: plan, lambda: [])
+    loop_local.local_iteration(opts, lambda *a, **k: plan, lambda: [])
+    expected = {"weekly_corpus": True, "judge": "typesafe/jev-latest"}
+    assert len(seen) == 3 and all(kw == expected for _, kw in seen)

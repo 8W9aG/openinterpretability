@@ -53,14 +53,11 @@ class Options:
     corpus: str | None = None  # None: each new scan uses the model's shared weekly corpus
     until_verified: bool | None = False  # None: a seeded chance per draw (until_verified.py)
     max_turns: int = 3  # an until-verified draw's turns, at most (until_verified.MAX_TURNS)
-    # The records of the loop's open PRs, which draws and measures count (#5826).
-    pending: PendingRecords = field(default_factory=PendingRecords)
-    # explain --local: run in the user's checkout, with no claim, push or PR (#5827).
-    local: bool = False
-    # explain --run with no LiteLLM model: a headless Claude Code session runs each draw
-    # (loop_sessions.SessionRun, #5831).
-    sessions: object = None
+    pending: PendingRecords = field(default_factory=PendingRecords)  # open PR records (#5826)
+    local: bool = False  # explain --local: run in checkout with no PR (#5827)
+    sessions: object = None  # loop_sessions.SessionRun for headless Claude sessions (#5831)
     batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
+    judge: str | None = None  # optional --judge-model override (e.g., typesafe/jev-latest, #8212)
 
 
 @dataclass(frozen=True)
@@ -325,9 +322,9 @@ def iteration(options: Options, plan_next, claims) -> Result:
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
     corpus = options.corpus or "corpus.jsonl"
-    claim, *work, _ = steps(
-        plan, corpus, options.proposer, options.reviewer, weekly_corpus=options.corpus is None
-    )
+    judge = {"judge": j} if (j := getattr(options, "judge", None)) else {}
+    claim, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
+                            weekly_corpus=options.corpus is None, **judge)  # fmt: skip
     say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
     for command in claim.commands:
         run_command(command)
@@ -363,8 +360,9 @@ def more_turns(options: Options, kind: str, slug: str, status: str) -> str:
         turn, kind = turn + 1, plan.choice.kind
         say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
         corpus = options.corpus or "corpus.jsonl"
+        judge = {"judge": j} if (j := getattr(options, "judge", None)) else {}
         _, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
-                            weekly_corpus=options.corpus is None)  # fmt: skip
+                            weekly_corpus=options.corpus is None, **judge)  # fmt: skip
         status = run_work(work, kind, claim_key(slug))
     return status
 

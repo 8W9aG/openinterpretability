@@ -45,6 +45,12 @@ def _api_model(_ctx, param, value: str) -> str:
     "model and its API key, read from the environment or the keychain.",
 )
 @click.option(
+    "--judge-model",
+    default="",
+    callback=_api_model,
+    help="Optional judge model override (e.g., typesafe/jev-latest, #8212). Default: the reviewer.",
+)
+@click.option(
     "--max",
     "max_experiments",
     default=0,
@@ -98,6 +104,7 @@ def loop_command(
     proposer,
     reviewer,
     provider,
+    judge_model,
     max_experiments,
     epsilon,
     corpus,
@@ -125,13 +132,16 @@ def loop_command(
 
         batch = Batch(batch_size, batch_minutes)
     turns = {"until_verified": until_verified, "max_turns": max_turns}
-    raise SystemExit(run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch))
+    extra = {"judge": judge_model} if judge_model else {}
+    raise SystemExit(
+        run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, **extra)
+    )
 
 
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
-    local=False, sessions=None, batch=None,
+    local=False, sessions=None, batch=None, judge=None,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -144,6 +154,7 @@ def run_loop(
     (:class:`~openinterpretability.loop_sessions.SessionRun`) runs each draw in a headless
     Claude Code session (#5831). ``batch`` (:class:`~openinterpretability.loop_batch.Batch`)
     lands many experiments in one PR, and its last PR opens when the loop ends (#8213).
+    ``judge`` overrides the judge model passed to ``verify`` (e.g., ``typesafe/jev-latest``).
     """
     import time
 
@@ -165,8 +176,9 @@ def run_loop(
         os.environ[ENABLE_ENV] = "1"
     runner_cache.keep()
     os.chdir(worktree)
+    extra = {"judge": judge} if judge else {}
     options = Options(proposer, reviewer, epsilon, corpus, until_verified, max_turns,
-                      local=local, sessions=sessions, batch=batch)  # fmt: skip
+                      local=local, sessions=sessions, batch=batch, **extra)  # fmt: skip
     claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip

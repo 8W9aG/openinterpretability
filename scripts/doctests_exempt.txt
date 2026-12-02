@@ -25,6 +25,7 @@ openinterpretability/harness/ov_lens.py::unembedding  needs a loaded model's wei
 openinterpretability/builder/css.py::main  downloads the Tailwind CLI and builds the site's stylesheet from argv
 openinterpretability/explain_batched.py::KeptSets.masks  needs a runner and unit means
 openinterpretability/explain_batched.py::KeptSets.raw  needs a model's forward passes
+openinterpretability/explain_batched.py::KeptSets.raw_add  needs a model's forward passes
 openinterpretability/explain_batched.py::KeptSets.raw_masks  needs a model's forward passes
 openinterpretability/explain_slots.py::run_slots  starts the slots' processes and makes the run's directory under the working directory
 openinterpretability/explain_slots.py::start  exits the process, after it runs the slots
