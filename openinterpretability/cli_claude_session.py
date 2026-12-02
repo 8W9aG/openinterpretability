@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.claude_sessions import DRIVER, MAX_TURNS, Session
+from openinterpretability.claude_sessions import DRIVER, MAX_TURNS, TOOLS, Session
 from openinterpretability.cli import cli
 
 
@@ -16,24 +16,32 @@ from openinterpretability.cli import cli
 )
 @click.option("--max-turns", default=MAX_TURNS, show_default=True, type=int)
 @click.option("--provider", default="", help="A provider profile whose environment it runs in.")
+@click.option(
+    "--tools",
+    type=click.Choice(sorted(TOOLS)),
+    default="experiment",
+    show_default=True,
+    help="The tools it may use: an experiment's, or an issue's (#8393).",
+)
 @click.option("--result", type=click.Path(path_type=Path), required=True, help="The JSON result.")
 @click.option("--log", type=click.Path(path_type=Path), required=True, help="Its stderr.")
 @click.option("--ledger", type=click.Path(path_type=Path), required=True, help="Its costs ledger.")
-def _claude_session(driver, max_turns, provider, result, log, ledger):
+def _claude_session(driver, max_turns, provider, tools, result, log, ledger):
     """Run one headless Claude Code session on the prompt read from stdin, in this folder.
 
-    It exits with claude's exit code. scripts/experiment-loop.sh and `explain --run` start
-    their sessions this way (openinterpretability/claude_sessions.py).
+    It exits with claude's exit code. scripts/experiment-loop.sh (experiments and issues)
+    and `explain --run` start their sessions this way (openinterpretability/claude_sessions.py).
 
     \f
     Args:
         driver: The session's model.
         max_turns: Its turns at most.
         provider: A provider profile, or "".
+        tools: The tool profile, a key of ``TOOLS``.
         result: Where the JSON result goes.
         log: Where stderr goes.
         ledger: The costs ledger.
     """
     prompt = click.get_text_stream("stdin").read()
-    session = Session(driver, max_turns, provider)
+    session = Session(driver, max_turns, provider, tools)
     raise SystemExit(session.run(prompt, Path.cwd(), result, log, ledger))

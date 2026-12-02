@@ -1,6 +1,6 @@
 ---
 name: next-issue
-description: Give unprioritised issues a priority, then pick the next issue to work and start it. It resumes an answered issue first, one where an agent asked the maintainer and the maintainer replied. Otherwise it takes the next release's highest-priority unstarted issue. When the release has none left, it pulls one in from Linear. Then it hands over to work-an-issue. Use when the user says "do the next issue" or "what's next". When the last release is over 24 hours old, it cuts a release in place of an issue. It works one issue, waits for CI, merges the PR, and stops. To work through several, run it under `/loop`.
+description: Give unprioritised issues a priority, then pick the next issue to work and start it. It resumes an answered issue first, one where an agent asked the maintainer and the maintainer replied. Otherwise it takes the next release's highest-priority unstarted issue. When the release has none left, it pulls one in from Linear. Then it hands over to work-an-issue. Use when the user says "do the next issue" or "what's next". When the last release is over 24 hours old, it cuts a release in place of an issue. It works one issue, waits for CI, merges the PR, and stops. To work through several, run `scripts/issue-loop.sh`, one fresh session per issue.
 ---
 
 # The next issue
@@ -70,7 +70,21 @@ description: Give unprioritised issues a priority, then pick the next issue to w
       Then drop the issue's claim branches: `python3 scripts/issue_state.py --unclaim <number>`. Do this only when the PR closes the issue. After a PR that says `Part of #<number>`, keep the claim, so that the next iteration offers the issue to you as your own (#7221). `--match-head-commit` refuses the merge if someone pushed after the checks ran. Never pass `--admin`, and never get round a failing or pending check another way. Drop the remote branch with the push above, not with `--delete-branch`, which tries to switch the local checkout.
    5. A merged PR whose body says `Closes #<number>` closes the issue. Post one line on the issue that it merged, with the merge commit. An auto-merged PR closes its issue only when the *Close merged issues* workflow runs, and GitHub delays its schedule by hours. So start it now: `gh workflow run close-merged-issues.yml`.
    6. Return the checkout to `main` and pull it, so the next issue starts from the merged state.
-7. **Stop.** Report the issue, its PR, what shipped and whether it merged, then stop. One run works one issue. To work through several, run this skill under `/loop`. Each iteration then picks afresh, so it sees what other agents started in the meantime. A PR left unmerged in step 6 stays open for the maintainer. Say why in the report.
+7. **Stop.** Report the issue, its PR, what shipped and whether it merged, then stop. One run works one issue. A PR left unmerged in step 6 stays open for the maintainer. Say why in the report.
+
+## Work through several issues
+
+Run `scripts/issue-loop.sh`. It starts one fresh headless session per issue, so each issue starts from a clear context (#8393). The maintainer decided this on 2026-12-02, after a `/loop` session used most of the week's plan. Each iteration picks afresh, so it sees what other agents started in the meantime.
+
+- **Why not `/loop`.** A `/loop` session keeps one context for days. Each request re-reads the whole context, about 560,000 tokens in a long session. A fresh session reads a few tens of thousands.
+- **Options.** The script is `scripts/experiment-loop.sh --skill next-issue`, with its `--max`, `--max-turns`, `--budget`, `--daily-budget` and stop-file options. The driver defaults to Sonnet. It works in `../<repo>-issue-loop` and logs to `logs/loop/`.
+- **Tokens.** After each session it prints the session's tokens. `project.md` names the command that sums them per merged issue.
+
+**If you must use `/loop`,** keep it cheap:
+
+- **Wait for CI with one blocking call:** `gh pr checks <number> --watch --fail-fast --interval 60`. Don't arm a monitor that wakes the session while a check is pending, and don't poll in a loop.
+- **End each iteration with a one-line summary.** Start the next iteration from that line and from `next_issue.py`, not from earlier work.
+- **Restart the session every day.** Claude Code gives an iteration no way to clear its own context (`docs/development.md`, *Loops*).
 
 ## Resume an answered issue
 

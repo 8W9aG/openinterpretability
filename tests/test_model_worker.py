@@ -117,6 +117,23 @@ def _serve(path: Path, idle_minutes: float = 0.05) -> threading.Thread:
     return thread
 
 
+def _connect(path: Path) -> socket.socket:
+    """Connect to a worker that ``_serve`` started, once it listens.
+
+    The socket file appears at ``bind()``, a moment before ``listen()``. A connect in
+    between is refused, so retry for up to 2 seconds (#8410).
+    """
+    for _ in range(200):
+        client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            client.connect(str(path))
+            return client
+        except ConnectionRefusedError:
+            client.close()
+            threading.Event().wait(0.01)
+    raise AssertionError(f"the worker at {path} never listened")
+
+
 def test_the_worker_streams_a_commands_output_and_returns_its_code(monkeypatch, short_dir, capsys):
     def fake_main(args, prog_name, standalone_mode):
         print("to stdout")
@@ -131,8 +148,7 @@ def test_the_worker_streams_a_commands_output_and_returns_its_code(monkeypatch, 
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     # The client prints nothing. redirect_stdout is process-wide, so a client in this
     # process that printed would mix its output with the worker's.
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-        client.connect(str(path))
+    with _connect(path) as client:
         client.sendall((json.dumps(_request(["audit"], short_dir)) + "\n").encode())
         messages = [json.loads(line) for line in client.makefile("r")]
     assert messages == [{"out": "to stdout"}, {"out": "\n"}, {"err": "to stderr"},

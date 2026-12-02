@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Run experiments back to back, each in a fresh headless Claude Code session, until
 # the iteration limit is reached or `claude` fails (e.g. the usage limit is hit).
+# With --skill next-issue it works issues instead, one per session (#8393). A fresh
+# session re-reads tens of thousands of tokens a request, not the hundreds of thousands
+# that a days-long `/loop` session re-reads.
 #
 # Claude drives the workflow (land-experiment: plan, claim, audit, review, post a PR and
 # mark it ready; auto-merge.yml merges it once CI passes); the proposer and reviewer LLMs are whatever you pass here. A model
@@ -15,19 +18,23 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
+  --skill NAME         land-experiment (default) or next-issue: what each session does.
+                       scripts/issue-loop.sh is this script with --skill next-issue.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
                        (default: $OPENINTERPRETABILITY_AGENT_MODEL, else anthropic/claude-opus-5-5)
   --reviewer MODEL     LiteLLM model or external/<name> for `open-interpretability verify`
                        (default: same as the proposer; records are then not independent)
-  --driver MODEL       Claude model that drives each session (default: claude-haiku-5-5;
-                       '' for claude's own; see docs/analyses/driver-model-pilot.md)
+  --driver MODEL       Claude model that drives each session (default: claude-haiku-5-5,
+                       claude-sonnet-5-5 for next-issue; '' for claude's own; see
+                       docs/analyses/driver-model-pilot.md)
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
                        muse, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
   --corpus PATH        Scan corpus (default: each model's shared weekly `mixed` corpus)
   --max N              Stop after N experiments; 0 = until claude fails (default: 0)
   --epsilon P          Exploration probability passed to `open-interpretability next` (default: 0.7)
-  --worktree DIR       Worktree to run in (default: ../<repo>-loop, created if missing)
+  --worktree DIR       Worktree to run in (default: ../<repo>-loop, or ../<repo>-issue-loop
+                       for next-issue; created if missing)
   --max-turns N        Turn limit per session, a guard against runaway sessions (default: 200)
   --budget USD         Stop once this loop has spent USD or more (default: no cap)
   --daily-budget USD   Stop once all loops together have spent USD or more today, UTC,
@@ -49,7 +56,9 @@ Remove it before you start a loop again.
 Logs go to <repo>/logs/loop/: per experiment, the session's stderr and result (.log),
 its `claude --output-format json` result (.json), and the costs ledger every openinterpretability
 command appends to (.costs.jsonl). After each experiment the loop prints what it cost
-and a running total (`open-interpretability costs`). Set CLAUDE_BIN if `claude` is not on PATH.
+and a running total (`open-interpretability costs`), and the session's tokens
+(`open-interpretability loop-tokens`, which also sums them per landed experiment and per
+merged issue). Set CLAUDE_BIN if `claude` is not on PATH.
 EOF
 }
 
@@ -57,10 +66,11 @@ REPO=$(git rev-parse --show-toplevel)
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
+SKILL=land-experiment
 CORPUS=""
 MAX=0
 EPSILON=0.7
-WORKTREE="$(dirname "$REPO")/$(basename "$REPO")-loop"
+WORKTREE=""
 MAX_TURNS=200
 BUDGET=""
 DAILY_BUDGET=""
@@ -70,6 +80,7 @@ DRIVER_GIVEN=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
+    --skill) SKILL=$2; shift 2 ;;
     --proposer) PROPOSER=$2; shift 2 ;;
     --reviewer) REVIEWER=$2; shift 2 ;;
     --driver) DRIVER=$2; DRIVER_GIVEN=1; shift 2 ;;
@@ -87,6 +98,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 REVIEWER=${REVIEWER:-$PROPOSER}
+case $SKILL in
+  land-experiment) TOOLS=experiment; SUFFIX=loop ;;
+  next-issue) TOOLS=issue; SUFFIX=issue-loop
+    [[ -z $DRIVER_GIVEN ]] && DRIVER=claude-sonnet-5-5 ;; # issue work writes code and papers
+  *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
+esac
+WORKTREE=${WORKTREE:-"$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"}
 # `next --steps` writes the subagent flow for external/ models, one command for API models.
 STEP_MODELS=""
 [[ $PROPOSER != external/* ]] && STEP_MODELS+=" --proposer $PROPOSER"
@@ -106,7 +124,7 @@ if [[ -n $CORPUS ]]; then
   [[ -f $CORPUS ]] || { echo "corpus not found: $CORPUS" >&2; exit 1; }
   CORPUS_OPTION=" --corpus $(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
 fi
-if [[ $REVIEWER == "$PROPOSER" ]]; then
+if [[ $SKILL == land-experiment && $REVIEWER == "$PROPOSER" ]]; then
   echo "warning: proposer and reviewer are both $PROPOSER, so every review will be badged" \
     "self-reviewed; pass --reviewer <another model> for independent reviews" >&2
 fi
@@ -120,6 +138,7 @@ LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"
 
 prompt() {
+  if [[ $SKILL == next-issue ]]; then issue_prompt; return; fi
   cat <<EOF
 Run exactly one experiment end to end and land it, following the land-experiment skill
 (which builds on choose-next-experiment), then stop. You are in an unattended loop: don't ask questions; make the call the skill
@@ -147,6 +166,25 @@ describes and note it in the PR description.
   A bare \`open-interpretability pause\` sets one.
 - Finish on a clean working tree. End your reply with one line:
   RESULT: <slug> <verdict> <PR url> <merged|open>   (or RESULT: none <reason>)
+EOF
+}
+
+issue_prompt() {
+  cat <<'EOF'
+Work exactly one issue with the next-issue skill, then stop. It hands over to
+work-an-issue, and a release takes the issue's place when one is due. You are in an
+unattended loop, in a fresh session: nobody answers questions here.
+
+- When the work needs the maintainer's decision, post a **Question** comment as the
+  skill says, leave the issue, and end the session. Don't wait for a reply.
+- Wait for CI with one blocking call: gh pr checks <number> --watch --fail-fast --interval 60.
+  If the call times out, run it once more. Don't poll in a loop, and don't sleep while a
+  check is pending.
+- Run long jobs (make mutation, make test) in the foreground, so that one call waits for
+  them. Don't start background jobs that outlive the session.
+- Finish on a clean working tree, with the loop's worktree back on a detached origin/main.
+  End your reply with one line:
+  RESULT: #<number> <PR url> <merged|open>   (or RESULT: none <reason>)
 EOF
 }
 
@@ -260,14 +298,14 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   git -C "$WORKTREE" switch --quiet --detach origin/main
   # Build the venv now, so its output doesn't bury the session's first `open-interpretability next`.
   (cd "$WORKTREE" && uv sync --quiet) || true
-  wait_while_paused "$i"
+  if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
   check_limits "$i"
 
   status=0
   # One launcher for this script and `explain --run` (openinterpretability/claude_sessions.py):
   # the allowed tools, claude's arguments, the provider wrapper and the costs ledger.
   (cd "$WORKTREE" && prompt | uv run --quiet open-interpretability claude-session \
-    --driver "$DRIVER" --max-turns "$MAX_TURNS" --provider "$PROVIDER" \
+    --driver "$DRIVER" --max-turns "$MAX_TURNS" --provider "$PROVIDER" --tools "$TOOLS" \
     --result "$session" --log "$log" --ledger "$ledger") || status=$?
   # Record the model that really drove the session, not the name Claude Code saw.
   echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" >>"$log"
@@ -276,6 +314,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   fi
   session_result "$session" >>"$log"
   report "$i" "$ledger" "$session"
+  (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
   if [[ $status -ne 0 ]]; then
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1

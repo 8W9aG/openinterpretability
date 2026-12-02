@@ -212,8 +212,8 @@ def test_cli_claude_session_runs_session_on_stdin(tmp_path, monkeypatch):
     seen = {}
 
     class _StubSession:
-        def __init__(self, driver, max_turns, provider):
-            seen["init"] = (driver, max_turns, provider)
+        def __init__(self, driver, max_turns, provider, tools):
+            seen["init"] = (driver, max_turns, provider, tools)
 
         def run(self, prompt, cwd, result, log, ledger):
             seen["run"] = (prompt, cwd, result, log, ledger)
@@ -241,7 +241,7 @@ def test_cli_claude_session_runs_session_on_stdin(tmp_path, monkeypatch):
         input="hello prompt",
     )
     assert out.exit_code == 7
-    assert seen["init"] == ("sonnet", 5, "p1")
+    assert seen["init"] == ("sonnet", 5, "p1", "experiment")
     assert seen["run"] == ("hello prompt", Path.cwd(), res_p, log_p, led_p)
 
 

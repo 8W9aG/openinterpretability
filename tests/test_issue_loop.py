@@ -1,0 +1,204 @@
+"""One fresh session per issue, and tokens per loop outcome (#8393)."""
+
+import json
+import subprocess
+from pathlib import Path
+
+from click.testing import CliRunner
+
+from openinterpretability.claude_sessions import (
+    COMPACT_ENV,
+    ISSUE_ALLOWED_TOOLS,
+    ISSUE_DENIED_TOOLS,
+    Session,
+    session_env,
+)
+from openinterpretability.cli import cli
+from openinterpretability.loop_tokens import read_session, session_files, summary
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
+
+
+def _options(*args: str) -> subprocess.CompletedProcess:
+    """Run the script's option handling only, and print what it chose."""
+    head = SCRIPT[: SCRIPT.index('command -v "$CLAUDE_BIN"')]
+    body = head + 'echo "$SKILL|$DRIVER|$TOOLS|$WORKTREE"\n'
+    return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
+                          capture_output=True, text=True)  # fmt: skip
+
+
+def test_the_issue_skill_picks_sonnet_the_issue_tools_and_its_own_worktree():
+    skill, driver, tools, worktree = _options("--skill", "next-issue").stdout.strip().split("|")
+    assert (skill, driver, tools) == ("next-issue", "claude-sonnet-5-5", "issue")
+    assert worktree.endswith("-issue-loop")
+    out = _options("--skill", "next-issue", "--driver", "claude-opus-5-5", "--worktree", "/w")
+    assert out.stdout.strip() == "next-issue|claude-opus-5-5|issue|/w"  # a given driver wins
+    skill, driver, tools, worktree = _options().stdout.strip().split("|")
+    assert (skill, driver, tools) == ("land-experiment", "claude-haiku-5-5", "experiment")
+    assert worktree.endswith("-loop") and not worktree.endswith("-issue-loop")
+
+
+def test_an_unknown_skill_stops_the_script():
+    out = _options("--skill", "release")
+    assert out.returncode == 2 and "unknown --skill: release" in out.stderr
+
+
+def test_the_issue_loop_script_is_the_loop_with_the_issue_skill():
+    wrapper = (ROOT / "scripts" / "issue-loop.sh").read_text()
+    assert 'experiment-loop.sh" --skill next-issue "$@"' in wrapper
+    assert (ROOT / "scripts" / "issue-loop.sh").stat().st_mode & 0o111
+
+
+def test_the_issue_prompt_asks_for_one_issue_one_blocking_ci_wait_and_a_result_line():
+    start = SCRIPT.index("prompt() {")
+    end = SCRIPT.index("# Wait while `open-interpretability pause` is in force")
+    body = SCRIPT[start:end] + "SKILL=next-issue; prompt; echo ---; SKILL=land-experiment\nprompt\n"
+    out = subprocess.run(["/bin/bash", "-c", body], capture_output=True, text=True).stdout
+    issue, experiment = out.split("---\n")
+    assert "Work exactly one issue with the next-issue skill" in issue
+    assert "gh pr checks <number> --watch" in issue and "RESULT: #<number>" in issue
+    assert "land-experiment skill" in experiment and "next-issue" not in experiment
+
+
+def test_the_loop_waits_on_a_pause_only_for_experiments_and_passes_the_tools():
+    assert 'if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi' in SCRIPT
+    assert '--tools "$TOOLS"' in SCRIPT and "open-interpretability loop-tokens" in SCRIPT
+
+
+def test_an_issue_session_may_run_bash_but_not_touch_secrets_or_force_push():
+    command = Session("m", 3, tools="issue").command({"CLAUDE_BIN": "/c"})
+    assert command[-len(ISSUE_ALLOWED_TOOLS) :] == list(ISSUE_ALLOWED_TOOLS)
+    denied = command[command.index("--disallowedTools") + 1 :][: len(ISSUE_DENIED_TOOLS)]
+    assert denied == list(ISSUE_DENIED_TOOLS)
+    assert {"Bash(gh secret:*)", "Bash(git push --force:*)"} <= set(denied)
+    assert "Bash(gh pr merge:*)" not in denied  # an issue session lands its own PR
+
+
+def test_the_cli_passes_the_tool_profile(tmp_path, monkeypatch):
+    seen = {}
+
+    class _Stub:
+        def __init__(self, *args):
+            seen["args"] = args
+
+        def run(self, *args):
+            return 0
+
+    monkeypatch.setattr("openinterpretability.cli_claude_session.Session", _Stub)
+    args = ["claude-session", "--tools", "issue", "--result", str(tmp_path / "r"),
+            "--log", str(tmp_path / "l"), "--ledger", str(tmp_path / "c")]  # fmt: skip
+    assert CliRunner().invoke(cli, args, input="x").exit_code == 0
+    assert seen["args"][-1] == "issue"
+    bad = CliRunner().invoke(cli, [*args[:1], "--tools", "other", *args[3:]], input="x")
+    assert bad.exit_code == 2
+
+
+def test_every_session_gets_a_context_cap():
+    assert session_env({}, Path("c"))[COMPACT_ENV] == "200000"
+
+
+def _session(path: Path, result: str, turns: int = 4, **models) -> Path:
+    usage = {m: dict(zip(("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens",
+                          "outputTokens"), v, strict=True)) for m, v in models.items()}  # fmt: skip
+    path.write_text(json.dumps({"result": result, "num_turns": turns, "modelUsage": usage}))
+    return path
+
+
+def test_tokens_sum_every_model_and_name_the_outcome(tmp_path):
+    a = _session(tmp_path / "20261202T100000Z-1.json", "done\nRESULT: #12 https://g/pull/9 merged",
+                 haiku=(10, 1000, 100, 50), opus=(5, 500, 50, 25))  # fmt: skip
+    s = read_session(a)
+    assert (s.requests, s.input, s.cache_read, s.cache_write, s.output) == (4, 15, 1500, 150, 75)
+    assert s.outcome == "issue" and s.total == 1740
+    (tmp_path / "bad.json").write_text("not json")
+    (tmp_path / "list.json").write_text("[]")
+    assert read_session(tmp_path / "bad.json") is None
+    assert read_session(tmp_path / "list.json") is None
+    assert read_session(tmp_path / "missing.json") is None
+    empty = read_session(_session(tmp_path / "e.json", "RESULT: none paused", 0))
+    assert empty.total == 0 and empty.outcome == "none"
+
+
+def test_session_files_take_files_and_each_folders_numbered_results(tmp_path):
+    _session(tmp_path / "20261202T100000Z-2.json", "")
+    _session(tmp_path / "20261202T090000Z-1.json", "")
+    (tmp_path / "20261202T090000Z-1.costs.jsonl").write_text("")
+    (tmp_path / "notes.json").write_text("{}")
+    names = [p.name for p in session_files([tmp_path])]
+    assert names == ["20261202T090000Z-1.json", "20261202T100000Z-2.json"]
+    assert session_files([tmp_path / "notes.json"]) == [tmp_path / "notes.json"]
+    both = session_files([tmp_path / "notes.json", tmp_path])
+    assert [p.name for p in both] == ["notes.json", *names]
+
+
+def test_the_summary_gives_tokens_per_landed_experiment_and_merged_issue(tmp_path):
+    files = [
+        _session(tmp_path / "x-1.json", "RESULT: a/L1/N2-positive VERIFIED https://g/pull/1 open",
+                 h=(0, 3000, 0, 0)),
+        _session(tmp_path / "x-2.json", "RESULT: b/L1/N3-negative REJECTED https://g/pull/2 open",
+                 h=(0, 1000, 0, 0)),
+        _session(tmp_path / "x-3.json", "RESULT: #5 https://g/pull/3 merged", h=(0, 7000, 0, 0)),
+        _session(tmp_path / "x-4.json", "RESULT: #6 https://g/pull/4 open", h=(0, 500, 0, 0)),
+    ]  # fmt: skip
+    lines = summary([read_session(f) for f in files])
+    assert lines == ["4 sessions, 16 requests, 11.5k tokens",
+                     "per landed experiment (2): 2.0k tokens",
+                     "per merged issue (1): 7.0k tokens",
+                     "landed nothing (1): 0.5k tokens"]  # fmt: skip
+    assert summary([]) == ["0 sessions, 0 requests, 0.0k tokens"]
+
+
+def test_the_command_prints_each_session_then_the_totals(tmp_path):
+    _session(tmp_path / "x-1.json", "RESULT: #5 https://g/pull/3 merged", h=(0, 2000, 0, 0))
+    one = CliRunner().invoke(cli, ["loop-tokens", str(tmp_path / "x-1.json")])
+    assert one.exit_code == 0
+    assert one.output == ("x-1.json: issue, 4 requests, 2.0k tokens "
+                          "(cache read 2.0k, write 0.0k, output 0.0k)\n")  # fmt: skip
+    _session(tmp_path / "x-2.json", "RESULT: none paused", h=(0, 1000, 0, 0))
+    both = CliRunner().invoke(cli, ["loop-tokens", str(tmp_path)]).output.splitlines()
+    assert len(both) == 2 + 3 and both[2] == "2 sessions, 8 requests, 3.0k tokens"
+    quiet = CliRunner().invoke(cli, ["loop-tokens", "-q", str(tmp_path / "x-1.json")]).output
+    assert quiet.splitlines()[0] == "1 sessions, 4 requests, 2.0k tokens"
+
+
+def test_the_command_reads_logs_loop_by_default(tmp_path, monkeypatch):
+    (tmp_path / "logs" / "loop").mkdir(parents=True)
+    _session(tmp_path / "logs" / "loop" / "x-1.json", "RESULT: none x", h=(0, 1000, 0, 0))
+    monkeypatch.chdir(tmp_path)
+    out = CliRunner().invoke(cli, ["loop-tokens", "-q"]).output
+    assert out.splitlines()[0] == "1 sessions, 4 requests, 1.0k tokens"
+
+
+def test_outcome_reads_only_a_real_landing():
+    from openinterpretability.loop_tokens import outcome
+
+    assert outcome("") == outcome(None) == "none"
+    assert outcome("none abandoned https://g/pull/3") == "none"  # a reason may name the PR
+    assert outcome("a/L1/N2-positive VERIFIED") == "none"  # no PR, nothing landed
+    assert outcome("something else") == "none"
+    assert outcome("#5 https://g/pull/3 open") == "none"
+
+
+def test_missing_fields_count_as_zero_and_tokens_print_in_thousands(tmp_path):
+    from openinterpretability.loop_tokens import SessionTokens
+
+    path = tmp_path / "x-1.json"
+    path.write_text(
+        json.dumps({"result": "RESULT: none x", "modelUsage": {"h": {"outputTokens": 7}}})
+    )
+    s = read_session(path)
+    assert (s.requests, s.input, s.cache_read, s.cache_write, s.output) == (0, 0, 0, 0, 7)
+    assert "1.1k tokens" in SessionTokens("a", 1, 0, 1050, 0, 0, "none").line()
+
+
+def test_sessions_that_landed_nothing_are_summed_not_averaged():
+    from openinterpretability.loop_tokens import SessionTokens
+
+    s = [SessionTokens("a", 1, 0, 1000, 0, 0, "none"), SessionTokens("b", 1, 0, 500, 0, 0, "none")]
+    assert summary(s)[-1] == "landed nothing (2): 1.5k tokens"
+    e = [
+        SessionTokens("a", 1, 0, 1000, 0, 0, "issue"),
+        SessionTokens("b", 1, 0, 500, 0, 0, "issue"),
+    ]
+    assert summary(e)[-1] == "per merged issue (2): 0.8k tokens"
