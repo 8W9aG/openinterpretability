@@ -1,0 +1,388 @@
+{
+  "by_kind": {
+    "scope": {
+      "agree": 0.7666666666666667,
+      "alpha": 0.5661881059930374,
+      "high": 0.6739518940614655,
+      "low": 0.45582074743688683,
+      "units": 180
+    },
+    "trigger": {
+      "agree": 0.8625,
+      "alpha": 0.6986387554335393,
+      "high": 0.7845738700247358,
+      "low": 0.6016316508583989,
+      "units": 240
+    }
+  },
+  "codebook": "0.1",
+  "coders": [
+    "coder-deepseek",
+    "coder-sonnet"
+  ],
+  "per_condition": [
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.7228915662650602,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L0/N0-negative/20261121T162059Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a member of a fixed vocabulary subset including uppercase abbreviations (REM, ICU, USB), medical/scientific terms (postoperative, diagnosis, epilepsy, technology, electron), past-participle/completion verbs (reached, held, taken, conducted, undergone, visit), and assorted common content words (Google, account, adjacent, happy, thing)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L0/N0-negative/20261121T162059Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The current token is not a function word (the, and), a gerund or greeting (running, hello), a single character or punctuation, or an s-initial/r-final short token (rails, Ser, Mar, Car)."
+    },
+    {
+      "agree": 0.0,
+      "alpha": -0.9166666666666667,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L0/N0-negative/20261121T162059Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The value depends only on the current token, with no dependence on surrounding context."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/N62-positive/20261129T233439Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is ' away' following a verb (passed/ran/flew/far away), or ' way(s)' following some/many/a/long/either, or infinitive ' to' after managed/failed/decided, or ' how' after 'no matter'."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/N62-positive/20261129T233439Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the Russian feminine-accusative ending '\u0443\u044e' (\u043d\u043e\u0432\u0443\u044e, \u0442\u0430\u043a\u0443\u044e) rather than '\u044b\u0439'/'\u044b\u0435' or Ukrainian '\u043e\u0432\u0443'."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.6461538461538461,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/N62-positive/20261129T233439Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a word-final subword piece (univer|so, Jean|ne, cyclo|hex)."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": 0.640625,
+      "cid": "c4",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/N62-positive/20261129T233439Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a word measuring extent in time, distance or count in an event sentence (later, late, ago, years, hours, miles, yards, two, ten, a long), or a motion verb (went/goes/came/ran)."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": 0.5740740740740741,
+      "cid": "c5",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L1/N62-positive/20261129T233439Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the very first token of the text and is one of After, Two, One, Many, Most, His, Her, He, She, At, As, No, Later, Once, Then, Before, Le."
+    },
+    {
+      "agree": 0.6666666666666666,
+      "alpha": 0.28125,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L3/N1367-positive/20261118T013430Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a content verb denoting needing, obtaining, giving, spending or allocating resources or possession (need, get/getting/got, receive/receives, bring/brings, spend, collect, contribute, allocate)."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": -0.045454545454545414,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L3/N1367-positive/20261118T013430Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is with or of only when it marks transferred holdings or a quantified resource (loaded with, amounts of money, source of energy)."
+    },
+    {
+      "agree": 0.6666666666666666,
+      "alpha": 0.28125,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L3/N1367-positive/20261118T013430Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The token is not another verb, nor a locative or temporal with/of."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L3/N996-positive/20261127T041029Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the surname of a person's name, either a whole surname token (Sharp, Young, Baker, Robinson) or the final subword piece of a multi-piece surname (gs in Briggs, mann in Kaufmann, kin in Hodgkin)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L3/N996-positive/20261127T041029Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the final piece of another multi-piece name word (uel in Reuel, genstein in Wittgenstein)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c3",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L3/N996-positive/20261127T041029Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The surname follows a given name, title, initial or list position."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.0,
+      "cid": "c4",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L3/N996-positive/20261127T041029Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The token is not a first-name token, a lower-case homograph (baker, sharp, young), a person-role common noun (the doctor), or an ordinary place or organisation name (New York, Microsoft)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L4/N632-positive/20261130T014200Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is have/had/got/get used as a main verb or before 'to', or the 'a'/'no' that follows them."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L4/N632-positive/20261130T014200Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a spelled-out number or time amount after 'for'/'about'/'and' (for seven years, about twelve minutes, a few hours)."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": 0.5740740740740741,
+      "cid": "c3",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L4/N632-positive/20261130T014200Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the subject 'you', a contracted auxiliary ('ll, 've), might/could, or need/keep/lose/gain or a quantifier such as many/enough/every single."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": -0.045454545454545414,
+      "cid": "c4",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L4/N632-positive/20261130T014200Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is an English clause about having, getting or amounts, not non-English text or code."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.7228915662650602,
+      "cid": "c1",
+      "constant": false,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a noun of a concrete physical or sensory thing (instruments, sounds, landscape, rivers, plants, buildings, compass directions) or the linking word right after such a noun (and/or/comma in a list, of after a sensory head, to/into/through after a motion or connection verb)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is running word-spaced prose in English, French, Spanish, Italian, Dutch, or Chinese Hanzi."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c3",
+      "constant": true,
+      "id": "EleutherAI--pythia-70m/L5/N2029-positive/20261130T035501Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is not Cyrillic, Greek, Arabic, Korean, Devanagari or Japanese kana, not a greeting, not under about 5 tokens, not choppy one-to-three-word sentences, and not a bare number or price string."
+    },
+    {
+      "agree": 0.75,
+      "alpha": 0.48888888888888893,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L13/N4641-negative/20261103T041422Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is a content word that has already occurred earlier in the same document."
+    },
+    {
+      "agree": 0.75,
+      "alpha": 0.48888888888888893,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L13/N4641-negative/20261103T041422Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The word's earlier occurrence(s) are present unbroken in the document, with strength growing with the number of earlier occurrences."
+    },
+    {
+      "agree": 0.6666666666666666,
+      "alpha": 0.3825503355704698,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L15/N3963-negative/20261106T101254Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token carries a strong surface marker of technical register: a code keyword or operator (import, =, :, ->, public, new), a component of a dotted package, path or compound identifier (org, /libs, -packages, Form), or, in formal prose, a connective introducing a technical term (analysed by flow cytometry, processed using positron emission tomography, Clauses of the Constitution)."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c2",
+      "constant": true,
+      "id": "Qwen--Qwen2.5-0.5B/L15/N3963-negative/20261106T101254Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The surrounding passage is source code or formal technical prose (methods sections, legal clauses, API documentation), not narrative, conversational, poetic or plain journalistic prose."
+    },
+    {
+      "agree": 1.0,
+      "alpha": 1.0,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L21/N3640-negative/20261121T084617Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the last token of a detached comment or linking adverbial expressing writer stance or relation between propositions (however, of course, in fact, for example, moreover, needless to say, in my view, as a result, to everyone's surprise)."
+    },
+    {
+      "agree": 0.75,
+      "alpha": 0.27368421052631575,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L21/N3640-negative/20261121T084617Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The adverbial stands outside the clause: comma-bracketed mid-sentence or heading a new sentence after earlier discourse."
+    },
+    {
+      "agree": 0.3333333333333333,
+      "alpha": -0.4375,
+      "cid": "c3",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L21/N3640-negative/20261121T084617Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The token is not the same word in an ordinary argument role (a good example of, the course was long, that is the problem), not an unbracketed predicate adverbial, and not a circumstantial time/place/manner adjunct or appositive, list, date or relative-clause comma."
+    },
+    {
+      "agree": 0.5833333333333334,
+      "alpha": 0.008620689655172376,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L22/N1304-positive/20261029T224330Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token is the token at which a locally stereotyped multi-token sequence is resolved by the preceding words: onset or completion of a fixed collocation (triangle inequality, central bank), a number (0 in 1600, 9 in 3.9), a morphological completion (pro-tons, re-election, can't, j'habite), or a formulaic frame (he after a quoted question, Once upon, Please remember, return a, ORDER BY name;)."
+    },
+    {
+      "agree": 0.5833333333333334,
+      "alpha": 0.008620689655172376,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L22/N1304-positive/20261029T224330Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The preceding context strongly constrains the sequence."
+    },
+    {
+      "agree": 0.8333333333333334,
+      "alpha": 0.5740740740740741,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L4/N2326-positive/20261027T080723Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token carries technical notation or technical naming: LaTeX math delimiters and closers ($$, }}, } followed by \\, ; glued to a closing $), markup or identifier syntax (@android:, <name, _name, (\"), or the second element of a technical compound term (orthogonal, beam splitter)."
+    },
+    {
+      "agree": 0.9166666666666666,
+      "alpha": 0.8296296296296296,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L4/N2326-positive/20261027T080723Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The text is not plain narrative prose and not firearms/hunting text."
+    },
+    {
+      "agree": 0.75,
+      "alpha": -0.09523809523809534,
+      "cid": "c1",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L5/N4142-negative/20261115T045152Z.json",
+      "kind": "trigger",
+      "probes": 12,
+      "text": "The current token completes a conventionalized multi-token expression whose earlier tokens strongly predict it, such as an institution/journal title (Archives of ...), a technical compound or subword word (personal protective, dishwashers, Dermatology, aria-controls), or a formulaic non-English phrase (fine marzo)."
+    },
+    {
+      "agree": 0.75,
+      "alpha": -0.09523809523809534,
+      "cid": "c2",
+      "constant": false,
+      "id": "Qwen--Qwen2.5-0.5B/L5/N4142-negative/20261115T045152Z.json",
+      "kind": "scope",
+      "probes": 12,
+      "text": "The completing token is preceded by the earlier tokens of the fixed expression in the same text."
+    }
+  ],
+  "pooled": {
+    "agree": 0.8214285714285714,
+    "alpha": 0.6450430122690735,
+    "high": 0.7118472343860011,
+    "low": 0.5698066217404043,
+    "units": 420
+  },
+  "summary": {
+    "conditions": 35,
+    "median_condition_alpha": 0.5740740740740741,
+    "share_ge_0_67": 0.4,
+    "share_ge_0_80": 0.34285714285714286
+  }
+}

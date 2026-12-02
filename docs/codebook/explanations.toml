@@ -20,8 +20,43 @@ nonselective, position, prediction, reference. Then choose among the rest by the
 that the claim names."""
 other = "Use other when the claim is clear but no code fits. Use unclear when the claim can't be read."
 
+# Directed acyclic graph (is_a ontology) grouping coarse codes under super-categories
+# rooted at "explanation" (#3573). Fine codes inherit their enclosing coarse code plus
+# any optional secondary is_a parents.
+
+[[super]]
+name = "explanation"
+label = "Any unit explanation"
+is_a = []
+definition = "Root node of the explanation category ontology."
+
+[[super]]
+name = "surface"
+label = "Surface form and notation"
+is_a = ["explanation"]
+definition = "Claims keyed on subword pieces, lexical identity, punctuation, markup or digits."
+
+[[super]]
+name = "structure"
+label = "Sequential, syntactic and structural context"
+is_a = ["explanation"]
+definition = "Claims keyed on chunks, grammar, text position or earlier tokens."
+
+[[super]]
+name = "meaning"
+label = "Meaning, topic and text register"
+is_a = ["explanation"]
+definition = "Claims keyed on word semantics, passage subject matter, language, genre or code."
+
+[[super]]
+name = "dynamics"
+label = "Prediction and baseline activity"
+is_a = ["explanation"]
+definition = "Claims about upcoming-token lookahead or non-selective baseline activity."
+
 [[code]]
 name = "subword"
+is_a = ["surface"]
 label = "Pieces of split words"
 definition = """
 Fires on a piece of a word that the tokenizer split, defined by its place in the word, \
@@ -55,6 +90,7 @@ multi-word chunk as well as a split word (chunk)."""
 
 [[code]]
 name = "chunk"
+is_a = ["structure"]
 label = "Completion of a predictable chunk"
 definition = """
 Fires on the token that completes or continues a unit that the tokens just before it \
@@ -67,6 +103,7 @@ Split-word pieces only (subword). A grammatical class named without the chunk (s
 A repeat of text seen earlier (reference)."""
   [[code.fine]]
   name = "chunk.collocation"
+  is_a = ["chunk", "token"]
   definition = "The predictable second part of a frequent bigram, collocation, idiom or frozen phrase."
   examples = [
     "Qwen--Qwen2.5-0.5B/L5/N3581-positive/20261031T123026Z.json",
@@ -100,6 +137,7 @@ A repeat of text seen earlier (reference)."""
 
 [[code]]
 name = "token"
+is_a = ["surface"]
 label = "Fixed tokens or words"
 definition = """
 Fires on particular tokens or word forms, mostly whatever their context or sense: a \
@@ -131,6 +169,7 @@ exclude = "A class of words defined by their meaning (concept). A class defined 
 
 [[code]]
 name = "concept"
+is_a = ["meaning"]
 label = "A meaning class of words"
 definition = """
 Fires on words or phrases whose meaning falls in one class: a kind of thing, person, \
@@ -175,6 +214,7 @@ grammatical class (syntax)."""
 
 [[code]]
 name = "topic"
+is_a = ["meaning"]
 label = "The subject of a passage"
 definition = "Fires through text about one subject matter or domain, not on one class of word."
 include = "Computing, law, statistics, conflict, weather: the passage's subject, read over many tokens."
@@ -194,6 +234,7 @@ exclude = "A class of words (concept). A language, genre or boilerplate whatever
 
 [[code]]
 name = "register"
+is_a = ["meaning"]
 label = "Language, genre or kind of text"
 definition = """
 Fires on a kind of text, whatever it is about: a natural language or script, a genre or \
@@ -228,6 +269,7 @@ exclude = "The subject of the text (topic). Single code symbols or markup (forma
 
 [[code]]
 name = "syntax"
+is_a = ["structure"]
 label = "Grammar"
 definition = """
 Fires on a grammatical class, construction or clause relation, defined by its role in the \
@@ -270,6 +312,7 @@ exclude = "A predictable completion (chunk). A meaning class (concept). Punctuat
 
 [[code]]
 name = "format"
+is_a = ["surface"]
 label = "Punctuation, layout and notation"
 definition = "Fires on punctuation, line and paragraph structure, markup, code symbols or number notation."
 include = "Newlines, sentence ends, dashes, quotes, comment markers, LaTeX braces, member access, digit groups."
@@ -288,6 +331,7 @@ exclude = "A whole kind of text such as code or boilerplate (register). A word t
   ]
   [[code.fine]]
   name = "format.markup"
+  is_a = ["format", "register"]
   definition = "Markup, code symbols and notation: comment markers, tags, LaTeX, member access."
   examples = [
     "EleutherAI--pythia-70m/L2/N142-positive/20261116T111922Z.json",
@@ -310,6 +354,7 @@ exclude = "A whole kind of text such as code or boilerplate (register). A word t
 
 [[code]]
 name = "position"
+is_a = ["structure"]
 label = "Place in the text"
 definition = "Fires by position: the text's first tokens, or before its first sentence ends, whatever they are."
 include = "First-token units; units active on a text's opening run; broad early-position heads."
@@ -328,6 +373,7 @@ exclude = "A unit that is broad everywhere, not by position (nonselective)."
 
 [[code]]
 name = "prediction"
+is_a = ["dynamics"]
 label = "What comes next"
 definition = "Fires because of a token or class that the model is about to write: a lookahead claim."
 include = "Peaks before a predictable token; prepares an upcoming word class; retrieves a name to copy next."
@@ -346,6 +392,7 @@ exclude = "A claim about what has been read, however predictable (chunk)."
 
 [[code]]
 name = "reference"
+is_a = ["structure"]
 label = "Earlier context"
 definition = """
 Fires because of a link to a particular earlier token: a repeat, a copy, or a head's \
@@ -365,6 +412,7 @@ exclude = "Predictability from the tokens just before it, with no particular ear
   ]
   [[code.fine]]
   name = "reference.attend"
+  is_a = ["reference", "syntax"]
   definition = "A head that attends to an earlier position chosen by structure and writes what it finds."
   examples = [
     "EleutherAI--pythia-70m/L1/H2/20261124T014649Z.json",
@@ -377,6 +425,7 @@ exclude = "Predictability from the tokens just before it, with no particular ear
 
 [[code]]
 name = "nonselective"
+is_a = ["dynamics"]
 label = "No selective trigger"
 definition = """
 The explanation says the unit is not selective: it rests at a floor, follows an \
@@ -404,6 +453,7 @@ exclude = "A broad unit that the explanation ties to position (position)."
 
 [[code]]
 name = "other"
+is_a = ["explanation"]
 label = "Other"
 definition = "The claim is clear, but no code fits it."
 include = "Anything clear that the codes above don't cover."
@@ -416,6 +466,7 @@ exclude = "Any claim that a code above fits."
 
 [[code]]
 name = "unclear"
+is_a = ["explanation"]
 label = "Unclear"
 definition = "The claim can't be read."
 include = "An empty, garbled or self-contradictory explanation."

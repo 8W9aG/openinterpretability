@@ -2,8 +2,10 @@
 
 The codebook gives each explanation in the registry a category, by one fixed set of rules (#3573). Analyses that group explanations import it and state the version that they use, so that their categories are the same and their reliability is measured. #3536, #3542, #3561 and #3570 are examples.
 
-- **The codebook:** [`explanations.toml`](explanations.toml). It is the one source. It holds the rules, then 12 coarse codes, each with fine codes under it, plus `other` and `unclear`. Each fine code has a definition, rules for inclusion and exclusion, and examples and counterexamples from the registry.
-- **The version:** 0.1, *provisional*. Two LLM coders measured its reliability. No person has coded a sample yet, so the codebook is unverified against people (see [`reliability.md`](reliability.md)).
+- **The codebook:** [`explanations.toml`](explanations.toml). It is the one source. It holds the rules, a 45-node `is_a` ontology DAG (four super-categories over 12 coarse codes and fine codes under them), plus `other` and `unclear`. Each fine code has a definition, rules for inclusion and exclusion, and examples and counterexamples from the registry.
+- **The version:** 0.1, *provisional*. Three LLM coders across two families (Opus, Sonnet and DeepSeek) measured its reliability. No person has coded a sample yet, so the codebook is unverified against people (see [`reliability.md`](reliability.md)).
+- **Evidence codes, GRADE and Bradford Hill:** [`evidence.toml`](evidence.toml) (version 0.1) holds the Gene Ontology-style evidence codes, GRADE certainty rules and Bradford Hill criteria. [`evidence.md`](evidence.md) summarizes the registry's ratings and missing evidence types.
+- **Probe condition codes (#3561):** [`probes.toml`](probes.toml) (version 0.2, *provisional*) defines atomic condition parsing and blind probe labelling, with two cross-family reliability rounds in [`probes-reliability.md`](probes-reliability.md).
 - **The samples:** [`samples/`](samples). The codes came from 200 explanations (`induction.jsonl`), and the reliability test used 100 others (`reliability.jsonl`). Both are stratified by model, a third of the layers and the verdict. The coders' files hold each explanation's ID and text only. The strata are in the `.key.jsonl` files, for the analysis.
 
 ## The dataset

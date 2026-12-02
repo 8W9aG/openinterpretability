@@ -1,0 +1,197 @@
+# Evidence codes, GRADE certainty rules and Bradford Hill criteria (#3573).
+# The one source: scripts/codebook_evidence.py reads it, rates registry records
+# and prints which evidence types each VERIFIED claim has or lacks.
+# A change to a rule or threshold gives a new version.
+
+version = "0.1"
+status = "provisional"
+
+[citations]
+grade = """
+Guyatt, G. H., Oxman, A. D., Vist, G. E., Kunz, R., Falck-Ytter, Y., \
+Alonso-Coello, P., & Schünemann, H. J. (2008). GRADE: an emerging consensus \
+on rating quality of evidence and strength of recommendations. BMJ, \
+336(7650), 924-926. doi:10.1136/bmj.39489.470347.AD"""
+bradford_hill = """
+Hill, A. B. (1965). The Environment and Disease: Association or Causation? \
+Proceedings of the Royal Society of Medicine, 58(5), 295-300."""
+evidence_codes = """
+Gene Ontology Consortium evidence code model: direct assay, sequence or \
+structural similarity, computational prediction and curator statement."""
+
+[[evidence_code]]
+name = "direct"
+label = "Direct protocol verification"
+go_analogue = "IDA (inferred from direct assay)"
+starting_grade = "high"
+definition = "Claim directly tested and VERIFIED by the audit protocol on this unit."
+
+[[evidence_code]]
+name = "curated"
+label = "Human curated"
+go_analogue = "TAS / IC (curated by a person)"
+starting_grade = "moderate"
+definition = "A person inspected the unit and assigned the explanation or code."
+
+[[evidence_code]]
+name = "similarity"
+label = "Transferred from a sister unit"
+go_analogue = "ISS (inferred from sequence or structural similarity)"
+starting_grade = "low"
+definition = "Explanation transferred from a sister unit and not yet verified on this unit (#3578)."
+
+[[evidence_code]]
+name = "predicted"
+label = "Predicted from cheap features"
+go_analogue = "IEA (inferred from electronic annotation)"
+starting_grade = "low"
+definition = "Type predicted from cheap features (#3536), sweep features or enrichment only."
+
+[grade]
+levels = ["very_low", "low", "moderate", "high"]
+upgrade_requires_no_risk_of_bias = true
+
+[grade.thresholds]
+min_measured_hard_negatives = 10
+min_measured_holdouts = 5
+max_wilson_width = 0.35
+large_effect_specificity = 0.95
+large_effect_sensitivity = 0.90
+large_effect_causal_percentile = 0.90
+strength_causal_percentile = 0.80
+strength_specificity = 0.95
+strength_sensitivity = 0.85
+
+[[grade.downgrade]]
+name = "risk_of_bias"
+label = "Risk of bias"
+scope = "record"
+step = -1
+definition = """
+Self-review by the same agent model, scan on the tiny built-in corpus, or \
+effective probe counts only at the protocol minimum (#3571)."""
+
+[[grade.downgrade]]
+name = "inconsistency"
+label = "Inconsistency"
+scope = "record"
+step = -1
+definition = """
+Another audit on the same unit with the same explanation disagrees with the \
+verdict, or ensemble spread is large (#3570)."""
+
+[[grade.downgrade]]
+name = "indirectness"
+label = "Indirectness"
+scope = "record"
+step = -1
+definition = """
+Evidence is not a direct VERIFIED test on the target unit, or MC/DC probe \
+coverage leaves conditions untested (#3561)."""
+
+[[grade.downgrade]]
+name = "imprecision"
+label = "Imprecision"
+scope = "record"
+step = -1
+definition = """
+Few measured probes or a wide 95% Wilson confidence interval on sensitivity \
+or specificity."""
+
+[[grade.downgrade]]
+name = "publication_bias"
+label = "Publication bias"
+scope = "synthesis"
+step = -1
+definition = """
+Applies to papers and syntheses: non-random unit selection reported without \
+random-draw calibration."""
+
+[[grade.upgrade]]
+name = "large_effect"
+label = "Large effect"
+scope = "record"
+step = 1
+definition = """
+High specificity and sensitivity paired with a causal patching effect at or \
+above the 90th percentile of matched null units."""
+
+[[grade.upgrade]]
+name = "dose_response"
+label = "Dose-response gradient"
+scope = "record"
+step = 1
+definition = "A graded activation or Hill dose-response curve fits the unit (#3567)."
+
+[[grade.upgrade]]
+name = "cross_family_sister"
+label = "Cross-family sister transfer"
+scope = "record"
+step = 1
+definition = "The same explanation is VERIFIED on a sister unit in another model family (#3578)."
+
+[[bradford_hill]]
+name = "strength"
+label = "Strength"
+hill_definition = "Large association or effect size makes chance or confounding less likely."
+protocol_mapping = """
+Causal patching at or above the 80th null percentile, or specificity >= 0.95 \
+with sensitivity >= 0.85."""
+
+[[bradford_hill]]
+name = "consistency"
+label = "Consistency"
+hill_definition = "Repeated observation across independent reviewers, samples or models."
+protocol_mapping = """
+Confirmed by a second VERIFIED review on the same unit or a VERIFIED sister \
+transfer."""
+
+[[bradford_hill]]
+name = "specificity"
+label = "Specificity"
+hill_definition = "Response is restricted to the claimed trigger rather than confounds or rivals."
+protocol_mapping = """
+Passes specificity and confound-baseline gates, and beats rival explanations \
+when rivals were tested."""
+
+[[bradford_hill]]
+name = "temporality"
+label = "Temporality"
+hill_definition = "The cause precedes the effect."
+protocol_mapping = "Passes the lookahead consistency check without retrospective contradiction."
+
+[[bradford_hill]]
+name = "biological_gradient"
+label = "Biological gradient"
+hill_definition = "Stronger input intensity yields a monotonic response gradient."
+protocol_mapping = "Dose-response or Hill-curve fit recorded (#3567)."
+
+[[bradford_hill]]
+name = "plausibility"
+label = "Plausibility"
+hill_definition = "A plausible internal mechanism links inputs to outputs."
+protocol_mapping = """
+Mechanistic readouts recorded: vocabulary lens, input attribution, wiring or \
+patchscope."""
+
+[[bradford_hill]]
+name = "coherence"
+label = "Coherence"
+hill_definition = "Interpretation agrees with external structure and known behaviour."
+protocol_mapping = """
+Corroborated by WordNet specificity, manifold check, steering or prior art, \
+with no conflicting erratum."""
+
+[[bradford_hill]]
+name = "experiment"
+label = "Experiment"
+hill_definition = "Direct intervention alters behaviour as predicted."
+protocol_mapping = """
+Causal patching scored on minimal pairs, or joint ablation or steering \
+intervention measured."""
+
+[[bradford_hill]]
+name = "analogy"
+label = "Analogy"
+hill_definition = "Similar units in related systems show the same mechanism."
+protocol_mapping = "Linked to a VERIFIED sister neuron in another model (#3578)."
