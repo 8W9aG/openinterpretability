@@ -99,6 +99,7 @@ def steps(
     ledger: str | None = None,
     weekly_corpus: bool = False,
     week: str | None = None,
+    judge: str | None = None,
 ) -> list[Step]:
     """Return every step of ``plan``'s draw.
 
@@ -107,14 +108,15 @@ def steps(
     With ``weekly_corpus``, it uses the model's shared weekly corpus. With ``fresh_corpus``,
     it builds one from the draw's seed. A review of a record reads the corpus that the
     record scanned, whichever these say. ``ledger`` is the draw's ledger entry
-    (:mod:`openinterpretability.core.ledger`), which the claim commits.
+    (:mod:`openinterpretability.core.ledger`), which the claim commits. ``judge``, when
+    given with an API ``reviewer``, passes ``--judge-model`` to ``verify``.
     """
     c = plan.choice
     slug = draw_slug(c)
     key = claim_key(slug) if slug else "<KEY>"
     out = f"{DEFAULT_EXCHANGE_DIR}/{key}"
     corpus, build = _corpus(c, out, corpus, plan.seed, fresh_corpus, weekly_corpus, week)
-    run = _run(c, key, out, corpus, _api(proposer), _api(reviewer))
+    run = _run(c, key, out, corpus, _api(proposer), _api(reviewer), _api(judge))
     return [
         _claim(c, key, plan.seed, known=slug is not None, ledger=ledger),
         *([] if c.kind in NEW_UNIT_KINDS else [_history(c)]),
@@ -214,7 +216,7 @@ def _history(c: Candidate) -> Step:
     return Step(title, [f"uv run open-interpretability show {unit_dir}"])
 
 
-def _run(c, key, out, corpus, proposer, reviewer) -> list[Step]:
+def _run(c, key, out, corpus, proposer, reviewer, judge: str | None = None) -> list[Step]:
     if c.kind == "explanation":
         return [_explain(c, corpus, proposer)]
     if c.kind == "circuit":
@@ -222,11 +224,13 @@ def _run(c, key, out, corpus, proposer, reviewer) -> list[Step]:
     if c.kind == "reevaluate":
         command = f"uv run open-interpretability reevaluate --record {c.record}"
         return [Step("Re-evaluate (no LLM calls)", [command])]
+    extra = {"judge": judge} if judge else {}
     if c.kind in REVIEW_KINDS:
-        return _review(c.record, out, corpus, reviewer, independent=True)
+        return _review(c.record, out, corpus, reviewer, independent=True, **extra)
     submission = f"submissions/{key}.json"
     scan = _scan(c, out, corpus, proposer, submission)
-    return [*_definition(c), *scan, *_review(submission, out, corpus, reviewer, independent=False)]
+    review = _review(submission, out, corpus, reviewer, independent=False, **extra)
+    return [*_definition(c), *scan, *review]
 
 
 def _explain(c, corpus: str, proposer: str | None) -> Step:
@@ -327,12 +331,16 @@ def _agent(agent: str, prompt: str, answer: str) -> Step:
     )
 
 
-def _review(audit_file, out, corpus, reviewer, independent: bool) -> list[Step]:
+def _review(
+    audit_file, out, corpus, reviewer, independent: bool, judge: str | None = None
+) -> list[Step]:
     note = _INDEPENDENT if independent else ""
     if reviewer:
+        # API reviewers verify in one command, optionally with a faster judge backend (#8212).
+        judge_opt = f" --judge-model {judge}" if judge else ""
         command = (
             f"uv run open-interpretability verify --audit-file {audit_file} --corpus {corpus} "
-            f"--agent-model {reviewer}"
+            f"--agent-model {reviewer}{judge_opt}"
         )
         return [Step("Review", [command], note)]
     review = (

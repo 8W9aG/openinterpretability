@@ -129,3 +129,38 @@ def test_loop_bug_reports_a_gh_failure(monkeypatch):
     )
     assert result.exit_code == 1
     assert "gh failed: HTTP 401: Bad credentials" in result.output
+
+
+def test_loop_forwards_judge_model_and_refuses_external_judge(loop_env):
+    out = {}
+    code = cli_loop.run_loop(
+        "a/p", "b/r", None, worktree=loop_env.worktree, out=out, judge="typesafe/jev-latest"
+    )
+    assert code == 0 and out["loop"].options.judge == "typesafe/jev-latest"
+
+    seen = {}
+
+    def fake_run_loop(*args, **kwargs):
+        seen.update(kwargs)
+        return 0
+
+    original = cli_loop.run_loop
+    cli_loop.run_loop = fake_run_loop
+    try:
+        res = CliRunner().invoke(
+            cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r", "--judge-model", "typesafe/jev"]
+        )
+        assert res.exit_code == 0, res.output
+        assert seen["judge"] == "typesafe/jev"
+
+        seen.clear()
+        plain = CliRunner().invoke(cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r"])
+        assert plain.exit_code == 0, plain.output
+        assert "judge" not in seen
+    finally:
+        cli_loop.run_loop = original
+
+    bad = CliRunner().invoke(
+        cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r", "--judge-model", "external/x"]
+    )
+    assert bad.exit_code == 2 and "external/x" in bad.output
