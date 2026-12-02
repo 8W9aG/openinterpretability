@@ -61,6 +61,8 @@ def test_minimal_set_reuses_batched_leave_one_out_without_pass_one_calls():
 def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
     tiny_gpt2, tmp_path, monkeypatch
 ):
+    import copy
+
     import pytest
 
     from openinterpretability import explain as ex
@@ -69,7 +71,9 @@ def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
 
     monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
     monkeypatch.setattr(ex, "WINDOW", 4)
-    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    # float64: the batched and sequential passes sum in different orders. In float32 that
+    # rounding differs by BLAS library, Accelerate or OpenBLAS, by up to 1.2e-4 (#8344).
+    runner = NeuronHookRunner(copy.deepcopy(tiny_gpt2).double(), FakeTokenizer())
     texts = ["the cat sat on the mat", "a dog ran in the park and sat", "hello there friend"] * 3
     means = ex.unit_means(runner, "tiny", texts, 200)
     prompt, token = "the cat sat on", 5
@@ -88,7 +92,7 @@ def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
         for i in range(len(keep))
     ]
     batched = ec._leave_one_out(runner, means, prompt, token, -1, keep)
-    assert batched == pytest.approx(expected, abs=1e-4)
+    assert batched == pytest.approx(expected, abs=1e-9)
     # Also verify None propagation when raw_masks returns None.
     monkeypatch.setattr(
         ec,
