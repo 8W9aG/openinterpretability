@@ -161,7 +161,7 @@ def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, mon
     seen = {}
 
     def fake_run_loop(proposer, reviewer, plan_next, **kwargs):
-        seen.update(proposer=proposer, reviewer=reviewer, kwargs=kwargs)
+        seen.update(proposer=proposer, reviewer=reviewer, draws=plan_next, kwargs=kwargs)
         return 0
 
     monkeypatch.setattr("openinterpretability.cli_loop.run_loop", fake_run_loop)
@@ -179,9 +179,16 @@ def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, mon
         prepared=plan,
         judge="typesafe/jev-latest",
         batch=batch,
+        rank="expected",
+        max_total_attempts=2,
     )
     assert seen["kwargs"]["judge"] == "typesafe/jev-latest"
     assert seen["kwargs"]["batch"] is batch
+    assert seen["draws"].rank == "expected" and seen["draws"].max_total_attempts == 2
+
+    # Default rank and max_total_attempts preserve existing behavior.
+    run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
+    assert seen["draws"].rank == "first" and seen["draws"].max_total_attempts == 0
 
     with pytest.raises(click.BadParameter, match="external/j"):
         run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan, judge="external/j")

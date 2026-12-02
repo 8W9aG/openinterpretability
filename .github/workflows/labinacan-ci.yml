@@ -166,6 +166,36 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: diff-cover coverage.xml -c .diff-cover.toml --compare-branch="origin/$BASE_REF"
 
+  # The test suite on an Apple-silicon runner (#3183). Contributors run experiments on Macs,
+  # and float32 sums round differently there (Accelerate, not OpenBLAS): a test that held on
+  # Linux failed on every Mac run (#8344). Not a required check yet; it ratchets in once it
+  # has passed for a while. The runner has no usable GPU, so the MPS tests skip themselves.
+  tests-macos:
+    name: Tests on macOS
+    needs: code-changes
+    if: >-
+      ${{ !cancelled() && !github.event.pull_request.draft
+      && needs.code-changes.outputs.code != 'false' }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install dependencies (scripts/ci-install.sh, the project's)
+        run: |
+          ./scripts/ci-install.sh
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Tests
+        # No coverage here: the Linux job gates it. --durations shows a creep early.
+        run: pytest -n auto --durations=15
+
   mutation:
     name: Mutation testing
     # Mutation testing of the package files that a PR changes (scripts/mutation.py, #5857).

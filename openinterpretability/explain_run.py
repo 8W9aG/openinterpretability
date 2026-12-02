@@ -20,7 +20,8 @@ from openinterpretability.loop_pending import PendingRecords
 
 def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit: int,
          wiki_dir: Path, measure=(None, None), local: bool = False, prepared=None,
-         judge: str = "", batch=None):  # fmt: skip
+         judge: str = "", batch=None, *, rank: str = "first",
+         max_total_attempts: int = 0):  # fmt: skip
     """Run the plan through the experiment loop, and return what it did.
 
     It returns the run's summary, its exit code and the records of its open PRs
@@ -37,6 +38,8 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     a family of prompts (#7819). Without it, the plan is ``found``'s, for its one prompt.
     ``judge`` overrides the judge model (e.g., ``typesafe/jev-latest``, #8212). ``batch``
     (:class:`~openinterpretability.loop_batch.Batch`) lands many experiments in one PR (#8213).
+    ``rank`` chooses ``first`` (plan order) or ``expected`` (gain × verify odds, #7393).
+    ``max_total_attempts`` skips units with at least that many prior registry attempts (#7005).
     """
     from openinterpretability.cli_loop import _api_model, run_loop
     from openinterpretability.explanation_targets import TargetedDraws
@@ -57,7 +60,8 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
         plan.meter.shared = shared
     draws = TargetedDraws(plan.chosen, reviewer, max_attempts, meter=plan.meter,
                           target=plan.target, limit=limit, window=window, shared=shared,
-                          wait=time.sleep, standby=plan.standby)  # fmt: skip
+                          wait=time.sleep, rank=rank, standby=plan.standby,
+                          max_total_attempts=max_total_attempts)  # fmt: skip
     out: dict = {}
     extra = {k: v for k, v in (("judge", judge or None), ("batch", batch)) if v is not None}
     code = run_loop(proposer, reviewer, draws, out=out, local=local, sessions=sessions,
