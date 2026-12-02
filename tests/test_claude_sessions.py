@@ -127,6 +127,7 @@ def test_a_watched_session_prints_each_step_and_keeps_the_result(tmp_path, monke
         "| Planning the draw.",
         "Bash: uv run open-interpretability next",
         "    Read: ev.prompt.md",
+        "turn: RESULT: none tested",
         "done: RESULT: none tested",
     ]
     final = json.loads((tmp_path / "out.json").read_text())
@@ -150,7 +151,7 @@ def test_event_lines_cut_long_lines_and_skip_odd_blocks():
     assert event_lines({"type": "assistant", "message": {"content": [empty]}}) == []
     assert event_lines({"type": "assistant"}) == []
     assert event_lines({"type": "result", "subtype": "error_max_turns"}) == [
-        "done: error_max_turns"
+        "turn: error_max_turns"
     ]
 
 
@@ -169,6 +170,19 @@ def test_follow_keeps_each_event_on_its_own_line(tmp_path):
     follow(lines, tmp_path / "s.json", said.append)
     events = (tmp_path / "s.events.jsonl").read_text()
     assert events == '{"type": "system", "subtype": "init"}\n[1]\n{"type": "result"}\n'
-    assert said == ["session started", "done: "]
+    assert said == ["session started", "turn: ", "done: "]
     assert event_lines({"type": "system", "subtype": "other"}) == []
     assert event_lines({"subtype": "init"}) == []
+
+
+def test_only_the_last_result_is_the_end_of_the_session(tmp_path):
+    from openinterpretability.claude_sessions import follow
+
+    said = []
+    waits = ['{"type": "result", "result": "waiting on the judges"}',
+             '{"type": "result", "result": "work\\nRESULT: none x", "num_turns": 9}']  # fmt: skip
+    follow(waits, tmp_path / "s.json", said.append)
+    assert said == ["turn: waiting on the judges", "turn: RESULT: none x", "done: RESULT: none x"]
+    assert json.loads((tmp_path / "s.json").read_text())["num_turns"] == 9
+    follow(["not json"], tmp_path / "e.json", said.append)
+    assert (tmp_path / "e.json").read_text() == "" and said[-1] == "done: RESULT: none x"

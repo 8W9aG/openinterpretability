@@ -32,10 +32,13 @@ The keychain entry names are in the profiles (`key_keychain`). The key is read f
 ## Drive a loop
 
 ```bash
-scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer external/claude-sonnet-5-5
+scripts/experiment-loop.sh --provider deepseek --proposer external/deepseek-flash --reviewer-provider muse
+scripts/experiment-loop.sh --provider muse --proposer external/muse-spark-1.3-contributor --reviewer-provider deepseek
 ```
 
-`--provider` sets the driver to the profile's model, so the script passes `--model` once. `--driver` still overrides it. The proposer and reviewer are separate: with `external/<name>`, the driving session's subagents answer them. Give a reviewer that differs from the proposer, or every review is self-reviewed.
+`--provider` sets the driver to the profile's model, so the script passes `--model` once. `--driver` still overrides it. Under a provider, every subagent of the session runs on that provider's model, whatever name the agent file gives. So `external/claude-…` there would be answered by the provider's model and recorded as Claude.
+
+For an independent reviewer, give `--reviewer-provider <name>` (#8425). The driver then runs `open-interpretability ask --provider <name> --agent neuron-reviewer <prompt>`. That is a headless Claude Code session under the other provider, which answers the review prompt with the `neuron-reviewer` agent. The record names the reviewer `external/<that provider's model>`. No LiteLLM model or extra API key is needed.
 
 Each experiment's log ends with a `driver:` line that names the provider and its model. The session file (`.json`) gets a `driver` field. Claude Code prices every model as if it were an Anthropic one. So for any other provider, the loop keeps that figure as `claude_code_cost_usd`, and `open-interpretability costs` counts the session as unpriced.
 

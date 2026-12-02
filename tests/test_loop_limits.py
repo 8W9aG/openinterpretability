@@ -13,7 +13,8 @@ from click.testing import CliRunner
 from openinterpretability.cli import cli
 
 SCRIPT = (Path(__file__).parents[1] / "scripts" / "experiment-loop.sh").read_text()
-FUNCTIONS = ("stop_file", "stop_requested", "over_budget", "spent", "todays_logs", "check_limits")
+FUNCTIONS = ("stop_file", "stop_requested", "over_budget", "spent", "todays_logs", "check_limits",
+             "own_stop_marker")  # fmt: skip
 
 
 def _functions() -> str:
@@ -98,3 +99,18 @@ def test_costs_usd_sums_priced_calls_and_sessions(tmp_path):
     assert out.exit_code == 0 and out.stdout.strip() == "1.7500"
     assert "1 unpriced" in out.stderr
     assert CliRunner().invoke(cli, ["costs", "--usd"]).stdout.strip() == "0.0000"
+
+
+def test_a_loops_own_stop_marker_stops_only_that_loop_and_is_cleared(tmp_path):
+    tree = tmp_path / "tree"
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    marker = run(tmp_path, f"WORKTREE={tree}; own_stop_marker").stdout.strip()
+    assert marker.endswith("/.git/loop-stop")
+    assert run(tmp_path, f"WORKTREE={tree}; check_limits 2; echo went-on").stdout.strip() == (
+        "went-on"
+    )
+    Path(marker).touch()
+    out = run(tmp_path, f"WORKTREE={tree}; check_limits 2; echo went-on")
+    assert out.returncode == 0 and out.stdout.strip() == "[2] asked to stop (--stop); stopping."
+    assert not Path(marker).exists()  # one stop per --stop
+    assert run(tmp_path, "own_stop_marker").stdout == ""  # WORKTREE is not a git folder

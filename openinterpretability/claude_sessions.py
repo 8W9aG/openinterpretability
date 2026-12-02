@@ -161,7 +161,7 @@ def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> N
         >>> follow(['{"type": "result", "result": "RESULT: none x"}', "not json"],
         ...        folder / "s.json", said.append)
         >>> said, json.loads((folder / "s.json").read_text())["result"]
-        (['done: RESULT: none x'], 'RESULT: none x')
+        (['turn: RESULT: none x', 'done: RESULT: none x'], 'RESULT: none x')
         >>> len((folder / "s.events.jsonl").read_text().splitlines())
         2
     """
@@ -179,8 +179,12 @@ def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> N
             for line in event_lines(event):
                 echo(line)
             if event.get("type") == "result":
-                final = json.dumps(event)
-    result.write_text(final)
+                final = event
+    # A session that waits on background subagents ends a turn, and gets a result event,
+    # each time it waits. Only the last result event is the session's own end.
+    if final:
+        echo(_cut("done: " + _outcome(final)))
+    result.write_text(json.dumps(final) if final else "")
 
 
 WIDTH = 160  # characters of one echoed line
@@ -211,8 +215,7 @@ def event_lines(event: dict) -> list[str]:
     if kind == "system" and event.get("subtype") == "init":
         return ["session started"]
     if kind == "result":
-        text = str(event.get("result", "")).strip().splitlines()
-        return [_cut(f"done: {text[-1] if text else event.get('subtype', '')}")]
+        return [_cut("turn: " + _outcome(event))]
     if kind != "assistant":
         return []
     indent = "    " if event.get("parent_tool_use_id") else ""
@@ -249,6 +252,19 @@ def _argument(arguments) -> str:
             return " ".join(arguments[name].split())
     text = next((v for v in arguments.values() if isinstance(v, str)), "")
     return " ".join(text.split())
+
+
+def _outcome(event: dict) -> str:
+    """A result event's last line of text, or its subtype when it has no text.
+
+    Args:
+        event: A ``result`` event.
+
+    Returns:
+        The line.
+    """
+    text = str(event.get("result", "")).strip().splitlines()
+    return text[-1] if text else str(event.get("subtype", ""))
 
 
 def _cut(line: str) -> str:

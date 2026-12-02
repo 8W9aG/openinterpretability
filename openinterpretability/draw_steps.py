@@ -9,10 +9,16 @@ for the draw.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
+from openinterpretability.draw_review import (  # noqa: F401 (re-exported for callers)
+    _INDEPENDENT,
+    NO_OTHERS,
+    Others,
+    Step,
+    _review,
+)
 from openinterpretability.planner import Candidate, Plan, claim_key
 from openinterpretability.planner_models import model_dims, model_heads
 
@@ -30,15 +36,6 @@ NEW_UNIT_KINDS = ("explore", "opposite_pole", "superposition", "explanation", "c
 SUPERSEDING_KINDS = ("revise", "new_hypothesis", "rescan")
 REUSE_KINDS = ("revise", "new_hypothesis")  # same unit and corpus; a rescan changes the corpus
 REVIEW_KINDS = ("independent_review", "replicate", "resolve", "challenge")
-
-
-@dataclass(frozen=True)
-class Step:
-    """One step of a draw: a title, the commands to run and a note."""
-
-    title: str
-    commands: list[str] = field(default_factory=list)
-    note: str = ""
 
 
 def random_neuron(model: str, seed: int, dims: tuple[int, int], pole: str | None = None) -> str:
@@ -100,6 +97,7 @@ def steps(
     weekly_corpus: bool = False,
     week: str | None = None,
     judge: str | None = None,
+    reviewer_provider: str | None = None,
 ) -> list[Step]:
     """Return every step of ``plan``'s draw.
 
@@ -108,15 +106,19 @@ def steps(
     With ``weekly_corpus``, it uses the model's shared weekly corpus. With ``fresh_corpus``,
     it builds one from the draw's seed. A review of a record reads the corpus that the
     record scanned, whichever these say. ``ledger`` is the draw's ledger entry
-    (:mod:`openinterpretability.core.ledger`), which the claim commits. ``judge``, when
-    given with an API ``reviewer``, passes ``--judge-model`` to ``verify``.
+    (:mod:`openinterpretability.core.ledger`), which the claim commits. ``judge``, a model
+    such as Jev, scores the explanation in one command (#8425). With an API ``reviewer``
+    it is ``verify --judge-model``. Else it replaces the judge subagents. With a
+    ``reviewer_provider``, a Claude Code session under that provider answers the review
+    prompt (``open-interpretability ask``), so the reviewer differs from the driver.
     """
     c = plan.choice
     slug = draw_slug(c)
     key = claim_key(slug) if slug else "<KEY>"
     out = f"{DEFAULT_EXCHANGE_DIR}/{key}"
     corpus, build = _corpus(c, out, corpus, plan.seed, fresh_corpus, weekly_corpus, week)
-    run = _run(c, key, out, corpus, _api(proposer), _api(reviewer), _api(judge))
+    others = Others(_api(judge), reviewer_provider)
+    run = _run(c, key, out, corpus, _api(proposer), _api(reviewer), others)
     return [
         _claim(c, key, plan.seed, known=slug is not None, ledger=ledger),
         *([] if c.kind in NEW_UNIT_KINDS else [_history(c)]),
@@ -216,7 +218,7 @@ def _history(c: Candidate) -> Step:
     return Step(title, [f"uv run open-interpretability show {unit_dir}"])
 
 
-def _run(c, key, out, corpus, proposer, reviewer, judge: str | None = None) -> list[Step]:
+def _run(c, key, out, corpus, proposer, reviewer, others: Others = NO_OTHERS) -> list[Step]:
     if c.kind == "explanation":
         return [_explain(c, corpus, proposer)]
     if c.kind == "circuit":
@@ -224,12 +226,11 @@ def _run(c, key, out, corpus, proposer, reviewer, judge: str | None = None) -> l
     if c.kind == "reevaluate":
         command = f"uv run open-interpretability reevaluate --record {c.record}"
         return [Step("Re-evaluate (no LLM calls)", [command])]
-    extra = {"judge": judge} if judge else {}
     if c.kind in REVIEW_KINDS:
-        return _review(c.record, out, corpus, reviewer, independent=True, **extra)
+        return _review(c.record, out, corpus, reviewer, independent=True, others=others)
     submission = f"submissions/{key}.json"
     scan = _scan(c, out, corpus, proposer, submission)
-    review = _review(submission, out, corpus, reviewer, independent=False, **extra)
+    review = _review(submission, out, corpus, reviewer, independent=False, others=others)
     return [*_definition(c), *scan, *review]
 
 
@@ -317,10 +318,6 @@ _NO_REBUILD = (
     "If this stops because the record's corpus can't be rebuilt, the draw is infeasible: close "
     "the claim's PR with that reason and draw again. Don't review on another corpus."
 )
-_INDEPENDENT = (
-    "The reviewer's model must differ from the record's proposer; if it doesn't, "
-    "say so in the PR instead of claiming independence."
-)
 
 
 def _agent(agent: str, prompt: str, answer: str) -> Step:
@@ -329,125 +326,6 @@ def _agent(agent: str, prompt: str, answer: str) -> Step:
         [f"uv run open-interpretability usage <agent ID> --answer {answer}"],
         "Give it only that path. Note the model ID it reports.",
     )
-
-
-def _review(
-    audit_file, out, corpus, reviewer, independent: bool, judge: str | None = None
-) -> list[Step]:
-    note = _INDEPENDENT if independent else ""
-    if reviewer:
-        # API reviewers verify in one command, optionally with a faster judge backend (#8212).
-        judge_opt = f" --judge-model {judge}" if judge else ""
-        command = (
-            f"uv run open-interpretability verify --audit-file {audit_file} --corpus {corpus} "
-            f"--agent-model {reviewer}{judge_opt}"
-        )
-        return [Step("Review", [command], note)]
-    review = (
-        f"uv run open-interpretability review --audit-file {audit_file} "
-        f"--probes {out}/review.probes.json --agent-model external/<reviewer model ID> "
-        f"--explanation-scores {out}/score.scores.json"
-    )
-    return [
-        *_review_prompts(audit_file, out, corpus),
-        _parallel_review_and_judges(out),
-        _token_check(audit_file, out),
-        _score_step(out),
-        Step("Review", [review], note),
-    ]
-
-
-def _review_prompts(audit_file, out, corpus) -> list[Step]:
-    """Emit the reviewer prompt and held-out judge task before starting the subagents (#8211).
-
-    Args:
-        audit_file: Submission or record path under review.
-        out: Exchange directory for prompt and task files.
-        corpus: Scan corpus path for held-out windows.
-
-    Returns:
-        Two steps that write the reviewer prompt and the judge task.
-    """
-    emit_review = (
-        f"uv run open-interpretability review --audit-file {audit_file} "
-        f"--emit-prompt {out}/review.prompt.md"
-    )
-    emit_score = (
-        f"uv run open-interpretability score --audit-file {audit_file} --corpus {corpus} "
-        f"--emit-task {out}/score.task.json"
-    )
-    return [
-        Step("Write the reviewer prompt", [emit_review]),
-        Step("Draw held-out windows for the judges", [emit_score]),
-    ]
-
-
-def _parallel_review_and_judges(out) -> Step:
-    """Start the reviewer and both judges in parallel, keeping each prompt isolated (#8211).
-
-    Args:
-        out: Exchange directory containing the prompt files and answers.
-
-    Returns:
-        One step that runs all three subagents in parallel and records their usage.
-    """
-    return Step(
-        f"Ask `neuron-reviewer` to answer {out}/review.prompt.md, one `explanation-judge` to "
-        f"answer {out}/score.detection.prompt.md, and a second to answer "
-        f"{out}/score.fuzzing.prompt.md (if written) in parallel, then record costs",
-        [
-            f"uv run open-interpretability usage <reviewer agent ID> "
-            f"--answer {out}/review.probes.json",
-            f"uv run open-interpretability usage <first judge agent ID> "
-            f"--answer {out}/score.detection.json",
-            f"uv run open-interpretability usage <second judge agent ID> "
-            f"--answer {out}/score.fuzzing.json",
-        ],
-        "Start all three subagents in parallel in one turn: the judges need only the submission, "
-        "not the probes. Give each only its own path so the reviewer stays isolated. "
-        "Note the model IDs they report.",
-    )
-
-
-def _token_check(audit_file, out) -> Step:
-    """Show the reviewer its probes as tokens so it can fix split guesses.
-
-    Args:
-        audit_file: Submission or record path under review.
-        out: Exchange directory containing ``review.probes.json``.
-
-    Returns:
-        The token-check step for the reviewer subagent.
-    """
-    check = (
-        f"uv run open-interpretability review --audit-file {audit_file} "
-        f"--check-probes {out}/review.probes.json"
-    )
-    return Step(
-        "Show the reviewer its probes as tokens (every review)",
-        [check],
-        f"Send the same reviewer {out}/review.check.prompt.md with SendMessage; "
-        "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
-        "guess about a token split fails correct hypotheses (issue #3592). If it changed "
-        "any probe, run the check again, so new probes are checked too, until it "
-        "changes none (at most 3 rounds).",
-    )
-
-
-def _score_step(out) -> Step:
-    """Compute explanation scores from the two judges' answers.
-
-    Args:
-        out: Exchange directory containing ``score.task.json``.
-
-    Returns:
-        The scoring step that reads both judge answer files.
-    """
-    score = (
-        f"uv run open-interpretability score --task {out}/score.task.json "
-        "--judge-model external/<judge model ID>"
-    )
-    return Step("Score", [score])
 
 
 def _post(key: str, kind: str) -> Step:

@@ -733,7 +733,7 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     rev_spy = []
     orig_review = draw_steps._review
 
-    def spy_review(sub, out_arg, corp, rev, *, independent):
+    def spy_review(sub, out_arg, corp, rev, *, independent, others=draw_steps.NO_OTHERS):
         rev_spy.append((out_arg, independent))
         return orig_review(sub, out_arg, corp, rev, independent=independent)
 
