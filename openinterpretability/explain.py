@@ -346,7 +346,7 @@ def registry_labels(wiki_dir: Path, model: str, states: dict | None = None) -> d
     for ident in stopped(wiki_dir):
         if ident.model_name == model:
             out[ident.slug] = ("stopped", None, None)
-    for slug, state in (load_states(wiki_dir) if states is None else states).items():
+    for slug, state in (load_states(wiki_dir, model=model) if states is None else states).items():
         status, record = state.standing  # the standing, not the newest record (#4900)
         sub = record.submission
         if sub.identifier.model_name == model:

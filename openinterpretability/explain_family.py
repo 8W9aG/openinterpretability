@@ -208,8 +208,8 @@ def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
     from openinterpretability.planner import configured_windows, load_states
 
     model = asks[0].model
-    # Load registry states and group metadata once instead of once per prompt.
-    states = load_states(wiki_dir)
+    # Load only this model's registry states and group metadata once per family.
+    states = load_states(wiki_dir, model=model)
     labels = registry_labels(wiki_dir, model, states)
     groups = explain_groups.superpositions(model) + explain_groups.circuits(model)
     group_labels = explain_groups.circuit_labels(wiki_dir, model)

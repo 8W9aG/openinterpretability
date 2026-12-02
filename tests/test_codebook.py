@@ -26,6 +26,7 @@ codebook_sample = _script("codebook_sample")
 
 
 def test_every_fine_code_is_unique_and_every_example_names_a_record():
+    repo = ROOT.parent if ROOT.name == "mutants" else ROOT
     book = codebook.load()
     names = [fine["name"] for code in book["code"] for fine in code["fine"]]
     assert len(names) == len(set(names))
@@ -33,7 +34,7 @@ def test_every_fine_code_is_unique_and_every_example_names_a_record():
         for fine in code["fine"]:
             refs = fine["examples"] + [c.split(":", 1)[0] for c in fine["counterexamples"]]
             for ref in refs:
-                assert (ROOT / "wiki" / "experiments" / ref).is_file(), ref
+                assert (repo / "wiki" / "experiments" / ref).is_file(), ref
 
 
 def test_every_counterexample_names_another_code():

@@ -30,7 +30,7 @@ def registry_mismatches(record, wiki_dir: Path, groups=None) -> list[str]:
     from openinterpretability.planner import load_states
 
     model = record.model_name
-    labels = ex.registry_labels(wiki_dir, model, load_states(wiki_dir))
+    labels = ex.registry_labels(wiki_dir, model, load_states(wiki_dir, model=model))
     circuit_labels = explain_groups.circuit_labels(wiki_dir, model)
     if groups is None:
         groups = explain_groups.superpositions(model) + explain_groups.circuits(model)

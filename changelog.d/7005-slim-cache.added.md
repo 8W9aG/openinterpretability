@@ -1,0 +1,1 @@
+- Added a persistent WAL-mode SQLite cache (`openinterpretability/builder/slim_cache.py`) for `SlimArchive` loads in `load_archive_paths`, and added `model`-scoped loading to `load_states` and `load_archive_paths` for `explain` and `explain-family` (#7005).
