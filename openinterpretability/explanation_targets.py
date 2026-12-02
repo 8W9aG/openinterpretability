@@ -276,13 +276,9 @@ class TargetedDraws:
 
     # The keywords of planner.plan_next, so the loop calls either one the same way. Nothing
     # here reads epsilon, so a mutant of its default changes nothing.
-    def __call__(
-        self,
-        wiki_dir: Path,
-        *,
-        epsilon: float = 0.0,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
-        claims=(),
-    ):
+    def __call__(self, wiki_dir: Path, *,
+                 epsilon: float = 0.0,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
+                 claims=()):  # fmt: skip
         """The next experiment for the first target that needs one, as a planner ``Plan``."""
         from openinterpretability.experiment_loop import say
         from openinterpretability.planner import load_states, stopped
@@ -294,9 +290,11 @@ class TargetedDraws:
         say(f"read the registry in {time.monotonic() - begun:.0f} s")  # #7519
         claimed = {claim for claim in claims}
         self._rejoin(states)
-        while self.shared is not None:  # a slot of a parallel run (#7389)
+        while self.shared is not None:  # a slot of a parallel run (#7389, #6060)
             with self.shared.locked() as state:
-                self.attempts = dict(state["attempts"])
+                self.attempts, self.started = dict(state["attempts"]), state["started"]
+                if reason := self.shared.stop_reason(state, self.limit, self.target):
+                    raise Finished(f"{reason} {self.summary()}")
                 held = self.shared.others(state)
                 found = self._pick(states, stops, claimed, claims, now, held)
                 if found is not None:
@@ -410,12 +408,14 @@ class TargetedDraws:
         say(f"experiment {self.started}/{of}: {t.label}, attempt {self.attempts[t.slug]}")
 
     def _stop_if_done(self) -> None:
-        """Say the explained share, and end the run at the target or the limit (#4473).
+        """Say the explained share, and end the run at the target or the limit (#4473, #6060).
 
         A draw comes after the previous experiment landed, so the share is measured here.
         """
         from openinterpretability.experiment_loop import say
 
+        if self.shared is not None and (reason := self.shared.check_stop(self.limit, self.target)):
+            raise Finished(f"{reason} {self.summary()}")
         if self.meter is not None:
             begun = time.monotonic()
             share = self.meter()
@@ -424,6 +424,8 @@ class TargetedDraws:
             note = getattr(self.meter, "note", "")
             say(f"measured {share:.1%}{note}, target {self.target:.0%}, in {took:.0f} s")
             if share >= self.target:
+                if self.shared is not None:
+                    self.shared.mark_reached()
                 raise Finished(f"the measure {share:.1%} reached the target "
                                f"{self.target:.0%}. {self.summary()}")  # fmt: skip
         if self.limit and self.started >= self.limit:
@@ -446,14 +448,10 @@ class TargetedDraws:
         from openinterpretability.planner import SKILLS, Candidate, _audit_options, candidates_for
 
         if state is None and t.definition is not None:
-            from openinterpretability.planner_superpositions import (
-                _candidate,
-                default_definitions,
-                definition_identifier,
-            )
+            from openinterpretability import planner_superpositions as ps
 
-            ident = definition_identifier(t.definition)
-            return _candidate(ident, t.definition, default_definitions(t.model), self.window)
+            ident = ps.definition_identifier(t.definition)
+            return ps._candidate(ident, t.definition, ps.default_definitions(t.model), self.window)
         if state is None:
             why = "a unit that the answer chose, unstudied: its audit records selection attribution"
             return Candidate(kind="explore", model=t.model, weight=0.0, rationale=why,
