@@ -27,7 +27,7 @@ forward pass stops at the audited layer.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass
 
 import torch
@@ -41,7 +41,7 @@ from openinterpretability.core.attribution import (
 from openinterpretability.core.schemas import ActivatingExample, Pole
 from openinterpretability.core.stats import spearman
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
-from openinterpretability.harness.memory import recompute_below, stream_rows
+from openinterpretability.harness.memory import is_streamed, recompute_below, stream_rows
 
 # Tokens back from the peak: the token itself, the one before, then wider bands.
 DISTANCE_BANDS: tuple[tuple[int, int | None], ...] = (
@@ -55,11 +55,28 @@ DISTANCE_BANDS: tuple[tuple[int, int | None], ...] = (
 
 EmbedEdit = Callable[[torch.Tensor], torch.Tensor | None]
 
-# Padded tokens per backward pass of integrated gradients. Each interpolation row keeps
-# a backward graph through every layer up to the unit's, so memory grows with rows ×
-# example length. A whole Qwen2.5-1.5B document at 8 rows rose 8.3 GB. Rows are
-# independent, so the attribution doesn't depend on how they are batched.
-ATTRIBUTION_BATCH_TOKENS = 1024
+# Padded tokens per backward pass of integrated gradients. Rows are independent, so batching
+# does not change the attribution. MAX_ATTRIBUTION_TOKENS caps unwindowed sequence length (#8214).
+ATTRIBUTION_BATCH_TOKENS = 4096
+MAX_ATTRIBUTION_TOKENS = 512
+
+
+def _autocast(runner: NeuronHookRunner):
+    """Return fp16 autocast on non-streamed GPU/MPS float32 models, else a no-op context.
+
+    Args:
+        runner: Active model hook runner.
+
+    Returns:
+        Context manager enabling float16 autocast on GPU/MPS float32 models.
+    """
+    if (
+        runner.device.type in ("mps", "cuda")
+        and not is_streamed(runner.model)
+        and runner.model.dtype == torch.float32
+    ):
+        return torch.autocast(device_type=runner.device.type, dtype=torch.float16)
+    return nullcontext()
 
 
 def baseline_token_id(tokenizer) -> int:
@@ -122,15 +139,17 @@ def integrated_gradients(
     steps: int = 16,
     batch_size: int = 8,
     keep_first: bool = True,
+    alphas: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Attribution ``[seq]`` of the last token's signed pole activation, one row ``ids``.
 
-    With ``keep_first`` the first token is not interpolated and gets no attribution.
+    With ``keep_first`` the first token is not interpolated and gets no attribution. When
+    ``alphas`` is given, evaluates the mean gradient over those exact interpolation weights.
     """
-    alphas = (torch.arange(steps, dtype=torch.float32) + 0.5) / steps
+    grid = (torch.arange(steps, dtype=torch.float32) + 0.5) / steps if alphas is None else alphas
     grad_sum: torch.Tensor | None = None
     diff: torch.Tensor | None = None
-    for chunk in alphas.split(batch_size):
+    for chunk in grid.split(batch_size):
         points: list[torch.Tensor] = []
 
         def interpolate(out: torch.Tensor, chunk=chunk, points=points) -> torch.Tensor:
@@ -143,14 +162,14 @@ def integrated_gradients(
             points.append(point)
             return point
 
-        with torch.enable_grad(), recompute_below(runner, layer):
+        with torch.enable_grad(), recompute_below(runner, layer), _autocast(runner):
             rows = ids.expand(len(chunk), -1)
             values = _pole_values(runner, rows, layer, neuron_idx, pole, interpolate)[:, -1]
             (grad,) = torch.autograd.grad(values.sum(), points[-1])
         part = grad.float().sum(0)
         grad_sum = part if grad_sum is None else grad_sum + part
     assert grad_sum is not None and diff is not None  # noqa: S101  (for the type checker)
-    return (grad_sum / steps * diff).sum(-1)
+    return (grad_sum / len(grid) * diff).sum(-1)
 
 
 @torch.no_grad()
@@ -192,28 +211,77 @@ def _distance_shares(attr: torch.Tensor) -> tuple[list[float], float]:
     return shares, float((weight * distance).sum()) / total
 
 
+def _eval_grid(
+    runner, ids, args, baseline, alphas: torch.Tensor, rows: int, keep_first: bool
+) -> torch.Tensor:
+    """Evaluate mean integrated gradients on ``alphas`` and return a CPU tensor.
+
+    Args:
+        runner: Active model hook runner.
+        ids: Input token IDs ``[1, seq]``.
+        args: Tuple ``(layer, neuron_idx, pole)``.
+        baseline: Baseline embedding vector.
+        alphas: 1-D tensor of interpolation weights in ``[0, 1]``.
+        rows: Interpolation rows per backward pass.
+        keep_first: Whether to leave position 0 uninterpolated.
+
+    Returns:
+        CPU attribution vector ``[seq]`` averaged over ``alphas``.
+    """
+    return integrated_gradients(
+        runner,
+        ids,
+        *args,
+        baseline,
+        steps=len(alphas),
+        batch_size=rows,
+        keep_first=keep_first,
+        alphas=alphas,
+    ).cpu()
+
+
 def _converged_attribution(
     runner, ids, args, baseline, gap: float, settings: _Settings
 ) -> tuple[torch.Tensor, int]:
     """Return the attribution as shares of ``gap``, and the steps that it took.
 
-    The steps double from ``settings.steps`` until Σ is within ``settings.tolerance`` of
-    1, or ``settings.max_steps`` is reached. Each backward pass takes at most
-    ``settings.batch_size`` rows and :data:`ATTRIBUTION_BATCH_TOKENS` tokens, and at
-    least one row.
+    Uses nested trapezoidal refinement so doubling ``steps`` up to ``settings.max_steps``
+    reuses every already-computed gradient instead of re-evaluating the whole grid (#8214).
     """
     steps, max_steps, tolerance = settings.steps, settings.max_steps, settings.tolerance
     keep_first = ids.shape[1] > 1
     rows = max(1, min(settings.batch_size, ATTRIBUTION_BATCH_TOKENS // ids.shape[1]))
     rows = stream_rows(runner, ids.shape[1], rows, logits=False)  # more when streamed
-    while True:
+    if steps * 2 > max_steps:
         attr = integrated_gradients(
             runner, ids, *args, baseline, steps=steps, batch_size=rows, keep_first=keep_first
         ).cpu()
-        attr = attr / gap
+        return attr / gap, steps
+    # Reuse endpoint and interior gradients across doublings: 2n adds only n new odd midpoints.
+    end = _eval_grid(runner, ids, args, baseline, torch.tensor([0.0, 1.0]), rows, keep_first)
+    interior = (
+        _eval_grid(
+            runner,
+            ids,
+            args,
+            baseline,
+            torch.arange(1, steps, dtype=torch.float32) / steps,
+            rows,
+            keep_first,
+        )
+        * (steps - 1)
+        if steps > 1
+        else torch.zeros_like(end)
+    )
+    while True:
+        attr = (end + interior) / (steps * gap)
         if abs(float(attr.sum()) - 1.0) <= tolerance or steps * 2 > max_steps:
             return attr, steps
         steps *= 2
+        odd = torch.arange(1, steps, 2, dtype=torch.float32) / steps
+        interior = interior + _eval_grid(runner, ids, args, baseline, odd, rows, keep_first) * len(
+            odd
+        )
 
 
 def _agreement(attrs: list[float], effects: list[float]) -> float | None:
@@ -237,8 +305,8 @@ def input_attribution(
     pole: Pole,
     *,
     n_examples: int = 5,
-    steps: int = 16,
-    max_steps: int = 64,
+    steps: int = 8,
+    max_steps: int = 32,
     tolerance: float = 0.1,
     top_k: int = 5,
     near: int = 4,
@@ -360,6 +428,11 @@ def _peak_gap(runner, example, args, baseline, skip_first: bool):
         start = int(skip_first and len(values) > 1)
         peak = start + int(values[start:].argmax())
         ids = ids[:, : peak + 1]
+        if ids.shape[1] > MAX_ATTRIBUTION_TOKENS:
+            # Keep the attention sink (token 0) and the trailing window ending at the peak.
+            ids = torch.cat([ids[:, :1], ids[:, -(MAX_ATTRIBUTION_TOKENS - 1) :]], dim=1)
+            values = _pole_values(runner, ids, *args, lambda _out: None)[0]
+            peak = ids.shape[1] - 1
         empty = _pole_values(
             runner, ids, *args, lambda out, keep=peak > 0: reference(out, baseline, keep)
         )

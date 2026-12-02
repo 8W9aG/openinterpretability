@@ -33,6 +33,8 @@ from openinterpretability.core.schemas import Pole, VocabularyLens
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
 from openinterpretability.harness.memory import is_streamed, stream_rows
 
+_CACHE_KWARGS = ("past_key_values", "past_key_value", "layer_past")
+
 
 def _final_residual_module(runner: NeuronHookRunner) -> nn.Module:
     """The module whose input is the final residual stream (pre final norm)."""
@@ -63,6 +65,126 @@ def _final_residual(
     return captured[-1]
 
 
+def _can_share_prefix(runner: NeuronHookRunner, layer: int) -> bool:
+    """Whether ``layer``'s MLP writes straight to the next block's residual without post-MLP norm.
+
+    Args:
+        runner: Active model hook runner.
+        layer: Zero-based MLP layer index.
+
+    Returns:
+        True when layers ``0..layer`` can be computed once and reused for both perturbations.
+    """
+    return not is_streamed(runner.model) and not hasattr(
+        runner.layers[layer], "post_feedforward_layernorm"
+    )
+
+
+def _clear_cache(value):
+    """Replace Hugging Face KV-cache objects with ``None`` so replays never share mutable state.
+
+    Args:
+        value: Positional or keyword argument captured from a decoder block call.
+
+    Returns:
+        ``None`` when ``value`` is a KV-cache object, otherwise ``value`` unchanged.
+    """
+    return None if hasattr(value, "get_seq_length") else value
+
+
+def _clean_block_inputs(args: tuple, kwargs: dict) -> tuple[tuple, dict]:
+    """Strip mutable KV caches and disable caching in captured decoder-block inputs.
+
+    Args:
+        args: Positional arguments entering the first suffix decoder block.
+        kwargs: Keyword arguments entering the first suffix decoder block.
+
+    Returns:
+        Tuple ``(tail_args, clean_kwargs)`` safe to pass to both plus and minus suffix replays.
+    """
+    tail_args = tuple(_clear_cache(a) for a in args[1:])
+    clean_kwargs = {
+        k: (False if k == "use_cache" else None if k in _CACHE_KWARGS else _clear_cache(v))
+        for k, v in kwargs.items()
+    }
+    return tail_args, clean_kwargs
+
+
+def _replay_suffix(
+    rest: Sequence[nn.Module],
+    h_in: torch.Tensor,
+    shift: torch.Tensor,
+    tail_args: tuple,
+    kwargs: dict,
+) -> torch.Tensor:
+    """Run ``rest`` decoder blocks starting from ``h_in + shift``.
+
+    Args:
+        rest: Decoder blocks strictly after the perturbed layer.
+        h_in: Clean residual stream entering ``rest[0]``.
+        shift: Perturbation vector added to every position of ``h_in``.
+        tail_args: Extra positional arguments after ``hidden_states``.
+        kwargs: Cleaned keyword arguments for each decoder block.
+
+    Returns:
+        Final residual stream ``[b, seq, d]`` in float32.
+    """
+    h_cur = h_in + shift.to(h_in.dtype)
+    has_pos = "hidden_states" not in kwargs
+    for blk in rest:
+        out = (
+            blk(h_cur, *tail_args, **kwargs)
+            if has_pos
+            else blk(**{**kwargs, "hidden_states": h_cur})
+        )
+        h_cur = out[0] if isinstance(out, tuple) else out
+    return h_cur.detach().float()
+
+
+def _suffix_delta(
+    runner: NeuronHookRunner, encoded: dict, layer: int, direction: torch.Tensor, step: float
+) -> torch.Tensor:
+    """Run layers ``0..layer`` once, then replay ``layer+1..N-1`` for ``±step * direction``.
+
+    Args:
+        runner: Active model hook runner.
+        encoded: Tokenized batch dictionary.
+        layer: Perturbed MLP layer index.
+        direction: Unit or scaled output direction vector on ``runner.device``.
+        step: Central-difference step size.
+
+    Returns:
+        Central-difference final residual derivative ``[b, seq, d]`` in float32.
+    """
+    rest = runner.layers[layer + 1 :]
+    cap: list[tuple[tuple, dict]] = []
+
+    def grab(_module, args, kwargs) -> None:
+        """Capture decoder-block inputs and abort the prefix pass.
+
+        Args:
+            _module: First suffix decoder block.
+            args: Positional inputs to the block.
+            kwargs: Keyword inputs to the block.
+        """
+        cap.append((args, kwargs))
+        raise _StopForward
+
+    handle = rest[0].register_forward_pre_hook(grab, with_kwargs=True)
+    try:
+        with suppress(_StopForward):
+            runner.forward(encoded)
+    finally:
+        handle.remove()
+    raw_args, raw_kwargs = cap[-1]
+    tail_args, clean_kwargs = _clean_block_inputs(raw_args, raw_kwargs)
+    h_in = raw_args[0] if raw_args else raw_kwargs["hidden_states"]
+    # Replay only the suffix blocks for both signs so layers 0..layer run once per batch.
+    plus = _replay_suffix(rest, h_in, step * direction, tail_args, clean_kwargs)
+    minus = _replay_suffix(rest, h_in, -step * direction, tail_args, clean_kwargs)
+    return (plus - minus) / (2 * step)
+
+
 @torch.no_grad()
 def transported_direction(
     runner: NeuronHookRunner,
@@ -79,21 +201,31 @@ def transported_direction(
     step = eps / max(float(direction.norm()), 1e-12)
     total = torch.zeros(direction.shape, dtype=torch.float64)  # on the CPU: MPS has no float64
     pairs = 0
-    if not isinstance(prompts, torch.Tensor) and is_streamed(runner.model):
-        longest = runner.encode(list(prompts))["input_ids"].shape[1]
-        batch_size = stream_rows(runner, longest, batch_size, logits=False)
-    batches = (
-        [prompts]
-        if isinstance(prompts, torch.Tensor)
-        else [list(prompts[i : i + batch_size]) for i in range(0, len(prompts), batch_size)]
-    )
+    if not isinstance(prompts, torch.Tensor):
+        if is_streamed(runner.model):
+            longest = runner.encode(list(prompts))["input_ids"].shape[1]
+            batch_size = stream_rows(runner, longest, batch_size, logits=False)
+        # Sort by character length so batches minimize padding without changing the average.
+        ordered = sorted(prompts, key=len)
+        batches = [ordered[i : i + batch_size] for i in range(0, len(ordered), batch_size)]
+    else:
+        batches = [prompts]
+    share_prefix = _can_share_prefix(runner, layer)
+    last_layer = layer == len(runner.layers) - 1
     for batch in batches:
         encoded = runner.encode(batch)
         mask = encoded.get("attention_mask", torch.ones_like(encoded["input_ids"])).bool()
-        plus = _final_residual(runner, module, encoded, layer, step * direction)
-        minus = _final_residual(runner, module, encoded, layer, -step * direction)
-        delta = (plus - minus) / (2 * step)  # [b, seq, d]
-        total += delta[mask].cpu().double().sum(0)
+        if share_prefix and last_layer:
+            # At the last layer with no post-MLP norm, J_L = I so every token shifts by direction.
+            total += direction.cpu().double() * int(mask.sum())
+        elif share_prefix:
+            delta = _suffix_delta(runner, encoded, layer, direction, step)
+            total += delta[mask].cpu().double().sum(0)
+        else:
+            plus = _final_residual(runner, module, encoded, layer, step * direction)
+            minus = _final_residual(runner, module, encoded, layer, -step * direction)
+            delta = (plus - minus) / (2 * step)  # [b, seq, d]
+            total += delta[mask].cpu().double().sum(0)
         lengths = mask.sum(1)
         pairs += int((lengths * (lengths + 1) // 2).sum())
     return (total / max(pairs, 1)).float().to(runner.device)

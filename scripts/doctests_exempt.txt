@@ -45,3 +45,9 @@ openinterpretability/loop_batch.py::Batch.flush  resets the worktree, runs wiki 
 openinterpretability/loop_batch.py::batch_iteration  runs a draw's audit and review, with a model and LLM agents
 openinterpretability/loop_batch.py::commit_records  commits and pushes to origin
 openinterpretability/loop_batch.py::drop_local_branches  deletes git branches in the loop's worktree
+openinterpretability/cli_worker.py::worker_command  a click command that runs the worker until it is idle
+openinterpretability/model_worker.py::forward  connects to a worker's Unix socket
+openinterpretability/model_worker.py::handle  serves one client on a socket connection
+openinterpretability/model_worker.py::main  the console entry point: forwards to a worker or runs the CLI
+openinterpretability/model_worker.py::run_request  runs a whole CLI command in this process
+openinterpretability/model_worker.py::serve  listens on a Unix socket until it is idle

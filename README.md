@@ -4,6 +4,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24150022.svg)](https://doi.org/10.5281/zenodo.24150022)
 [![PyPI](https://img.shields.io/pypi/v/open-interpretability.svg)](https://pypi.org/project/open-interpretability/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/8W9aG/openinterpretability/blob/main/notebooks/colab.ipynb)
 
 An open project, run with agents, that explains the native neurons and attention heads of open-weight language models and publishes each result at **[open-interpretability.com](https://open-interpretability.com/)**.
 
@@ -32,6 +33,7 @@ It lists the units that carry the model's answer, says which of them the registr
 ## More
 
 - [docs/experiments.md](docs/experiments.md): what you need, other ways to run, API keys, and every option.
+- [docs/colab.md](docs/colab.md): running on a free Google Colab GPU, with a ready notebook.
 - [docs/PROTOCOL.md](docs/PROTOCOL.md): how a verdict is decided.
 - [docs/development.md](docs/development.md): installing the package, the code, CI and the site.
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md): how to contribute, and how to report a security problem.
