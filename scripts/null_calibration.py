@@ -246,10 +246,10 @@ class _NoPartners:
     def __init__(self, width: int) -> None:
         pass
 
-    def update(self, target, layer_acts) -> None:
+    def update(self, target, layer_acts, ids=None) -> None:
         pass
 
-    def partners(self, exclude, active_threshold, *, k=10):  # noqa: ARG002  (a stub)
+    def partners(self, exclude, active_threshold, *, k=10, decode=None):  # noqa: ARG002  (a stub)
         return []
 
 
