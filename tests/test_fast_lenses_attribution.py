@@ -35,11 +35,31 @@ def test_evidence_lenses_caps_prompts_and_window_tokens(monkeypatch):
     sc = SimpleNamespace(examples=[], first_token_floor=False)
     ident = SimpleNamespace(kind="mlp_neuron_pole", layer=1, neuron_idx=2, pole="positive")
 
-    # window_tokens=None caps at LENS_MAX_TOKENS (256); 512 caps at 256; 128 stays 128.
-    for win_in, win_want in ((None, 256), (512, 256), (128, 128)):
+    # window_tokens=None caps at LENS_MAX_TOKENS (256); 512/1024 cap at 256; 128 stays 128.
+    for win_in, win_want in ((None, 256), (1024, 256), (512, 256), (128, 128)):
         req = SimpleNamespace(unit="neuron", window_tokens=win_in)
         assert evidence_lenses.read_lenses(runner, req, ident, None, corpus, sc) == ("lens", "attr")
-        assert seen[-1] == (evidence_lenses.LENS_PROMPTS, win_want, 64)
+        assert seen[-1] == (evidence_lenses.LENS_PROMPTS, win_want, win_want)
+
+
+def test_evidence_lenses_accepts_large_window_and_stride_with_real_cut_pieces(monkeypatch):
+    """Regression for #8261: --window-tokens 1024 (stride 512) must not fail in cut_pieces."""
+    seen_texts = []
+    monkeypatch.setattr(
+        jlens, "vocabulary_lens", lambda r, texts, *a: seen_texts.append(texts) or "lens"
+    )
+    monkeypatch.setattr(ia, "input_attribution", lambda *a, **k: "attr")
+
+    tok = FakeTokenizer()
+    runner = SimpleNamespace(tokenizer=tok, device="cpu")
+    corpus = SimpleNamespace(texts=["a" * 600, "b" * 300], stride=512)
+    sc = SimpleNamespace(examples=[], first_token_floor=False)
+    ident = SimpleNamespace(kind="mlp_neuron_pole", layer=0, neuron_idx=1, pole="positive")
+    req = SimpleNamespace(unit="neuron", window_tokens=1024)
+
+    assert evidence_lenses.read_lenses(runner, req, ident, None, corpus, sc) == ("lens", "attr")
+    assert len(seen_texts) == 1
+    assert [len(t) for t in seen_texts[0]] == [evidence_lenses.LENS_MAX_TOKENS] * 2
 
 
 def test_jlens_prefix_sharing_cache_cleaning_sorting_and_fallback(toy_model, monkeypatch):

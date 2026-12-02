@@ -31,9 +31,9 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
     kind = request.unit
     if kind != "head":
         click.echo("Reading the output direction through the logit and Jacobian lenses…", err=True)
-        # First LENS_PROMPTS docs, capped at LENS_MAX_TOKENS so long unwindowed docs stay fast.
+        # First LENS_PROMPTS docs capped at LENS_MAX_TOKENS; stride=window avoids stride > window.
         window = min(request.window_tokens or LENS_MAX_TOKENS, LENS_MAX_TOKENS)
-        pieces = cut_pieces(runner.tokenizer, corpus.texts[:LENS_PROMPTS], window, corpus.stride)
+        pieces = cut_pieces(runner.tokenizer, corpus.texts[:LENS_PROMPTS], window, window)
         lens_texts = [p.text for p in pieces if p.start == 0]
         with costs.stage("lenses"):
             if kind == "neuron":
