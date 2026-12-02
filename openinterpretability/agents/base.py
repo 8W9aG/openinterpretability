@@ -24,6 +24,11 @@ T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_MODEL = os.environ.get("OPENINTERPRETABILITY_AGENT_MODEL", "anthropic/claude-opus-5-5")
 MODEL_ALIASES_ENV = "OPENINTERPRETABILITY_MODEL_ALIASES"
+REASONING_EFFORT_ENV = "OPENINTERPRETABILITY_REASONING_EFFORT"
+# DeepSeek's direct API defaults to unbounded thinking (100–370 s and 17k–43k completion tokens
+# on proposer prompts, #8208). Setting reasoning_effort="none" cuts latency to ~7 s. Override it
+# through reasoning_effort= or $OPENINTERPRETABILITY_REASONING_EFFORT ("default" disables it).
+DEFAULT_REASONING_EFFORT: dict[str, str] = {"deepseek": "none"}
 # LiteLLM providers that cache a prompt prefix only where a ``cache_control`` mark ends it.
 # Others (OpenAI, DeepSeek, Gemini) cache a repeated prefix without a mark.
 CACHE_CONTROL_PROVIDERS = frozenset({"anthropic", "bedrock"})
@@ -87,6 +92,7 @@ class LLMAgent:
         model: str = DEFAULT_MODEL,
         *,
         temperature: float | None = None,
+        reasoning_effort: str | None = None,
         max_retries: int = 2,
         client: Any | None = None,
         exchange_dir: Path | None = None,
@@ -95,6 +101,7 @@ class LLMAgent:
     ) -> None:
         self.model = model
         self.temperature = temperature
+        self.reasoning_effort = reasoning_effort
         self.max_retries = max_retries
         self._client = client
         self.exchange_dir = exchange_dir or Path(
@@ -156,10 +163,28 @@ class LLMAgent:
                 return result
             return self._completion(response_model, prompt)
 
-    def _completion(self, response_model: type[T], prompt: str) -> T:
+    def _completion_kwargs(self) -> dict[str, Any]:
+        """Extra kwargs for LiteLLM: temperature, reasoning effort and ``.env`` API key."""
+        from openinterpretability.providers import dotenv_key_for_model
+
         kwargs: dict[str, Any] = {}
         if self.temperature is not None:
             kwargs["temperature"] = self.temperature
+        provider = self.model.split("/", 1)[0]
+        effort = (
+            self.reasoning_effort
+            if self.reasoning_effort is not None
+            else os.environ.get(REASONING_EFFORT_ENV, "").strip()
+            or DEFAULT_REASONING_EFFORT.get(provider)
+        )
+        if effort and effort != "default":
+            kwargs["reasoning_effort"] = effort
+        if api_key := dotenv_key_for_model(self.model):
+            kwargs["api_key"] = api_key
+        return kwargs
+
+    def _completion(self, response_model: type[T], prompt: str) -> T:
+        kwargs = self._completion_kwargs()
         responses: list[Any] = []  # one raw response per attempt, for usage and cost
         client, hook = self.client, responses.append
         if hasattr(client, "on"):  # instructor's hooks; a stub client may lack them

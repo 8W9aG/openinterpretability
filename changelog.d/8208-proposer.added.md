@@ -1,0 +1,2 @@
+- Added `.env` API-key fallback to `providers.py` and `LLMAgent`, and capped DeepSeek's default `reasoning_effort` to `"none"` (#8208). Override the cap through `OPENINTERPRETABILITY_REASONING_EFFORT`.
+- Added one-round in-process counterfactual measurement and refinement for direct API proposers (`agents/proposer_refine.py`), and recorded the 40-unit matched Opus vs Sonnet/DeepSeek A/B test in `docs/analyses/experiment-throughput.md` (#8208).

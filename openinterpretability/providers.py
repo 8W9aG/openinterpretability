@@ -63,9 +63,58 @@ def load(name: str) -> Provider:
     return known[name]
 
 
-def key(provider: Provider) -> str | None:
-    """The provider's API key, from ``key_env`` or else the keychain; None when neither has it."""
+def dotenv_value(name: str, dotenv: Path | None = None) -> str | None:
+    """Read ``name`` from a git-ignored ``.env`` file, or return ``None`` when absent.
+
+    Args:
+        name: Environment variable name to look up.
+        dotenv: Path to the ``.env`` file; defaults to ``Path('.env')``.
+
+    Returns:
+        The stripped non-empty value, or ``None``.
+
+    >>> dotenv_value("MISSING_KEY", Path("/nonexistent/.env")) is None
+    True
+    """
+    path = Path(".env") if dotenv is None else dotenv
+    if not path.is_file():
+        return None
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, val = line.split("=", 1)
+        if k.strip() == name and (found := val.strip().strip("\"'")):
+            return found
+    return None
+
+
+def dotenv_key_for_model(model: str, dotenv: Path | None = None) -> str | None:
+    """Return a provider's ``.env`` key for LiteLLM ``model`` when its env var is unset.
+
+    Args:
+        model: LiteLLM model string such as ``"deepseek/deepseek-flash"``.
+        dotenv: Fallback ``.env`` path; defaults to ``Path('.env')``.
+
+    Returns:
+        The ``.env`` API key when the model's provider has a profile and its environment
+        variable is unset, otherwise ``None``.
+
+    >>> dotenv_key_for_model("unknown/model", Path("/nonexistent/.env")) is None
+    True
+    """
+    prefix = model.split("/", 1)[0]
+    provider = profiles().get(prefix)
+    if provider is None or os.environ.get(provider.key_env, "").strip():
+        return None
+    return dotenv_value(provider.key_env, dotenv)
+
+
+def key(provider: Provider, dotenv: Path | None = None) -> str | None:
+    """The provider's API key, from ``key_env``, ``.env`` or the keychain; None when missing."""
     if value := os.environ.get(provider.key_env, "").strip():
+        return value
+    if value := dotenv_value(provider.key_env, dotenv):
         return value
     from openinterpretability.core.legacy_names import keychain_services
 
