@@ -124,6 +124,7 @@ def test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential(
 
     # Also verify None propagation and overshoot clamping in _fast_coverage and _leave_one_out.
     from types import SimpleNamespace
+
     monkeypatch.setattr(
         ec,
         "scorer",
