@@ -128,14 +128,88 @@ def _share(clean: float, ablated: float, kept: float) -> float | None:
     return None if raw is None else min(raw, 1.0)
 
 
-def prompt_coverage(runner, prompt, means, token, position, order, *, draws=DRAWS, seed=SEED):
+def _coverage_dict(
+    keep, runner, means, clean, ablated, kept, full, raw, baseline,
+    *, heads_only=None, poles_only=None, minimal=(), minimal_coverage=None,
+) -> dict:  # fmt: skip
+    """Build the shared coverage summary dictionary for full and fast paths.
+
+    Args:
+        keep: Explained units kept active.
+        runner: The model's runner.
+        means: Each unit's corpus mean.
+        clean: Clean answer log-probability.
+        ablated: Mean-ablated answer log-probability.
+        kept: Kept-set answer log-probability.
+        full: Credited coverage, capped at 1, or None.
+        raw: Uncapped coverage ratio, or None.
+        baseline: Credited coverages of matched random draws.
+        heads_only: Coverage keeping only heads, or None.
+        poles_only: Coverage keeping only neuron poles, or None.
+        minimal: Pruned minimal unit set.
+        minimal_coverage: Coverage of ``minimal``, or None.
+
+    Returns:
+        Prompt coverage summary dictionary.
+    """
+    heads = [u for u in keep if u[2] == HEAD]
+    return {
+        "units": len(keep), "clean": clean, "ablated": ablated, "kept": kept,
+        "coverage": full, "raw": raw,
+        "overshoot": raw is not None and raw > 1.0,  # the kept units push past the clean run
+        "random": sum(baseline) / len(baseline) if baseline else None,
+        "random_draws": baseline,  # each draw's coverage, for the page's figure (#4479)
+        "random_spread": _spread(baseline),
+        "random_matched": True,
+        "heads_only": heads_only, "poles_only": poles_only,
+        "heads_kept": dict(sorted(Counter(u[0] for u in heads).items())),
+        "n_heads": getattr(runner, "n_heads", None) if getattr(means, "heads", None) else None,
+        "minimal_units": list(minimal),
+        "minimal_coverage": minimal_coverage,
+    }  # fmt: skip
+
+
+def _fast_coverage(runner, prompt, means, token, position, order, draws: int, seed: int) -> dict:
+    """Batched coverage and matched random baseline without minimal-set pruning (#7005).
+
+    Args:
+        runner: The model's runner.
+        prompt: The prompt.
+        means: Each unit's corpus mean.
+        token: The answer token id.
+        position: The answer position.
+        order: ``Explanation.order`` tuples ``(unit, attribution, status, explained)``.
+        draws: Number of matched random sets to score.
+        seed: Random seed for :func:`matched_draw`.
+
+    Returns:
+        Coverage summary dictionary with ``coverage`` and ``random_draws`` populated.
+    """
+    keep = [unit for unit, _, _, explained in order if explained]
+    rng, units = random.Random(seed), [unit for unit, *_ in order]
+    random_sets = [matched_draw(rng, units, keep) for _ in range(draws if keep else 0)]
+    sets = scorer(runner, means, prompt, token, position, [])
+    raws = sets.raw([keep, *random_sets])
+    raw = raws[0]
+    full = None if raw is None else min(raw, 1.0)
+    baseline = [min(r, 1.0) for r in raws[1:] if r is not None]
+    kept = sets.ablated if raw is None else sets.ablated + raw * (sets.clean - sets.ablated)
+    return _coverage_dict(keep, runner, means, sets.clean, sets.ablated, kept, full, raw, baseline)
+
+
+def prompt_coverage(
+    runner, prompt, means, token, position, order, *, draws=DRAWS, seed=SEED, minimal: bool = True
+):
     """The explained units' coverage of the answer, and the random baseline (module docstring).
 
     ``order`` is ``Explanation.order``: every unit with its status and whether it is explained.
     The baseline draws, per layer, as many heads and as many neuron poles as the kept set
-    holds (:func:`matched_draw`, #4777). Kept units are also measured by kind, and pruned to
-    the smallest set that keeps most of their coverage (:func:`minimal_set`).
+    holds (:func:`matched_draw`, #4777). When ``minimal`` is True, kept units are measured by
+    kind and pruned (:func:`minimal_set`). Pass ``minimal=False`` to batch ``keep`` and random
+    draws without pruning (#7005).
     """
+    if not minimal:
+        return _fast_coverage(runner, prompt, means, token, position, order, draws, seed)
     keep = [unit for unit, _, _, explained in order if explained]
     clean = _log_prob(runner, prompt, token, position)
     ablated = _log_prob(runner, prompt, token, position, keep_hooks(runner, means, []))
@@ -159,22 +233,14 @@ def prompt_coverage(runner, prompt, means, token, position, order, *, draws=DRAW
         if keep and full is not None and full > 0 and runner is not None and means is not None
         else None
     )
-    minimal = minimal_set(share, keep, full, leave_one_out=loo) if keep else []
-    return {
-        "units": len(keep), "clean": clean, "ablated": ablated, "kept": kept,
-        "coverage": full, "raw": raw,
-        "overshoot": raw is not None and raw > 1.0,  # the kept units push past the clean run
-        "random": sum(baseline) / len(baseline) if baseline else None,
-        "random_draws": baseline,  # each draw's coverage, for the page's figure (#4479)
-        "random_spread": _spread(baseline),
-        "random_matched": True,
-        "heads_only": share(heads) if keep else None,
-        "poles_only": share([u for u in keep if u[2] != HEAD]) if keep else None,
-        "heads_kept": dict(sorted(Counter(u[0] for u in heads).items())),
-        "n_heads": getattr(runner, "n_heads", None) if getattr(means, "heads", None) else None,
-        "minimal_units": minimal,
-        "minimal_coverage": share(minimal) if minimal else None,
-    }  # fmt: skip
+    pruned = minimal_set(share, keep, full, leave_one_out=loo) if keep else []
+    return _coverage_dict(
+        keep, runner, means, clean, ablated, kept, full, raw, baseline,
+        heads_only=share(heads) if keep else None,
+        poles_only=share([u for u in keep if u[2] != HEAD]) if keep else None,
+        minimal=pruned,
+        minimal_coverage=share(pruned) if pruned else None,
+    )  # fmt: skip
 
 
 def _kind(unit) -> tuple[int, bool]:

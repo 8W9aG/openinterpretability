@@ -92,16 +92,17 @@ def targets(planned, model: str, groups=()) -> list[Target]:
     return out
 
 
-def standby_targets(order: list, chosen: list, model: str, wiki_dir: Path) -> list[Target]:
-    """A target for each unit of ``order`` that is VERIFIED now and not in ``chosen``.
-
-    The run draws for one only if it loses VERIFIED (``TargetedDraws._rejoin``, #7773).
+def standby_targets(
+    order: list, chosen: list, model: str, wiki_dir: Path, labels: dict | None = None
+) -> list[Target]:
+    """A target for each unit of ``order`` that is VERIFIED now and not in ``chosen`` (#7773).
 
     Args:
         order: explain's ``(unit, |attribution|, status, explained)``, in rank order.
         chosen: The run's targets.
         model: The model.
         wiki_dir: The registry.
+        labels: Preloaded ``registry_labels(wiki_dir, model)``, if already read.
 
     Returns:
         The targets, in the order's order. Each one's gain is its share of |attribution|.
@@ -109,7 +110,8 @@ def standby_targets(order: list, chosen: list, model: str, wiki_dir: Path) -> li
     from openinterpretability.explain import _slug, registry_labels
     from openinterpretability.explain_plan import _label, audit_command
 
-    labels, taken = registry_labels(wiki_dir, model), {t.slug for t in chosen}
+    labels = registry_labels(wiki_dir, model) if labels is None else labels
+    taken = {t.slug for t in chosen}
     total = sum(a for _, a, _, _ in order) or 1.0
     out = []
     for unit, share, _, _ in order:
@@ -121,12 +123,7 @@ def standby_targets(order: list, chosen: list, model: str, wiki_dir: Path) -> li
 
 
 def circuit_notes(planned) -> list[str]:
-    """Why each planned circuit experiment can't run in the loop, with what would run it.
-
-    A circuit's task needs a corrupted twin of the prompt: one of the same token length
-    that predicts another token. Choosing it is a judgement about which part of the prompt
-    carries the answer. The API loop has no agent that writes tasks (``AGENT_ONLY_KINDS``).
-    """
+    """Why each planned circuit experiment can't run in the loop, with what would run it."""
     out = []
     for e in planned:
         if e.entity == "circuit":
@@ -135,17 +132,16 @@ def circuit_notes(planned) -> list[str]:
     return out
 
 
-def explained_now(model: str, order: list, groups: list, wiki_dir: Path) -> set:
-    """The units of ``order`` that are explained in the registry now.
-
-    A unit is explained when it is VERIFIED, or when a VERIFIED superposition or circuit
-    holds it, as :func:`openinterpretability.explain.explain` counts it.
-    """
+def explained_now(
+    model: str, order: list, groups: list, wiki_dir: Path,
+    labels: dict | None = None, circuits: dict | None = None,
+) -> set:  # fmt: skip
+    """The units of ``order`` that are explained in the registry now."""
     from openinterpretability.explain import _slug, registry_labels
     from openinterpretability.explain_groups import circuit_labels
 
-    labels = registry_labels(wiki_dir, model)
-    circuits = circuit_labels(wiki_dir, model)
+    labels = registry_labels(wiki_dir, model) if labels is None else labels
+    circuits = circuit_labels(wiki_dir, model) if circuits is None else circuits
     covered = {u for g in groups if _group_status(g, labels, circuits) == "VERIFIED"
                for u in g.units}  # fmt: skip
     verified = {u for u, *_ in order
@@ -156,21 +152,20 @@ def explained_now(model: str, order: list, groups: list, wiki_dir: Path) -> set:
 class _Keyed:
     """A prompt's meter, whose ``key`` says which of its units are explained now (#7873)."""
 
-    def key(self) -> list[str]:
-        """The prompt's explained units now, so a measure can be reused until they change.
+    _cache: tuple[dict, dict] | None = None
 
-        Returns:
-            The units, as sorted text (#7873).
-        """
-        return sorted(map(str, explained_now(self.model, self.order, self.groups, self.wiki_dir)))
+    def _done(self) -> set:
+        args = (self.model, self.order, self.groups, self.wiki_dir)
+        return explained_now(*args) if self._cache is None else explained_now(*args, *self._cache)
+
+    def key(self) -> list[str]:
+        """The prompt's explained units now, so a measure can be reused until they change."""
+        return sorted(map(str, self._done()))
 
 
 @dataclass
 class ShareMeter(_Keyed):
-    """The prompt's explained share of |attribution|, measured again from the registry.
-
-    The prompt's attributions don't change, only the registry's statuses.
-    """
+    """The prompt's explained share of |attribution|, measured again from the registry."""
 
     model: str
     order: list  # explain's (unit key, |attribution|, status, explained), in rank order
@@ -180,7 +175,7 @@ class ShareMeter(_Keyed):
 
     def __call__(self) -> float:
         """The share of the total |attribution| that is explained now."""
-        done = explained_now(self.model, self.order, self.groups, self.wiki_dir)
+        done = self._done()
         total = sum(a for _, a, _, _ in self.order)
         return sum(a for unit, a, _, _ in self.order if unit in done) / total if total else 0.0
 
@@ -211,10 +206,10 @@ class CoverageMeter(_Keyed):
         """The coverage, when it beats every random set, else 0."""
         from openinterpretability.explain_coverage import prompt_coverage
 
-        done = explained_now(self.model, self.order, self.groups, self.wiki_dir)
+        done = self._done()
         order = [(u, a, s, u in done) for u, a, s, _ in self.order]
         found = prompt_coverage(self.runner, self.prompt, self.means, self.token, self.position,
-                                order, draws=self.draws)  # fmt: skip
+                                order, draws=self.draws, minimal=False)  # fmt: skip
         coverage = found["coverage"] if found["coverage"] is not None else 0.0
         best = max(found["random_draws"], default=0.0)
         self.note = f" (coverage {coverage:.1%}, best random set {best:.1%})"
@@ -285,7 +280,10 @@ class TargetedDraws:
 
         self._stop_if_done()
         begun = time.monotonic()
-        states, now = load_states(wiki_dir), datetime.now(UTC)
+        models = {t.model for t in (*self.targets, *self.standby)}
+        model = next(iter(models)) if len(models) == 1 and self.rank != "expected" else None
+        states = load_states(wiki_dir) if model is None else load_states(wiki_dir, model=model)
+        now = datetime.now(UTC)
         stops = {ident.slug for ident in stopped(wiki_dir)}
         say(f"read the registry in {time.monotonic() - begun:.0f} s")  # #7519
         claimed = {claim for claim in claims}

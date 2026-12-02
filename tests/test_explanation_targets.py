@@ -23,7 +23,7 @@ def _state(status, path="wiki/x.json"):
 def registry(monkeypatch):
     """The registry's states, stops and follow-ups, which each test sets."""
     world = SimpleNamespace(states={}, stops=set(), follow=[], proposer="other/model")
-    monkeypatch.setattr(planner, "load_states", lambda wiki: dict(world.states))
+    monkeypatch.setattr(planner, "load_states", lambda wiki, model=None: dict(world.states))
     stops = lambda wiki: [SimpleNamespace(slug=s) for s in world.stops]  # noqa: E731
     monkeypatch.setattr(planner, "stopped", stops)
     monkeypatch.setattr(planner, "candidates_for", lambda *a: iter(world.follow))
@@ -224,8 +224,11 @@ def test_the_meter_counts_the_poles_of_a_verified_superposition(tmp_path, monkey
 def test_each_draw_counts_and_reads_the_wiki_it_is_given(registry, tmp_path, monkeypatch):  # #6066
     asked, slugs, read = [], [], []
     monkeypatch.setattr(planner, "stopped", lambda wiki: asked.append(wiki) or [])
-    monkeypatch.setattr(planner, "load_states",
-                        lambda wiki: read.append(wiki) or dict(registry.states))  # fmt: skip
+    monkeypatch.setattr(
+        planner,
+        "load_states",
+        lambda wiki, model=None: read.append((wiki, model)) or dict(registry.states),
+    )
     monkeypatch.setattr(
         planner, "candidates_for", lambda state, s, *a: slugs.append(s) or iter(registry.follow)
     )
@@ -235,8 +238,64 @@ def test_each_draw_counts_and_reads_the_wiki_it_is_given(registry, tmp_path, mon
     plan = draws(tmp_path, claims=[])
     draws(tmp_path, claims=[])
     assert draws.started == 2 and asked == [tmp_path, tmp_path] and slugs[0] == {A.slug}
-    assert read == [tmp_path, tmp_path]
+    assert read == [(tmp_path, "m/x"), (tmp_path, "m/x")]
     assert plan.explored is False and plan.seed == 0
+
+
+def test_targeted_draws_scopes_model_and_meters_accept_preloaded_registry(
+    registry, tmp_path, monkeypatch
+):
+    from dataclasses import replace
+
+    from openinterpretability import explain, explain_coverage, explain_groups
+    from openinterpretability.explanation_targets import (
+        CoverageMeter,
+        ShareMeter,
+        explained_now,
+        standby_targets,
+    )
+
+    seen_models = []
+    monkeypatch.setattr(
+        planner, "load_states", lambda wiki, model=None: seen_models.append(model) or {}
+    )
+    # Single model with default rank scopes load_states to that model.
+    TargetedDraws([A, B], reviewer="r")(tmp_path, claims=[])
+    assert seen_models[-1] == "m/x"
+    # Expected-gain rank reads all models for cross-model VerifyOdds.
+    TargetedDraws([A, B], reviewer="r", rank="expected")(tmp_path, claims=[])
+    assert seen_models[-1] is None
+    # Mixed models fall back to unfiltered load_states.
+    other = replace(B, slug="other/L3/H4", model="m/y")
+    TargetedDraws([A, other], reviewer="r")(tmp_path, claims=[])
+    assert seen_models[-1] is None
+    # Standby-only targets still scope to their single model.
+    TargetedDraws([], reviewer="r", standby=[A])(tmp_path, claims=[])
+    assert seen_models[-1] == "m/x"
+
+    # Preloaded labels/circuits bypass registry_labels and circuit_labels calls.
+    def fail_reload(*_a):
+        raise AssertionError("reloaded")
+
+    monkeypatch.setattr(explain, "registry_labels", fail_reload)
+    monkeypatch.setattr(explain_groups, "circuit_labels", fail_reload)
+    unit = (0, 1, "positive")
+    slug = "m--x/L0/N1-positive"
+    labels = {slug: ("VERIFIED",)}
+    order = [(unit, 1.0, "", False)]
+    assert len(standby_targets(order, [], "m/x", tmp_path, labels)) == 1
+    assert explained_now("m/x", order, [], tmp_path, labels, {}) == {unit}
+    sm = ShareMeter("m/x", order, [], tmp_path)
+    sm._cache = (labels, {})
+    assert sm.key() == [str(unit)] and sm() == 1.0
+    monkeypatch.setattr(
+        explain_coverage,
+        "prompt_coverage",
+        lambda *a, **k: {"coverage": 0.8, "random_draws": [0.1]},
+    )
+    cm = CoverageMeter("r", "m", "p", 1, -1, "m/x", order, [], tmp_path)
+    cm._cache = (labels, {})
+    assert cm() == 0.8
 
 
 def test_a_draw_takes_the_largest_expected_gain_not_the_first_target(registry, tmp_path):

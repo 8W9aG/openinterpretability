@@ -331,7 +331,7 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
         lambda w, model=None: loads.append((w, model)) or {},
     )
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m": 1024})
-    monkeypatch.setattr("openinterpretability.explain.registry_labels", lambda w, m, s: {})
+    monkeypatch.setattr("openinterpretability.explain.registry_labels", lambda w, m, s=None: {})
     monkeypatch.setattr("openinterpretability.explain_groups.superpositions", lambda m: [])
     monkeypatch.setattr("openinterpretability.explain_groups.circuits", lambda m: [])
     monkeypatch.setattr("openinterpretability.explain_groups.circuit_labels", lambda w, m: {})
@@ -381,3 +381,35 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
         founds, asks, ("r", "means"), tmp_path, 0.9, scorers=scorers
     )
     assert plan.before == 0.0
+
+
+def test_family_meter_loads_registry_once_across_keyed_meters(tmp_path, monkeypatch):
+    from openinterpretability import explain, explain_groups
+    from openinterpretability.explanation_targets import ShareMeter
+
+    rl_calls, cl_calls = [], []
+    unit = (0, 1, "positive")
+    slug_a, slug_b = "m--a/L0/N1-positive", "m--b/L0/N1-positive"
+    monkeypatch.setattr(
+        explain,
+        "registry_labels",
+        lambda w, m: rl_calls.append((w, m)) or {slug_a: ("VERIFIED",), slug_b: ("VERIFIED",)},
+    )
+    monkeypatch.setattr(
+        explain_groups, "circuit_labels", lambda w, m: cl_calls.append((w, m)) or {}
+    )
+    order1 = [(unit, 1.0, "", False)]
+    order2 = [(unit, 1.0, "", False), ((0, 2, "positive"), 1.0, "", False)]
+    m1 = ShareMeter("m/a", order1, [], tmp_path)
+    m2 = ShareMeter("m/a", order2, [], tmp_path)
+    m3 = ShareMeter("m/b", order1, [], tmp_path)
+    meter = FamilyMeter([m1, m2, m3])
+    assert meter() == 0.5
+    # Two distinct (model, wiki_dir) pairs loaded once each, not 2 x 3 = 6 times.
+    assert rl_calls == [(tmp_path, "m/a"), (tmp_path, "m/b")]
+    assert cl_calls == [(tmp_path, "m/a"), (tmp_path, "m/b")]
+    assert m1._cache is None and m2._cache is None and m3._cache is None
+    # Reused call loads once per pair to verify the key and skips re-measuring.
+    assert meter() == 0.5 and meter.note.endswith("reused")
+    assert len(rl_calls) == 4 and len(cl_calls) == 4
+    assert m1._cache is None and m1() == 1.0 and len(rl_calls) == 5

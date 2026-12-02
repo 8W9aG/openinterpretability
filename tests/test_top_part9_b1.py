@@ -501,8 +501,9 @@ def test_explanation_targets_meters_status_gain_and_draws(tmp_path, monkeypatch)
     monkeypatch.setattr(
         ec_mod,
         "prompt_coverage",
-        lambda runner, prompt, means, token, pos, ord_arg, draws=None: (
-            pc_calls.append((runner, prompt, means, token, pos, ord_arg, draws)) or pc_ret[0]
+        lambda runner, prompt, means, token, pos, ord_arg, draws=None, minimal=True: (
+            pc_calls.append((runner, prompt, means, token, pos, ord_arg, draws, minimal))
+            or pc_ret[0]
         ),
     )
     cm = et.CoverageMeter(
@@ -527,6 +528,7 @@ def test_explanation_targets_meters_status_gain_and_draws(tmp_path, monkeypatch)
         3,
         [((0, 1, "positive"), 1.0, "VERIFIED", True)],
         12,
+        False,
     )
     pc_ret[0] = {"coverage": None, "random_draws": [0.1]}
     assert cm() == 0.0
