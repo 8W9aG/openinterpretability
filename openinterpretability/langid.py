@@ -57,10 +57,14 @@ def _model():
 def predict(text: str) -> tuple[str, float]:
     """Return the most likely language of ``text`` and the detector's confidence in it.
 
-    The language is the model's code, for example ``"en"`` or ``"ceb"``.
+    The language is the model's code, for example ``"en"`` or ``"ceb"``. Text with no
+    letters, such as only digits or punctuation, gets no label: ``("", 0.0)`` (#8298).
     """
     # fastText reads one line; ``f.predict`` returns [(probability, label)] without numpy.
-    ((p, label),) = _model().f.predict(" ".join(text.split()), 1, 0.0, "strict")
+    found = _model().f.predict(" ".join(text.split()), 1, 0.0, "strict")
+    if not found:
+        return "", 0.0
+    ((p, label),) = found
     return label.removeprefix("__label__"), float(p)
 
 

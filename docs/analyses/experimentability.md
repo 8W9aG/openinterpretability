@@ -55,7 +55,7 @@ Per dollar, the order of the families reverses. Muse's attempts cost about a fif
 
 - **The labels skip the poles that a scan stopped on.** Draws that ended dead or default-on have no experiment record, so the predictor never saw them. Its chance for such a pole is an extrapolation. A ranking for exploration should drop poles that the sweep shows to be silent, or add the draw records as failures.
 - **First attempts only.** The label is the first attempt's verdict. A pole that passes on a retry counts as a failure here.
-- **Two models.** Qwen2.5-0.5B's sweep needs about 4.7 GB for its running sums by token, so it waits for a memory change.
+- **Three models in the predictor.** Bounded-memory sweeps (#8007) now cover `Qwen/Qwen2.5-0.5B` below 4 GB. `Qwen/Qwen2.5-1.5B` awaits its own sweep run.
 - **Ties in the calibrated chances.** Venn–ABERS's isotonic steps give many poles the same chance, so the top of the ranking holds long ties.
 - **Predictions, not measurements.** The prospective 60-pole batch below (#7989) measures how well the ranking holds on real experiments.
 
@@ -80,15 +80,39 @@ Every pole used the exact same pipeline: shared weekly corpus (`2026-W49`, #8209
    - *Independent review shift (#8208):* Historical `verdicts.jsonl` DeepSeek labels came from self-reviewed `claude-ds` runs (~30% VERIFIED). This batch used a strictly independent two-pass `claude-sonnet-5-5` reviewer.
 3. **Unbiased coverage estimates require the random slice or IPW.** From the fixed random slice alone (`n = 20`), estimated first-attempt coverage over all 23,733 eligible poles is **5.0% (95% CI 0.9%–23.6%)**. Among the 60% auditable pool, it is **8.3%**. Exact stratified Horvitz–Thompson inverse-propensity weighting across all 60 poles gives **5.03% (SE 4.99%)**, matching the random slice within 0.03 points. An unweighted average over all 60 poles (10/60 = 16.7%) would overstate true coverage by **3.3×**.
 
+## Bounded-memory sweep with Qwen2.5-0.5B (#8007, 2026-12-01)
+
+`open-interpretability sweep` folds count-1 tokens analytically into scalar sums and stores repeated-token sums in dense `float64` tensors. It runs Pass 2 in memory-bounded layer blocks (`--layers`, automatic 512 MB cap). Pass 1 streams per-layer maxima inside each hook without holding full activation tensors across layers. On `Qwen/Qwen2.5-0.5B` (20,000 tokens), singleton folding trims the distinct token table from 5,246 tokens to 2,214 repeated tokens.
+
+Measured with `/usr/bin/time -l` on Apple Silicon MPS (`--tokens 20000`):
+
+| Model | Poles | Peak RSS | Wall time |
+| --- | ---: | ---: | ---: |
+| `EleutherAI/pythia-70m` | 24,576 | 1.18 GB | 26.9 s |
+| `openai-community/gpt2` | 73,728 | 1.51 GB | 75.4 s |
+| `Qwen/Qwen2.5-0.5B` | 233,472 | **3.35 GB** | 257.5 s |
+
+The `Qwen/Qwen2.5-0.5B` run included one-time corpus creation and stays well below the 4 GB cap. Refitting `scripts/sweep_predict.py` on the registry (`verdicts.jsonl`, 2026-12-01) with `Qwen/Qwen2.5-0.5B` added increases labelled first attempts from 1,771 (386 VERIFIED) to **2,809 (708 VERIFIED)** across 331,776 poles:
+
+| Model set | First attempts | VERIFIED | Sweep AUC | Scan AUC | Layer AUC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `pythia-70m` + `gpt2` | 1,771 | 386 | 0.737 | 0.722 | 0.677 |
+| `Qwen/Qwen2.5-0.5B` alone | 1,038 | 322 | 0.727 | 0.762 | 0.698 |
+| All three models | **2,809** | **708** | **0.748** | 0.752 | 0.702 |
+
+Across all three models, held-out VERIFIED rate rises from **5.7%** in the bottom decile to **62.1%** in the top decile (mean predicted probability 0.625).
+
 ## Reproduce
 
 ```bash
 uv sync --extra predict
 uv run open-interpretability sweep --model EleutherAI/pythia-70m --tokens 20000
 uv run open-interpretability sweep --model openai-community/gpt2 --tokens 20000
+uv run open-interpretability sweep --model Qwen/Qwen2.5-0.5B --tokens 20000
 uv run python scripts/verdict_dataset.py --wiki wiki --out verdicts.jsonl
 uv run python scripts/sweep_predict.py --sweep data/sweeps/EleutherAI--pythia-70m.jsonl \
-  --sweep data/sweeps/openai-community--gpt2.jsonl --rows verdicts.jsonl \
+  --sweep data/sweeps/openai-community--gpt2.jsonl \
+  --sweep data/sweeps/Qwen--Qwen2.5-0.5B.jsonl --rows verdicts.jsonl \
   --out sweep-predict.json --ranking ranking.jsonl
 ```
 
