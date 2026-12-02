@@ -1,0 +1,22 @@
+{
+ "_comment": "Prompts that each release explains again (scripts/track_prompts.py, #4327). Each record adds a dated point to the prompt's page.",
+ "EleutherAI/pythia-70m": [
+  "A square has four sides and a foot has five",
+  "The capital of France is",
+  "The sun rises in the",
+  "A week has seven days and a year has twelve",
+  "The Eiffel Tower is in the city of"
+ ],
+ "openai-community/gpt2": [
+  "The sun rises in the",
+  "A week has seven days and a year has twelve"
+ ],
+ "Qwen/Qwen2.5-0.5B": [
+  "The sun rises in the",
+  "A week has seven days and a year has twelve"
+ ],
+ "Qwen/Qwen2.5-1.5B": [
+  "The sun rises in the",
+  "A week has seven days and a year has twelve"
+ ]
+}
