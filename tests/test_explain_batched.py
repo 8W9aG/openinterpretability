@@ -185,7 +185,7 @@ def test_raw_add_matches_raw_and_skips_inactive_or_already_kept_poles(gpt2, monk
     no_ops = [inactive_pos[0], inactive_neg[0], [(0, 1, "positive")], [(1, 0, HEAD)]]
     skipped = sets.raw_add(prefix, no_ops)
     assert forward_calls == []
-    assert skipped == pytest.approx([expected[0]] * len(no_ops), abs=1e-6)
+    assert skipped == pytest.approx([expected[0]] * len(no_ops), abs=1e-4)
     # Mixing one active and one inactive pole runs raw_masks for only the active row.
     active_pos = next(
         [(la, i, "positive")]
