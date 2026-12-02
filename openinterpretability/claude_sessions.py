@@ -7,7 +7,8 @@ arguments and the provider wrapper. It writes the session's JSON result and its 
 ledger. A session ends its reply with a ``RESULT:`` line, which :func:`result_line` reads.
 
 ``open-interpretability claude-session`` runs one session from a prompt on stdin, for the
-script.
+script. With ``--tools issue`` it runs one ``next-issue`` instead, with the wider tools that
+issue work needs (#8393).
 """
 
 from __future__ import annotations
@@ -42,18 +43,38 @@ DENIED_TOOLS = (
     "Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push --delete:*)",
     "Bash(git push -d:*)",
 )  # fmt: skip
+# An issue session works one eligible issue (scripts/issue_state.py --check). Like an
+# interactive `/loop /next-issue`, it merges PRs, comments on issues and runs the
+# repository's scripts. So it may use Bash in general (#8393). It gets no secrets, auth or
+# repository settings, no git configuration, and no force or delete push.
+ISSUE_ALLOWED_TOOLS = (
+    "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent", "WebFetch", "WebSearch", "Bash",
+)  # fmt: skip
+ISSUE_DENIED_TOOLS = (
+    "Bash(gh secret:*)", "Bash(gh auth:*)", "Bash(gh repo edit:*)", "Bash(git -c:*)",
+    "Bash(git config:*)", "Bash(git push --force:*)", "Bash(git push -f:*)",
+    "Bash(git push --delete:*)", "Bash(git push -d:*)",
+)  # fmt: skip
+TOOLS = {
+    "experiment": (ALLOWED_TOOLS, DENIED_TOOLS),
+    "issue": (ISSUE_ALLOWED_TOOLS, ISSUE_DENIED_TOOLS),
+}
 COSTS_ENV = "OPENINTERPRETABILITY_COSTS_LOG"
+# Compact a session's context before it nears the full window (#8393).
+COMPACT_ENV = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
+COMPACT_WINDOW = "200000"
 # A GitHub token for the sessions only, for example one that can push branches and open PRs.
 TOKEN_ENV = "OPENINTERPRETABILITY_SESSION_GH_TOKEN"  # noqa: S105 (a variable name)
 
 
 @dataclass(frozen=True)
 class Session:
-    """How to start one session: the driver model, its turns, and an optional provider."""
+    """How to start one session: the driver model, its turns, a provider and its tools."""
 
     driver: str = DRIVER  # "" for claude's own default
     max_turns: int = MAX_TURNS
     provider: str = ""  # a provider profile (docs/providers.md) whose environment it uses
+    tools: str = "experiment"  # a key of TOOLS
 
     def command(self, env: dict[str, str] | None = None) -> list[str]:
         """The command line: the provider wrapper, ``claude`` and its arguments.
@@ -71,6 +92,8 @@ class Session:
             ['claude', '-p', '--output-format', 'json']
             >>> Session("", 5, "deepseek").command({})[:6]
             ['uv', 'run', '--quiet', 'open-interpretability', 'provider', 'exec']
+            >>> Session("m", 5, tools="issue").command({})[-1]
+            'Bash'
         """
         launch = [claude_bin(env)]
         if self.provider:
@@ -80,8 +103,9 @@ class Session:
                 "--max-turns", str(self.max_turns)]  # fmt: skip
         if self.driver:
             args += ["--model", self.driver]
-        args += ["--setting-sources", "project", "--disallowedTools", *DENIED_TOOLS]
-        return [*launch, *args, "--allowedTools", *ALLOWED_TOOLS]
+        allowed, denied = TOOLS[self.tools]
+        args += ["--setting-sources", "project", "--disallowedTools", *denied]
+        return [*launch, *args, "--allowedTools", *allowed]
 
     def run(self, prompt: str, cwd: Path, result: Path, log: Path, ledger: Path) -> int:
         """Run one session on ``prompt`` in ``cwd``. Return ``claude``'s exit code.
@@ -104,7 +128,7 @@ class Session:
 
 
 def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, str]:
-    """The session's environment: ``base``, its costs ledger, and its own GitHub token if set.
+    """The session's environment: ``base``, its ledger, a context cap and its GitHub token.
 
     Args:
         base: The environment to start from.
@@ -113,15 +137,18 @@ def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, s
     Returns:
         A new environment. ``$OPENINTERPRETABILITY_SESSION_GH_TOKEN``, when set, becomes
         ``GH_TOKEN``, so ``gh`` in the session uses that token, not the user's login.
+        ``$CLAUDE_CODE_AUTO_COMPACT_WINDOW`` is :data:`COMPACT_WINDOW` unless ``base`` sets it.
 
     Examples:
         >>> env = session_env({TOKEN_ENV: "t"}, Path("c.jsonl"))
-        >>> env["GH_TOKEN"], env[COSTS_ENV]
-        ('t', 'c.jsonl')
+        >>> env["GH_TOKEN"], env[COSTS_ENV], env[COMPACT_ENV]
+        ('t', 'c.jsonl', '200000')
         >>> "GH_TOKEN" in session_env({}, Path("c.jsonl"))
         False
+        >>> session_env({COMPACT_ENV: "50000"}, Path("c.jsonl"))[COMPACT_ENV]
+        '50000'
     """
-    env = {**base, COSTS_ENV: str(ledger)}
+    env = {COMPACT_ENV: COMPACT_WINDOW, **base, COSTS_ENV: str(ledger)}
     if base.get(TOKEN_ENV):
         env["GH_TOKEN"] = base[TOKEN_ENV]
     return env

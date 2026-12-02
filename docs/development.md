@@ -60,6 +60,14 @@ Several agents can work on the repository at the same time (#6725). Experiments 
 - **Give each agent its own checkout.** Use a separate clone or a `git worktree`. Two agents in one working tree change each other's branch and files.
 - **Share a machine with care.** On one machine, the agents share the GPU, the memory and the local evidence store. Only one agent at a time does training or work that measures speed. Pause the others (`open-interpretability pause`), or run that work on a second machine. Two `make test` runs at once can each take more than two minutes.
 
+## Loops
+
+Run long work as one fresh headless session per unit, not as one `/loop` session (#8393). `scripts/experiment-loop.sh` runs one experiment per session, and `scripts/issue-loop.sh` runs one issue per session. A `/loop` session keeps one context across its iterations. On 2026-12-02, a `/loop /next-issue` session that had run for a week re-read about 560,000 tokens per request. A fresh session starts at a few tens of thousands.
+
+Claude Code gives a `/loop` iteration no way to clear or compact its own context (checked on 2026-12-02). A scheduled prompt that says `/clear` reaches the model as plain text and doesn't run ([scheduled tasks](https://code.claude.com/docs/en/scheduled-tasks.md)). No setting or hook starts an iteration afresh ([hooks](https://code.claude.com/docs/en/hooks.md)). `$CLAUDE_CODE_AUTO_COMPACT_WINDOW` sets the context size at which compaction starts, at least 100,000 tokens ([environment variables](https://code.claude.com/docs/en/env-vars.md)). The loop scripts set it to 200,000 tokens. The docs don't say whether `claude -p` reads it, so `loop-tokens` is how to check that it works. A compacted context is smaller, but it is still not a fresh start. If you still run `/loop`, restart the session every day, and wait for CI with one blocking `gh pr checks --watch`.
+
+`uv run open-interpretability loop-tokens logs/loop` prints each session's requests and tokens, and the tokens per landed experiment and per merged issue.
+
 ## Pull requests
 
 CI runs three required jobs on every PR. *Lint and tests* is in [labinacan-ci.yml](../.github/workflows/labinacan-ci.yml), with the other generic checks: mutation testing and accessibility. The record jobs are in [ci.yml](../.github/workflows/ci.yml) (#6630).
