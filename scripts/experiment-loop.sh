@@ -18,6 +18,10 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
+  --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
+                       Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills and
+                       .agents/agents, approves every tool call, and marks its records
+                       agent_product=antigravity-loop (its reviewers have no isolation hook)
   --skill NAME         land-experiment (default) or next-issue: what each session does.
                        scripts/issue-loop.sh is this script with --skill next-issue.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
@@ -84,6 +88,7 @@ PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
 SKILL=land-experiment
+HARNESS=claude
 CORPUS=""
 MAX=0
 EPSILON=0.7
@@ -101,6 +106,7 @@ STOP=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --skill) SKILL=$2; shift 2 ;;
+    --harness) HARNESS=$2; shift 2 ;;
     --proposer) PROPOSER=$2; shift 2 ;;
     --reviewer) REVIEWER=$2; shift 2 ;;
     --driver) DRIVER=$2; DRIVER_GIVEN=1; shift 2 ;;
@@ -145,7 +151,15 @@ STEP_MODELS=""
 [[ -n $REVIEWER_PROVIDER ]] && STEP_MODELS+=" --reviewer-provider $REVIEWER_PROVIDER"
 STEP_MODELS+=" --judge $JUDGE"
 
-command -v "$CLAUDE_BIN" >/dev/null || { echo "claude not found; set CLAUDE_BIN" >&2; exit 1; }
+case $HARNESS in
+  claude) command -v "$CLAUDE_BIN" >/dev/null || { echo "claude not found; set CLAUDE_BIN" >&2; exit 1; } ;;
+  agy)
+    command -v "${AGY_BIN:-agy}" >/dev/null || { echo "agy not found; set AGY_BIN" >&2; exit 1; }
+    [[ -n $PROVIDER ]] && { echo "--provider is for Claude Code; agy has its own models" >&2; exit 2; }
+    [[ -z $DRIVER_GIVEN ]] && DRIVER="" # agy's own default model
+    export OPENINTERPRETABILITY_AGENT_PRODUCT=antigravity-loop ;; # marks every record (#8430)
+  *) echo "unknown --harness: $HARNESS (claude or agy)" >&2; exit 2 ;;
+esac
 export CLAUDE_BIN # read by `open-interpretability claude-session`, which launches each session
 # A provider's profile sets the environment and the model, so `--model` is passed once.
 if [[ -n $PROVIDER && -z $DRIVER_GIVEN ]]; then
@@ -354,6 +368,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   # the allowed tools, claude's arguments, the provider wrapper and the costs ledger.
   (cd "$WORKTREE" && prompt | uv run --quiet open-interpretability claude-session \
     --driver "$DRIVER" --max-turns "$MAX_TURNS" --provider "$PROVIDER" --tools "$TOOLS" \
+    --harness "$HARNESS" \
     --result "$session" --log "$log" --ledger "$ledger") || status=$?
   # Record the model that really drove the session, not the name Claude Code saw.
   echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" >>"$log"

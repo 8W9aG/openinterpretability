@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 
 EXTERNAL_PREFIX = "external/"
+# Names the agent product that drove a run, recorded as RunEnvironment.agent_product (#3235).
+PRODUCT_ENV = "OPENINTERPRETABILITY_AGENT_PRODUCT"
 
 # Spellings that name the same model, after the generic clean-up in canonical_agent.
 # One 2026-10-26 session ran Grok Build but reported itself as Claude 3.5 Sonnet.

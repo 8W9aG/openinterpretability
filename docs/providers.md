@@ -48,6 +48,21 @@ Each experiment's log ends with a `driver:` line that names the provider and its
 uv run open-interpretability loop --provider deepseek --reviewer anthropic/claude-sonnet-5-5
 ```
 
+## Antigravity
+
+`--harness agy` runs each loop session with Google's Antigravity CLI in place of Claude Code (#8430):
+
+```bash
+scripts/experiment-loop.sh --harness agy
+scripts/issue-loop.sh --harness agy
+```
+
+- **Install and log in** to `agy` once, interactively. `$AGY_BIN` names another binary. `--driver <slug>` picks a model (`agy models`). Without it, `agy` uses its own default.
+- **Skills and agents.** `agy` reads skills from `.agents/skills`, a link to `.claude/skills`. It reads subagents from `.agents/agents`, which `scripts/antigravity_agents.py` writes from `.claude/agents`. Run that script after you change an agent, or a test fails.
+- **Permissions.** Each session approves every tool call (`--dangerously-skip-permissions`), as the maintainer decided.
+- **Reviews.** Antigravity subagents have no hook, so a reviewer is isolated by instruction only. The records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
+- **Output.** The loop prints each step as for Claude Code. It writes the session's result in the same fields, so `costs` and `loop-tokens` work. Antigravity reports no cost, so budgets don't count these sessions.
+
 ## Provider notes
 
 - **DeepSeek.** Claude Code's tool search causes a 422 error on `tool_definition`, so the profile sets `ENABLE_TOOL_SEARCH=false`. The context limit is 1M tokens, and a session can pass it. So the profile compacts at 800,000 tokens (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
