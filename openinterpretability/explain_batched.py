@@ -43,10 +43,40 @@ class KeptSets:
         self.ids = runner.encode(prompt)["input_ids"]
         self.width = int(means.neurons[0].shape[-1])
         with torch.no_grad():
-            logits = runner.forward({"input_ids": self.ids})[0, position].float()
+            logits = self._forward_pos(1)[0]
         self.clean = float(torch.log_softmax(logits, -1)[token])
         self.ablated = self._log_probs(self._empty())[0]
         self._prefix_cache: dict[tuple, tuple] = {}
+
+    def _forward_pos(self, rows: int) -> torch.Tensor:
+        """Run ``rows`` copies of ``self.ids`` and return float32 logits at ``self.position``.
+
+        Slices the output head's input to ``self.position`` when the model exposes an
+        ``nn.Module`` output head (#7005). That skips projecting other sequence tokens
+        through the vocabulary. Passes ``use_cache=False`` when the model config supports it.
+
+        Args:
+            rows: Batch size (copies of ``self.ids``).
+
+        Returns:
+            Float32 logits tensor of shape ``(rows, vocab)``.
+        """
+        ids = self.ids if rows == 1 else self.ids.expand(rows, -1)
+        encoded: dict = {"input_ids": ids}
+        model = getattr(self.runner, "model", None)
+        if hasattr(getattr(model, "config", None), "use_cache"):
+            encoded["use_cache"] = False
+        head = model.get_output_embeddings() if hasattr(model, "get_output_embeddings") else None
+        if not isinstance(head, torch.nn.Module):
+            return self.runner.forward(encoded)[:, self.position].float()
+        pos = self.position if self.position >= 0 else self.ids.shape[1] + self.position
+        handle = head.register_forward_pre_hook(
+            lambda _m, args: (args[0][:, pos : pos + 1, :], *args[1:])
+        )
+        try:
+            return self.runner.forward(encoded)[:, 0].float()
+        finally:
+            handle.remove()
 
     def _empty(self) -> tuple[torch.Tensor, ...]:
         """Masks of one row that keeps nothing, not even the explained units.
@@ -176,12 +206,123 @@ class KeptSets:
         }
         heads_at = {la: self._heads(la, heads) for la in layers}
         with self.runner.hooks(neurons, None, heads_at if self.means.heads else None):
-            logits = self.runner.forward({"input_ids": self.ids})
-        base_lp = float(torch.log_softmax(logits[0, self.position].float(), -1)[self.token])
+            logits = self._forward_pos(1)
+        base_lp = float(torch.log_softmax(logits[0], -1)[self.token])
         base_raw = (base_lp - self.ablated) / (self.clean - self.ablated)
         state = (base_raw, set(self.explained) | set(prefix), pos_act, neg_act)
         cache[key] = state
         return state
+
+    def _grad_neuron_hook(
+        self, layer: int, positive: torch.Tensor, negative: torch.Tensor, cap: dict
+    ):
+        """Wrap ``_neurons`` to add a zero perturbation leaf capturing activation gradients.
+
+        Args:
+            layer: Layer index.
+            positive: Kept positive pole mask.
+            negative: Kept negative pole mask.
+            cap: Dict populated with ``(raw_act, eps_leaf)`` at ``layer``.
+
+        Returns:
+            Forward hook callable.
+        """
+        inner = self._neurons(layer, positive, negative)
+
+        def hook(act: torch.Tensor) -> torch.Tensor:
+            """Apply ablation, attach a zero leaf for autograd, and record both.
+
+            Args:
+                act: Layer activation tensor of shape ``(1, seq, width)``.
+
+            Returns:
+                Ablated activation plus differentiable zero leaf.
+            """
+            out = inner(act)
+            eps = torch.zeros_like(out, requires_grad=True)
+            cap[layer] = (act.detach(), eps)
+            return out + eps
+
+        return hook
+
+    def _grad_head_hook(self, layer: int, heads: torch.Tensor, cap: dict):
+        """Wrap ``_heads`` to add a zero perturbation leaf capturing head gradients.
+
+        Args:
+            layer: Layer index.
+            heads: Kept head mask.
+            cap: Dict populated with ``(raw_z, eps_leaf)`` at ``layer``.
+
+        Returns:
+            Forward hook callable.
+        """
+        inner = self._heads(layer, heads)
+
+        def hook(z: torch.Tensor) -> torch.Tensor:
+            """Apply head ablation, attach a zero leaf for autograd, and record both.
+
+            Args:
+                z: Head output tensor of shape ``(1, seq, n_heads * head_dim)``.
+
+            Returns:
+                Ablated head output plus differentiable zero leaf.
+            """
+            out = inner(z)
+            eps = torch.zeros_like(out, requires_grad=True)
+            cap[layer] = (z.detach(), eps)
+            return out + eps
+
+        return hook
+
+    def grad_deltas(
+        self, prefix: Sequence
+    ) -> tuple[list[list[float]], list[list[float]], list[list[float]], set] | None:
+        """First-order raw-coverage gains for every pole and head at ``[*explained, *prefix]``.
+
+        Runs one backward pass at the mean-ablated base state (#7005). The joint planner
+        then ranks thousands of candidates in under a second before exact verification.
+
+        Args:
+            prefix: Units kept in addition to ``self.explained``.
+
+        Returns:
+            ``(pos_deltas, neg_deltas, head_deltas, kept)`` indexed by ``[layer][unit]``, or
+            None when the prompt has no span to cover.
+        """
+        span = self.clean - self.ablated
+        if abs(span) <= 1e-9:
+            return None
+        positive, negative, heads = self._mask_rows(prefix, [[]])
+        cap_n: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+        cap_h: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+        layers = range(self.runner.n_layers)
+        neurons = {la: self._grad_neuron_hook(la, positive, negative, cap_n) for la in layers}
+        heads_at = {la: self._grad_head_hook(la, heads, cap_h) for la in layers}
+        # One backward pass at the current base state scores every pole and head together.
+        with (
+            torch.enable_grad(),
+            self.runner.hooks(neurons, None, heads_at if self.means.heads else None),
+        ):
+            logits = self._forward_pos(1)
+            torch.log_softmax(logits[0], -1)[self.token].backward()
+        n_pos: list[list[float]] = []
+        n_neg: list[list[float]] = []
+        for la in layers:
+            act, eps = cap_n[la]
+            grad, tail = eps.grad[0, 1:].float(), act[0, 1:].float()
+            diff = tail - self.means.neurons[la].to(tail)
+            n_pos.append((((grad * diff) * (tail > 0)).sum(dim=0) / span).tolist())
+            n_neg.append((((grad * diff) * (tail < 0)).sum(dim=0) / span).tolist())
+        h_del: list[list[float]] = []
+        if self.means.heads:
+            nh = self.runner.n_heads
+            for la in layers:
+                z, eps = cap_h[la]
+                grad, tail = eps.grad[0, 1:].float(), z[0, 1:].float()
+                diff = tail - self.means.heads[la].to(tail)
+                hd = self.runner.head_dim(la)
+                h_del.append(((grad * diff).reshape(-1, nh, hd).sum(dim=(0, 2)) / span).tolist())
+        return n_pos, n_neg, h_del, set(self.explained) | set(prefix)
 
     def raw_masks(self, masks: tuple[torch.Tensor, ...]) -> list[float | None]:
         """The raw coverage of each row of prebuilt ``masks`` (:meth:`masks`).
@@ -260,8 +401,8 @@ class KeptSets:
             neurons = {la: self._neurons(la, positive, negative) for la in layers}
             heads_at = {la: self._heads(la, heads) for la in layers}
             with self.runner.hooks(neurons, None, heads_at if self.means.heads else None):
-                logits = self.runner.forward({"input_ids": self.ids.expand(rows, -1)})
-            found = torch.log_softmax(logits[:, self.position].float(), -1)[:, self.token]
+                logits = self._forward_pos(rows)
+            found = torch.log_softmax(logits, -1)[:, self.token]
             out += [float(v) for v in found]
         return out
 

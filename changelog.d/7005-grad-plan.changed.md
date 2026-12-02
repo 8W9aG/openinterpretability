@@ -1,0 +1,2 @@
+- `KeptSets` now slices `lm_head` inputs to the target token position (with `use_cache=False`) and adds base-state `grad_deltas` (#7005).
+- `explain_joint.greedy` now ranks candidates with `grad_deltas`, exact-verifies top picks through `raw_add`, and falls back to full scans on stalls (#7005).
