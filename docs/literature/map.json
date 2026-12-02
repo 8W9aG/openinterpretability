@@ -1211,7 +1211,7 @@
    "name": "grammatical-number-propagation",
    "x": 0.6436,
    "y": 0.2363,
-   "sha256": "e0fd15ebb9fad6f72f7c8f4292ac005163e30bab4a5eca91b4ed93fd3c056464",
+   "sha256": "a458a4c1d041d373f925129cd8c9c85c5deb60b4eb68c62b014850178448e786",
    "region": 1,
    "neighbours": [
     "sva-circuit-emergence",
