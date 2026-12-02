@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from click.testing import CliRunner
 
+from openinterpretability import planner_models
 from openinterpretability.builder.wiki import write_experiment_page
 from openinterpretability.cli import cli
 from openinterpretability.cli_registry import registry_stats
@@ -70,7 +71,13 @@ def test_next_says_when_the_layer_of_a_neuron_audit_is_in_the_scan_cache(
     assert "Scan cache: layer 3 is cached, so the audit replays its scan" in out
 
 
-def test_next_lists_the_explore_share_of_each_model(tmp_path):
+def test_next_lists_the_explore_share_of_each_model(tmp_path, monkeypatch):
+    # Fixed sizes. The real config.json comes from the hub unless it is cached (#8371).
+    configs = {
+        MODEL: {"num_hidden_layers": 24, "intermediate_size": 4864},
+        "EleutherAI/pythia-70m": {"num_hidden_layers": 6, "intermediate_size": 2048},
+    }
+    monkeypatch.setattr(planner_models, "model_config", lambda m, download=True: configs.get(m))
     out = _run("next", "--wiki-dir", tmp_path, "--no-claims", "--seed", 1, "--top", 2,
                "--model", MODEL, "--model", "EleutherAI/pythia-70m")  # fmt: skip
     assert "Explore draws by model (neurons covered):" in out
