@@ -388,6 +388,7 @@ for _command in site_commands("OPENINTERPRETABILITY_SITE_URL", project_site_url)
 # Registers the registry-maintenance commands on `cli`.
 from openinterpretability import (  # noqa: E402, F401
     cli_answers,
+    cli_ask,
     cli_baseline,
     cli_benchmark,
     cli_build,

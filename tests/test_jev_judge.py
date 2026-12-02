@@ -6,6 +6,7 @@ import json
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
@@ -45,17 +46,20 @@ def test_is_jev_model_and_api_key_lookup(tmp_path, monkeypatch):
     with pytest.raises(AgentError, match="TYPESAFE_API_KEY is not set"):
         jev.api_key({}, dot)
 
-    # Missing .env and missing env var raises AgentError naming the path.
+    # Missing .env and missing env var raises AgentError.
     missing = tmp_path / "missing.env"
-    with pytest.raises(AgentError, match=str(missing)):
+    with pytest.raises(AgentError, match="TYPESAFE_API_KEY is not set"):
         jev.api_key({}, missing)
 
-    # Default env and dotenv use os.environ and lowercase Path(".env").
+    # Default env and dotenv use os.environ and providers.dotenv_paths (#8421).
+    from openinterpretability import providers
+
+    monkeypatch.setattr(providers, "dotenv_paths", lambda: [Path(".env")])
     empty_dir = tmp_path / "empty"
     empty_dir.mkdir()
     monkeypatch.chdir(empty_dir)
     monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
-    with pytest.raises(AgentError, match=r"or \.env\.$"):
+    with pytest.raises(AgentError, match=r"or in \.env\.$"):
         jev.api_key()
     monkeypatch.chdir(tmp_path)
     dot.write_text("TYPESAFE_API_KEY=cwd-key\n")
@@ -278,3 +282,15 @@ def test_explanation_judge_dispatches_typesafe_and_pricing_prices_jev(monkeypatc
         at=datetime(2026, 12, 1, tzinfo=UTC), input_tokens=1_000_000, output_tokens=500
     )
     assert pricing.cost_usd("typesafe/jev-1.14.0", [req]) == pytest.approx(0.042)
+
+
+def test_auto_picks_jev_only_when_a_key_is_found(monkeypatch, tmp_path):
+    from openinterpretability import providers
+
+    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
+    monkeypatch.setattr(providers, "dotenv_paths", lambda: [tmp_path / ".env"])
+    assert jev.resolve_judge("auto") is None  # no key: the steps keep their own judges
+    (tmp_path / ".env").write_text("TYPESAFE_API_KEY=k\n")
+    assert jev.resolve_judge("auto") == jev.MODEL == "typesafe/jev-latest"
+    assert jev.resolve_judge("") is None and jev.resolve_judge(None) is None
+    assert jev.resolve_judge("none") is None

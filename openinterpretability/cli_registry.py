@@ -179,6 +179,19 @@ def _refuse_while_paused() -> None:
     "explanation-judge subagents.",
 )
 @click.option(
+    "--judge",
+    default="auto",
+    show_default=True,
+    help="For --steps: the model that scores the explanation. 'auto' is Jev "
+    "(typesafe/jev-latest) when a TypeSafe key is found, else the steps' own judges; "
+    "'none' keeps those (#8425).",
+)
+@click.option(
+    "--reviewer-provider",
+    help="For --steps: a provider whose own Claude Code session reviews "
+    "(`open-interpretability ask`), so the reviewer differs from the driver (#8425).",
+)
+@click.option(
     "--until-verified/--no-until-verified", "until_verified", default=None,
     help="Force the draw to keep going on its unit until VERIFIED, or not. Default: a "
     "seeded chance (until_verified.UNTIL_VERIFIED_SHARE).",
@@ -205,6 +218,8 @@ def next_experiment(
     fresh_corpus,
     proposer,
     reviewer,
+    judge,
+    reviewer_provider,
     until_verified,
     max_turns,
     continue_slug,
@@ -222,7 +237,8 @@ def next_experiment(
     source = click.get_current_context().get_parameter_source("corpus")
     weekly_corpus = not fresh_corpus and source == ParameterSource.DEFAULT
     if continue_slug:
-        _print_next_turn(continue_slug, wiki_dir, corpus, proposer, reviewer, weekly_corpus)
+        others = _others(judge, reviewer_provider)
+        _print_next_turn(continue_slug, wiki_dir, corpus, proposer, reviewer, weekly_corpus, others)
         return
     if fresh_corpus and source != ParameterSource.DEFAULT:
         raise click.UsageError("--fresh-corpus and --corpus both set the scan's corpus.")
@@ -244,7 +260,9 @@ def next_experiment(
         click.echo(f"Until verified: yes, at most {max_turns} turns (#4485).")
     if steps:
         turns = max_turns if keep else None
-        _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns, weekly_corpus)
+        others = _others(judge, reviewer_provider)
+        _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns,
+                     weekly_corpus=weekly_corpus, others=others)  # fmt: skip
 
 
 def _describe(plan, top: int) -> None:
@@ -267,9 +285,34 @@ def _describe(plan, top: int) -> None:
     _list_candidates(plan, top)
 
 
+def _others(judge: str, reviewer_provider: str | None) -> dict:
+    """The judge and the reviewing provider for a draw's steps, and say which judge (#8425).
+
+    Args:
+        judge: ``--judge``: ``auto``, ``none`` or a model.
+        reviewer_provider: ``--reviewer-provider``, or None.
+
+    Returns:
+        Keyword arguments for :func:`openinterpretability.draw_steps.steps`.
+    """
+    from openinterpretability.agents.jev import resolve_judge
+
+    if reviewer_provider:
+        from openinterpretability import providers
+
+        try:
+            providers.load(reviewer_provider)
+        except ValueError as exc:
+            raise click.BadParameter(str(exc), param_hint="--reviewer-provider") from exc
+    chosen = resolve_judge(judge)
+    click.echo("Judge: " + (chosen or "the subagent judges"))
+    return {"judge": chosen, "reviewer_provider": reviewer_provider}
+
+
 def _print_steps(
-    plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns=None, weekly_corpus=False
-) -> None:
+    plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns=None, *, weekly_corpus,
+    others: dict | None = None,
+) -> None:  # fmt: skip
     """Record the draw in the ledger, then print its steps, whose claim commits the entry.
 
     ``turns`` is an until-verified draw's turns, at most, or None for one turn.
@@ -284,8 +327,15 @@ def _print_steps(
     click.echo(
         render(
             draw_steps(
-                plan, corpus, proposer, reviewer, fresh_corpus, ledger, weekly_corpus=weekly_corpus
-            )
+                plan,
+                corpus,
+                proposer,
+                reviewer,
+                fresh_corpus,
+                ledger,
+                weekly_corpus=weekly_corpus,
+                **(others or {}),
+            )  # fmt: skip
         )
     )
     if turns:
@@ -293,8 +343,9 @@ def _print_steps(
 
 
 def _print_next_turn(
-    slug: str, wiki_dir, corpus, proposer, reviewer, weekly_corpus: bool = False
-) -> None:
+    slug: str, wiki_dir, corpus, proposer, reviewer, weekly_corpus: bool = False,
+    others: dict | None = None,
+) -> None:  # fmt: skip
     """The steps of an until-verified draw's next turn on ``slug``, after its claim (#4485)."""
     from openinterpretability import until_verified as uv
     from openinterpretability.draw_steps import render
@@ -305,7 +356,8 @@ def _print_next_turn(
         raise click.ClickException(f"{slug} has no superseding follow-up: the draw ends here.")
     c = plan.choice
     click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
-    next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus)
+    next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus,
+                            **(others or {}))  # fmt: skip
     click.echo(render(next_steps[1:]))
 
 

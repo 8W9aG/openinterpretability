@@ -204,3 +204,33 @@ def test_sessions_that_landed_nothing_are_summed_not_averaged():
         SessionTokens("b", 1, 0, 500, 0, 0, "issue"),
     ]
     assert summary(e)[-1] == "per merged issue (2): 0.8k tokens"
+
+
+def _head(*args: str, show: str) -> subprocess.CompletedProcess:
+    """Run the script up to its tool checks, then print ``show``."""
+    head = SCRIPT[: SCRIPT.index('command -v "$CLAUDE_BIN"')]
+    return subprocess.run(["/bin/bash", "-c", head + f'echo "{show}"\n', "loop", *args],
+                          cwd=ROOT, capture_output=True, text=True)  # fmt: skip
+
+
+def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next():
+    plain = _head(show="$STEP_MODELS|$REVIEWER").stdout.strip()
+    assert plain.endswith(" --judge auto|anthropic/claude-opus-5-5") or "--judge auto" in plain
+    out = _head("--proposer", "external/deepseek-flash", "--reviewer-provider", "muse",
+                "--judge", "none", show="$STEP_MODELS|$REVIEWER").stdout.strip()  # fmt: skip
+    assert out == "--reviewer-provider muse --judge none|external/muse-spark-1.3-contributor"
+
+
+def test_stop_marks_the_loops_worktree_and_exits(tmp_path):
+    tree = tmp_path / "tree"
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    out = _head("--stop", "--worktree", str(tree), show="not reached")
+    assert out.returncode == 0 and "stops once its current session ends" in out.stdout
+    assert (tree / ".git" / "loop-stop").exists() and "not reached" not in out.stdout
+    missing = _head("--stop", "--worktree", str(tmp_path / "none"), show="not reached")
+    assert missing.returncode == 1 and "no loop worktree" in missing.stderr
+
+
+def test_the_loop_clears_a_stale_stop_and_prints_how_to_stop():
+    assert 'rm -f "$(own_stop_marker)"' in SCRIPT
+    assert 'echo "To stop after the current session: $STOP_HINT"' in SCRIPT

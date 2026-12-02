@@ -404,7 +404,9 @@ def test_draw_steps_cli_next_and_loops_default_to_weekly_corpus(tmp_path, monkey
     seen_nt = []
     monkeypatch.setattr(
         "openinterpretability.cli_registry._print_next_turn",
-        lambda slug, wd, corp, prop, rev, weekly=False: seen_nt.append((slug, corp, weekly)),
+        lambda slug, wd, corp, prop, rev, weekly=False, others=None: seen_nt.append(
+            (slug, corp, weekly)
+        ),
     )
     runner.invoke(cli, ["next", "--wiki-dir", str(tmp_path), "--continue", "m/L0/N0-positive"])
     runner.invoke(

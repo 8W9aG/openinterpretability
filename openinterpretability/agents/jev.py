@@ -20,6 +20,7 @@ from openinterpretability.core import costs
 from openinterpretability.core.exceptions import AgentError
 
 PREFIX = "typesafe/"
+MODEL = "typesafe/jev-latest"  # the loops' judge whenever a key is found (#8425)
 DEFAULT_BASE_URL = "https://api.typesafe.ai"
 API_KEY_ENV = "TYPESAFE_API_KEY"
 BASE_URL_ENV = "TYPESAFE_BASE_URL"
@@ -48,33 +49,60 @@ def is_jev_model(model: str) -> bool:
 
 
 def api_key(env: Mapping[str, str] | None = None, dotenv: Path | None = None) -> str:
-    """Read ``TYPESAFE_API_KEY`` from ``env`` or a git-ignored ``.env`` file.
+    """Read ``TYPESAFE_API_KEY``: the environment first, then ``.env`` (#8421).
 
     Args:
         env: Environment mapping; defaults to ``os.environ``.
-        dotenv: Fallback ``.env`` path; defaults to ``Path('.env')``.
+        dotenv: One ``.env`` path to read; by default this folder's ``.env``, then the
+            main checkout's (``providers.dotenv_paths``).
 
     Returns:
         The non-empty API key string.
 
     Raises:
-        AgentError: When the key is missing from both ``env`` and ``dotenv``.
+        AgentError: When the key is missing from both.
 
     >>> api_key({"TYPESAFE_API_KEY": "demo-key"})
     'demo-key'
     """
+    from openinterpretability.providers import dotenv_value
+
     source = os.environ if env is None else env
     if value := source.get(API_KEY_ENV, "").strip():
         return value
-    path = Path(".env") if dotenv is None else dotenv
-    if path.exists():
-        prefix = f"{API_KEY_ENV}="
-        for line in path.read_text().splitlines():
-            if line.startswith(prefix) and (
-                found := line.removeprefix(prefix).strip().strip("\"'")
-            ):
-                return found
-    raise AgentError(f"{API_KEY_ENV} is not set in the environment or {path}.")
+    if value := dotenv_value(API_KEY_ENV, dotenv):
+        return value
+    raise AgentError(f"{API_KEY_ENV} is not set in the environment or in .env.")
+
+
+def resolve_judge(judge: str | None, env: Mapping[str, str] | None = None) -> str | None:
+    """The judge a draw's steps use: ``auto`` is Jev when a TypeSafe key is found (#8425).
+
+    #8212 measured Jev against Haiku on 163 stored tasks. Jev was as good on detection and
+    better on fuzzing, and far faster and cheaper (``docs/analyses/experiment-throughput.md``).
+
+    Args:
+        judge: ``auto``, ``none``, a model, or None (the same as ``none``).
+        env: Environment mapping, for the key; defaults to ``os.environ``.
+
+    Returns:
+        A judge model, or None for the steps' own judges.
+
+    Examples:
+        >>> resolve_judge("auto", {API_KEY_ENV: "k"}), resolve_judge("none")
+        ('typesafe/jev-latest', None)
+        >>> resolve_judge("external/claude-haiku-5-5")
+        'external/claude-haiku-5-5'
+    """
+    if judge in (None, "", "none"):
+        return None
+    if judge != "auto":
+        return judge
+    try:
+        api_key(env)
+    except AgentError:
+        return None
+    return MODEL
 
 
 def _post_systemone(

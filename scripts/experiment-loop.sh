@@ -42,6 +42,14 @@ Usage: scripts/experiment-loop.sh [options]
   --one-heavy-job      Queue model loads and `make test` behind a machine-wide lock, so
                        loops in other checkouts don't run them at the same time (opt-in;
                        openinterpretability/core/heavy_lock.py)
+  --reviewer-provider NAME
+                       Review in a Claude Code session under this provider (`open-interpretability
+                       ask`), so another model reviews; the reviewer is then external/<its model>
+  --judge MODEL        The judge that scores each explanation: auto (default) is Jev
+                       (typesafe/jev-latest) when a TypeSafe key is found, else the subagent
+                       judges; 'none' keeps the subagents; or any judge model
+  --stop               Ask the loop with these --skill/--worktree options to stop once its
+                       current session ends, then exit at once
   -h, --help           Show this help
 
 Budgets count the dollars that `open-interpretability costs --usd` reports: priced LLM calls and
@@ -49,6 +57,8 @@ each session's own cost. The loop checks them between experiments, never during 
 the experiment that crosses a cap still finishes and posts. Calls with no price are not
 counted, and the loop warns when there are some.
 
+To stop this one loop after its current session: scripts/experiment-loop.sh --stop
+(scripts/issue-loop.sh --stop for an issue loop; add --worktree DIR if you gave one).
 To stop every loop on this machine after its current experiment, create the stop file:
   touch "${XDG_CACHE_HOME:-$HOME/.cache}/openinterpretability/stop"   (or $OPENINTERPRETABILITY_STOP_FILE)
 Remove it before you start a loop again.
@@ -60,6 +70,13 @@ and a running total (`open-interpretability costs`), and the session's tokens
 (`open-interpretability loop-tokens`, which also sums them per landed experiment and per
 merged issue). Set CLAUDE_BIN if `claude` is not on PATH.
 EOF
+}
+
+# This loop's own stop marker, in its worktree's git folder, so `git status` stays clean.
+own_stop_marker() {
+  local dir
+  dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  echo "$dir/loop-stop"
 }
 
 REPO=$(git rev-parse --show-toplevel)
@@ -77,6 +94,9 @@ DAILY_BUDGET=""
 CLAUDE_BIN=${CLAUDE_BIN:-claude}
 PROVIDER=""
 DRIVER_GIVEN=""
+REVIEWER_PROVIDER=""
+JUDGE=auto
+STOP=""
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -93,6 +113,9 @@ while [[ $# -gt 0 ]]; do
     --budget) BUDGET=$2; shift 2 ;;
     --daily-budget) DAILY_BUDGET=$2; shift 2 ;;
     --one-heavy-job) export OPENINTERPRETABILITY_HEAVY_LOCK=1; shift ;;
+    --reviewer-provider) REVIEWER_PROVIDER=$2; shift 2 ;;
+    --judge) JUDGE=$2; shift 2 ;;
+    --stop) STOP=1; shift ;;
     -h | --help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -105,10 +128,22 @@ case $SKILL in
   *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
 esac
 WORKTREE=${WORKTREE:-"$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"}
+if [[ -n $STOP ]]; then # mark this loop's worktree; the loop stops after its session
+  marker=$(own_stop_marker)
+  [[ -n $marker ]] || { echo "no loop worktree at $WORKTREE" >&2; exit 1; }
+  touch "$marker"
+  echo "The loop in $WORKTREE stops once its current session ends."
+  exit 0
+fi
+if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
+  REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
+fi
 # `next --steps` writes the subagent flow for external/ models, one command for API models.
 STEP_MODELS=""
 [[ $PROPOSER != external/* ]] && STEP_MODELS+=" --proposer $PROPOSER"
 [[ $REVIEWER != external/* ]] && STEP_MODELS+=" --reviewer $REVIEWER"
+[[ -n $REVIEWER_PROVIDER ]] && STEP_MODELS+=" --reviewer-provider $REVIEWER_PROVIDER"
+STEP_MODELS+=" --judge $JUDGE"
 
 command -v "$CLAUDE_BIN" >/dev/null || { echo "claude not found; set CLAUDE_BIN" >&2; exit 1; }
 export CLAUDE_BIN # read by `open-interpretability claude-session`, which launches each session
@@ -136,6 +171,12 @@ fi
 
 LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"
+# A --stop left from before this run is stale: this run starts afresh.
+rm -f "$(own_stop_marker)"
+STOP_HINT="$0 --stop"
+[[ $0 != *issue-loop.sh && $SKILL == next-issue ]] && STOP_HINT+=" --skill next-issue"
+[[ $WORKTREE != "$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX" ]] && STOP_HINT+=" --worktree $WORKTREE"
+echo "To stop after the current session: $STOP_HINT"
 
 prompt() {
   if [[ $SKILL == next-issue ]]; then issue_prompt; return; fi
@@ -233,6 +274,13 @@ todays_logs() {
 check_limits() { # $1: the iteration about to start, or that just ended
   if stop_requested; then
     echo "[$1] stop file $(stop_file) exists; stopping. Remove it to run loops again."
+    exit 0
+  fi
+  local marker
+  marker=$(own_stop_marker)
+  if [[ -n $marker && -e $marker ]]; then
+    rm -f "$marker"
+    echo "[$1] asked to stop (--stop); stopping."
     exit 0
   fi
   local args=() s f total today
