@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 
+import torch
+
 from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent, draft_claims
 from openinterpretability.agents.review_measurements import _delta_agrees
 from openinterpretability.core.schemas import (
@@ -24,11 +26,22 @@ from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.units import peak_strength, unit_of
 
+# Diverse ordinary prose (mix of punctuated and unpunctuated) to catch broad triggers (#7005).
+BASELINE_PROBES = (
+    "The train arrived at the central station ten minutes early",
+    "In 1998, the committee met in Geneva to review the report.",
+    "Water boils at one hundred degrees Celsius at sea level",
+    "She walked to the corner shop and bought a loaf of bread.",
+    "The quick brown fox jumps over the lazy dog near the river",
+    "After the rain stopped, children ran outside into the yard.",
+)
+
 REFINE_INSTRUCTIONS = (
     "\nRefine your hypothesis and counterfactuals from these live measurements:\n"
     "- If a counterfactual still fired (>= 0.25) when you expected it to drop, revise the "
     "explanation or sharpen the trigger so hard negatives stay inactive.\n"
     "- If a base prompt failed to fire (< 0.25), tighten the explanation to match what fires.\n"
+    "- If ordinary prose fired (>= 0.25), widen your explanation to cover those peak tokens.\n"
     "- Set `mechanism` to match the measured ablation mechanism unless you change the base "
     "prompts so ablation matches.\n"
     "- Update your 3-10 counterfactual pairs and `expected_delta` values to match the measured "
@@ -36,9 +49,74 @@ REFINE_INSTRUCTIONS = (
 )
 
 
+def _peak_detail(runner: NeuronHookRunner, unit, text: str) -> tuple[float | None, str]:
+    """Measure ``text``'s peak strength and, when tokenizable, its peak token note.
+
+    Args:
+        runner: Loaded model hook runner (or lightweight test double).
+        unit: Resolved unit handle.
+        text: Prompt text to measure.
+
+    Returns:
+        ``(peak_activation, token_note)`` where ``token_note`` names the peak token and
+        position, or ``""`` when unmeasured or no tokenizer is attached.
+    """
+    if not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
+        return peak_strength(runner, unit, text), ""
+    encoded = runner.encode(text)
+    values = unit.strengths(runner, encoded)[0]
+    start = int(unit.skip_first)
+    measured = values[start:]
+    if not measured.numel():
+        return None, ""
+    offset = int(measured.argmax())
+    pos = start + offset
+    tok = runner.tokenizer.decode([int(encoded["input_ids"][0, pos])])
+    return float(measured[offset]), f" (peak {tok!r}@{pos})"
+
+
+def _baseline_lines(runner: NeuronHookRunner, unit, scale: float, thresh: float) -> list[str]:
+    """Measure :data:`BASELINE_PROBES` in one batch to surface broad background triggers.
+
+    Args:
+        runner: Loaded model hook runner (or lightweight test double).
+        unit: Resolved unit handle.
+        scale: Positive unit activation scale from the scan.
+        thresh: Active threshold fraction of ``scale``.
+
+    Returns:
+        Summary lines for the refinement prompt, or empty list for non-runner test doubles.
+    """
+    if not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
+        return []
+    # Score all ordinary-prose baseline sentences in one batch to catch broad triggers.
+    encoded = runner.encode(list(BASELINE_PROBES))
+    strengths = unit.strengths(runner, encoded).float()
+    ids = encoded["input_ids"]
+    mask = encoded.get("attention_mask", torch.ones_like(ids)).bool()
+    start = int(unit.skip_first)
+    fired: list[str] = []
+    for row, text in enumerate(BASELINE_PROBES):
+        keep = mask[row]
+        row_vals, row_ids = strengths[row][keep], ids[row][keep]
+        measured = row_vals[start:]
+        offset = int(measured.argmax())
+        pos = start + offset
+        ratio = float(measured[offset]) / scale
+        if ratio >= thresh:
+            tok = runner.tokenizer.decode([int(row_ids[pos])])
+            fired.append(f"  - {ratio:.3f} (peak {tok!r}@{pos}) {text!r}")
+    total = len(BASELINE_PROBES)
+    header = (
+        f"Ordinary-prose specificity check ({len(fired)}/{total} active >= {thresh:.2f} * max):"
+    )
+    return [header, *fired]
+
+
 def _pair_line(
     index: int, base_prompt: str, cf_prompt: str, expected: float,
     base_act: float | None, cf_act: float | None, scale: float, policy: ReviewPolicy,
+    base_note: str, cf_note: str,
 ) -> str:  # fmt: skip
     """Format one counterfactual pair's live measurement for the refinement prompt.
 
@@ -51,12 +129,14 @@ def _pair_line(
         cf_act: Measured counterfactual peak activation, or ``None`` if unmeasured.
         scale: Positive unit activation scale from the scan.
         policy: Review policy supplying delta agreement tolerances.
+        base_note: Optional peak-token annotation for ``base_prompt``.
+        cf_note: Optional peak-token annotation for ``cf_prompt``.
 
     Returns:
         Formatted summary line for the pair.
     """
-    b_text = "unmeasured" if base_act is None else f"{base_act / scale:.3f}"
-    c_text = "unmeasured" if cf_act is None else f"{cf_act / scale:.3f}"
+    b_text = "unmeasured" if base_act is None else f"{base_act / scale:.3f}{base_note}"
+    c_text = "unmeasured" if cf_act is None else f"{cf_act / scale:.3f}{cf_note}"
     if base_act is not None and cf_act is not None:
         observed = (base_act - cf_act) / scale
         status = "PASS" if _delta_agrees(expected, observed, policy) else "FAIL"
@@ -135,8 +215,8 @@ def measure_feedback(
         f"Active threshold ({thresh:.2f} * max): {thresh * scale:.4f}.",
     ]
     for idx, cf in enumerate(draft.counterfactuals, 1):
-        b_act = peak_strength(runner, unit, cf.base_prompt)
-        c_act = peak_strength(runner, unit, cf.counterfactual_prompt)
+        b_act, b_note = _peak_detail(runner, unit, cf.base_prompt)
+        c_act, c_note = _peak_detail(runner, unit, cf.counterfactual_prompt)
         lines.append(
             _pair_line(
                 idx,
@@ -147,8 +227,11 @@ def measure_feedback(
                 c_act,
                 scale,
                 active_policy,
+                b_note,
+                c_note,
             )  # fmt: skip
         )
+    lines.extend(_baseline_lines(runner, unit, scale, thresh))
     if ablation := _ablation_line(runner, unit, draft):
         lines.append(ablation)
     lines.append(REFINE_INSTRUCTIONS)
