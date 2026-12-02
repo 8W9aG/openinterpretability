@@ -12,13 +12,13 @@ from openinterpretability.core.schemas import ExperimentProvenance, HeadIdentifi
 
 
 def test_sweep_layer_sums_by_position_keys():
-    sums = sweep.LayerSums(width=2)
+    sums = sweep.LayerSums(width=2, n_tokens=2, n_positions=2)
     acts = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
     maxima = {"positive": torch.tensor([3.0, 4.0]), "negative": torch.tensor([1.0, 1.0])}
-    sums.add(acts, [10, 20], [0.1, 0.2], maxima)
-    assert set(sums.by_position) == {0, 1}
-    assert torch.allclose(sums.by_position[0], torch.tensor([1.0, 2.0, 1.0], dtype=torch.float64))
-    assert torch.allclose(sums.by_position[1], torch.tensor([3.0, 4.0, 1.0], dtype=torch.float64))
+    sums.add(acts, [0, 1], [0.1, 0.2], maxima)
+    assert torch.allclose(sums.pos_sums[0], torch.tensor([1.0, 2.0], dtype=torch.float64))
+    assert torch.allclose(sums.pos_sums[1], torch.tensor([3.0, 4.0], dtype=torch.float64))
+    assert torch.allclose(sums.pos_counts, torch.tensor([1.0, 1.0], dtype=torch.float64))
 
 
 def test_loop_sessions_landed_pr_boundary_and_stranded_branch():
