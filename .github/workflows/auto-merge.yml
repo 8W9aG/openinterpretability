@@ -16,7 +16,7 @@ name: Auto-merge
 #
 # pull_request_target runs this file from main with a write token, also for fork PRs, so
 # it must never check out or run the PR's code: it reads the PR's file list through the
-# API and nothing else. Same rule as land-experiment's step 7.
+# API and nothing else. Same rule as land-experiment's step 6.
 on:
   pull_request_target:
     branches: [main]
