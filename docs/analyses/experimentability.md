@@ -57,7 +57,28 @@ Per dollar, the order of the families reverses. Muse's attempts cost about a fif
 - **First attempts only.** The label is the first attempt's verdict. A pole that passes on a retry counts as a failure here.
 - **Two models.** Qwen2.5-0.5B's sweep needs about 4.7 GB for its running sums by token, so it waits for a memory change.
 - **Ties in the calibrated chances.** Venn–ABERS's isotonic steps give many poles the same chance, so the top of the ranking holds long ties.
-- **Predictions, not measurements.** The issue's batch of real experiments, with a fixed random slice that measures how well the ranking holds, is #7989.
+- **Predictions, not measurements.** The prospective 60-pole batch below (#7989) measures how well the ranking holds on real experiments.
+
+## Prospective 60-pole batch (#7989, 2026-12-01)
+
+We ran a fresh `EleutherAI/pythia-70m` sweep (24,576 poles, 843 already studied excluded) and refitted `scripts/sweep_predict.py` on 843 first attempts (182 VERIFIED, held-out AUC 0.717). Because `pythia-70m` uses GELU, zero poles were strictly silent (`min max_activation = 0.098`, `min active_share = 0.00015`). However, 10,664 of 24,576 poles (43.4%) had `active_share > 0.50` (default-on). That left 23,733 eligible unstudied non-silent poles.
+
+We drew 60 poles deterministically (`seed = 7989`). First, we drew a fixed simple random slice of 20 poles from all 23,733 eligible poles (`inclusion_prob = 20 / 23733`). Second, we drew the 40 highest-ranked remaining poles by calibrated DeepSeek chance, breaking Venn–ABERS ties with raw CatBoost probability (`inclusion_prob = 1.0`).
+
+Every pole used the exact same pipeline: shared weekly corpus (`2026-W49`, #8209), fast lenses and attribution (#8214), two-call `deepseek/deepseek-flash` proposer (`reasoning_effort="none"`, #8208), and independent two-pass `claude-sonnet-5-5` reviewer (`probe_prompt` plus `token_check_prompt`). `evaluate_submission` scored every auditable submission deterministically. Predictions and batch outputs stay in `docs/analyses/experimentability-batch.jsonl`, separate from `wiki/experiments/` and `coverage_target`.
+
+| Slice | Drawn | Auditable | VERIFIED (all drawn) | 95% Wilson CI | VERIFIED (auditable) | Med `bal_acc` | Proposer USD / VERIFIED | Total API USD / VERIFIED | Agent wall / VERIFIED |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Top-ranked | 40 | 38 (95.0%) | **9 (22.5%)** | 12.3%–37.5% | 9/38 (23.7%) | **0.800** | **$0.0221** | **$0.781** | **358.9 s** |
+| Random slice | 20 | 12 (60.0%) | **1 (5.0%)** | 0.9%–23.6% | 1/12 (8.3%) | 0.666 | $0.0652 | $2.200 | 1,064.7 s |
+
+### Key findings from the prospective batch
+
+1. **Sweep ranking cuts cost per VERIFIED pole by ~3× and lifts quality strongly.** Top-ranked draws verified **4.5× more often** per draw than the random slice (22.5% vs 5.0%, Fisher exact *p* = 0.142). Two stages drove the gain. First, auditability rose from 60.0% to 95.0% (Fisher *p* = 0.0014). Second, auditable `balanced_accuracy` jumped from 0.666 to 0.800 median (Mann–Whitney *p* = 0.0015, specificity 0.333 → 0.750). Proposer spend dropped **3.0×** per VERIFIED pole ($0.0652 → **$0.0221**), and total API spend dropped **2.8×** ($2.200 → **$0.781**). Agent wall time per VERIFIED pole dropped **3.0×** (1,065 s → **359 s**).
+2. **Ranking order generalizes cleanly, while raw calibration is overconfident.** On the 20 random-slice poles, prospective AUC reached **0.737** (Brier 0.1567) and **0.758** across all 60 poles, beating the 0.717 CV AUC. Among the 12 auditable random poles, prospective AUC reached **0.909** (Brier 0.1065). However, predicted chances ran far above observed rates. Random-slice predictions averaged 0.353 vs 0.050 observed (0.276 vs 0.083 auditable), and top-40 predictions averaged 0.800 vs 0.225. Two shifts explain the gap:
+   - *Missing default-on labels (#8113):* `sweep_predict.py` never saw default-on stops during training. Seven of the 10 higher-ranked random poles hit default-on stops (`active_share > 0.50`), vs 1 of the bottom 10.
+   - *Independent review shift (#8208):* Historical `verdicts.jsonl` DeepSeek labels came from self-reviewed `claude-ds` runs (~30% VERIFIED). This batch used a strictly independent two-pass `claude-sonnet-5-5` reviewer.
+3. **Unbiased coverage estimates require the random slice or IPW.** From the fixed random slice alone (`n = 20`), estimated first-attempt coverage over all 23,733 eligible poles is **5.0% (95% CI 0.9%–23.6%)**. Among the 60% auditable pool, it is **8.3%**. Exact stratified Horvitz–Thompson inverse-propensity weighting across all 60 poles gives **5.03% (SE 4.99%)**, matching the random slice within 0.03 points. An unweighted average over all 60 poles (10/60 = 16.7%) would overstate true coverage by **3.3×**.
 
 ## Reproduce
 
