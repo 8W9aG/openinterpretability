@@ -102,6 +102,7 @@ Ships with protocol version **0.10**.
 - `open-interpretability corpus` no longer stops on a document with no letters, such as only digits or punctuation. fastText gives such text no label, and the language detector now records no language for it.
 - The model worker's client connects only to a socket owned by the current user, with no group or other access. Otherwise it runs the command in-process (#8315).
 - The tests no longer fail with "CUDA error: out of memory" when other jobs fill the machine's GPU. torch's optimizers created a CUDA context in every test worker on a machine with a GPU, even for tensors on the CPU. The test session now hides the GPU. Set `OPENINTERPRETABILITY_TEST_GPU=1` to run the CUDA tests (`tests/test_cuda_streaming.py`).
+- `test_batched_leave_one_out_and_vectorized_keep_hooks_match_sequential` runs its model in float64, so it no longer fails on macOS, where float32 rounds differently (#8344).
 
 ## [0.6.4] - 2026-12-01
 
