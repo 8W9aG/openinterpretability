@@ -22,6 +22,7 @@ import contextlib
 import json
 import os
 import socket
+import stat
 import sys
 import traceback
 from pathlib import Path
@@ -269,6 +270,32 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
         path.unlink(missing_ok=True)
 
 
+def own_socket(path: str) -> bool:
+    """Whether ``path`` is a socket that this user owns, with no group or other access.
+
+    The client sends its whole environment to the worker, so it must reach only this
+    user's own worker. The worker binds its socket with mode 0600 (:func:`serve`).
+
+    Args:
+        path: The worker's socket.
+
+    Returns:
+        True when the socket is this user's alone. Where there are no user ids (Windows),
+        any socket passes.
+
+    Examples:
+        >>> own_socket("/no/such/socket")
+        False
+    """
+    try:
+        found = os.lstat(path)
+    except OSError:
+        return False
+    getuid = getattr(os, "getuid", None)
+    owned = getuid is None or found.st_uid == getuid()
+    return stat.S_ISSOCK(found.st_mode) and owned and not found.st_mode & 0o077
+
+
 def forward(path: str, argv: list[str]) -> int | None:
     """Send the command to the worker at ``path``, print its output, and return its code.
 
@@ -279,6 +306,8 @@ def forward(path: str, argv: list[str]) -> int | None:
     Returns:
         The command's exit code, or None if the worker can't be reached.
     """
+    if not own_socket(path):  # another user's socket would read our environment
+        return None
     # Stream is the default type.
     client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
     try:

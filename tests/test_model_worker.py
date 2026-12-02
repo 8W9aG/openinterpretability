@@ -147,15 +147,22 @@ def test_the_worker_streams_a_commands_output_and_returns_its_code(monkeypatch, 
 def _scripted_server(path: Path, replies: list[bytes]) -> tuple[socket.socket, threading.Thread]:
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(str(path))
+    os.chmod(path, 0o600)  # as the worker binds its own (serve)
     server.listen()
     got = []
 
     def reply():
-        conn, _ = server.accept()
-        got.append(json.loads(mw._read_line(conn)))
-        for message in replies:
-            conn.sendall(message)
-        conn.close()
+        try:
+            conn, _ = server.accept()
+        except OSError:  # the test closed the socket with no client: nothing to answer
+            return
+        conn.settimeout(5)  # a request with no newline ends the read, not the test run
+        try:  # a bad request still closes the connection, so the client never waits forever
+            got.append(json.loads(mw._read_line(conn)))
+            for message in replies:
+                conn.sendall(message)
+        finally:
+            conn.close()
 
     thread = threading.Thread(target=reply, daemon=True)
     thread.start()
@@ -324,3 +331,46 @@ def test_read_line_keeps_a_lines_own_trailing_spaces():
     assert mw._read_line(left) == b'{"argv": ["a "]}  '
     left.close()
     right.close()
+
+
+def test_forward_refuses_a_socket_that_others_can_open(short_dir):
+    """A socket with group or other access may be another user's: the environment stays here."""
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(path, [b'{"exit": 0}\n'])
+    os.chmod(path, 0o660)  # noqa: S103 (group access, which the client must refuse)
+    assert mw.forward(str(path), ["audit"]) is None
+    assert thread.got == []  # nothing was sent
+    server.close()
+
+
+def test_own_socket_needs_a_socket_of_this_user(short_dir, monkeypatch):
+    path = short_dir / "w.sock"
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(str(path))
+    os.chmod(path, 0o600)  # as the worker binds its own (serve)
+    assert mw.own_socket(str(path))
+    plain = short_dir / "file"
+    plain.write_text("x")
+    plain.chmod(0o600)
+    assert not mw.own_socket(str(plain))  # not a socket
+    other = os.getuid() + 1
+    monkeypatch.setattr(mw.os, "getuid", lambda: other)
+    assert not mw.own_socket(str(path))  # another user's
+    monkeypatch.delattr(mw.os, "getuid")
+    assert mw.own_socket(str(path))  # no user ids: any socket of mode 0600 passes
+    server.close()
+
+
+def test_own_socket_is_false_for_a_missing_path(short_dir):
+    assert mw.own_socket(str(short_dir / "none.sock")) is False
+
+
+def test_forward_gives_none_for_a_stale_socket_of_this_user(short_dir):
+    """The socket file is ours, but its worker has gone: nothing listens."""
+    path = short_dir / "w.sock"
+    stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    stale.bind(str(path))
+    os.chmod(path, 0o600)
+    stale.close()  # the file stays, with no listener
+    assert mw.own_socket(str(path))
+    assert mw.forward(str(path), ["audit"]) is None
