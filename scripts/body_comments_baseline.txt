@@ -140,7 +140,6 @@ openinterpretability/verdict_regression.py::verdict_drift
 openinterpretability/wiring_backfill.py::wire
 openinterpretability/wordnet.py::categorise
 openinterpretability/wordnet.py::format_for_proposer
-scripts/a11y_check.py::main
 scripts/ane_backward.py::convert
 scripts/ane_backward.py::main
 scripts/ane_qualify.py::qualify_layer

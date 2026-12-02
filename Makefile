@@ -71,7 +71,9 @@ sample-run:
 	mkdir -p build/sample-records
 	cp $(SAMPLE_RECORDS) build/sample-records/
 	uv run open-interpretability wiki --import-dir build/sample-records --wiki-dir build/sample-wiki
-	@$(MAKE) --no-print-directory build WIKI_DIR=build/sample-wiki
+	@# two fake pending rows, so the accessibility check sees the pending table (#5429)
+	@OPENINTERPRETABILITY_PENDING_FILE=tests/fixtures/sample-pending.json \
+		$(MAKE) --no-print-directory build WIKI_DIR=build/sample-wiki
 	@echo "Open $(DIST_DIR)/index.html, or run 'make serve' for DuckDB/Pagefind (needs HTTP)."
 
 # Run experiments back to back with headless Claude Code; see scripts/experiment-loop.sh --help.
