@@ -96,15 +96,27 @@ class MatchView:
 
     @property
     def rotated(self) -> float:
-        """The highest rotated baseline that a row of the match reports.
+        """The highest rotated baseline that a row of the match reports, measured or estimated.
 
         Examples:
             >>> from types import SimpleNamespace as NS
-            >>> rows = [NS(sister=None, rotated=r) for r in (0.2, 0.1)]
+            >>> rows = [NS(sister=None, reference=r) for r in (0.2, 0.1)]
             >>> MatchView(PoleView("m--a/L0/N7-negative", None), None, rows).rotated
             0.2
         """
-        return max(r.rotated for r in self.rows)
+        return max(r.reference for r in self.rows)
+
+    @property
+    def estimated(self) -> bool:
+        """Whether a row of the match gives the formula's estimate, not a rotation (#8284).
+
+        Examples:
+            >>> from types import SimpleNamespace as NS
+            >>> rows = [NS(estimated=False), NS(estimated=True)]
+            >>> MatchView(PoleView("m--a/L0/N7-negative", None), None, rows).estimated
+            True
+        """
+        return any(r.estimated for r in self.rows)
 
 
 def pole_info(models) -> dict[str, tuple[str, str, str]]:

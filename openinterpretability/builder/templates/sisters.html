@@ -21,7 +21,7 @@
         <tr>
           {% for p in (here, there) %}<td class="py-1 pr-3">{% if p.href %}<a class="underline" href="{{ root }}{{ p.href }}">{{ p.label }}</a>{% else %}{{ p.label }}{% endif %}</td>{% endfor %}
           <td class="py-1 pr-3 text-right tabular-nums">{{ "%.2f" | format(m.pearson) }}</td>
-          <td class="py-1 pr-3 text-right tabular-nums">{{ "%.2f" | format(m.rotated) }}</td>
+          <td class="py-1 pr-3 text-right tabular-nums">{% if m.estimated %}<span title="The formula's estimate of the rotated baseline (#8284)">≈</span>{% endif %}{{ '%.2f' | format(m.rotated) }}</td>
           <td class="py-1 pr-3 font-sans">{% for s in m.studies %}{{ status_badge(s.status) }} {% else %}<span class="text-slate-500">none</span>{% endfor %}</td>
           <td class="py-1"><a class="underline" href="{{ root }}{{ m.href }}">Match</a></td>
         </tr>

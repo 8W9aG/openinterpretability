@@ -8,9 +8,11 @@ module splits the same computation into four stages:
    at every token goes to the CPU.
 2. **Forward.** Each other model runs over every layer. Each layer is correlated with
    every incoming series, at the boundaries that the two tokenizations share.
-3. **Match series and rotations.** Each other model runs to the deepest layer needed. It
-   keeps each match's series, and correlates each source pole with a rotated basis of its
-   top match's layer. Rotations go a few layers at a time, under a memory budget.
+3. **Match series and references.** Each other model runs to the deepest layer needed. It
+   keeps each match's series. It also sums each source pole's covariance with the raw
+   activations of its top match's layer. The reference is estimated from these sums
+   (:mod:`openinterpretability.harness.sister_reference`, #8284). One layer of the first
+   job also gets a real rotation, as a logged check of the estimate.
 4. **Backward.** Each source model runs over every layer, correlated with the incoming
    match series.
 
@@ -29,6 +31,7 @@ import torch
 
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
 from openinterpretability.harness.scan import BATCH_TOKENS, plan_batches
+from openinterpretability.harness.sister_reference import CovarianceSums
 from openinterpretability.harness.sisters import (
     Correlations,
     Sisters,
@@ -43,8 +46,6 @@ from openinterpretability.harness.sisters import (
 
 # A model as a stage loads it: (name, revision).
 ModelKey = tuple[str, str | None]
-# The largest total size of the rotations that one pass holds on the device.
-ROTATION_BYTES = 2 * 1024**3
 # The largest total size of the correlation sums that one pass keeps, on the CPU.
 CORRELATION_BYTES = 3 * 1024**3
 
@@ -53,8 +54,8 @@ CORRELATION_BYTES = 3 * 1024**3
 class Job:
     """One ordered pair: the ``units`` of ``source`` to match in ``other``.
 
-    The search fills in the fields after ``other_name``. ``other_name`` seeds the
-    rotations, as ``find_sisters`` does.
+    The search fills in the fields after ``other_name``. ``other_name`` seeds the check's
+    rotation, as ``find_sisters`` seeds its rotations.
     """
 
     source: ModelKey
@@ -75,7 +76,11 @@ class Job:
     match_series: list[torch.Tensor | None] = field(default_factory=list)  # per document
     back: list = field(default_factory=list)  # per match unit: its best source partner
     by_layer: dict[int, list[int]] = field(default_factory=dict)
-    rotated: dict[int, Correlations] = field(default_factory=dict)
+    rotated: dict[int, CovarianceSums] = field(default_factory=dict)
+    check_layer: int | None = None  # the layer that also gets a real rotation
+    check_corr: Correlations | None = None
+    # The check: (layer, real references, estimates), for the poles of that layer.
+    check: tuple[int, list[float], list[float]] | None = None
 
 
 @dataclass
@@ -94,14 +99,11 @@ def search(
     *,
     k: int = 5,
     batch_tokens: int = BATCH_TOKENS,
-    rotation_bytes: int = ROTATION_BYTES,
     correlation_bytes: int = CORRELATION_BYTES,
     progress: Callable[[str, int], None] | None = None,
 ) -> None:
     """Fill in each job's sisters, in four stages over the corpus (module docstring)."""
-    run = _Stages(
-        list(jobs), load, texts, k, batch_tokens, rotation_bytes, correlation_bytes, progress
-    )
+    run = _Stages(list(jobs), load, texts, k, batch_tokens, correlation_bytes, progress)
     for key in _keys(j.source for j in jobs):
         run.source_series(key)
     for key in _keys(j.other for j in jobs):
@@ -113,6 +115,7 @@ def search(
     for job in jobs:
         job.found = run.result(job)
         job.rows, job.match_series, job.rotated, job.back = [], [], {}, []
+        job.check_corr = None
 
 
 def _keys(keys) -> list[ModelKey]:
@@ -126,10 +129,10 @@ class _Stages:
     texts: Sequence[str]
     k: int
     batch_tokens: int
-    rotation_bytes: int
     correlation_bytes: int
     progress: Callable[[str, int], None] | None
     models: dict[ModelKey, _Model] = field(default_factory=dict)
+    checked: bool = False  # one real rotation per search, as a check of the estimate
 
     def tick(self, stage: str, n: int) -> None:
         if self.progress:
@@ -181,7 +184,7 @@ class _Stages:
         _free()
 
     def match_series(self, key: ModelKey) -> None:
-        """Stage 3: each match's series, and each pole's rotated reference."""
+        """Stage 3: each match's series, and the sums that estimate each pole's reference."""
         jobs = [j for j in self.jobs if j.other == key]
         for job in jobs:
             job.match_units = list(
@@ -191,44 +194,49 @@ class _Stages:
             job.by_layer = {}
             for i, ms in enumerate(job.matches):  # k >= 1, so every unit has a match
                 job.by_layer.setdefault(ms[0].layer, []).append(i)
-            job.rotated = {layer: Correlations(len(i)) for layer, i in job.by_layer.items()}
+            job.rotated = {layer: CovarianceSums(len(i)) for layer, i in job.by_layer.items()}
+            if not self.checked and job.by_layer:  # the search's one real rotation (#8284)
+                self.checked = True
+                job.check_layer = min(job.by_layer)
+                job.check_corr = Correlations(len(job.by_layer[job.check_layer]))
         runner = self.load(*key)
-        tokens = self.models[key].tokens
-        turned = sorted({layer for j in jobs for layer in j.by_layer})
-        for n, group in enumerate(_groups(turned, runner, self.rotation_bytes) or [[]]):
-            self._match_pass(runner, jobs, tokens, group, first=n == 0)
+        self._match_pass(runner, jobs, self.models[key].tokens)
         del runner
         _free()
 
-    def _match_pass(self, runner, jobs, tokens, group, first: bool) -> None:
-        """One pass of stage 3: the match series (on the first pass) and ``group``'s turns."""
-        name = jobs[0].other_name
+    def _match_pass(self, runner, jobs, tokens) -> None:  # long-function: one pass, three reads
+        """One pass of stage 3: the match series, the covariance sums and the check."""
         turns = {
-            layer: rotation(name, layer, runner.mlp_width(layer)).to(runner.device)
-            for layer in group
+            job.check_layer: rotation(
+                job.other_name, job.check_layer, runner.mlp_width(job.check_layer)
+            ).to(runner.device)
+            for job in jobs
+            if job.check_corr is not None
         }
-        layers = set(group) | ({u[0] for j in jobs for u in j.match_units} if first else set())
+        layers = {u[0] for j in jobs for u in j.match_units} | {
+            layer for j in jobs for layer in j.by_layer
+        }
         wanted = _union(tokens, [[r[1] for r in j.rows] for j in jobs])
-        columns = dict.fromkeys(layers)
-        for docs, rows in _passes(runner, tokens, wanted, columns, self.batch_tokens):
+        for docs, rows in _passes(runner, tokens, wanted, dict.fromkeys(layers), self.batch_tokens):
             for job in jobs:
                 sel = _select(docs, wanted, [job.rows[d][1] for d in docs])
-                reads = {layer for layer in group if layer in job.by_layer}
-                reads |= {u[0] for u in job.match_units} if first else set()
+                reads = {u[0] for u in job.match_units} | set(job.by_layer)
                 picked = {layer: _take(rows[layer], sel) for layer in reads}
-                if first:
-                    series = _strengths(picked, None, job.match_units)
-                    counts = [len(job.rows[d][1]) for d in docs]
-                    for d, part in _split(series, docs, counts):
-                        job.match_series[d] = part
+                series = _strengths(picked, None, job.match_units)
+                counts = [len(job.rows[d][1]) for d in docs]
+                for d, part in _split(series, docs, counts):
+                    job.match_series[d] = part
                 own = self._sources(job, docs, job.units).to(runner.device)
-                for layer in group:
-                    if layer in job.by_layer:
-                        xs = own[:, job.by_layer[layer]]
-                        job.rotated[layer].add_sources(xs)
-                        job.rotated[layer].add_targets(
-                            layer, xs, pole_columns(picked[layer] @ turns[layer])
-                        )
+                for layer, idx in job.by_layer.items():
+                    job.rotated[layer].add(own[:, idx], picked[layer])
+                if job.check_corr is not None:  # the real rotation of one layer, as a check
+                    xs = own[:, job.by_layer[job.check_layer]]
+                    job.check_corr.add_sources(xs)
+                    job.check_corr.add_targets(
+                        job.check_layer,
+                        xs,
+                        pole_columns(picked[job.check_layer] @ turns[job.check_layer]),
+                    )
             self.tick("matches", sum(len(wanted[d]) for d in docs))
 
     def backward(self, key: ModelKey) -> None:
@@ -294,14 +302,18 @@ class _Stages:
         back_of = dict(zip(units, backs, strict=True))  # pragma: no mutate, same len
         reference = {}
         for layer, idx in job.by_layer.items():
-            r = job.rotated[layer].pearson(layer).amax(dim=1)
-            ref_pairs = zip(idx, r.tolist(), strict=True)  # pragma: no mutate, equivalent: same len
-            reference.update({i: float(v) for i, v in ref_pairs})
+            estimates = job.rotated[layer].estimates()
+            reference.update(dict(zip(idx, estimates, strict=True)))  # pragma: no mutate, same len
+        if job.check_corr is not None:  # the check: the real rotation against the estimate
+            layer = job.check_layer
+            real = job.check_corr.pearson(layer).amax(dim=1).tolist()
+            job.check = (layer, real, [reference[i] for i in job.by_layer[layer]])
         return {
             unit: Sisters(
                 job.matches[i],
                 [back_of[(m.layer, m.neuron_idx, m.pole)] for m in job.matches[i]],
                 reference[i],
+                estimate=True,
             )
             for i, unit in enumerate(job.units)
         }
@@ -396,11 +408,6 @@ def _job_groups(jobs: list[Job], columns: int, budget: int, stage: str) -> list[
     the budget on its own gets a group of its own.
     """
     return _pack(jobs, [_width(job, stage) * columns * 8 for job in jobs], budget)
-
-
-def _groups(layers: list[int], runner, budget: int) -> list[list[int]]:
-    """``layers`` in order, cut into groups whose rotations fit in ``budget`` bytes."""
-    return _pack(layers, [runner.mlp_width(layer) ** 2 * 4 for layer in layers], budget)
 
 
 def _passes(

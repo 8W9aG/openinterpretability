@@ -145,13 +145,17 @@ def test_rows_cover_verified_poles_and_link_both_ways(tmp_path, qwen_runner, tex
         loads.append(name)
         return qwen_runner if name == "tiny" else twin
 
-    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": lambda _: None}
+    said = []
+    kw = {"corpus": "c", "corpus_sha256": "0" * 64, "errata": [], "echo": said.append}
     pair = ("tiny", "tiny-twin")
     assert sisters(records, load, out, texts, [pair], k=2, **kw) == {pair: 1}
+    (check,) = [s for s in said if s.startswith("check: ")]  # the one real rotation
+    assert check.startswith("check: tiny-twin L1, 1 poles, real/estimate median ")
     assert loads == ["tiny", "tiny-twin", "tiny-twin", "tiny"]  # one model at a time
     rows = load_rows(out)
     (row,) = rows["tiny/L1/N5-positive"]
     assert row.mutual and row.sister is not None and row.coverage == 1.0
+    assert row.rotated is None and row.estimated and 0 < row.reference == row.rotated_estimate
     assert row.sister.slug("tiny-twin") == "tiny-twin/L1/N5-positive"
     assert row.layers == row.other_layers == qwen_runner.n_layers
     assert sisters(records, load, out, texts, [pair], **kw) == {pair: 0}  # already done
@@ -160,6 +164,7 @@ def test_rows_cover_verified_poles_and_link_both_ways(tmp_path, qwen_runner, tex
     compile_site(records, site, sister_rows=rows)
     page = (site / "models/tiny/L1/N5.html").read_text()
     assert "Sister neurons" in page and "models/tiny-twin/L1/N5.html" in page
+    assert "estimate of the rotated baseline" in page
     back = (site / "models/tiny-twin/L1/N5.html").read_text()
     assert "Matched from" in back and "models/tiny/L1/N5.html" in back
     for model, other in (("tiny", "tiny-twin"), ("tiny-twin", "tiny")):
@@ -167,7 +172,7 @@ def test_rows_cover_verified_poles_and_link_both_ways(tmp_path, qwen_runner, tex
 
 
 def test_a_sister_must_be_mutual_and_beat_the_rotated_basis():
-    def row(back_slug, pearson, rotated):
+    def row(back_slug, pearson, rotated, key="rotated"):
         return SisterRow.model_validate(
             {
                 "slug": "m/L1/N5-positive",
@@ -188,11 +193,15 @@ def test_a_sister_must_be_mutual_and_beat_the_rotated_basis():
                         "back_pearson": pearson,
                     }
                 ],
-                "rotated": rotated,
+                key: rotated,
             }
         )
 
     assert row("m/L1/N5-positive", 0.8, 0.3).sister is not None
+    estimated = row("m/L1/N5-positive", 0.2, 0.3, key="rotated_estimate")
+    assert estimated.sister is None and estimated.estimated and estimated.reference == 0.3
+    assert row("m/L1/N5-positive", 0.4, 0.3, key="rotated_estimate").sister is not None
+    assert not row("m/L1/N5-positive", 0.4, 0.3).estimated
     assert row("m/L1/N6-positive", 0.8, 0.3).sister is None  # not mutual
     assert row("m/L1/N5-positive", 0.2, 0.3).sister is None  # below the rotated basis
 
@@ -395,7 +404,8 @@ def _same(staged, per_pair):
         for got, want in zip(s.matches + s.back, p.matches + p.back, strict=True):
             assert (got.layer, got.neuron_idx, got.pole) == (want.layer, want.neuron_idx, want.pole)
             assert got.pearson == pytest.approx(want.pearson, abs=1e-5)
-        assert s.rotated == pytest.approx(p.rotated, abs=1e-5)
+        # The staged search estimates the reference (#8284); find_sisters measures it.
+        assert s.estimate and not p.estimate
 
 
 @pytest.mark.parametrize("budget", [1, 10**9], ids=["one job a pass", "one pass"])
@@ -424,10 +434,11 @@ def test_the_staged_search_over_many_pairs_equals_the_search_per_pair(
         loads.append(name)
         return runners[name]
 
-    # Tiny batches and rotations one layer at a time, so that every stage takes several
-    # passes. A budget of 1 byte also gives each job a pass of its own.
-    search(jobs, load, texts, k=3, batch_tokens=64, rotation_bytes=1, correlation_bytes=budget)
+    # Tiny batches, so that every stage takes several passes. A budget of 1 byte also
+    # gives each job a pass of its own.
+    search(jobs, load, texts, k=3, batch_tokens=64, correlation_bytes=budget)
     assert len(loads) == 2 * 2 + 2 * 3  # 4 stages: sources q, g; others t, g, q
+    assert sum(j.check is not None for j in jobs) == 1  # one real rotation per search
     for job, (a, b) in zip(jobs, todo, strict=True):
         found, tokens = find_sisters(runners[a], runners[b], units[a], texts, other_name=b, k=3)
         _same(job.found, found)

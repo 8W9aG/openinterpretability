@@ -29,57 +29,30 @@ formula's inputs. It writes one JSON line per row::
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import click
 import torch
 
+from openinterpretability.harness import sister_reference as reference
 from openinterpretability.harness.sisters import paired_rows, pole_columns, rotation
 
-KAPPA = 0.5 / math.sqrt(0.5 - 1 / (2 * math.pi))  # corr(x, relu(z)) / corr(x, z), Gaussian
-DRAWS = 4000  # draws for M_w
+SEED = 4018  # the analysis's seed for M_w, so its published rows reproduce
 
 
-def max_abs_normal(width: int, draws: int = DRAWS, seed: int = 4018) -> float:
-    """``M_w``: the expected maximum of ``width`` absolute standard normals, by simulation.
-
-    Args:
-        width: How many normals.
-        draws: How many draws to average.
-        seed: The generator's seed.
-
-    Returns:
-        The mean of the maxima.
-
-    >>> round(max_abs_normal(1, draws=20000), 1)
-    0.8
-    """
-    generator = torch.Generator().manual_seed(seed)
-    total = 0.0
-    for start in range(0, draws, 500):
-        z = torch.randn(min(500, draws - start), width, generator=generator)
-        total += float(z.abs().amax(dim=1).sum())
-    return total / draws
-
-
-def formula(c_norm: float, var_x: float, trace: float, m_w: float) -> float:
-    """The formula's rotated reference for one pole.
+def max_abs_normal(width: int) -> float:
+    """``M_w`` for ``width`` units, from the search's own formula (#8284), with this seed.
 
     Args:
-        c_norm: ``|Cov(x, a)|`` over the layer's units.
-        var_x: The pole's variance.
-        trace: The sum of the layer's unit variances.
-        m_w: ``M_w`` for the layer's width.
+        width: How many units.
 
     Returns:
-        ``KAPPA · M_w · |c| / sqrt(var x · tr Σ)``, or 0 when a variance is 0.
-
-    >>> round(formula(1.0, 1.0, 1.0, 1.0), 4) == round(KAPPA, 4)
-    True
+        The expected maximum of ``width`` absolute standard normals.
     """
-    denom = math.sqrt(max(var_x * trace, 0.0))
-    return KAPPA * m_w * c_norm / denom if denom > 0 else 0.0
+    return reference.max_abs_normal(width, seed=SEED)
+
+
+formula = reference.estimate  # the same formula the sister search uses (#8284)
 
 
 class Sums:

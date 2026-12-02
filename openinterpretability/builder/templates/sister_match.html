@@ -40,7 +40,7 @@
           <td class="py-1.5 pr-3 font-mono">{{ r.slug }}</td>
           <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ "%+.3f" | format(r.sister.pearson) }}</td>
           <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ "%+.3f" | format(r.sister.back_pearson) }}</td>
-          <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ "%.3f" | format(r.rotated) }}</td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{% if r.estimated %}<span title="The formula's estimate of the rotated baseline (#8284)">≈</span>{% endif %}{{ "%.3f" | format(r.reference) }}</td>
           <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ (100 * r.coverage) | round | int }}% of {{ '{:,}'.format(r.tokens) }}</td>
           <td class="py-1.5">{{ r.corpus }}<div class="font-mono text-slate-500">{{ (r.model_revision or "—")[:12] }} · {{ (r.other_revision or "—")[:12] }}</div></td>
         </tr>
