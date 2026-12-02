@@ -15,6 +15,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import codebook  # noqa: E402
+from codebook_ontology import (  # noqa: E402, F401
+    ancestors,
+    fine_to_super,
+    is_dag,
+    ontology_parents,
+)
 
 from openinterpretability.core.agent_names import same_agent  # noqa: E402
 
@@ -37,105 +43,6 @@ def load_evidence(path: Path = EVIDENCE) -> dict:
         '0.1'
     """
     return tomllib.loads(path.read_text())
-
-
-def ontology_parents(book: dict) -> dict[str, list[str]]:
-    """Build the ``is_a`` parent map for every node in ``explanations.toml``.
-
-    Args:
-        book: Parsed explanation codebook.
-
-    Returns:
-        Mapping from node name to direct ``is_a`` parents.
-
-    Examples:
-        >>> edges = ontology_parents(codebook.load())
-        >>> edges["subword"], edges["format.markup"]
-        (['surface'], ['format', 'register'])
-    """
-    edges = {n["name"]: list(n.get("is_a", ())) for n in book.get("super", ())}
-    for code in book["code"]:
-        cname = code["name"]
-        edges[cname] = list(code.get("is_a", ["explanation"]))
-        for fine in code["fine"]:
-            fname = fine["name"]
-            if fname == cname:
-                continue  # other and unclear share their coarse name
-            parents = list(fine.get("is_a", [cname]))
-            edges[fname] = parents if cname in parents else [cname, *parents]
-    return edges
-
-
-def is_dag(edges: dict[str, list[str]]) -> bool:
-    """Check that ``edges`` is acyclic and every parent exists.
-
-    Args:
-        edges: Mapping from node name to direct parent names.
-
-    Returns:
-        True when valid DAG.
-
-    Examples:
-        >>> is_dag(ontology_parents(codebook.load())), is_dag({"a": ["b"], "b": ["a"]})
-        (True, False)
-    """
-    # Three-color DFS: 0 unvisited, 1 active, 2 finished.
-    state: dict[str, int] = {}
-
-    def visit(node: str) -> bool:
-        if state.get(node) in (1, 2):
-            return state[node] == 2
-        state[node] = 1
-        if any(parent not in edges or not visit(parent) for parent in edges[node]):
-            return False
-        state[node] = 2
-        return True
-
-    return all(visit(node) for node in edges)
-
-
-def ancestors(node: str, edges: dict[str, list[str]]) -> set[str]:
-    """Return every transitive ``is_a`` ancestor of ``node``.
-
-    Args:
-        node: Starting node name.
-        edges: Mapping from node name to direct parent names.
-
-    Returns:
-        Set of all reachable ancestor names.
-
-    Examples:
-        >>> sorted(ancestors("format.markup", ontology_parents(codebook.load())))
-        ['explanation', 'format', 'meaning', 'register', 'surface']
-    """
-    seen, stack = set(), list(edges.get(node, ()))
-    while stack:
-        cur = stack.pop()
-        if cur not in seen:
-            seen.add(cur)
-            stack.extend(edges.get(cur, ()))
-    return seen
-
-
-def fine_to_super(book: dict) -> dict[str, str]:
-    """Map each fine code to its primary super-category.
-
-    Args:
-        book: Parsed explanation codebook.
-
-    Returns:
-        Mapping from fine code name to super-category name.
-
-    Examples:
-        >>> fine_to_super(codebook.load())["subword.onset"]
-        'surface'
-    """
-    supers = {n["name"] for n in book.get("super", ()) if n.get("is_a")}
-    return {
-        fine["name"]: next((p for p in code.get("is_a", ()) if p in supers), code["name"])
-        for code in book["code"]
-        for fine in code["fine"]
-    }
 
 
 def wilson_width(k: int, n: int, z: float = 1.959964) -> float:
@@ -161,6 +68,15 @@ def wilson_width(k: int, n: int, z: float = 1.959964) -> float:
 
 
 def _index_sisters(records: list[tuple[str, dict]], by_id: dict[str, dict]) -> dict[str, set[str]]:
+    """Index VERIFIED sister-neuron links in both directions by partner model family.
+
+    Args:
+        records: List of ``(record_id, record_dict)`` pairs.
+        by_id: Mapping from record ID to record dict.
+
+    Returns:
+        Mapping from record ID to set of partner model family names.
+    """
     sisters: dict[str, set[str]] = defaultdict(set)
     for rid, rec in records:
         sub, verd = rec.get("submission") or {}, rec.get("verdict") or {}
@@ -220,6 +136,14 @@ def load_registry_index(wiki_dir: Path) -> dict:
 
 
 def _probe_counts(verd: dict) -> tuple[int, int, int, int]:
+    """Count passed and measured hard negatives and positive holdouts.
+
+    Args:
+        verd: Raw verdict dict.
+
+    Returns:
+        Tuple ``(hn_pass, hn_total, ho_pass, ho_total)``.
+    """
     hn_p = hn_n = ho_p = ho_n = 0
     for probe in verd.get("adversarial_test_results") or ():
         if probe.get("measured", True) is False:
@@ -232,6 +156,15 @@ def _probe_counts(verd: dict) -> tuple[int, int, int, int]:
 
 
 def _self_reviewed(sub: dict, verd: dict) -> bool:
+    """Return True when the proposer and reviewer share the same agent model.
+
+    Args:
+        sub: Raw submission dict.
+        verd: Raw verdict dict.
+
+    Returns:
+        True for self-reviewed records.
+    """
     if (verd.get("metrics") or {}).get("independent_review") is False:
         return True
     rev, pro = verd.get("reviewer_agent_model", ""), sub.get("submitting_agent_model", "")
@@ -241,6 +174,19 @@ def _self_reviewed(sub: dict, verd: dict) -> bool:
 def _grade_downgrades(
     rid: str, rec: dict, index: dict, rules: dict, ev_code: str, mcdc_coverage: float | None
 ) -> list[dict]:
+    """Collect GRADE downgrade entries for one record.
+
+    Args:
+        rid: Record ID.
+        rec: Raw record dict.
+        index: Cross-record index from :func:`load_registry_index`.
+        rules: Parsed ``evidence.toml``.
+        ev_code: Evidence code assigned to this record.
+        mcdc_coverage: Optional MC/DC probe coverage fraction.
+
+    Returns:
+        List of ``{"domain": ..., "reason": ...}`` downgrade dicts.
+    """
     sub, verd = rec.get("submission") or {}, rec.get("verdict") or {}
     metrics, policy = verd.get("metrics") or {}, verd.get("policy") or {}
     thresh, out = rules["grade"]["thresholds"], []
@@ -283,6 +229,18 @@ def _grade_downgrades(
 def _grade_upgrades(
     rid: str, rec: dict, index: dict, rules: dict, has_dose_response: bool
 ) -> list[dict]:
+    """Collect GRADE upgrade entries for one record.
+
+    Args:
+        rid: Record ID.
+        rec: Raw record dict.
+        index: Cross-record index from :func:`load_registry_index`.
+        rules: Parsed ``evidence.toml``.
+        has_dose_response: Whether an external dose-response fit exists.
+
+    Returns:
+        List of ``{"domain": ..., "reason": ...}`` upgrade dicts.
+    """
     sub, verd = rec.get("submission") or {}, rec.get("verdict") or {}
     metrics, causal = verd.get("metrics") or {}, verd.get("causal_metrics") or {}
     thresh, out = rules["grade"]["thresholds"], []
@@ -389,6 +347,7 @@ def rate_record(
     ev_code = evidence_code or ("direct" if status == "VERIFIED" else fallback)
     starts = {e["name"]: e["starting_grade"] for e in rules["evidence_code"]}
     levels = rules["grade"]["levels"]
+    # Apply GRADE downgrades, then upgrades only when no risk-of-bias downgrade applies.
     downs = _grade_downgrades(rid, rec, index, rules, ev_code, mcdc_coverage)
     ups = _grade_upgrades(rid, rec, index, rules, has_dose_response)
     no_rob = not (

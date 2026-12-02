@@ -220,6 +220,7 @@ def check_parsed(book: dict, sample: list[dict], parsed: list[dict]) -> list[str
     valid_kinds = set(book["condition_kinds"])
     expected_ids = {x["id"] for x in sample}
     seen, errors = set(), []
+    # Check each record has non-empty unique conditions with valid kinds.
     for row in parsed:
         rid = row.get("id")
         if rid not in expected_ids:
@@ -269,6 +270,7 @@ def check_labels(
     cids_by_id = {row["id"]: {c["cid"] for c in row["conditions"]} for row in parsed}
     expected = {(x["id"], pr["probe_id"]) for x in sample for pr in x["probes"]}
     seen, errors = set(), []
+    # Check every sampled probe is coded once with valid values for every condition ID.
     for row in codings:
         key = (row.get("id"), row.get("probe_id"))
         if key not in expected:
@@ -289,6 +291,14 @@ def check_labels(
 
 
 def _alpha_summary(units: list[list[str]]) -> dict:
+    """Summarize nominal Krippendorff's alpha, 95% CI and raw agreement.
+
+    Args:
+        units: Each unit's coder values, as accepted by ``codebook.alpha``.
+
+    Returns:
+        Dict with ``alpha``, ``low``, ``high``, ``agree`` and ``units``.
+    """
     low, high = codebook.interval(units)
     return {
         "alpha": codebook.alpha(units),
