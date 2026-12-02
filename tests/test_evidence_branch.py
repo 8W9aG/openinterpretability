@@ -360,3 +360,17 @@ def test_a_push_gives_up_when_other_pushes_keep_landing_first(repo, tmp_path, mo
     monkeypatch.setattr(eb, "remote_head", lambda target, remote="origin": stale)
     with pytest.raises(RuntimeError, match="other pushes kept landing first"):
         eb.push("experiment/x", [sha])
+
+
+def test_evidence_cleanup_workflow_deletes_git_refs_path():
+    """Cleanup workflow calls git/refs/heads/... (not git/heads/...) and serialises runs (#6820)."""
+    from pathlib import Path
+
+    import yaml
+
+    workflow = Path(__file__).resolve().parents[1] / ".github/workflows/evidence-cleanup.yml"
+    text = workflow.read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
+    assert data["concurrency"] == {"group": "evidence-cleanup", "cancel-in-progress": False}
+    assert 'gh api -X DELETE "repos/$REPO/git/$ref"' in text
+    assert "${ref#refs/}" not in text

@@ -18,6 +18,10 @@ permissions:
   contents: write
   pull-requests: read
 
+concurrency:
+  group: evidence-cleanup
+  cancel-in-progress: false
+
 jobs:
   delete:
     name: Delete closed PRs' evidence branches
@@ -48,13 +52,17 @@ jobs:
               git fetch --quiet "https://github.com/$REPO" "$ref"
               waiting=0
               for name in $(git ls-tree -r --name-only FETCH_HEAD); do
-                curl -sfIL -o /dev/null "$DATASET/$name" || waiting=1
+                if ! curl -sfIL -o /dev/null "$DATASET/$name"; then
+                  waiting=1
+                  break
+                fi
               done
               if [ "$waiting" = "1" ]; then
                 echo "Kept evidence/$branch: not every blob is on the dataset yet"
                 continue
               fi
             fi
-            gh api -X DELETE "repos/$REPO/git/${ref#refs/}"
+            # Git Refs DELETE expects git/refs/heads/..., matching $ref (#4326, #6820).
+            gh api -X DELETE "repos/$REPO/git/$ref"
             echo "Deleted evidence/$branch"
           done
