@@ -53,3 +53,6 @@ openinterpretability/model_worker.py::handle  serves one client on a socket conn
 openinterpretability/model_worker.py::main  the console entry point: forwards to a worker or runs the CLI
 openinterpretability/model_worker.py::run_request  runs a whole CLI command in this process
 openinterpretability/model_worker.py::serve  listens on a Unix socket until it is idle
+openinterpretability/builder/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
+openinterpretability/builder/slim_cache.py::SlimDiskCache.put  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
+openinterpretability/builder/slim_cache.py::SlimDiskCache.read_record  reads experiment JSON files from disk; tests/test_slim_cache.py checks cache hits and misses

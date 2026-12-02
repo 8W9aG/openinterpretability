@@ -60,9 +60,10 @@ class _Read:
 # One per wiki directory, for the life of the process (#7391). A run of ``explain --run``
 # reads the registry twice before each draw, and the parse of every record took minutes.
 _READS: dict[Path, _Read] = {}
+_MODEL_READS: dict[tuple[Path, str], _Read] = {}
 
 
-def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
+def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronState]:
     """One state per neuron pole, derived from all of its archived experiments.
 
     Each record has the edits of its errata applied (:mod:`openinterpretability.core.errata`).
@@ -77,7 +78,8 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
 
     Each record is held slim, as the site build holds it (``builder.slim.SlimArchive``).
     In full, the records of 4,619 experiments took 6.8 GB, and the draw was killed (#7537).
-    No state's reader uses the evidence that a slim record lacks.
+    No state's reader uses the evidence that a slim record lacks. When ``model`` is given,
+    only that model's experiment directory is read (#7005).
     """
     from openinterpretability.builder.slim import SlimArchive
     from openinterpretability.builder.wiki import (
@@ -86,13 +88,19 @@ def load_states(wiki_dir: Path) -> dict[str, NeuronState]:
     )
     from openinterpretability.core.errata import errata_path, load_errata
 
-    read = _READS.setdefault(Path(wiki_dir).resolve(), _Read())
+    resolved = Path(wiki_dir).resolve()
+    read = (
+        _READS.setdefault(resolved, _Read())
+        if model is None
+        else _MODEL_READS.setdefault((resolved, model), _Read())
+    )
     errata = file_stamp(errata_path(wiki_dir))
     if read.archive is None or read.errata != errata:  # the errata decide which stay full
         read.records.clear()
         read.archive, read.errata = SlimArchive(load_errata(wiki_dir)), errata
+    extra = {"model": model} if model is not None else {}
     pairs = load_archive_paths(
-        Path(wiki_dir), skip_missing=True, keep=read.archive, cache=read.records
+        Path(wiki_dir), skip_missing=True, keep=read.archive, cache=read.records, **extra
     )
     key = (tuple((p, read.records[p][0]) for p, _ in pairs), errata)
     if key != read.key:

@@ -326,7 +326,10 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
     from openinterpretability.cli_explain import Ask
 
     loads, stages_seen = [], []
-    monkeypatch.setattr("openinterpretability.planner.load_states", lambda w: loads.append(w) or {})
+    monkeypatch.setattr(
+        "openinterpretability.planner.load_states",
+        lambda w, model=None: loads.append((w, model)) or {},
+    )
     monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {"m": 1024})
     monkeypatch.setattr("openinterpretability.explain.registry_labels", lambda w, m, s: {})
     monkeypatch.setattr("openinterpretability.explain_groups.superpositions", lambda m: [])
@@ -357,7 +360,7 @@ def test_analyse_family_loads_states_once_and_clamps_or_preserves_none_coverage(
     asks = [Ask("m", "p1", None, -1, 20, 8, 0.9, 10), Ask("m", "p2", None, -1, 20, 8, 0.9, 10)]
     stages = N(next=stages_seen.append)
     founds, scorers = explain_family.analyse_family("r", "means", asks, tmp_path, stages=stages)
-    assert loads == [tmp_path]
+    assert loads == [(tmp_path, "m")]
     assert plan_windows == [1024, 1024]
     assert stages_seen == ["Analysing prompt 1 of 2: p1", "Analysing prompt 2 of 2: p2"]
     assert [f.coverage["coverage"] for f in founds] == [1.0, None]

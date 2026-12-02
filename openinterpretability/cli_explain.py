@@ -315,7 +315,7 @@ def _analyse(  # long-function: one line per step of the analysis
 
     model = ask.model
     say("Attributing the answer to every unit, labelling and checking them")
-    states = load_states(wiki_dir)  # read once: labels and the plan both use it
+    states = load_states(wiki_dir, model=model)  # read once: labels and the plan both use it
     labels = registry_labels(wiki_dir, model, states)
     groups = explain_groups.superpositions(model) + explain_groups.circuits(model)
     result = explain(
