@@ -224,6 +224,9 @@ signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 # GPT-2 reads 1,024, but its transcoders fit only 128 (harness/dictionaries.py), and the
 # learned-basis baseline compares latents with neuron poles scanned the same way.
 "openai-community/gpt2" = 128
+# Pythia reads 2,048 positions, and a 3,000-character corpus document can be longer in
+# non-Latin scripts. Its records have used 1,024-token windows since 2026-11-25 (#8279).
+"EleutherAI/pythia-70m" = 1024
 
 [tool.openinterpretability.reproduce_floor]
 # An absolute term, in activation units, that `open-interpretability reproduce` adds to the
