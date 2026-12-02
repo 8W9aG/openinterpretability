@@ -330,17 +330,27 @@ def test_measure_feedback_reports_peak_tokens_and_baseline_on_real_runner(tiny_g
     assert lines[1] == f"  - 0.250 (peak {b_tok0!r}@1) {proposer_refine.BASELINE_PROBES[0]!r}"
     assert lines[2] == f"  - 0.500 (peak {b_tok1!r}@2) {proposer_refine.BASELINE_PROBES[1]!r}"
 
-    # End-to-end measure_feedback includes both peak-token annotations and baseline block.
+    # End-to-end measure_feedback includes peak-token annotations, baseline, and boundary probes.
     monkeypatch.setattr(proposer_refine, "unit_of", lambda *a: StubUnit(True))
     monkeypatch.setattr(
         proposer_refine,
         "ablation_profile",
         lambda *a: LookaheadProfile(is_lookahead=False, kl_divergence=0.02),
     )
-    draft = _draft([("the cat sat", "the dog sat", 0.0)] * 3)
+    draft = _draft([("the cat sat", "the dog sat", 0.0)] * 3).model_copy(
+        update={"boundary_probes": ["c", "   ", "alpha beta", "gamma delta"]}
+    )
     fb = proposer_refine.measure_feedback(
         runner, _ident(), [_example(4.0)], draft, first_token_floor=True
     )
     assert f"base=0.375 (peak {tok2!r}@2) 'the cat sat'" in fb
     assert "Ordinary-prose specificity check (2/6 active >= 0.25 * max):" in fb
+    assert "Your boundary-probe specificity check (1/3 active >= 0.25 * max):" in fb
+    assert "'alpha beta'" in fb and "'gamma delta'" not in fb
     assert "widen your explanation to cover those peak tokens" in fb
+
+    # Empty boundary_probes omits the boundary-probe section.
+    fb_no_bp = proposer_refine.measure_feedback(
+        runner, _ident(), [_example(4.0)], _draft([("the cat sat", "the dog sat", 0.0)] * 3)
+    )
+    assert "Your boundary-probe specificity check" not in fb_no_bp

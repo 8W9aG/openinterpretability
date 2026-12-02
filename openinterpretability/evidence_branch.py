@@ -136,6 +136,35 @@ def load_branch(ref: str, root: Path | None = None, only: set[str] | None = None
     return loaded
 
 
+def find_in_branches(sha: str, refs: Sequence[str], root: Path | None = None) -> bytes | None:
+    """Find blob ``sha`` across ``refs`` in one batch-check, store it, and return its bytes.
+
+    Args:
+        sha: Hex SHA-256 of the requested evidence blob.
+        refs: Local git refs (such as ``refs/evidence/*``) to search.
+        root: Optional local evidence store directory.
+
+    Returns:
+        Verified blob bytes when any ref holds ``sha``, else ``None``.
+    """
+    if not refs:
+        return None
+    name = evidence.blob_name(sha)
+    # One batch-check avoids spawning one git subprocess per evidence branch (#7005).
+    query = "".join(f"{ref}:{name}\n" for ref in refs).encode()
+    lines = _git("cat-file", "--batch-check", data=query).decode().splitlines()
+    for line in lines:
+        oid, kind, *_ = line.split()
+        if kind != "blob":
+            continue
+        data = _git("cat-file", "blob", oid)
+        if evidence.sha256(data) != sha:
+            continue
+        evidence.put(data, root)
+        return data
+    return None
+
+
 def upload(shas: Sequence[str], root: Path | None = None, api=None) -> int:
     """Upload the blobs to the evidence dataset (``core.evidence.EVIDENCE_REPO``); return how many.
 

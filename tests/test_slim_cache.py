@@ -115,12 +115,14 @@ def test_disk_cache_handles_misses_corrupt_rows_errata_and_sql_errors(
 
     with slim_cache.SlimDiskCache.open(db) as disk:
         arch = SlimArchive([])
-        held1, held2 = arch(p1, record), arch(p2, record)
+        held1, held2 = arch(p1, record), arch(p2, _for_model(record, "m/b", 9))
         disk.put(p1, s1, held1, arch)
         disk.put(p2, s2, held2, arch)
         # Missing stamp or unslimmed record (not in archive.claims) is ignored by put().
         disk.put(p1, None, held1, arch)
         disk.put(p1, s1, record, SlimArchive([]))
+    with sqlite3.connect(db) as con:
+        assert con.execute("SELECT COUNT(*) FROM slim_blobs").fetchone() == (2,)
 
     with slim_cache.SlimDiskCache.open(db) as disk:
         rows = disk.preload(root)
@@ -131,9 +133,11 @@ def test_disk_cache_handles_misses_corrupt_rows_errata_and_sql_errors(
         assert disk.load(p2, s2, arch, rows) is None
         assert disk.load(p1, (s1[0] + 1, s1[1], s1[2]), arch, rows) is None
 
-        # Corrupt cached JSON falls back cleanly.
+        # Corrupt cached JSON and corrupt zlib bytes both fall back cleanly.
         bad_rows = {str(p1.resolve()): (*s1, "claim", b"{not-json")}
         assert disk.load(p1, s1, arch, bad_rows) is None
+        bad_zlib = {str(p1.resolve()): (*s1, "claim", b"\xffnot-zlib")}
+        assert disk.load(p1, s1, arch, bad_zlib) is None
 
         # Record with verdict=None falls back cleanly.
         no_verdict = record.model_copy(update={"verdict": None})
@@ -249,6 +253,11 @@ def test_blob_cache_reuses_slim_record_across_worktrees_and_backfills(
     assert arch_b.paths[id(pairs_b[0][1])] == p_b
 
     # Backfill populated wt_b's path+stamp entry, so a second load skips read_bytes() too.
+    # Both worktrees share one compressed blob row rather than duplicating slim_json.
+    with sqlite3.connect(db) as con:
+        assert con.execute("SELECT COUNT(*) FROM slim_records").fetchone() == (2,)
+        blobs = con.execute("SELECT slim_json FROM slim_blobs").fetchall()
+        assert len(blobs) == 1 and not blobs[0][0].startswith(b"{")
     monkeypatch.setattr(AuditRecord, "model_validate_json", orig_validate)
     orig_read = Path.read_bytes
 

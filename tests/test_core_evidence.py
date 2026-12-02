@@ -41,25 +41,23 @@ def test_a_failed_dataset_fetch_is_none(monkeypatch):
     assert evidence._fetch("0" * 64) is None
 
 
-def test_the_branch_fallback_tries_each_branch_until_one_holds_the_blob(tmp_path, monkeypatch):
+def test_the_branch_fallback_checks_the_fetched_branches_for_the_blob(tmp_path, monkeypatch):
     data = b'{"x":1}'
     sha = evidence.sha256(data)
-    tried = []
+    seen = []
 
-    def load_branch(ref, root, only):
-        tried.append(ref)
-        if ref == "refs/b":
-            evidence.put(data, root)
-            return True
-        return False
+    def find_in_branches(wanted, refs, root):
+        seen.append((wanted, list(refs), root))
+        evidence.put(data, root)
+        return data
 
     monkeypatch.setenv(evidence.BRANCHES_ENV, "1")
     monkeypatch.setattr(evidence, "_BRANCHES", {"fetched": True})
     monkeypatch.setattr(eb, "_git", lambda *args: b"refs/a\nrefs/b\n")
-    monkeypatch.setattr(eb, "load_branch", load_branch)
+    monkeypatch.setattr(eb, "find_in_branches", find_in_branches)
     monkeypatch.setattr(evidence, "_fetch", lambda sha: None)
     assert evidence.get(sha, tmp_path) == data
-    assert tried == ["refs/a", "refs/b"]
+    assert seen == [(sha, ["refs/a", "refs/b"], tmp_path)]
 
 
 def test_resolve_returns_anything_but_a_record_as_it_is():
