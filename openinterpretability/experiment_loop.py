@@ -213,13 +213,12 @@ def verdict_of(kind: str, key: str, new=None) -> tuple[str, str]:
 
 
 def post(kind: str, key: str) -> str:
-    """Write the pages, check the registry, commit ``wiki/``, push and mark the PR ready."""
+    """Write the pages, check, commit ``wiki/``, push it and its evidence, and mark it ready."""
+    from openinterpretability.loop_batch import commit_records
+
     openinterpretability(["wiki"])
     openinterpretability(["check", "--base-ref", "origin/main"])
-    status, message = verdict_of(kind, key)
-    sh(["git", "add", str(DEFAULT_WIKI_DIR)])
-    sh(["git", "commit", "--quiet", "-m", message])
-    sh(["git", "push", "--quiet"])
+    status = commit_records(kind, key, evidence=True)  # CI needs a slim record's blobs (#8213)
     sh(["gh", "pr", "ready"])
     return status
 

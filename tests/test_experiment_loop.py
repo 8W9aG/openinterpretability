@@ -124,7 +124,7 @@ def test_one_iteration_claims_runs_posts_and_lands(repo, fakes, capsys):
     assert "pr create --draft" in gh and "pr ready" in gh
     # #5826: the loop neither waits for CI nor merges. auto-merge.yml does, once CI passes.
     assert "pr checks" not in gh and "pr merge" not in gh
-    assert [a[0] for a in fakes] == ["audit", "verify", "wiki", "check"]
+    assert [a[0] for a in fakes] == ["audit", "verify", "wiki", "check", "evidence"]
     assert "--agent-model" in fakes[0] and "api/reviewer" in fakes[1]
     log = subprocess.run(
         ["git", "log", "--format=%s"], capture_output=True, text=True, cwd=repo.work
@@ -452,7 +452,7 @@ def test_an_until_verified_draw_ends_after_a_verified_first_turn(repo, fakes, ca
     options = el.Options("api/proposer", "api/reviewer", corpus="c.jsonl", until_verified=True)
     result = el.iteration(options, lambda *a, **k: _plan(), lambda: [])
     assert (result.slug, result.verdict, result.merged) == (SLUG, "VERIFIED", False)
-    assert [a[0] for a in fakes] == ["audit", "verify", "wiki", "check"]
+    assert [a[0] for a in fakes] == ["audit", "verify", "wiki", "check", "evidence"]
 
 
 def test_a_scan_that_stops_on_its_unit_is_posted_at_once(monkeypatch, capsys):
