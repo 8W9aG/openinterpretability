@@ -37,8 +37,10 @@ Usage: scripts/experiment-loop.sh [options]
   --corpus PATH        Scan corpus (default: each model's shared weekly `mixed` corpus)
   --max N              Stop after N experiments; 0 = until claude fails (default: 0)
   --epsilon P          Exploration probability passed to `open-interpretability next` (default: 0.7)
-  --worktree DIR       Worktree to run in (default: ../<repo>-loop, or ../<repo>-issue-loop
-                       for next-issue; created if missing)
+  --worktree DIR       Worktree to run in. Default: the first that no live loop holds of
+                       ../<repo>-loop, ../<repo>-loop-2, -3 … (../<repo>-issue-loop… for
+                       next-issue), created if missing. Each loop locks its worktree
+                       while it runs, so two loops never share one
   --max-turns N        Turn limit per session, a guard against runaway sessions (default: 200)
   --budget USD         Stop once this loop has spent USD or more (default: no cap)
   --daily-budget USD   Stop once all loops together have spent USD or more today, UTC,
@@ -61,7 +63,8 @@ each session's own cost. The loop checks them between experiments, never during 
 the experiment that crosses a cap still finishes and posts. Calls with no price are not
 counted, and the loop warns when there are some.
 
-To stop this one loop after its current session: scripts/experiment-loop.sh --stop
+To stop this one loop after its current session, press Ctrl+C once (twice stops it now),
+or run: scripts/experiment-loop.sh --stop
 (scripts/issue-loop.sh --stop for an issue loop; add --worktree DIR if you gave one).
 To stop every loop on this machine after its current experiment, create the stop file:
   touch "${XDG_CACHE_HOME:-$HOME/.cache}/openinterpretability/stop"   (or $OPENINTERPRETABILITY_STOP_FILE)
@@ -81,6 +84,33 @@ own_stop_marker() {
   local dir
   dir=$(git -C "$WORKTREE" rev-parse --absolute-git-dir 2>/dev/null) || return 0
   echo "$dir/loop-stop"
+}
+
+# The lock that says which loop holds a worktree: its PID, in the worktree's git folder.
+lock_file() { # $1: the worktree
+  local dir
+  dir=$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null) || return 0
+  echo "$dir/loop.pid"
+}
+
+# The PID of the live loop that holds worktree $1, if any. A dead loop's lock doesn't hold.
+holder() {
+  local lock pid
+  lock=$(lock_file "$1")
+  [[ -n $lock && -f $lock ]] || return 0
+  pid=$(cat "$lock")
+  [[ -n $pid && $pid != "$$" ]] && kill -0 "$pid" 2>/dev/null && echo "$pid"
+  return 0
+}
+
+# The first worktree no live loop holds: $1, then $1-2, $1-3, … (#8433).
+free_worktree() {
+  local n=1 candidate=$1
+  while [[ -n $(holder "$candidate") ]]; do
+    n=$((n + 1))
+    candidate="$1-$n"
+  done
+  echo "$candidate"
 }
 
 REPO=$(git rev-parse --show-toplevel)
@@ -133,13 +163,21 @@ case $SKILL in
     [[ -z $DRIVER_GIVEN ]] && DRIVER=claude-sonnet-5-5 ;; # issue work writes code and papers
   *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
 esac
-WORKTREE=${WORKTREE:-"$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"}
-if [[ -n $STOP ]]; then # mark this loop's worktree; the loop stops after its session
+BASE_WORKTREE="$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"
+WORKTREE_GIVEN=${WORKTREE:+1}
+if [[ -n $STOP ]]; then
+  WORKTREE=${WORKTREE:-$BASE_WORKTREE} # mark this loop's worktree; the loop stops after its session
   marker=$(own_stop_marker)
   [[ -n $marker ]] || { echo "no loop worktree at $WORKTREE" >&2; exit 1; }
   touch "$marker"
   echo "The loop in $WORKTREE stops once its current session ends."
   exit 0
+fi
+if [[ -n $WORKTREE_GIVEN ]]; then
+  pid=$(holder "$WORKTREE")
+  [[ -z $pid ]] || { echo "worktree $WORKTREE is in use by the loop with PID $pid" >&2; exit 1; }
+else
+  WORKTREE=$(free_worktree "$BASE_WORKTREE") # never one that a live loop holds (#8433)
 fi
 if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
   REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
@@ -182,6 +220,11 @@ if [[ ! -d $WORKTREE ]]; then
   git -C "$REPO" fetch --quiet origin main
   git -C "$REPO" worktree add --detach "$WORKTREE" origin/main
 fi
+# Hold the worktree while this loop runs, and let it go when the loop exits.
+LOCK=$(lock_file "$WORKTREE")
+echo "$$" >"$LOCK"
+trap '[[ $(cat "$LOCK" 2>/dev/null) == "$$" ]] && rm -f "$LOCK"' EXIT
+echo "Worktree: $WORKTREE"
 
 LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"
@@ -189,8 +232,8 @@ mkdir -p "$LOG_DIR"
 rm -f "$(own_stop_marker)"
 STOP_HINT="$0 --stop"
 [[ $0 != *issue-loop.sh && $SKILL == next-issue ]] && STOP_HINT+=" --skill next-issue"
-[[ $WORKTREE != "$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX" ]] && STOP_HINT+=" --worktree $WORKTREE"
-echo "To stop after the current session: $STOP_HINT"
+[[ $WORKTREE != "$BASE_WORKTREE" ]] && STOP_HINT+=" --worktree $WORKTREE"
+echo "To stop after the current session: press Ctrl+C, or run $STOP_HINT"
 
 prompt() {
   if [[ $SKILL == next-issue ]]; then issue_prompt; return; fi
@@ -284,6 +327,31 @@ todays_logs() {
   for f in "$LOG_DIR/$day"T*-[0-9]*.json; do [[ -e $f ]] && printf '%s\n' --session "$f"; done
 }
 
+# Ctrl+C: the first lets the running session finish, then stops; the second stops it now.
+STOP_SOON=""
+SESSION=""
+on_interrupt() {
+  if [[ -z $STOP_SOON ]]; then
+    STOP_SOON=1
+    echo "Stopping after this session (Ctrl+C again to stop now)." >&2
+    return
+  fi
+  echo "Stopping now." >&2
+  [[ -n $SESSION ]] && kill -INT -- "-$SESSION" 2>/dev/null
+  exit 130
+}
+
+# Wait for the session in background job $1, and set `status` to its exit code. A trapped
+# Ctrl+C interrupts `wait` (status > 128) while the session goes on, so wait until it ends.
+# Not run in $( ): a subshell can't wait for this shell's jobs.
+wait_for_session() {
+  while true; do
+    status=0
+    wait "$1" || status=$?
+    kill -0 "$1" 2>/dev/null || break
+  done
+}
+
 # Stop between experiments when the stop file exists or a budget is spent.
 check_limits() { # $1: the iteration about to start, or that just ended
   if stop_requested; then
@@ -342,8 +410,10 @@ report() { # $1: iteration, $2: its ledger, $3: its session result
 }
 
 i=0
+trap on_interrupt INT
 while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   i=$((i + 1))
+  if [[ -n $STOP_SOON ]]; then echo "[$i] stopping, as Ctrl+C asked."; exit 0; fi
   check_limits "$i"
   stem="$LOG_DIR/$(date -u +%Y%m%dT%H%M%SZ)-$i"
   log="$stem.log" ledger="$stem.costs.jsonl" session="$stem.json"
@@ -363,21 +433,28 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
   check_limits "$i"
 
-  status=0
   # One launcher for this script and `explain --run` (openinterpretability/claude_sessions.py):
-  # the allowed tools, claude's arguments, the provider wrapper and the costs ledger.
+  # the allowed tools, claude's arguments, the provider wrapper and the costs ledger. The
+  # session runs in its own process group, so Ctrl+C reaches this script alone (#8433).
+  set -m
   (cd "$WORKTREE" && prompt | uv run --quiet open-interpretability claude-session \
     --driver "$DRIVER" --max-turns "$MAX_TURNS" --provider "$PROVIDER" --tools "$TOOLS" \
     --harness "$HARNESS" \
-    --result "$session" --log "$log" --ledger "$ledger") || status=$?
+    --result "$session" --log "$log" --ledger "$ledger") &
+  SESSION=$!
+  set +m
+  wait_for_session "$SESSION"
+  SESSION=""
   # Record the model that really drove the session, not the name Claude Code saw.
   echo "driver: provider=${PROVIDER:-anthropic} model=${DRIVER:-claude default}" >>"$log"
-  if [[ -n $PROVIDER ]]; then
+  if [[ -n $PROVIDER && -s $session ]]; then # an aborted session writes no result
     (cd "$WORKTREE" && uv run --quiet open-interpretability provider annotate "$PROVIDER" "$session") || true
   fi
   session_result "$session" >>"$log"
   report "$i" "$ledger" "$session"
-  (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
+  if [[ -s $session ]]; then
+    (cd "$WORKTREE" && uv run --quiet open-interpretability loop-tokens "$session" | sed "s/^/[$i] /") || true
+  fi
   if [[ $status -ne 0 ]]; then
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1
