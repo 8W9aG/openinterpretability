@@ -91,8 +91,9 @@ Do these after the generic steps 1 to 4, in this order.
    ```bash
    python3 -c 'import json,subprocess; f="data/concept-maps/shared.json"; n=json.load(open(f)); o=json.loads(subprocess.run(["git","show","HEAD:"+f],capture_output=True,text=True).stdout or "{}"); print(n["poles"]-o.get("poles",0), "new poles"); [print(m, v["poles"], v["coverage"]) for m,v in n["coverage"]["models"].items()]'
    ```
+   Then explain the tracked prompts again (#4327): `uv run python scripts/track_prompts.py --device auto`. Run it in the background. Each prompt in `data/tracked-prompts.json` gets a new record in `wiki/explanations/`, against the registry as it stands. No LLM runs. A pythia-70m prompt takes about 4 minutes on CPU. The script stops at once if a configured model has no tracked prompt. Then add one to the file, in the release PR. In the PR body, give each prompt's coverage, and its change since the last record.
 
-The release commits these files: `docs/analyses/sister-neurons.jsonl`, `docs/analyses/registry-coverage.jsonl`, `data/circuits` and `data/concept-maps`. The PR body gives the sister refresh (rows and sisters added, or why it was skipped) and what each concept map gained.
+The release commits these files: `docs/analyses/sister-neurons.jsonl`, `docs/analyses/registry-coverage.jsonl`, `data/circuits`, `data/concept-maps` and the new records in `wiki/explanations/`. The PR body gives the sister refresh (rows and sisters added, or why it was skipped) and what each concept map gained.
 
 ## Check
 
