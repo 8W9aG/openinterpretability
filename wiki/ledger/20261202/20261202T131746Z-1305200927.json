@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-02T13:17:46Z","seed":1305200927,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L1/H10","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --random --seed 2661329713 --unit head","pole_forced":false,"until_verified":true,"max_turns":3,"harness_version":"0.6.5"}
