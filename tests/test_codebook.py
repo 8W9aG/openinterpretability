@@ -127,3 +127,37 @@ def test_items_leaves_out_what_an_erratum_sets_aside(monkeypatch, aside):
     expected = [{"id": "m/L3/x.json", "text": "Fires.", "model": "m", "band": "middle",
                  "verdict": "VERIFIED"}]  # fmt: skip
     assert found == ([] if aside else expected)
+
+
+def test_registry_and_dataset_commands_code_each_distinct_text_once(tmp_path, monkeypatch):
+    pool = [{"id": f"r{i}", "text": f"t{i % 3}", "model": "m", "band": "early",
+             "verdict": "VERIFIED"} for i in range(5)]  # fmt: skip
+    monkeypatch.setattr(codebook_sample, "items", lambda records, errata: pool)
+    monkeypatch.setattr("openinterpretability.builder.wiki.load_archive", lambda wiki: [])
+    monkeypatch.setattr("openinterpretability.core.errata.load_errata", lambda wiki: [])
+    runner = CliRunner()
+    out = runner.invoke(codebook.cli, ["registry", "--out", str(tmp_path), "--size", "2"])
+    assert out.exit_code == 0, out.output
+    assert "3 distinct texts in 2 batches" in out.output
+    batches = [codebook.read_jsonl(tmp_path / f"batch-0{n}.jsonl") for n in (1, 2)]
+    assert [x["id"] for b in batches for x in b] == ["r0", "r1", "r2"]
+    first = [
+        {"id": "r0", "coarse": "token", "fine": "token.set"},
+        {"id": "r1", "coarse": "topic", "fine": "topic.domain"},
+    ]
+    _write(tmp_path / "coding-01.jsonl", first)
+    data = tmp_path / "codes.jsonl"
+    missing = runner.invoke(codebook.cli, ["dataset", str(tmp_path), "--coder", "m",
+                                           "--out", str(data)])  # fmt: skip
+    assert missing.exit_code == 1 and "1 texts not coded, such as r2" in missing.output
+    _write(tmp_path / "coding-02.jsonl", [{"id": "r2", "coarse": "other", "fine": "other"}])
+    done = runner.invoke(
+        codebook.cli, ["dataset", str(tmp_path), "--coder", "m", "--out", str(data)]
+    )
+    assert done.exit_code == 0, done.output
+    rows = codebook.read_jsonl(data)
+    assert [(r["id"], r["fine"]) for r in rows] == [
+        ("r0", "token.set"), ("r1", "topic.domain"), ("r2", "other"), ("r3", "token.set"),
+        ("r4", "topic.domain"),
+    ]  # fmt: skip
+    assert {r["codebook"] for r in rows} == {codebook.load()["version"]}
