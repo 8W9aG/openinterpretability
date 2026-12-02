@@ -152,7 +152,10 @@ def _scripted_server(path: Path, replies: list[bytes]) -> tuple[socket.socket, t
     got = []
 
     def reply():
-        conn, _ = server.accept()
+        try:
+            conn, _ = server.accept()
+        except OSError:  # the test closed the socket with no client: nothing to answer
+            return
         conn.settimeout(5)  # a request with no newline ends the read, not the test run
         try:  # a bad request still closes the connection, so the client never waits forever
             got.append(json.loads(mw._read_line(conn)))
