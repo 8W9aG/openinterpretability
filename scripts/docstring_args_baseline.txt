@@ -2048,7 +2048,6 @@ openinterpretability/prior_art.py::_sides
 openinterpretability/prior_art.py::_align
 openinterpretability/prior_art.py::format_for_reviewer
 openinterpretability/providers.py::load
-openinterpretability/providers.py::key
 openinterpretability/providers.py::claude_env
 openinterpretability/providers.py::litellm_env
 openinterpretability/providers.py::_listening

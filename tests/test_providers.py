@@ -248,6 +248,7 @@ def test_the_old_keychain_name_is_tried_and_none_when_neither_has_the_key(monkey
 
 def test_dotenv_value_and_key_fallback(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(providers, "dotenv_paths", lambda: [tmp_path / ".env"])
     monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.setattr(providers.shutil, "which", lambda _: None)
     assert providers.dotenv_value("DEEPSEEK_API_KEY") is None
@@ -259,6 +260,8 @@ def test_dotenv_value_and_key_fallback(monkeypatch, tmp_path):
     assert providers.dotenv_value("MISSING_KEY") is None
     assert providers.dotenv_value("DEEPSEEK_API_KEY") == "demo-dotenv-key"
     assert providers.dotenv_value("DEEPSEEK_API_KEY", env_file) == "demo-dotenv-key"
+    (tmp_path / "eq.env").write_text("TOKEN=a=b\n")
+    assert providers.dotenv_value("TOKEN", tmp_path / "eq.env") == "a=b"  # only the first =
     assert providers.key(providers.load("deepseek")) == "demo-dotenv-key"
     assert providers.dotenv_key_for_model("deepseek/deepseek-flash") == "demo-dotenv-key"
     assert providers.dotenv_key_for_model("unknown/model") is None
@@ -267,3 +270,41 @@ def test_dotenv_value_and_key_fallback(monkeypatch, tmp_path):
     monkeypatch.setenv("DEEPSEEK_API_KEY", "demo-env-key")
     assert providers.dotenv_key_for_model("deepseek/deepseek-flash") is None
     assert providers.key(providers.load("deepseek")) == "demo-env-key"
+
+
+def test_the_order_is_variable_then_dotenv_then_keychain(monkeypatch, tmp_path):
+    monkeypatch.setattr(providers, "dotenv_paths", lambda: [tmp_path / ".env"])
+    monkeypatch.setattr(providers.shutil, "which", lambda _: "/usr/bin/security")
+    keychain = subprocess.CompletedProcess([], 0, stdout="from-keychain\n", stderr="")
+    monkeypatch.setattr(providers.subprocess, "run", lambda args, **_: keychain)
+    muse = providers.load("muse")
+    monkeypatch.delenv("MUSE_API_KEY", raising=False)
+    assert providers.key(muse) == "from-keychain"
+    (tmp_path / ".env").write_text("MUSE_API_KEY=from-dotenv\n")
+    assert providers.key(muse) == "from-dotenv"  # .env always beats the keychain
+    monkeypatch.setenv("MUSE_API_KEY", "from-variable")
+    assert providers.key(muse) == "from-variable"
+
+
+def test_a_worktree_reads_the_main_checkouts_dotenv(monkeypatch, tmp_path):
+    main, tree = tmp_path / "main", tmp_path / "main-loop"
+    main.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+    subprocess.run([*git, "init", "-q", str(main)], check=True)
+    subprocess.run([*git, "-C", str(main), "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+    subprocess.run([*git, "-C", str(main), "worktree", "add", "-q", "--detach", str(tree)],
+                   check=True)  # fmt: skip
+    (main / ".env").write_text("MUSE_API_KEY=from-main\n")
+    monkeypatch.undo()  # the real dotenv_paths, not the conftest stub
+    monkeypatch.delenv("MUSE_API_KEY", raising=False)
+    monkeypatch.setattr(providers.shutil, "which", lambda _: None)
+    monkeypatch.chdir(tree)
+    assert providers.main_checkout() == main.resolve()
+    assert providers.dotenv_paths() == [Path(".env"), main.resolve() / ".env"]
+    assert providers.key(providers.load("muse")) == "from-main"
+    (tree / ".env").write_text("MUSE_API_KEY=from-worktree\n")
+    assert providers.key(providers.load("muse")) == "from-worktree"  # its own .env first
+    monkeypatch.chdir(main)
+    assert providers.dotenv_paths() == [Path(".env")]  # the main checkout lists it once
+    monkeypatch.chdir(tmp_path)
+    assert providers.main_checkout() is None and providers.dotenv_paths() == [Path(".env")]

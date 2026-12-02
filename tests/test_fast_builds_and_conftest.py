@@ -216,16 +216,18 @@ def test_duckdb_helpers_close_connections_and_survive_fork(tmp_path, monkeypatch
         "    registry_query._sample(d)\n"
         "    pid = os.fork()\n"
         "    if pid == 0:\n"
-        "        signal.alarm(5)\n"
+        "        signal.alarm(60)\n"
         "        raise SystemExit(0)\n"
         "    _, st = os.waitpid(pid, 0)\n"
         "    assert st == 0, f'child status {st}'\n"
     )
+    # The child's alarm is the hang check. A deadlock after fork never ends, so 60 s
+    # catches it. 5 s did not hold under a full parallel run (#8422). There, the child's
+    # exit and the cold import of torch are slow. The timeout is a backstop.
     fork_check = subprocess.run(
         [sys.executable, "-c", script],
-        check=True,
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=180,
     )
-    assert fork_check.returncode == 0
+    assert fork_check.returncode == 0, fork_check.stderr
