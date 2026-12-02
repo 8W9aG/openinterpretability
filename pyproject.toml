@@ -171,7 +171,8 @@ generated = [
 # benchmark's private test probes, so it is never published.
 outputs = [
   "bench", "bench-dev", "bench-redteam", "code-detection", "dream-arms", "dreams", "gpt2-spd",
-  "language-detection", "rescore-pilot", "score-backfill", "spd-up-neurons.json", "weekly",
+  "language-detection", "rescore-pilot", "reviewer-drift", "score-backfill", "spd-up-neurons.json",
+  "weekly",
 ]
 contents = "Examples are SPD checkpoints and training logs, reviewer prompts and probe sets, and corpus samples."
 terms = """Text in these files quotes the corpora that the scans read, under their own terms. Examples

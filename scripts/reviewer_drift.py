@@ -58,7 +58,15 @@ def cli() -> None:
 
 
 def verified_poles(wiki_dir: Path, models=PANEL_MODELS) -> list[Path]:
-    """The newest record of each pole with two or more records, all of them VERIFIED."""
+    """The newest record of each pole with two or more records, all of them VERIFIED.
+
+    Args:
+        wiki_dir: The experiments folder of the wiki.
+        models: The models whose poles count.
+
+    Returns:
+        The newest record's path for each such pole.
+    """
     poles: dict[Path, list[Path]] = defaultdict(list)
     for path in sorted(wiki_dir.glob("*/L*/N*/*.json")):
         poles[path.parent].append(path)
@@ -73,7 +81,15 @@ def verified_poles(wiki_dir: Path, models=PANEL_MODELS) -> list[Path]:
 
 
 def rejected_swaps(fresh_rows: list[dict], models=PANEL_MODELS) -> list[dict]:
-    """The swapped-unit nulls that the fresh review REJECTED, on the panel's models."""
+    """The swapped-unit nulls that the fresh review REJECTED, on the panel's models.
+
+    Args:
+        fresh_rows: The rows of ``null-calibration-fresh.jsonl``.
+        models: The models whose swaps count.
+
+    Returns:
+        The rows that are kept.
+    """
     return [r for r in fresh_rows if r["model"] in models and r["fresh"]["outcome"] == "REJECTED"]
 
 
@@ -88,7 +104,15 @@ def rejected_swaps(fresh_rows: list[dict], models=PANEL_MODELS) -> list[dict]:
 @click.option("--n", default=10, show_default=True, help="Units of each kind.")
 @click.option("--seed", default=0, show_default=True)
 def panel(wiki_dir, fresh, corpus, n, seed):  # fmt: skip
-    """Write the frozen panel. Refuses to overwrite it: a panel never changes."""
+    """Write the frozen panel. Refuses to overwrite it: a panel never changes.
+
+    Args:
+        wiki_dir: The experiments folder, where the known-good units come from.
+        fresh: The swapped-unit nulls reviewed with fresh probes.
+        corpus: The corpus file for a swap whose record scanned one.
+        n: How many units of each kind.
+        seed: The seed of the samples and of the units' order.
+    """
     if PANEL.exists():
         raise click.ClickException(f"{PANEL} exists, and the panel is frozen")
     from openinterpretability.core.schemas import AuditRecord
@@ -114,6 +138,13 @@ def opaque_ids(rows: list[dict], seed: int) -> list[dict]:
 
     The reviewer sees its prompt's path. A name in the order of the kinds would tell it
     which units are known-good.
+
+    Args:
+        rows: The panel's rows, without names.
+        seed: The seed of the order.
+
+    Returns:
+        The rows, shuffled, each with its ``id``.
     """
     order = list(range(len(rows)))
     random.Random(seed).shuffle(order)
@@ -121,7 +152,15 @@ def opaque_ids(rows: list[dict], seed: int) -> list[dict]:
 
 
 def swap_submissions(swaps: list[dict], corpus: Path):
-    """Neuron A's submission on neuron B's scan, as ``scripts/swap_fresh.py`` builds it."""
+    """Neuron A's submission on neuron B's scan, as ``scripts/swap_fresh.py`` builds it.
+
+    Args:
+        swaps: Rows of ``null-calibration-fresh.jsonl``: A's record and B's index.
+        corpus: The corpus file for a record that scanned one.
+
+    Yields:
+        One submission for each swap, in order.
+    """
     from null_calibration import _NoPartners, null_submission, scan_request, scan_texts
 
     import openinterpretability.harness.scan
@@ -130,6 +169,7 @@ def swap_submissions(swaps: list[dict], corpus: Path):
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.evidence import read_corpus, run_scan
 
+    # The partner search feeds only joint ablation, which the review doesn't gate.
     openinterpretability.harness.scan.PartnerSearch = _NoPartners
     builtin = read_corpus(None)[2]
     cache, samples, runners = open_scan_cache(True), {}, {}
@@ -139,10 +179,12 @@ def swap_submissions(swaps: list[dict], corpus: Path):
         if model not in runners:
             runners[model] = _load_runner(model, "auto", "float32")
         run = runners[model]
+        # Scan neuron B as its own audit would: same corpus, sample and windows as A's.
         null = record.submission.identifier.model_copy(update={"neuron_idx": row["null_neuron"]})
         source = None if record.submission.provenance.corpus_sha256 == builtin else corpus
         request = scan_request(record.submission, null, source)
         scan = run_scan(run, request, null, None, scan_texts(run, request, samples), cache)
+        # B's scan replaces A's. Fields that A's scan alone measured are dropped.
         yield null_submission(record.submission, null, scan).model_copy(
             update={"input_attribution": None, "vocabulary_lens": None, "opposite_pole": None}
         )
@@ -154,7 +196,14 @@ def load_panel() -> list[dict]:
 
 
 def submission_of(row: dict):
-    """A panel row's submission."""
+    """A panel row's submission.
+
+    Args:
+        row: One row of the panel.
+
+    Returns:
+        The row's submission, validated.
+    """
     from openinterpretability.core.schemas import NeuronAuditSubmission
 
     return NeuronAuditSubmission.model_validate(row["submission"])
@@ -168,7 +217,12 @@ def submission_of(row: dict):
 @click.option("--agent-model", required=True,
               help="The reviewer's model ID, as the reviewer reported it.")  # fmt: skip
 def prepare(name, agent_model):
-    """Write one reviewer prompt per panel unit into exchange/reviewer-drift/<run>/."""
+    """Write one reviewer prompt per panel unit into exchange/reviewer-drift/<run>/.
+
+    Args:
+        name: The run's name, its date.
+        agent_model: The reviewer's model ID, as the reviewer reported it.
+    """
     from openinterpretability.cli_review import write_review_prompt
     from openinterpretability.core.schemas import MAX_PROBES
 
@@ -227,6 +281,11 @@ def collect(exchange: Path, run_dir: Path, valid) -> list[str]:
 
     Only a probe set for which ``valid(text)`` is true is copied. An invalid one stays in the
     exchange, so that its reviewer can fix it there, and a copy never goes stale.
+
+    Args:
+        exchange: The run's folder in the exchange.
+        run_dir: The run's committed folder.
+        valid: Tells whether a probe set's text is valid.
     """
     copied = []
     for answer in sorted(exchange.glob("*.probes.json")) if exchange.is_dir() else []:
@@ -237,7 +296,14 @@ def collect(exchange: Path, run_dir: Path, valid) -> list[str]:
 
 
 def valid_probes(text: str) -> bool:
-    """Whether ``text`` is a valid ProbeSet."""
+    """Whether ``text`` is a valid ProbeSet.
+
+    Args:
+        text: The probe set's JSON.
+
+    Returns:
+        True when it validates.
+    """
     from openinterpretability.agents.reviewer import ProbeSet
 
     try:
@@ -251,7 +317,15 @@ def valid_probes(text: str) -> bool:
 
 
 def mcnemar(before: list[bool], after: list[bool]) -> float:
-    """The exact two-sided McNemar p-value for paired flags."""
+    """The exact two-sided McNemar p-value for paired flags.
+
+    Args:
+        before: Each unit's flag in the earlier run.
+        after: Each unit's flag in the later run, in the same order.
+
+    Returns:
+        The p-value, 1.0 when no pair differs.
+    """
     b = sum(x and not y for x, y in zip(before, after, strict=True))
     c = sum(y and not x for x, y in zip(before, after, strict=True))
     n = b + c
@@ -266,12 +340,26 @@ def ba_limit(noise: float, n: int) -> float:
 
     Each of the ``n`` paired differences has variance ``2 * noise``, so their mean has
     standard error ``sqrt(2 * noise / n)``.
+
+    Args:
+        noise: The same-reviewer variance of one review's balanced accuracy.
+        n: The number of paired units.
+
+    Returns:
+        ``SIGMAS`` standard errors of the mean difference.
     """
     return SIGMAS * math.sqrt(2 * noise / n)
 
 
 def summarise(results: list[dict]) -> dict:
-    """One run's verdict rates and balanced accuracies."""
+    """One run's verdict rates and balanced accuracies.
+
+    Args:
+        results: The run's result rows, of both kinds.
+
+    Returns:
+        The rates and means.
+    """
     good = [r for r in results if r["kind"] == GOOD]
     bad = [r for r in results if r["kind"] == BAD]
     good_verified = sum(r["outcome"] == "VERIFIED" for r in good) / len(good)
@@ -287,7 +375,16 @@ def summarise(results: list[dict]) -> dict:
 
 
 def compare(before: dict, after: dict, noise: float) -> dict:
-    """The drift tests of run ``after`` against run ``before``, on their shared units."""
+    """The drift tests of run ``after`` against run ``before``, on their shared units.
+
+    Args:
+        before: The earlier run, as :func:`load_runs` gives it.
+        after: The later run.
+        noise: The same-reviewer variance of one review's balanced accuracy.
+
+    Returns:
+        The tests' numbers and the alerts that they raise.
+    """
     a, b = before["results"], after["results"]
     shared = sorted(set(a) & set(b))
     p = mcnemar([a[u]["outcome"] == "VERIFIED" for u in shared],
@@ -311,6 +408,12 @@ def load_runs(runs_dir: Path | None = None) -> list[dict]:
     """Every measured run in ``runs_dir`` (default: RUNS), oldest first.
 
     Each is its run.json and its results by unit.
+
+    Args:
+        runs_dir: The folder of the runs.
+
+    Returns:
+        The runs.
     """
     out = []
     for run_dir in sorted((runs_dir or RUNS).iterdir()):
@@ -322,7 +425,15 @@ def load_runs(runs_dir: Path | None = None) -> list[dict]:
 
 
 def drift_report(runs: list[dict], noise: float) -> list[dict]:
-    """Each run's summary, compared with the first run and with the run before it."""
+    """Each run's summary, compared with the first run and with the run before it.
+
+    Args:
+        runs: The runs, oldest first.
+        noise: The same-reviewer variance of one review's balanced accuracy.
+
+    Returns:
+        One row for each run.
+    """
     out = []
     for i, run in enumerate(runs):
         row = {"run": run["run"], "reviewer": run["reviewer"],
@@ -335,7 +446,14 @@ def drift_report(runs: list[dict], noise: float) -> list[dict]:
 
 
 def table(rows: list[dict]) -> str:
-    """The Markdown table of docs/analyses/reviewer-drift.md."""
+    """The Markdown table of docs/analyses/reviewer-drift.md.
+
+    Args:
+        rows: The rows of :func:`drift_report`.
+
+    Returns:
+        The table.
+    """
     lines = [
         "| Run | Reviewer | Known-good VERIFIED | Known-bad REJECTED "
         "| Verdict balanced accuracy | Mean probe balanced accuracy | Alerts |",
@@ -355,7 +473,11 @@ def table(rows: list[dict]) -> str:
 @cli.command()
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def report(out):
-    """Write one row per run to ``--out``, print the table, and exit 1 on an alert."""
+    """Write one row per run to ``--out``, print the table, and exit 1 on an alert.
+
+    Args:
+        out: The JSONL file of the rows.
+    """
     noise = json.loads(STABILITY.read_text())["noise"]
     rows = drift_report(load_runs(), noise)
     if not rows:
