@@ -203,7 +203,7 @@ class SlimDiskCache:
             Mapping from resolved file path string to ``(mtime_ns, size, ino, claim, json)``.
 
         Examples:
-            >>> SlimDiskCache(None).preload(Path("wiki"))
+            >>> SlimDiskCache(None).preload(Path("records"))
             {}
         """
         if self._conn is None:
