@@ -2,7 +2,7 @@
 
 Testing a neuron explanation costs a corpus scan and two language-model agents, one that writes the explanation and one that writes test prompts to break it. In our set of tested explanations, about 72% of attempts on neuron poles fail that adversarial review. This paper asks whether values known before the review can tell which attempts will pass. We built one row for each of 4,498 attempts on 3,079 neuron poles of four language models, from the scan's evidence, a lookahead measure taken before the review, the neuron's weights and the pole's earlier attempts. A random forest predicts a pass with an AUC of 0.742 on units it never trained on, against 0.654 for the layer and the activation scale alone, a lead of 0.088 with a 95% interval of 0.071 to 0.106. With one model held out, the forest keeps an AUC of 0.700 against 0.589. Its lead passes the criterion that we fixed before the run, and it survives without the lookahead measure or the pole's history. A threshold that keeps 90% of the passing attempts would skip 26% of attempts before any agent runs. A second test finds a held-out pole's explanation category from its five nearest poles by a forest's distance 36.5% of the time, against 27.9% for its layer's majority.
 
-**Status:** Preprint. Work left: #3536 (analysis 3, a distance and anomaly score that no label shapes, if it is run).
+**Status:** Published 2026-12-02. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -142,6 +142,24 @@ The vote beats both baselines on both evaluations, so analysis 2 passes its crit
 
 The vote recalls some kinds far better than others. It recalls 75% of the poles whose explanation calls them non-selective, 56% of the token detectors and 50% of the chunk completions. Those kinds leave a mark in the scan's statistics, such as a broad activation share or a high token fit. It recalls 4% of the lookahead poles and none of the poles in the rare category *other*. It recalls 9% of the poles that respond to a kind of text, whose mark is in the text rather than the token. The vote therefore finds a pole's family, in the sense of the neuron-family triage, better than its topic.
 
+## Do label-free scores find unusual poles?
+
+Analyses 1 and 2 learn from a label, the verdict or the kind. Analysis 3 asks whether the same statistics hold structure that no label shapes: whether the poles that the statistics mark as unusual pass at a different rate, or fall in different kinds. A score with that property could flag poles worth a closer look before any agent reads them.
+
+Two scores were computed for each of the 3,079 poles, out of fold, on the five folds of analysis 2, from the same unit features. The first is an isolation forest (Liu et al., 2008) with 300 trees, whose anomaly score is higher for a pole that few random splits are needed to isolate. The second follows Breiman's unsupervised random forest, as Shi and Horvath (2006) describe it. A forest with 300 trees learns the real poles against a synthetic copy whose columns are permuted apart. A held-out pole's outlyingness is its mean forest distance to its five nearest training poles. The criterion was posted on #3536 before the run. It has four tests at $\alpha = 0.05/4$. Each score's AUC for "the pole has an attempt that passed" passes when its 98.75% bootstrap interval excludes 0.5. Each score's top tenth against the rest, by kind, passes when Cramér's V has a permutation p below 0.0125.
+
+**Table 5.** The two label-free scores against the pass and the kind, over 3,079 poles, 1,037 of which have an attempt that passed. The pass rate runs from the fifth of poles with the lowest score to the fifth with the highest. The over-represented kinds give the share of each kind in the top tenth over its share in all poles. A p of 0.0005 is the floor that 2,000 shuffles allow.
+
+| Measure | Isolation forest | Breiman's forest distance |
+| --- | ---: | ---: |
+| AUC for a pass (98.75% interval) | 0.466 (0.439 to 0.494) | 0.503 (0.476 to 0.529) |
+| Pass rate by fifth, low to high score | 0.378, 0.357, 0.322, 0.328, 0.299 | 0.320, 0.345, 0.350, 0.350, 0.320 |
+| Cramér's V, top tenth against the rest | 0.371 (p = 0.0005) | 0.191 (p = 0.0005) |
+| Most over-represented kinds in the top tenth | position 6.3×, non-selective 5.5×, reference 2.1× | position 5.8×, reference 2.8×, other 2.1× |
+| Tests passed | pass and kind | kind only |
+
+Three of the four tests pass, so analysis 3 finds structure (Table 5). Both scores put unusual kinds in their top tenth: poles whose explanation names a position are about six times as common there as in all poles, and so are the non-selective poles under the isolation forest. These are the families that a scan's statistics describe most directly, such as a high position fit or a broad activation share. Only the isolation forest's score relates to the pass, and weakly: the most anomalous fifth passes 29.9% of the time against 37.8% for the least anomalous, an AUC of 0.466. The forest distance has no relation to the pass at all. So an unusual pole is more likely to be an unusual kind than an easy or a hard one, and a label-free score is a way to find such poles, not a way to predict a pass.
+
 ## Discussion
 
 The results fit one picture: a pole's measurable shape, more than its history, predicts whether its explanation passes. Poles that are strong for their model, that move the next token's distribution, and whose activity is not a simple function of position, verify more often. Those are poles with a sharp and consequential role, and a sharp role is easier to state in a sentence that survives adversarial test prompts. We suggest that the weak poles may be polysemantic, or may carry a role that a short explanation cannot capture. That is where research question 1's share of clean neurons is decided.
@@ -150,7 +168,7 @@ Other explanations remain. A strong pole may pass more often only because its th
 
 The lookahead KL's role needs care. The model that writes the explanation measures it, and the review's lookahead test reads the same measurement to test the mechanism that the explanation claims. Some of its predictive value may therefore be mechanical: a pole whose measured mechanism disagrees with a natural claim fails that test. The forest without the measure still leads by 0.080, so the result does not rest on it.
 
-Analysis 2 extends that picture from passing to kind. The same statistics place a pole near poles whose explanations share its category, beyond what the layer does, but mostly for the families that the statistics describe directly: non-selective units, token detectors and chunk completions. A planner could use the neighbours to choose poles like a given one, which would make the draws less random, so it suits targeted runs rather than the draws that estimate a share.
+Analysis 2 extends that picture from passing to kind. The same statistics place a pole near poles whose explanations share its category, beyond what the layer does, but mostly for the families that the statistics describe directly: non-selective units, token detectors and chunk completions. A planner could use the neighbours to choose poles like a given one, which would make the draws less random, so it suits targeted runs rather than the draws that estimate a share. Analysis 3 adds that the statistics hold this structure without any label. The poles that an isolation forest finds unusual are mostly the position and non-selective families, which suggests that a label-free score could point a targeted run at rare families.
 
 The use of such a score needs the same care that the issue set out. Weighting draws by the predicted outcome would raise the pass rate, but it would bias our set toward easy poles, and the share of clean neurons would stop measuring the model. A filter after the scan would save spend only on draws whose statistics are not used for that share, such as follow-ups. The predictor should never be shown to the model that writes the explanation, as the plan on the issue requires, because it could steer the explanation.
 
@@ -166,14 +184,16 @@ The use of such a score needs the same care that the issue set out. Weighting dr
 
 ## Conclusion
 
-Values known before the review predict which attempts on neuron poles will pass, better than the layer and the activation scale do, on poles and on models that the predictor never saw. The forest's AUC is 0.742 against 0.654, and the scan's evidence alone keeps most of that lead. Its score would skip about a quarter of attempts while keeping 90% of the passing ones, but it should only filter follow-ups after their scan, never steer the draws that measure the model. The same statistics also find poles of the same kind beyond the layer, at 36.5% against 27.9% on held-out poles, mostly for the families that they describe directly.
+Values known before the review predict which attempts on neuron poles will pass, better than the layer and the activation scale do, on poles and on models that the predictor never saw. The forest's AUC is 0.742 against 0.654, and the scan's evidence alone keeps most of that lead. Its score would skip about a quarter of attempts while keeping 90% of the passing ones, but it should only filter follow-ups after their scan, never steer the draws that measure the model. The same statistics also find poles of the same kind beyond the layer, at 36.5% against 27.9% on held-out poles, mostly for the families that they describe directly. Scores that no label shapes find the same families, the position and non-selective poles, but they barely predict a pass.
 
 ## References
 
 - Cammarata, N. (2026). *Neural networks are already clean*. Goodfire research essay. [already-clean.goodfire.com](https://already-clean.goodfire.com/).
 - Guillame-Bert, M., Bruch, S., Stotz, R., & Pfeifer, J. (2023). *Yggdrasil decision forests: A fast and extensible decision forests library*. Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining. [arXiv:2212.02934](https://arxiv.org/abs/2212.02934).
+- Liu, F. T., Ting, K. M., & Zhou, Z.-H. (2008). *Isolation forest*. 2008 Eighth IEEE International Conference on Data Mining, 413–422. [doi:10.1109/ICDM.2008.17](https://doi.org/10.1109/ICDM.2008.17).
 - Huang, J., Geiger, A., D'Oosterlinck, K., Wu, Z., & Potts, C. (2023). *Rigorously assessing natural language explanations of neurons*. [arXiv:2309.10312](https://arxiv.org/abs/2309.10312).
 - Oikarinen, T., Yan, G., & Weng, T.-W. (2025). *Evaluating neuron explanations: A unified framework with sanity checks*. International Conference on Machine Learning. [arXiv:2506.05774](https://arxiv.org/abs/2506.05774).
+- Shi, T., & Horvath, S. (2006). *Unsupervised learning with random forest predictors*. Journal of Computational and Graphical Statistics, 15(1), 118–138. [doi:10.1198/106186006X94072](https://doi.org/10.1198/106186006X94072).
 
 ## Appendices
 
@@ -191,6 +211,10 @@ uv run --with ydf==0.17.0 python scripts/verify_neighbours.py \
     --table papers/what-predicts-verification/results-features.jsonl \
     --codes docs/codebook/codes-v0.1.jsonl \
     --out papers/what-predicts-verification/results-neighbours.json
+uv run --with ydf==0.17.0 python scripts/verify_anomaly.py \
+    --table papers/what-predicts-verification/results-features.jsonl \
+    --codes docs/codebook/codes-v0.1.jsonl \
+    --out papers/what-predicts-verification/results-anomaly.json
 uv run python scripts/paper_figures.py
 ```
 
