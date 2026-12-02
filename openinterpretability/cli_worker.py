@@ -23,7 +23,7 @@ def worker_command(socket_path: Path | None, idle_minutes: float) -> None:
     """Run a worker that keeps models loaded, so that each model step loads its model once.
 
     Start it in the background, then export the variable that it prints. Each later `audit`,
-    `review`, `score` or `activations` in that shell runs in the worker, which keeps the
+    `verify`, `review`, `score` or `activations` in that shell runs in the worker, which keeps the
     models it loaded. Other commands, and any command when the worker isn't running, run in
     their own process as before.
     \f
