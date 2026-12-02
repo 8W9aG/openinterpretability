@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from openinterpretability.core.agent_names import PRODUCT_ENV
 from openinterpretability.core.schemas import RunEnvironment
 from openinterpretability.harness import devices
 from openinterpretability.harness.memory import is_streamed
@@ -27,7 +28,6 @@ HOSTS = (
     ("GITHUB_ACTIONS", "github-actions"),
     ("CI", "ci"),
 )
-PRODUCT_ENV = "OPENINTERPRETABILITY_AGENT_PRODUCT"
 
 
 def host() -> str | None:

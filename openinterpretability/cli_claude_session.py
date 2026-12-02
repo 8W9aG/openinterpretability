@@ -24,6 +24,13 @@ from openinterpretability.cli import cli
     help="The tools it may use: an experiment's, or an issue's (#8393).",
 )
 @click.option(
+    "--harness",
+    type=click.Choice(["claude", "agy"]),
+    default="claude",
+    show_default=True,
+    help="The CLI that runs the session: Claude Code, or Google's Antigravity (agy, #8430).",
+)
+@click.option(
     "--watch/--no-watch",
     default=True,
     show_default=True,
@@ -32,7 +39,7 @@ from openinterpretability.cli import cli
 @click.option("--result", type=click.Path(path_type=Path), required=True, help="The JSON result.")
 @click.option("--log", type=click.Path(path_type=Path), required=True, help="Its stderr.")
 @click.option("--ledger", type=click.Path(path_type=Path), required=True, help="Its costs ledger.")
-def _claude_session(driver, max_turns, provider, tools, watch, result, log, ledger):
+def _claude_session(driver, max_turns, provider, tools, harness, watch, result, log, ledger):
     """Run one headless Claude Code session on the prompt read from stdin, in this folder.
 
     It exits with claude's exit code. scripts/experiment-loop.sh (experiments and issues)
@@ -44,12 +51,15 @@ def _claude_session(driver, max_turns, provider, tools, watch, result, log, ledg
         max_turns: Its turns at most.
         provider: A provider profile, or "".
         tools: The tool profile, a key of ``TOOLS``.
+        harness: ``claude`` or ``agy``.
         watch: Stream the session and print its steps.
         result: Where the JSON result goes.
         log: Where stderr goes.
         ledger: The costs ledger.
     """
     prompt = click.get_text_stream("stdin").read()
-    session = Session(driver, max_turns, provider, tools, stream=watch)
+    if harness == "agy" and provider:
+        raise click.UsageError("--provider sets Claude Code's API; agy has its own models.")
+    session = Session(driver, max_turns, provider, tools, stream=watch, harness=harness)
     echo = (lambda line: click.echo(line)) if watch else None
     raise SystemExit(session.run(prompt, Path.cwd(), result, log, ledger, echo))

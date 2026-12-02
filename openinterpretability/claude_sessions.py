@@ -20,6 +20,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
+from openinterpretability.core.agent_names import PRODUCT_ENV
 from openinterpretability.explain_backend import claude_bin
 
 DRIVER = "claude-haiku-5-5"  # lands as reliably as larger drivers at a fraction of the cost
@@ -61,6 +63,7 @@ TOOLS = {
     "issue": (ISSUE_ALLOWED_TOOLS, ISSUE_DENIED_TOOLS),
 }
 COSTS_ENV = "OPENINTERPRETABILITY_COSTS_LOG"
+
 # Compact a session's context before it nears the full window (#8393).
 COMPACT_ENV = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 COMPACT_WINDOW = "200000"
@@ -77,12 +80,14 @@ class Session:
     provider: str = ""  # a provider profile (docs/providers.md) whose environment it uses
     tools: str = "experiment"  # a key of TOOLS
     stream: bool = False  # stream-json: one event per line, as they happen (#8420)
+    harness: str = "claude"  # or "agy", Google's Antigravity CLI (#8430)
 
-    def command(self, env: dict[str, str] | None = None) -> list[str]:
+    def command(self, env: dict[str, str] | None = None, prompt: str = "") -> list[str]:
         """The command line: the provider wrapper, ``claude`` and its arguments.
 
         Args:
             env: The environment, for ``$CLAUDE_BIN``; the process's by default.
+            prompt: The prompt, which ``agy`` takes as an argument; ``claude`` reads stdin.
 
         Returns:
             The arguments to run, with the allowed tools last, as ``claude`` reads them.
@@ -98,7 +103,13 @@ class Session:
             'Bash'
             >>> Session("m", 5, stream=True).command({})[2:5]
             ['--output-format', 'stream-json', '--verbose']
+            >>> Session("", 5, harness="agy").command({}, "Go.")[:3]
+            ['agy', '-p', 'Go.']
         """
+        if self.harness == "agy":
+            from openinterpretability import agy_sessions
+
+            return agy_sessions.command(prompt, self.driver, True, env)
         launch = [claude_bin(env)]
         if self.provider:
             launch = ["uv", "run", "--quiet", "open-interpretability", "provider", "exec",
@@ -128,22 +139,27 @@ class Session:
             The exit code; not 0 when the session failed, for example at a usage limit.
         """
         env = session_env(os.environ, ledger)
-        if not self.stream:
+        if self.harness == "agy":  # Antigravity always streams, so its result is translated
+            env[PRODUCT_ENV] = AGY_PRODUCT  # always: it marks reviews without the hook (#8430)
+        if not self.stream and self.harness != "agy":
             with open(result, "w") as out, open(log, "a") as err:
                 done = subprocess.run(self.command(env), input=prompt, text=True, cwd=cwd,
                                       stdout=out, stderr=err, env=env)  # fmt: skip
             return done.returncode
         with open(log, "a") as err:
-            proc = subprocess.Popen(self.command(env), stdin=subprocess.PIPE,
+            proc = subprocess.Popen(self.command(env, prompt), stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=err, text=True, cwd=cwd,
                                     env=env)  # fmt: skip
             proc.stdin.write(prompt)
             proc.stdin.close()
-            follow(proc.stdout, result, echo or (lambda _line: None))  # pragma: no mutate, unread
+            quiet = echo is None or not self.stream
+            follow(proc.stdout, result, (lambda _line: None) if quiet else echo, self.driver)
             return proc.wait()
 
 
-def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> None:
+def follow(
+    lines: Iterable[str], result: Path, echo: Callable[[str], None], model: str = ""
+) -> None:
     """Read a ``stream-json`` session: echo each step, keep the events and the result.
 
     Every event goes to ``<result stem>.events.jsonl``. The last ``result`` event goes to
@@ -154,6 +170,7 @@ def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> N
         lines: The session's stdout, one JSON event per line.
         result: Where the result event goes.
         echo: Called with each line that :func:`event_lines` makes.
+        model: The driver, for an Antigravity result's ``modelUsage`` (#8430).
 
     Examples:
         >>> folder = Path(getfixture("tmp_path"))
@@ -165,7 +182,10 @@ def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> N
         >>> len((folder / "s.events.jsonl").read_text().splitlines())
         2
     """
-    final = ""
+    from openinterpretability import agy_sessions as agy
+
+    final: dict | str = ""
+    texts: dict[int, str] = {}  # an Antigravity step's text, gathered by step
     with open(result.with_suffix(".events.jsonl"), "w") as events:
         for raw in lines:
             events.write(raw if raw.endswith("\n") else raw + "\n")
@@ -175,6 +195,12 @@ def follow(lines: Iterable[str], result: Path, echo: Callable[[str], None]) -> N
             except ValueError:
                 continue
             if not isinstance(event, dict):
+                continue
+            if agy.is_agy(event):  # Antigravity's events, read as Claude Code's (#8430)
+                for line in agy.lines(event, texts):
+                    echo(_cut(line))
+                if event.get("event") == "result":
+                    final = agy.claude_result(event.get("result") or {}, model)
                 continue
             for line in event_lines(event):
                 echo(line)

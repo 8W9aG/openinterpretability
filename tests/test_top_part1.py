@@ -212,8 +212,8 @@ def test_cli_claude_session_runs_session_on_stdin(tmp_path, monkeypatch):
     seen = {}
 
     class _StubSession:
-        def __init__(self, driver, max_turns, provider, tools, stream):
-            seen["init"] = (driver, max_turns, provider, tools, stream)
+        def __init__(self, driver, max_turns, provider, tools, stream, harness):
+            seen["init"] = (driver, max_turns, provider, tools, stream, harness)
 
         def run(self, prompt, cwd, result, log, ledger, echo):
             seen["run"] = (prompt, cwd, result, log, ledger)
@@ -242,7 +242,7 @@ def test_cli_claude_session_runs_session_on_stdin(tmp_path, monkeypatch):
         input="hello prompt",
     )
     assert out.exit_code == 7
-    assert seen["init"] == ("sonnet", 5, "p1", "experiment", True)  # watch by default
+    assert seen["init"] == ("sonnet", 5, "p1", "experiment", True, "claude")  # watch by default
     assert out.output == "a step\n"
     assert seen["run"] == ("hello prompt", Path.cwd(), res_p, log_p, led_p)
 

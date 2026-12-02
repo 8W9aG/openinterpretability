@@ -22,7 +22,7 @@ SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 
 def _options(*args: str) -> subprocess.CompletedProcess:
     """Run the script's option handling only, and print what it chose."""
-    head = SCRIPT[: SCRIPT.index('command -v "$CLAUDE_BIN"')]
+    head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
     body = head + 'echo "$SKILL|$DRIVER|$TOOLS|$WORKTREE"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
                           capture_output=True, text=True)  # fmt: skip
@@ -91,7 +91,7 @@ def test_the_cli_passes_the_tool_profile(tmp_path, monkeypatch):
     assert CliRunner().invoke(cli, args, input="x").exit_code == 0
     assert seen["args"][-1] == "issue"
     assert CliRunner().invoke(cli, [*args, "--no-watch"], input="x").exit_code == 0
-    assert seen["kwargs"] == {"stream": False}
+    assert seen["kwargs"] == {"stream": False, "harness": "claude"}
     bad = CliRunner().invoke(cli, [*args[:1], "--tools", "other", *args[3:]], input="x")
     assert bad.exit_code == 2
 
@@ -208,7 +208,7 @@ def test_sessions_that_landed_nothing_are_summed_not_averaged():
 
 def _head(*args: str, show: str) -> subprocess.CompletedProcess:
     """Run the script up to its tool checks, then print ``show``."""
-    head = SCRIPT[: SCRIPT.index('command -v "$CLAUDE_BIN"')]
+    head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
     return subprocess.run(["/bin/bash", "-c", head + f'echo "{show}"\n', "loop", *args],
                           cwd=ROOT, capture_output=True, text=True)  # fmt: skip
 
