@@ -423,6 +423,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_superpositions,
     cli_sweep,
     cli_wiring,
+    cli_worker,
     mcp_server,
 )
 

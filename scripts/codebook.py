@@ -284,6 +284,63 @@ def confusion(first: list[dict], second: list[dict], level: str = "coarse") -> d
     return {code: dict(sorted(table[code].items())) for code in sorted(table)}
 
 
+def distinct(pool: list[dict], size: int) -> tuple[list[list[dict]], dict[str, list[str]]]:
+    """The pool's distinct texts in batches, and the records that share each one.
+
+    Args:
+        pool: The items, as ``codebook_sample.items`` gives them, in registry order.
+        size: The items in a batch.
+
+    Returns:
+        The batches, each item with the ID of the first record that has its text. Then a
+        map from that ID to every record's ID with the same text.
+
+    Examples:
+        >>> pool = [{"id": "a", "text": "x"}, {"id": "b", "text": "y"}, {"id": "c", "text": "x"}]
+        >>> distinct(pool, 1)
+        ([[{'id': 'a', 'text': 'x'}], [{'id': 'b', 'text': 'y'}]], {'a': ['a', 'c'], 'b': ['b']})
+    """
+    first: dict[str, str] = {}
+    shared: dict[str, list[str]] = {}
+    for item in pool:
+        key = first.setdefault(item["text"], item["id"])
+        shared.setdefault(key, []).append(item["id"])
+    items = [{"id": key, "text": text} for text, key in first.items()]
+    return [items[i : i + size] for i in range(0, len(items), size)], shared
+
+
+def dataset(codings: list[dict], shared: dict[str, list[str]], coder: str) -> list[dict]:
+    """One row per record: each distinct text's codes, given to every record that has it.
+
+    Args:
+        codings: The coder's rows for the distinct texts.
+        shared: The map from each text's first record to all its records.
+        coder: The coder's model.
+
+    Returns:
+        The rows, sorted by record ID.
+
+    Raises:
+        ValueError: A text was not coded.
+
+    Examples:
+        >>> rows = dataset([{"id": "a", "coarse": "token", "fine": "token.set"}],
+        ...                {"a": ["a", "c"]}, "m")
+        >>> [(r["id"], r["fine"], r["coder"]) for r in rows]
+        [('a', 'token.set', 'm'), ('c', 'token.set', 'm')]
+    """
+    codes = {row["id"]: row for row in codings}
+    if missing := sorted(set(shared) - set(codes)):
+        raise ValueError(f"{len(missing)} texts not coded, such as {missing[0]}")
+    version = load()["version"]
+    rows = [
+        {"id": rid, "coarse": codes[key]["coarse"], "fine": codes[key]["fine"],
+         "codebook": version, "coder": coder}
+        for key, ids in shared.items() for rid in ids
+    ]  # fmt: skip
+    return sorted(rows, key=lambda row: row["id"])
+
+
 @click.group()
 def cli() -> None:
     """The explanation codebook's tools."""
@@ -353,6 +410,59 @@ def alpha_command(codings: tuple[Path, ...], out: Path) -> None:
     click.echo(
         f"coarse α {result['coarse']['alpha']:.3f}, fine α {result['fine']['alpha']:.3f} -> {out}"
     )
+
+
+@cli.command(name="registry")
+@click.option("--wiki", "wiki_dir", default=Path("wiki"), type=click.Path(path_type=Path))
+@click.option("--out", required=True, type=click.Path(file_okay=False, path_type=Path))
+@click.option("--size", default=200, show_default=True, help="Distinct texts in a batch.")
+def registry_command(wiki_dir: Path, out: Path, size: int) -> None:
+    """Write the registry's distinct explanation texts in batches, and the map of shared texts.
+
+    Args:
+        wiki_dir: The registry.
+        out: The folder to write: ``batch-NN.jsonl`` and ``shared.json``.
+        size: The distinct texts in a batch.
+    """
+    import sys
+
+    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.core.errata import load_errata
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from codebook_sample import items
+
+    batches, shared = distinct(items(load_archive(wiki_dir), load_errata(wiki_dir)), size)
+    out.mkdir(parents=True, exist_ok=True)
+    for n, batch in enumerate(batches, 1):
+        (out / f"batch-{n:02d}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in batch))
+    (out / "shared.json").write_text(json.dumps(shared, indent=1, sort_keys=True) + "\n")
+    click.echo(f"{sum(map(len, batches))} distinct texts in {len(batches)} batches -> {out}")
+
+
+@cli.command(name="dataset")
+@click.argument("folder", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--coder", required=True, help="The model that coded the batches.")
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def dataset_command(folder: Path, coder: str, out: Path) -> None:
+    """Join FOLDER's codings (``coding-NN.jsonl``) into one row per record.
+
+    Args:
+        folder: The folder that ``registry`` wrote, with each batch's coding beside it.
+        coder: The coder's model.
+        out: The dataset's JSONL.
+
+    Raises:
+        click.ClickException: A text was not coded.
+    """
+    codings = [row for path in sorted(folder.glob("coding-*.jsonl")) for row in read_jsonl(path)]
+    shared = json.loads((folder / "shared.json").read_text())
+    try:
+        rows = dataset(codings, shared, coder)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from None
+    out.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows))
+    click.echo(f"{len(rows)} records -> {out}")
 
 
 if __name__ == "__main__":
