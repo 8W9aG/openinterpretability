@@ -160,12 +160,13 @@
   <figcaption class="mt-1 text-xs text-slate-500">An illustration, not real data. An explanation has no verdict of its own. Its prompt coverage measures how much of the answer the cited units carry.</figcaption>
 </figure>
 
-<dl class="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+<p class="mt-6 text-sm text-slate-600 dark:text-slate-400"><em>Own verdict</em> says whether a concept has its own experiments, verdicts and page. <em>Reproduced</em> says how CI checks the record that holds its result, as <a class="underline underline-offset-2" href="{{ repo_url }}/blob/main/docs/PROTOCOL.md#5-reproducibility-requirements">PROTOCOL.md §5</a> lists them.</p>
+<dl class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
   {% for row in taxonomy %}{% set c = row.concept %}
   <div id="{{ c.anchor }}" class="px-3 py-3">
     <dt class="flex flex-wrap items-baseline gap-x-3"><span class="font-semibold text-slate-900 dark:text-slate-100">{{ c.term }}</span><code class="text-xs text-slate-500">{{ c.identifier }}</code></dt>
     <dd class="mt-1">{{ c.definition }}{% if c.contains %} Contains {{ c.contains }}.{% endif %}</dd>
-    <dd class="mt-1 text-xs text-slate-500">Part of: {{ c.part_of or "—" }} · Audited: {{ c.audited }}{% if c.sister %} · Sister: {{ row.sister }}{% endif %}</dd>
+    <dd class="mt-1 text-xs text-slate-500">Part of: {{ c.part_of or "—" }} · Own verdict: {{ c.own_verdict }} · Reproduced: {{ c.reproduced }}{% if c.sister %} · Sister: {{ row.sister }}{% endif %}</dd>
   </div>
   {% endfor %}
 </dl>
