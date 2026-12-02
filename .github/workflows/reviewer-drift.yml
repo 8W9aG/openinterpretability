@@ -1,0 +1,55 @@
+name: Reviewer drift check due
+
+# A provider can update a model behind the same name, so the reviewer can get stricter or
+# more lenient with no change in this repository (#3199). Once a month a reviewer agent
+# reviews a frozen panel again (scripts/reviewer_drift.py, docs/analyses/reviewer-drift.md).
+# The reviewers are Claude Code subagents, and Actions has no key to run them. So this
+# workflow only opens an issue, and the next-issue loop gives it to an agent. The issue's
+# title is fixed, because scripts/issue_state.py trusts a workflow's issue only under the
+# TITLE envs of a workflow in [tool.labinacan] automatic_issue_workflows.
+
+on:
+  schedule:
+    - cron: "17 6 1 * *"  # 06:17 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: reviewer-drift
+  cancel-in-progress: false
+
+jobs:
+  due:
+    name: Open the monthly drift check's issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open an issue, or comment on the open one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Reviewer drift check due
+        run: |
+          run=$(date -u +%Y-%m-%d)
+          {
+            echo "Run the monthly reviewer drift check for run \`$run\` (#3199)."
+            echo "Follow *Run a check* in docs/analyses/reviewer-drift.md, with:"
+            echo
+            echo '```bash'
+            echo "uv run python scripts/reviewer_drift.py prepare --run $run \\"
+            echo "    --agent-model <the reviewers' reported model ID>"
+            echo '```'
+            echo
+            echo 'Add the run to the page, and open a PR that closes this issue.'
+          } > issue.md
+          # Only an issue that this workflow opened: anyone can open one with this title.
+          number=$(gh issue list --state open --author app/github-actions \
+            --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file issue.md
+          else
+            gh issue create --title "$TITLE" --body-file issue.md \
+              --label "area: protocol and science" --label "priority: medium"
+          fi

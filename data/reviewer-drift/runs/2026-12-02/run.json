@@ -1,0 +1,6 @@
+{
+ "run": "2026-12-02",
+ "reviewer": "external/claude-sonnet-5-5",
+ "n_probes": 30,
+ "first_answers_invalid": 15
+}
