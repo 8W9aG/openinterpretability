@@ -8,6 +8,7 @@ causal importance.
 import importlib.util
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -222,3 +223,20 @@ def test_summary_reads_only_the_settled_evaluations():
     assert summary["objective"] == pytest.approx(0.12)
     assert summary["kl"] == 0.2
     assert summary["active_total"] == 3.5
+
+
+def test_the_spd_curve_keeps_each_tokens_top_subcomponents():
+    compare = pytest.importorskip("spd_compare")
+    ci = torch.tensor([[0.9, 0.1, 0.5], [0.0, 0.7, 0.2]])
+    kept = []
+    curve = compare.spd_curve(ci, lambda c: kept.append(c.clone()) or float(c.sum()), [1, 2, 3, 4])
+    assert list(curve) == [1, 2, 3]  # no k above the subcomponent count
+    assert torch.equal(kept[0], torch.tensor([[0.9, 0.0, 0.0], [0.0, 0.7, 0.0]]))
+    assert curve[2] == round(0.9 + 0.5 + 0.7 + 0.2, 3)
+
+
+def test_a_constant_schedule_keeps_the_learning_rate():
+    cfg = SimpleNamespace(lr=3e-4, lr_schedule="constant", steps=100)
+    assert {train_spd.lr_at(cfg, s) for s in (0, 50, 99)} == {3e-4}
+    cfg.lr_schedule = "cosine"
+    assert train_spd.lr_at(cfg, 99) < train_spd.lr_at(cfg, 0) == 3e-4
