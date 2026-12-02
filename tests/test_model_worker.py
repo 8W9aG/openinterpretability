@@ -358,3 +358,14 @@ def test_own_socket_needs_a_socket_of_this_user(short_dir, monkeypatch):
 
 def test_own_socket_is_false_for_a_missing_path(short_dir):
     assert mw.own_socket(str(short_dir / "none.sock")) is False
+
+
+def test_forward_gives_none_for_a_stale_socket_of_this_user(short_dir):
+    """The socket file is ours, but its worker has gone: nothing listens."""
+    path = short_dir / "w.sock"
+    stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    stale.bind(str(path))
+    os.chmod(path, 0o600)
+    stale.close()  # the file stays, with no listener
+    assert mw.own_socket(str(path))
+    assert mw.forward(str(path), ["audit"]) is None
