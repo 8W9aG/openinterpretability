@@ -81,6 +81,13 @@ class HypothesisDraft(BaseModel):  # noqa: D101 (a docstring would join the JSON
         description="If the hypothesis claims a WordNet noun category, its synset "
         "(e.g. 'city.n.01'); otherwise null.",
     )
+    boundary_probes: list[str] = Field(
+        default_factory=list,
+        max_length=8,
+        description="4-8 short hard-negative probes sharing surface tokens or structure with "
+        "the top examples that your hypothesis predicts stay inactive (< 0.25 * max); "
+        "measured live before finalizing.",
+    )
 
 
 # Agents see a window of tokens around each example's peak, not the whole scanned

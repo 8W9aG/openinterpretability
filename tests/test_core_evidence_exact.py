@@ -56,18 +56,18 @@ def test_the_branch_fallback_lists_the_local_refs_and_asks_for_the_one_blob(tmp_
         gits.append(args)
         return b"refs/evidence/a\n"
 
-    def load_branch(ref, root, only):
-        loads.append((ref, root, only))
+    def find_in_branches(wanted, refs, root):
+        loads.append((wanted, list(refs), root))
         evidence.put(data, root)
-        return [sha]
+        return data
 
     monkeypatch.setenv(evidence.BRANCHES_ENV, "1")
     monkeypatch.setattr(evidence, "_BRANCHES", {"fetched": True})
     monkeypatch.setattr(eb, "_git", git)
-    monkeypatch.setattr(eb, "load_branch", load_branch)
+    monkeypatch.setattr(eb, "find_in_branches", find_in_branches)
     assert evidence._from_branches(sha, tmp_path) == data
     assert gits == [("for-each-ref", "--format=%(refname)", eb.LOCAL_REFS)]
-    assert loads == [("refs/evidence/a", tmp_path, {sha})]
+    assert loads == [(sha, ["refs/evidence/a"], tmp_path)]
 
 
 def test_get_asks_the_branches_for_the_given_store(tmp_path, monkeypatch, offline):

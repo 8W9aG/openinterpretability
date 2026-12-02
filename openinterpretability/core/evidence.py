@@ -111,7 +111,7 @@ def _fetch(sha: str) -> bytes | None:
     return Path(local).read_bytes()
 
 
-_BRANCHES: dict[str, bool] = {}  # whether this process fetched the remote's evidence branches
+_BRANCHES: dict[str, Any] = {}  # cached branch fetch flag, ref list, and missed SHAs
 BRANCHES_ENV = "OPENINTERPRETABILITY_EVIDENCE_BRANCHES"  # "0" turns the fallback off (tests)
 
 
@@ -119,26 +119,35 @@ def _from_branches(sha: str, root: Path | None) -> bytes | None:
     """The blob from the remote's evidence branches, or ``None`` (#4530).
 
     A record that has just merged can refer to blobs that the deploy hasn't published yet.
-    Its evidence branch still holds them. The branches are fetched once per process. Any
-    git error means "not found". Then a machine without git gets :class:`EvidenceMissing`.
+    Its evidence branch still holds them. The branches are fetched once per process and
+    searched in one ``git cat-file --batch-check`` call. Absent hashes are remembered so
+    repeated loads skip rescanning (#7005). Any git error means "not found". Then a machine
+    without git gets :class:`EvidenceMissing`.
     """
     if os.environ.get(BRANCHES_ENV) == "0":
+        return None
+    missed = _BRANCHES.setdefault("missed", set())
+    if sha in missed:
         return None
     try:
         from openinterpretability.evidence_branch import (
             LOCAL_REFS,
             _git,
             fetch_branches,
-            load_branch,
+            find_in_branches,
         )
 
         if not _BRANCHES.get("fetched"):
             _BRANCHES["fetched"] = True
             fetch_branches()
-        refs = _git("for-each-ref", "--format=%(refname)", LOCAL_REFS).decode().split()
-        for ref in refs:
-            if load_branch(ref, root, only={sha}):
-                return ((root or store_dir()) / blob_name(sha)).read_bytes()
+        refs = _BRANCHES.get("refs")
+        if refs is None:
+            refs = _git("for-each-ref", "--format=%(refname)", LOCAL_REFS).decode().split()
+            _BRANCHES["refs"] = refs
+        data = find_in_branches(sha, refs, root)
+        if data is not None:
+            return data
+        missed.add(sha)
     except Exception:  # noqa: BLE001 - no git, no remote, or a bad branch: not found
         return None
     return None
