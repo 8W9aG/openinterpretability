@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sqlite3
+import zlib
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -24,15 +25,14 @@ if TYPE_CHECKING:
     from openinterpretability.builder.slim import SlimArchive
 
 SLIM_CACHE_ENV = "OPENINTERPRETABILITY_SLIM_CACHE"
-CACHE_FILENAME = "slim-records-v1.sqlite"
+CACHE_FILENAME = "slim-records-v2.sqlite"
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS slim_records (
     path TEXT PRIMARY KEY,
     mtime_ns INTEGER NOT NULL,
     size INTEGER NOT NULL,
     ino INTEGER NOT NULL,
-    claim TEXT NOT NULL,
-    slim_json BLOB NOT NULL
+    sha256 TEXT NOT NULL
 )
 """
 _BLOB_SCHEMA = """
@@ -43,11 +43,12 @@ CREATE TABLE IF NOT EXISTS slim_blobs (
 )
 """
 _SELECT = (
-    "SELECT path, mtime_ns, size, ino, claim, slim_json FROM slim_records "
-    "WHERE path >= ? AND path < ?"
+    "SELECT r.path, r.mtime_ns, r.size, r.ino, b.claim, b.slim_json "
+    "FROM slim_records r JOIN slim_blobs b ON r.sha256 = b.sha256 "
+    "WHERE r.path >= ? AND r.path < ?"
 )
 _SELECT_BLOB = "SELECT claim, slim_json FROM slim_blobs WHERE sha256 = ?"
-_UPSERT = "INSERT OR REPLACE INTO slim_records VALUES (?, ?, ?, ?, ?, ?)"
+_UPSERT = "INSERT OR REPLACE INTO slim_records VALUES (?, ?, ?, ?, ?)"
 _UPSERT_BLOB = "INSERT OR REPLACE INTO slim_blobs VALUES (?, ?, ?)"
 
 Stamp = tuple[int, int, int]
@@ -101,7 +102,7 @@ class SlimDiskCache:
             conn: Open SQLite connection, or None for a transparent no-op cache.
         """
         self._conn = conn
-        self._pending: list[tuple[str, int, int, int, str, bytes]] = []
+        self._pending: list[tuple[str, int, int, int, str]] = []
         self._pending_blobs: list[tuple[str, str, bytes]] = []
 
     @property
@@ -135,7 +136,7 @@ class SlimDiskCache:
         try:
             # WAL mode with a busy timeout allows concurrent CLI processes to share one DB.
             target.parent.mkdir(parents=True, exist_ok=True)
-            conn = sqlite3.connect(target, timeout=5.0)
+            conn = sqlite3.connect(target, timeout=30.0)
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute(_SCHEMA)
             conn.execute(_BLOB_SCHEMA)
@@ -249,8 +250,9 @@ class SlimDiskCache:
             The validated slim :class:`AuditRecord`, or None on error or errata edit.
         """
         try:
-            held = AuditRecord.model_validate_json(payload)
-        except ValueError:
+            raw = payload if payload.startswith(b"{") else zlib.decompress(payload)
+            held = AuditRecord.model_validate_json(raw)
+        except (ValueError, zlib.error):
             return None
         # Errata that edit a record need the full JSON, so fall back to disk.
         if held.verdict is None or any(e.edits for e in covering(archive.errata, held)):
@@ -284,10 +286,8 @@ class SlimDiskCache:
             return None
         held = self._validate(path, row[0], row[1], archive)
         if held is not None and stamp is not None:
-            # Backfill this worktree's path+stamp entry so the next load avoids reading bytes.
-            self._pending.append(
-                (str(path.resolve()), stamp[0], stamp[1], stamp[2], row[0], row[1])
-            )
+            # Backfill this worktree's path+stamp pointer so the next load skips read_bytes.
+            self._pending.append((str(path.resolve()), stamp[0], stamp[1], stamp[2], digest))
         return held
 
     def load(
@@ -338,10 +338,10 @@ class SlimDiskCache:
         claim = archive.claims.get(id(held))
         if claim is None:
             return
-        payload = held.model_dump_json().encode()
-        self._pending.append((str(path.resolve()), stamp[0], stamp[1], stamp[2], claim, payload))
-        if digest:
-            self._pending_blobs.append((digest, claim, payload))
+        raw = held.model_dump_json().encode()
+        key = digest or hashlib.sha256(raw).hexdigest()
+        self._pending.append((str(path.resolve()), stamp[0], stamp[1], stamp[2], key))
+        self._pending_blobs.append((key, claim, zlib.compress(raw)))
 
     def close(self) -> None:
         """Commit queued rows in one transaction and close the SQLite connection.
@@ -357,9 +357,9 @@ class SlimDiskCache:
         try:
             if self._pending:
                 with self._conn:
-                    self._conn.executemany(_UPSERT, self._pending)
                     if self._pending_blobs:
                         self._conn.executemany(_UPSERT_BLOB, self._pending_blobs)
+                    self._conn.executemany(_UPSERT, self._pending)
         except sqlite3.Error:
             pass
         finally:
