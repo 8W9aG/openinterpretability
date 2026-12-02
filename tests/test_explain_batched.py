@@ -48,7 +48,9 @@ def test_each_set_gets_what_keep_hooks_gives_it_one_pass_at_a_time(gpt2):
     found = sets.raw(SETS)
     expected = [_reference(runner, means, s, token) for s in SETS]
     assert found == pytest.approx(expected, abs=1e-4)
-    assert found[0] == pytest.approx(0.0, abs=1e-6)  # nothing kept is the ablated run
+    # Nothing kept is the ablated run. The batched pass and the single one differ by float32
+    # rounding, which depends on the CPU's kernels: 4e-5 on one machine (#8377).
+    assert found[0] == pytest.approx(0.0, abs=1e-4)
     assert len(set(round(v, 4) for v in found)) > 2  # the sets differ, so the test can tell
 
 
