@@ -1,7 +1,0 @@
-- The sister search adds 69 rows and 9 sisters. By pair, the sisters are:
-  - Qwen2.5-0.5B → Qwen2.5-1.5B: 2. The strongest is Qwen2.5-0.5B L22/N1629− → Qwen2.5-1.5B L25/N1901− (r 0.72).
-  - Qwen2.5-0.5B → Pythia-70m: 2.
-  - GPT-2 → Qwen2.5-0.5B: 2. GPT-2 L2/N1835+ → Qwen2.5-0.5B L3/N1281+ is r 0.56.
-  - GPT-2 → Qwen2.5-1.5B: 1. GPT-2 L2/N1835+ → Qwen2.5-1.5B L1/N7048− is r 0.59.
-  - Pythia-70m → Qwen2.5-1.5B: 1.
-  - Qwen2.5-0.5B → GPT-2: 1.
