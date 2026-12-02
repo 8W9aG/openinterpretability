@@ -50,7 +50,12 @@ def test_a_slot_holds_its_unit_and_counts_the_attempt(tmp_path):
         assert state["attempts"] == {"u": 1}
         two.take(state, "u")
     with one.locked() as state:
-        assert state == {"holds": {"u": os.getppid()}, "attempts": {"u": 2}}
+        assert state == {
+            "holds": {"u": os.getppid()},
+            "attempts": {"u": 2},
+            "started": 2,
+            "reached": False,
+        }
 
 
 def test_a_new_take_drops_the_slots_old_hold(tmp_path):
@@ -69,13 +74,20 @@ def test_a_dead_slots_hold_doesnt_count(tmp_path, dead_pid):
 
 
 def test_give_back_returns_an_attempt_and_the_hold(tmp_path):
-    one = SharedDraws(tmp_path, pid=1)
+    one, two = SharedDraws(tmp_path, pid=1), SharedDraws(tmp_path, pid=2)
     with one.locked() as state:
         one.take(state, "u")
+    with two.locked() as state:
+        two.take(state, "w")
     one.give_back("u")
     one.give_back("v")  # no attempt to give back
     with one.locked() as state:
-        assert state == {"holds": {}, "attempts": {"u": 0}}
+        assert state == {
+            "holds": {"w": 2},
+            "attempts": {"u": 0, "w": 1},
+            "started": 1,
+            "reached": False,
+        }
 
 
 def test_from_env_and_the_slot(monkeypatch, tmp_path):
@@ -180,8 +192,108 @@ def test_a_session_that_ran_nothing_gives_back_the_shared_attempt(registry, tmp_
     draws(tmp_path, claims=[])
     draws.unstart(A.slug)
     with shared.locked() as state:
-        assert state == {"holds": {}, "attempts": {A.slug: 0}}
+        assert state == {"holds": {}, "attempts": {A.slug: 0}, "started": 0, "reached": False}
     assert draws.attempts == {A.slug: 0} and draws.started == 0
+
+
+def test_shared_limit_counts_experiments_across_slots(registry, tmp_path):  # noqa: F811
+    from openinterpretability.explanation_targets import Target
+
+    c_target = Target("m/L2/N9-positive", "m", 2, "open-interpretability audit c", "L2/N9+")
+    one, two = SharedDraws(tmp_path, pid=os.getpid()), SharedDraws(tmp_path, pid=os.getppid())
+    first = TargetedDraws([A, B, c_target], reviewer="rev/model", limit=2, shared=one)
+    second = TargetedDraws([A, B, c_target], reviewer="rev/model", limit=2, shared=two)
+    assert first(tmp_path, claims=[]).choice.slug == A.slug
+    assert one.check_stop(2, 0.9) is None
+    assert second(tmp_path, claims=[]).choice.slug == B.slug
+    assert one.check_stop(2, 0.9) == "ran 2 experiments."
+    with pytest.raises(Finished, match="ran 2 experiments"):
+        first(tmp_path, claims=[])
+    # Also hits the in-lock stop check when another live slot exhausts the limit mid-wait.
+    one2, two2 = (
+        SharedDraws(tmp_path / "r", pid=os.getpid()),
+        SharedDraws(tmp_path / "r", pid=os.getppid()),
+    )
+    with two2.locked() as st:
+        two2.take(st, A.slug)
+
+    def wait_then_finish(_sec):
+        with two2.locked() as st:
+            two2.take(st, B.slug)
+
+    racer = TargetedDraws([A], reviewer="rev/model", limit=2, shared=one2, wait=wait_then_finish)
+    with pytest.raises(Finished, match="ran 2 experiments"):
+        racer(tmp_path, claims=[])
+
+
+def test_shared_target_reached_stops_other_slots(registry, tmp_path):  # noqa: F811
+    one, two = SharedDraws(tmp_path, pid=os.getpid()), SharedDraws(tmp_path, pid=os.getppid())
+    first = TargetedDraws([A, B], reviewer="rev/model", meter=lambda: 0.92, target=0.9, shared=one)
+    with pytest.raises(Finished, match="reached the target 90%"):
+        first(tmp_path, claims=[])
+    second = TargetedDraws(
+        [A, B],
+        reviewer="rev/model",
+        meter=lambda: pytest.fail("meter should not run once target reached"),
+        target=0.9,
+        shared=two,
+    )
+    with pytest.raises(Finished, match="reached the target 90%"):
+        second(tmp_path, claims=[])
+
+
+def test_cleanup_worktrees_removes_extra_slots(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    wt1, wt2, wt4 = tmp_path / "repo-loop-1", tmp_path / "repo-loop-2", tmp_path / "repo-loop-4"
+    for d in (wt1, wt2, wt4):
+        d.mkdir(parents=True)
+    calls = []
+    removed = explain_slots.cleanup_worktrees(
+        3,
+        repo=repo,
+        run_git=lambda cmd, **kw: calls.append((cmd, kw)),
+    )
+    assert removed == [wt2]  # skips slot 1, missing slot 3, and out-of-range slot 4
+    assert calls == [
+        (
+            ["git", "worktree", "remove", "--force", str(wt2)],
+            {"check": False, "capture_output": True},
+        )
+    ]
+    assert explain_slots.cleanup_worktrees(1, repo=repo) == []
+
+    # Resolves repo through _git when repo is None, and returns [] cleanly outside a git repo.
+    git_args = []
+    monkeypatch.setattr(
+        "openinterpretability.cli_loop._git",
+        lambda *a: git_args.append(a) or str(repo / ".git"),
+    )
+    calls2 = []
+    assert explain_slots.cleanup_worktrees(
+        2, run_git=lambda cmd, **kw: calls2.append((cmd, kw))
+    ) == [wt2]
+    assert git_args == [("rev-parse", "--path-format=absolute", "--git-common-dir")]
+    assert len(calls2) == 1
+
+    import click
+
+    def fail_git(*_a):
+        raise click.ClickException("not a git repo")
+
+    monkeypatch.setattr("openinterpretability.cli_loop._git", fail_git)
+    assert explain_slots.cleanup_worktrees(2) == []
+
+
+def test_run_slots_cleans_up_worktrees_on_exit(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    cleaned = []
+    monkeypatch.setattr(explain_slots, "cleanup_worktrees", lambda n: cleaned.append(n) or [])
+    code = explain_slots.run_slots(
+        2,
+        ["oi", "explain", "--parallel", "2", "--run"],
+        popen=lambda *_a, **_kw: SimpleNamespace(wait=lambda: 0),
+    )
+    assert code == 0 and cleaned == [2]
 
 
 def test_a_slots_progress_lines_name_it(monkeypatch, capsys):
@@ -193,7 +305,6 @@ def test_a_slots_progress_lines_name_it(monkeypatch, capsys):
 
 
 ALONE = "--parallel takes --run alone: no --complete, --record, --local or --patch"
-SESSIONS = "--parallel runs Claude Code sessions: drop --proposer, --reviewer and --provider"
 
 
 @pytest.mark.parametrize(
@@ -202,20 +313,26 @@ SESSIONS = "--parallel runs Claude Code sessions: drop --proposer, --reviewer an
         (["--record"], ALONE),
         (["--run", "--complete"], ALONE),
         (["--run", "--local"], ALONE),
-        (["--run", "--proposer", "x/y"], SESSIONS),
-        (["--run", "--reviewer", "x/y"], SESSIONS),
-        (["--run", "--provider", "p"], SESSIONS),
     ],
 )
-def test_parallel_is_refused_outside_a_session_run(extra, message):
+def test_parallel_is_refused_outside_a_run(extra, message):
     result = CliRunner().invoke(cli, ["explain", "--parallel", "2", *extra, "--", "a b"])
     assert result.exit_code == 2 and message in " ".join(result.output.split())
 
 
-def test_parallel_runs_the_slots(monkeypatch):
+@pytest.mark.parametrize(
+    "extra",
+    [
+        [],
+        ["--proposer", "x/y"],
+        ["--reviewer", "x/y"],
+        ["--provider", "deepseek"],
+    ],
+)
+def test_parallel_runs_the_slots(monkeypatch, extra):
     calls = []
     monkeypatch.setattr(explain_slots, "run_slots", lambda n, argv: calls.append((n, argv)) or 4)
-    result = CliRunner().invoke(cli, ["explain", "--parallel", "2", "--run", "--", "a b"])
+    result = CliRunner().invoke(cli, ["explain", "--parallel", "2", "--run", *extra, "--", "a b"])
     assert calls == [(2, sys.argv)] and result.exit_code == 4
 
 

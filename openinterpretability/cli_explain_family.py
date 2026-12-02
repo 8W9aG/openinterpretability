@@ -34,8 +34,12 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
 )  # fmt: skip
 @click.option("--max-attempts", default=5, show_default=True, type=click.IntRange(1),
               help="--run: runs per unit before giving up on it.")  # fmt: skip
-@click.option("--parallel", default=1, show_default=True, type=click.IntRange(1),
-              help="--run: experiments at once, a process and worktree each (#7389).")  # fmt: skip
+@click.option(
+    "--parallel", default=1, show_default=True, type=click.IntRange(1),
+    help="--run: experiments at once, a process and worktree each; --run N counts across all "
+    "slots, may overshoot --target by up to N-1 in-flight runs, use 1 for large models "
+    "(#6060, #7389).",
+)  # fmt: skip
 @click.option(
     "--record", "write_record", is_flag=True,
     help="Write each prompt's own explanation record, as `explain --record` does "
@@ -87,8 +91,8 @@ def explain_family_command(prompts_file, model_name, position, target, run, max_
     if run is not None and write_record:
         raise click.UsageError("--run and --record are separate steps: run first, then "
                                "--record once the run's PRs have landed")  # fmt: skip
-    if parallel > 1:  # each slot runs this command again, with --parallel left out (#7389)
-        explain_slots.start(parallel, run, write_record, False)
+    if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
+        explain_slots.start(parallel, run, write_record)
     target = explain_plan.TARGET if target is None else target
     if write_record:
         _record_each(prompts, model_name, position, target, corpus, mean_tokens, land, wiki_dir,
