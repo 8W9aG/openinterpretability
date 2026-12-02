@@ -1,0 +1,45 @@
+name: Dependency audit
+
+# Fails when a locked dependency has a known vulnerability (#3179). Dependabot keeps the pins
+# current and opens alerts, but it never fails a build. pip-audit checks every package that
+# uv.lock pins, with every extra and group, against the PyPI advisory database.
+# It runs when the lock or the package's requirements change, and once a day. So an
+# advisory published after a dependency landed fails the daily run, not unrelated PRs.
+
+on:
+  pull_request:
+    paths: [uv.lock, pyproject.toml, .github/workflows/pip-audit.yml]
+  push:
+    branches: [main]
+    paths: [uv.lock, pyproject.toml, .github/workflows/pip-audit.yml]
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PIP_AUDIT_VERSION: "2.9.0"
+
+jobs:
+  audit:
+    name: Audit the locked dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - name: Export the lock as pinned requirements
+        run: >-
+          uv export --frozen --all-extras --all-groups --no-hashes --no-emit-project
+          --format requirements-txt --output-file requirements-audit.txt
+      - name: Run pip-audit
+        # --no-deps: the export already lists every package, each pinned to one version.
+        # --disable-pip: nothing is installed, only the advisories are looked up.
+        run: >-
+          uvx --from "pip-audit==$PIP_AUDIT_VERSION" pip-audit
+          --requirement requirements-audit.txt --no-deps --disable-pip
+          --progress-spinner off

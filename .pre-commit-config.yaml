@@ -1,0 +1,56 @@
+# The fast parts of `make lint`, run before each commit (#3182). Set it up once:
+#   uvx pre-commit install
+# Each hook checks the whole repository, as `make lint` does, in about 5 s in all.
+# Markdown, Vale, the STE check, typing and vulture stay in `make lint`: run it before a push.
+# tests/test_pre_commit.py checks that each entry is a step of `make lint`.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check .
+        language: system
+        types_or: [python, jupyter]
+        pass_filenames: false
+      - id: ruff-format
+        name: ruff format --check
+        entry: uv run ruff format --check .
+        language: system
+        types_or: [python, jupyter]
+        pass_filenames: false
+      - id: line-limit
+        name: 500-line limit
+        entry: uv run python scripts/check_line_limit.py
+        language: system
+        types_or: [python, markdown]
+        pass_filenames: false
+      - id: step-comments
+        name: step comments
+        entry: uv run python scripts/check_step_comments.py
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: body-comments
+        name: body comments
+        entry: uv run python scripts/check_body_comments.py
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: docstring-args
+        name: docstring Args
+        entry: uv run python scripts/check_docstring_args.py
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: docstring-sections
+        name: docstring sections
+        entry: uv run python scripts/check_docstring_sections.py
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: changelog
+        name: changelog fragments
+        entry: python3 scripts/changelog.py check
+        language: system
+        files: ^changelog\.d/
+        pass_filenames: false

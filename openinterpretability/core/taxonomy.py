@@ -12,9 +12,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-#: Values of :attr:`Concept.audited`.
-AUDITED = "yes"
-NOT_AUDITED = "no"
+from openinterpretability.core.record_kinds import RECORD_KINDS
+
+#: Values of :attr:`Concept.own_verdict`.
+OWN_VERDICT = "yes"
+NO_VERDICT = "no"
 
 
 @dataclass(frozen=True)
@@ -25,9 +27,19 @@ class Concept:
     definition: str
     part_of: str  # what it belongs to, or "" for a model
     contains: str  # what it holds, or ""
-    audited: str  # AUDITED when it has its own experiments, verdicts and page
+    own_verdict: str  # OWN_VERDICT when it has its own experiments, verdicts and page
     identifier: str  # an example of its identifier form
     sister: str  # what its sister in another model is, and whether the registry has one
+    record: str = ""  # the record kind that holds its result (core.record_kinds), or ""
+
+    @property
+    def reproduced(self) -> str:
+        """How CI checks the record that holds its result, from ``core.record_kinds`` (#4794).
+
+        A concept with no record of its own gives "—".
+        """
+        checks = {k.name: k.check for k in RECORD_KINDS}
+        return checks[self.record] if self.record else "—"
 
     @property
     def anchor(self) -> str:
@@ -41,7 +53,7 @@ TAXONOMY: tuple[Concept, ...] = (
         "An open-weight language model at a pinned revision.",
         "",
         "layers",
-        NOT_AUDITED,
+        NO_VERDICT,
         "openai-community/gpt2",
         "Planned: models correspond through their layers, by relative depth (#4441).",
     ),
@@ -50,7 +62,7 @@ TAXONOMY: tuple[Concept, ...] = (
         "One transformer block: an attention sublayer, then an MLP sublayer.",
         "a model",
         "neurons, heads, superpositions and dictionary features",
-        NOT_AUDITED,
+        NO_VERDICT,
         "L3",
         "Planned: the layer at the same relative depth in another model (#4441).",
     ),
@@ -69,20 +81,22 @@ TAXONOMY: tuple[Concept, ...] = (
         "Most experiments audit one neuron pole.",
         "a neuron",
         "",
-        AUDITED,
+        OWN_VERDICT,
         "L3/N7+",
         "In the registry: a mutual best match by activation over a shared corpus "
         "(`open-interpretability sisters`).",
+        record="experiment",
     ),
     Concept(
         "Head",
         "One attention head of a layer. A head has no sign, so it has no poles.",
         "a layer",
         "",
-        AUDITED,
+        OWN_VERDICT,
         "L5/H1",
         "In the registry: a mutual best match by strength over a shared corpus "
         "(`open-interpretability head-sisters`).",
+        record="experiment",
     ),
     Concept(
         "Superposition",
@@ -90,9 +104,10 @@ TAXONOMY: tuple[Concept, ...] = (
         "It is a direction within one layer, never across layers.",
         "a layer",
         "member neurons, each with a weight",
-        AUDITED,
+        OWN_VERDICT,
         "L2/S0123456789ab",
         "Planned: a superposition, or a pole, in another model with the same feature (#4439).",
+        record="experiment",
     ),
     Concept(
         "Dictionary feature",
@@ -100,9 +115,10 @@ TAXONOMY: tuple[Concept, ...] = (
         "It is a learned direction, the baseline for native neurons, and never counted with them.",
         "a layer",
         "",
-        AUDITED,
+        OWN_VERDICT,
         "L4/F12",
         "None planned: it is a baseline.",
+        record="experiment",
     ),
     Concept(
         "Circuit",
@@ -111,9 +127,10 @@ TAXONOMY: tuple[Concept, ...] = (
         "circuit.",
         "a model",
         "neurons and heads from several layers",
-        AUDITED,
+        OWN_VERDICT,
         "C3",
         "Planned: a circuit in another model that does the same task (#4440).",
+        record="circuit",
     ),
     Concept(
         "Hub",
@@ -121,7 +138,7 @@ TAXONOMY: tuple[Concept, ...] = (
         "Circuits leave hubs out, and a hub has no experiments of its own.",
         "a model",
         "its center, a neuron or a head",
-        NOT_AUDITED,
+        NO_VERDICT,
         "L3/N7/HUB",
         "Through its center.",
     ),
@@ -132,37 +149,40 @@ TAXONOMY: tuple[Concept, ...] = (
         "each explanation of it is an experiment.",
         "a sub-unit of a model",
         "the units it cites and its three levels",
-        NOT_AUDITED,
+        NO_VERDICT,
         "3f9a0c21b7e4",
         "",
+        record="explanation",
     ),
     Concept(
         "Experiment",
         "One test of one hypothesis about one audited unit, with a verdict.",
         "an audited unit",
         "a hypothesis, probes and a verdict",
-        NOT_AUDITED,
+        NO_VERDICT,
         "20261019T050928Z",
         "A sister study tests a pole's explanation on its sister.",
+        record="experiment",
     ),
     Concept(
         "Record",
         "The signed, write-once file of one experiment, in the wiki.",
         "an experiment",
         "the submission, the review and the provenance",
-        NOT_AUDITED,
+        NO_VERDICT,
         "wiki/experiments/<unit>/<time>.json",
         "",
+        record="experiment",
     ),
 )
 
 
 def protocol_table() -> str:
     """The taxonomy as the Markdown table of ``docs/PROTOCOL.md`` §1."""
-    head = "| Term | Definition | Part of | Audited | Identifier | Sister |\n"
-    rule = "| --- | --- | --- | --- | --- | --- |\n"
+    head = "| Term | Definition | Part of | Own verdict | Reproduced | Identifier | Sister |\n"
+    rule = "| --- | --- | --- | --- | --- | --- | --- |\n"
     rows = "".join(
-        f"| {c.term} | {c.definition} | {c.part_of or '—'} | {c.audited} | "
+        f"| {c.term} | {c.definition} | {c.part_of or '—'} | {c.own_verdict} | {c.reproduced} | "
         f"`{c.identifier}` | {c.sister or '—'} |\n"
         for c in TAXONOMY
     )

@@ -111,8 +111,11 @@ def person_matches(text: str) -> tuple[tuple[int, int, str], ...]:
     """Return ``(start, end, PERSON)`` of each name in ``text``, sorted.
 
     The result stays on disk by the text's SHA-256, so a later scan of a corpus does not
-    run the model again.
+    run the model again. Empty and whitespace-only texts return ``()`` without calling spaCy
+    (#6966).
     """
+    if not text.strip():
+        return ()
     path = _cached("names", text)
     if not path.exists():
         _annotate(text)
@@ -122,9 +125,12 @@ def person_matches(text: str) -> tuple[tuple[int, int, str], ...]:
 def pos_matches(text: str) -> tuple[tuple[int, int, str], ...]:
     """Return ``(start, end, UPOS)`` of each word of ``text``, in order (issue #3223).
 
-    Whitespace has no tag. A document whose names are already cached gets its tags from
-    one more pass of the model, and both stay on disk after that.
+    Whitespace has no tag, and empty or whitespace-only texts return ``()`` without calling
+    spaCy (#6966). A document whose names are already cached gets its tags from one more
+    pass of the model, and both stay on disk after that.
     """
+    if not text.strip():
+        return ()
     path = _cached("pos", text)
     if not path.exists():
         _annotate(text)

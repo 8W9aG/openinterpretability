@@ -82,8 +82,12 @@ from openinterpretability.patches.session import patched
     "--max-attempts", default=5, show_default=True, type=click.IntRange(1),
     help="--run: runs per unit before giving up on it.",
 )  # fmt: skip
-@click.option("--parallel", default=1, show_default=True, type=click.IntRange(1),
-              help="--run: experiments at once, a process and worktree each (#7389).")  # fmt: skip
+@click.option(
+    "--parallel", default=1, show_default=True, type=click.IntRange(1),
+    help="--run: experiments at once, a process and worktree each; --run N counts across all "
+    "slots, may overshoot --target by up to N-1 in-flight runs, use 1 for large models "
+    "(#6060, #7389).",
+)  # fmt: skip
 @click.option(
     "--record", "write_record", is_flag=True,
     help="Write the explanation to wiki/explanations/, for its page on the site (#3744).",
@@ -136,9 +140,8 @@ def explain_command(  # long-function: one argument per option, then one line pe
     ``--evidence-out``. Nothing goes to the registry, so ``--run``, ``--record`` and
     ``--complete`` are refused (#5229).
     """
-    if parallel > 1:  # each slot runs this command again, with --parallel left out (#7389)
-        explain_slots.start(parallel, run, complete or write_record or local or patch_ref,
-                            proposer or reviewer or provider)  # fmt: skip
+    if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
+        explain_slots.start(parallel, run, complete or write_record or local or patch_ref)
     fix = patch_target(patch_ref, evidence_out, wiki_dir, model_name)
     if fix is not None and (complete or write_record or run is not None):
         raise click.UsageError("--patch writes evidence only: drop --run, --record and --complete")

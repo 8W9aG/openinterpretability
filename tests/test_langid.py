@@ -37,6 +37,21 @@ def test_detect_labels_only_documents_it_is_sure_of(model):
     assert model.seen[2] == "de Katze"  # one line: fastText reads up to a newline
 
 
+def test_text_with_no_label_gets_no_language(monkeypatch):
+    # fastText gives no label for text with no letters: '', '1234' or '!!!' (#8298).
+    class NoLabel:
+        f = None
+
+        def predict(self, text, k, threshold, on_unicode_error):
+            return [] if not any(ch.isalpha() for ch in text) else [(0.99, "__label__en")]
+
+    fake = NoLabel()
+    fake.f = fake
+    monkeypatch.setattr(langid, "_model", lambda: fake)
+    assert langid.predict("1234 !!!") == ("", 0.0)
+    assert langid.detect(["", "1234", "!!!", "the cat"]) == [None, None, None, "en"]
+
+
 def test_the_model_is_downloaded_once_and_checked(tmp_path, monkeypatch):
     data = b"model bytes"
     calls = []

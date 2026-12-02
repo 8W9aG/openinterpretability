@@ -61,7 +61,7 @@ class SharedDraws:
             >>> draws = SharedDraws(Path(getfixture("tmp_path")), pid=os.getpid())
             >>> with draws.locked() as state:
             ...     state
-            {'holds': {}, 'attempts': {}}
+            {'holds': {}, 'attempts': {}, 'started': 0, 'reached': False}
         """
         self.root.mkdir(parents=True, exist_ok=True)
         with open(self.root / "lock", "w") as lock:
@@ -70,6 +70,8 @@ class SharedDraws:
             state = json.loads(path.read_text()) if path.exists() else {}
             state.setdefault("holds", {})
             state.setdefault("attempts", {})
+            state.setdefault("started", 0)
+            state.setdefault("reached", False)
             yield state
             path.write_text(json.dumps(state, sort_keys=True))
 
@@ -90,21 +92,22 @@ class SharedDraws:
         return {s for s, pid in state["holds"].items() if pid != self.pid and alive(pid)}
 
     def take(self, state: dict, slug: str) -> None:
-        """Hold ``slug`` for this slot, count one attempt, and drop this slot's other holds.
+        """Hold ``slug`` for this slot, count one attempt and experiment, drop older holds.
 
         Args:
             state: The state that :meth:`locked` gives.
             slug: The unit that this slot runs next.
 
         Examples:
-            >>> state = {"holds": {"u": 7}, "attempts": {"u": 1}}
+            >>> state = {"holds": {"u": 7}, "attempts": {"u": 1}, "started": 1}
             >>> SharedDraws(Path("unused"), pid=7).take(state, "v")
             >>> state
-            {'holds': {'v': 7}, 'attempts': {'u': 1, 'v': 1}}
+            {'holds': {'v': 7}, 'attempts': {'u': 1, 'v': 1}, 'started': 2}
         """
         self.release(state)
         state["holds"][slug] = self.pid
         state["attempts"][slug] = state["attempts"].get(slug, 0) + 1
+        state["started"] += 1
 
     def release(self, state: dict) -> None:
         """Drop this slot's holds: its last session ended, so its PR claims the unit now.
@@ -121,7 +124,7 @@ class SharedDraws:
         state["holds"] = {s: pid for s, pid in state["holds"].items() if pid != self.pid}
 
     def give_back(self, slug: str) -> None:
-        """Give back an attempt of a session that ran nothing (#6066).
+        """Give back an attempt, started count, and hold of a run that did nothing (#6066).
 
         Args:
             slug: The unit.
@@ -133,12 +136,73 @@ class SharedDraws:
             >>> draws.give_back("u")
             >>> with draws.locked() as state:
             ...     state
-            {'attempts': {'u': 0}, 'holds': {}}
+            {'attempts': {'u': 0}, 'holds': {}, 'reached': False, 'started': 0}
         """
         with self.locked() as state:
             if state["attempts"].get(slug, 0) > 0:
                 state["attempts"][slug] -= 1
+                state["started"] = max(0, state["started"] - 1)
             self.release(state)
+
+    def mark_reached(self) -> None:
+        """Record that the run reached ``--target`` so other slots stop starting work (#6060).
+
+        Examples:
+            >>> draws = SharedDraws(Path(getfixture("tmp_path")), pid=1)
+            >>> draws.mark_reached()
+            >>> with draws.locked() as state:
+            ...     state["reached"]
+            True
+        """
+        with self.locked() as state:
+            state["reached"] = True
+            self.release(state)
+
+    def stop_reason(self, state: dict, limit: int, target: float) -> str | None:
+        """Why a slot should stop starting work from shared state, releasing any hold (#6060).
+
+        Args:
+            state: The state that :meth:`locked` gives.
+            limit: ``--run N`` cap across all slots, or 0 for no cap.
+            target: ``--target`` coverage share.
+
+        Returns:
+            A stop message when the target was reached or the shared limit is hit, else None.
+
+        Examples:
+            >>> d = SharedDraws(Path("unused"), pid=1)
+            >>> d.stop_reason({"holds": {}, "started": 2, "reached": False}, 2, 0.9)
+            'ran 2 experiments.'
+            >>> d.stop_reason({"holds": {}, "started": 1, "reached": True}, 5, 0.9)
+            'the measure reached the target 90%.'
+            >>> d.stop_reason({"holds": {}, "started": 1, "reached": False}, 5, 0.9) is None
+            True
+        """
+        if state["reached"]:
+            self.release(state)
+            return f"the measure reached the target {target:.0%}."
+        if limit and state["started"] >= limit:
+            self.release(state)
+            return f"ran {state['started']} experiments."
+        return None
+
+    def check_stop(self, limit: int, target: float) -> str | None:
+        """Lock shared state and return :meth:`stop_reason`, or None (#6060).
+
+        Args:
+            limit: ``--run N`` cap across all slots, or 0 for no cap.
+            target: ``--target`` coverage share.
+
+        Returns:
+            A stop message if the shared run has finished, else None.
+
+        Examples:
+            >>> draws = SharedDraws(Path(getfixture("tmp_path")), pid=1)
+            >>> draws.check_stop(2, 0.9) is None
+            True
+        """
+        with self.locked() as state:
+            return self.stop_reason(state, limit, target)
 
 
 def slot() -> int:
@@ -152,6 +216,19 @@ def slot() -> int:
         True
     """
     return int(os.environ.get(SLOT_ENV) or 0)
+
+
+def _slot_worktree_path(repo: Path, k: int) -> Path:
+    """Sibling worktree path ``<repo>-loop-<k>`` for slot ``k``.
+
+    Args:
+        repo: Repository root directory.
+        k: Slot number (2 or higher).
+
+    Returns:
+        Sibling worktree path.
+    """
+    return repo.parent / f"{repo.name}-loop-{k}"
 
 
 def slot_worktree() -> Path | None:
@@ -171,7 +248,50 @@ def slot_worktree() -> Path | None:
     from openinterpretability.cli_loop import _git
 
     repo = Path(_git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
-    return repo.parent / f"{repo.name}-loop-{slot()}"
+    return _slot_worktree_path(repo, slot())
+
+
+def cleanup_worktrees(n: int, repo: Path | None = None, run_git=None) -> list[Path]:
+    """Remove extra worktrees ``<repo>-loop-2``..``<repo>-loop-<n>`` after a parallel run (#6060).
+
+    Args:
+        n: Total slot count.
+        repo: Repository root, or None to resolve from git.
+        run_git: Subprocess runner for tests; defaults to :func:`subprocess.run`.
+
+    Returns:
+        Worktree paths that existed and were passed to ``git worktree remove``.
+
+    Examples:
+        >>> cleanup_worktrees(1)
+        []
+    """
+    import subprocess
+
+    if n < 2:
+        return []
+    if repo is None:
+        import click
+
+        from openinterpretability.cli_loop import _git
+
+        try:
+            repo = Path(_git("rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+        except click.ClickException:
+            return []
+    runner = run_git or subprocess.run
+    removed = []
+    # Slot 1 keeps the shared loop worktree; only extra slot worktrees (2..n) are removed.
+    for k in range(2, n + 1):
+        wt = _slot_worktree_path(repo, k)
+        if wt.exists():
+            runner(
+                ["git", "worktree", "remove", "--force", str(wt)],
+                check=False,
+                capture_output=True,
+            )
+            removed.append(wt)
+    return removed
 
 
 def from_env() -> SharedDraws | None:
@@ -238,27 +358,34 @@ def run_slots(n: int, argv: list[str], popen=None, now=None) -> int:
     root = (Path("logs") / f"explain-run-{stamp}").resolve()
     root.mkdir(parents=True, exist_ok=True)
     procs = []
-    for k in range(1, n + 1):
-        env = {**os.environ, RUN_DIR_ENV: str(root), SLOT_ENV: str(k)}
-        with open(root / f"slot-{k}.out", "w") as out, open(root / f"slot-{k}.err", "w") as err:
-            procs.append(popen([argv[0], *child_args(argv[1:])], env=env, stdout=out, stderr=err))
-        print(f"slot {k}: {root}/slot-{k}.out", flush=True)
-    codes = [p.wait() for p in procs]
+    try:
+        for k in range(1, n + 1):
+            env = {**os.environ, RUN_DIR_ENV: str(root), SLOT_ENV: str(k)}
+            with (
+                open(root / f"slot-{k}.out", "w") as out,
+                open(root / f"slot-{k}.err", "w") as err,
+            ):
+                procs.append(
+                    popen([argv[0], *child_args(argv[1:])], env=env, stdout=out, stderr=err)
+                )
+            print(f"slot {k}: {root}/slot-{k}.out", flush=True)
+        codes = [p.wait() for p in procs]
+    finally:
+        cleanup_worktrees(n)
     for k, code in enumerate(codes, start=1):
         # The parent exits next, which flushes too, so no test can see this flush.
         print(f"slot {k} exited {code}", flush=True)  # pragma: no mutate, equivalent: see above
     return max(codes)
 
 
-def start(n: int, run, single: bool, litellm: bool) -> None:
-    """Check that ``--parallel N`` can run, then run the slots and exit with their code.
+def start(n: int, run, single: bool) -> None:
+    """Check that ``--parallel N`` can run, then run the slots and exit with their code (#6060).
 
     Args:
         n: ``--parallel``.
         run: ``--run``, None without it.
         single: Whether an option that runs in one process was given: ``--complete``,
             ``--record``, ``--local`` or ``--patch``.
-        litellm: Whether ``--proposer``, ``--reviewer`` or ``--provider`` was given.
 
     Raises:
         click.UsageError: The options don't allow slots.
@@ -271,7 +398,4 @@ def start(n: int, run, single: bool, litellm: bool) -> None:
     if run is None or single:
         raise click.UsageError("--parallel takes --run alone: no --complete, --record, --local "
                                "or --patch")  # fmt: skip
-    if litellm:
-        raise click.UsageError("--parallel runs Claude Code sessions: drop --proposer, "
-                               "--reviewer and --provider")  # fmt: skip
     raise SystemExit(run_slots(n, sys.argv))

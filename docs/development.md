@@ -25,6 +25,8 @@ open-interpretability deploy --dist-dir dist --bucket my-r2-bucket [--delete] [-
 
 **Types.** `make typecheck` runs mypy in strict mode, with the pydantic plugin. It checks only the paths in `[tool.mypy] files`, which today is `openinterpretability/core/`, the schemas that every record depends on. To widen the check, add the next package to `files`, fix its strict errors, and land both in one PR. Use `# type: ignore[<code>]` only with a comment that says why.
 
+To see the fast lint failures before each commit, run `uvx pre-commit install` once. `.pre-commit-config.yaml` then runs ruff, the line limit and the docstring and comment checks, in about 5 s. The rest of `make lint` still runs before a push and in CI.
+
 `make lint` and `make vale` need [Vale](https://vale.sh), which is not a Python package: `brew install vale` on macOS, or a release binary from vale.sh. `dist/index.html` opens directly from disk. Search and the SQL console need HTTP (`make serve`). No step needs Node.js: Pagefind is a locked Python dev dependency.
 
 ## Open work
