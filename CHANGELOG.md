@@ -54,6 +54,8 @@ Ships with protocol version **0.10**.
 - A literature review of Chung and Du (2026), *PocketRL: Training a 7B language model with reinforcement learning on one RTX 5090* (`docs/literature/pocketrl.md`, #8250). Its trainer supports Qwen2.5. Follow-up #8264 would run it on Qwen2.5-0.5B and test which VERIFIED explanations keep.
 - A literature review of Labyrinth Research (2026), *Using influence functions to find post-training data responsible for reward hacking* (`docs/literature/influence-functions-reward-hacking.md`, #8255). It attributes to training data, not to units, and the review notes on #3377 how its method could apply to Pythia-70m.
 - A literature review of Hong, Ma and Zhao (2026), *Manifold pretraining engineering* (`docs/literature/manifold-pretraining-engineering.md`, #8266). Its released 53M models pass `model-check`. Follow-up #8274 would audit their number neurons with and without the helix prior.
+- `papers/what-predicts-verification/` has analysis 2: whether cheap statistics find poles of the same kind. A held-out pole's five nearest poles, by a forest's distance, name its explanation's category (codebook 0.1) 36.5% of the time. That is against 27.9% for its layer's majority and 12.4% by chance, which passes the pre-registered criterion (`scripts/verify_neighbours.py`).
+- Added a persistent WAL-mode SQLite cache (`openinterpretability/builder/slim_cache.py`) for `SlimArchive` loads in `load_archive_paths`, and added `model`-scoped loading to `load_states` and `load_archive_paths` for `explain` and `explain-family` (#7005).
 
 ### Changed
 
@@ -77,6 +79,15 @@ Ships with protocol version **0.10**.
   - GPT-2 → Qwen2.5-1.5B: 1. GPT-2 L2/N1835+ → Qwen2.5-1.5B L1/N7048− is r 0.59.
   - Pythia-70m → Qwen2.5-1.5B: 1.
   - Qwen2.5-0.5B → GPT-2: 1.
+- `loop`, `explain-family --run`, and `draw_steps` now accept `--judge-model` (for example `typesafe/jev-latest`) to override the reviewer as judge (#7005, #8212).
+- `explain-family --run` now accepts `--batch` and `--batch-minutes` to land multiple experiments per PR, and `loop_batch` reuses the weekly scan corpus instead of rebuilding a fresh corpus per experiment (#7005, #8213).
+- `KeptSets.masks` now expands one shared base row instead of looping per row (~150x faster), and `KeptSets._neurons` drops a redundant `.clone()` (#7005).
+- `KeptSets.raw_add` skips neuron poles that stay inactive past token 0 under the base mask with exact parity, speeding up `explain_joint.greedy` (#7005).
+- `KeptSets` now slices `lm_head` inputs to the target token position (with `use_cache=False`) and adds base-state `grad_deltas` (#7005).
+- `explain_joint.greedy` now ranks candidates with `grad_deltas`, exact-verifies top picks through `raw_add`, and falls back to full scans on stalls (#7005).
+- `explain-family` now loads registry states once and skips discarded per-prompt passes. It also reuses `KeptSets` scorers across prompts (#7005).
+- `explain-family` now accepts `--proposer`, `--reviewer` and `--provider` for `--run`, matching `explain` (#7005).
+- `explain_coverage.prompt_coverage` now batches Pass 1 of `minimal_set` through `KeptSets.raw_masks` and vectorizes `keep_hooks` pole indexing (#7005).
 
 ### Fixed
 
@@ -90,6 +101,7 @@ Ships with protocol version **0.10**.
 - `open-interpretability loop` no longer fails on pythia-70m explore draws whose fresh corpus holds a document longer than the model's 2,048 positions. pythia-70m now scans in 1,024-token windows by default (`[tool.openinterpretability.window_tokens]`). Its records have used that window since 2026-11-25.
 - `open-interpretability corpus` no longer stops on a document with no letters, such as only digits or punctuation. fastText gives such text no label, and the language detector now records no language for it.
 - The model worker's client connects only to a socket owned by the current user, with no group or other access. Otherwise it runs the command in-process (#8315).
+- The tests no longer fail with "CUDA error: out of memory" when other jobs fill the machine's GPU. torch's optimizers created a CUDA context in every test worker on a machine with a GPU, even for tensors on the CPU. The test session now hides the GPU. Set `OPENINTERPRETABILITY_TEST_GPU=1` to run the CUDA tests (`tests/test_cuda_streaming.py`).
 
 ## [0.6.4] - 2026-12-01
 
