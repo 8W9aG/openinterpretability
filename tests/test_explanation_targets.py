@@ -428,3 +428,28 @@ def test_a_standby_unit_with_a_gain_goes_before_a_target_with_none(registry, tmp
     draws = TargetedDraws([A], reviewer="rev/model", standby=[C])
     assert draws(tmp_path, claims=[]).choice.slug == C.slug
     assert [t.slug for t in draws.targets] == [C.slug, A.slug]
+
+
+def test_targeted_draws_skips_opposite_pole_candidates_with_different_slug(registry, tmp_path):
+    opp = planner.Candidate(
+        kind="opposite_pole",
+        model="m/x",
+        weight=2.0,
+        rationale="opp",
+        commands=["run opp"],
+        slug="m/L1/N2-negative",
+        record="wiki/x.json",
+    )
+    same = _candidate("new_hypothesis", 0.5)
+    registry.states = {A.slug: _state("REJECTED")}
+    registry.follow = [opp, same]
+    draws = TargetedDraws([A], reviewer="rev/model")
+    plan = draws(tmp_path, claims=[])
+    assert plan.choice.kind == "new_hypothesis" and plan.choice.slug == A.slug
+
+    # When only an opposite_pole candidate exists, the target finishes rather than auditing it.
+    registry.follow = [opp]
+    draws_only_opp = TargetedDraws([A], reviewer="rev/model")
+    with pytest.raises(Finished):
+        draws_only_opp(tmp_path, claims=[])
+    assert draws_only_opp.done == {A.slug: "no follow-up the reviewer can run"}

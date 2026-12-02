@@ -224,6 +224,16 @@ Driving each experiment with a `claude -p` Haiku session adds ~2.5M cached promp
 
 At 14,000 records a day (~10 records/minute), one PR and one `make build` per record cannot scale. Batching 50–100 signed records into one PR (#8213) cuts CI, `make build`, and git push overhead by **50–100×**. Fixing the 50,000-page sitemap limit (#7041) unblocks site builds as the registry scales.
 
+**Measured (#8213, 2026-12-02).** `open-interpretability loop --batch 20` landed 20 signed records in one PR, #8354, which passed CI and merged. The batch was DeepSeek proposing and reviewing, on all four models. The table compares it with six recent PRs that each landed one record: #8330, #8331, #8336, #8343, #8348 and #8350. The workflow minutes are the wall time of the PR's GitHub Actions runs (CI, Checks, Secret scan, Auto-merge), summed.
+
+| Per record | One PR per record | Batch of 20 (#8354) | Reduction |
+| --- | ---: | ---: | ---: |
+| PRs, merges and deploys | 1 | 0.05 | 20× |
+| Workflow runs | 12–20 | 0.2 | 60–100× |
+| Workflow minutes | 3.3–4.5 | 0.10 | about 36× |
+
+A one-record PR runs its workflows on each push: the claim, the result, and marking it ready. A batch PR pushes once. Five of the run's draws failed: on two bugs that are now fixed (#8279, #8298), and on one CUDA out-of-memory error. So the run made 25 draws for its 20 records.
+
 ### Lever 7: Pick units that pay — VERIFIED yield (#7989, #3536, #3545)
 
 Overall VERIFIED yield is 30.7% (28.5% on `pythia-70m`), so 69.3% of spend lands on `NEEDS_REVISION` or `REJECTED` records. Sweep-ranked draws (#7989), YDF verification prediction (#3536), and survival-based early stopping after failed attempts (#3545) target **cost and wall time per VERIFIED pole**:

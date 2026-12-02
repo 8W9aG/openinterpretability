@@ -457,6 +457,8 @@ class TargetedDraws:
                              layer=t.layer, audit=_audit_options([t.audit]))  # fmt: skip
         found = sorted(candidates_for(state, slugs, claims, now), key=lambda c: -c.weight)
         for c in found:
+            if c.kind == "opposite_pole":
+                continue  # targeted runs audit the planned unit, not its opposite pole
             if c.kind in REVIEW_KINDS and proposer_of(c.record) == self.reviewer:
                 continue  # the reviewer can't review its own record independently
             return c
