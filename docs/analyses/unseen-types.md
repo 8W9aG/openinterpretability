@@ -1,6 +1,6 @@
 # How many neuron kinds has the random arm not seen yet? (#3542)
 
-This page counts the kinds of neuron pole that the registry's random arm has found. It estimates how many it hasn't found yet, with species-richness estimators from ecology. It is Part 1 of #3542. The paper follows once the estimators' sources can be read and cited.
+This page counts the kinds of neuron pole that the registry's random arm has found. It estimates how many it hasn't found yet, with species-richness estimators from ecology. It holds Parts 1 and 2 of #3542. The paper follows once the estimators' sources can be read and cited.
 
 ## Method
 
@@ -44,6 +44,25 @@ Qwen2.5-1.5B has the fewest draws, so it has the most unseen kinds. In its late 
 **The vocabulary, not the sample, limits the count.** A coverage of 1 means that new random draws will add samples, but not new codebook kinds. That doesn't mean that the models have only 13 or 27 kinds of neuron. It means that the codebook can name only 13 or 27. So the question of how many kinds remain unseen depends on a vocabulary that the neurons don't choose, as the issue's emic/etic addition warns.
 
 **The next part tests that limit.** Part 2 clusters the random-arm poles without labels, on their top-example windows, with the method and the number of clusters set before the run. Then it codes a sample from each cluster. The share of clusters that get no clear code estimates what the registry misses because of its vocabulary.
+
+## Part 2: kinds that the codebook can't name?
+
+**The method, posted on #3542 before the run** (`scripts/unseen_clusters.py`, results in [`unseen-clusters.json`](unseen-clusters.json)):
+
+- **The text:** the 2,685 random-arm poles that have examples. Each pole's text is the window around the peak of each of its first 10 examples (12 tokens before, 3 after).
+- **The clusters:** the text is embedded with `all-MiniLM-L6-v2` and clustered by k-means into 27 clusters, the number of fine codes.
+- **The measure:** a cluster's purity is the share of its poles with its commonest coarse code. It has a clear code at a purity of 2/3 or more. Codes shuffled across poles, with the cluster sizes kept, give the null.
+
+**The result.** No cluster has a clear code: 0 of 27, against a null of 0 (97.5th percentile 0). The mean purity is 0.322, against 0.224 in the null. The purest clusters reach 0.59.
+
+**What it means: this test can't answer the question.** The clusters follow the text that the poles fire on, not what they do with it:
+
+- **By source:** Python code, French, Shakespeare, medical and financial reports, Chinese and Japanese, Turkish, and licence boilerplate each make a cluster.
+- **By shared corpus:** several clusters gather poles that were scanned on the same short documents, such as "def add(a, b)" and "Bonjour, je m'appelle Marie".
+
+The codebook's codes name a pole's role: a chunk completion, a part of speech, a token set. Two poles with one role can fire on unrelated text, and two poles on one text can have different roles. So a low purity here says that text and role are different axes. It doesn't show kinds that the codebook can't name. The mean purity above the null shows that the two axes are related, but weakly.
+
+**What would answer it.** The poles need to be compared by what they do, not by the text they saw. Co-activation on one shared corpus (#3535) is one such representation. #3542 records this as the result of Part 2, and Part 2's question stays open.
 
 ## Limits
 
