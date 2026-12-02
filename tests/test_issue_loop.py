@@ -233,4 +233,4 @@ def test_stop_marks_the_loops_worktree_and_exits(tmp_path):
 
 def test_the_loop_clears_a_stale_stop_and_prints_how_to_stop():
     assert 'rm -f "$(own_stop_marker)"' in SCRIPT
-    assert 'echo "To stop after the current session: $STOP_HINT"' in SCRIPT
+    assert 'echo "To stop after the current session: press Ctrl+C, or run $STOP_HINT"' in SCRIPT
