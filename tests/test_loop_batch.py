@@ -33,7 +33,7 @@ def calls(monkeypatch):
     monkeypatch.setattr(el, "reset", lambda: seen.append(("reset",)))
     monkeypatch.setattr(el, "pr_url", lambda: "https://pr/9")
     monkeypatch.setattr(el, "land", lambda url: seen.append(("land", url)) or False)
-    monkeypatch.setattr(el, "say", lambda text: None)
+    monkeypatch.setattr(el, "say", lambda text: seen.append(("say", text)))
     return seen
 
 
@@ -115,6 +115,7 @@ def test_flush_writes_the_records_checks_once_opens_one_pr_and_frees_the_claims(
         ("oi", ["evidence", "push"]),  # before the push, so CI finds the blobs
         ("sh", ["git", "push", "--quiet", "-u", "origin", "HEAD"], True),
         ("sh", ["gh", "pr", "create", "--title", title, "--body", body], True),
+        ("say", "opened the batch: https://pr/9"),
         ("sh", ["git", "push", "--quiet", "origin", "--delete", "claim/experiment/m-L1-N2"], False),
         ("sh", ["git", "push", "--quiet", "origin", "--delete", "claim/experiment/m-L3-N4"], False),
         ("land", "https://pr/9"),
