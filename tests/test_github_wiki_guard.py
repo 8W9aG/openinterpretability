@@ -88,6 +88,21 @@ def test_guard_wiki_removes_a_created_page_whose_name_looks_like_an_option(wiki)
     assert not (wiki / "--name-only.md").exists()
 
 
+def test_guard_wiki_undoes_a_rename(wiki):
+    _git(wiki, "mv", "Page.md", "Moved.md")
+    _commit(wiki, "someone@example.com")
+    assert guard.guard_wiki(wiki) == ["Moved.md", "Page.md"]
+    assert (wiki / "Page.md").read_text() == PAGE
+    assert not (wiki / "Moved.md").exists()
+
+
+def test_guard_wiki_goes_on_after_an_allowed_edit(wiki):
+    (wiki / "Page.md").write_text(PAGE.replace("A note.", "A reply."))
+    (wiki / "Squat.md").write_text("# Mine\n")
+    assert guard.guard_wiki(wiki) == ["Squat.md"]
+    assert (wiki / "Page.md").read_text() == PAGE.replace("A note.", "A reply.")
+
+
 def test_guard_wiki_leaves_ignored_files_alone(wiki):
     (wiki / ".gitignore").write_text("*.tmp\n")
     _commit(wiki, guard.EXPORT_EMAIL)

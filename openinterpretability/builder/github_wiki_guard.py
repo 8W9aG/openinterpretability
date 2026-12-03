@@ -99,7 +99,7 @@ def export_commit(wiki: Path) -> str:
         openinterpretability.builder.github_wiki_guard.NoExportCommit: no commit by ...
     """
     found = _git(
-        wiki, "log", "-1", "--format=%H", "--fixed-strings", f"--author=<{EXPORT_EMAIL}>", "HEAD"
+        wiki, "log", "-1", "--format=%H", "--fixed-strings", f"--author=<{EXPORT_EMAIL}>"
     ).strip()
     if not found:
         raise NoExportCommit(f"no commit by {EXPORT_EMAIL} in {wiki}")
