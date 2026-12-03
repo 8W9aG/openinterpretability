@@ -414,6 +414,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_patch,
     cli_pause,
     cli_pole_effects,
+    cli_priorities,
     cli_probing,
     cli_provider,
     cli_query,
