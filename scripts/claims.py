@@ -145,8 +145,10 @@ def claim_holder(key: str, remote: str = "origin", cwd: str | None = None) -> st
 def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
     """The issues whose claim on ``remote`` this agent holds, oldest number first (#7221).
 
-    It reads the ``claim/issue-<N>`` branches, not the claims of a reply, and keeps those
-    whose commit message names :func:`agent_id`.
+    An issue is this agent's when the message of its ``claim/issue-<N>`` branch names
+    :func:`agent_id`. An agent that resumes an issue after a reply pushes a newer
+    ``claim/issue-<N>-reply-<time>`` branch. The newest claim on the issue holds it, so
+    the issue is left out when that claim names another agent (#8783).
 
     Args:
         remote: The git remote that holds the claims.
@@ -156,15 +158,41 @@ def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
         The issue numbers.
     """
     listed = git(["ls-remote", remote, f"refs/heads/{CLAIM_PREFIX}issue-*"], cwd).stdout.split()
-    claims = {ref: sha for sha, ref in zip(listed[::2], listed[1::2], strict=True)
-              if re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-\d+", ref)}  # fmt: skip
-    if not claims:
+    found = {}  # the claim ref of each issue, with its commit, by issue number
+    for sha, ref in zip(listed[::2], listed[1::2], strict=True):
+        if match := re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-(\d+)(-reply-\w+)?", ref):
+            found.setdefault(int(match[1]), {})[ref] = sha
+    if not found:
         return []
-    git(["fetch", "--quiet", remote, *claims], cwd)
+    git(["fetch", "--quiet", remote, *(r for refs in found.values() for r in refs)], cwd)
     me = f" by {agent_id(cwd)} at "
-    mine = [ref for ref, sha in claims.items()
-            if me in git(["log", "-1", "--format=%s", sha], cwd).stdout]  # fmt: skip
-    return sorted(int(ref.rsplit("-", 1)[1]) for ref in mine)
+    mine = []
+    for number, refs in found.items():
+        messages = {ref: git(["log", "-1", "--format=%s", sha], cwd).stdout
+                    for ref, sha in refs.items()}  # fmt: skip
+        base = messages.get(f"refs/heads/{CLAIM_PREFIX}issue-{number}", "")
+        if me in base and me in max(messages.values(), key=claim_time):
+            mine.append(number)
+    return sorted(mine)
+
+
+def claim_time(message: str) -> int:
+    """The time of a claim, in nanoseconds, from the end of its commit message.
+
+    Args:
+        message: The claim commit's message, as :func:`claim` writes it.
+
+    Returns:
+        The nanoseconds since the epoch. 0 when the message has no time.
+
+    Examples:
+        >>> claim_time("Claim issue-3 by agent-1 at 2026-12-03T05:25:00Z (1764739500000000001)")
+        1764739500000000001
+        >>> claim_time("something else")
+        0
+    """
+    match = re.search(r"\((\d+)\)\s*$", message)
+    return int(match[1]) if match else 0
 
 
 def unclaim(number: str, remote: str = "origin", cwd: str | None = None) -> list[str]:
