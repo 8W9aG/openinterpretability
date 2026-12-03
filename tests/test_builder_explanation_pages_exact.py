@@ -23,9 +23,11 @@ def _exp_record(
     figures=None,
     run=None,
     answer: str = " Paris",
+    prompt: str = "The capital of France is",
 ):
     return NS(
         id=rec_id,
+        prompt=prompt,
         model_name=model_name,
         prompt_id=prompt_id,
         answer=answer,
@@ -354,6 +356,7 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
         NS(
             model_name="Org/m",
             prompt_id="p1",
+            prompt="The capital of France is",
             id="e1",
             answer=" Paris",
             figures="FIGDATA",
@@ -392,6 +395,14 @@ def test_render_explanations_write_space_write_routes_and_write_figures(tmp_path
     ]
     assert calls[0][2]["groups"] == {"Org/m": [prompt]}
     assert calls[1][2]["prompt"] is prompt
+    # The prompt's illustration (#4932): one file, shown on the prompt's page and each view's.
+    illustration = {"href": "models/Org--m/explanations/p1/illustration.svg",
+                    "alt": "Illustration: the Eiffel Tower rising out of mist above the "
+                           "rooftops and the river"}  # fmt: skip
+    assert calls[1][2]["illustration"] == illustration
+    assert calls[4][2]["illustration"] == illustration
+    drawn = (render.output_dir / illustration["href"]).read_text(encoding="utf-8")
+    assert drawn.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300">')
     assert redirects == [
         (
             render.output_dir / "explanations/Org--m/p1.html",
