@@ -88,6 +88,46 @@ class SteeringSample(StrictModel):
     )
 
 
+class KLSteeredSet(StrictModel):
+    """The continuations of every output prompt at one target next-token KL."""
+
+    target_kl: float = Field(
+        description="The signed target. The sign is the direction of the offset: + toward "
+        "the pole, − away from it. The size is the KL that the search aimed for."
+    )
+    offset: float = Field(
+        ge=0.0,
+        description="The size of the offset that the search found, in activation units. It "
+        "is added to the unit's activation at every position, with the sign of `target_kl`.",
+    )
+    kl: float = Field(
+        ge=0.0,
+        description="The mean next-token KL(baseline ‖ steered) at that offset, over the "
+        "prompts. It is below the target when the search reached its cap first.",
+    )
+    texts: list[str] = Field(description="One greedy continuation per prompt.")
+
+
+class KLSteeredTexts(StrictModel):
+    """Texts steered to fixed next-token KLs, for the output score (#3211).
+
+    The design follows Gur-Arieh et al. (2025): two KL sizes in both signs on three short
+    prompts give 12 texts. Reported, not gated.
+    """
+
+    prompts: list[str] = Field(min_length=1)
+    max_new_tokens: int = Field(gt=0)
+    baseline: list[str] = Field(description="One unsteered continuation per prompt.")
+    sets: list[KLSteeredSet] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _one_text_per_prompt(self) -> KLSteeredTexts:
+        for texts in [self.baseline, *(s.texts for s in self.sets)]:
+            if len(texts) != len(self.prompts):
+                raise ValueError(f"{len(texts)} texts for {len(self.prompts)} prompts")
+        return self
+
+
 class SteeringSamples(StrictModel):
     """Every prompt's continuations, with the unit clamped high or ablated."""
 
@@ -99,6 +139,10 @@ class SteeringSamples(StrictModel):
     multiples: list[float] = Field(min_length=1)
     max_new_tokens: int = Field(gt=0)
     samples: list[SteeringSample]
+    kl_calibrated: KLSteeredTexts | None = Field(
+        default=None,
+        description="Texts steered to fixed next-token KLs (#3211). None on older records.",
+    )
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:

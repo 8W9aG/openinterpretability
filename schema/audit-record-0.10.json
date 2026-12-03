@@ -2108,6 +2108,88 @@
    "title": "JudgeScore",
    "type": "object"
   },
+  "KLSteeredSet": {
+   "additionalProperties": false,
+   "description": "The continuations of every output prompt at one target next-token KL.",
+   "properties": {
+    "kl": {
+     "description": "The mean next-token KL(baseline \u2016 steered) at that offset, over the prompts. It is below the target when the search reached its cap first.",
+     "minimum": 0.0,
+     "title": "Kl",
+     "type": "number"
+    },
+    "offset": {
+     "description": "The size of the offset that the search found, in activation units. It is added to the unit's activation at every position, with the sign of `target_kl`.",
+     "minimum": 0.0,
+     "title": "Offset",
+     "type": "number"
+    },
+    "target_kl": {
+     "description": "The signed target. The sign is the direction of the offset: + toward the pole, \u2212 away from it. The size is the KL that the search aimed for.",
+     "title": "Target Kl",
+     "type": "number"
+    },
+    "texts": {
+     "description": "One greedy continuation per prompt.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Texts",
+     "type": "array"
+    }
+   },
+   "required": [
+    "target_kl",
+    "offset",
+    "kl",
+    "texts"
+   ],
+   "title": "KLSteeredSet",
+   "type": "object"
+  },
+  "KLSteeredTexts": {
+   "additionalProperties": false,
+   "description": "Texts steered to fixed next-token KLs, for the output score (#3211).\n\nThe design follows Gur-Arieh et al. (2025): two KL sizes in both signs on three short\nprompts give 12 texts. Reported, not gated.",
+   "properties": {
+    "baseline": {
+     "description": "One unsteered continuation per prompt.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Baseline",
+     "type": "array"
+    },
+    "max_new_tokens": {
+     "exclusiveMinimum": 0,
+     "title": "Max New Tokens",
+     "type": "integer"
+    },
+    "prompts": {
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Prompts",
+     "type": "array"
+    },
+    "sets": {
+     "items": {
+      "$ref": "#/$defs/KLSteeredSet"
+     },
+     "minItems": 1,
+     "title": "Sets",
+     "type": "array"
+    }
+   },
+   "required": [
+    "prompts",
+    "max_new_tokens",
+    "baseline",
+    "sets"
+   ],
+   "title": "KLSteeredTexts",
+   "type": "object"
+  },
   "LLMCall": {
    "additionalProperties": false,
    "description": "One structured LLM request, counting every retry.\n\nToken counts and cost are what\nLiteLLM reported, or, for an external answerer, what its usage file says (priced from\n:mod:`openinterpretability.core.pricing`). ``None`` when nobody reported them.",
@@ -3915,6 +3997,18 @@
      "exclusiveMinimum": 0.0,
      "title": "Clamp Unit",
      "type": "number"
+    },
+    "kl_calibrated": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/KLSteeredTexts"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Texts steered to fixed next-token KLs (#3211). None on older records."
     },
     "max_new_tokens": {
      "exclusiveMinimum": 0,

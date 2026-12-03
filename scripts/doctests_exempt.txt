@@ -73,3 +73,5 @@ openinterpretability/harness/probe_steering.py::causal_tests  runs a model's for
 openinterpretability/harness/probe_steering.py::readout_scores  runs a model's forward passes
 openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
+openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
+openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2

@@ -284,6 +284,19 @@ def test_own_claims_are_the_issues_this_agent_claimed(agents):  # #7221
     assert claims.own_claims(cwd=b) == [5]
 
 
+def test_a_newer_reply_claim_by_another_agent_takes_the_issue(agents):  # #8783
+    a, b = agents
+    for key in ("issue-7", "issue-8"):
+        assert claims.claim(key, cwd=a)[0]
+    assert claims.claim(claims.reply_key("7", "20261203T114116Z"), cwd=b)[0]
+    assert claims.claim(claims.reply_key("8", "20261203T114116Z"), cwd=a)[0]
+    assert claims.own_claims(cwd=a) == [8]  # b resumed 7; a's own resume keeps 8
+    assert claims.own_claims(cwd=b) == []  # a reply claim alone is not a claim on the issue
+    assert claims.claim(claims.reply_key("9", "20261203T000000Z"), cwd=b)[0]
+    assert claims.claim("issue-9", cwd=a)[0]
+    assert claims.own_claims(cwd=a) == [8, 9]  # a's claim is newer than b's old resume
+
+
 def test_the_agent_id_is_stored_and_survives_a_new_host_name(agents, monkeypatch):  # #7221
     a, _ = agents
     first = claims.agent_id(a)
