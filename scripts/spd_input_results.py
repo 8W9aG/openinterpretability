@@ -1,6 +1,7 @@
-"""Write the results of papers/spd-input-projections/ from four SPD runs.
+"""Write the results of papers/spd-input-projections/ from five SPD runs.
 
-``--logs`` holds each run's ``train.log`` as ``A.log``, ``B.log``, ``C.log`` and ``D.log``. A
+``--logs`` holds each run's ``train.log`` as ``A.log``, ``B.log``, ``C.log`` and ``D.log``, and
+run E's as ``C-constant.log``. Run E continues run C at a constant learning rate (#4104). A
 log read back from Google Drive has Markdown escapes, and this script removes them. It needs
 no model and no checkpoint.
 
@@ -11,6 +12,7 @@ no model and no checkpoint.
 from __future__ import annotations
 
 import json
+import math
 import re
 import statistics
 from pathlib import Path
@@ -18,14 +20,19 @@ from pathlib import Path
 import click
 
 ANALYSES = Path(__file__).parents[1] / "docs" / "analyses"
-COMPARES = {"C": "spd-baseline-colab-both-random.json", "D": "spd-baseline-colab-both-neurons.json"}
+COMPARES = {"C": "spd-baseline-colab-both-random.json", "D": "spd-baseline-colab-both-neurons.json",
+            "E": "spd-baseline-colab-both-random-constant-lr.json"}  # fmt: skip
 CURVES = "spd-baseline-up-neurons.json"
 LAYERS = range(12)
-RUNS = "ABCD"
+LOGS = {"A": "A.log", "B": "B.log", "C": "C.log", "D": "D.log", "E": "C-constant.log"}
+PAIR = ("C", "D")  # the runs whose active counts set each site's one count (#4104)
 # The weight of each logged loss, from the notebook's settings and train_spd.py's defaults.
 WEIGHTS = {"faith": 1e7, "imp": 6e-5, "stoch": 0.5, "layerwise": 0.5, "ci_masked": 1.0,
            "ci_output": 10.0}  # fmt: skip
 SETTLED_FROM = 40_000  # the evaluations that give each run's mean objective
+# Run E's first evaluation, at step 50,000, comes one step after its new optimizer started:
+# its gates keep 14,418 subcomponents active, against about 5,100 from step 51,000 on.
+SETTLED_FROM_RUN = {"E": 51_000}
 ALIVE = re.compile(r"^L(\d+(?:\.up)?): (\d+) of \d+ subcomponents alive")
 
 
@@ -52,6 +59,50 @@ def neurons_for_fit(curve: dict[str, float], fit: float) -> float:
     return float(points[-1][0])
 
 
+def fit_at(curve: dict[str, float], k: float) -> float:
+    """Return a curve's fit at ``k``, interpolated on a log scale of k between its points.
+
+    Args:
+        curve: The fit at each count, keyed by the count as text.
+        k: The count, between the curve's lowest and highest counts.
+
+    Raises:
+        ValueError: ``k`` is outside the curve's counts.
+    """
+    points = sorted((int(count), value) for count, value in curve.items())
+    for (k1, fit1), (k2, fit2) in zip(points, points[1:], strict=False):
+        if k1 <= k <= k2:
+            return fit1 + (fit2 - fit1) * math.log(k / k1) / math.log(k2 / k1)
+    raise ValueError(f"{k} is outside the curve's counts {points[0][0]}–{points[-1][0]}")
+
+
+def count_rows(layers: dict[str, dict], curves: dict[str, dict]) -> list[dict]:
+    """Return each run's fit at one count per site: the lower of runs C and D's counts (#4104).
+
+    Each token keeps its k subcomponents of highest importance (``spd_curve``). So the run
+    with more active subcomponents is cut down to the other run's count. The neuron baseline
+    keeps each token's k best neurons at the same count.
+
+    Args:
+        layers: Each run's ``spd_compare.py`` result per site, with runs C and D among them.
+        curves: The neuron baseline's curve of each input projection.
+
+    Returns:
+        One row per site, with each run's fit and the baseline's fit at the one count.
+    """
+    rows = []
+    for site, pair in layers["C"].items():
+        k = min(layers[run][site]["spd_l0"] for run in PAIR)
+        baseline = curves[site] if site.endswith(".up") else pair["neuron_curve"]
+        fits = {run: round(fit_at(runs[site]["spd_curve"], k), 3) for run, runs in layers.items()}
+        rows.append({
+            "kind": "count", "site": site, "layer": int(site.split(".")[0]),
+            "matrix": "up" if site.endswith(".up") else "down", "k": k,
+            "fit": fits, "neurons": round(fit_at(baseline, k), 3),
+        })  # fmt: skip
+    return rows
+
+
 def site_row(run: str, site: str, row: dict, curve: dict, alive: dict) -> dict:
     """Return one site's results in one run."""
     fit, active = row["spd_explained_variance"], row["spd_l0"]
@@ -71,7 +122,8 @@ def site_row(run: str, site: str, row: dict, curve: dict, alive: dict) -> dict:
 
 def summary_row(run: str, rows: list[dict]) -> dict:
     """Return one run's whole-model results, with its objective over the settled evaluations."""
-    settled = [row for row in rows if row["step"] >= SETTLED_FROM]
+    start = SETTLED_FROM_RUN.get(run, SETTLED_FROM)
+    settled = [row for row in rows if row["step"] >= start]
     objective = [sum(w * row[name] for name, w in WEIGHTS.items()) for row in settled]
     mean = {name: statistics.mean(row[name] for row in settled) for name in WEIGHTS}
     return {
@@ -102,17 +154,21 @@ def trace_row(run: str, row: dict) -> dict:
 def main(logs, out):
     """Write the paper's results to ``--out``."""
     curves = json.loads((ANALYSES / CURVES).read_text())["curves"]
-    results = []
-    for run in RUNS:
-        rows, alive = read_log(logs / f"{run}.log")
+    results, compared = [], {}
+    for run, name in LOGS.items():
+        rows, alive = read_log(logs / name)
         results.append(summary_row(run, rows))
         results += [trace_row(run, row) for row in rows]
         if run in COMPARES:
             layers = json.loads((ANALYSES / COMPARES[run]).read_text())["layers"]
+            compared[run] = layers
             for site, row in layers.items():
                 curve = curves[site] if site.endswith(".up") else row["neuron_curve"]
                 results.append(site_row(run, site, row, curve, alive))
     results += [{"kind": "up_curve", "site": s, "curve": c} for s, c in curves.items()]
+    results += count_rows(compared, curves)
+    results += [{"kind": "spd_curve", "run": run, "site": site, "curve": row["spd_curve"]}
+                for run, layers in compared.items() for site, row in layers.items()]  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as lines:
         lines.writelines(json.dumps(row) + "\n" for row in results)

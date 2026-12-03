@@ -54,3 +54,10 @@ def test_the_summary_says_whether_any_test_passed():
     result = va.summary(rows, {"score": strong})
     assert result["score"]["kind_passes"] and result["structure"]
     assert len(result["score"]["pass_rate_by_quintile"]) == 5
+
+
+def test_the_outlyingness_averages_the_draws_before_taking_the_nearest():
+    first = np.array([[0.0, 4.0, 9.0]])
+    second = np.array([[4.0, 0.0, 9.0]])
+    assert va.outlyingness([first, second]).tolist() == [13.0 / 3]
+    assert va.outlyingness([first]).tolist() == [np.sort([0.0, 4.0, 9.0])[:5].mean()]
