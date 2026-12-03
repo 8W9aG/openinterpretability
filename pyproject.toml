@@ -171,8 +171,8 @@ generated = [
 # benchmark's private test probes, so it is never published.
 outputs = [
   "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
-  "dreams", "gpt2-spd", "language-detection", "n2g-baseline", "rescore-pilot", "reviewer-drift",
-  "score-backfill",
+  "dreams", "gpt2-spd", "language-detection", "n2g-baseline", "probe-hardness", "rescore-pilot",
+  "reviewer-drift", "score-backfill",
   "spd-up-neurons.json", "weekly",
 ]
 contents = "Examples are SPD checkpoints and training logs, reviewer prompts and probe sets, and corpus samples."
