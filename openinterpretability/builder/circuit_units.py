@@ -235,6 +235,7 @@ class CircuitView:
     subs: list[str]  # circuits merged into this one
     parents: list[str]  # larger circuits this one merged into
     wiring: object | None  # builder.circuits.Circuit of the edges between members
+    pages: frozenset[str]  # the ids of the circuits that have a page; a gone circuit has none
 
     @property
     def layers(self) -> tuple[int, int] | None:
@@ -277,6 +278,7 @@ def circuit_views(model, data: CircuitData, edges: list) -> list[CircuitView]:
     from openinterpretability.circuit_ids import load_events
 
     circuits = _kept(data.lineage, load_events(data.lineage))
+    pages = frozenset(circuits)
     units = {u.href: u for layer in model.layers for u in layer.units}
     out = []
     for cid, members in sorted(circuits.items(), key=lambda kv: int(kv[0][1:])):
@@ -290,7 +292,7 @@ def circuit_views(model, data: CircuitData, edges: list) -> list[CircuitView]:
         out.append(CircuitView(
             cid, circuit_href(model.slug, cid), [_member(h, units) for h in ordered],
             *_location(model, ordered), steps, stability, tasks_of(records, members, page),
-            subs, parents, _layout(inside) if inside else None,
+            subs, parents, _layout(inside) if inside else None, pages,
         ))  # fmt: skip
     return out
 
