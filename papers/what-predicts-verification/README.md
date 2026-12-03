@@ -223,3 +223,9 @@ The forests use one thread and seed 0, so a rerun gives the same `results.jsonl`
 ### Models and agents
 
 Claude Opus 5.5, as an agent in Claude Code, planned the analysis, wrote the scripts and wrote this paper. The outcomes that are its labels came from our agents that write the explanations and the test prompts.
+
+## Addenda
+
+### 2026-12-03
+
+Analysis 3 grew one forest of 300 trees on one synthetic draw in each fold. Shi and Horvath (2006) find that the forest distance varies a lot with the draw, and average at least five forests. We reran the forest score with five draws in each fold and averaged their distances (#8444). The four tests did not change. The forest distance has an AUC for a pass of 0.496 (98.75% interval 0.469 to 0.523), against 0.503 with one draw, so the null stands. Its Cramér's V for the kind of its top tenth is 0.173 (p = 0.0005), against 0.191, and its top tenth still over-represents position poles, 5.3 times against 5.8. So one draw's noise did not hide a relation, and the kind result is a little weaker with averaging. Each forest still has 300 trees, not the 2,000 that Shi and Horvath use. The isolation forest ran on one thread in this rerun, because YDF's threaded run varied between runs. It passes both of its tests again (AUC 0.466, V 0.363). The rerun's full output is `results-anomaly-five-draws.json`, made with `--draws 5`.
