@@ -111,6 +111,7 @@ _.neurons_studied  # unused property (openinterpretability/builder/tree.py:265)
 _.layer_counts  # unused method (openinterpretability/builder/tree.py:295)
 _.best_coverage  # unused property (openinterpretability/builder/explanation_pages.py:105)
 _.overshoot  # unused property (openinterpretability/core/explanation_records.py:150)
+has_page  # Pending.has_page, read by pending_table in _macros.html (#6659)
 
 # Dataclass and Pydantic fields, read from JSON, by templates or by keyword; and settings that libraries read.
 coverage_caution  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)

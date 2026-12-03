@@ -88,7 +88,8 @@
 {% endfor %}
 {%- endmacro %}
 
-{# The open experiment PRs (builder/pending.py, #3283): what is still running or landing. #}
+{# The open experiment PRs (builder/pending.py, #3283): what is still running or landing.
+   A unit with no page yet links its PR (#6659). #}
 {% macro pending_table(pending, root, show_model=true) -%}
 <div class="mb-10 mt-10">
 {% call fold("Pending experiments (" ~ pending | length ~ ")", level=2) %}
@@ -102,7 +103,7 @@
         {% for p in pending %}
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-900">
           <td class="hidden whitespace-nowrap px-3 py-2 font-mono text-xs text-slate-600 sm:table-cell dark:text-slate-400"><time datetime="{{ p.opened }}">{{ p.opened }}</time></td>
-          <td class="whitespace-nowrap px-3 py-2 font-mono text-xs"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ p.unit_href }}">L{{ p.layer }}/{{ p.unit }}{% if p.pole %}{{ pole_mark(p.pole) }}{% endif %}</a>{% if show_model %}<div class="text-slate-500">{{ p.model_slug.replace('--', '/') }}</div>{% endif %}</td>
+          <td class="whitespace-nowrap px-3 py-2 font-mono text-xs"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{% if p.has_page %}{{ root }}{{ p.unit_href }}{% else %}{{ p.url }}{% endif %}">L{{ p.layer }}/{{ p.unit }}{% if p.pole %}{{ pole_mark(p.pole) }}{% endif %}</a>{% if show_model %}<div class="text-slate-500">{{ p.model_slug.replace('--', '/') }}</div>{% endif %}</td>
           <td class="px-3 py-2">{{ p.kind.replace('_', ' ') }}</td>
           <td class="px-3 py-2">{% if p.draft %}running (draft){% else %}waiting for checks{% endif %}</td>
           <td class="px-3 py-2"><a class="underline underline-offset-2" href="{{ p.url }}">#{{ p.number }}</a></td>
