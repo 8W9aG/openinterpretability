@@ -19,6 +19,12 @@
     "social-clusters.png"
    ]
   },
+  "coactivation": {
+   "sha256": "417f621bb960d1d1a845ccecd5b0a540632f7c26f1f4f00b7aa624535163d3be",
+   "files": [
+    "social-coactivation.png"
+   ]
+  },
   "coverage": {
    "sha256": "20c0fde4b26de2b8d32dae1be4763a6eca4a84bbf6cd83f597180b7a7ec7dc88",
    "files": [

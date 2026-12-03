@@ -71,3 +71,9 @@ The codebook's codes name a pole's role: a chunk completion, a part of speech, a
 - **Estimators credited, not read.** The paper takes both estimators from Chao and Jost (2012), who credit Good (1953) and Chao (1984). Those two were not read.
 
 Reproduce: `uv run python scripts/unseen_types.py --out docs/analyses/unseen-types.json`.
+
+## Part 3: poles clustered by co-activation (#8465)
+
+Each of the 2,575 MLP neuron poles of Part 2 is described by its largest activation on each of 300 shared documents. k-means makes 27 clusters, and the purity measure and the null are those of Part 2. The run is `scripts/unseen_coactivation.py`, and its data is [`unseen-coactivation.json`](unseen-coactivation.json).
+
+No cluster has a clear code: 0 of 27, and the shuffled codes also give 0. The purest cluster has a purity of 0.46. The mean purity is 0.261, against 0.228 when the codes are shuffled. Every cluster holds poles of all four models. This test can neither show nor exclude kinds that the codebook cannot name, because the shuffle gives the same result. #8494 repeats it with other seeds and cluster counts. The paper is [`papers/unseen-neuron-types/`](../../papers/unseen-neuron-types/README.md).
