@@ -49,10 +49,26 @@ def test_an_unknown_skill_stops_the_script():
     assert out.returncode == 2 and "unknown --skill: release" in out.stderr
 
 
-def test_the_issue_loop_script_is_the_loop_with_the_issue_skill():
-    wrapper = (ROOT / "scripts" / "issue-loop.sh").read_text()
-    assert 'experiment-loop.sh" --skill next-issue "$@"' in wrapper
+def _wrapper_args(tmp_path: Path, *args: str) -> list[str]:
+    """Run scripts/issue-loop.sh with a stub loop, and return what it passes on."""
+    wrapper = tmp_path / "issue-loop.sh"
+    wrapper.write_text((ROOT / "scripts" / "issue-loop.sh").read_text())
+    (tmp_path / "experiment-loop.sh").write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+    (tmp_path / "experiment-loop.sh").chmod(0o755)
+    out = subprocess.run(["/bin/bash", str(wrapper), *args], capture_output=True, text=True)
+    return out.stdout.splitlines()
+
+
+def test_the_issue_loop_script_is_the_loop_with_the_issue_skill_and_opus(tmp_path):
     assert (ROOT / "scripts" / "issue-loop.sh").stat().st_mode & 0o111
+    passed = _wrapper_args(tmp_path, "--max", "2")
+    assert passed == ["--skill", "next-issue", "--driver", "claude-opus-5-5", "--max", "2"]
+    driver = _options(*passed).stdout.strip().split("|")[1]
+    assert driver == "claude-opus-5-5"  # the issue loop drives with Opus 5.5 (#8511)
+    chosen = _wrapper_args(tmp_path, "--driver", "claude-haiku-5-5")
+    assert _options(*chosen).stdout.strip().split("|")[1] == "claude-haiku-5-5"  # a given one wins
+    for option in ("--provider", "--harness"):  # these choose their own model
+        assert _wrapper_args(tmp_path, option, "x") == ["--skill", "next-issue", option, "x"]
 
 
 def test_the_issue_prompt_asks_for_one_issue_one_blocking_ci_wait_and_a_result_line():
