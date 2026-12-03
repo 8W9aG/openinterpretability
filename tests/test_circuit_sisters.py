@@ -1,6 +1,7 @@
 """Sister circuits: a circuit experiment's task run on another model (circuit_sisters.py, #4440)."""
 
 import json
+import random
 from datetime import UTC, datetime
 
 import pytest
@@ -74,6 +75,8 @@ def test_groups_weight_each_part_by_its_pair_count(monkeypatch):
     monkeypatch.setattr(cm, "ablated", lambda runner, task, means, members, keep: values[task])
     groups = cs.Groups(["a", "b"], [3, 1], [None, None])
     assert groups.ablated(None) == pytest.approx(7 / 4)
+    with pytest.raises(ValueError):
+        cs.Groups(["a", "b"], [3], [None, None]).ablated(None)
 
 
 def test_groups_sum_attribution_over_the_parts(monkeypatch):
@@ -143,6 +146,29 @@ def test_a_row_rounds_its_measures_and_a_task_with_no_sisters_has_none(runner):
         assert value == round(value, 4)
 
 
+def test_a_rows_task_metrics_are_the_mean_and_the_share_above_0(runner, monkeypatch):
+    metrics = [-1.0, 0.0, 0.5, 2.123456]
+    monkeypatch.setattr(cs.Groups, "clean_metrics", lambda self, runner: metrics)
+    row = cs.sister_row(runner, "e", _record(), OTHER, mapped={}, circuits={}, null_sets=1,
+                        revision=None)  # fmt: skip
+    assert (row.pairs_kept, row.clean_metric, row.positive_share) == (4, 0.4059, 0.5)
+
+
+def test_every_unit_set_of_a_row_uses_the_rows_seed(runner, monkeypatch):
+    seeds = []
+    real = cs.unit_set
+
+    def spy(*args):
+        seeds.append(args[-1])
+        return real(*args)
+
+    monkeypatch.setattr(cs, "unit_set", spy)
+    cs.sister_row(runner, "e", _record(), OTHER, mapped={"L0/N1": "L1/N3"},
+                  circuits={"C1": [cm.Member("N", 0, 2)]}, null_sets=1, revision=None,
+                  seed=7)  # fmt: skip
+    assert seeds == [7, 7, 7]
+
+
 def test_a_unit_sets_null_comes_from_random_sets_like_it(runner, monkeypatch):
     groups = cs.Groups.of(runner, cs.fit_pairs(runner.tokenizer, PAIRS))
     members = [cm.Member("N", 0, 1), cm.Member("H", 1, 0)]
@@ -156,9 +182,18 @@ def test_a_unit_sets_null_comes_from_random_sets_like_it(runner, monkeypatch):
     monkeypatch.setattr(cm, "random_like", spy)
     found = cs.unit_set(runner, groups, members, members[:1], null_sets=5, seed=0)
     assert drawn == [members] * 5 and found.overlap == 1
-    assert found.necessity == round(cm.ratios(
-        lambda chosen=(), keep=False: groups.ablated(runner, chosen, keep), members
-    )["necessity"], 4)  # fmt: skip
+
+    def ablate(chosen=(), keep=False):
+        return groups.ablated(runner, chosen, keep)
+
+    ref = cm.ratios(ablate, members)
+    assert (found.necessity, found.faithfulness) == (
+        round(ref["necessity"], 4),
+        round(ref["faithfulness"], 4),
+    )
+    rng = random.Random(0)
+    nulls = [cm.ratios(ablate, real(runner, members, rng))["necessity"] for _ in range(5)]
+    assert found.null == round(cr.null_threshold(nulls, cr.CircuitPolicy().null_quantile), 4)
 
 
 def test_a_task_that_the_other_model_cant_tokenize_is_refused(runner):
@@ -206,20 +241,32 @@ def test_the_search_writes_each_pair_once_and_skips_a_records_own_model(runner, 
     rows = {"src/L0/N1-positive": [_pole_row("src/L0/N1-positive", OTHER, 1, 3, revision="r2"),
                                    _pole_row("src/L0/N1-positive", OTHER, 1, 3, revision="r2"),
                                    _pole_row("src/L0/N1-positive", "third", 1, 3)]}  # fmt: skip
-    heads = [_head_row("src/L1/H0", OTHER, 1, 1, revision="r1")]
+    # The head rows pin r1 three times and the pole rows pin r2 twice, so r1 wins.
+    heads = [_head_row(f"src/L1/H{h}", OTHER, 1, 1, revision="r1") for h in (0, 5, 6)]
     records = [("e1", _record(model="src")), ("e2", _record(model=OTHER))]
     kwargs = dict(neuron_rows=rows, head_rows=heads, circuits_dir=tmp_path, null_sets=1,
                   echo=lambda _: None)  # fmt: skip
     assert cs.circuit_sisters(records, load, out, [OTHER], **kwargs) == 1
-    assert loads == [(OTHER, "r2")]
+    assert loads == [(OTHER, "r1")]
     [row] = cs.load_rows(out)
-    assert (row.source, row.other, row.mapped) == (
+    assert (row.source, row.other, row.other_revision, row.mapped) == (
         "src/C1",
         OTHER,
+        "r1",
         {"L0/N1": "L1/N3", "L1/H0": "L1/H1"},
     )
     assert cs.circuit_sisters(records, load, out, [OTHER], **kwargs) == 0
-    assert loads == [(OTHER, "r2")]  # nothing left, so no model is loaded
+    assert loads == [(OTHER, "r1")]  # nothing left, so no model is loaded
+
+
+def test_the_search_takes_the_policys_null_sets_by_default(runner, tmp_path, monkeypatch):
+    found = []
+    monkeypatch.setattr(cs, "sister_row", lambda *a, null_sets, **k: found.append(null_sets))
+    with pytest.raises(AttributeError):  # the spy returns no row to write
+        cs.circuit_sisters([("e1", _record())], lambda name, revision: runner,
+                           tmp_path / "rows.jsonl", [OTHER], neuron_rows={}, head_rows=[],
+                           circuits_dir=tmp_path, echo=lambda _: None)  # fmt: skip
+    assert found == [cr.CircuitPolicy().null_sets]
 
 
 def test_the_command_runs_every_configured_model_and_needs_a_record(runner, tmp_path,
