@@ -100,7 +100,7 @@ Ships with protocol version **0.10**.
   - GPT-2: 248 (was 238), −0.051 (was −0.058).
   - Qwen2.5-1.5B: 98 (was 97), 0.0004 (no change).
 - The concept map gains 101 poles. The circuit ids add 4 GPT-2 changes.
-- The second round of tracked prompts (#4327) records 4 pythia-70m, 2 GPT-2 and 2 Qwen2.5-0.5B explanations. The Qwen2.5-0.5B prompts get their first records, at 0.3% and 0.4% coverage. The Qwen2.5-1.5B prompts still wait for 8340: on the CPU, one used more than 100 GB of memory.
+- The second round of tracked prompts (#4327) records 2 pythia-70m, 2 GPT-2 and 2 Qwen2.5-0.5B explanations. The Qwen2.5-0.5B prompts get their first records, at 0.3% and 0.4% coverage. Two pythia-70m prompts get no record, because their records did not reproduce on another machine (8774). The Qwen2.5-1.5B prompts still wait for 8340: on the CPU, one used more than 100 GB of memory.
 - **The sister search covers the poles VERIFIED since 0.6.5: 84 new rows and 19 new sisters.** Pythia-70m gives 42 rows and 11 sisters (4 in Qwen2.5-0.5B, 3 in Qwen2.5-1.5B, 4 in GPT-2). GPT-2 gives 33 rows and 5 sisters (2 in Pythia-70m, 3 in Qwen2.5-1.5B). Qwen2.5-0.5B gives 6 rows and 1 sister (in Qwen2.5-1.5B), and Qwen2.5-1.5B gives 3 rows and 2 sisters. The strongest are Pythia-70m L2/N1403+ → GPT-2 L2/N676+ (r = 0.74), Qwen2.5-0.5B L6/N2573− → Qwen2.5-1.5B L8/N4298− (0.71) and Pythia-70m L4/N272+ → GPT-2 L10/N658+ (0.60). Each is now a `sister` draw [`docs/analyses/sister-neurons.jsonl`].
 
 ### Fixed
