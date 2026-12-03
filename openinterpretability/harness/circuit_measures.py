@@ -137,13 +137,43 @@ def ablated(runner, task: PairTask, means, members=(), keep: bool = False) -> fl
 
 def measures(runner, task: PairTask, means, members) -> dict:
     """Faithfulness and necessity of ``members``, relative to ablating everything."""
-    full = ablated(runner, task, means)
-    empty = ablated(runner, task, means, keep=True)
+
+    def ablate(chosen=(), keep=False):
+        """The mean metric with ``chosen`` ablated.
+
+        Args:
+            chosen: The members to ablate, or with ``keep`` the members to keep.
+            keep: Ablate every unit but ``chosen``.
+        """
+        return ablated(runner, task, means, chosen, keep)
+
+    return ratios(ablate, members)
+
+
+def ratios(ablate, members) -> dict:
+    """Faithfulness and necessity of ``members`` from ``ablate(members, keep)``.
+
+    A task in several parts (``circuit_sisters``) gives an ``ablate`` that weights the parts.
+
+    Args:
+        ablate: Gives the mean metric with its members ablated, as :func:`ablated` does:
+            ``ablate(members=(), keep=False)``.
+        members: The members to measure.
+
+    Returns:
+        ``faithfulness``, ``necessity``, and the metric with nothing (``full``) and with
+        everything (``empty``) ablated.
+
+    Raises:
+        ValueError: The metric is the same with nothing and with everything ablated.
+    """
+    full = ablate()
+    empty = ablate(keep=True)
     span = full - empty
     if abs(span) < 1e-9:
         raise ValueError("the task's metric doesn't change when every unit is ablated")
-    alone = ablated(runner, task, means, members, keep=True)
-    without = ablated(runner, task, means, members)
+    alone = ablate(members, keep=True)
+    without = ablate(members)
     return {"faithfulness": (alone - empty) / span, "necessity": 1 - (without - empty) / span,
             "full": full, "empty": empty}  # fmt: skip
 

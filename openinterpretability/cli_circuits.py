@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTERS_PATH
 from openinterpretability.cli import cli
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
@@ -160,3 +161,57 @@ def review_command(hypothesis_file, probes_file, wiki_dir, device):
     path.write_text(record.model_dump_json(indent=1) + "\n")
     gates = ", ".join(f"{k} {'✓' if v else '✗'}" for k, v in record.verdict.gates.items())
     click.echo(f"{record.verdict.status} ({gates}) → {path}")
+
+
+@cli.command(name="circuit-sisters")
+@click.option(
+    "--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=DEFAULT_WIKI_DIR
+)
+@click.option(
+    "--other",
+    "others",
+    multiple=True,
+    help="Run the tasks on this model (repeatable). Default: every configured model.",
+)
+@click.option("--circuits-dir", type=click.Path(file_okay=False, path_type=Path),
+              default=Path("data/circuits"), show_default=True)  # fmt: skip
+@click.option("--null-sets", default=64, show_default=True, type=click.IntRange(1),
+              help="Random unit sets for each null.")  # fmt: skip
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path),
+              default=SISTERS_PATH, show_default=True)  # fmt: skip
+@click.option("--device", default="auto", show_default=True, help="cpu, cuda, mps or auto.")
+@click.option("--dtype", default="float32", show_default=True,
+              type=click.Choice(["float32", "bfloat16"]))  # fmt: skip
+def circuit_sisters_command(wiki_dir, others, circuits_dir, null_sets, out, device, dtype):
+    """Run each circuit experiment's task on the other models, and find what carries it there.
+
+    One row per experiment and other model goes to --out (openinterpretability/circuit_sisters.py).
+    A rerun skips the rows that are there.
+
+    Args:
+        wiki_dir: The registry, with the circuit experiments.
+        others: The models to run the tasks on.
+        circuits_dir: Where each model's circuits are.
+        null_sets: Random unit sets for each null.
+        out: The JSONL of rows.
+        device: Where the models run.
+        dtype: The models' dtype.
+
+    Raises:
+        click.UsageError: The registry has no circuit experiment.
+    """
+    from openinterpretability import circuit_sisters as cs
+    from openinterpretability import head_sisters, sisters
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.planner import configured_models
+
+    records = cs.latest_records(wiki_dir)
+    if not records:
+        raise click.UsageError(f"no circuit experiments in {wiki_dir}")
+    others = others or configured_models(wiki_dir.parent / "pyproject.toml")
+    wrote = cs.circuit_sisters(
+        records, lambda name, revision: _load_runner(name, device, dtype, revision), out,
+        others, neuron_rows=sisters.load_rows(), head_rows=head_sisters.load_rows(),
+        circuits_dir=circuits_dir, null_sets=null_sets, echo=click.echo,
+    )  # fmt: skip
+    click.echo(f"{wrote} rows → {out}")
