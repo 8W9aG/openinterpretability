@@ -73,6 +73,58 @@ class SparsePoint(StrictModel):
     includes_neuron: bool = Field(description="The audited neuron is among the k.")
 
 
+SteeredDirection = Literal["mass_mean", "logistic", "pole"]
+
+
+class DirectionEffect(StrictModel):
+    """What one residual-stream direction at the pole's layer does to the downstream readout.
+
+    Every share is of the clean gap: the readout's positive mean minus its negative mean
+    on the held-out tokens. These are the manipulation and termination tests of
+    Representation Engineering (Zou et al., 2023, section 3.1.2).
+    """
+
+    direction: SteeredDirection = Field(
+        description="mass_mean and logistic: the residual probes fitted at the layer; "
+        "pole: the pole's signed output weights."
+    )
+    cosine_to_mass_mean: float = Field(ge=-1.0, le=1.0)
+    termination_gap: float = Field(
+        description="The readout's gap with the direction projected out at every position, "
+        "as a share of the clean gap (1: no effect, 0: gap erased)."
+    )
+    termination_auroc: UnitFloat = Field(description="The readout's AUROC after projection.")
+    raise_shift: float = Field(
+        description="How far adding the direction moves the negative tokens' mean readout "
+        "towards the positives, as a share of the clean gap."
+    )
+    lower_shift: float = Field(
+        description="How far subtracting the direction moves the positive tokens' mean "
+        "readout towards the negatives, as a share of the clean gap."
+    )
+    termination_kl: float = Field(ge=0.0, description="Mean next-token KL from the clean run.")
+    raise_kl: float = Field(ge=0.0)
+    lower_kl: float = Field(ge=0.0)
+
+
+class CausalTests(StrictModel):
+    """Steering and projection of each direction, measured by a downstream readout."""
+
+    readout_layer: int = Field(
+        ge=0, description="The block whose output the readout reads: the model's last block."
+    )
+    readout_auroc: UnitFloat = Field(
+        description="The clean readout's AUROC on the held-out tokens: a mass-mean probe "
+        "fitted on the clean training tokens."
+    )
+    size: float = Field(
+        gt=0.0,
+        description="The norm added or subtracted for every direction: the norm of the "
+        "clean class-mean difference at the pole's layer.",
+    )
+    directions: list[DirectionEffect]
+
+
 class ProbeComparison(StrictModel):
     """One pole against probes for its concept, on the same held-out tokens."""
 
@@ -100,6 +152,9 @@ class ProbeComparison(StrictModel):
         default=None,
         description="Smallest k whose sparse probe comes within 0.02 balanced accuracy of "
         "the better dense hidden-layer probe; None if no k tried does.",
+    )
+    causal: CausalTests | None = Field(
+        default=None, description="The steering and projection tests; None if not run."
     )
 
 

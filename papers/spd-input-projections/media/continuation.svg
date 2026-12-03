@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 426" width="760" height="426" role="img">
+<title>Run C ends at 0.158 at step 49,999. Continued for 10,000 steps at a constant rate, it stays between 0.162 and 0.201, while run D ended at 0.093.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="426" rx="10"/>
+<text x="20.0" y="30.0" class="title">At a constant learning rate, run C&#x27;s KL does not fall towards run D&#x27;s</text>
+<text x="20.0" y="50.0" class="sub">KL of the output with every mask at its causal importance, on held-out text, from</text>
+<text x="20.0" y="68.0" class="sub">step 30,000. Open rings: run E, which continues run C from step 50,000 at the peak</text>
+<text x="20.0" y="86.0" class="sub">learning rate, with a new optimizer. Lower is better.</text>
+<circle class="fc1" cx="25.0" cy="118.0" r="5"/>
+<text x="35.0" y="122.0">Run D, from the neurons</text>
+<circle class="fc2" cx="202.8" cy="118.0" r="5"/>
+<text x="212.8" y="122.0">Runs C and E, from random</text>
+<path class="grid" d="M48.0 378.0L708.0 378.0"/>
+<text x="41.0" y="382.0" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M48.0 334.0L708.0 334.0"/>
+<text x="41.0" y="338.0" class="small" text-anchor="end">0.05</text>
+<path class="grid" d="M48.0 290.0L708.0 290.0"/>
+<text x="41.0" y="294.0" class="small" text-anchor="end">0.10</text>
+<path class="grid" d="M48.0 246.0L708.0 246.0"/>
+<text x="41.0" y="250.0" class="small" text-anchor="end">0.15</text>
+<path class="grid" d="M48.0 202.0L708.0 202.0"/>
+<text x="41.0" y="206.0" class="small" text-anchor="end">0.20</text>
+<path class="grid" d="M48.0 158.0L708.0 158.0"/>
+<text x="41.0" y="162.0" class="small" text-anchor="end">0.25</text>
+<path class="grid" d="M48.0 158.0L48.0 378.0"/>
+<text x="48.0" y="393.0" class="small" text-anchor="middle">30k</text>
+<path class="grid" d="M268.0 158.0L268.0 378.0"/>
+<text x="268.0" y="393.0" class="small" text-anchor="middle">40k</text>
+<path class="grid" d="M488.0 158.0L488.0 378.0"/>
+<text x="488.0" y="393.0" class="small" text-anchor="middle">50k</text>
+<path class="grid" d="M708.0 158.0L708.0 378.0"/>
+<text x="708.0" y="393.0" class="small" text-anchor="middle">60k</text>
+<path class="dip" d="M488.0 158.0L488.0 378.0"/>
+<text x="496.8" y="170.0" class="small">constant rate from here</text>
+<text x="378.0" y="409.0" class="small" text-anchor="middle">training step</text>
+<path class="line sc1" d="M48.0 279.1L70.0 287.6L92.0 287.6L114.0 288.5L136.0 288.8L158.0 288.3L180.0 291.2L202.0 291.4L224.0 292.0L246.0 291.2L268.0 293.8L290.0 294.4L312.0 295.4L334.0 295.1L356.0 294.8L378.0 295.6L400.0 292.8L422.0 296.6L444.0 295.5L466.0 296.1L488.0 295.9"/>
+<circle class="fc1 ring" cx="48.0" cy="279.1" r="3.5"/>
+<circle class="fc1 ring" cx="70.0" cy="287.6" r="3.5"/>
+<circle class="fc1 ring" cx="92.0" cy="287.6" r="3.5"/>
+<circle class="fc1 ring" cx="114.0" cy="288.5" r="3.5"/>
+<circle class="fc1 ring" cx="136.0" cy="288.8" r="3.5"/>
+<circle class="fc1 ring" cx="158.0" cy="288.3" r="3.5"/>
+<circle class="fc1 ring" cx="180.0" cy="291.2" r="3.5"/>
+<circle class="fc1 ring" cx="202.0" cy="291.4" r="3.5"/>
+<circle class="fc1 ring" cx="224.0" cy="292.0" r="3.5"/>
+<circle class="fc1 ring" cx="246.0" cy="291.2" r="3.5"/>
+<circle class="fc1 ring" cx="268.0" cy="293.8" r="3.5"/>
+<circle class="fc1 ring" cx="290.0" cy="294.4" r="3.5"/>
+<circle class="fc1 ring" cx="312.0" cy="295.4" r="3.5"/>
+<circle class="fc1 ring" cx="334.0" cy="295.1" r="3.5"/>
+<circle class="fc1 ring" cx="356.0" cy="294.8" r="3.5"/>
+<circle class="fc1 ring" cx="378.0" cy="295.6" r="3.5"/>
+<circle class="fc1 ring" cx="400.0" cy="292.8" r="3.5"/>
+<circle class="fc1 ring" cx="422.0" cy="296.6" r="3.5"/>
+<circle class="fc1 ring" cx="444.0" cy="295.5" r="3.5"/>
+<circle class="fc1 ring" cx="466.0" cy="296.1" r="3.5"/>
+<circle class="fc1 ring" cx="488.0" cy="295.9" r="3.5"/>
+<path class="line sc2" d="M48.0 218.4L70.0 222.6L92.0 223.5L114.0 222.8L136.0 223.6L158.0 225.6L180.0 225.6L202.0 230.9L224.0 230.3L246.0 233.6L268.0 232.4L290.0 233.9L312.0 235.1L334.0 237.1L356.0 236.8L378.0 236.5L400.0 237.6L422.0 238.7L444.0 240.1L466.0 239.0L488.0 239.3"/>
+<circle class="fc2 ring" cx="48.0" cy="218.4" r="3.5"/>
+<circle class="fc2 ring" cx="70.0" cy="222.6" r="3.5"/>
+<circle class="fc2 ring" cx="92.0" cy="223.5" r="3.5"/>
+<circle class="fc2 ring" cx="114.0" cy="222.8" r="3.5"/>
+<circle class="fc2 ring" cx="136.0" cy="223.6" r="3.5"/>
+<circle class="fc2 ring" cx="158.0" cy="225.6" r="3.5"/>
+<circle class="fc2 ring" cx="180.0" cy="225.6" r="3.5"/>
+<circle class="fc2 ring" cx="202.0" cy="230.9" r="3.5"/>
+<circle class="fc2 ring" cx="224.0" cy="230.3" r="3.5"/>
+<circle class="fc2 ring" cx="246.0" cy="233.6" r="3.5"/>
+<circle class="fc2 ring" cx="268.0" cy="232.4" r="3.5"/>
+<circle class="fc2 ring" cx="290.0" cy="233.9" r="3.5"/>
+<circle class="fc2 ring" cx="312.0" cy="235.1" r="3.5"/>
+<circle class="fc2 ring" cx="334.0" cy="237.1" r="3.5"/>
+<circle class="fc2 ring" cx="356.0" cy="236.8" r="3.5"/>
+<circle class="fc2 ring" cx="378.0" cy="236.5" r="3.5"/>
+<circle class="fc2 ring" cx="400.0" cy="237.6" r="3.5"/>
+<circle class="fc2 ring" cx="422.0" cy="238.7" r="3.5"/>
+<circle class="fc2 ring" cx="444.0" cy="240.1" r="3.5"/>
+<circle class="fc2 ring" cx="466.0" cy="239.0" r="3.5"/>
+<circle class="fc2 ring" cx="488.0" cy="239.3" r="3.5"/>
+<path class="line sc2" d="M488.0 208.9L510.0 226.6L532.0 227.9L554.0 226.4L576.0 226.9L598.0 223.3L620.0 200.9L642.0 232.4L664.0 233.4L686.0 230.5L708.0 235.8"/>
+<circle class="open sc2" cx="488.0" cy="208.9" r="3.5"/>
+<circle class="open sc2" cx="510.0" cy="226.6" r="3.5"/>
+<circle class="open sc2" cx="532.0" cy="227.9" r="3.5"/>
+<circle class="open sc2" cx="554.0" cy="226.4" r="3.5"/>
+<circle class="open sc2" cx="576.0" cy="226.9" r="3.5"/>
+<circle class="open sc2" cx="598.0" cy="223.3" r="3.5"/>
+<circle class="open sc2" cx="620.0" cy="200.9" r="3.5"/>
+<circle class="open sc2" cx="642.0" cy="232.4" r="3.5"/>
+<circle class="open sc2" cx="664.0" cy="233.4" r="3.5"/>
+<circle class="open sc2" cx="686.0" cy="230.5" r="3.5"/>
+<circle class="open sc2" cx="708.0" cy="235.8" r="3.5"/>
+</svg>

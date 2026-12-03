@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-03T03:56:32Z","seed":1096639208,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L8/N4578-positive","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --random --seed 2343154874","pole_forced":false,"until_verified":true,"max_turns":3,"harness_version":"0.6.5"}

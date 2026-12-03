@@ -1,0 +1,29 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    How many kinds of neuron has random sampling not found yet? We borrow ecology's coverage
+    and Chao1 estimators and apply them to 3,632 random draws of neuron poles from four
+    models. {link}
+  media: [accumulation]
+- section: Has random sampling found every kind that the codebook names?
+  text: >-
+    Every one of 13 coarse and 27 fine categories occurs, and none occurs only once. The
+    estimated coverage is 1.000 at both levels, and the curve is flat after about 900 draws.
+- section: Are small samples complete?
+  text: >-
+    Small samples are not complete: 68 draws from the late layers of Qwen2.5-1.5B give an
+    estimated coverage of 0.91, so about one draw in eleven is a kind not yet shown.
+  media: [coverage]
+- section: Can the codebook name the kinds that the poles form?
+  text: >-
+    Clustering poles by their example text gives 0 clear categories in 27 clusters. But the
+    clusters follow the text's source, not the pole's role, so this cannot show kinds that the
+    codebook cannot name. {link}
+  media: [clusters]
+- section: Do poles cluster by what they do into kinds that the codebook cannot name?
+  text: >-
+    Clustering 2,575 neuron poles by their activation on 300 shared documents also gives 0 of
+    27 clusters with a clear category, and a shuffle of the categories gives 0 too. The test
+    can neither show nor exclude kinds that the codebook cannot name. {link}
+  media: [coactivation]

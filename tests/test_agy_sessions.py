@@ -226,3 +226,5 @@ def test_a_bad_line_does_not_stop_the_stream(tmp_path):
         "m": {"inputTokens": 0, "outputTokens": 0, "cacheReadInputTokens": 0,
               "cacheCreationInputTokens": 0}
     }  # fmt: skip
+    follow([result], tmp_path / "d.json", said.append)  # no driver: Antigravity's default
+    assert list(json.loads((tmp_path / "d.json").read_text())["modelUsage"]) == ["agy"]

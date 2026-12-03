@@ -13,6 +13,7 @@ from pathlib import Path
 import figures_concept_space
 import figures_conformal
 import figures_copy_first_unit
+import figures_count_tiles
 import figures_coverage_planner
 import figures_default_on
 import figures_default_on_decoding
@@ -36,6 +37,7 @@ import figures_template_tuning
 import figures_token_set
 import figures_traffic_map
 import figures_transfer
+import figures_unseen_types
 import figures_verdict
 import figures_verify
 import figures_weight_average_keep
@@ -83,6 +85,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r]
         ),
+        "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
         "conformal-line": figures_conformal.build(_rows("conformal-line")),
         "instruct-difference": figures_instruct_difference.build(_rows("instruct-difference")),
@@ -114,6 +117,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "token-set-ceiling": figures_token_set.build(_rows("token-set-ceiling")),
         "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
+        "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
         "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),

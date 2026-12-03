@@ -1,6 +1,7 @@
 """``explain-family``: one joint plan and one run for a family of prompts (#7819)."""
 
 import json
+import re
 from types import SimpleNamespace as N
 
 import pytest
@@ -133,6 +134,21 @@ def test_the_command_without_run_reports_each_prompt_and_the_joint_plan(
     assert out.exit_code == 0, out.output
     assert f"  {PROMPT}" in out.output and f"  {OTHER}" in out.output
     assert "The joint plan: " in out.output and "of 2 prompts to 90%." in out.output
+
+
+def test_the_command_writes_the_joint_plan_to_the_priority_list(toy_runner, tmp_path, monkeypatch):
+    from openinterpretability import priorities
+    from openinterpretability.cli import cli
+
+    args = _args(toy_runner, tmp_path, monkeypatch, "--write-priorities", "7005")
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 0, out.output
+    units = priorities.load(tmp_path / "priorities")
+    assert units and {u.issue for u in units} == {7005}  # the toy plan has poles to write
+    planned = int(re.search(r"The joint plan: (\d+) experiments", out.output)[1])
+    assert len(units) <= planned and None not in {u.gain for u in units}  # no reserves
+    assert [u.rank for u in units] == [10 * (i + 1) for i in range(len(units))]
+    assert f"Wrote {len(units)} units to {tmp_path / 'priorities'}/, ranks 10 and up." in out.output
 
 
 @pytest.mark.parametrize("code", [0, 3])

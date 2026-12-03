@@ -27,7 +27,6 @@ openinterpretability/builder/stopped.py::add_stopped
 openinterpretability/builder/tree.py::_add_experiment
 openinterpretability/builder/wiki.py::_page_meta
 openinterpretability/builder/wiki.py::_page_body
-openinterpretability/builder/wiki.py::rebuild_indexes
 openinterpretability/checks.py::check_registry
 openinterpretability/checks.py::_check_records
 openinterpretability/circuit_ids.py::update
@@ -105,7 +104,6 @@ openinterpretability/harness/memory.py::recompute_below
 openinterpretability/harness/patcher.py::ActivationPatcher.patch
 openinterpretability/harness/patchscope.py::_continue
 openinterpretability/harness/probing.py::fit_logistic
-openinterpretability/harness/probing.py::compare
 openinterpretability/harness/scan.py::TopExamples.top
 openinterpretability/harness/sister_passes.py::_Stages.source_series
 openinterpretability/harness/sister_passes.py::_Stages._correlate

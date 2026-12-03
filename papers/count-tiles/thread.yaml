@@ -1,0 +1,24 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Language models hold a count as a curve that a few tens of dictionary features tile. Is a
+    neuron that tracks a count one tile of such a curve? We test 12 neuron poles from three
+    small models. {link}
+  media: [curve]
+- section: Is GPT-2's layer-1 position neuron a tile?
+  text: >-
+    One is: GPT-2 layer 1, neuron 2971, fires on two short arcs of a position code that bends
+    through a plane. Resetting that plane removes all of its tuning, while random planes keep
+    a median of 0.976.
+- section: What shape do the other poles have?
+  text: >-
+    The other 11 are not tiles. Seven are ramps that rise or fall steadily along the count, and
+    three rise and then level off.
+  media: [tuning]
+- section: Do the poles read the centroid plane?
+  text: >-
+    Yet 11 of 12 read the count from the centroids' top plane: a reset keeps at most 0.249 of
+    their tuning, far less than random planes do. Most of these neurons read a count's slope,
+    not one bump of it. {link}
+  media: [ablation]

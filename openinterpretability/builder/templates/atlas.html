@@ -41,7 +41,7 @@
     <a href="{{ root }}{{ p.href }}" data-x="{{ x }}" data-y="{{ y }}" data-title="{{ p.model }} {{ p.label }}" data-status="{{ p.status | replace('_', ' ') | lower }}" data-cluster="{{ p.cluster }}" data-credit="Region: {{ p.name }}" data-why="{{ p.why }}"><title>{{ p.model }} {{ p.label }}</title>
       <g style="animation-delay: {{ (p.order * 6000 / n) | round | int }}ms" class="paper-wrap">{{ mark(at.shape[p.model], x, y, "paper f" ~ p.slot, 2.6) }}</g></a>{% endfor %}
     {% for b in at.badges %}
-    <g aria-hidden="true"><rect x="{{ b.box[0] }}" y="{{ b.box[1] }}" width="26" height="20" rx="3" class="f{{ b.slot }}"/>
+    <g aria-hidden="true" class="map-fixed" style="transform-origin: {{ b.box[0] + 13 }}px {{ b.box[1] + 10 }}px"><rect x="{{ b.box[0] }}" y="{{ b.box[1] }}" width="26" height="20" rx="3" class="f{{ b.slot }}"/>
       <text x="{{ b.x }}" y="{{ b.y + 4 }}" text-anchor="middle" font-size="12" font-weight="700" class="ink-{{ b.ink }}">{{ "%02d" | format(b.number) }}</text></g>
     {% endfor %}
   </svg>
