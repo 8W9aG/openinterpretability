@@ -242,3 +242,22 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
     assert (unit.slug, unit.rank, unit.issue, unit.note) == (
         f"{SLUG}/L1/N2-negative", 10, 7005, "explain-family joint plan of 3 prompts",
     )  # fmt: skip
+
+
+def test_a_studied_unit_gets_its_heaviest_follow_up_on_its_own_pole(monkeypatch):
+    from dataclasses import replace
+
+    from openinterpretability import planner
+    from openinterpretability.planner import Candidate
+
+    u = _unit(issue=7005)
+    light = Candidate(kind="replicate", model=MODEL, weight=1.0, rationale="light", commands=[],
+                      slug=u.slug)  # fmt: skip
+    heavy, other = (
+        replace(light, kind="revise", weight=3.0, rationale="heavy"),
+        replace(light, kind="opposite_pole", weight=9.0, slug="other"),
+    )
+    monkeypatch.setattr(planner, "candidates_for", lambda *a: iter([light, heavy, other]))
+    state = SimpleNamespace(standing=("NEEDS_REVISION", None))
+    found = priorities.priority_choice([u], {u.slug: state}, set(), set(), [], NOW, {})
+    assert found == replace(heavy, rationale="priority rank 10 (#7005): heavy")

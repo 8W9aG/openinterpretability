@@ -263,7 +263,7 @@ def next_experiment(
     """
     from openinterpretability import until_verified as uv
     from openinterpretability.planner import plan_next
-    from openinterpretability.planner_claims import unit_claims
+    from openinterpretability.planner_claims import take_lock, unit_claims
 
     _refuse_while_paused()
     max_turns = max_turns or uv.MAX_TURNS
@@ -275,14 +275,9 @@ def next_experiment(
         return
     if fresh_corpus and source != ParameterSource.DEFAULT:
         raise click.UsageError("--fresh-corpus and --corpus both set the scan's corpus.")
-    plan = plan_next(
-        wiki_dir,
-        seed=seed,
-        epsilon=epsilon,
-        temperature=temperature,
-        models=models,
-        claims=unit_claims() if claims else (),
-    )
+    lock = take_lock if claims and steps else None  # only a draw that will claim (#8703)
+    plan = plan_next(wiki_dir, seed=seed, epsilon=epsilon, temperature=temperature, models=models,
+                     claims=unit_claims() if claims else (), lock=lock)  # fmt: skip
     keep = uv.decide(plan.seed, until_verified)
     if as_json:
         click.echo(json.dumps({**json.loads(plan.to_json()), "until_verified": keep,

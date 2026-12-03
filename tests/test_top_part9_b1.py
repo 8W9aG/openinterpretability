@@ -200,7 +200,9 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     opts = el.Options(proposer="p", reviewer="r", epsilon=0.25)
     got_p = el.draw(
         opts,
-        lambda wd, epsilon=None, claims=None: pn_calls.append((wd, epsilon, claims)) or plan_ok,
+        lambda wd, epsilon=None, claims=None, lock=None: (
+            pn_calls.append((wd, epsilon, claims)) or plan_ok
+        ),
         lambda: {"c1"},
     )
     assert got_p is plan_ok and pn_calls == [(DEFAULT_WIKI_DIR, 0.25, {"c1"})]
@@ -221,7 +223,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
         pending=pending_fake,
     )
     monkeypatch.setattr(el, "reset", lambda: None)
-    monkeypatch.setattr(el, "draw", lambda *_a: plan_ok)
+    monkeypatch.setattr(el, "draw", lambda *_a, **_k: plan_ok)
     monkeypatch.setattr(
         el, "draw_slug", lambda c: it_calls.append(("slug", c)) or "m/a/L0/N0-positive"
     )

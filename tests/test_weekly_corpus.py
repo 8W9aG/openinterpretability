@@ -435,7 +435,7 @@ def test_draw_steps_cli_next_and_loops_default_to_weekly_corpus(tmp_path, monkey
 
     monkeypatch.setattr(experiment_loop, "steps", spy_steps)
     monkeypatch.setattr(experiment_loop, "reset", lambda: None)
-    monkeypatch.setattr(experiment_loop, "draw", lambda opts, pn, cl: plan_exp)
+    monkeypatch.setattr(experiment_loop, "draw", lambda opts, pn, cl, lock=None: plan_exp)
     monkeypatch.setattr(experiment_loop, "draw_slug", lambda ch: "Qwen/Qwen2.5-0.5B/L0/N0-positive")
     monkeypatch.setattr(experiment_loop, "next_turn", lambda slug, wd: plan_exp)
 
