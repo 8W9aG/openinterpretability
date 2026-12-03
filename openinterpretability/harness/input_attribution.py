@@ -40,6 +40,7 @@ from openinterpretability.core.attribution import (
 )
 from openinterpretability.core.schemas import ActivatingExample, Pole
 from openinterpretability.core.stats import spearman
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
 from openinterpretability.harness.memory import is_streamed, recompute_below, stream_rows
 
@@ -162,7 +163,14 @@ def integrated_gradients(
             points.append(point)
             return point
 
-        with torch.enable_grad(), recompute_below(runner, layer), _autocast(runner):
+        # A streamed model recomputes layers in ``autograd.grad``, so the kernel's block
+        # holds the backward pass too (#8777).
+        with (
+            torch.enable_grad(),
+            exact_attention_grads(runner.device),
+            recompute_below(runner, layer),
+            _autocast(runner),
+        ):
             rows = ids.expand(len(chunk), -1)
             values = _pole_values(runner, rows, layer, neuron_idx, pole, interpolate)[:, -1]
             (grad,) = torch.autograd.grad(values.sum(), points[-1])
