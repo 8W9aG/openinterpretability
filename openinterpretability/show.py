@@ -26,9 +26,9 @@ CONTEXT_TOKENS = 8  # tokens shown before an example's peak
 
 
 def show(path: Path, full: bool = False) -> str:
-    """Summarise ``path``: a record, submission, draft or evidence JSON, or a unit's directory.
+    """Summarise ``path``: a record, a submission, a draft, evidence or a unit's directory.
 
-    A draft that doesn't match ``HypothesisDraft`` raises the validation error, so a
+    A draft that doesn't match ``HypothesisDraft`` raises the validation error. So a
     proposer can check its answer with ``show`` where ``uv run python`` is denied (#3258).
 
     For a directory, it lists every experiment on the unit, oldest first, with each

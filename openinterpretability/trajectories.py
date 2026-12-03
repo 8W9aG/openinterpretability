@@ -421,8 +421,8 @@ def mine(trajectories: list[Trajectory], top: int = 10) -> dict[str, Any]:
 def file_kind(path: str) -> str:
     """``path`` with its unit's folder under ``exchange/`` as ``*``, so units add up.
 
-    Each experiment reads its own copy of the same files, and a unit's exchange folder is
-    not published, so the mining counts the kind of file, not the unit's file.
+    Each experiment reads its own copy of the same files. A unit's exchange folder is not
+    published. So the mining counts the kind of file, not the unit's file.
 
     Args:
         path: A redacted path that a ``Read`` call read.

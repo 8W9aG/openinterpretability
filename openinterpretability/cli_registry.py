@@ -136,7 +136,7 @@ def show(path, full):
     Read this instead of opening the JSON. For a record, it shows the verdict, failed
     gates and probes, scores and each page's Discussion. For a scan, it shows the corpus,
     peak and top examples. For a proposer's hypothesis draft, it checks the draft against
-    its schema first, and exits 2 with the error when the draft doesn't match.
+    its schema first. If the draft doesn't match, it exits 2 with the error.
     """
     from openinterpretability.show import show as summarise
 
