@@ -154,7 +154,7 @@ breaking = { file = "openinterpretability/core/schemas.py", marker = "PROTOCOL_V
 # an experiment.
 a11y_pages = ["models/*/index.html", "models/*/L*/index.html", "models/*/L*/N*.html", "models/*/L*/N*-*/*.html"]
 # A pull request that changes only these folders runs no lint and tests (labinacan-ci.yml).
-data_only = ["wiki/"]
+data_only = ["wiki/", "priorities/"]  # priorities/: a result deletes its unit (#8491)
 generated = [
   "wiki/*",  # the experiment pages and records
   "docs/analyses/*.jsonl",  # analysis rows

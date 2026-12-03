@@ -27,6 +27,7 @@ neuronpedia_baseline  # unused function (openinterpretability/cli_baseline.py:26
 identify_command  # unused function (openinterpretability/cli_circuits.py:19)
 hubs_command  # unused function (openinterpretability/cli_circuits.py:54)
 propose_command  # unused function (openinterpretability/cli_circuits.py:97)
+prune_command  # unused function (openinterpretability/cli_priorities.py:58)
 review_command  # unused function (openinterpretability/cli_circuits.py:130)
 check_command  # unused function (openinterpretability/cli_answers.py)
 propose_prompt_command  # unused function (openinterpretability/cli_answers.py)
