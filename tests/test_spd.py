@@ -225,6 +225,48 @@ def test_summary_reads_only_the_settled_evaluations():
     assert summary["active_total"] == 3.5
 
 
+def test_a_resumed_run_settles_from_its_own_step():
+    results = _results()
+    row = {name: 0.0 for name in results.WEIGHTS} | {"kl_ci": 0.2, "ce_unrecovered": 0.1}
+    rows = [{**row, "step": 50_000, "imp": 9e9}, {**row, "step": 51_000},
+            {**row, "step": 52_000, "l0": {"0": 1.0}}]  # fmt: skip
+    assert results.summary_row("C", rows)["evaluations"] == 3
+    summary = results.summary_row("E", rows)  # E's first evaluation follows a new optimizer
+    assert summary["evaluations"] == 2
+    assert summary["importance_term"] == 0.0
+
+
+@pytest.mark.parametrize(("k", "expected"), [(16, 0.2), (32, 0.5), (64, 0.8), (128, 0.9)])
+def test_fit_at_interpolates_on_a_log_scale(k, expected):
+    curve = {"16": 0.2, "64": 0.8, "128": 0.9}
+    assert _results().fit_at(curve, k) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("k", [8, 256])
+def test_fit_at_refuses_a_count_off_the_curve(k):
+    with pytest.raises(ValueError, match="outside"):
+        _results().fit_at({"16": 0.2, "128": 0.9}, k)
+
+
+def test_count_rows_cut_both_runs_to_the_lower_count():
+    curve = {"16": 0.1, "64": 0.4, "256": 0.7}
+    layers = {
+        "C": {"0.up": {"spd_l0": 64.0, "spd_curve": curve},
+              "0": {"spd_l0": 16.0, "spd_curve": curve, "neuron_curve": {"16": 0.3, "256": 0.6}}},
+        "D": {"0.up": {"spd_l0": 256.0, "spd_curve": {"16": 0.2, "64": 0.6, "256": 0.9}},
+              "0": {"spd_l0": 64.0, "spd_curve": curve}},
+        "E": {"0.up": {"spd_l0": 1.0, "spd_curve": curve},
+              "0": {"spd_l0": 1.0, "spd_curve": curve}},
+    }  # fmt: skip
+    rows = _results().count_rows(layers, {"0.up": {"16": 0.5, "256": 0.8}})
+    up, down = rows
+    assert up == {"kind": "count", "site": "0.up", "layer": 0, "matrix": "up", "k": 64.0,
+                  "fit": {"C": 0.4, "D": 0.6, "E": 0.4}, "neurons": 0.65}  # fmt: skip
+    assert down["k"] == 16.0  # run C's lower count; run E's own count plays no part
+    assert down["matrix"] == "down"
+    assert down["neurons"] == 0.3  # the down baseline is the site's own neuron curve
+
+
 def test_the_spd_curve_keeps_each_tokens_top_subcomponents():
     compare = pytest.importorskip("spd_compare")
     ci = torch.tensor([[0.9, 0.1, 0.5], [0.0, 0.7, 0.2]])
