@@ -25,6 +25,14 @@ It reads the site's parquet (``open-interpretability build``) for step 4 and wri
 With ``--refresh``, it does only step 4. It reads the curve rows and the neuron ranking
 from ``--out``, recomputes the registry columns from the parquet and rewrites ``--out``.
 It does not load the model. Use it after new audits of the circuit's neurons (#3656).
+
+With ``--explained``, it scores the explained set (#6029): the top-20 neurons that have a
+VERIFIED pole in the neuron rows of ``--out``. It scores the set together, with the same
+held-out pairs as the curve. It compares the set with three others. The first is the
+top neurons by attribution, as many as the set has. The second is the top-20 neurons that
+are not VERIFIED. The third is random sets matched by layer. It replaces the ``explained``
+rows of ``--out`` and keeps the other rows. Run ``--refresh`` first, so that the neuron rows
+have the latest verdicts.
 """
 
 from __future__ import annotations
@@ -40,6 +48,10 @@ import torch
 from openinterpretability.agreement import TEMPLATES, pairs
 
 SIZES = (10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
+# The circuit's top neurons that were audited as targeted draws (#3656).
+AUDITED = 20
+# The number of random sets, matched by layer, that the explained set is compared with.
+MATCHED_SEEDS = 10
 # Words that would mark an explanation as being about grammatical number or agreement.
 NUMBER_WORDS = re.compile(
     r"\b(plural|singular|grammatical number|agreement|subject.verb|is/are)\b"
@@ -201,33 +213,129 @@ def registry_rows(site_dir: Path, model: str) -> dict[tuple[int, int], list[dict
 @click.option("--steps", default=10, show_default=True, help="Integrated-gradient steps.")
 @click.option("--seed", default=0, show_default=True)
 @click.option("--refresh", is_flag=True, help="Recompute only the registry columns of --out.")
-def main(model, device, site_dir, out, train, held_out, steps, seed, refresh):
+@click.option("--explained", is_flag=True, help="Score only the VERIFIED top neurons together.")
+def main(model, device, site_dir, out, train, held_out, steps, seed, refresh, explained):
     """Trace the circuit, score it against random neurons and compare it with the registry."""
     if refresh:
         rows = [json.loads(line) for line in out.read_text().splitlines() if line]
         curve = [r for r in rows if r["table"] == "curve"]
+        kept = [r for r in rows if r["table"] == "explained"]
         ranked = [(r["attribution"], r["layer"], r["neuron_idx"])
                   for r in sorted((r for r in rows if r["table"] == "neuron"),
                                   key=lambda r: r["rank"])]  # fmt: skip
         neurons = neuron_rows(registry_rows(site_dir, model), ranked)
-        out.write_text("".join(json.dumps(r) + "\n" for r in [*curve, *neurons]))
+        out.write_text("".join(json.dumps(r) + "\n" for r in [*curve, *neurons, *kept]))
         click.echo(f"refreshed {len(neurons)} neurons → {out}")
         return
     from openinterpretability.cli import _load_runner
 
     runner = _load_runner(model, device, "float32", None)
+    train_tasks, test_tasks = build_tasks(runner, train, held_out, seed)
+    click.echo(f"{model}: {len(TEMPLATES)} templates, {train}+{held_out} pairs each")
+    if explained:
+        rows = [json.loads(line) for line in out.read_text().splitlines() if line]
+        others = [r for r in rows if r["table"] != "explained"]
+        new = explained_rows(runner, train_tasks, test_tasks,
+                             [r for r in rows if r["table"] == "neuron"])  # fmt: skip
+        out.write_text("".join(json.dumps(r) + "\n" for r in [*others, *new]))
+        click.echo(f"wrote {len(new)} explained rows → {out}")
+        return
+    ranked = rank_neurons(runner, train_tasks, steps, train)
+    curve = curve_rows(runner, train_tasks, test_tasks, ranked)
+    neurons = neuron_rows(registry_rows(site_dir, model), ranked[: SIZES[5]])
+    out.write_text("".join(json.dumps(r) + "\n" for r in [*curve, *neurons]))
+    click.echo(f"wrote {len(curve)} curve rows and {len(neurons)} neurons → {out}")
+
+
+def build_tasks(runner, train: int, held_out: int, seed: int):
+    """Per template, the training task and the held-out task, from one seeded draw.
+
+    Args:
+        runner: The model runner, whose tokenizer encodes the prompts.
+        train: The number of training pairs per template.
+        held_out: The number of held-out pairs per template.
+        seed: The seed of the draw of pairs.
+    """
     rng = random.Random(seed)
     train_tasks, test_tasks = [], []
     for template in TEMPLATES:
         rows = pairs(template, train + held_out, rng)
         train_tasks.append(Task(runner, rows[:train]))
         test_tasks.append(Task(runner, rows[train:]))
-    click.echo(f"{model}: {len(TEMPLATES)} templates, {train}+{held_out} pairs each")
-    ranked = rank_neurons(runner, train_tasks, steps, train)
-    curve = curve_rows(runner, train_tasks, test_tasks, ranked)
-    neurons = neuron_rows(registry_rows(site_dir, model), ranked[: SIZES[5]])
-    out.write_text("".join(json.dumps(r) + "\n" for r in [*curve, *neurons]))
-    click.echo(f"wrote {len(curve)} curve rows and {len(neurons)} neurons → {out}")
+    return train_tasks, test_tasks
+
+
+def explained_sets(neurons: list[dict]) -> dict[str, list[tuple[int, int]]]:
+    """The sets to score from the neuron rows, as (layer, neuron) lists.
+
+    ``explained`` is the top-:data:`AUDITED` neurons with a VERIFIED pole.
+    ``top`` is the same number of neurons with the largest attribution.
+    ``unexplained`` is the top-:data:`AUDITED` neurons with no VERIFIED pole.
+
+    Args:
+        neurons: The ``neuron`` rows of ``--out``, in any order.
+    """
+    ranked = sorted(neurons, key=lambda r: r["rank"])
+    audited = ranked[:AUDITED]
+    explained = [(r["layer"], r["neuron_idx"]) for r in audited if r["verified_poles"]]
+    return {
+        "explained": explained,
+        "top": [(r["layer"], r["neuron_idx"]) for r in ranked[: len(explained)]],
+        "unexplained": [(r["layer"], r["neuron_idx"]) for r in audited if not r["verified_poles"]],
+    }
+
+
+def matched_random(
+    chosen: list[tuple[int, int]], width: dict[int, int], seed: int
+) -> list[tuple[int, int]]:
+    """A random set with as many neurons in each layer as ``chosen``, and none of them.
+
+    Args:
+        chosen: The (layer, neuron) set to match.
+        width: The number of neurons in each layer.
+        seed: The seed of the draw.
+    """
+    rng = random.Random(seed)
+    out = []
+    for layer, idxs in sorted(by_layer(chosen).items()):
+        pool = sorted(set(range(width[layer])) - set(idxs))
+        out += [(layer, i) for i in rng.sample(pool, len(idxs))]
+    return out
+
+
+def explained_rows(runner, train_tasks, test_tasks, neurons: list[dict]) -> list[dict]:
+    """The scores of each set of :func:`explained_sets`, and of the matched random sets.
+
+    Args:
+        runner: The model runner.
+        train_tasks: Per template, the training task, for the mean activations.
+        test_tasks: Per template, the held-out task, for the scores.
+        neurons: The ``neuron`` rows of ``--out``.
+    """
+    means = mean_activations(runner, train_tasks)
+    sets = explained_sets(neurons)
+    rows = []
+    for name, chosen in sets.items():
+        row = {"table": "explained", "basis": name, "size": len(chosen),
+               "neurons": [list(n) for n in chosen]}  # fmt: skip
+        rows.append(row | scores(runner, test_tasks, means, chosen))
+        click.echo(f"{name} ({len(chosen)}): faithfulness {rows[-1]['faithfulness']:.3f}, "
+                   f"completeness {rows[-1]['completeness']:.3f}")  # fmt: skip
+    width = {layer: runner.mlp_width(layer) for layer in range(runner.n_layers)}
+    rand = [
+        scores(runner, test_tasks, means, matched_random(sets["explained"], width, s))
+        for s in range(MATCHED_SEEDS)
+    ]
+    row = {"table": "explained", "basis": "matched_random", "size": len(sets["explained"]),
+           "seeds": MATCHED_SEEDS}  # fmt: skip
+    for key in ("faithfulness", "completeness"):
+        values = [r[key] for r in rand]
+        row |= {key: sum(values) / len(values), f"{key}_min": min(values),
+                f"{key}_max": max(values)}  # fmt: skip
+    rows.append(row)
+    click.echo(f"matched random: faithfulness {row['faithfulness']:.3f} "
+               f"({row['faithfulness_min']:.3f}–{row['faithfulness_max']:.3f})")  # fmt: skip
+    return rows
 
 
 def rank_neurons(runner, tasks: list[Task], steps: int, train: int):
