@@ -30,7 +30,7 @@ def _trajectories(paths, top, as_json, quiet, wiki_dir):
     commit to docs/analyses/. Never commit a raw transcript.
 
     Each experiment session joins to its draw kind and to the record that it wrote under
-    WIKI/experiments/, and its subagents join to it. The command also lists where sessions
+    WIKI/experiments/. Its subagents join to it. The command also lists where sessions
     stray from their skill: skipped steps of the draw, full reads of ev.json, and re-reads
     of a SKILL.md that the Skill tool loaded.
 
