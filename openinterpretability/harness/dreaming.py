@@ -35,6 +35,7 @@ from dataclasses import dataclass
 
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import NeuronHookRunner, pole_strength
 
 LENGTH = 12
@@ -65,7 +66,8 @@ def _score(runner, layer, neuron, pole, embeds: torch.Tensor, tokens: torch.Tens
 
     handle = runner.down_proj(layer).register_forward_pre_hook(grab)
     try:
-        logits = runner.model(inputs_embeds=embeds).logits
+        with exact_attention_grads(runner.device):  # exact gradients on CUDA (#8777)
+            logits = runner.model(inputs_embeds=embeds).logits
     finally:
         handle.remove()
     strength = pole_strength(captured["act"], pole)[:, 1:].max(dim=1).values
