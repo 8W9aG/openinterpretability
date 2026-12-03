@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 745" width="760" height="745" role="img">
+<title>GPT-2 L1/N2971+ (token position): tile, Spearman rho 0.55; GPT-2 L4/N2755+ (token position): ramp, Spearman rho 0.99; Pythia-70m L4/N1167+ (token position): other, Spearman rho 0.79; Pythia-70m L4/N975+ (token position): ramp, Spearman rho 0.93; GPT-2 L2/N676+ (open-bracket depth): ramp, Spearman rho 1.00; Qwen2.5-0.5B L15/N366+ (code nesting depth): ramp, Spearman rho 1.00; GPT-2 L2/N1835+ (repeats of a template slot): ramp, Spearman rho 1.00; Pythia-70m L4/N863+ (repeats of a parallel template): other, Spearman rho 0.60; Qwen2.5-0.5B L15/N1572− (copy number of a line): other, Spearman rho 0.43; Qwen2.5-0.5B L13/N4336+ (label: value fields read): other, Spearman rho 0.24; Pythia-70m L5/N998+ (technical terms read): ramp, Spearman rho 0.98; Pythia-70m L2/N255+ (list-item number): ramp, Spearman rho -0.99</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="745" rx="10"/>
+<text x="20.0" y="30.0" class="title">Only 1 of 12 count and position poles is a tile, with a peak that falls</text>
+<text x="20.0" y="53.0" class="title">by half on both sides, and 7 rise or fall steadily along their range</text>
+<text x="20.0" y="73.0" class="sub">Each pole&#x27;s mean strength at each value of its variable, over the top of its band. The</text>
+<text x="20.0" y="91.0" class="sub">band is a 95% bootstrap interval over texts. The label gives the shape of the curve.</text>
+<path class="fc1" fill-opacity="0.25" d="M50.0 229.0L54.5 229.0L58.9 229.0L63.4 229.0L67.9 229.0L72.3 229.0L76.8 223.0L81.3 181.1L85.7 152.8L90.2 171.4L94.7 216.6L99.1 229.0L103.6 229.0L108.1 229.0L112.6 229.0L117.0 229.0L121.5 229.0L126.0 229.0L130.4 229.0L134.9 229.0L139.4 229.0L143.8 229.0L148.3 229.0L152.8 229.0L157.2 229.0L161.7 229.0L166.2 229.0L170.6 229.0L175.1 229.0L179.6 229.0L184.0 229.0L188.5 229.0L193.0 229.0L197.4 229.0L201.9 229.0L206.4 229.0L210.9 229.0L215.3 228.1L219.8 222.0L224.3 204.6L228.7 190.0L233.2 183.7L237.7 193.0L242.1 214.2L246.6 227.1L251.1 229.0L255.5 229.0L260.0 229.0L260.0 229.0L255.5 229.0L251.1 229.0L246.6 228.4L242.1 219.4L237.7 201.2L233.2 194.6L228.7 199.6L224.3 212.1L219.8 225.3L215.3 228.8L210.9 229.0L206.4 229.0L201.9 229.0L197.4 229.0L193.0 229.0L188.5 229.0L184.0 229.0L179.6 229.0L175.1 229.0L170.6 229.0L166.2 229.0L161.7 229.0L157.2 229.0L152.8 229.0L148.3 229.0L143.8 229.0L139.4 229.0L134.9 229.0L130.4 229.0L126.0 229.0L121.5 229.0L117.0 229.0L112.6 229.0L108.1 229.0L103.6 229.0L99.1 229.0L94.7 220.1L90.2 179.5L85.7 161.9L81.3 189.0L76.8 225.5L72.3 229.0L67.9 229.0L63.4 229.0L58.9 229.0L54.5 229.0L50.0 229.0Z"/>
+<path class="line sc1" d="M50.0 229.0L54.5 229.0L58.9 229.0L63.4 229.0L67.9 229.0L72.3 229.0L76.8 224.3L81.3 185.1L85.7 157.5L90.2 175.4L94.7 218.4L99.1 229.0L103.6 229.0L108.1 229.0L112.6 229.0L117.0 229.0L121.5 229.0L126.0 229.0L130.4 229.0L134.9 229.0L139.4 229.0L143.8 229.0L148.3 229.0L152.8 229.0L157.2 229.0L161.7 229.0L166.2 229.0L170.6 229.0L175.1 229.0L179.6 229.0L184.0 229.0L188.5 229.0L193.0 229.0L197.4 229.0L201.9 229.0L206.4 229.0L210.9 229.0L215.3 228.5L219.8 223.6L224.3 208.7L228.7 195.0L233.2 188.8L237.7 197.1L242.1 216.8L246.6 227.8L251.1 229.0L255.5 229.0L260.0 229.0"/>
+<path class="grid" d="M50.0 229.0L260.0 229.0"/>
+<text x="43.0" y="233.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M50.0 152.8L260.0 152.8"/>
+<text x="43.0" y="156.8" class="small" text-anchor="end">1</text>
+<text x="50.0" y="127.0" class="head">GPT-2 L1/N2971+</text>
+<text x="50.0" y="141.0" class="small">token position · tile</text>
+<text x="50.0" y="243.0" class="small">1-16</text>
+<text x="260.0" y="243.0" class="small" text-anchor="end">753-768</text>
+<path class="fc2" fill-opacity="0.25" d="M290.0 229.0L296.8 228.4L303.5 228.0L310.3 222.8L317.1 224.1L323.9 217.4L330.6 217.0L337.4 210.1L344.2 203.4L351.0 204.8L357.7 199.0L364.5 196.7L371.3 192.4L378.1 183.9L384.8 186.8L391.6 184.1L398.4 177.2L405.2 176.6L411.9 179.5L418.7 173.1L425.5 173.3L432.3 174.7L439.0 171.1L445.8 168.6L452.6 160.3L459.4 163.0L466.1 160.3L472.9 156.5L479.7 158.2L486.5 152.8L493.2 153.9L500.0 155.5L500.0 166.2L493.2 167.0L486.5 165.8L479.7 172.7L472.9 169.3L466.1 172.1L459.4 175.5L452.6 174.6L445.8 179.3L439.0 181.3L432.3 186.1L425.5 184.8L418.7 185.5L411.9 191.0L405.2 187.9L398.4 189.3L391.6 194.8L384.8 197.4L378.1 196.2L371.3 203.0L364.5 206.8L357.7 209.5L351.0 211.5L344.2 210.8L337.4 217.0L330.6 221.9L323.9 222.0L317.1 226.8L310.3 227.4L303.5 228.8L296.8 229.0L290.0 229.0Z"/>
+<path class="line sc2" d="M290.0 229.0L296.8 228.8L303.5 228.4L310.3 225.3L317.1 225.6L323.9 219.7L330.6 219.5L337.4 213.5L344.2 207.0L351.0 208.1L357.7 204.5L364.5 201.9L371.3 198.0L378.1 190.2L384.8 192.4L391.6 189.3L398.4 183.2L405.2 182.6L411.9 185.4L418.7 179.4L425.5 179.2L432.3 180.3L439.0 176.4L445.8 174.1L452.6 167.7L459.4 169.2L466.1 166.4L472.9 163.2L479.7 165.3L486.5 159.5L493.2 160.9L500.0 160.9"/>
+<path class="grid" d="M290.0 229.0L500.0 229.0"/>
+<path class="grid" d="M290.0 152.8L500.0 152.8"/>
+<text x="290.0" y="127.0" class="head">GPT-2 L4/N2755+</text>
+<text x="290.0" y="141.0" class="small">token position · ramp</text>
+<text x="290.0" y="243.0" class="small">1-2</text>
+<text x="500.0" y="243.0" class="small" text-anchor="end">63-64</text>
+<path class="fc2" fill-opacity="0.25" d="M530.0 193.2L536.8 175.1L543.5 168.9L550.3 169.0L557.1 161.3L563.9 164.5L570.6 164.7L577.4 165.0L584.2 165.2L591.0 170.3L597.7 162.2L604.5 164.7L611.3 162.8L618.1 157.9L624.8 160.2L631.6 165.4L638.4 160.1L645.2 161.5L651.9 161.2L658.7 162.5L665.5 155.3L672.3 157.8L679.0 152.8L685.8 154.7L692.6 160.8L699.4 161.2L706.1 161.3L712.9 161.1L719.7 158.0L726.5 157.6L733.2 153.2L740.0 160.8L740.0 172.5L733.2 170.8L726.5 170.6L719.7 173.7L712.9 175.8L706.1 175.8L699.4 174.9L692.6 177.5L685.8 171.5L679.0 165.5L672.3 172.5L665.5 171.0L658.7 173.5L651.9 174.6L645.2 174.6L638.4 174.6L631.6 178.0L624.8 174.0L618.1 175.6L611.3 178.3L604.5 177.3L597.7 174.2L591.0 181.8L584.2 177.9L577.4 176.8L570.6 178.3L563.9 177.1L557.1 175.9L550.3 181.5L543.5 179.3L536.8 185.9L530.0 203.8Z"/>
+<path class="line sc2" d="M530.0 198.5L536.8 180.5L543.5 174.1L550.3 175.5L557.1 169.1L563.9 170.8L570.6 171.6L577.4 170.8L584.2 171.8L591.0 176.0L597.7 168.5L604.5 170.7L611.3 170.6L618.1 166.9L624.8 167.3L631.6 171.4L638.4 167.3L645.2 168.4L651.9 168.3L658.7 168.1L665.5 163.5L672.3 165.5L679.0 159.1L685.8 163.4L692.6 169.6L699.4 168.2L706.1 168.3L712.9 168.7L719.7 165.5L726.5 163.6L733.2 162.4L740.0 166.7"/>
+<path class="grid" d="M530.0 229.0L740.0 229.0"/>
+<path class="grid" d="M530.0 152.8L740.0 152.8"/>
+<text x="530.0" y="127.0" class="head">Pythia-70m L4/N1167+</text>
+<text x="530.0" y="141.0" class="small">token position · other</text>
+<text x="530.0" y="243.0" class="small">1-2</text>
+<text x="740.0" y="243.0" class="small" text-anchor="end">63-64</text>
+<path class="fc2" fill-opacity="0.25" d="M50.0 352.6L56.8 340.8L63.5 340.7L70.3 323.9L77.1 319.5L83.9 332.6L90.6 334.2L97.4 328.7L104.2 326.3L111.0 327.2L117.7 321.7L124.5 322.9L131.3 323.6L138.1 311.8L144.8 320.5L151.6 318.6L158.4 319.1L165.2 319.8L171.9 315.6L178.7 316.8L185.5 311.9L192.3 305.7L199.0 315.7L205.8 312.6L212.6 313.6L219.4 306.7L226.1 315.3L232.9 311.1L239.7 311.5L246.5 301.0L253.2 294.8L260.0 303.2L260.0 321.7L253.2 320.2L246.5 324.9L239.7 326.3L232.9 330.2L226.1 332.3L219.4 328.9L212.6 329.1L205.8 333.2L199.0 331.3L192.3 326.0L185.5 329.9L178.7 330.6L171.9 331.4L165.2 333.9L158.4 334.1L151.6 333.5L144.8 334.2L138.1 331.9L131.3 338.0L124.5 336.8L117.7 334.8L111.0 340.0L104.2 339.3L97.4 342.2L90.6 344.1L83.9 343.2L77.1 340.7L70.3 340.2L63.5 350.4L56.8 352.6L50.0 360.2Z"/>
+<path class="line sc2" d="M50.0 356.7L56.8 347.1L63.5 345.7L70.3 332.7L77.1 331.4L83.9 337.9L90.6 339.2L97.4 335.7L104.2 333.0L111.0 334.0L117.7 328.2L124.5 330.0L131.3 331.3L138.1 322.4L144.8 327.7L151.6 326.0L158.4 327.6L165.2 327.3L171.9 323.8L178.7 323.9L185.5 321.3L192.3 316.2L199.0 324.5L205.8 323.7L212.6 321.6L219.4 318.6L226.1 324.1L232.9 321.3L239.7 318.8L246.5 313.4L253.2 308.4L260.0 313.0"/>
+<path class="grid" d="M50.0 371.0L260.0 371.0"/>
+<text x="43.0" y="375.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M50.0 294.8L260.0 294.8"/>
+<text x="43.0" y="298.8" class="small" text-anchor="end">1</text>
+<text x="50.0" y="269.0" class="head">Pythia-70m L4/N975+</text>
+<text x="50.0" y="283.0" class="small">token position · ramp</text>
+<text x="50.0" y="385.0" class="small">1-2</text>
+<text x="260.0" y="385.0" class="small" text-anchor="end">63-64</text>
+<path class="fc2" fill-opacity="0.25" d="M290.0 371.0L332.0 342.9L374.0 332.2L416.0 325.7L458.0 307.8L500.0 294.8L500.0 306.4L458.0 319.9L416.0 337.0L374.0 344.9L332.0 349.9L290.0 371.0Z"/>
+<path class="line sc2" d="M290.0 371.0L332.0 346.4L374.0 338.8L416.0 332.2L458.0 314.3L500.0 301.8"/>
+<path class="grid" d="M290.0 371.0L500.0 371.0"/>
+<path class="grid" d="M290.0 294.8L500.0 294.8"/>
+<text x="290.0" y="269.0" class="head">GPT-2 L2/N676+</text>
+<text x="290.0" y="283.0" class="small">open-bracket depth · ramp</text>
+<text x="290.0" y="385.0" class="small">0</text>
+<text x="500.0" y="385.0" class="small" text-anchor="end">5</text>
+<path class="fc2" fill-opacity="0.25" d="M530.0 319.1L572.0 310.2L614.0 308.3L656.0 305.0L698.0 298.8L740.0 294.8L740.0 300.3L698.0 306.4L656.0 310.3L614.0 314.6L572.0 315.9L530.0 323.5Z"/>
+<path class="line sc2" d="M530.0 321.1L572.0 313.1L614.0 311.7L656.0 308.0L698.0 303.0L740.0 297.8"/>
+<path class="grid" d="M530.0 371.0L740.0 371.0"/>
+<path class="grid" d="M530.0 294.8L740.0 294.8"/>
+<text x="530.0" y="269.0" class="head">Qwen2.5-0.5B L15/N366+</text>
+<text x="530.0" y="283.0" class="small">code nesting depth · ramp</text>
+<text x="530.0" y="385.0" class="small">1</text>
+<text x="740.0" y="385.0" class="small" text-anchor="end">6</text>
+<path class="fc2" fill-opacity="0.25" d="M50.0 508.2L80.0 482.5L110.0 464.0L140.0 455.1L170.0 447.1L200.0 443.7L230.0 439.4L260.0 436.8L260.0 445.0L230.0 447.5L200.0 452.1L170.0 454.8L140.0 464.3L110.0 471.6L80.0 490.7L50.0 508.9Z"/>
+<path class="line sc2" d="M50.0 508.6L80.0 486.7L110.0 468.0L140.0 459.6L170.0 451.0L200.0 447.6L230.0 443.3L260.0 440.9"/>
+<path class="grid" d="M50.0 513.0L260.0 513.0"/>
+<text x="43.0" y="517.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M50.0 436.8L260.0 436.8"/>
+<text x="43.0" y="440.8" class="small" text-anchor="end">1</text>
+<text x="50.0" y="411.0" class="head">GPT-2 L2/N1835+</text>
+<text x="50.0" y="425.0" class="small">repeats of a template slot · ramp</text>
+<text x="50.0" y="527.0" class="small">1</text>
+<text x="260.0" y="527.0" class="small" text-anchor="end">8</text>
+<path class="fc2" fill-opacity="0.25" d="M290.0 464.0L320.0 444.4L350.0 440.2L380.0 437.9L410.0 436.8L440.0 436.9L470.0 437.2L500.0 438.7L500.0 452.4L470.0 450.8L440.0 449.9L410.0 449.8L380.0 450.2L350.0 452.6L320.0 458.1L290.0 482.9Z"/>
+<path class="line sc2" d="M290.0 473.1L320.0 451.2L350.0 446.3L380.0 444.0L410.0 443.2L440.0 443.3L470.0 444.1L500.0 445.2"/>
+<path class="grid" d="M290.0 513.0L500.0 513.0"/>
+<path class="grid" d="M290.0 436.8L500.0 436.8"/>
+<text x="290.0" y="411.0" class="head">Pythia-70m L4/N863+</text>
+<text x="290.0" y="425.0" class="small">repeats of a parallel template · other</text>
+<text x="290.0" y="527.0" class="small">1</text>
+<text x="500.0" y="527.0" class="small" text-anchor="end">8</text>
+<path class="fc2" fill-opacity="0.25" d="M530.0 511.4L572.0 466.8L614.0 436.8L656.0 438.7L698.0 445.7L740.0 449.9L740.0 455.2L698.0 450.8L656.0 444.3L614.0 444.4L572.0 476.9L530.0 511.9Z"/>
+<path class="line sc2" d="M530.0 511.7L572.0 472.1L614.0 440.8L656.0 441.7L698.0 448.3L740.0 452.7"/>
+<path class="grid" d="M530.0 513.0L740.0 513.0"/>
+<path class="grid" d="M530.0 436.8L740.0 436.8"/>
+<text x="530.0" y="411.0" class="head">Qwen2.5-0.5B L15/N1572−</text>
+<text x="530.0" y="425.0" class="small">copy number of a line · other</text>
+<text x="530.0" y="527.0" class="small">1</text>
+<text x="740.0" y="527.0" class="small" text-anchor="end">6</text>
+<path class="fc2" fill-opacity="0.25" d="M50.0 615.5L80.0 597.7L110.0 597.6L140.0 596.9L170.0 587.8L200.0 583.9L230.0 584.8L260.0 578.8L260.0 653.2L230.0 628.6L200.0 653.1L170.0 633.9L140.0 634.6L110.0 629.2L80.0 633.8L50.0 640.5Z"/>
+<path class="line sc2" d="M50.0 624.4L80.0 615.1L110.0 612.8L140.0 615.7L170.0 609.8L200.0 615.2L230.0 605.4L260.0 620.8"/>
+<path class="grid" d="M50.0 655.0L260.0 655.0"/>
+<text x="43.0" y="659.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M50.0 578.8L260.0 578.8"/>
+<text x="43.0" y="582.8" class="small" text-anchor="end">1</text>
+<text x="50.0" y="553.0" class="head">Qwen2.5-0.5B L13/N4336+</text>
+<text x="50.0" y="567.0" class="small">label: value fields read · other</text>
+<text x="50.0" y="669.0" class="small">1</text>
+<text x="260.0" y="669.0" class="small" text-anchor="end">8</text>
+<path class="fc2" fill-opacity="0.25" d="M290.0 628.2L320.0 610.0L350.0 603.7L380.0 604.0L410.0 589.9L440.0 585.6L470.0 582.3L500.0 578.8L500.0 595.5L470.0 597.9L440.0 603.7L410.0 605.2L380.0 617.6L350.0 617.4L320.0 623.9L290.0 638.6Z"/>
+<path class="line sc2" d="M290.0 633.7L320.0 617.2L350.0 610.7L380.0 610.7L410.0 597.6L440.0 595.1L470.0 590.3L500.0 586.9"/>
+<path class="grid" d="M290.0 655.0L500.0 655.0"/>
+<path class="grid" d="M290.0 578.8L500.0 578.8"/>
+<text x="290.0" y="553.0" class="head">Pythia-70m L5/N998+</text>
+<text x="290.0" y="567.0" class="small">technical terms read · ramp</text>
+<text x="290.0" y="669.0" class="small">1</text>
+<text x="500.0" y="669.0" class="small" text-anchor="end">8</text>
+<path class="fc2" fill-opacity="0.25" d="M530.0 578.8L553.3 615.2L576.7 628.0L600.0 632.0L623.3 628.5L646.7 636.3L670.0 639.7L693.3 642.4L716.7 651.6L740.0 652.6L740.0 653.5L716.7 652.5L693.3 644.2L670.0 641.6L646.7 638.7L623.3 631.2L600.0 635.0L576.7 631.2L553.3 619.9L530.0 578.8Z"/>
+<path class="line sc2" d="M530.0 578.8L553.3 617.6L576.7 629.6L600.0 633.5L623.3 629.8L646.7 637.5L670.0 640.6L693.3 643.3L716.7 652.0L740.0 653.0"/>
+<path class="grid" d="M530.0 655.0L740.0 655.0"/>
+<path class="grid" d="M530.0 578.8L740.0 578.8"/>
+<text x="530.0" y="553.0" class="head">Pythia-70m L2/N255+</text>
+<text x="530.0" y="567.0" class="small">list-item number · ramp</text>
+<text x="530.0" y="669.0" class="small">1</text>
+<text x="740.0" y="669.0" class="small" text-anchor="end">10</text>
+</svg>
