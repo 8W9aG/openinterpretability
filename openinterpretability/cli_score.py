@@ -365,7 +365,7 @@ def _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, 
     from openinterpretability.agents.judge import answered
     from openinterpretability.core import costs
     from openinterpretability.core.explanation import ExplanationScores
-    from openinterpretability.harness.explanation_scores import embedding_similarities, remeasure
+    from openinterpretability.harness.explanation_scores import embedding_similarities
     from openinterpretability.harness.units import submission_unit
 
     try:
@@ -399,8 +399,29 @@ def _score_task(task, runner, detection, fuzzing, judge_model, embedding_model, 
         controls=list(controls),
         fuzzing_decoys=task.fuzzing_decoys,
     )
+    return _measure(scores, runner, submission_unit(task))
+
+
+def _measure(scores, runner, unit):
+    """Measure the windows again, then scrub the judged detection windows (#3210).
+
+    Args:
+        scores: Scores whose windows have the judge's answers but no activations yet.
+        runner: The hook runner of the unit's model.
+        unit: The scored unit.
+
+    Returns:
+        The scores with measured windows, labels and the ``scrubbing`` result.
+    """
+    from openinterpretability.core import costs
+    from openinterpretability.harness.explanation_scores import remeasure
+    from openinterpretability.harness.scrubbing import causal_scrub
+
     with costs.stage("remeasure"):
-        return remeasure(scores, runner, submission_unit(task))
+        scores = remeasure(scores, runner, unit)
+    with costs.stage("scrubbing"):
+        scrub = causal_scrub(runner, unit, scores.detection_windows, scores.seed)
+    return scores.model_copy(update={"scrubbing": scrub})
 
 
 def _unmeasured(windows, answers, similarities):
@@ -445,6 +466,13 @@ def _summary(scores) -> str:
     if rules:
         best = ", ".join(f"{k} {v:.2f}" for k, v in sorted(rules.items()))
         line += f"\nExplanation-free rules (upper bounds): {best}"
+    scrub = scores.scrubbing
+    if scrub is not None:
+        line += (
+            f"\nCausal scrubbing KL ({scrub.targets} windows): same label "
+            f"{scrub.same_kl:.4f} · simulated {scrub.simulated_kl:.4f} · "
+            f"other label {scrub.different_kl:.4f}"
+        )
     return line + ("\n" + gap_summary(scores) if scores.controls else "")
 
 

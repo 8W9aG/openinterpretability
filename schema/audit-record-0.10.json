@@ -359,6 +359,64 @@
    "title": "CausalPairEffect",
    "type": "object"
   },
+  "CausalScrub": {
+   "additionalProperties": false,
+   "description": "Causal scrubbing of a neuron pole, with the detection judge as the labeller (#3210).\n\nEach judged detection window is a target. The pole's value at its peak token is\nreplaced. The effect is the mean KL(unpatched \u2016 patched) of the next-token\ndistribution from that token on. If the explanation captures what the later layers\nuse, ``same_kl`` and ``simulated_kl`` are small and ``different_kl`` is large. A\ndiagnostic, not gated (docs/PROTOCOL.md \u00a74).",
+   "properties": {
+    "different_kl": {
+     "description": "Mean KL with the value from a window of the other label.",
+     "minimum": 0.0,
+     "title": "Different Kl",
+     "type": "number"
+    },
+    "judged_active": {
+     "description": "Windows the judge labelled active.",
+     "minimum": 0,
+     "title": "Judged Active",
+     "type": "integer"
+    },
+    "judged_inactive": {
+     "description": "Windows the judge labelled inactive.",
+     "minimum": 0,
+     "title": "Judged Inactive",
+     "type": "integer"
+    },
+    "labeller": {
+     "description": "Which judge's answers are the labels: 'detection'.",
+     "title": "Labeller",
+     "type": "string"
+    },
+    "same_kl": {
+     "description": "Mean KL with the value from a window of the same label.",
+     "minimum": 0.0,
+     "title": "Same Kl",
+     "type": "number"
+    },
+    "simulated_kl": {
+     "description": "Mean KL with the label's mean value, the value the explanation predicts (Gao, 2026).",
+     "minimum": 0.0,
+     "title": "Simulated Kl",
+     "type": "number"
+    },
+    "targets": {
+     "description": "Windows scrubbed.",
+     "exclusiveMinimum": 0,
+     "title": "Targets",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "labeller",
+    "targets",
+    "judged_active",
+    "judged_inactive",
+    "same_kl",
+    "different_kl",
+    "simulated_kl"
+   ],
+   "title": "CausalScrub",
+   "type": "object"
+  },
   "ConfoundProfile": {
    "additionalProperties": false,
    "description": "How much of the pole's activation simple confounds explain over the scan corpus.\n\n``token_r2`` / ``position_r2`` are the variance explained by a per-token-id / per-\nposition mean model. ``trigger_tokens`` (highest mean strength, ``count >= min_count``)\nand ``position_means`` drive the trivial baselines a hypothesis must match or beat.",
@@ -1527,6 +1585,18 @@
      "description": "Balanced accuracy of explanation-free rules on these windows, best cut chosen on them, so an upper bound: detection_length, fuzzing_contiguous, fuzzing_count. A score means something only above these.",
      "title": "Rule Baseline",
      "type": "object"
+    },
+    "scrubbing": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/CausalScrub"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Causal scrubbing with the detection answers as labels (#3210). None for a unit that is not a neuron pole, when the judge gave one label to every window, and for older scores."
     },
     "seed": {
      "title": "Seed",
