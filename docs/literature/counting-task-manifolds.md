@@ -50,7 +50,7 @@
 
 **The repo already checks for manifolds, but on other families.** `openinterpretability/harness/manifold.py` takes the audited pole and its 5 top partner poles. It runs PCA on them over weekdays, months and number words, and scores a circle or a line against 999 shuffled orders. It is reported, not gated (`docs/PROTOCOL.md` §4). No family counts characters or positions, which is this paper's case.
 
-**A neuron pole is at most one tile.** The paper's 10 count features have overlapping response curves that tile the manifold. A native neuron pole that tracks a count would be one such tile, or a mix of tiles. Its explanation can be right for its range and still miss the variable. #8516 tests this: centroids for each value, PCA, and an ablation of the plane.
+**A neuron pole is at most one tile.** The paper's 10 count features have overlapping response curves that tile the manifold. A native neuron pole that tracks a count would be one such tile, or a mix of tiles. Its explanation can be right for its range and still miss the variable. #8516 tests this: centroids for each value, PCA, and an ablation of the plane. That recipe comes from [the review of Michaud et al.](character-counts-feature-manifold.md), who find the same curve in Gemma-2-9B, an open model.
 
 **MLPs may only read the count.** In Haiku, attention heads write to the count 4× more than MLPs do. If small models share this, an MLP pole that tracks position reads the count rather than builds it. Then ablating the pole tests what the pole uses, not where the count lives. #8516 should compare each pole's plane with a random plane of the same rank, as the paper does.
 
