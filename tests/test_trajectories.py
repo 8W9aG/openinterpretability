@@ -5,6 +5,7 @@ import json
 import pytest
 from click.testing import CliRunner
 
+from openinterpretability.claude_sessions import call_argument, event_lines
 from openinterpretability.cli import cli
 from openinterpretability.trajectories import (
     Step,
@@ -74,6 +75,7 @@ def test_redact_makes_paths_relative_and_masks_secrets():
     masked = "LINEAR_API_KEY=*** OPENAI_TOKEN=*** A=b"
     assert redact("LINEAR_API_KEY=x1 OPENAI_TOKEN=y A=b") == masked
     assert redact("same text") == "same text"
+    assert redact("/home/X/a", home="/home/X") == "~/a"
 
 
 @pytest.mark.parametrize(
@@ -88,7 +90,7 @@ def test_redact_makes_paths_relative_and_masks_secrets():
         ("cat <f", "cat"),
         ("ls >out", "ls"),
         ("gh pr view | jq .x", "gh pr view"),
-        ("make lint\nmake test", "make lint"),
+        ("make lint\nmake test\nmake x", "make lint"),
         ("", ""),
         ("  ", ""),
     ],
@@ -115,11 +117,11 @@ def test_a_trajectory_has_its_calls_failures_retries_and_costs(tmp_path):
 
 def test_a_subagent_call_with_no_result_or_times(tmp_path):
     entry = {"type": "assistant", "uuid": "u1", "message": {"content": [
-        {"type": "tool_use", "id": "c1", "name": "Grep", "input": {"pattern": "x"}}]}}  # fmt: skip
+        {"type": "tool_use", "id": "c1", "name": "Grep", "input": {"pattern": "XXXX"}}]}}  # fmt: skip
     path = _write(tmp_path / "sess" / "subagents" / "agent-a.jsonl", [entry])
     found = trajectory(path)
     assert found.subagent and found.seconds == 0.0 and found.requests == 0
-    assert found.steps == [Step("Grep", "x", False, False, None, 0, 0.0)]
+    assert found.steps == [Step("Grep", "XXXX", False, False, None, 0, 0.0)]
     assert found.line().startswith("agent-a (subagent): 1 calls")
 
 
@@ -136,18 +138,18 @@ def _step(tool, argument, failed=False, retry=False, seconds=1.0, chars=10, toke
 
 def test_mine_finds_failing_commands_shared_reads_and_costly_tools():
     one = Trajectory("a", False, [
-        _step("Bash", "make test", failed=True), _step("Bash", "make test", retry=True),
-        _step("Bash", "git push", failed=True, seconds=None), _step("Read", "x.md", chars=7),
+        _step("Bash", "make test", failed=True), _step("Bash", "make test", True, True),
+        _step("Bash", "git push", failed=True, seconds=100.0), _step("Read", "x.md", chars=7),
         _step("Read", "x.md", chars=3), _step("Read", "y.md", chars=50),
     ], requests=3, tokens=30)  # fmt: skip
     two = Trajectory("b", True, [_step("Read", "x.md", chars=4), _step("Read", "z.md")],
                      tokens=10)  # fmt: skip
     mined = mine([one, two], top=2)
     assert {k: mined[k] for k in ("transcripts", "calls", "failed", "retries", "tokens")} == {
-        "transcripts": 2, "calls": 8, "failed": 2, "retries": 1, "tokens": 40}  # fmt: skip
+        "transcripts": 2, "calls": 8, "failed": 3, "retries": 1, "tokens": 40}  # fmt: skip
     assert mined["commands"] == [
+        {"key": "make test", "calls": 2, "failed": 2, "retries": 1},
         {"key": "git push", "calls": 1, "failed": 1, "retries": 0},
-        {"key": "make test", "calls": 2, "failed": 1, "retries": 1},
     ]
     assert mined["files"] == [
         {"path": "x.md", "transcripts": 2, "reads": 3, "chars": 14},
@@ -155,11 +157,13 @@ def test_mine_finds_failing_commands_shared_reads_and_costly_tools():
     ]
     assert mined["tools"] == [
         {"tool": "Read", "calls": 5, "tokens": 25, "seconds": 5.0},
-        {"tool": "Bash", "calls": 3, "tokens": 15, "seconds": 2.0},
+        {"tool": "Bash", "calls": 3, "tokens": 15, "seconds": 102.0},
     ]
     lines = report(mined)
-    assert lines[0] == "2 transcripts: 8 calls, 2 failed, 1 retries, 40 tokens"
-    assert "  1/2 1  make test" in lines
+    assert lines[0] == "2 transcripts: 8 calls, 3 failed, 1 retries, 40 tokens"
+    assert lines[2] == "Calls that fail most (failed/calls, retries):"
+    assert "Files that most transcripts read (transcripts, reads, characters):" in lines
+    assert "  2/2 1  make test" in lines
     assert "  2 3 14  x.md" in lines
     assert "  5 25 5.0  Read" in lines
     odd = Trajectory("c", False, [_step("Bash", "'quoted' x", failed=True)])
@@ -181,3 +185,9 @@ def test_the_cli_prints_lines_and_tables_or_json(tmp_path, monkeypatch):
     assert data["files"] == [{"path": "a.md", "transcripts": 1, "reads": 2, "chars": 5}]
     assert len(data["tools"]) == 1 and CWD not in raw.output
     assert runner.invoke(cli, ["trajectories"]).exit_code != 0
+
+
+def test_a_session_line_and_a_call_with_no_text():
+    assert Trajectory("s", False, seconds=600).line().endswith(", 10.0 min")
+    assert call_argument({"n": 1}) == ""
+    assert event_lines({"type": "assistant", "message": {"content": [{"type": "text"}]}}) == []

@@ -87,7 +87,7 @@ def command_key(command: str) -> str:
         >>> command_key("cd repo")
         ''
     """
-    first = command.strip().split("\n", 1)[0]
+    first = command.strip().split("\n", 1)[0]  # pragma: no mutate, equivalent: same [0]
     for part in SEPARATORS.split(first):
         words = part.split()
         while words and ENVIRONMENT.fullmatch(words[0]):
