@@ -28,8 +28,8 @@ The registry's concepts, and how they nest. `openinterpretability/core/taxonomy.
 <!-- taxonomy:start -->
 | Term | Definition | Part of | Own verdict | Reproduced | Identifier | Sister |
 | --- | --- | --- | --- | --- | --- | --- |
-| Model | An open-weight language model at a pinned revision. | — | no | — | `openai-community/gpt2` | Planned: models correspond through their layers, by relative depth (#4441). |
-| Layer | One transformer block: an attention sublayer, then an MLP sublayer. | a model | no | — | `L3` | Planned: the layer at the same relative depth in another model (#4441). |
+| Model | An open-weight language model at a pinned revision. | — | no | — | `openai-community/gpt2` | Through their layers, by relative depth: sisters sit at the same relative depth (`docs/analyses/layer-depth.md`). |
+| Layer | One transformer block: an attention sublayer, then an MLP sublayer. | a model | no | — | `L3` | The layer at the same relative depth in another model. Sisters agree with it far better than chance (`docs/analyses/layer-depth.md`). |
 | Neuron | One coordinate of a layer's MLP hidden activation. Its page shows both of its poles. | a layer | through its poles | — | `L3/N7` | Through its poles. |
 | Pole | The positive or the negative half of a neuron's activation. Most experiments audit one neuron pole. | a neuron | yes | re-measured by reproduce | `L3/N7+` | In the registry: a mutual best match by activation over a shared corpus (`open-interpretability sisters`). |
 | Head | One attention head of a layer. A head has no sign, so it has no poles. | a layer | yes | re-measured by reproduce | `L5/H1` | In the registry: a mutual best match by strength over a shared corpus (`open-interpretability head-sisters`). |
