@@ -11,7 +11,14 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, wiki_dir_option
-from openinterpretability.priorities import PRIORITIES_DIR, load, prune
+from openinterpretability.priorities import (
+    PRIORITIES_DIR,
+    attempts,
+    draw_order,
+    draw_rank,
+    load,
+    prune,
+)
 
 
 @cli.group(name="priorities")
@@ -40,7 +47,10 @@ def _root(wiki_dir: Path) -> Path:
 @priorities_group.command(name="list")
 @wiki_dir_option()
 def list_command(wiki_dir):
-    """Print each unit by rank: the rank, the unit and the gain that the plan expects.
+    """Print each unit in draw order: its draw rank, rank, attempts, unit and expected gain.
+
+    The draw rank is the rank, moved back for each attempt after the first
+    (``priorities.draw_rank``). It reads the records of the list's models only.
 
     \f
     Args:
@@ -50,9 +60,19 @@ def list_command(wiki_dir):
     >>> CliRunner().invoke(list_command, ["--wiki-dir", "no-such-dir/wiki"]).output
     ''
     """
-    for unit in load(_root(wiki_dir)):
+    from openinterpretability.planner_states import load_states
+
+    units = load(_root(wiki_dir))
+    states = {}
+    for model in sorted({unit.model for unit in units}):
+        states.update(load_states(wiki_dir, model))
+    if units:
+        click.echo(f"{'draw':>6}  {'rank':>6}  {'tries':>5}  unit")
+    for unit in draw_order(units, states):
+        state = states.get(unit.slug)
         gain = "" if unit.gain is None else f"  ({unit.gain:+.3f})"
-        click.echo(f"{unit.rank:6d}  {unit.slug}{gain}")
+        click.echo(f"{draw_rank(unit, state):6d}  {unit.rank:6d}  {attempts(state):5d}  "
+                   f"{unit.slug}{gain}")  # fmt: skip
 
 
 @priorities_group.command(name="prune")
