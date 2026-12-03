@@ -10,13 +10,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from openinterpretability.builder.wiki import (
-    WikiEntry,
-    _environment,
-    _neuron_index,
-    _unindexed_stops,
-    unit_label,
-)
+from openinterpretability.builder import wiki
+from openinterpretability.builder.wiki import WikiEntry, unit_label
 from openinterpretability.core.draws import ChosenStop, load_stops
 from openinterpretability.core.paths import experiments_dir
 
@@ -30,8 +25,14 @@ def index_texts(wiki_dir: Path, entries: Sequence[WikiEntry]) -> dict[Path, str]
 
     Returns:
         The text of each index, by the index's path.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     [p.relative_to(d).as_posix() for p in index_texts(Path(d), [])]
+        ['README.md']
     """
-    env = _environment()
+    env = wiki._environment()  # through the module, so that a test can replace it
     stops: dict[str, list[ChosenStop]] = {}
     for stop in load_stops(wiki_dir):
         stops.setdefault(stop.identifier.slug, []).append(stop)
@@ -41,7 +42,7 @@ def index_texts(wiki_dir: Path, entries: Sequence[WikiEntry]) -> dict[Path, str]
     for entry in entries:
         by_neuron.setdefault(entry.meta["slug"], []).append(entry)
     texts = {
-        experiments_dir(wiki_dir) / slug / "README.md": _neuron_index(
+        experiments_dir(wiki_dir) / slug / "README.md": wiki._neuron_index(
             env, slug, history, stops.get(slug, [])
         )
         for slug, history in by_neuron.items()
@@ -63,6 +64,6 @@ def index_texts(wiki_dir: Path, entries: Sequence[WikiEntry]) -> dict[Path, str]
         rows=rows,
         counts=counts,
         neurons=len(by_neuron),
-        unindexed_stops=_unindexed_stops(stops, by_neuron),
+        unindexed_stops=wiki._unindexed_stops(stops, by_neuron),
     )
     return texts
