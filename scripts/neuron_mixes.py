@@ -11,8 +11,9 @@ Each neuron pole gives two atoms, oriented as :mod:`neuron_features` orients the
   floored at 0.
 * a write atom: the pole's signed down-projection column.
 
-The fit of a set of poles on one side is the cosine between the latent's vector and its
-projection onto the cone of the set's atoms: the non-negative least-squares fit. A
+On one side, a set of poles fits a latent by a cosine. It is the cosine between the
+latent's vector and its projection onto the cone of the set's atoms. This is the
+non-negative least-squares fit. A
 non-negative coefficient means that each pole pushes the latent the same way. The fit of
 the set is the smaller of its read fit and its write fit, with one set for both sides.
 
@@ -55,9 +56,9 @@ FEASIBLE = -1e-6  # a coefficient at or above this counts as non-negative
 def cone_fit(gram: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
     """The cosine between a unit vector and its projection onto the cone of some atoms.
 
-    The projection onto a cone is the least-squares projection onto the span of one
-    subset of the atoms, the subset whose coefficients are all non-negative and whose fit
-    is best. With at most :data:`MAX_K` atoms there are at most 15 subsets, so the
+    The projection onto a cone is a least-squares projection onto the span of one subset
+    of the atoms. Of the subsets whose coefficients are all non-negative, it is the one
+    with the best fit. With at most :data:`MAX_K` atoms there are at most 15 subsets, so the
     function tries each one.
 
     Args:
