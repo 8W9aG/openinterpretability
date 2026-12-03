@@ -36,6 +36,7 @@ import figures_template_tuning
 import figures_token_set
 import figures_traffic_map
 import figures_transfer
+import figures_unseen_types
 import figures_verdict
 import figures_verify
 import figures_weight_average_keep
@@ -114,6 +115,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "token-set-ceiling": figures_token_set.build(_rows("token-set-ceiling")),
         "traffic-map": figures_traffic_map.build(_rows("traffic-map")),
         "weight-average-keep": figures_weight_average_keep.build(_rows("weight-average-keep")),
+        "unseen-neuron-types": figures_unseen_types.build(_rows("unseen-neuron-types")),
         "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),

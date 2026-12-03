@@ -1,0 +1,224 @@
+{"table": "estimate", "level": "coarse", "sample": "all", "draws": 3632, "observed": 15, "f1": 0, "f2": 0, "chao1": 15.0, "low": 15.0, "high": 15.0, "chao1_classic": 15.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "verified", "draws": 735, "observed": 13, "f1": 0, "f2": 0, "chao1": 13.0, "low": 13.0, "high": 13.0, "chao1_classic": 13.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "EleutherAI/pythia-70m", "draws": 1103, "observed": 14, "f1": 0, "f2": 0, "chao1": 14.0, "low": 14.0, "high": 14.0, "chao1_classic": 14.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "EleutherAI/pythia-70m, early", "draws": 379, "observed": 13, "f1": 1, "f2": 0, "chao1": 13.0, "low": 13.0, "high": 13.0, "chao1_classic": 13.0, "coverage": 0.9973614775725593}
+{"table": "estimate", "level": "coarse", "sample": "EleutherAI/pythia-70m, late", "draws": 382, "observed": 14, "f1": 1, "f2": 0, "chao1": 14.0, "low": 14.0, "high": 14.0, "chao1_classic": 14.0, "coverage": 0.9973821989528796}
+{"table": "estimate", "level": "coarse", "sample": "EleutherAI/pythia-70m, middle", "draws": 342, "observed": 14, "f1": 2, "f2": 2, "chao1": 14.332358674463938, "low": 14.018560382982745, "high": 19.951509114554334, "chao1_classic": 14.997076023391813, "coverage": 0.9941520467836258}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-0.5B", "draws": 868, "observed": 14, "f1": 1, "f2": 0, "chao1": 14.0, "low": 14.0, "high": 14.0, "chao1_classic": 14.0, "coverage": 0.9988479262672811}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-0.5B, early", "draws": 271, "observed": 12, "f1": 2, "f2": 0, "chao1": 12.99630996309963, "low": 12.068176471498285, "high": 26.559767039227683, "chao1_classic": 12.99630996309963, "coverage": 0.992619926199262}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-0.5B, late", "draws": 297, "observed": 13, "f1": 1, "f2": 0, "chao1": 13.0, "low": 13.0, "high": 13.0, "chao1_classic": 13.0, "coverage": 0.9966329966329966}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-0.5B, middle", "draws": 300, "observed": 13, "f1": 2, "f2": 1, "chao1": 13.498333333333333, "low": 13.030143373200252, "high": 21.2384977109673, "chao1_classic": 14.993333333333334, "coverage": 0.9933333333333333}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-1.5B", "draws": 281, "observed": 12, "f1": 0, "f2": 1, "chao1": 12.0, "low": 12.0, "high": 12.0, "chao1_classic": 12.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-1.5B, early", "draws": 94, "observed": 10, "f1": 2, "f2": 1, "chao1": 10.49468085106383, "low": 10.029883377384145, "high": 18.188804808223367, "chao1_classic": 11.97872340425532, "coverage": 0.9787234042553191}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-1.5B, late", "draws": 68, "observed": 11, "f1": 0, "f2": 1, "chao1": 11.0, "low": 11.0, "high": 11.0, "chao1_classic": 11.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "Qwen/Qwen2.5-1.5B, middle", "draws": 119, "observed": 10, "f1": 1, "f2": 0, "chao1": 10.0, "low": 10.0, "high": 10.0, "chao1_classic": 10.0, "coverage": 0.9915966386554622}
+{"table": "estimate", "level": "coarse", "sample": "openai-community/gpt2", "draws": 1380, "observed": 15, "f1": 0, "f2": 0, "chao1": 15.0, "low": 15.0, "high": 15.0, "chao1_classic": 15.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "openai-community/gpt2, early", "draws": 448, "observed": 14, "f1": 0, "f2": 2, "chao1": 14.0, "low": 14.0, "high": 14.0, "chao1_classic": 14.0, "coverage": 1.0}
+{"table": "estimate", "level": "coarse", "sample": "openai-community/gpt2, late", "draws": 457, "observed": 15, "f1": 1, "f2": 0, "chao1": 15.0, "low": 15.0, "high": 15.0, "chao1_classic": 15.0, "coverage": 0.9978118161925602}
+{"table": "estimate", "level": "coarse", "sample": "openai-community/gpt2, middle", "draws": 475, "observed": 14, "f1": 1, "f2": 0, "chao1": 14.0, "low": 14.0, "high": 14.0, "chao1_classic": 14.0, "coverage": 0.9978947368421053}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 91, "kinds": 13.05}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 182, "kinds": 14.16}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 272, "kinds": 14.62}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 363, "kinds": 14.81}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 454, "kinds": 14.89}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 545, "kinds": 14.95}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 636, "kinds": 14.985}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 726, "kinds": 14.985}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 817, "kinds": 14.99}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 908, "kinds": 14.995}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 999, "kinds": 14.995}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1090, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1180, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1271, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1362, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1453, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1544, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1634, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1725, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1816, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1907, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 1998, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2088, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2179, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2270, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2361, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2452, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2542, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2633, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2724, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2815, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2906, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 2996, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3087, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3178, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3269, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3360, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3450, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3541, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "all", "draws": 3632, "kinds": 15.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 18, "kinds": 8.08}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 37, "kinds": 9.87}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 55, "kinds": 10.68}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 74, "kinds": 11.27}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 92, "kinds": 11.62}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 110, "kinds": 11.86}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 129, "kinds": 12.1}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 147, "kinds": 12.325}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 165, "kinds": 12.475}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 184, "kinds": 12.565}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 202, "kinds": 12.665}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 220, "kinds": 12.735}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 239, "kinds": 12.795}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 257, "kinds": 12.83}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 276, "kinds": 12.855}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 294, "kinds": 12.89}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 312, "kinds": 12.925}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 331, "kinds": 12.945}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 349, "kinds": 12.955}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 368, "kinds": 12.965}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 386, "kinds": 12.975}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 404, "kinds": 12.98}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 423, "kinds": 12.99}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 441, "kinds": 12.99}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 459, "kinds": 12.99}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 478, "kinds": 12.99}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 496, "kinds": 12.99}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 514, "kinds": 12.995}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 533, "kinds": 12.995}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 551, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 570, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 588, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 606, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 625, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 643, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 662, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 680, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 698, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 717, "kinds": 13.0}
+{"table": "curve", "level": "coarse", "sample": "verified", "draws": 735, "kinds": 13.0}
+{"table": "estimate", "level": "fine", "sample": "all", "draws": 3632, "observed": 29, "f1": 0, "f2": 0, "chao1": 29.0, "low": 29.0, "high": 29.0, "chao1_classic": 29.0, "coverage": 1.0}
+{"table": "estimate", "level": "fine", "sample": "verified", "draws": 735, "observed": 27, "f1": 0, "f2": 1, "chao1": 27.0, "low": 27.0, "high": 27.0, "chao1_classic": 27.0, "coverage": 1.0}
+{"table": "estimate", "level": "fine", "sample": "EleutherAI/pythia-70m", "draws": 1103, "observed": 28, "f1": 0, "f2": 1, "chao1": 28.0, "low": 28.0, "high": 28.0, "chao1_classic": 28.0, "coverage": 1.0}
+{"table": "estimate", "level": "fine", "sample": "EleutherAI/pythia-70m, early", "draws": 379, "observed": 24, "f1": 5, "f2": 1, "chao1": 28.986807387862797, "low": 24.775644727864844, "high": 56.06138974488888, "chao1_classic": 36.46701846965699, "coverage": 0.9868073878627969}
+{"table": "estimate", "level": "fine", "sample": "EleutherAI/pythia-70m, late", "draws": 382, "observed": 26, "f1": 2, "f2": 1, "chao1": 26.49869109947644, "low": 26.030168847916215, "high": 34.24336459210122, "chao1_classic": 27.994764397905758, "coverage": 0.9947643979057592}
+{"table": "estimate", "level": "fine", "sample": "EleutherAI/pythia-70m, middle", "draws": 342, "observed": 28, "f1": 5, "f2": 2, "chao1": 31.32358674463938, "low": 28.501802319796315, "high": 50.01310837627513, "chao1_classic": 34.23172514619883, "coverage": 0.9853801169590644}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-0.5B", "draws": 868, "observed": 28, "f1": 1, "f2": 1, "chao1": 28.0, "low": 28.0, "high": 28.0, "chao1_classic": 28.49942396313364, "coverage": 0.9988479262672811}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-0.5B, early", "draws": 271, "observed": 25, "f1": 4, "f2": 2, "chao1": 26.99261992619926, "low": 25.248843223743194, "high": 40.9559666144816, "chao1_classic": 28.985239852398525, "coverage": 0.985239852398524}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-0.5B, late", "draws": 297, "observed": 25, "f1": 2, "f2": 0, "chao1": 25.996632996632997, "low": 25.068201019693056, "high": 39.56396597071391, "chao1_classic": 25.996632996632997, "coverage": 0.9932659932659933}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-0.5B, middle", "draws": 300, "observed": 25, "f1": 4, "f2": 2, "chao1": 26.993333333333332, "low": 25.248945697174342, "high": 40.960821266957346, "chao1_classic": 28.986666666666668, "coverage": 0.9866666666666667}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-1.5B", "draws": 281, "observed": 25, "f1": 0, "f2": 2, "chao1": 25.0, "low": 25.0, "high": 25.0, "chao1_classic": 25.0, "coverage": 1.0}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-1.5B, early", "draws": 94, "observed": 20, "f1": 5, "f2": 3, "chao1": 22.47340425531915, "low": 20.363503568387905, "high": 36.829899737607136, "chao1_classic": 24.122340425531917, "coverage": 0.9468085106382979}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-1.5B, late", "draws": 68, "observed": 23, "f1": 6, "f2": 9, "chao1": 24.477941176470587, "low": 23.219836331133607, "high": 32.93607430511446, "chao1_classic": 24.970588235294116, "coverage": 0.9117647058823529}
+{"table": "estimate", "level": "fine", "sample": "Qwen/Qwen2.5-1.5B, middle", "draws": 119, "observed": 21, "f1": 4, "f2": 1, "chao1": 23.974789915966387, "low": 21.387690809444805, "high": 43.82585717419527, "chao1_classic": 28.932773109243698, "coverage": 0.9663865546218487}
+{"table": "estimate", "level": "fine", "sample": "openai-community/gpt2", "draws": 1380, "observed": 29, "f1": 0, "f2": 0, "chao1": 29.0, "low": 29.0, "high": 29.0, "chao1_classic": 29.0, "coverage": 1.0}
+{"table": "estimate", "level": "fine", "sample": "openai-community/gpt2, early", "draws": 448, "observed": 27, "f1": 1, "f2": 2, "chao1": 27.0, "low": 27.0, "high": 27.0, "chao1_classic": 27.249441964285715, "coverage": 0.9977678571428571}
+{"table": "estimate", "level": "fine", "sample": "openai-community/gpt2, late", "draws": 457, "observed": 28, "f1": 1, "f2": 2, "chao1": 28.0, "low": 28.0, "high": 28.0, "chao1_classic": 28.24945295404814, "coverage": 0.9978118161925602}
+{"table": "estimate", "level": "fine", "sample": "openai-community/gpt2, middle", "draws": 475, "observed": 28, "f1": 3, "f2": 0, "chao1": 30.993684210526315, "low": 28.34087389155652, "high": 54.29167376659749, "chao1_classic": 30.993684210526315, "coverage": 0.9936842105263158}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 91, "kinds": 23.375}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 182, "kinds": 26.87}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 272, "kinds": 28.03}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 363, "kinds": 28.5}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 454, "kinds": 28.73}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 545, "kinds": 28.895}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 636, "kinds": 28.965}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 726, "kinds": 28.97}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 817, "kinds": 28.99}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 908, "kinds": 28.995}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 999, "kinds": 28.995}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1090, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1180, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1271, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1362, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1453, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1544, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1634, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1725, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1816, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1907, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 1998, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2088, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2179, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2270, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2361, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2452, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2542, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2633, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2724, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2815, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2906, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 2996, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3087, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3178, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3269, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3360, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3450, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3541, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "all", "draws": 3632, "kinds": 29.0}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 18, "kinds": 12.115}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 37, "kinds": 17.735}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 55, "kinds": 20.675}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 74, "kinds": 22.52}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 92, "kinds": 23.555}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 110, "kinds": 24.265}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 129, "kinds": 24.79}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 147, "kinds": 25.23}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 165, "kinds": 25.515}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 184, "kinds": 25.725}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 202, "kinds": 25.96}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 220, "kinds": 26.135}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 239, "kinds": 26.225}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 257, "kinds": 26.32}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 276, "kinds": 26.385}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 294, "kinds": 26.44}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 312, "kinds": 26.525}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 331, "kinds": 26.6}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 349, "kinds": 26.65}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 368, "kinds": 26.705}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 386, "kinds": 26.74}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 404, "kinds": 26.77}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 423, "kinds": 26.81}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 441, "kinds": 26.83}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 459, "kinds": 26.85}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 478, "kinds": 26.865}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 496, "kinds": 26.885}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 514, "kinds": 26.905}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 533, "kinds": 26.905}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 551, "kinds": 26.915}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 570, "kinds": 26.93}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 588, "kinds": 26.94}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 606, "kinds": 26.95}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 625, "kinds": 26.965}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 643, "kinds": 26.97}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 662, "kinds": 26.985}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 680, "kinds": 26.99}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 698, "kinds": 27.0}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 717, "kinds": 27.0}
+{"table": "curve", "level": "fine", "sample": "verified", "draws": 735, "kinds": 27.0}
+{"table": "cluster_summary", "codebook": "0.1", "orders": 200, "clear": 0.0, "clear_at": 0.6666666666666666, "k": 27, "null": {"clear_high": 0.0, "clear_mean": 0.0, "purity_mean": 0.2238236600004222}, "poles": 2685, "purity_mean": 0.32158767503393726}
+{"table": "cluster", "cluster": 26, "codes": {"chunk": 52, "concept": 5, "format": 8, "nonselective": 4, "other": 2, "prediction": 1, "syntax": 9, "token": 5, "topic": 2}, "examples": ["def add(a, b):\\n    return a + b", "Water boils at 1", "The password must contain at least eight characters and one number"], "purity": 0.5909090909090909, "size": 88, "top": "chunk"}
+{"table": "cluster", "cluster": 1, "codes": {"chunk": 20, "concept": 3, "format": 4, "nonselective": 3, "other": 1, "token": 3}, "examples": ["Shakespeare wrote Hamlet around the year ", "The museum is open from 9 a", "The violinist played the final note and the hall"], "purity": 0.5882352941176471, "size": 34, "top": "chunk"}
+{"table": "cluster", "cluster": 7, "codes": {"chunk": 35, "concept": 4, "format": 4, "nonselective": 2, "other": 1, "position": 3, "register": 1, "subword": 1, "syntax": 4, "token": 2, "topic": 3}, "examples": ["They hiked to the summit and watched the sunrise over the clouds.", "The stock market fell sharply after the", "SELECT name, email FROM users WHERE active = 1 ORDER"], "purity": 0.5833333333333334, "size": 60, "top": "chunk"}
+{"table": "cluster", "cluster": 25, "codes": {"chunk": 33, "concept": 4, "format": 1, "nonselective": 4, "position": 2, "prediction": 2, "register": 1, "subword": 2, "syntax": 2, "token": 5, "topic": 2}, "examples": ["Bonjour, je m'appelle Marie", "The capital of France is Paris, which sits on the Seine.", "SELECT name, email"], "purity": 0.5689655172413793, "size": 58, "top": "chunk"}
+{"table": "cluster", "cluster": 22, "codes": {"chunk": 26, "concept": 5, "nonselective": 2, "other": 2, "position": 1, "prediction": 1, "syntax": 5, "token": 3, "topic": 1}, "examples": ["The patient was prescribed 50", "The senator announced she would not seek re-election next year.", "Water boils at 100 degrees Celsius at sea level."], "purity": 0.5652173913043478, "size": 46, "top": "chunk"}
+{"table": "cluster", "cluster": 17, "codes": {"chunk": 21, "concept": 6, "nonselective": 4, "subword": 3, "syntax": 4, "token": 1}, "examples": [". And there I saw our dame; where is she?\" \"Yonder", "ion Bill being peremptorily closed at Seven o'Clock on Monday", "Our quarterly revenue increased by 12 percent compared with last year."], "purity": 0.5384615384615384, "size": 39, "top": "chunk"}
+{"table": "cluster", "cluster": 11, "codes": {"chunk": 34, "concept": 4, "format": 1, "nonselective": 6, "other": 3, "prediction": 1, "register": 1, "subword": 3, "syntax": 12, "token": 5, "topic": 2}, "examples": [" the report, unemployment fell to 3.9 percent in March.", "Electrons carry a negative charge, while", "The defendant pleaded not guilty to"], "purity": 0.4722222222222222, "size": 72, "top": "chunk"}
+{"table": "cluster", "cluster": 12, "codes": {"chunk": 19, "concept": 7, "nonselective": 5, "other": 1, "position": 2, "prediction": 2, "register": 1, "syntax": 7, "token": 6}, "examples": ["The stock market fell sharply after the", "<html><body><", "Electrons carry a negative charge, while pro"], "purity": 0.38, "size": 50, "top": "chunk"}
+{"table": "cluster", "cluster": 9, "codes": {"chunk": 11, "concept": 27, "format": 6, "position": 2, "reference": 5, "subword": 1, "syntax": 18, "token": 6}, "examples": ["", "-year-old sister, Maxine, sit snuggled with their mom", "Who?\u201d"], "purity": 0.35526315789473684, "size": 76, "top": "concept"}
+{"table": "cluster", "cluster": 15, "codes": {"chunk": 9, "concept": 4, "format": 5, "nonselective": 9, "other": 1, "position": 1, "prediction": 1, "reference": 5, "register": 4, "subword": 27, "syntax": 6, "token": 8, "topic": 1}, "examples": ["Drew,", "\u03c3\u03b8\u03b7\u03bc\u03b1\u03c4\u03b9\u03ba\u03ae \u03c4\u03bf\u03c5 \u03ba\u03b1\u03c4\u03ac\u03c3\u03c4\u03b1\u03c3\u03b7 \u03c0\u03b1\u03c1\u03ad\u03bc\u03b5\u03bd\u03b5", "\u4f5c\u3057\u305f\ufffd\ufffd\u30fc\ufffd\ufffd\u306eBGM\u30fb\ufffd\ufffd\u679c\ufffd\ufffd\u5236"], "purity": 0.3333333333333333, "size": 81, "top": "subword"}
+{"table": "cluster", "cluster": 13, "codes": {"chunk": 12, "concept": 31, "format": 7, "nonselective": 5, "other": 3, "prediction": 3, "reference": 7, "register": 6, "subword": 5, "syntax": 49, "token": 26, "topic": 8}, "examples": [" the rest of the country the Queen\u2019s Diamond Jubilee. Unlike me", " geschichtlichen Bezug ausgezeichnet sind, beisp", " up in quarantine centres across Kashmir."], "purity": 0.30246913580246915, "size": 162, "top": "syntax"}
+{"table": "cluster", "cluster": 2, "codes": {"chunk": 17, "concept": 33, "format": 10, "nonselective": 3, "other": 3, "position": 1, "prediction": 3, "reference": 7, "register": 7, "subword": 4, "syntax": 42, "token": 10, "topic": 6}, "examples": [" of piecing each individual piece together into a map.", " to work on their problems at the family level, instead of taking them to the", " a common analogy used in textbooks. But just like the military isn\u2019t made"], "purity": 0.2876712328767123, "size": 146, "top": "syntax"}
+{"table": "cluster", "cluster": 24, "codes": {"chunk": 21, "concept": 6, "format": 4, "nonselective": 3, "position": 1, "prediction": 2, "reference": 7, "register": 8, "subword": 29, "syntax": 16, "token": 13, "topic": 2}, "examples": ["\ufffd\ufffd\u6211\u7684\u4e16", " would like to have a private conference with my respected father. Nous verrons!", "os lascivos violentos, apesar de ter sido ilibado dess"], "purity": 0.25892857142857145, "size": 112, "top": "subword"}
+{"table": "cluster", "cluster": 0, "codes": {"chunk": 14, "concept": 2, "format": 20, "nonselective": 1, "other": 1, "position": 1, "prediction": 5, "reference": 3, "register": 13, "subword": 5, "syntax": 15, "token": 4, "topic": 2}, "examples": ["Request, error) {", "", " number of packets for which retransmission was requested,"], "purity": 0.23255813953488372, "size": 86, "top": "format"}
+{"table": "cluster", "cluster": 23, "codes": {"chunk": 25, "concept": 27, "format": 17, "nonselective": 2, "prediction": 4, "register": 9, "subword": 10, "syntax": 33, "token": 6, "topic": 10}, "examples": [" sense of \"unquenchable\".", " insufficient inline citations. (September 2010)|", " Manchester and the Discovery Channel in association with France 3 and Jerusalem Productions. The show"], "purity": 0.23076923076923078, "size": 143, "top": "syntax"}
+{"table": "cluster", "cluster": 20, "codes": {"chunk": 18, "concept": 7, "format": 5, "nonselective": 2, "reference": 3, "register": 17, "subword": 3, "syntax": 10, "token": 9, "topic": 5}, "examples": [" a segmental arch lower than the present one, which would indicate that it had", " not parse the sent data. Thus, I researched how to upload image data.", "Z, MOZ, 508"], "purity": 0.22784810126582278, "size": 79, "top": "chunk"}
+{"table": "cluster", "cluster": 19, "codes": {"chunk": 25, "concept": 33, "format": 3, "nonselective": 2, "other": 3, "prediction": 2, "reference": 9, "register": 7, "subword": 16, "syntax": 16, "token": 23, "topic": 7}, "examples": ["", " don\u2019t care, because he just got every single one of us off the", "illing/video/Forest_Resistance_LPJmLFIT."], "purity": 0.22602739726027396, "size": 146, "top": "concept"}
+{"table": "cluster", "cluster": 14, "codes": {"chunk": 23, "concept": 23, "format": 5, "nonselective": 4, "other": 1, "prediction": 3, "reference": 2, "register": 12, "subword": 3, "syntax": 28, "token": 19, "topic": 2}, "examples": ["\ufffd\ufffd\ufffd\u306e\ufffd\ufffd\ufffd\ufffd\u306f\ufffd\ufffd\u307f\u3092\ufffd\ufffd\u3073", " Array", " views"], "purity": 0.224, "size": 125, "top": "syntax"}
+{"table": "cluster", "cluster": 6, "codes": {"chunk": 14, "concept": 10, "format": 10, "nonselective": 4, "other": 5, "position": 1, "prediction": 2, "reference": 3, "register": 8, "subword": 9, "syntax": 24, "token": 10, "topic": 9}, "examples": [".", "){", "     * @return"], "purity": 0.22018348623853212, "size": 109, "top": "syntax"}
+{"table": "cluster", "cluster": 5, "codes": {"chunk": 27, "concept": 26, "format": 8, "nonselective": 5, "other": 1, "prediction": 2, "reference": 1, "register": 11, "subword": 4, "syntax": 16, "token": 13, "topic": 12}, "examples": [" it as an important breakthrough in understanding human behavior. Jonathan Haidt believes that", "rev=\"http://www.cs.rpi.edu/~gregod/", " wolno\u015bci - start."], "purity": 0.21428571428571427, "size": 126, "top": "chunk"}
+{"table": "cluster", "cluster": 8, "codes": {"chunk": 9, "concept": 11, "format": 4, "nonselective": 5, "other": 2, "position": 2, "reference": 1, "register": 3, "subword": 15, "syntax": 12, "token": 10, "topic": 3}, "examples": ["ed\" (or \"blessedness\").", " \u043f\u0440\u0435\u0434\u0441\u0442\u0430\u043b\u0438 \u043f\u0435\u0440\u0435\u0434 \u0441\u0443\u0434\u043e\u043c \u043c\u043d\u043e\u0433\u0438\u0435 \u0434\u0440\u0443\u0433\u0438\u0435 \u043f\u0440\u0435\u0434\u0441\u0442\u0430\u0432", "\ufffd\ufffd\ufffd\ub97c \ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd \ud574\ufffd\ufffd\ufffd"], "purity": 0.19480519480519481, "size": 77, "top": "subword"}
+{"table": "cluster", "cluster": 21, "codes": {"chunk": 18, "concept": 20, "format": 3, "nonselective": 7, "other": 2, "prediction": 2, "register": 5, "subword": 5, "syntax": 21, "token": 19, "topic": 6}, "examples": ["Making faster chips that", " smelly, job-stealing threat to the purity and prosperity of the English", ""], "purity": 0.19444444444444445, "size": 108, "top": "syntax"}
+{"table": "cluster", "cluster": 4, "codes": {"chunk": 19, "concept": 9, "format": 18, "nonselective": 3, "position": 3, "prediction": 2, "reference": 7, "register": 9, "subword": 5, "syntax": 7, "token": 9, "topic": 8}, "examples": ["Solomon", "ibility report.", "        <QtMocs Include=\"A.h;"], "purity": 0.1919191919191919, "size": 99, "top": "chunk"}
+{"table": "cluster", "cluster": 10, "codes": {"chunk": 21, "concept": 23, "format": 11, "nonselective": 6, "other": 3, "position": 1, "prediction": 3, "reference": 1, "register": 7, "subword": 28, "syntax": 15, "token": 18, "topic": 10}, "examples": [" warranties, expressed or implied, and hereby disclaims and negates all other", " the determinant of a square matrix", "Sof\u00eda Silva Be"], "purity": 0.19047619047619047, "size": 147, "top": "subword"}
+{"table": "cluster", "cluster": 18, "codes": {"chunk": 16, "concept": 24, "format": 5, "nonselective": 2, "other": 5, "position": 1, "prediction": 4, "reference": 5, "register": 13, "subword": 20, "syntax": 27, "token": 15, "topic": 10}, "examples": ["onla \u00e7\u0131kt\u0131lar, sorumluluk ald\u0131lar", "matique ", " of strategic alternatives."], "purity": 0.1836734693877551, "size": 147, "top": "syntax"}
+{"table": "cluster", "cluster": 3, "codes": {"chunk": 21, "concept": 22, "format": 10, "nonselective": 13, "other": 2, "position": 2, "prediction": 3, "reference": 8, "register": 4, "subword": 18, "syntax": 25, "token": 15, "topic": 9}, "examples": ["c. I hardly need", ". albicans is the etiologic agent most frequently found. The widespread reports of flu", " implementing sustainability practices throughout your enterprise."], "purity": 0.16447368421052633, "size": 152, "top": "syntax"}
+{"table": "cluster", "cluster": 16, "codes": {"chunk": 10, "concept": 8, "format": 19, "nonselective": 2, "other": 3, "position": 1, "prediction": 3, "reference": 9, "register": 19, "subword": 11, "syntax": 14, "token": 10, "topic": 8}, "examples": ["wright said the sinister-looking particle is another piece in the jigsaw of", "Version, int newVersion) {", " construction of most residential structures predates the end of World War II, from as"], "purity": 0.1623931623931624, "size": 117, "top": "format"}
