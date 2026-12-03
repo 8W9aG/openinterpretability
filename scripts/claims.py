@@ -142,6 +142,53 @@ def claim_holder(key: str, remote: str = "origin", cwd: str | None = None) -> st
     return git(["log", "-1", "--format=%s", "FETCH_HEAD"], cwd).stdout.strip()
 
 
+def issue_claims(remote: str = "origin", cwd: str | None = None) -> dict[str, str]:
+    """The ``claim/issue-<N>`` branches on ``remote``, with no claim of a reply.
+
+    Args:
+        remote: The git remote that holds the claims.
+        cwd: A directory in the checkout.
+
+    Returns:
+        ``{ref: commit}`` for each branch, for example
+        ``{"refs/heads/claim/issue-7": "0618db7…"}``.
+    """
+    listed = git(["ls-remote", remote, f"refs/heads/{CLAIM_PREFIX}issue-*"], cwd).stdout.split()
+    return {ref: sha for sha, ref in zip(listed[::2], listed[1::2], strict=True)
+            if re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-\d+", ref)}  # fmt: skip
+
+
+def claimed_issues(remote: str = "origin", cwd: str | None = None) -> set[int]:
+    """The issues that any agent holds a claim on, this agent too (#8617).
+
+    A claim on one of these issues exits 3, whoever holds the branch. So the next issue
+    must not be one of them. This reads the branch names only, and fetches nothing.
+
+    Args:
+        remote: The git remote that holds the claims.
+        cwd: A directory in the checkout.
+
+    Returns:
+        The issue numbers.
+    """
+    return {int(ref.rsplit("-", 1)[1]) for ref in issue_claims(remote, cwd)}
+
+
+def unclaimed(issues: list[dict], remote: str = "origin", cwd: str | None = None) -> list[dict]:
+    """The issues that no claim branch on ``remote`` names (#8617).
+
+    Args:
+        issues: GitHub issues, each with its ``number``.
+        remote: The git remote that holds the claims.
+        cwd: A directory in the checkout.
+
+    Returns:
+        The issues that are not in :func:`claimed_issues`, in their order.
+    """
+    claimed = claimed_issues(remote, cwd)
+    return [i for i in issues if i["number"] not in claimed]
+
+
 def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
     """The issues whose claim on ``remote`` this agent holds, oldest number first (#7221).
 
@@ -155,9 +202,7 @@ def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
     Returns:
         The issue numbers.
     """
-    listed = git(["ls-remote", remote, f"refs/heads/{CLAIM_PREFIX}issue-*"], cwd).stdout.split()
-    claims = {ref: sha for sha, ref in zip(listed[::2], listed[1::2], strict=True)
-              if re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-\d+", ref)}  # fmt: skip
+    claims = issue_claims(remote, cwd)
     if not claims:
         return []
     git(["fetch", "--quiet", remote, *claims], cwd)
