@@ -62,6 +62,7 @@ def test_the_about_page_shows_each_concept_and_three_figures(tmp_path):
     for concept in TAXONOMY:
         assert f'id="{concept.anchor}"' in about and escape(concept.identifier) in about
     assert about.count('role="img" aria-labelledby="tax-') == 4
-    assert "/issues/4439" in about and "<code>open-interpretability sisters</code>" in about
+    assert "<code>open-interpretability sisters</code>" in about
+    assert "<code>open-interpretability superposition-sisters</code>" in about  # #4439
     assert "<code>open-interpretability head-sisters</code>" in about  # #4438
     assert "docs/PROTOCOL.md#1-unit-of-analysis" in about
