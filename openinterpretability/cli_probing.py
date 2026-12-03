@@ -35,6 +35,12 @@ from openinterpretability.cli import cli, with_model_options
 @click.option("--max-positive", default=2000, show_default=True, type=click.IntRange(1))
 @click.option("--max-negative", default=8000, show_default=True, type=click.IntRange(1))
 @click.option("--seed", default=0, show_default=True, type=int)
+@click.option(
+    "--intervene",
+    is_flag=True,
+    help="Also steer with and project out each residual direction (mass-mean, logistic, "
+    "the pole's write) at the layer, and measure a readout at the last block.",
+)
 @click.option("--out", required=True, type=click.Path(path_type=Path), help="Report JSON.")
 @with_model_options
 def probe_compare(
@@ -47,6 +53,7 @@ def probe_compare(
     max_positive,
     max_negative,
     seed,
+    intervene,
     out,
     device,
     dtype,
@@ -57,7 +64,8 @@ def probe_compare(
     activations and the residual stream after the layer.
 
     Reported, not gated: it shows whether the concept lives in the neuron or is only
-    partly carried by it.
+    partly carried by it. With --intervene, it also runs the manipulation and termination
+    tests on the residual directions.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.probing import ProbeComparison
@@ -81,6 +89,7 @@ def probe_compare(
             max_positive=max_positive,
             max_negative=max_negative,
             seed=seed,
+            intervene=intervene,
         )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -117,3 +126,9 @@ def _echo_summary(report, out: Path) -> None:
         f" residual {report.sites[1].logistic.balanced_accuracy:.3f};"
         f" cos {report.sites[0].logistic_cosine:+.2f}; k needed {report.neurons_needed} → {out}"
     )
+    for d in report.causal.directions if report.causal else []:
+        click.echo(
+            f"  {d.direction}: termination gap {d.termination_gap:+.2f}"
+            f" (KL {d.termination_kl:.3f}), raise {d.raise_shift:+.2f},"
+            f" lower {d.lower_shift:+.2f}"
+        )

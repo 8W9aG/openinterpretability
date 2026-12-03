@@ -104,7 +104,6 @@ openinterpretability/harness/memory.py::recompute_below
 openinterpretability/harness/patcher.py::ActivationPatcher.patch
 openinterpretability/harness/patchscope.py::_continue
 openinterpretability/harness/probing.py::fit_logistic
-openinterpretability/harness/probing.py::compare
 openinterpretability/harness/scan.py::TopExamples.top
 openinterpretability/harness/sister_passes.py::_Stages.source_series
 openinterpretability/harness/sister_passes.py::_Stages._correlate
