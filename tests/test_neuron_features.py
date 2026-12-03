@@ -266,3 +266,16 @@ def test_main_tests_each_verified_poles_neuron_feature(preset, tmp_path, monkeyp
     assert latent["score"] == pytest.approx(1.0, abs=1e-4)
     assert set(latent["latent"]) == {"index", "scan_max", "fit", "agrees"}
     assert latent["control"]["index"] in range(LATENTS)
+
+
+def test_layer_scores_has_no_channel_shares_for_gpt2(monkeypatch, tiny_gpt2):
+    gpt2 = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    g = torch.Generator().manual_seed(2)
+    d = Dictionary(w_enc=torch.randn(D, LATENTS, generator=g), b_enc=torch.zeros(LATENTS),
+                   w_dec=torch.randn(LATENTS, D, generator=g), b_dec=torch.zeros(D),
+                   threshold=None, activation="relu", subtract_decoder_bias=False)  # fmt: skip
+    monkeypatch.setitem(nf.DICTIONARIES, nf.DICTIONARY, SPEC)
+    monkeypatch.setattr(nf, "load_spec", lambda _s, _layer, _d: d)
+    best, _, _, _, chance_99, by_channel = nf.layer_scores(gpt2, 1)
+    assert len(best) == LATENTS and by_channel == {}
+    assert 0 < chance_99 < 0.6  # LayerNorm: the random reads are centred
