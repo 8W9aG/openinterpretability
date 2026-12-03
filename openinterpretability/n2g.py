@@ -14,7 +14,7 @@ The answers come from a rule fixed before any baseline was scored:
 
 * **detection:** "active" when a measured token has a predicted activation at or above
   the record's threshold.
-* **fuzzing:** "correct" when the marked tokens are not empty and each one has a
+* **fuzzing:** "right" when the marked tokens are not empty and each one has a
   predicted activation at or above the threshold.
 """
 
@@ -252,7 +252,7 @@ def _intro() -> str:
         "examples contain, and its recall is a lower bound. The graph "
         "is scored on the same held-out windows as the agent's explanation, by a rule fixed "
         "before scoring. Detection: active when a measured token is predicted at or above "
-        "the record's threshold. Fuzzing: correct when every marked token is predicted at "
+        "the record's threshold. Fuzzing: right when every marked token is predicted at "
         "or above it. N2G needs no judge, so every scored experiment pairs, and the agent's "
         "score keeps the judge that the record used. A graph has no text, so there is no "
         "embedding score. The sign test counts experiments, and a unit with several "
@@ -284,14 +284,13 @@ def report(rows, *, patterns: int, empty: int) -> str:
             shares.append(f"{name} {share:.0%}")
     after = [
         f"{len(rows)} experiments, {patterns} patterns in all. {empty} experiments have a "
-        "graph with no pattern (the unit was not active on its top examples when run on "
-        "their own), so N2G answers inactive on each of their windows."
+        "graph with no pattern, because the unit was not active on its top examples run on "
+        "their own. N2G answers inactive on each of their windows."
     ]
     if shares:
-        after.append(
-            "**Floor.** Over VERIFIED experiments, N2G reaches this share of the agent's "
-            "lead over chance (0.5): " + ", ".join(shares) + "."
-        )
+        floor = ", ".join(shares)
+        after += ["", "**Floor.** Over VERIFIED experiments, N2G reaches this share of the "
+                  f"agent's lead over chance (0.5): {floor}."]  # fmt: skip
     return paired_report(
         rows,
         title="Neuron to Graph (N2G) as a non-LLM explainer baseline",

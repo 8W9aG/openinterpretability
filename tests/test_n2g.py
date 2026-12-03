@@ -102,8 +102,8 @@ def test_the_report_states_its_method():
         "token is masked in turn. A token stays exact",
         "is scored on the same held-out windows as the agent's explanation, by a rule fixed "
         "before scoring. Detection: active",
-        "graph with no pattern (the unit was not active on its top examples when run on their "
-        "own), so N2G answers inactive",
+        "graph with no pattern, because the unit was not active on its top examples run on "
+        "their own. N2G answers inactive",
         "a unit with several experiments counts more than once.",
     ):
         assert phrase in page, phrase

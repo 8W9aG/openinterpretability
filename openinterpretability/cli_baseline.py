@@ -439,6 +439,7 @@ def _graphs(records, directory: Path, device: str) -> dict:
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.n2g import Graph
     from openinterpretability.reproduce import pinned_environment
+    from openinterpretability.wiring_backfill import _release_cached_memory
 
     graphs, loaded, runner = {}, None, None
     order = sorted(records, key=lambda r: (r.submission.identifier.model_name,
@@ -455,8 +456,11 @@ def _graphs(records, directory: Path, device: str) -> dict:
         revision, pinned = pinned_environment(record)
         want = (sub.identifier.model_name, revision, pinned)
         if want != loaded:
+            # Free the last model and the allocator's cache first. Otherwise the next load
+            # plan counts that memory as used, and runs the model on the CPU.
             runner = None
             gc.collect()
+            _release_cached_memory()
             runner, loaded = _load_unit_runner(sub.identifier, device, pinned, revision), want
         click.echo(f"Building the N2G graph of {sub.identifier}…", err=True)
         texts = [e.text for e in sub.top_examples]
