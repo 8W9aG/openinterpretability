@@ -200,6 +200,33 @@ def test_a_layer_page_escapes_the_hypothesis_for_its_table(record, repo):
     assert "a \\| b ⏎ c" in (repo.parent / "out" / "Qwen--Qwen2.5-0.5B-L3.md").read_text()
 
 
+def test_a_layer_page_lists_its_units_by_slug_under_a_table_header(record, repo):
+    wiki, out = repo / "wiki", repo.parent / "out"
+    sub = record.submission
+    ident = sub.identifier.model_copy(update={"neuron_idx": 20})
+    newer = record.model_copy(
+        update={
+            "submission": sub.model_copy(update={"identifier": ident}),
+            "verdict": record.verdict.model_copy(
+                update={"timestamp": record.verdict.timestamp + timedelta(days=1)}
+            ),
+        }
+    )
+    write_experiment_page(record, wiki)
+    write_experiment_page(newer, wiki)  # newest first, so N20 comes before N117 in the entries
+    gw.export_github_wiki(wiki, out, REPO)
+    lines = (out / "Qwen--Qwen2.5-0.5B-L3.md").read_text().splitlines()
+    header = lines.index("| Unit | Latest status | Hypothesis |")
+    assert lines[header + 1] == "| --- | --- | --- |"
+    units = [gw.flat_name(r.submission.identifier.slug) for r in (record, newer)]
+    rows = lines[header + 2 : header + 4]
+    assert [row.split("](")[1].split(")")[0] for row in rows] == sorted(units)
+    assert (out / "_Sidebar.md").read_text() == (
+        "**[Home](Home)**\n\n**Qwen--Qwen2.5-0.5B**  \n"
+        "[L3](Qwen--Qwen2.5-0.5B-L3)\n\n" + gw.GENERATED
+    )
+
+
 def test_export_keeps_wiki_edits_to_pages_and_discussions(record, repo):
     wiki, out = repo / "wiki", repo.parent / "out"
     write_experiment_page(record, wiki)

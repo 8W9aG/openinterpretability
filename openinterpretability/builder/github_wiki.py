@@ -254,8 +254,8 @@ def strip_front_matter(text: str) -> str:
     """
     if not text.startswith("---\n"):
         return text
-    end = text.find("\n---\n", 3)
-    return text if end < 0 else text[end + len("\n---\n") :].lstrip("\n")
+    _, closed, body = text[3:].partition("\n---\n")
+    return body.lstrip("\n") if closed else text
 
 
 def discussion(text: str) -> str | None:
