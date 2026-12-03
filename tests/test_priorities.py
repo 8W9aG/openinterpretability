@@ -85,16 +85,17 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
     assert [u.slug for u in priorities.load(root)] == [units[1].slug, units[3].slug]
 
 
-def test_from_plan_keeps_poles_and_heads_in_order():
+def test_from_plan_keeps_planned_poles_and_heads_in_order():
     chosen = [
         SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2),
         SimpleNamespace(slug="EleutherAI--pythia-70m/L3/S0123456789ab", gain=0.5),
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N907-positive", gain=None),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N907-positive", gain=0.0),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N908-positive", gain=None),  # a reserve
     ]
     out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "note")
     assert [(u.slug, u.layer, u.index, u.pole, u.rank, u.gain, u.issue, u.note) for u in out] == [
         ("EleutherAI--pythia-70m/L4/H7", 4, 7, "head", 0, 0.2, 7005, "note"),
-        ("EleutherAI--pythia-70m/L5/N907-positive", 5, 907, "positive", 1, None, 7005, "note"),
+        ("EleutherAI--pythia-70m/L5/N907-positive", 5, 907, "positive", 1, 0.0, 7005, "note"),
     ]
 
 
