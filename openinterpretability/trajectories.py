@@ -19,7 +19,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +34,8 @@ SECRET = re.compile(
 ENVIRONMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=\S*")  # a variable set before a command
 SEPARATORS = re.compile(r"&&|\|\||;|\|")  # between the commands of one shell line
 COMMAND_WORDS = 4  # the most words of a command that its key keeps
+NEXT = "open-interpretability next"  # the command that draws an experiment and prints it
+FIXED = "draw is fixed: "  # in the prompt of an ``explain --run`` session (loop_sessions)
 USAGE = (
     "input_tokens",
     "cache_read_input_tokens",
@@ -114,6 +116,7 @@ class Step:
     seconds: float | None  # from the call to its result; None when one time is missing
     chars: int  # the characters of its result, which the context then holds
     tokens: float  # its equal part of the tokens of the request that made it
+    bounded: bool = False  # it set a limit or an offset, so it read only part of a file
 
     @property
     def key(self) -> str:
@@ -141,16 +144,28 @@ class Trajectory:
     requests: int = 0  # API requests
     tokens: int = 0  # input, cache and output tokens of every request
     seconds: float = 0.0  # from the first to the last timestamp
+    session: str = ""  # the driver's session id: a subagent's is its folder's
+    start: datetime | None = None  # the first timestamp
+    end: datetime | None = None  # the last timestamp
+    draw_text: str = ""  # redacted text that names the draw: a prompt or `next`'s output
+    draw: str = ""  # the draw's kind, for example "explore" (trajectory_joins.join)
+    unit: str = ""  # the drawn unit's slug
+    record: str = ""  # the record that the session wrote, under wiki/experiments/
+    strays: list[str] = field(default_factory=list)  # where it strays from the skill
 
     def line(self) -> str:
         """One line that sums the trajectory up.
 
         Returns:
             The name, the role, the calls, failures, retries, requests, tokens and minutes.
+            Then the draw, the record and the strays, when the trajectory has them.
 
         Examples:
             >>> Trajectory("s", True, requests=2, tokens=1234, seconds=90).line()
             's (subagent): 0 calls, 0 failed, 0 retries, 2 requests, 1,234 tokens, 1.5 min'
+            >>> Trajectory("s", False, draw="explore", unit="m/L1/N2-positive",
+            ...            record="m/L1/N2-positive/x.json", strays=["a"]).line().split("min, ")[1]
+            'explore on m/L1/N2-positive, record m/L1/N2-positive/x.json, 1 strays'
         """
         failed = sum(s.failed for s in self.steps)
         retries = sum(s.retry for s in self.steps)
@@ -159,6 +174,14 @@ class Trajectory:
             f"{self.name} ({role}): {len(self.steps)} calls, {failed} failed, "
             f"{retries} retries, {self.requests} requests, {self.tokens:,} tokens, "
             f"{self.seconds / 60:.1f} min"
+        ) + "".join(
+            f", {part}"
+            for part in (
+                self.draw and f"{self.draw} on {self.unit}",
+                self.record and f"record {self.record}",
+                self.strays and f"{len(self.strays)} strays",
+            )
+            if part
         )
 
 
@@ -169,28 +192,30 @@ def _time(value: Any) -> datetime | None:
         value: The line's ``timestamp``.
 
     Returns:
-        The time, or None when there is none or it can't be read.
+        The time, or None when there is none or it can't be read. A time with no zone is
+        in UTC.
     """
     try:
-        return datetime.fromisoformat(value)
+        at = datetime.fromisoformat(value)
     except (TypeError, ValueError):
         return None
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
-def _chars(content: Any) -> int:
-    """The characters of a tool result's content.
+def _text(content: Any) -> str:
+    """The text of a message's or a tool result's content.
 
     Args:
-        content: The result's ``content``: a string, or a list of text blocks.
+        content: The ``content``: a string, or a list of text blocks.
 
     Returns:
-        The characters, or 0 for content of another type.
+        The text, or "" for content of another type.
     """
     if isinstance(content, str):
-        return len(content)
+        return content
     if isinstance(content, list):
-        return sum(len(str(b.get("text", ""))) for b in content if isinstance(b, dict))
-    return 0
+        return "".join(str(b.get("text", "")) for b in content if isinstance(b, dict))
+    return ""
 
 
 @dataclass
@@ -204,6 +229,8 @@ class _Read:
     # call id → whether its result is an error, the result's characters and its time
     times: list[datetime] = field(default_factory=list)
     cwd: str = ""
+    draws: set[str] = field(default_factory=set)  # the ids of calls that ran NEXT
+    draw_text: str = ""  # the first prompt with FIXED, or the first result of NEXT
 
 
 def _read(path: Path) -> _Read:
@@ -235,16 +262,22 @@ def _read(path: Path) -> _Read:
         if entry.get("type") == "assistant" and isinstance(message.get("usage"), dict):
             found.usage[request] = sum(message["usage"].get(k) or 0 for k in USAGE)
         content = message.get("content")
+        if entry.get("type") == "user" and FIXED in _text(content) and not found.draw_text:
+            found.draw_text = _text(content)
         for block in content if isinstance(content, list) else []:
             if not isinstance(block, dict):
                 continue
             if block.get("type") == "tool_use":
                 found.calls.append((str(block.get("id")), request, block.get("input"),
                                     str(block.get("name")), at))  # fmt: skip
+                if block.get("name") == "Bash" and NEXT in call_argument(block.get("input")):
+                    found.draws.add(str(block.get("id")))
             elif block.get("type") == "tool_result":
-                found.results[str(block.get("tool_use_id"))] = (
-                    bool(block.get("is_error")), _chars(block.get("content")), at
-                )  # fmt: skip
+                text = _text(block.get("content"))
+                call = str(block.get("tool_use_id"))
+                found.results[call] = (bool(block.get("is_error")), len(text), at)
+                if call in found.draws and not found.draw_text:
+                    found.draw_text = text
     return found
 
 
@@ -272,12 +305,18 @@ def trajectory(path: Path, home: str = "") -> Trajectory:
     """
     read = _read(path)
     per_request = Counter(request for _, request, _, _, _ in read.calls)
+    subagent = path.parent.name == "subagents"
+    start, end = (min(read.times), max(read.times)) if read.times else (None, None)
     found = Trajectory(
         name=path.stem,
-        subagent=path.parent.name == "subagents",
+        subagent=subagent,
         requests=len(read.usage),
         tokens=sum(read.usage.values()),
-        seconds=(max(read.times) - min(read.times)).total_seconds() if read.times else 0.0,
+        seconds=(end - start).total_seconds() if start and end else 0.0,
+        session=path.parent.parent.name if subagent else path.stem,
+        start=start,
+        end=end,
+        draw_text=redact(read.draw_text, read.cwd, home),
     )
     failed_before: set[tuple[str, str]] = set()
     for call, request, arguments, tool, at in read.calls:
@@ -288,6 +327,7 @@ def trajectory(path: Path, home: str = "") -> Trajectory:
             tool=tool, argument=argument, failed=failed,
             retry=(tool, argument) in failed_before, seconds=seconds, chars=chars,
             tokens=read.usage.get(request, 0) / per_request[request],
+            bounded=isinstance(arguments, dict) and bool({"limit", "offset"} & arguments.keys()),
         ))  # fmt: skip
         if failed:
             failed_before.add((tool, argument))
