@@ -257,7 +257,7 @@ def event_lines(event: dict) -> list[str]:
         if block.get("type") == "text" and (text := str(block.get("text", "")).strip()):
             out.append(_cut(f"{indent}| {text.splitlines()[0]}"))
         elif block.get("type") == "tool_use":
-            out.append(_cut(f"{indent}{block.get('name')}: {_argument(block.get('input'))}"))
+            out.append(_cut(f"{indent}{block.get('name')}: {call_argument(block.get('input'))}"))
     return out
 
 
@@ -267,7 +267,7 @@ ARGUMENTS = {"Bash": "command", "Read": "file_path", "Edit": "file_path", "Write
              "WebFetch": "url", "WebSearch": "query"}  # fmt: skip
 
 
-def _argument(arguments) -> str:
+def call_argument(arguments) -> str:
     """The first known or string argument of a tool call, on one line.
 
     Args:
@@ -275,6 +275,12 @@ def _argument(arguments) -> str:
 
     Returns:
         The argument, or "" when there is none.
+
+    Examples:
+        >>> call_argument({"command": "make  test"}), call_argument({"n": 1, "x": "y"})
+        ('make test', 'y')
+        >>> call_argument(None)
+        ''
     """
     if not isinstance(arguments, dict):
         return ""
