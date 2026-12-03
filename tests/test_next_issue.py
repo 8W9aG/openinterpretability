@@ -22,6 +22,7 @@ def no_comments(monkeypatch):
     monkeypatch.setattr(next_issue, "comments_of", lambda number: [])
     monkeypatch.setattr(next_issue, "open_blockers", lambda number: [])
     monkeypatch.setattr(next_issue, "own_claims", lambda: [])
+    monkeypatch.setattr(next_issue, "unclaimed", list)
     monkeypatch.setattr(next_issue, "open_pr_mentions", lambda repo, maintainer: "")
 
 
@@ -74,6 +75,38 @@ def test_choose_pulls_from_the_backlog_when_the_release_has_nothing(monkeypatch)
     monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
     result = next_issue.choose()
     assert result["pulled"] and result["pick"]["number"] == 8  # area: models is held back
+
+
+def _claims_on(monkeypatch, numbers):
+    """Claim branches on the issues ``numbers``, held by any agent."""
+    unclaimed = lambda issues: [i for i in issues if i["number"] not in numbers]  # noqa: E731
+    monkeypatch.setattr(next_issue, "unclaimed", unclaimed)
+
+
+def test_a_claimed_issue_is_never_the_pick(monkeypatch):  # #8617
+    # 3 has no Linear state (Linear marked it Done), but another agent's claim holds it.
+    release = [_issue(3, "pipe", "urgent"), _issue(4, "site", "medium")]
+    monkeypatch.setattr(next_issue, "next_milestone", lambda: "v9.9.9")
+    monkeypatch.setattr(next_issue, "linear_states", dict)
+    monkeypatch.setattr(next_issue, "open_issues", lambda m: release)
+    monkeypatch.setattr(next_issue, "gh_json", lambda *a: [])
+    monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
+    assert next_issue.choose()["pick"]["number"] == 3
+    _claims_on(monkeypatch, {3})
+    result = next_issue.choose()
+    assert result["pick"]["number"] == 4 and result["runners_up"] == []
+
+
+def test_a_claimed_backlog_issue_is_not_pulled(monkeypatch):  # #8617
+    backlog = [_issue(7, "site", "urgent"), _issue(8, "site", "low")]
+    monkeypatch.setattr(next_issue, "next_milestone", lambda: "v9.9.9")
+    monkeypatch.setattr(next_issue, "linear_states", dict)
+    monkeypatch.setattr(next_issue, "open_issues", lambda m: [_issue(2, "a")] if m else backlog)
+    _claims_on(monkeypatch, {2, 7})
+    monkeypatch.setattr(next_issue, "gh_json", lambda *a: [])
+    monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
+    result = next_issue.choose()
+    assert result["pulled"] and result["pick"]["number"] == 8 and result["runners_up"] == []
 
 
 def test_unprioritised_finds_issues_with_neither_source():
