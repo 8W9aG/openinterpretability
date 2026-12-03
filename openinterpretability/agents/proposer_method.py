@@ -58,4 +58,8 @@ many varied examples. Narrow classes are fine.
 reviewer's held-out texts will break. If some examples don't fit, say so.
 11. If you know the unit's history, address each failed gate and probe in it, and never \
 repeat a hypothesis that was rejected.
+12. For a neuron pole or a dictionary latent, also write `output_effect`: what the model \
+writes when the unit is clamped high on neutral text. Read it from the promoted tokens and \
+from the text that follows the peaks, not from the trigger. A judge must be able to pick \
+the steered texts from this sentence. If you expect no visible effect, say so.
 """

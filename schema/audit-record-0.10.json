@@ -2639,6 +2639,19 @@
      "default": null,
      "description": "A neuron's other pole, from the same scan: its top examples and histogram, shown beside this pole on the neuron page (reported, not gated)."
     },
+    "output_effect": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What the model writes when the unit is clamped high on neutral text, as the proposer predicts it. A new neuron-pole or latent hypothesis states it; older records and heads have none (#3211, reported, not gated).",
+     "title": "Output Effect"
+    },
     "patchscope": {
      "anyOf": [
       {

@@ -149,6 +149,7 @@ def write_submission(
             f"not on {ident}."
         )
     sister, draft = sister_draft(sister_file, ident, draft)
+    refuse_without_effect(ident, draft, sister)
     submission = build_submission(agent, draft, runner, evidence)
     after = readouts(runner, submission, draft)
     # An evidence file carries the scan's costs; a one-step audit measured them here.
@@ -176,6 +177,30 @@ def write_submission(
     click.echo(f"Wrote {out}")
 
 
+def refuse_without_effect(ident, draft, sister) -> None:
+    """Raise ``click.UsageError`` for a new pole or latent draft with no output effect.
+
+    A sister study keeps the sister's effect, which an older record does not have.
+
+    Args:
+        ident: The unit that the draft is about.
+        draft: The proposer's draft, which has ``output_effect``.
+        sister: The sister record of a sister study, or ``None``. A sister study is not
+            checked.
+
+    Raises:
+        click.UsageError: The draft is on a neuron pole or a latent, it is not a sister
+            study, and it has no output effect.
+    """
+    from openinterpretability.core.steering import require_output_effect
+
+    if sister is None:
+        try:
+            require_output_effect(ident, draft.output_effect)
+        except ValueError as exc:
+            raise click.UsageError(str(exc)) from exc
+
+
 def sister_draft(sister_file, ident, draft):
     """Return ``(sister record, draft)``.
 
@@ -188,7 +213,8 @@ def sister_draft(sister_file, ident, draft):
         return None, draft
     sister = load_sister(sister_file, ident)
     text = sister.submission.natural_language_explanation
-    return sister, draft.model_copy(update={"explanation": text})
+    effect = sister.submission.output_effect
+    return sister, draft.model_copy(update={"explanation": text, "output_effect": effect})
 
 
 def build_submission(agent, draft, runner, evidence):
