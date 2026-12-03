@@ -1,0 +1,426 @@
+{
+  "transcripts": 830,
+  "calls": 17961,
+  "failed": 1412,
+  "retries": 72,
+  "tokens": 846016152,
+  "commands": [
+    {
+      "key": "uv run python",
+      "calls": 296,
+      "failed": 285,
+      "retries": 9
+    },
+    {
+      "key": "ls",
+      "calls": 386,
+      "failed": 68,
+      "retries": 10
+    },
+    {
+      "key": "McpTaskCheck",
+      "calls": 62,
+      "failed": 62,
+      "retries": 0
+    },
+    {
+      "key": "uv run open-interpretability audit",
+      "calls": 302,
+      "failed": 48,
+      "retries": 2
+    },
+    {
+      "key": "jq",
+      "calls": 564,
+      "failed": 45,
+      "retries": 0
+    },
+    {
+      "key": "python3",
+      "calls": 368,
+      "failed": 40,
+      "retries": 0
+    },
+    {
+      "key": "sleep 60",
+      "calls": 36,
+      "failed": 36,
+      "retries": 0
+    },
+    {
+      "key": "uv run open-interpretability worker",
+      "calls": 112,
+      "failed": 32,
+      "retries": 0
+    },
+    {
+      "key": "Grep",
+      "calls": 423,
+      "failed": 27,
+      "retries": 11
+    },
+    {
+      "key": "export OPENINTERPRETABILITY_WORKER=/run/user/1000/openinterpretability-worker.sock",
+      "calls": 22,
+      "failed": 22,
+      "retries": 0
+    },
+    {
+      "key": "Monitor",
+      "calls": 76,
+      "failed": 20,
+      "retries": 0
+    },
+    {
+      "key": "uv run open-interpretability show",
+      "calls": 350,
+      "failed": 20,
+      "retries": 2
+    },
+    {
+      "key": "Read",
+      "calls": 2299,
+      "failed": 19,
+      "retries": 4
+    },
+    {
+      "key": "uv run open-interpretability next",
+      "calls": 210,
+      "failed": 18,
+      "retries": 0
+    },
+    {
+      "key": "sleep 120",
+      "calls": 18,
+      "failed": 17,
+      "retries": 0
+    }
+  ],
+  "files": [
+    {
+      "path": ".claude/skills/interpretability-illusions-review/SKILL.md",
+      "transcripts": 279,
+      "reads": 305,
+      "chars": 1995810
+    },
+    {
+      "path": "exchange/*/review.check.prompt.md",
+      "transcripts": 229,
+      "reads": 320,
+      "chars": 8428658
+    },
+    {
+      "path": "exchange/*/review.probes.json",
+      "transcripts": 185,
+      "reads": 264,
+      "chars": 2668125
+    },
+    {
+      "path": "exchange/*/review.prompt.md",
+      "transcripts": 151,
+      "reads": 186,
+      "chars": 2105670
+    },
+    {
+      "path": "exchange/*/ev.prompt.md",
+      "transcripts": 101,
+      "reads": 107,
+      "chars": 2571098
+    },
+    {
+      "path": "exchange/*/score.detection.prompt.md",
+      "transcripts": 49,
+      "reads": 51,
+      "chars": 436959
+    },
+    {
+      "path": "exchange/*/score.fuzzing.prompt.md",
+      "transcripts": 48,
+      "reads": 53,
+      "chars": 414675
+    },
+    {
+      "path": "exchange/*/ev.hypothesis.json",
+      "transcripts": 38,
+      "reads": 50,
+      "chars": 212915
+    },
+    {
+      "path": "openinterpretability/harness/hooks.py",
+      "transcripts": 23,
+      "reads": 56,
+      "chars": 263923
+    },
+    {
+      "path": "~/.claude/projects/~-dev-openinterpretability/memory/loop-run-gotchas.md",
+      "transcripts": 23,
+      "reads": 26,
+      "chars": 65945
+    },
+    {
+      "path": ".claude/skills/choose-next-experiment/SKILL.md",
+      "transcripts": 20,
+      "reads": 21,
+      "chars": 414309
+    },
+    {
+      "path": "openinterpretability/core/agent_names.py",
+      "transcripts": 18,
+      "reads": 20,
+      "chars": 67520
+    },
+    {
+      "path": "exchange/*/review.session.json",
+      "transcripts": 16,
+      "reads": 24,
+      "chars": 38019
+    },
+    {
+      "path": "exchange/*/review.check.session.json",
+      "transcripts": 12,
+      "reads": 27,
+      "chars": 45650
+    },
+    {
+      "path": "~/.claude/projects/~-dev-openinterpretability/memory/local-lint-gotchas.md",
+      "transcripts": 12,
+      "reads": 13,
+      "chars": 14118
+    }
+  ],
+  "tools": [
+    {
+      "tool": "Bash",
+      "calls": 12171,
+      "tokens": 573284966,
+      "seconds": 101225.6
+    },
+    {
+      "tool": "Read",
+      "calls": 2299,
+      "tokens": 72636467,
+      "seconds": 356.0
+    },
+    {
+      "tool": "Write",
+      "calls": 896,
+      "tokens": 38147825,
+      "seconds": 75.8
+    },
+    {
+      "tool": "Agent",
+      "calls": 617,
+      "tokens": 17588450,
+      "seconds": 43582.0
+    },
+    {
+      "tool": "Grep",
+      "calls": 423,
+      "tokens": 17386808,
+      "seconds": 20.6
+    },
+    {
+      "tool": "SendMessage",
+      "calls": 428,
+      "tokens": 9548661,
+      "seconds": 89.1
+    },
+    {
+      "tool": "Skill",
+      "calls": 247,
+      "tokens": 7236709,
+      "seconds": 9.7
+    },
+    {
+      "tool": "Glob",
+      "calls": 192,
+      "tokens": 6848064,
+      "seconds": 35.5
+    },
+    {
+      "tool": "ListAgents",
+      "calls": 193,
+      "tokens": 6381134,
+      "seconds": 2.8
+    },
+    {
+      "tool": "TaskStop",
+      "calls": 127,
+      "tokens": 5631298,
+      "seconds": 0.6
+    },
+    {
+      "tool": "Edit",
+      "calls": 151,
+      "tokens": 4384827,
+      "seconds": 0.5
+    },
+    {
+      "tool": "Monitor",
+      "calls": 76,
+      "tokens": 4257083,
+      "seconds": 1.3
+    },
+    {
+      "tool": "McpTaskCheck",
+      "calls": 62,
+      "tokens": 1796049,
+      "seconds": 0.8
+    },
+    {
+      "tool": "Yield",
+      "calls": 16,
+      "tokens": 1036143,
+      "seconds": 606.7
+    },
+    {
+      "tool": "ToolSearch",
+      "calls": 10,
+      "tokens": 573824,
+      "seconds": 0.0
+    }
+  ],
+  "draws": [
+    {
+      "draw": "",
+      "transcripts": 610,
+      "calls": 10699,
+      "failed": 728,
+      "retries": 35,
+      "tokens": 479932364
+    },
+    {
+      "draw": "revise",
+      "transcripts": 89,
+      "calls": 3186,
+      "failed": 324,
+      "retries": 12,
+      "tokens": 155924292
+    },
+    {
+      "draw": "independent_review",
+      "transcripts": 61,
+      "calls": 2160,
+      "failed": 177,
+      "retries": 13,
+      "tokens": 119775726
+    },
+    {
+      "draw": "sister",
+      "transcripts": 7,
+      "calls": 398,
+      "failed": 39,
+      "retries": 4,
+      "tokens": 30660751
+    },
+    {
+      "draw": "new_hypothesis",
+      "transcripts": 23,
+      "calls": 527,
+      "failed": 57,
+      "retries": 2,
+      "tokens": 24045121
+    },
+    {
+      "draw": "explore",
+      "transcripts": 19,
+      "calls": 518,
+      "failed": 52,
+      "retries": 1,
+      "tokens": 16846340
+    },
+    {
+      "draw": "reevaluate",
+      "transcripts": 17,
+      "calls": 262,
+      "failed": 11,
+      "retries": 2,
+      "tokens": 11197142
+    },
+    {
+      "draw": "rescan",
+      "transcripts": 4,
+      "calls": 211,
+      "failed": 24,
+      "retries": 3,
+      "tokens": 7634416
+    }
+  ],
+  "strays": [
+    {
+      "stray": "skill re-read: interpretability-illusions-review",
+      "transcripts": 26,
+      "count": 26
+    },
+    {
+      "stray": "skipped step: open-interpretability ask",
+      "transcripts": 22,
+      "count": 22
+    },
+    {
+      "stray": "skipped step: open-interpretability score",
+      "transcripts": 14,
+      "count": 14
+    },
+    {
+      "stray": "skipped step: gh pr ready",
+      "transcripts": 10,
+      "count": 10
+    },
+    {
+      "stray": "skipped step: git add wiki",
+      "transcripts": 8,
+      "count": 8
+    },
+    {
+      "stray": "skipped step: open-interpretability priorities prune",
+      "transcripts": 8,
+      "count": 8
+    },
+    {
+      "stray": "skill re-read: land-experiment",
+      "transcripts": 7,
+      "count": 7
+    },
+    {
+      "stray": "skipped step: make check",
+      "transcripts": 7,
+      "count": 7
+    },
+    {
+      "stray": "skipped step: open-interpretability evidence push",
+      "transcripts": 7,
+      "count": 7
+    },
+    {
+      "stray": "skipped step: open-interpretability review",
+      "transcripts": 7,
+      "count": 7
+    },
+    {
+      "stray": "skipped step: open-interpretability audit",
+      "transcripts": 5,
+      "count": 5
+    },
+    {
+      "stray": "skipped step: gh pr create",
+      "transcripts": 4,
+      "count": 4
+    },
+    {
+      "stray": "skipped step: git push",
+      "transcripts": 3,
+      "count": 3
+    },
+    {
+      "stray": "skipped step: open-interpretability wiki",
+      "transcripts": 3,
+      "count": 3
+    },
+    {
+      "stray": "skipped step: git commit",
+      "transcripts": 2,
+      "count": 2
+    }
+  ]
+}

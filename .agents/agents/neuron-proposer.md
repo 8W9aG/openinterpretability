@@ -23,7 +23,7 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
 
 1. Read the prompt. Its system prompt holds the method, distilled from the `native-neuron-audit`, `vocab-projection-lookahead` and `neuron-family-triage` skills (`openinterpretability/agents/proposer_method.py`). Don't read those skill files. For an attention head that the prompt shows to be broad, the method's point on broad heads applies.
 2. For a revision, read the unit's history first: `uv run open-interpretability show wiki/experiments/<model slug>/L<layer>/N<idx>-<pole>` summarises every experiment on it (verdict, failed gates and probes, Discussion). A revision must address the failed gates and probes recorded there. Never copy an earlier hypothesis that was REJECTED. A first audit has no history: skip this step.
-3. Only if the evidence leaves a real doubt that one measurement settles, you may measure your own minimal pairs (the protocol allows it), with `uv run python` and `openinterpretability.harness.hooks.NeuronHookRunner`. Only run `uv run` commands. Don't edit any file other than your answer.
+3. Only if the evidence leaves a real doubt that one measurement settles, you may measure your own minimal pairs (the protocol allows it), with `uv run python` and `openinterpretability.harness.hooks.NeuronHookRunner`. A loop session and `explain --run` deny `uv run python` (#3258): there, don't try it, and answer from the evidence in the prompt. Only run `uv run` commands. Don't edit any file other than your answer.
 4. Write the hypothesis:
    - `explanation`: one or two sentences precise enough that a third party can label new text "predicted active" or "predicted inactive". It must predict activity better than "fires on the trigger tokens" in the confound profile.
    - `mechanism`: `retrospective` or `lookahead`. For lookahead, list `target_upcoming_tokens`.
@@ -33,10 +33,12 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
 
 ## Output
 
-Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check that it parses:
+Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check it against the schema:
 
 ```bash
-uv run python -c "import sys; from openinterpretability.agents.proposer import HypothesisDraft; HypothesisDraft.model_validate_json(open(sys.argv[1]).read())" <name>.hypothesis.json
+uv run open-interpretability show <name>.hypothesis.json
 ```
+
+It prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again.
 
 Reply with the answer's path, a one-line summary of the hypothesis, and your exact model ID (for example `claude-opus-5-5`). The caller records that ID as the proposer, so it must be the model that actually answered.

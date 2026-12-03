@@ -26,7 +26,10 @@ CONTEXT_TOKENS = 8  # tokens shown before an example's peak
 
 
 def show(path: Path, full: bool = False) -> str:
-    """Summarise ``path``: a record, submission or evidence JSON, or a unit's directory.
+    """Summarise ``path``: a record, submission, draft or evidence JSON, or a unit's directory.
+
+    A draft that doesn't match ``HypothesisDraft`` raises the validation error, so a
+    proposer can check its answer with ``show`` where ``uv run python`` is denied (#3258).
 
     For a directory, it lists every experiment on the unit, oldest first, with each
     page's Discussion.
@@ -41,7 +44,11 @@ def show(path: Path, full: bool = False) -> str:
         return show_submission(NeuronAuditSubmission.model_validate_json(text))
     if "top_examples" in data:
         return show_evidence(ScanEvidence.model_validate_json(text), full)
-    raise ValueError(f"{path} is not a record, submission or scan evidence")
+    if "counterfactuals" in data:  # a proposer's answer, before `audit --hypothesis`
+        from openinterpretability.agents.proposer import HypothesisDraft
+
+        return show_draft(HypothesisDraft.model_validate_json(text))
+    raise ValueError(f"{path} is not a record, submission, hypothesis draft or scan evidence")
 
 
 def show_unit(unit_dir: Path, full: bool = False) -> str:
@@ -121,6 +128,25 @@ def show_submission(sub: NeuronAuditSubmission) -> str:
     ]
     lines += _hypothesis(sub)
     lines.append(f"Counterfactuals: {len(sub.counterfactuals)}")
+    return "\n".join(lines)
+
+
+def show_draft(draft) -> str:
+    """A proposer's hypothesis draft: its explanation, mechanism and counterfactual pairs.
+
+    Args:
+        draft: A valid ``HypothesisDraft``.
+
+    Returns:
+        The summary.
+    """
+    lines = [
+        f"Hypothesis draft:\n{fence(draft.explanation)}",
+        f"Tokens: {_tokens(draft.activating_tokens)} · mechanism {draft.mechanism}"
+        + (f" → {_tokens(draft.target_upcoming_tokens)}" if draft.target_upcoming_tokens else ""),
+        f"{len(draft.counterfactuals)} counterfactual pair(s), {len(draft.rivals)} rival(s), "
+        + ("an output effect" if draft.output_effect else "no output effect"),
+    ]
     return "\n".join(lines)
 
 

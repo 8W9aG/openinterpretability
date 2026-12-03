@@ -44,13 +44,17 @@ USAGE = (
 )
 
 
+EXCHANGE_UNIT = re.compile(r"(?:^|(?<=/))exchange/[^/]+/")  # a unit's folder in exchange/
+
+
 def redact(text: str, cwd: str = "", home: str = "") -> str:
     """``text`` with no local paths and no secrets.
 
     Args:
         text: A command, a path or other text from a transcript.
         cwd: The session's working directory. Paths in it become relative.
-        home: The home directory, which becomes ``~``.
+        home: The home directory, which becomes ``~``. So does its form in a Claude Code
+            project folder's name, with ``-`` for ``/`` (``-home-u-repo``).
 
     Returns:
         The redacted text.
@@ -58,14 +62,16 @@ def redact(text: str, cwd: str = "", home: str = "") -> str:
     Examples:
         >>> redact("cat /home/u/repo/a.md /home/u/b", "/home/u/repo", "/home/u")
         'cat a.md ~/b'
+        >>> redact("~/.claude/projects/-home-u-repo/memory/a.md", "", "/home/u")
+        '~/.claude/projects/~-repo/memory/a.md'
         >>> redact("GH_TOKEN=abc gh pr list && echo ghp_0123456789abc")
         'GH_TOKEN=*** gh pr list && echo ghp_***'
     """
     cwd = cwd.rstrip("/")
     if cwd:
         text = text.replace(cwd + "/", "").replace(cwd, ".")
-    if home:
-        text = text.replace(home.rstrip("/"), "~")
+    if home := home.rstrip("/"):
+        text = text.replace(home, "~").replace(home.replace("/", "-"), "~")
     return SECRET.sub(lambda m: f"{m.group(2)}=***" if m.group(2) else f"{m.group(1)}***", text)
 
 
@@ -412,8 +418,27 @@ def mine(trajectories: list[Trajectory], top: int = 10) -> dict[str, Any]:
     }
 
 
+def file_kind(path: str) -> str:
+    """``path`` with its unit's folder under ``exchange/`` as ``*``, so units add up.
+
+    Each experiment reads its own copy of the same files, and a unit's exchange folder is
+    not published, so the mining counts the kind of file, not the unit's file.
+
+    Args:
+        path: A redacted path that a ``Read`` call read.
+
+    Returns:
+        The path, with ``exchange/<unit>/`` as ``exchange/*/``.
+
+    Examples:
+        >>> file_kind("exchange/ev.json")  # tests/test_trajectories.py has unit folders
+        'exchange/ev.json'
+    """
+    return EXCHANGE_UNIT.sub("exchange/*/", path)
+
+
 def _files(trajectories: list[Trajectory]) -> list[dict[str, Any]]:
-    """Each file that a ``Read`` call read: its transcripts, reads and characters.
+    """Each kind of file that a ``Read`` call read: its transcripts, reads and characters.
 
     Args:
         trajectories: The trajectories.
@@ -424,12 +449,12 @@ def _files(trajectories: list[Trajectory]) -> list[dict[str, Any]]:
     """
     files: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])  # transcripts, reads, chars
     for t in trajectories:
-        read = [s for s in t.steps if s.tool == "Read"]
-        for path in {s.argument for s in read}:
+        read = [(file_kind(s.argument), s.chars) for s in t.steps if s.tool == "Read"]
+        for path in {path for path, _ in read}:
             files[path][0] += 1
-        for s in read:
-            files[s.argument][1] += 1
-            files[s.argument][2] += s.chars
+        for path, chars in read:
+            files[path][1] += 1
+            files[path][2] += chars
     return [
         {"path": p, "transcripts": v[0], "reads": v[1], "chars": v[2]}
         for p, v in sorted(files.items(), key=lambda i: (-i[1][0], -i[1][2], i[0]))
