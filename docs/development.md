@@ -69,6 +69,8 @@ Claude Code gives a `/loop` iteration no way to clear or compact its own context
 
 `uv run open-interpretability loop-tokens logs/loop` prints each session's requests and tokens, and the tokens per landed experiment and per merged issue.
 
+`uv run open-interpretability trajectories ~/.claude/projects/<project>` reads the Claude Code transcripts of the sessions and their subagents. It prints one line per transcript, then the friction (#3258). The friction is the commands that fail most, the retries, the files that most transcripts read, and each tool's tokens and time. The API reports tokens per request, so a request with more than one tool call gives each call an equal part. In what it prints, the command replaces the home directory and the working directory, and it masks strings that look like tokens or keys. Commit only `--json` aggregates, for example to `docs/analyses/`, and never a raw transcript.
+
 ## Pull requests
 
 CI runs three required jobs on every PR. *Lint and tests* is in [labinacan-ci.yml](../.github/workflows/labinacan-ci.yml), with the other generic checks: mutation testing and accessibility. The record jobs are in [ci.yml](../.github/workflows/ci.yml) (#6630).
