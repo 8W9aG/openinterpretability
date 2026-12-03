@@ -1,4 +1,4 @@
-"""Tests for one-round live counterfactual measurement and refinement (#8208)."""
+"""Tests for live counterfactual measurement and refinement rounds (#8208, #7005)."""
 
 from __future__ import annotations
 
@@ -50,12 +50,12 @@ def _draft(
     )
 
 
-def test_measure_feedback_empty_when_examples_have_no_positive_scale():
-    assert proposer_refine.measure_feedback(None, _ident(), [], _draft()) == ""
-    assert proposer_refine.measure_feedback(None, _ident(), [_example(0.0)], _draft()) == ""
+def test_measure_round_empty_when_examples_have_no_positive_scale():
+    assert proposer_refine.measure_round(None, _ident(), [], _draft())[0] == ""
+    assert proposer_refine.measure_round(None, _ident(), [_example(0.0)], _draft())[0] == ""
 
 
-def test_measure_feedback_formats_pass_fail_unmeasured_and_ablation(monkeypatch):
+def test_measure_round_formats_pass_fail_unmeasured_and_ablation(monkeypatch):
     strengths = {
         "cat a": 3.0,
         "dog a": 1.0,  # observed +0.500 vs expected +0.500 -> PASS
@@ -90,11 +90,11 @@ def test_measure_feedback_formats_pass_fail_unmeasured_and_ablation(monkeypatch)
         ),
     )
 
-    feedback = proposer_refine.measure_feedback(
+    feedback = proposer_refine.measure_round(
         "RUNNER", _ident(), [_example(4.0)], _draft(),
         head_profile="HP", dictionary_profile="DP", first_token_floor=True,
         superposition_profile="SP", policy=ReviewPolicy(activation_threshold=0.3),
-    )  # fmt: skip
+    )[0]  # fmt: skip
 
     assert captured["unit_args"] == (_ident(), "HP", "DP", True, "SP")
     assert captured["runner"] == "RUNNER"
@@ -117,7 +117,7 @@ def test_measure_feedback_formats_pass_fail_unmeasured_and_ablation(monkeypatch)
     assert proposer_refine.REFINE_INSTRUCTIONS in feedback
 
 
-def test_measure_feedback_handles_retrospective_and_no_edited_pairs(monkeypatch):
+def test_measure_round_handles_retrospective_and_no_edited_pairs(monkeypatch):
     class FakeUnit:
         def ablation(self, runner):
             return runner
@@ -137,7 +137,7 @@ def test_measure_feedback_handles_retrospective_and_no_edited_pairs(monkeypatch)
 
     # First check: small scale (< 1.0), default policy, retrospective mechanism, and cf_act=None.
     draft = _draft([("cat a", "dog a", 0.5)] * 3)
-    fb = proposer_refine.measure_feedback("R", _ident(), [_example(0.5)], draft)
+    fb = proposer_refine.measure_round("R", _ident(), [_example(0.5)], draft)[0]
     assert seen_ftf == [False]
     assert "Active threshold (0.25 * max): 0.1250." in fb
     assert "cf=unmeasured 'dog a' | unmeasured" in fb
@@ -145,14 +145,14 @@ def test_measure_feedback_handles_retrospective_and_no_edited_pairs(monkeypatch)
 
     # Second check: all unedited pairs -> draft_claims drops them -> no ablation line.
     unedited = _draft([("same", "same", 0.0)] * 3)
-    fb_no_pairs = proposer_refine.measure_feedback("R", _ident(), [_example(4.0)], unedited)
+    fb_no_pairs = proposer_refine.measure_round("R", _ident(), [_example(4.0)], unedited)[0]
     assert "Ablation on your base prompts" not in fb_no_pairs
 
 
 def test_refine_prompt_preserves_base_prefix_and_embeds_draft_and_feedback():
     d = _draft()
     out = proposer_refine.refine_prompt("BASE PROMPT", d, "FEEDBACK BLOCK")
-    assert out.startswith("BASE PROMPT\n\n## Your initial draft\n```json\n{\n")
+    assert out.startswith("BASE PROMPT\n\n## Your latest draft\n```json\n{\n")
     assert '\n  "explanation": "Fires on cat.",\n' in out
     assert out.endswith("\n```\n\nFEEDBACK BLOCK")
 
@@ -170,11 +170,12 @@ def test_refine_draft_calls_structured_only_when_feedback_present(monkeypatch):
     assert proposer_refine.refine_draft(FakeAgent(), "BASE", d1, "R", _ident(), []) is d1
     assert calls == []
 
-    def fake_feedback(runner, ident, examples, draft, **kw):
+    # The first round fails once, the second round measures d2 with no failure and stops.
+    def fake_round(runner, ident, examples, draft, **kw):
         fb_args.append((runner, ident, examples, draft, kw))
-        return "FB"
+        return ("FB", 1) if draft is d1 else ("FB2", 0)
 
-    monkeypatch.setattr(proposer_refine, "measure_feedback", fake_feedback)
+    monkeypatch.setattr(proposer_refine, "measure_round", fake_round)
     ex = [_example()]
     out = proposer_refine.refine_draft(
         FakeAgent(),
@@ -189,21 +190,94 @@ def test_refine_draft_calls_structured_only_when_feedback_present(monkeypatch):
         superposition_profile="SP",
     )
     assert out is d2
-    assert fb_args == [
-        (
-            "R",
-            _ident(),
-            ex,
-            d1,
-            {
-                "head_profile": "HP",
-                "dictionary_profile": "DP",
-                "first_token_floor": True,
-                "superposition_profile": "SP",
-            },
-        )
-    ]
+    kw = {
+        "head_profile": "HP",
+        "dictionary_profile": "DP",
+        "first_token_floor": True,
+        "superposition_profile": "SP",
+    }
+    assert fb_args == [("R", _ident(), ex, d1, kw), ("R", _ident(), ex, d2, kw)]
+    assert len(calls) == 1
     assert calls[0][0] is HypothesisDraft and "FB" in calls[0][1] and calls[0][1].startswith("BASE")
+
+
+def test_refine_draft_skips_the_call_when_the_first_round_is_clean(monkeypatch):
+    d1 = _draft()
+
+    class NoCall:
+        def structured(self, model, prompt):
+            raise AssertionError("a clean draft needs no refinement call")
+
+    monkeypatch.setattr(proposer_refine, "measure_round", lambda *a, **k: ("FB", 0))
+    assert proposer_refine.refine_draft(NoCall(), "BASE", d1, "R", _ident(), [_example()]) is d1
+
+
+def test_refine_draft_stops_after_the_round_limit(monkeypatch):
+    drafts = [_draft([(f"c{i}", f"d{i}", 0.1)] * 3) for i in range(5)]
+    measured, prompts = [], []
+
+    class FakeAgent:
+        def structured(self, model, prompt):
+            prompts.append(prompt)
+            return drafts[len(prompts)]
+
+    def failing_round(runner, ident, examples, draft, **kw):
+        measured.append(draft)
+        return f"FB{len(measured)}", 2
+
+    monkeypatch.setattr(proposer_refine, "measure_round", failing_round)
+    out = proposer_refine.refine_draft(FakeAgent(), "B", drafts[0], "R", _ident(), [_example()])
+    assert proposer_refine.REFINE_ROUNDS == 3
+    assert out is drafts[3]
+    assert measured == drafts[:3]
+    # Each round refines the latest draft with that round's feedback.
+    for i, prompt in enumerate(prompts):
+        assert prompt == proposer_refine.refine_prompt("B", drafts[i], f"FB{i + 1}")
+
+    measured.clear()
+    prompts.clear()
+    out = proposer_refine.refine_draft(
+        FakeAgent(), "B", drafts[0], "R", _ident(), [_example()], rounds=1
+    )
+    assert out is drafts[1] and measured == drafts[:1] and len(prompts) == 1
+
+
+def test_measure_round_counts_each_kind_of_failure(monkeypatch):
+    class FakeUnit:
+        def ablation(self, runner):
+            return None
+
+    strengths = {"cat a": 3.0, "dog a": 1.0, "cat b": 2.0, "dog b": 2.0, "cat c": None}
+    monkeypatch.setattr(proposer_refine, "unit_of", lambda *a: FakeUnit())
+    monkeypatch.setattr(proposer_refine, "peak_strength", lambda r, u, t: strengths.get(t))
+    lookahead = {"value": True}
+    monkeypatch.setattr(
+        proposer_refine,
+        "ablation_profile",
+        lambda *a: LookaheadProfile(is_lookahead=lookahead["value"], kl_divergence=0.1),
+    )
+    sections = {
+        "Ordinary-prose specificity check": ["head", "- a", "- b"],
+        "Your boundary-probe specificity check": ["head", "- c"],
+    }
+    monkeypatch.setattr(
+        proposer_refine, "_probe_lines", lambda r, u, prompts, s, t, heading: sections[heading]
+    )
+    # Pair 1 passes, pair 2 fails, pair 3 is unmeasured: 2. Probes: 2 + 1. Mechanism: 1.
+    fb, failures = proposer_refine.measure_round("R", _ident(), [_example(4.0)], _draft())
+    assert failures == 6
+    assert "- a\n- b\nhead\n- c" in fb
+
+    # All pairs pass, no probe is active and the mechanism matches: no failure.
+    strengths.update({"cat b": 4.0, "dog b": 0.8, "cat c": 1.0, "dog c": 1.0})
+    sections.update({k: ["head"] for k in sections})
+    lookahead["value"] = False
+    clean = _draft([("cat a", "dog a", 0.5), ("cat b", "dog b", 0.8), ("cat c", "dog c", 0.0)])
+    assert proposer_refine.measure_round("R", _ident(), [_example(4.0)], clean)[1] == 0
+    # A section that the runner cannot measure is empty, and counts no failure.
+    sections.update({k: [] for k in sections})
+    assert proposer_refine.measure_round("R", _ident(), [_example(4.0)], clean)[1] == 0
+    assert proposer_refine.measure_round("R", _ident(), [], clean) == ("", 0)
 
 
 def test_proposer_agent_propose_refines_direct_models_when_runner_given(monkeypatch):
@@ -272,7 +346,7 @@ def test_ask_proposer_forwards_runner_when_given(monkeypatch):
     assert seen == [{"superposition_profile": None, "manifold": None, "runner": "RUNNER"}]
 
 
-def test_measure_feedback_reports_peak_tokens_and_baseline_on_real_runner(tiny_gpt2, monkeypatch):
+def test_measure_round_reports_peak_tokens_and_baseline_on_real_runner(tiny_gpt2, monkeypatch):
     import torch
 
     from openinterpretability.harness.hooks import NeuronHookRunner
@@ -330,7 +404,7 @@ def test_measure_feedback_reports_peak_tokens_and_baseline_on_real_runner(tiny_g
     assert lines[1] == f"  - 0.250 (peak {b_tok0!r}@1) {proposer_refine.BASELINE_PROBES[0]!r}"
     assert lines[2] == f"  - 0.500 (peak {b_tok1!r}@2) {proposer_refine.BASELINE_PROBES[1]!r}"
 
-    # End-to-end measure_feedback includes peak-token annotations, baseline, and boundary probes.
+    # End-to-end measure_round feedback includes peak-token annotations, baseline, and boundary probes.
     monkeypatch.setattr(proposer_refine, "unit_of", lambda *a: StubUnit(True))
     monkeypatch.setattr(
         proposer_refine,
@@ -340,9 +414,9 @@ def test_measure_feedback_reports_peak_tokens_and_baseline_on_real_runner(tiny_g
     draft = _draft([("the cat sat", "the dog sat", 0.0)] * 3).model_copy(
         update={"boundary_probes": ["c", "   ", "alpha beta", "gamma delta"]}
     )
-    fb = proposer_refine.measure_feedback(
+    fb = proposer_refine.measure_round(
         runner, _ident(), [_example(4.0)], draft, first_token_floor=True
-    )
+    )[0]
     assert f"base=0.375 (peak {tok2!r}@2) 'the cat sat'" in fb
     assert "Ordinary-prose specificity check (2/6 active >= 0.25 * max):" in fb
     assert "Your boundary-probe specificity check (1/3 active >= 0.25 * max):" in fb
@@ -350,7 +424,7 @@ def test_measure_feedback_reports_peak_tokens_and_baseline_on_real_runner(tiny_g
     assert "widen your explanation to cover those peak tokens" in fb
 
     # Empty boundary_probes omits the boundary-probe section.
-    fb_no_bp = proposer_refine.measure_feedback(
+    fb_no_bp = proposer_refine.measure_round(
         runner, _ident(), [_example(4.0)], _draft([("the cat sat", "the dog sat", 0.0)] * 3)
-    )
+    )[0]
     assert "Your boundary-probe specificity check" not in fb_no_bp
