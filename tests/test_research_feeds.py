@@ -45,8 +45,10 @@ def test_the_papers_feed_lists_every_paper_newest_first():
     assert len(entries) == len(papers)
     dates = [e["updated"] for e in entries]
     assert dates == sorted(dates, reverse=True) and NO_DATE not in dates
-    assert entries[0]["href"] == f"{SITE}research/{papers[0].href}"
-    assert entries[0]["summary"] == papers[0].summary  # the abstract
+    # Papers of the same date are in the feed in reverse order of their link.
+    newest = max(papers, key=lambda p: (p.published or "", p.href))
+    assert entries[0]["href"] == f"{SITE}research/{newest.href}"
+    assert entries[0]["summary"] == newest.summary  # the abstract
 
 
 def test_the_literature_feed_lists_every_review_with_its_status():

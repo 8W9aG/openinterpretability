@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 569" width="760" height="569" role="img">
+<title>A path through 48 position centroids in the plane of their first two principal components. The pole is at half its peak or more in bins 113-128, 129-144, 145-160, 657-672.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes p0{0%{opacity:0}5.0%{opacity:1}100%{opacity:1}}.p0{animation:p0 10s step-end infinite;opacity:1}@keyframes p1{0%{opacity:0}6.8%{opacity:1}100%{opacity:1}}.p1{animation:p1 10s step-end infinite;opacity:1}@keyframes p2{0%{opacity:0}8.6%{opacity:1}100%{opacity:1}}.p2{animation:p2 10s step-end infinite;opacity:1}@keyframes p3{0%{opacity:0}10.4%{opacity:1}100%{opacity:1}}.p3{animation:p3 10s step-end infinite;opacity:1}@keyframes p4{0%{opacity:0}12.2%{opacity:1}100%{opacity:1}}.p4{animation:p4 10s step-end infinite;opacity:1}@keyframes p5{0%{opacity:0}14.0%{opacity:1}100%{opacity:1}}.p5{animation:p5 10s step-end infinite;opacity:1}@keyframes p6{0%{opacity:0}15.9%{opacity:1}100%{opacity:1}}.p6{animation:p6 10s step-end infinite;opacity:1}@keyframes p7{0%{opacity:0}17.7%{opacity:1}100%{opacity:1}}.p7{animation:p7 10s step-end infinite;opacity:1}@keyframes p8{0%{opacity:0}19.5%{opacity:1}100%{opacity:1}}.p8{animation:p8 10s step-end infinite;opacity:1}@keyframes p9{0%{opacity:0}21.3%{opacity:1}100%{opacity:1}}.p9{animation:p9 10s step-end infinite;opacity:1}@keyframes p10{0%{opacity:0}23.1%{opacity:1}100%{opacity:1}}.p10{animation:p10 10s step-end infinite;opacity:1}@keyframes p11{0%{opacity:0}24.9%{opacity:1}100%{opacity:1}}.p11{animation:p11 10s step-end infinite;opacity:1}@keyframes p12{0%{opacity:0}26.7%{opacity:1}100%{opacity:1}}.p12{animation:p12 10s step-end infinite;opacity:1}@keyframes p13{0%{opacity:0}28.5%{opacity:1}100%{opacity:1}}.p13{animation:p13 10s step-end infinite;opacity:1}@keyframes p14{0%{opacity:0}30.3%{opacity:1}100%{opacity:1}}.p14{animation:p14 10s step-end infinite;opacity:1}@keyframes p15{0%{opacity:0}32.1%{opacity:1}100%{opacity:1}}.p15{animation:p15 10s step-end infinite;opacity:1}@keyframes p16{0%{opacity:0}33.9%{opacity:1}100%{opacity:1}}.p16{animation:p16 10s step-end infinite;opacity:1}@keyframes p17{0%{opacity:0}35.7%{opacity:1}100%{opacity:1}}.p17{animation:p17 10s step-end infinite;opacity:1}@keyframes p18{0%{opacity:0}37.6%{opacity:1}100%{opacity:1}}.p18{animation:p18 10s step-end infinite;opacity:1}@keyframes p19{0%{opacity:0}39.4%{opacity:1}100%{opacity:1}}.p19{animation:p19 10s step-end infinite;opacity:1}@keyframes p20{0%{opacity:0}41.2%{opacity:1}100%{opacity:1}}.p20{animation:p20 10s step-end infinite;opacity:1}@keyframes p21{0%{opacity:0}43.0%{opacity:1}100%{opacity:1}}.p21{animation:p21 10s step-end infinite;opacity:1}@keyframes p22{0%{opacity:0}44.8%{opacity:1}100%{opacity:1}}.p22{animation:p22 10s step-end infinite;opacity:1}@keyframes p23{0%{opacity:0}46.6%{opacity:1}100%{opacity:1}}.p23{animation:p23 10s step-end infinite;opacity:1}@keyframes p24{0%{opacity:0}48.4%{opacity:1}100%{opacity:1}}.p24{animation:p24 10s step-end infinite;opacity:1}@keyframes p25{0%{opacity:0}50.2%{opacity:1}100%{opacity:1}}.p25{animation:p25 10s step-end infinite;opacity:1}@keyframes p26{0%{opacity:0}52.0%{opacity:1}100%{opacity:1}}.p26{animation:p26 10s step-end infinite;opacity:1}@keyframes p27{0%{opacity:0}53.8%{opacity:1}100%{opacity:1}}.p27{animation:p27 10s step-end infinite;opacity:1}@keyframes p28{0%{opacity:0}55.6%{opacity:1}100%{opacity:1}}.p28{animation:p28 10s step-end infinite;opacity:1}@keyframes p29{0%{opacity:0}57.4%{opacity:1}100%{opacity:1}}.p29{animation:p29 10s step-end infinite;opacity:1}@keyframes p30{0%{opacity:0}59.3%{opacity:1}100%{opacity:1}}.p30{animation:p30 10s step-end infinite;opacity:1}@keyframes p31{0%{opacity:0}61.1%{opacity:1}100%{opacity:1}}.p31{animation:p31 10s step-end infinite;opacity:1}@keyframes p32{0%{opacity:0}62.9%{opacity:1}100%{opacity:1}}.p32{animation:p32 10s step-end infinite;opacity:1}@keyframes p33{0%{opacity:0}64.7%{opacity:1}100%{opacity:1}}.p33{animation:p33 10s step-end infinite;opacity:1}@keyframes p34{0%{opacity:0}66.5%{opacity:1}100%{opacity:1}}.p34{animation:p34 10s step-end infinite;opacity:1}@keyframes p35{0%{opacity:0}68.3%{opacity:1}100%{opacity:1}}.p35{animation:p35 10s step-end infinite;opacity:1}@keyframes p36{0%{opacity:0}70.1%{opacity:1}100%{opacity:1}}.p36{animation:p36 10s step-end infinite;opacity:1}@keyframes p37{0%{opacity:0}71.9%{opacity:1}100%{opacity:1}}.p37{animation:p37 10s step-end infinite;opacity:1}@keyframes p38{0%{opacity:0}73.7%{opacity:1}100%{opacity:1}}.p38{animation:p38 10s step-end infinite;opacity:1}@keyframes p39{0%{opacity:0}75.5%{opacity:1}100%{opacity:1}}.p39{animation:p39 10s step-end infinite;opacity:1}@keyframes p40{0%{opacity:0}77.3%{opacity:1}100%{opacity:1}}.p40{animation:p40 10s step-end infinite;opacity:1}@keyframes p41{0%{opacity:0}79.1%{opacity:1}100%{opacity:1}}.p41{animation:p41 10s step-end infinite;opacity:1}@keyframes p42{0%{opacity:0}81.0%{opacity:1}100%{opacity:1}}.p42{animation:p42 10s step-end infinite;opacity:1}@keyframes p43{0%{opacity:0}82.8%{opacity:1}100%{opacity:1}}.p43{animation:p43 10s step-end infinite;opacity:1}@keyframes p44{0%{opacity:0}84.6%{opacity:1}100%{opacity:1}}.p44{animation:p44 10s step-end infinite;opacity:1}@keyframes p45{0%{opacity:0}86.4%{opacity:1}100%{opacity:1}}.p45{animation:p45 10s step-end infinite;opacity:1}@keyframes p46{0%{opacity:0}88.2%{opacity:1}100%{opacity:1}}.p46{animation:p46 10s step-end infinite;opacity:1}@keyframes p47{0%{opacity:0}90.0%{opacity:1}100%{opacity:1}}.p47{animation:p47 10s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="569" rx="10"/>
+<text x="20.0" y="30.0" class="title">GPT-2&#x27;s layer-1 position code bends through a plane, and GPT-2 L1/N2971+</text>
+<text x="20.0" y="53.0" class="title">fires on two short arcs of it</text>
+<text x="20.0" y="73.0" class="sub">Mean residual at layer 1&#x27;s MLP input per 16-token bin of position, in the first two</text>
+<text x="20.0" y="91.0" class="sub">principal components (44% and 34% of the centroids&#x27; variance). Larger filled dots: stronger pole.</text>
+<path class="grid" d="M104.4 135.0L104.4 465.0"/>
+<text x="104.4" y="480.0" class="small" text-anchor="middle">−25</text>
+<path class="grid" d="M360.6 135.0L360.6 465.0"/>
+<text x="360.6" y="480.0" class="small" text-anchor="middle">0</text>
+<path class="grid" d="M657.9 135.0L657.9 465.0"/>
+<text x="657.9" y="480.0" class="small" text-anchor="middle">29</text>
+<path class="grid" d="M80.0 455.1L680.0 455.1"/>
+<text x="73.0" y="459.1" class="small" text-anchor="end">−26</text>
+<path class="grid" d="M80.0 296.3L680.0 296.3"/>
+<text x="73.0" y="300.3" class="small" text-anchor="end">0</text>
+<path class="grid" d="M80.0 149.6L680.0 149.6"/>
+<text x="73.0" y="153.6" class="small" text-anchor="end">24</text>
+<path class="curve sneutral p1" d="M153.4 307.8L181.2 333.5"/>
+<path class="curve sneutral p2" d="M181.2 333.5L238.1 335.4"/>
+<path class="curve sneutral p3" d="M238.1 335.4L294.9 321.3"/>
+<path class="curve sneutral p4" d="M294.9 321.3L338.5 296.0"/>
+<path class="curve sneutral p5" d="M338.5 296.0L367.4 265.9"/>
+<path class="curve sneutral p6" d="M367.4 265.9L381.4 235.4"/>
+<path class="curve sneutral p7" d="M381.4 235.4L381.4 207.4"/>
+<path class="curve sneutral p8" d="M381.4 207.4L369.9 183.8"/>
+<path class="curve sneutral p9" d="M369.9 183.8L350.9 164.6"/>
+<path class="curve sneutral p10" d="M350.9 164.6L323.3 152.4"/>
+<path class="curve sneutral p11" d="M323.3 152.4L291.8 147.3"/>
+<path class="curve sneutral p12" d="M291.8 147.3L258.6 147.2"/>
+<path class="curve sneutral p13" d="M258.6 147.2L226.5 153.2"/>
+<path class="curve sneutral p14" d="M226.5 153.2L194.7 163.7"/>
+<path class="curve sneutral p15" d="M194.7 163.7L165.2 178.7"/>
+<path class="curve sneutral p16" d="M165.2 178.7L141.0 199.0"/>
+<path class="curve sneutral p17" d="M141.0 199.0L122.7 222.2"/>
+<path class="curve sneutral p18" d="M122.7 222.2L108.8 247.8"/>
+<path class="curve sneutral p19" d="M108.8 247.8L101.6 275.2"/>
+<path class="curve sneutral p20" d="M101.6 275.2L100.5 302.4"/>
+<path class="curve sneutral p21" d="M100.5 302.4L107.4 329.1"/>
+<path class="curve sneutral p22" d="M107.4 329.1L120.6 354.2"/>
+<path class="curve sneutral p23" d="M120.6 354.2L136.3 378.3"/>
+<path class="curve sneutral p24" d="M136.3 378.3L161.4 399.1"/>
+<path class="curve sneutral p25" d="M161.4 399.1L191.4 416.8"/>
+<path class="curve sneutral p26" d="M191.4 416.8L225.7 431.0"/>
+<path class="curve sneutral p27" d="M225.7 431.0L263.6 441.9"/>
+<path class="curve sneutral p28" d="M263.6 441.9L302.9 449.5"/>
+<path class="curve sneutral p29" d="M302.9 449.5L343.7 452.8"/>
+<path class="curve sneutral p30" d="M343.7 452.8L385.2 450.7"/>
+<path class="curve sneutral p31" d="M385.2 450.7L426.7 446.9"/>
+<path class="curve sneutral p32" d="M426.7 446.9L466.3 437.6"/>
+<path class="curve sneutral p33" d="M466.3 437.6L504.1 427.7"/>
+<path class="curve sneutral p34" d="M504.1 427.7L538.1 411.4"/>
+<path class="curve sneutral p35" d="M538.1 411.4L570.7 394.9"/>
+<path class="curve sneutral p36" d="M570.7 394.9L598.0 375.7"/>
+<path class="curve sneutral p37" d="M598.0 375.7L618.2 354.0"/>
+<path class="curve sneutral p38" d="M618.2 354.0L637.8 331.4"/>
+<path class="curve sneutral p39" d="M637.8 331.4L650.1 308.6"/>
+<path class="curve sneutral p40" d="M650.1 308.6L657.8 286.1"/>
+<path class="curve sneutral p41" d="M657.8 286.1L659.5 264.4"/>
+<path class="curve sneutral p42" d="M659.5 264.4L653.0 243.5"/>
+<path class="curve sneutral p43" d="M653.0 243.5L642.3 224.6"/>
+<path class="curve sneutral p44" d="M642.3 224.6L625.5 208.7"/>
+<path class="curve sneutral p45" d="M625.5 208.7L603.5 196.0"/>
+<path class="curve sneutral p46" d="M603.5 196.0L577.2 186.2"/>
+<path class="curve sneutral p47" d="M577.2 186.2L550.5 178.7"/>
+<circle class="open sneutral p0" cx="153.4" cy="307.8" r="2.5"/>
+<text x="161.4" y="301.8" class="small p0">1</text>
+<circle class="open sneutral p1" cx="181.2" cy="333.5" r="2.5"/>
+<circle class="open sneutral p2" cx="238.1" cy="335.4" r="2.5"/>
+<circle class="open sneutral p3" cx="294.9" cy="321.3" r="2.5"/>
+<circle class="open sneutral p4" cx="338.5" cy="296.0" r="2.5"/>
+<circle class="open sneutral p5" cx="367.4" cy="265.9" r="2.5"/>
+<circle class="fc1 ring p6" cx="381.4" cy="235.4" r="3.4573091849935316"/>
+<circle class="fc1 ring p7" cx="381.4" cy="207.4" r="7.296895213454076"/>
+<circle class="fc1 ring p8" cx="369.9" cy="183.8" r="10.0"/>
+<text x="377.9" y="177.8" class="small p8">129</text>
+<circle class="fc1 ring p9" cx="350.9" cy="164.6" r="8.243208279430789"/>
+<circle class="fc1 ring p10" cx="323.3" cy="152.4" r="4.041397153945667"/>
+<circle class="open sneutral p11" cx="291.8" cy="147.3" r="2.5"/>
+<circle class="open sneutral p12" cx="258.6" cy="147.2" r="2.5"/>
+<circle class="open sneutral p13" cx="226.5" cy="153.2" r="2.5"/>
+<circle class="open sneutral p14" cx="194.7" cy="163.7" r="2.5"/>
+<circle class="open sneutral p15" cx="165.2" cy="178.7" r="2.5"/>
+<circle class="open sneutral p16" cx="141.0" cy="199.0" r="2.5"/>
+<text x="149.0" y="193.0" class="small p16">257</text>
+<circle class="open sneutral p17" cx="122.7" cy="222.2" r="2.5"/>
+<circle class="open sneutral p18" cx="108.8" cy="247.8" r="2.5"/>
+<circle class="open sneutral p19" cx="101.6" cy="275.2" r="2.5"/>
+<circle class="open sneutral p20" cx="100.5" cy="302.4" r="2.5"/>
+<circle class="open sneutral p21" cx="107.4" cy="329.1" r="2.5"/>
+<circle class="open sneutral p22" cx="120.6" cy="354.2" r="2.5"/>
+<circle class="open sneutral p23" cx="136.3" cy="378.3" r="2.5"/>
+<circle class="open sneutral p24" cx="161.4" cy="399.1" r="2.5"/>
+<text x="169.4" y="393.1" class="small p24">385</text>
+<circle class="open sneutral p25" cx="191.4" cy="416.8" r="2.5"/>
+<circle class="open sneutral p26" cx="225.7" cy="431.0" r="2.5"/>
+<circle class="open sneutral p27" cx="263.6" cy="441.9" r="2.5"/>
+<circle class="open sneutral p28" cx="302.9" cy="449.5" r="2.5"/>
+<circle class="open sneutral p29" cx="343.7" cy="452.8" r="2.5"/>
+<circle class="open sneutral p30" cx="385.2" cy="450.7" r="2.5"/>
+<circle class="open sneutral p31" cx="426.7" cy="446.9" r="2.5"/>
+<circle class="open sneutral p32" cx="466.3" cy="437.6" r="2.5"/>
+<text x="474.3" y="431.6" class="small p32">513</text>
+<circle class="open sneutral p33" cx="504.1" cy="427.7" r="2.5"/>
+<circle class="open sneutral p34" cx="538.1" cy="411.4" r="2.5"/>
+<circle class="open sneutral p35" cx="570.7" cy="394.9" r="2.5"/>
+<circle class="open sneutral p36" cx="598.0" cy="375.7" r="2.5"/>
+<circle class="open sneutral p37" cx="618.2" cy="354.0" r="2.5"/>
+<circle class="fc1 ring p38" cx="637.8" cy="331.4" r="3.5252263906856403"/>
+<circle class="fc1 ring p39" cx="650.1" cy="308.6" r="4.983182406209573"/>
+<circle class="fc1 ring p40" cx="657.8" cy="286.1" r="6.332470892626132"/>
+<text x="665.8" y="280.1" class="small p40">641</text>
+<circle class="fc1 ring p41" cx="659.5" cy="264.4" r="6.934670116429496"/>
+<circle class="fc1 ring p42" cx="653.0" cy="243.5" r="6.124191461836999"/>
+<circle class="fc1 ring p43" cx="642.3" cy="224.6" r="4.1953428201811125"/>
+<circle class="open sneutral p44" cx="625.5" cy="208.7" r="2.5"/>
+<circle class="open sneutral p45" cx="603.5" cy="196.0" r="2.5"/>
+<circle class="open sneutral p46" cx="577.2" cy="186.2" r="2.5"/>
+<circle class="open sneutral p47" cx="550.5" cy="178.7" r="2.5"/>
+<text x="558.5" y="172.7" class="small p47">753</text>
+<text x="380.0" y="496.0" class="small" text-anchor="middle">first principal component (labels: first position of the bin)</text>
+<text x="20.0" y="129.0" class="small">second principal component</text>
+<circle class="fc1 ring" cx="25.0" cy="517.0" r="7"/>
+<text x="38.0" y="521.0" class="small">pole active (size: mean strength)</text>
+<circle class="open sneutral" cx="260.0" cy="517.0" r="2.5"/>
+<text x="270.0" y="521.0" class="small">pole silent</text>
+</svg>

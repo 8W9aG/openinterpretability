@@ -60,3 +60,10 @@ openinterpretability/builder/slim_cache.py::SlimDiskCache.read_record  reads exp
 openinterpretability/superposition_sisters.py::superposition_sisters  loads two models and runs them over a corpus
 openinterpretability/superposition_sisters.py::SuperpositionSisterRow.mutual  a row has twelve fields; tests/test_superposition_sisters.py checks each case
 openinterpretability/superposition_sisters.py::direction  tests/test_superposition_sisters.py checks it
+openinterpretability/circuit_sisters.py::Groups.of  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::Groups.ablated  needs a model runner and task means; tests/test_circuit_sisters.py checks the weights
+openinterpretability/circuit_sisters.py::Groups.clean_metrics  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::Groups.attribution  needs a model runner and backward passes; tests/test_circuit_sisters.py checks the sum
+openinterpretability/circuit_sisters.py::sister_row  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::circuit_sisters  loads models and runs each task on them; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::unit_set  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2

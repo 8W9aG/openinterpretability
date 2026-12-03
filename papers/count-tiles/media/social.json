@@ -1,0 +1,29 @@
+{
+ "source": "media/curve.svg",
+ "sha256": "f843144732352b12705330e4e70d7679a7ef4a12dd9f37dd0be655916ab1edc3",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "ablation": {
+   "sha256": "c8648d36b400d6b42dbf3fa92b9f56a94ff2615954a2ed4c6e833bbf9dbe91e7",
+   "files": [
+    "social-ablation.png"
+   ]
+  },
+  "curve": {
+   "sha256": "f843144732352b12705330e4e70d7679a7ef4a12dd9f37dd0be655916ab1edc3",
+   "files": [
+    "social-curve.mp4",
+    "social-curve.png"
+   ]
+  },
+  "tuning": {
+   "sha256": "80ca47b301e20b61ef9d80d5d7ca0cd76ca0b13277adac5dce7dd876d9c738e1",
+   "files": [
+    "social-tuning.png"
+   ]
+  }
+ }
+}

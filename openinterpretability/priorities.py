@@ -228,10 +228,12 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
 
 
 def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[PriorityUnit]:
-    """The poles and heads of a joint plan's targets, in the plan's order.
+    """The poles and heads that a joint plan picked, in the plan's order.
 
-    Superpositions are left out: ``next`` draws neither them nor circuits from a unit's
-    state. Each unit's rank is its place in the plan; :func:`write` sets the final ranks.
+    The plan gives a gain to each target that it picked. The targets after them, with no gain,
+    are reserves, and are left out. Superpositions are left out too: ``next`` draws neither them
+    nor circuits from a unit's state. Each unit's rank is its place in the plan; :func:`write`
+    sets the final ranks.
 
     Args:
         chosen: The plan's targets, in its order (``prepare_family(...).chosen``,
@@ -245,7 +247,8 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
 
     >>> from types import SimpleNamespace as T
     >>> [u.slug for u in from_plan([T(slug="a--b/L4/H7", gain=0.2),
-    ...                             T(slug="a--b/L4/S0123456789ab", gain=0.1)], "a/b", 1)]
+    ...                             T(slug="a--b/L4/S0123456789ab", gain=0.1),
+    ...                             T(slug="a--b/L4/H8", gain=None)], "a/b", 1)]
     ['a--b/L4/H7']
     """
     from openinterpretability.builder.explanation_pages import UNIT_PAGE
@@ -253,7 +256,7 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
     out = []
     for t in chosen:
         found = UNIT_PAGE.match(t.slug)
-        if found is None:  # a superposition's slug
+        if found is None or t.gain is None:  # a superposition, or a reserve that the plan left
             continue
         pole = found["pole"] or "head"
         out.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),

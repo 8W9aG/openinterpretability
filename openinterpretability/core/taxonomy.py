@@ -131,7 +131,8 @@ TAXONOMY: tuple[Concept, ...] = (
         "neurons and heads from several layers",
         OWN_VERDICT,
         "C3",
-        "Planned: a circuit in another model that does the same task (#4440).",
+        "In the registry: the units of another model that carry the circuit's task, found by "
+        "attribution (`open-interpretability circuit-sisters`).",
         record="circuit",
     ),
     Concept(

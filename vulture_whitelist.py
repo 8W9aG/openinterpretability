@@ -262,3 +262,9 @@ worker_command  # the click command 'open-interpretability worker' (cli_worker.p
 registry_command  # the click command 'codebook.py registry' (scripts/codebook.py, #3573)
 dataset_command  # the click command 'codebook.py dataset' (scripts/codebook.py, #3573)
 superposition_sisters_command  # unused function (openinterpretability/cli_sisters.py, a click command)
+circuit_sisters_command  # unused function (openinterpretability/cli_circuits.py, a click command)
+pairs_kept  # a SisterCircuitRow field (openinterpretability/circuit_sisters.py), stored in the rows
+clean_metric  # a SisterCircuitRow field, stored in the rows
+positive_share  # a SisterCircuitRow field, stored in the rows
+sister_mapped  # a SisterCircuitRow field, stored in the rows
+sister_circuit  # SisterCircuitRow's reading of its rows, for docs/analyses/sister-circuits.md
