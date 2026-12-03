@@ -130,19 +130,23 @@ def coverage(rows: list[dict]) -> Figure:
     return fig
 
 
-def clusters(rows: list[dict]) -> Figure:
-    """The purity of each cluster of example text, against the clear-code line and the null.
+def clusters(rows: list[dict], co: bool = False) -> Figure:
+    """The purity of each cluster, against the clear-code line and the null.
 
     Args:
         rows: The paper's results.
+        co: Draw the clusters of co-activation (#8465), not those of example text.
 
     Returns:
         The figure. The clusters are sorted from the purest.
     """
-    summary = next(r for r in rows if r["table"] == "cluster_summary")
-    found = sorted((r for r in rows if r["table"] == "cluster"), key=lambda r: -r["purity"])
+    summary = next(r for r in rows if r["table"] == ("coactivation_summary" if co
+                                                     else "cluster_summary"))  # fmt: skip
+    found = sorted((r for r in rows if r["table"] == ("coactivation" if co else "cluster")),
+                   key=lambda r: -r["purity"])  # fmt: skip
+    what = "co-activation" if co else "example text"
     fig = Figure(
-        ["No cluster of example text reaches a clear code: the purest is "
+        [f"No cluster of {what} reaches a clear code: the purest is "
          f"{found[0]['purity']:.2f},", f"below the line at {summary['clear_at']:.2f}"],
         [f"Purity of each of {len(found)} clusters: the share of its poles with its commonest",
          "coarse code. The dark line is the clear-code level. The faint line is the shuffled",
@@ -172,4 +176,5 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         Each figure by its file name in ``media/``.
     """
     return {"accumulation.svg": accumulation(rows), "coverage.svg": coverage(rows),
-            "clusters.svg": clusters(rows)}  # fmt: skip
+            "clusters.svg": clusters(rows),
+            "coactivation.svg": clusters(rows, co=True)}  # fmt: skip
