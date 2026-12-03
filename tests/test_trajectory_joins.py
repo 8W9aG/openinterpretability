@@ -54,6 +54,8 @@ def _write(path, lines):
 def _driver(path):
     """A land-experiment driver: it draws, reads, then skips the PR step."""
     return _write(path, [
+        _call("c0", "Bash", {"command": "git fetch"}, "2026-12-01T10:00:00Z"),
+        _done("c0", [{"type": "image"}, {"type": "text", "text": "fetched"}], "2026-12-01T10:00Z"),
         _call("c1", "Bash", {"command": "uv run open-interpretability next --steps"},
               "2026-12-01T10:00:00Z"),
         _done("c1", NEXT_OUT, "2026-12-01T10:00:05Z"),
@@ -63,9 +65,9 @@ def _driver(path):
         _call("c3", "Skill", {"skill": "land-experiment"}, "2026-12-01T10:01:00Z"),
         _call("c4", "Read", {"file_path": f"{CWD}/.claude/skills/land-experiment/SKILL.md"},
               "2026-12-01T10:02:00Z"),
-        _call("c5", "Read", {"file_path": f"{CWD}/runs/u/ev.json", "limit": 50},
+        _call("c5", "Read", {"file_path": "/home/u/elsewhere/ev.json", "limit": 50},
               "2026-12-01T10:03:00Z"),
-        _call("c6", "Bash", {"command": "git add wiki/ledger/x.json && git commit -m 'Claim'"},
+        _call("c6", "Bash", {"command": "git add wiki/ledger/x.json y && git commit -m 'Claim'"},
               "2026-12-01T10:04:00Z"),
         _call("c7", "Bash", {"command": "cd x; uv run open-interpretability audit --model m"},
               "2026-12-01T10:30:00Z"),
@@ -98,6 +100,8 @@ def test_draw_of_reads_next_and_fixed_prompts():
     assert (kind, unit) == ("explore", UNIT)
     assert commands == ["git add wiki/ledger/x.json", 'git commit -m "Claim"',
                         "open-interpretability audit --model m", "gh pr ready"]  # fmt: skip
+    twice = "Next experiment: explore on u\nSteps:\n $ make a\nSteps:\n $ make b"
+    assert draw_of(twice)[2] == ["make a", "make b"]
     prompt = "- The draw is fixed: a revise draw on q/L2/N3-negative.\n\n1. Do\n   $ make check"
     assert draw_of(prompt) == ("revise", "q/L2/N3-negative", ["make check"])
     assert draw_of("Next experiment: revise on q/L2/N3-negative") == (
@@ -109,7 +113,9 @@ def test_a_driver_joins_to_its_draw_record_and_strays(tmp_path):
     driver = trajectory(_driver(tmp_path / "p" / "sess.jsonl"), "/home/u")
     assert driver.session == "sess" and driver.draw_text == NEXT_OUT
     assert driver.start == datetime(2026, 12, 1, 10, tzinfo=UTC)
-    assert [s.bounded for s in driver.steps] == [False] * 4 + [True, False, False]
+    assert [s.bounded for s in driver.steps] == [False] * 5 + [True, False, False]
+    assert driver.steps[0].chars == len("fetched")
+    assert driver.steps[5].argument == "~/elsewhere/ev.json"
     sub = trajectory(_subagent(tmp_path / "p" / "sess" / "subagents" / "agent-a.jsonl"))
     assert sub.session == "sess" and sub.draw_text == ""
     assert sub.start == datetime(2026, 12, 1, 10, 10, tzinfo=UTC)

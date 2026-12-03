@@ -136,7 +136,7 @@ def strays(trajectory: Trajectory, commands: list[str]) -> list[str]:
                 found.append(f"skill re-read: {path.parent.name}")
             read.add(step.argument)
     ran = [k for s in trajectory.steps if s.tool == "Bash" for k in _keys(s.argument)]
-    skipped = {k: None for c in commands for k in _keys(c)[:1] if not _ran(k, ran)}
+    skipped = {k: None for c in commands for k in _keys(c) if not _ran(k, ran)}
     return found + [f"skipped step: {k}" for k in skipped]
 
 
@@ -201,8 +201,9 @@ def join(trajectories: list[Trajectory], wiki: Path) -> None:
         t.strays = strays(t, commands)
     for t in trajectories:
         if t.subagent:
-            driver = drivers.get(t.session, Trajectory("", False))
-            t.draw, t.unit, t.record = driver.draw, driver.unit, driver.record
+            driver = drivers.get(t.session)
+            if driver is not None:
+                t.draw, t.unit, t.record = driver.draw, driver.unit, driver.record
             t.strays = strays(t, [])
 
 
