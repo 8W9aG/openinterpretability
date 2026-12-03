@@ -39,6 +39,7 @@ from openinterpretability.builder.heat import HeatToken, heat_html, token_heat, 
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.parquet_export import export_draws, export_registry
+from openinterpretability.builder.pending import with_pages
 from openinterpretability.builder.recent import recent_experiments
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
@@ -329,10 +330,10 @@ def compile_site(
     export_draws(draws, output_dir)  # random draws no experiment could audit
     export_neuronpedia(experiments, output_dir, project_links()["repo_url"])
 
-    common = _site_context(site_title, corpus_sources, experiments, pending)
+    studied = {n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)}
+    common = _site_context(site_title, corpus_sources, experiments, with_pages(pending, studied))
     common |= model_page_extras(coverage_rows or {}, explanations, circuits or {}, concept_map)
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
-    studied = {n.href for m in models for layer in m.layers for n in (*layer.pages, *layer.stopped)}
     by_unit = stops_by_unit((*draws, *stops))
     stats = stats_for_pages(render, stats_result(), explanations)  # the model pages use it
     sisters = (sister_rows or {}, sister_lib.sister_tests(experiments))  # once, for every model

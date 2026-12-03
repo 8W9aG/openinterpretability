@@ -766,6 +766,11 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     )
     monkeypatch.setattr(
         compiler,
+        "with_pages",
+        lambda pending, pages: (log.append(("with_pages", pending, pages)), ["marked"])[1],
+    )
+    monkeypatch.setattr(
+        compiler,
         "_site_context",
         lambda title, sources, exps, pending: (
             log.append(("ctx", title, sources, exps, pending)),
@@ -896,7 +901,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag["export_reg"] == ("export_reg", [e1], out_dir, {"cs": 1})
     assert by_tag["export_draws"] == ("export_draws", ["d1"], out_dir)
     assert by_tag["export_np"] == ("export_np", [e1], out_dir, project_links()["repo_url"])
-    assert by_tag["ctx"] == ("ctx", "Custom", {"cs": 1}, [e1], ["p1"])
+    assert by_tag["with_pages"] == ("with_pages", ["p1"], {"n1.html", "s1.html"})
+    assert by_tag["ctx"] == ("ctx", "Custom", {"cs": 1}, [e1], ["marked"])
     assert by_tag["extras"] == ("extras", {"cov": 1}, ["ex1"], {"ci": 1}, {"cm": 1})
     assert by_tag["renderer"] == (
         "renderer",
@@ -969,7 +975,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     by_tag_def = {entry[0]: entry for entry in log}
     assert by_tag_def["tree"] == ("tree", [], (), None, None)
     assert by_tag_def["hand_over"] == ("hand_over", [], [e1], None)
-    assert by_tag_def["ctx"] == ("ctx", "Open Interpretability", None, [e1], ())
+    assert by_tag_def["with_pages"] == ("with_pages", (), {"n1.html", "s1.html"})
+    assert by_tag_def["ctx"] == ("ctx", "Open Interpretability", None, [e1], ["marked"])
     assert by_tag_def["extras"] == ("extras", {}, (), {}, None)
     assert by_tag_def["render_model"][3] == {}
     assert by_tag_def["render_model"][5] == {}
