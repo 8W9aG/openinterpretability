@@ -131,11 +131,12 @@ def stats(wiki_dir):
 @click.argument("path", type=click.Path(exists=True, path_type=Path))
 @click.option("--full", is_flag=True, help="Don't cut probes, examples or the Discussion.")
 def show(path, full):
-    """Summarise a record, submission, scan evidence (ev.json) or a unit's directory.
+    """Summarise a record, submission, draft, scan evidence (ev.json) or a unit's directory.
 
     Read this instead of opening the JSON. For a record, it shows the verdict, failed
     gates and probes, scores and each page's Discussion. For a scan, it shows the corpus,
-    peak and top examples.
+    peak and top examples. For a proposer's hypothesis draft, it checks the draft against
+    its schema first. If the draft doesn't match, it exits 2 with the error.
     """
     from openinterpretability.show import show as summarise
 
