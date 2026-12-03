@@ -240,6 +240,23 @@ def cosine(a: torch.Tensor, b: torch.Tensor) -> float:
     return float(torch.nn.functional.cosine_similarity(a, b, dim=0).clamp(-1, 1))
 
 
+def fit_probes(
+    x: torch.Tensor, y: torch.Tensor, l2: float
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Fit the logistic and mass-mean probes of one site.
+
+    Args:
+        x: The training tokens' activations at the site.
+        y: Their labels.
+        l2: The logistic penalty on standardised features.
+
+    Returns:
+        The logistic probe's weights and bias, and the mass-mean direction.
+    """
+    w, b = fit_logistic(x, y, l2)
+    return w, b, mass_mean(x, y)
+
+
 def site_probes(
     site: str,
     train: torch.Tensor,
@@ -247,11 +264,13 @@ def site_probes(
     test: torch.Tensor,
     test_y: torch.Tensor,
     pole_direction: torch.Tensor,
-    l2: float,
+    fitted: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
 ) -> SiteProbes:
-    """Fit logistic and mass-mean probes at one site, and compare them with the pole."""
-    w, b = fit_logistic(train, train_y, l2)
-    d = mass_mean(train, train_y)
+    """Score one site's fitted probes, and compare them with the pole.
+
+    ``fitted`` is ``(w, b, d)`` from :func:`fit_probes` on the training tokens.
+    """
+    w, b, d = fitted
     return SiteProbes(
         site=site,
         width=train.shape[1],
@@ -333,6 +352,37 @@ def split_documents(wins: Sequence[Window], test_share: float, seed: int):
     return [w for w in wins if w.document not in held], [w for w in wins if w.document in held]
 
 
+def token_sets(
+    runner: NeuronHookRunner,
+    wins: tuple[Sequence[Window], Sequence[Window]],
+    layer: int,
+    caps: tuple[int, int],
+    seed: int,
+) -> tuple[list[list[list[int]]], list[TokenSet]]:
+    """Choose and collect the training and held-out tokens.
+
+    Args:
+        runner: The model.
+        wins: The (training, held-out) windows.
+        layer: The layer to read.
+        caps: The most (positive, negative) tokens to keep from each.
+        seed: The training set's sampling seed; the held-out set uses ``seed + 1``.
+
+    Returns:
+        The kept positions of each and their token sets, training first.
+
+    Raises:
+        ValueError: Either set holds only one class.
+    """
+    keeps, sets = [], []
+    for i, (name, group) in enumerate(zip(("training", "held-out"), wins, strict=True)):
+        keeps.append(choose_tokens(group, *caps, seed + i))
+        sets.append(collect(runner, group, keeps[-1], layer))
+        if 0 in sets[-1].counts:
+            raise ValueError(f"the {name} tokens hold only one class: {sets[-1].counts}")
+    return keeps, sets
+
+
 def compare(
     runner: NeuronHookRunner,
     submission,
@@ -343,29 +393,35 @@ def compare(
     max_negative: int,
     seed: int,
     l2: float = DEFAULT_L2,
+    intervene: bool = False,
 ) -> dict:
-    """Every score of :class:`ProbeComparison` except what names the labels."""
+    """Every score of :class:`ProbeComparison` except what names the labels.
+
+    With ``intervene``, it also runs ``probe_steering.residual_tests``.
+    """
     ident = submission.identifier
     layer, neuron, pole = ident.layer, ident.neuron_idx, ident.pole
-    sets = []
-    for i, wins in enumerate((train_wins, test_wins)):
-        keep = choose_tokens(wins, max_positive, max_negative, seed + i)
-        sets.append(collect(runner, wins, keep, layer))
+    keeps, sets = token_sets(
+        runner, (train_wins, test_wins), layer, (max_positive, max_negative), seed
+    )
     train, test = sets
-    for name, s in (("training", train), ("held-out", test)):
-        if 0 in s.counts:
-            raise ValueError(f"the {name} tokens hold only one class: {s.counts}")
     sign = 1.0 if pole == "positive" else -1.0
-    basis = torch.zeros(train.hidden.shape[1])
-    basis[neuron] = sign
+    basis = sign * torch.nn.functional.one_hot(torch.tensor(neuron), train.hidden.shape[1])
     write = sign * runner.neuron_output_direction(layer, neuron).float().cpu()
     y, yt = train.labels, test.labels
+    fitted = fit_probes(train.residual, y, l2)
+    hidden = fit_probes(train.hidden, y, l2)
     sites = [
-        site_probes("mlp_hidden", train.hidden, y, test.hidden, yt, basis, l2),
-        site_probes("residual", train.residual, y, test.residual, yt, write, l2),
+        site_probes("mlp_hidden", train.hidden, y, test.hidden, yt, basis, hidden),
+        site_probes("residual", train.residual, y, test.residual, yt, write, fitted),
     ]
     sparse, rank = sparse_curve(train.hidden, y, test.hidden, yt, neuron, l2)
     line = ACTIVATION_THRESHOLD * submission.max_activation
+    causal = None
+    if intervene:  # imported here: probe_steering imports this module
+        from openinterpretability.harness.probe_steering import residual_tests
+
+        causal = residual_tests(runner, layer, fitted, write, (train_wins, test_wins), keeps, sets)
     (train_pos, train_neg), (test_pos, test_neg) = train.counts, test.counts
     return {
         "slug": ident.slug,
@@ -380,4 +436,5 @@ def compare(
         "sites": sites,
         "sparse": sparse,
         "neurons_needed": neurons_needed(sparse, sites[0]),
+        "causal": causal,
     }
