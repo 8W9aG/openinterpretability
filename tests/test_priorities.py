@@ -176,6 +176,11 @@ def test_each_attempt_after_the_first_moves_a_unit_back(monkeypatch):
     assert found.rationale == "priority rank 10, drawn at 100 after 4 attempts: revise it"
 
 
+def test_cli_lists_nothing_without_a_list(tmp_path):
+    out = CliRunner().invoke(cli, ["priorities", "list", "--wiki-dir", str(tmp_path / "wiki")])
+    assert out.exit_code == 0 and out.output == ""  # no header without units
+
+
 def test_cli_lists_attempts_from_the_records(tmp_path, record):
     wiki = tmp_path / "wiki"
     for day in range(3):  # three records of N1: it is drawn back two attempts, six places
