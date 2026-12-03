@@ -336,3 +336,160 @@ def neuronpedia_baseline(wiki_dir, work_dir, judge_model, out):
         rows.append(row)
         pending += waiting
     _write_report(rows, out, pending, work_dir, report=lambda rs: report(rs, links))
+
+
+@cli.command("n2g-baseline")
+@wiki_dir_option()
+@click.option(
+    "--work-dir",
+    default="exchange/n2g-baseline",
+    show_default=True,
+    type=click.Path(path_type=Path),
+    help="The units' graphs, one file per unit and top examples.",
+)
+@click.option(
+    "--out",
+    default="docs/analyses/n2g-baseline",
+    show_default=True,
+    type=click.Path(path_type=Path),
+    help="Writes <out>.jsonl (one row per experiment) and <out>.md (the comparison).",
+)
+@with_model_options
+def n2g_baseline(wiki_dir, work_dir, out, device, dtype):  # noqa: ARG001
+    # Each unit's runner loads with its record's pinned dtype, so ``dtype`` has no effect.
+    """Score an N2G graph of each neuron pole, against the agent's explanation.
+
+    Each unit's graph is built from its record's top examples with the model, and cached
+    under --work-dir. It is scored on the held-out windows that the agent's explanation
+    was scored on. N2G needs no judge.
+
+    \f
+    Args:
+        wiki_dir: The registry to read.
+        work_dir: Where the graphs are cached.
+        out: The path of the report, without its suffix.
+        device: The device to run the models on.
+        dtype: Not used: each model loads with its record's pinned dtype.
+    """
+    from openinterpretability.builder.wiki import load_archive_paths
+
+    records = [
+        r
+        for _, r in load_archive_paths(wiki_dir)
+        if r.verdict
+        and r.verdict.explanation_scores
+        and r.submission.identifier.kind == "mlp_neuron_pole"
+    ]
+    click.echo(f"{len(records)} neuron-pole experiments have explanation scores.", err=True)
+    graphs = _graphs(records, work_dir / "graphs", device)
+    rows = [n2g_row(record, graphs[_graph_key(record)]) for record in records]
+    patterns = sum(len(g.patterns) for g in graphs.values())
+    empty = sum(not graphs[_graph_key(r)].patterns for r in records)
+    _write_report(rows, out, 0, work_dir, report=lambda rs: _n2g_report(rs, patterns, empty))
+
+
+def _n2g_report(rows, patterns: int, empty: int) -> str:
+    """The N2G page (:func:`openinterpretability.n2g.report`).
+
+    Args:
+        rows: The experiments' baseline rows.
+        patterns: The total pattern count over the units' graphs.
+        empty: The count of experiments whose graph has no pattern.
+
+    Returns:
+        The page.
+    """
+    from openinterpretability.n2g import report
+
+    return report(rows, patterns=patterns, empty=empty)
+
+
+def _graph_key(record) -> tuple[str, str]:
+    """The key of a record's graph.
+
+    Args:
+        record: The audit record.
+
+    Returns:
+        (the unit's slug, the hash of its top examples' texts).
+    """
+    from openinterpretability.harness.n2g import examples_sha256
+
+    sub = record.submission
+    return sub.identifier.slug, examples_sha256([e.text for e in sub.top_examples])
+
+
+def _graphs(records, directory: Path, device: str) -> dict:
+    """Each unit's graph per top examples, built once under its record's pins and cached.
+
+    Records are taken model by model, so that one model is in memory at a time.
+
+    Args:
+        records: The audit records.
+        directory: Where the graphs are cached.
+        device: The device to run the models on.
+
+    Returns:
+        Each graph by :func:`_graph_key`.
+    """
+    import gc
+
+    from openinterpretability.cli import _load_unit_runner
+    from openinterpretability.harness.n2g import build_graph
+    from openinterpretability.harness.units import submission_unit
+    from openinterpretability.n2g import Graph
+    from openinterpretability.reproduce import pinned_environment
+
+    graphs, loaded, runner = {}, None, None
+    order = sorted(records, key=lambda r: (r.submission.identifier.model_name,
+                                           *map(str, pinned_environment(r))))  # fmt: skip
+    for record in order:
+        sub = record.submission
+        key = _graph_key(record)
+        path = directory / key[0] / f"{key[1][:16]}.json"
+        if key in graphs:
+            continue
+        if path.exists():
+            graphs[key] = Graph.model_validate_json(path.read_text())
+            continue
+        revision, pinned = pinned_environment(record)
+        want = (sub.identifier.model_name, revision, pinned)
+        if want != loaded:
+            runner = None
+            gc.collect()
+            runner, loaded = _load_unit_runner(sub.identifier, device, pinned, revision), want
+        click.echo(f"Building the N2G graph of {sub.identifier}…", err=True)
+        texts = [e.text for e in sub.top_examples]
+        graph = build_graph(runner, submission_unit(sub), key[0], texts)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(graph.model_dump_json(indent=1))
+        graphs[key] = graph
+    return graphs
+
+
+def n2g_row(record, graph):
+    """Score a graph on the record's own held-out windows, paired with the agent's scores.
+
+    Args:
+        record: The audit record, with explanation scores.
+        graph: The unit's graph.
+
+    Returns:
+        The record's BaselineRow, with N2G's answers and scores.
+    """
+    from openinterpretability.baseline import METRICS, BaselineRow, metric, rescored
+    from openinterpretability.harness.units import submission_unit
+    from openinterpretability.n2g import describe, detection_answer, fuzzing_answer
+
+    scores = record.verdict.explanation_scores
+    start = int(submission_unit(record.submission).skip_first)
+    text = describe(graph)
+    row = _row_fields(record, text, text, dev=False)
+    p, t = graph.patterns, scores.threshold
+    detection = [detection_answer(p, w.tokens, t, start) for w in scores.detection_windows]
+    fuzzing = [fuzzing_answer(p, w.tokens, w.highlighted, t, start) for w in scores.fuzzing_windows]
+    base = rescored(scores, text, detection=detection, fuzzing=fuzzing)
+    row["baseline"] = {name: metric(base, name) for name in METRICS}
+    row["detection_answer"] = [int(a) for a in detection]
+    row["fuzzing_answer"] = [int(a) for a in fuzzing]
+    return BaselineRow(**row)
