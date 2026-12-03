@@ -204,8 +204,12 @@ def test_a_plain_explain_never_asks_and_says_its_stages(explain_args):
     assert result.exit_code == 0, result.output
     assert "This calls LLMs" not in result.output
     stages = [line for line in result.output.splitlines() if line.startswith("[")]
-    assert stages[0] == "[1/6] Reading the corpus"
-    assert stages[-1] == "[6/6] Planning the fewest experiments that reach the target"
+    assert stages[0] == "[1/7] Reading the corpus"
+    assert stages[-2] == "[6/7] Planning the fewest experiments that reach the target"
+    # The dependence check is counted when it is skipped too, so no line says [8/7] (#8340)
+    assert stages[-1] == (
+        "[7/7] Skipping the check that ablating every unit cuts the answer: no minimal set"
+    )
 
 
 def test_quiet_drops_the_stage_lines_and_restores_the_setting(explain_args, monkeypatch):
@@ -213,7 +217,7 @@ def test_quiet_drops_the_stage_lines_and_restores_the_setting(explain_args, monk
 
     monkeypatch.setenv(QUIET_ENV, "0")
     result = CliRunner().invoke(cli, [*explain_args, "--quiet"])
-    assert result.exit_code == 0 and "[1/6]" not in result.output
+    assert result.exit_code == 0 and "[1/7]" not in result.output
     import os
 
     assert os.environ[QUIET_ENV] == "0"

@@ -62,6 +62,6 @@ These ship with this page (#3258). None of them changes what a proposer, reviewe
 
 ## Next
 
-- Distil the illusions checklist into the reviewer's prompt, as `proposer_method.py` does for the proposer. That changes what the reviewer sees, so it needs the A/B of `prompt-trim-ab.md`: its own issue.
+- Distil the illusions checklist into the reviewer's prompt, as `proposer_method.py` does for the proposer. Done in #8812 (`reviewer_method.py`), with the A/B in `reviewer-method-ab.md`. The subagent's file still tells it to read the skill, until a session that can edit `.claude/` changes it.
 - Re-mine after these changes and compare the failure counts and the strays.
 - Say in `choose-next-experiment` that the printed `ask` and judge steps replace the subagents.
