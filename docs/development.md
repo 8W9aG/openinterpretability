@@ -14,6 +14,7 @@ make vale           # comment and docstring prose against our STE rules (needs V
 make mutation BASE=origin/main  # mutation testing of the package files this branch changes, before a PR
 make mutation       # mutation testing of the verdict code ([tool.mutmut]), about 5 minutes, by hand only
 make perf           # wall time, CPU time and peak memory of fixed workloads, against docs/analyses/perf-baseline.json
+make analyses       # re-run the registry analyses in docs/analyses/ and print which numbers moved since their write-ups
 make check          # registry consistency of this branch's changes (what CI's "Experiment records" job runs on a PR)
 make check-all      # the same for every record (what it runs on main)
 make sample-run     # build dist/ from a few real records in the wiki

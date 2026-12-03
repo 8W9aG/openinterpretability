@@ -1,5 +1,7 @@
 # Retries: how many tries a VERIFIED unit took
 
+**Registry read:** commit `aa42ec438` (2026-11-14), 2,600 records.
+
 Run on 2026-11-14 for issue #3204, with `scripts/retries.py`. The numbers are in `retries.json`. Reported, not gated.
 
 The question: every follow-up on a unit is another chance to reach VERIFIED. The site's false-discovery estimate (`tree.false_discovery`) sums 1 − P(useful) over the current VERIFIED claims, as if each claim took one try. How many tries did the claims take? What happens to the VERIFIED share and to that estimate when the tries count? And do units VERIFIED after several tries hold up on held-out text as well as units VERIFIED on the first?
