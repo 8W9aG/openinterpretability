@@ -91,7 +91,8 @@ def test_a_kl_exactly_at_the_tolerance_stops_the_search(toy_runner, monkeypatch)
 
     def no_effect(runner, ids, offset, u):
         calls.append(offset.tolist())
-        return real(runner, ids, torch.zeros_like(offset), u)
+        # One row, copied: a batch of n rows can differ from one row by float noise.
+        return real(runner, ids, torch.zeros(1), u).expand(len(offset), -1)
 
     monkeypatch.setattr(kl_steering, "_next_log_probs", no_effect)
     # A KL of 0 is 100% from its target, so a tolerance of 1.0 is met at once.
@@ -133,7 +134,8 @@ def test_a_unit_with_no_effect_stops_at_the_cap(toy_runner, monkeypatch):
 
     def no_effect(runner, ids, offset, u):
         calls.append(offset.tolist())
-        return real(runner, ids, torch.zeros_like(offset), u)
+        # One row, copied: a batch of n rows can differ from one row by float noise.
+        return real(runner, ids, torch.zeros(1), u).expand(len(offset), -1)
 
     monkeypatch.setattr(kl_steering, "_next_log_probs", no_effect)
     monkeypatch.setattr(kl_steering, "MAX_DOUBLINGS", 3)
