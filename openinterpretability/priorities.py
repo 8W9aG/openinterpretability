@@ -7,7 +7,8 @@ or removing a unit changes only that file, so two pull requests do not conflict.
 - ``explain-family --write-priorities`` writes the joint plan's units. It adds new units and
   gives the units it plans a new rank. It never deletes a file.
 - ``next`` draws the unit with the lowest rank that no open pull request claims
-  (:func:`openinterpretability.planner.plan_next`).
+  (:func:`openinterpretability.planner.plan_next`). The draw locks the unit until its pull
+  request claims it (:func:`openinterpretability.planner_claims.take_lock`, #8703).
 - :func:`prune` deletes the file of each unit that is VERIFIED or stopped. A worker runs it in
   the pull request that lands the unit's record, so that pull request also removes the unit.
 """
@@ -168,12 +169,14 @@ def prune(root: Path, wiki_dir: Path) -> list[tuple[Path, str]]:
     return out
 
 
-def priority_choice(units, states, slugs, stops, claims, now, windows, models=()):
+def priority_choice(units, states, slugs, stops, claims, now, windows, models=(), lock=None):
     """The draw for the first unit of ``units`` that needs work and that no one claims.
 
     A unit with no record gets an ``explore`` audit chosen by attribution. A studied unit gets
     the planner's heaviest follow-up, such as ``revise`` for NEEDS_REVISION. Units that are
     finished (:func:`finished`), claimed, outside ``models`` or with no follow-up are skipped.
+    With ``lock``, the draw also takes the unit's lock, and a unit whose lock another draw
+    holds is skipped too (#8703).
 
     Args:
         units: The priority units, by rank (:func:`load`).
@@ -184,6 +187,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
         now: The time of the draw.
         windows: The configured window of each model.
         models: When not empty, only these models' units are drawn.
+        lock: ``planner_claims.take_lock``, or None to take no lock.
 
     Returns:
         A :class:`~openinterpretability.planner.Candidate`, or None when no unit can be drawn.
@@ -191,14 +195,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
     >>> priority_choice([], {}, set(), set(), [], None, {}) is None
     True
     """
-    from openinterpretability.explain_plan import audit_command
-    from openinterpretability.planner import (
-        SKILLS,
-        Candidate,
-        _audit_options,
-        candidates_for,
-        claim_key,
-    )
+    from openinterpretability.planner import claim_key
     from openinterpretability.planner_claims import claimed
 
     for unit in units:
@@ -206,25 +203,51 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
             continue
         if finished(unit.slug, states, stops):
             continue
-        if claimed(claim_key(unit.slug), claims) or claimed(unit.slug, claims):
+        key = claim_key(unit.slug)
+        if claimed(key, claims) or claimed(unit.slug, claims):
             continue
-        why = f"priority rank {unit.rank}" + (f" (#{unit.issue})" if unit.issue else "")
-        state = states.get(unit.slug)
-        if state is None:
-            audit = audit_command(unit.model, (unit.layer, unit.index, unit.pole),
-                                  windows.get(unit.model))  # fmt: skip
-            return Candidate(
-                kind="explore", model=unit.model, weight=1.0,
-                rationale=f"{why}: unstudied, so an audit chosen by attribution",
-                commands=[audit], slug=unit.slug, skills=SKILLS["explore"], layer=unit.layer,
-                audit=_audit_options([audit]),
-            )  # fmt: skip
-        found = list(candidates_for(state, slugs, (), now))
-        found = [c for c in found if c.slug == unit.slug]  # not its opposite pole
-        if found:
-            best = max(found, key=lambda c: c.weight)
-            return replace(best, rationale=f"{why}: {best.rationale}")
+        choice = _unit_draw(unit, states.get(unit.slug), slugs, now, windows)
+        if choice is None:
+            continue
+        if lock is None:
+            return choice
+        if lock(key):
+            return replace(choice, locked=True)
     return None
+
+
+def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
+    """The draw for ``unit``: an audit when it has no ``state``, else its heaviest follow-up.
+
+    Args:
+        unit: The priority unit.
+        state: The unit's state (``load_states``), or None when it has no record.
+        slugs: The studied slugs.
+        now: The time of the draw.
+        windows: The configured window of each model.
+
+    Returns:
+        A :class:`~openinterpretability.planner.Candidate`, or None when the unit has no
+        follow-up.
+    """
+    from openinterpretability.explain_plan import audit_command
+    from openinterpretability.planner import SKILLS, Candidate, _audit_options, candidates_for
+
+    why = f"priority rank {unit.rank}" + (f" (#{unit.issue})" if unit.issue else "")
+    if state is None:
+        audit = audit_command(unit.model, (unit.layer, unit.index, unit.pole),
+                              windows.get(unit.model))  # fmt: skip
+        return Candidate(
+            kind="explore", model=unit.model, weight=1.0,
+            rationale=f"{why}: unstudied, so an audit chosen by attribution",
+            commands=[audit], slug=unit.slug, skills=SKILLS["explore"], layer=unit.layer,
+            audit=_audit_options([audit]),
+        )  # fmt: skip
+    found = [c for c in candidates_for(state, slugs, (), now) if c.slug == unit.slug]
+    if not found:  # its follow-ups are all on its opposite pole, or it has none
+        return None
+    best = max(found, key=lambda c: c.weight)
+    return replace(best, rationale=f"{why}: {best.rationale}")
 
 
 def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[PriorityUnit]:
@@ -265,7 +288,7 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
     return out
 
 
-def first_unit(wiki_dir: Path, states, slugs, claims, now, models=()):
+def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None):
     """The draw from the priority list next to the registry ``wiki_dir``, or None.
 
     Args:
@@ -275,6 +298,7 @@ def first_unit(wiki_dir: Path, states, slugs, claims, now, models=()):
         claims: The claims of open pull requests.
         now: The time of the draw.
         models: When not empty, only these models' units are drawn.
+        lock: ``planner_claims.take_lock``, or None to take no lock.
 
     Returns:
         :func:`priority_choice`'s draw, or None when the list has no unit to draw.
@@ -291,7 +315,7 @@ def first_unit(wiki_dir: Path, states, slugs, claims, now, models=()):
         return None
     stops = {ident.slug for ident in stopped(wiki_dir)}
     windows = configured_windows(root / DEFAULT_PYPROJECT)
-    return priority_choice(units, states, slugs, stops, claims, now, windows, models)
+    return priority_choice(units, states, slugs, stops, claims, now, windows, models, lock)
 
 
 def check_priorities(wiki_dir: Path, report) -> None:

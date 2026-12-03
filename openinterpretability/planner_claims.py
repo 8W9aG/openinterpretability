@@ -7,17 +7,24 @@ batching loop claims a unit without a PR (#8213). :func:`unit_claims` gives both
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import shutil
 import subprocess
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 
 FORK_CLAIM = re.compile(r"^experiment/[A-Za-z0-9._-]+$")
 """The branch name by which a PR from a fork claims one unit."""
 
 CLAIM_PREFIX = "claim/experiment/"
 """The branches by which a batching loop claims a unit without a PR (``loop_batch``, #8213)."""
+
+LOCK_PREFIX = "claim/draw/"
+"""The branches by which a draw locks its priority unit until its claim (#8703)."""
+
+LOCK_HOURS = 2  # a lock this old belongs to a draw that stopped before its claim
 
 BATCH_PREFIX = "batch/"
 """The branches of batch PRs, whose body names the units they claim (``loop_batch``)."""
@@ -128,3 +135,84 @@ def unit_claims() -> list[str]:
         :func:`open_pr_claims`, then :func:`branch_claims`.
     """
     return open_pr_claims() + branch_claims()
+
+
+def _git(*args: str, date: datetime | None = None) -> str:
+    """Run git and return its output, stripped. A failure raises ``CalledProcessError``.
+
+    Args:
+        *args: git's arguments.
+        date: The time that a new commit carries, or None for the clock's.
+
+    Returns:
+        git's output.
+    """
+    env = None
+    if date is not None:  # the lock's commit carries the draw's time
+        import os
+
+        env = {**os.environ, "GIT_COMMITTER_DATE": date.isoformat()}
+    return subprocess.run(["git", *args], check=True, capture_output=True, text=True,
+                          timeout=30, input="", env=env).stdout.strip()  # fmt: skip
+
+
+def _pushed(sha: str, ref: str, lease: str | None = None) -> bool:
+    """Return whether origin's ``ref`` now holds ``sha``. With ``lease``, only in its place.
+
+    Args:
+        sha: The commit to push.
+        ref: The branch's full name on origin.
+        lease: The commit that ``ref`` must hold for the push to replace it, or None to
+            push only when ``ref`` is not there.
+
+    Returns:
+        True when the push succeeded.
+    """
+    force = [f"--force-with-lease={ref}:{lease}"] if lease else []
+    try:
+        _git("push", "-q", *force, "origin", f"{sha}:{ref}")
+    except subprocess.SubprocessError:
+        return False
+    return True
+
+
+def take_lock(key: str, now: datetime | None = None, hours: float = LOCK_HOURS) -> bool:
+    """Lock the unit ``key`` for this draw, with the branch ``claim/draw/<key>`` on origin.
+
+    A lock that is more than ``hours`` old is replaced. When git fails before the lock is
+    pushed, for example with no network, the draw goes on unlocked, as before #8703.
+
+    Args:
+        key: The unit's claim key.
+        now: The draw's time, by default the clock's.
+        hours: The age after which another draw's lock counts as abandoned.
+
+    Returns:
+        False when another draw holds the lock, else True.
+    """
+    now = now or datetime.now(UTC)
+    ref = f"refs/heads/{LOCK_PREFIX}{key}"
+    try:
+        tree = _git("mktree")
+        sha = _git("commit-tree", tree, "-m", f"Lock {key}", date=now)
+        if _pushed(sha, ref):
+            return True
+        held = _git("ls-remote", "origin", ref).split()
+        if not held:
+            return True  # the push failed for another reason
+        _git("fetch", "-q", "origin", ref)
+        when = datetime.fromtimestamp(int(_git("log", "-1", "--format=%ct", held[0])), UTC)
+    except subprocess.SubprocessError:
+        return True
+    return now - when > timedelta(hours=hours) and _pushed(sha, ref, lease=held[0])
+
+
+def release_lock(key: str) -> None:
+    """Remove the lock of the unit ``key`` (:func:`take_lock`), if origin has it.
+
+    Args:
+        key: The unit's claim key.
+    """
+    # With no lock or no network, nothing happens: a lock expires by itself.
+    with contextlib.suppress(subprocess.SubprocessError):
+        _git("push", "-q", "origin", "--delete", f"{LOCK_PREFIX}{key}")

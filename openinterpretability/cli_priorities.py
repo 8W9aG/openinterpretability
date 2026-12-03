@@ -1,4 +1,4 @@
-"""``open-interpretability priorities``: list and prune the priority list (#8491).
+"""``open-interpretability priorities``: list, prune and unlock the priority list (#8491).
 
 :mod:`openinterpretability.priorities` holds the list's format and rules.
 """
@@ -77,3 +77,23 @@ def prune_command(wiki_dir):
         subprocess.run(["git", "rm", "-q", "--cached", "--ignore-unmatch", "--", str(path)],
                        capture_output=True, check=False)  # fmt: skip
         click.echo(f"removed {path} ({why})")
+
+
+@priorities_group.command(name="unlock")
+@click.argument("key")
+def unlock_command(key):
+    """Remove the lock that a draw took on the unit KEY, once the unit's claim is pushed.
+
+    The draw's claim step runs it (#8703). It does nothing when the lock is gone.
+
+    \f
+    Args:
+        key: The unit's claim key, such as EleutherAI--pythia-70m-L4-H7.
+
+    >>> from click.testing import CliRunner
+    >>> "KEY" in CliRunner().invoke(unlock_command, ["--help"]).output
+    True
+    """
+    from openinterpretability.planner_claims import release_lock
+
+    release_lock(key)

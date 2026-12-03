@@ -648,7 +648,7 @@ def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):
     plan = _plan()
     claim = SimpleNamespace(commands=["git switch -c experiment/k"])
     monkeypatch.setattr(el, "reset", lambda: None)
-    monkeypatch.setattr(el, "draw", lambda o, p, c: plan)
+    monkeypatch.setattr(el, "draw", lambda o, p, c, lock=None: plan)
     monkeypatch.setattr(el, "draw_slug", lambda c: SLUG)
     monkeypatch.setattr(
         el, "steps", lambda *a, **kw: seen.append((a[1:], kw)) or [claim, "w", "post"]

@@ -25,6 +25,7 @@ from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, step
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
+from openinterpretability.planner_claims import take_lock
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
 MERGE_PERMISSIONS = ("ADMIN", "MAINTAIN", "WRITE")
@@ -149,13 +150,13 @@ def proposer_of(record_path: str | None) -> str | None:
     return record.submission.submitting_agent_model
 
 
-def draw(options: Options, plan_next, claims):
+def draw(options: Options, plan_next, claims, lock=None):
     """Draw with the planner. A review the reviewer can't do independently is drawn again once.
 
     ``plan_next`` and ``claims`` are passed in so that tests can replace them.
     """
     for _ in range(AGENT_ONLY_REDRAWS):
-        plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims())
+        plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims(), lock=lock)
         c = plan.choice
         if c.kind in AGENT_ONLY_KINDS:
             continue  # its task is written by an agent, which this loop doesn't have (#4286)
@@ -317,7 +318,7 @@ def iteration(options: Options, plan_next, claims) -> Result:
         return variant(options, plan_next, claims)
     reset()
     with options.pending.applied():  # the open PRs' records count too (#5826)
-        plan = draw(options, plan_next, claims)
+        plan = draw(options, plan_next, claims, lock=take_lock)  # a priority unit's lock (#8703)
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")

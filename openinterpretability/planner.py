@@ -113,6 +113,7 @@ class Candidate:
     layer: int | None = None
     record: str | None = None  # the record a follow-up builds on
     audit: str | None = None  # `open-interpretability audit` options, for kinds that scan
+    locked: bool = False  # the draw holds its unit's lock (planner_claims.take_lock, #8703)
 
 
 def claim_key(slug: str) -> str:
@@ -406,11 +407,13 @@ def plan_next(
     models: Sequence[str] = (),
     claims: Sequence[str] = (),
     now: datetime | None = None,
+    lock=None,
 ) -> Plan:
     """Draw the next experiment.
 
     Explore draws use ``models`` if given, else the models configured in the
     ``pyproject.toml`` next to ``wiki_dir``, else the registry's, else ``DEFAULT_MODELS``.
+    A draw from the priority list takes its unit's ``lock`` when one is given (#8703).
     """
     seed = random.SystemRandom().getrandbits(32) if seed is None else seed
     rng = random.Random(seed)
@@ -442,7 +445,7 @@ def plan_next(
     target = coverage_target(pyproject)
     explore = explore_weights(coverage, target, others_share(pyproject))
     focus = focus_model(coverage.values(), target)
-    if first := first_unit(wiki_dir, states, slugs, claims, now, models):  # every draw (#8491)
+    if first := first_unit(wiki_dir, states, slugs, claims, now, models, lock):  # #8491
         return Plan(seed, first, False, candidates, explore, coverage, focus)
     if not candidates or rng.random() < epsilon:  # pragma: no mutate, equivalent: P(tie) = 0
         choice = _explore(rng, pool, explore, pyproject, focus, slugs | set(claims))
