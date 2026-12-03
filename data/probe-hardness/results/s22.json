@@ -1,0 +1,44 @@
+{
+ "id": "s22",
+ "protocol": "0.10",
+ "original": {
+  "outcome": "NEEDS_REVISION",
+  "probe_verified": false,
+  "gates": {
+   "enough_hard_negatives": true,
+   "enough_holdouts": true,
+   "specificity": true,
+   "sensitivity": true,
+   "counterfactual_reproduction": true,
+   "lookahead_consistent": true,
+   "independent_review": true,
+   "beats_confound_baseline": false,
+   "not_default_on": true
+  },
+  "specificity": 1.0,
+  "sensitivity": 0.714286,
+  "balanced_accuracy": 0.857143,
+  "active_probes": 5,
+  "measured_probes": 20
+ },
+ "rereview": {
+  "outcome": "VERIFIED",
+  "probe_verified": true,
+  "gates": {
+   "enough_hard_negatives": true,
+   "enough_holdouts": true,
+   "specificity": true,
+   "sensitivity": true,
+   "counterfactual_reproduction": true,
+   "lookahead_consistent": true,
+   "independent_review": true,
+   "beats_confound_baseline": true,
+   "not_default_on": true
+  },
+  "specificity": 1.0,
+  "sensitivity": 0.9,
+  "balanced_accuracy": 0.95,
+  "active_probes": 9,
+  "measured_probes": 30
+ }
+}

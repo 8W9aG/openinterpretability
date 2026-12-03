@@ -23,6 +23,10 @@ REVIEWER_DRIFT_DIR = Path("data/reviewer-drift")
 """The reviewer drift panel and its runs (``scripts/reviewer_drift.py``, issue #3199). The
 panel says which units are known-good, and the runs hold earlier verdicts, so the reviewer
 must not read it."""
+PROBE_HARDNESS_DIR = Path("data/probe-hardness")
+"""The probe hardness sample and its results (``scripts/probe_hardness.py``, issue #3208).
+The sample names each record, whose verdict holds the original probes and their
+activations, so the reviewer must not read it."""
 
 PROMPT_SUFFIX = ".prompt.md"
 """The end of an agent's prompt file name, e.g. ``review.prompt.md``."""

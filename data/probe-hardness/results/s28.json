@@ -1,0 +1,44 @@
+{
+ "id": "s28",
+ "protocol": "0.10",
+ "original": {
+  "outcome": "VERIFIED",
+  "probe_verified": true,
+  "gates": {
+   "enough_hard_negatives": true,
+   "enough_holdouts": true,
+   "specificity": true,
+   "sensitivity": true,
+   "counterfactual_reproduction": true,
+   "lookahead_consistent": true,
+   "independent_review": true,
+   "beats_confound_baseline": true,
+   "not_default_on": true
+  },
+  "specificity": 0.842105,
+  "sensitivity": 0.6,
+  "balanced_accuracy": 0.721053,
+  "active_probes": 9,
+  "measured_probes": 29
+ },
+ "rereview": {
+  "outcome": "VERIFIED",
+  "probe_verified": true,
+  "gates": {
+   "enough_hard_negatives": true,
+   "enough_holdouts": true,
+   "specificity": true,
+   "sensitivity": true,
+   "counterfactual_reproduction": true,
+   "lookahead_consistent": true,
+   "independent_review": true,
+   "beats_confound_baseline": true,
+   "not_default_on": true
+  },
+  "specificity": 0.9,
+  "sensitivity": 0.8,
+  "balanced_accuracy": 0.85,
+  "active_probes": 10,
+  "measured_probes": 30
+ }
+}
