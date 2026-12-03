@@ -153,6 +153,82 @@ def training(rows: list[dict]) -> Figure:
     return fig
 
 
+def _counts(rows: list[dict], matrix: str) -> list[dict]:
+    """Return one matrix's one-count rows, in layer order.
+
+    Args:
+        rows: The paper's results.
+        matrix: ``up`` for the input projections, ``down`` for the down projections.
+    """
+    found = [r for r in rows if r["kind"] == "count" and r["matrix"] == matrix]
+    return sorted(found, key=lambda r: r["layer"])
+
+
+def counts(rows: list[dict]) -> Figure:
+    """Show each run's fit when both keep the same count of subcomponents at a site (#4104).
+
+    Args:
+        rows: The paper's results, with their ``count`` rows.
+    """
+    fig = Figure(
+        ["At one count per site, the start from the neurons fits better at all 24 sites"],
+        ["Explained variance when each token keeps its k most important subcomponents, with k",
+         "the lower of the two runs' active counts at the site. Open rings: each token's best",
+         "k neurons (input) or largest k neurons (down)."],
+        "At the lower of the two counts, run D's fit is above run C's at every input and down "
+        "projection, by 0.04 to 0.26 on input projections and 0.06 to 0.26 on down projections.",
+    )  # fmt: skip
+    fig.legend(fig.body_top + 12, [(FROM_NEURONS, "Run D, from the neurons"),
+                                   (FROM_RANDOM, "Run C, from random"),
+                                   ("fneutral", "Neurons at the same count")])  # fmt: skip
+    panels = columns(fig, 2, 48, fig.body_top + 46, 210, (-0.5, 11.5), (0, 1), gap=44)
+    for panel, (matrix, name) in zip(panels, MATRICES, strict=True):
+        panel.grid_y([0, 0.25, 0.5, 0.75, 1], 2)
+        panel.grid_x([0, 2, 4, 6, 8, 10], 0)
+        panel.head(name)
+        panel.x_title("layer")
+        sites = _counts(rows, matrix)
+        for site in sites:
+            fig.dot(panel.x(site["layer"]), panel.y(max(site["neurons"], 0)), 4, "open sneutral")
+        for run, dot, line in (("D", FROM_NEURONS, "sc1"), ("C", FROM_RANDOM, "sc2")):
+            fits = [{"layer": site["layer"], "fit": site["fit"][run]} for site in sites]
+            _layer_series(panel, fits, "fit", dot, line)
+    return fig
+
+
+def continuation(rows: list[dict]) -> Figure:
+    """Show run C's KL when it continues at a constant learning rate, as run E (#4104).
+
+    Args:
+        rows: The paper's results, with the ``trace`` rows of runs C, D and E.
+    """
+    fig = Figure(
+        ["At a constant learning rate, run C's KL does not fall towards run D's"],
+        ["KL of the output with every mask at its causal importance, on held-out text, from",
+         "step 30,000. Open rings: run E, which continues run C from step 50,000 at the peak",
+         "learning rate, with a new optimizer. Lower is better."],
+        "Run C ends at 0.158 at step 49,999. Continued for 10,000 steps at a constant rate, it "
+        "stays between 0.162 and 0.201, while run D ended at 0.093.",
+    )  # fmt: skip
+    fig.legend(fig.body_top + 12, [(FROM_NEURONS, "Run D, from the neurons"),
+                                   (FROM_RANDOM, "Runs C and E, from random")])  # fmt: skip
+    panel = Panel(fig, (48, fig.body_top + 48, 660, 220), (30_000, 60_000), (0, 0.25))
+    panel.grid_y([0, 0.05, 0.1, 0.15, 0.2, 0.25], 2)
+    panel.grid_x([30_000, 40_000, 50_000, 60_000], 0, thousands=True)
+    panel.vertical(50_000, "dip")
+    fig.text(panel.x(50_400), panel.top + 12, "constant rate from here", "small")
+    panel.x_title("training step")
+    for run, dot, line, ring in (("D", FROM_NEURONS, "sc1", "ring"),
+                                 ("C", FROM_RANDOM, "sc2", "ring"),
+                                 ("E", FROM_RANDOM, "sc2", "open")):  # fmt: skip
+        trace = [r for r in _trace(rows, run) if r["step"] >= 30_000]
+        panel.curve([r["step"] for r in trace], [r["kl"] for r in trace], f"line {line}")
+        for r in trace:
+            cls = f"open {line}" if ring == "open" else f"{dot} ring"
+            fig.dot(panel.x(r["step"]), panel.y(r["kl"]), 3.5, cls)
+    return fig
+
+
 def build(rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name."""
     return {
@@ -160,4 +236,6 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         "whole-model.svg": whole_model(rows),
         "yardstick.svg": yardstick(rows),
         "alignment.svg": alignment(rows),
+        "counts.svg": counts(rows),
+        "continuation.svg": continuation(rows),
     }

@@ -1,8 +1,8 @@
 # Where SPD can favour GPT-2's neurons
 
-A parameter decomposition keeps whichever basis it starts in on GPT-2 small's down projections, so it says little about neurons there. The input projection is a sharper test, because GELU acts on each neuron separately. We decomposed both MLP projections for 50,000 steps from each of two starts. At about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. A random start does not turn towards the neurons: its closest-neuron cosine stays at 0.07–0.10, near a random direction's 0.07. So the losses favour the neurons, and training does not find them.
+A parameter decomposition keeps whichever basis it starts in on GPT-2 small's down projections, so it says little about neurons there. The input projection is a sharper test, because GELU acts on each neuron separately. We decomposed both MLP projections for 50,000 steps from each of two starts. At about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. Cut to one count per site, it fits better at all 24 sites, and 10,000 more steps of the random start at a constant learning rate do not close the gap. A random start does not turn towards the neurons: its closest-neuron cosine stays at 0.07–0.10, near a random direction's 0.07. So the losses favour the neurons, and training does not find them.
 
-**Status:** Preprint. Work left: #4104 (one count per site, more seeds and a constant-rate continuation).
+**Status:** Preprint. Work left: #8453 (more seeds per start), #6048 (more subcomponents than neurons).
 
 ## Introduction
 
@@ -22,6 +22,8 @@ The paper's contributions are these:
 - A whole-model comparison at about the same total of active subcomponents. The start from the neurons ends with a KL of 0.093, against 0.158 from random.
 - A comparison per site, through a shared neuron yardstick and a neuron baseline that picks each token's best neurons on an input projection.
 - A measure of alignment, which shows that a random start does not turn towards the neurons, although its subcomponents move.
+- A comparison at one count per site, which cuts both runs to the lower of their two active counts. The start from the neurons fits better at all 24 sites.
+- A continuation of the random start for 10,000 steps at a constant learning rate, which does not narrow its KL gap.
 - A second reading of the earlier runs on the down projections alone. The objective favoured the neurons there too, by less.
 
 ## Related work
@@ -101,11 +103,11 @@ Above 1, SPD beats the baseline. The yardstick assumes the curve is a fair excha
 - **Model.** GPT-2 small, with 12 layers (Radford et al., 2019, Table 2). Its released weights have 3,072 GELU neurons (Hendrycks & Gimpel, 2016) per MLP. Each layer has an input projection `c_fc` and a down projection `c_proj`, so there are 24 sites.
 - **Decomposition.** SPD (Bushnaq et al., 2025), after APD (Braun et al., 2025). Each site has $C = 3{,}072$ subcomponents.
 - **Our changes.** One gate per site reads the centred input. The importance loss adds $\epsilon = 10^{-3}$, and gate gradients are clipped to norm 1. Each site also has a loss on its CI-masked output. [The baseline write-up](../../docs/analyses/spd-baseline.md) gives the failed pilots behind each change.
-- **Runs.** Run C draws each subcomponent at random, then runs a faithfulness warmup. Run D starts each one as a neuron. Runs A and B are the same pair on the down projections only.
-- **Training.** 50,000 steps on a Colab A100, 3.6 hours each, with 8 pieces of 128 tokens per batch. The exponent $p$ falls from 2 to 0.4 by step 5,000, and the learning rate follows a cosine to zero. The seed is 0.
+- **Runs.** Run C draws each subcomponent at random, then runs a faithfulness warmup. Run D starts each one as a neuron. Runs A and B are the same pair on the down projections only. Run E continues run C for 10,000 steps at a constant learning rate.
+- **Training.** 50,000 steps on a Colab A100, 3.6 hours each, with 8 pieces of 128 tokens per batch. The exponent $p$ falls from 2 to 0.4 by step 5,000, and the learning rate follows a cosine from $3 \times 10^{-4}$ to $3 \times 10^{-5}$. The seed is 0.
 - **Data.** Training uses [`NeelNanda/pile-10k`](https://huggingface.co/datasets/NeelNanda/pile-10k), the first 10,000 documents of the Pile (Gao et al., 2020), without the 518 documents of the scan corpus. That gives 113,546 pieces, with 1,096 held out. Its card gives the licence as `bigscience-bloom-rail-1.0`.
 - **Evaluation.** The per-site tables read 64 held-out pieces (8,128 tokens). The KL, the loss gap and the training figure read the run's own 8 held-out pieces. The objective is averaged over the run's last 11 evaluations.
-- **Code.** `scripts/train_spd_colab.ipynb` trains the runs, `scripts/spd_up_neurons.py` gives the neuron baseline of the input projections, and `scripts/spd_input_results.py` writes the results. The Appendices give the commands.
+- **Code.** `scripts/train_spd_colab.ipynb` trains the runs, `scripts/spd_followups_colab.ipynb` gives the counts per site and trains run E, `scripts/spd_up_neurons.py` gives the neuron baseline of the input projections, and `scripts/spd_input_results.py` writes the results. The Appendices give the commands.
 - **Figures.** Figure 2 moves. Each input projection's dot follows its measured fit and active count from step 5,000 to the end of training, at every 2,000 steps.
 
 ## Does the start from the neurons fit better at equal sparsity?
@@ -181,7 +183,7 @@ The two runs spend their budget differently. Run D keeps more active on the inpu
 
 **Table 3.** The down projections of runs C and D, for comparison, on the same pieces. "Neurons" is the fit of each token's largest k neurons by the down projection's ranking, at that run's count.
 
-On the shared neuron yardstick, run D is ahead at all 24 sites, by 1.10–5.51 times (Figure 3). At 10 sites run D has both the fewer active and the better fit, and run C has both at none. The yardstick is indirect, because it assumes that the baseline's curve is a fair exchange rate. On the down projections, run C's fit is higher in layers 1, 2 and 4, where it also keeps more active. Run D has the better fit and the lower count in the other nine layers (Table 3).
+On the shared neuron yardstick, run D is ahead at all 24 sites, by 1.10–5.51 times (Figure 3). At 10 sites run D has both the fewer active and the better fit, and run C has both at none. The yardstick is indirect, because it assumes that the baseline's curve is a fair exchange rate. A later section compares the runs at one count per site instead. On the down projections, run C's fit is higher in layers 1, 2 and 4, where it also keeps more active. Run D has the better fit and the lower count in the other nine layers (Table 3).
 
 On most input projections, neither run beats the neurons themselves. At the same count, each token's best neurons fit better than run D in layers 3–11 and better than run C in layers 1–11 (Table 2). Run D beats its row's baseline only in layers 0–2, and run C only in layer 0. The soft gate gives SPD a lead on the down projections. But on most input projections it does not make up for the extra freedom of choosing neurons directly. On the down projections SPD is usually ahead, against a weaker baseline.
 
@@ -216,15 +218,68 @@ Run C's subcomponents did move. Their cosine with their start fell to 0.43–0.5
 
 Started as neurons, they stay neurons. Run D's input projections end at 0.89–0.96, with 97.3–99.7% of subcomponents above 0.7 (Figure 4). The losses therefore hold a decomposition at the neurons when it starts there, but they do not pull one towards the neurons from a random start.
 
+## Do the starts differ at one count per site?
+
+The per-site comparison so far rests on an indirect yardstick, because the two runs keep different numbers of subcomponents active at each site. The fourth question removes that difference. At each site we cut both runs to one count $k$, the lower of their two active counts. Each token keeps only its $k$ subcomponents of highest causal importance, with those importances as training left them. Figure 5 and Table 5 give the fits at that count.
+
+![Fit of each site at one count per site. Run D is above run C at every input and down projection](media/counts.svg)
+
+**Figure 5.** At one count per site, the start from the neurons fits better at all 24 sites. Explained variance when each token keeps its $k$ most important subcomponents, with $k$ the lower of the two runs' active counts at the site. Open rings are each token's best $k$ neurons on an input projection, and its largest $k$ neurons on a down projection. A negative fit is drawn at 0.
+
+| Layer | One count | C: EV | D: EV | Best neurons | E: EV |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 125 | 0.57 | 0.73 | 0.75 | 0.57 |
+| 1 | 121 | 0.54 | 0.80 | 0.60 | 0.55 |
+| 2 | 93 | 0.42 | 0.66 | 0.55 | 0.43 |
+| 3 | 95 | 0.40 | 0.60 | 0.59 | 0.41 |
+| 4 | 137 | 0.46 | 0.69 | 0.63 | 0.47 |
+| 5 | 125 | 0.44 | 0.69 | 0.65 | 0.45 |
+| 6 | 132 | 0.46 | 0.72 | 0.66 | 0.47 |
+| 7 | 137 | 0.48 | 0.71 | 0.68 | 0.48 |
+| 8 | 133 | 0.46 | 0.68 | 0.68 | 0.46 |
+| 9 | 137 | 0.51 | 0.68 | 0.73 | 0.52 |
+| 10 | 219 | 0.73 | 0.78 | 0.85 | 0.74 |
+| 11 | 187 | 0.75 | 0.79 | 0.82 | 0.76 |
+
+**Table 5.** The input projections at one count per site, on the 64 held-out pieces of Table 2. *One count* is the lower of runs C and D's active counts, and each fit keeps each token's $k$ most important subcomponents at that count. "Best neurons" is the fit of each token's best $k$ neurons. Run E is run C continued at a constant learning rate, as the next section describes.
+
+At one count, run D fits better than run C at every site. Its lead is 0.04–0.26 on the input projections and 0.06–0.26 on the down projections (Figure 5). The lead is smallest on the input projections of layers 10 and 11, where both runs keep the most subcomponents active. This settles the question that the yardstick left open. The lead from the neurons does not come from a difference in where the runs spend their active subcomponents.
+
+Against the neurons themselves, run D now beats each token's best neurons on the input projections of layers 1–7, and run C beats them on none (Table 5). In Table 2, at its own higher count, run D beat that baseline only in layers 0–2. So at the lower count the best neurons lose more fit than run D does. On the down projections, run D beats the largest neurons at all 12 sites, and run C at 8 of them.
+
+The order of the runs depends on the count. Far below both runs' active counts, run C fits better: at 32 subcomponents per token it leads on 10 of the 12 input projections, layers 2–11. Run C thus puts more of its fit into its few most important subcomponents, and run D needs more of them to reach its higher fit. We compare at the lower of the two active counts because each run keeps about that many active on an average token, so neither run is cut far below its own sparsity.
+
+## Does a constant learning rate close the gap?
+
+The fifth question tests the caveat that the KL gap stopped closing only because the learning rate fell. In runs C and D the rate follows a cosine from $3 \times 10^{-4}$ to $3 \times 10^{-5}$ by step 50,000. Run E continues run C from its last checkpoint for 10,000 more steps at the peak rate, $3 \times 10^{-4}$, with every other setting unchanged. The resumed run starts a new optimizer, so the optimizer's running averages of the gradient also start again. Figure 6 gives the KL, and Table 6 the whole-model values.
+
+![KL from step 30,000. Run C continued at a constant rate as run E stays above run C's last value and far above run D](media/continuation.svg)
+
+**Figure 6.** At a constant learning rate, run C's KL does not fall towards run D's. The KL of the model's output with every mask at its causal importance, on the run's held-out pieces, from step 30,000. Open rings are run E, which continues run C from step 50,000 at the peak learning rate with a new optimizer. Its first evaluation comes one step after that restart, when its gates keep about 14,400 subcomponents active. Lower is better.
+
+| Run | Steps | Last learning rate | Active | KL | Loss gap left | Objective (SD) |
+| --- | --- | --- | --- | --- | --- | --- |
+| C | 50,000 | $3 \times 10^{-5}$ | 5,119 | 0.158 | 0.030 | 6.06 (0.20) |
+| E | 60,000 | $3 \times 10^{-4}$ | 5,098 | 0.162 | 0.032 | 6.11 (0.44) |
+| D | 50,000 | $3 \times 10^{-5}$ | 5,159 | 0.093 | 0.011 | 4.40 (0.12) |
+
+**Table 6.** The whole-model fit of run C, its continuation E and run D, on each run's 8 held-out pieces. *Active* is the total of active subcomponents per token at the last evaluation. The objective of runs C and D is the mean of their last 11 evaluations. That of run E is the mean of its 10 evaluations from step 51,000, after the restart.
+
+The gap does not close. From step 51,000, run E's KL stays between 0.162 and 0.201, and it ends at 0.162, against run C's 0.158 at step 49,999 and run D's 0.093 (Table 6). Its loss gap left ends at 0.032, and its objective is 6.11, against 6.06 for run C and 4.40 for run D. Its total of active subcomponents stays about the same, at 5,098 against 5,119.
+
+The fits rise a little. Over the 10,000 steps each input projection's fit rises by 0.007–0.012, and each down projection's by 0.005–0.031, on the 64 pieces of Tables 2 and 3. At one count per site, run E stays 0.03–0.25 below run D on the input projections (Table 5). Its subcomponents keep moving, but not towards the neurons. On the input projections their cosine with their start falls to 0.40–0.49, and their median closest-neuron cosine stays at 0.07–0.10.
+
+So a falling learning rate did not hold the gap open, at least over 10,000 steps. At the peak rate the KL rose at first and did not return below run C's last value. Run E changes two things at once, the rate and the optimizer's state, and we did not separate them. A much longer run could still narrow the gap.
+
 ## Discussion
 
-The three experiments fit one picture. SPD's losses favour GPT-2's neurons, and its training does not find them. At about the same total of active subcomponents, the start from the neurons has the lower KL, the lower loss gap and the lower objective. On the shared yardstick it is ahead at every site. Yet a random start, which moves well away from its own directions, ends no nearer the neurons than a random direction. The objective thus ranks the neuron basis above the random one, but gradient descent from random does not reach it in 50,000 steps.
+The five experiments fit one picture. SPD's losses favour GPT-2's neurons, and its training does not find them. At about the same total of active subcomponents, the start from the neurons has the lower KL, the lower loss gap and the lower objective. On the shared yardstick it is ahead at every site, and at one count per site it fits better at every site. Yet a random start, which moves well away from its own directions, ends no nearer the neurons than a random direction. The objective thus ranks the neuron basis above the random one, but gradient descent from random does not reach it in 50,000 steps.
 
 The input projection was meant to be the place where a preference could appear, because GELU acts on each neuron separately. The result agrees with that argument only in part. The lead from the neurons is larger with the input projections, 27% against 13% in the objective. But a lead remains on the down projections alone, where any rotation of the neurons sums to the matrix. There, run B's lead is in sparsity, and its fit is lower. So part of the preference comes from something other than GELU, and we did not test what causes that part.
 
-These results do not show that the neurons are the best basis for GPT-2, or the global optimum of SPD's objective. They do not show that a neuron is a good unit of explanation. A longer run or a higher learning rate could still narrow the lead from a random start. The neuron basis is also not a fixed point that the runs share. Run D's subcomponents moved, and end near the neuron basis but not exactly on it.
+These results do not show that the neurons are the best basis for GPT-2, or the global optimum of SPD's objective. They do not show that a neuron is a good unit of explanation. A much longer run could still narrow the lead from a random start, although 10,000 more steps at the peak learning rate did not. The neuron basis is also not a fixed point that the runs share. Run D's subcomponents moved, and end near the neuron basis but not exactly on it.
 
-Three other explanations need to be ruled out. First, the lead may be a head start. Neurons sum to the matrix exactly at step 0, and a random start must first reach that. Against this, the start from the neurons does not start ahead in KL, and it leads by step 1,000. Second, the runs differ in where they spend their budget, so the per-site comparison rests on the yardstick. That yardstick is indirect, and only a comparison at one count per site would settle it. Third, our changes to SPD could favour one start. The method reached this fit only after them, so another setup could rank the starts differently.
+Three other explanations need to be ruled out. First, the lead may be a head start. Neurons sum to the matrix exactly at step 0, and a random start must first reach that. Against this, the start from the neurons does not start ahead in KL, and it leads by step 1,000. Nor does the gap close when the random start continues at its peak learning rate. Second, the runs differ in where they spend their budget. At one count per site, run D still fits better at all 24 sites, so the lead does not come from that difference. Third, our changes to SPD could favour one start. The method reached this fit only after them, so another setup could rank the starts differently.
 
 The result agrees with the idea of a privileged basis from Elhage et al. (2022). An activation function that acts on each neuron breaks the rotation symmetry, and SPD's objective does prefer the neurons where GELU acts. It also illustrates their caution that a privileged basis does not guarantee alignment. Here a privileged basis in the objective did not give alignment from a random start. Shabalin and Piotrowski (2026) also find that the start matters. Their transcoders from a random start still put 65% of the activation mass on neuron-aligned features, whereas run C ends near chance. A transcoder and a parameter decomposition differ in what they train, and their models are gated, so the two results are not directly comparable.
 
@@ -233,8 +288,8 @@ The result also adds a check that Arora et al. (2026) did not run. They find cir
 ## Limitations
 
 - **One seed per start.** The objective's SD is over evaluations of one run, not over seeds. It cannot give a confidence interval on the gap between starts.
-- **A head start is still possible.** Neurons sum to the matrix exactly at step 0, and a random start must first reach that. Over the last 10,000 steps run C's input fit rose by about 0.008 and run D's by about 0.004. Meanwhile the learning rate fell to zero. The KL gap stopped narrowing near step 30,000, but a falling learning rate could cause that too.
-- **No input projection is compared at one count.** The active ranges overlap in only a few layers, and only between a late state of one run and an early state of the other. Thresholding the gates to one count would be a direct test, and it needs the checkpoints.
+- **A head start is less likely, but not ruled out.** Neurons sum to the matrix exactly at step 0, and a random start must first reach that. Ten thousand more steps of run C at its peak learning rate did not narrow its KL gap. That run also restarted the optimizer, and a much longer run could differ.
+- **The one-count comparison cuts a trained run.** Each token keeps its $k$ most important subcomponents, at the importances that training set for the run's own count. A run trained to that count could fit better than the cut run.
 - **Run D's subcomponents did move.** They end at 0.89–0.96 with their start on the input projections, so run D is near the neuron basis, not exactly on it.
 - **Dead subcomponents.** Between 2,232 and 3,013 of 3,072 stay alive on the input projections, depending on the site. The runs differ here too, and we did not test how much of the fit this explains.
 - **With C equal to the hidden width, SPD cannot split a neuron.** A polysemantic neuron would need more subcomponents than neurons.
@@ -242,7 +297,7 @@ The result also adds a check that Arora et al. (2026) did not run. They find cir
 
 ## Conclusion
 
-SPD's losses favour GPT-2's neurons, and training does not find them from a random start. With both MLP projections decomposed, at about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. A random start ends with a closest-neuron cosine of 0.07–0.10, near a random direction's 0.07, although its subcomponents moved. The objective favoured the neurons on the down projections alone too, by less, so GELU does not explain all of the lead. Four further studies would sharpen this answer. Thresholding both runs' gates to one count per site would compare the input projections directly. Repeating both starts with more seeds would give the gap an interval. Continuing run C at a constant learning rate would show whether the lead closes. Decomposing with more subcomponents than neurons would test the case that bears on polysemantic neurons.
+SPD's losses favour GPT-2's neurons, and training does not find them from a random start. With both MLP projections decomposed, at about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. At one count per site it fits better at all 24 sites, and 10,000 more steps of the random start at its peak learning rate do not narrow the gap. A random start ends with a closest-neuron cosine of 0.07–0.10, near a random direction's 0.07, although its subcomponents moved. The objective favoured the neurons on the down projections alone too, by less, so GELU does not explain all of the lead. Two further studies would sharpen this answer. Repeating both starts with more seeds would give the gap an interval. Decomposing with more subcomponents than neurons would test the case that bears on polysemantic neurons.
 
 ## References
 
@@ -272,5 +327,7 @@ uv run python scripts/spd_input_results.py --logs exchange/spd-logs \
     --out papers/spd-input-projections/results.jsonl
 uv run python scripts/paper_figures.py
 ```
+
+For the one-count rows and run E, run `scripts/spd_followups_colab.ipynb` on the same Drive folders. It writes `compare-4104.json` beside runs C and D's checkpoints, and trains run E into `gpt2-spd-both-random-50k-constant-lr/` with its own `compare-4104.json` and `train.log`. Copy run C's and run D's files over `docs/analyses/spd-baseline-colab-both-random.json` and `docs/analyses/spd-baseline-colab-both-neurons.json`, which they extend with each site's `spd_curve`. Copy run E's file to `docs/analyses/spd-baseline-colab-both-random-constant-lr.json`, and its log to `exchange/spd-logs/C-constant.log`. The `fetch` command above downloads that log too.
 
 The checkpoints and subcomponents are in the owner's Google Drive, and are not published.
