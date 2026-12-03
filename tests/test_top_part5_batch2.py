@@ -428,7 +428,9 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     )
     assert stages[-1] == "steering"
 
-    draft_syn = SimpleNamespace(wordnet_synset="dog.n.01", model_copy=lambda update: update)
+    draft_syn = SimpleNamespace(
+        wordnet_synset="dog.n.01", output_effect="Writes dogs.", model_copy=lambda update: update
+    )
     draft_none = SimpleNamespace(wordnet_synset=None)
     monkeypatch.setattr(wn_mod, "lexicon", lambda: None)
     assert cli_submission.read_specificity(runner, sub, draft_syn) is None
@@ -501,7 +503,10 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     monkeypatch.setattr(cli_ev_mod, "load_sister", fake_load_sister)
     sis, d_copy = cli_submission.sister_draft(Path("sis.json"), sub.identifier, draft_syn)
     assert sis is record
-    assert d_copy == {"explanation": record.submission.natural_language_explanation}
+    assert d_copy == {
+        "explanation": record.submission.natural_language_explanation,
+        "output_effect": record.submission.output_effect,
+    }
 
     opp = OppositePole(
         pole="negative",
@@ -621,10 +626,17 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         contributor="alice",
         sister_file=Path("sis.json"),
     )
-    assert built_calls[0][1] == {"explanation": record.submission.natural_language_explanation}
+    assert built_calls[0][1] == {
+        "explanation": record.submission.natural_language_explanation,
+        "output_effect": None,
+    }
     assert built_calls[0][2]["runner"] is runner
     assert readout_calls == [
-        (runner, sub_with_prov, {"explanation": record.submission.natural_language_explanation})
+        (
+            runner,
+            sub_with_prov,
+            {"explanation": record.submission.natural_language_explanation, "output_effect": None},
+        )
     ]
     expected_sub = sub_with_prov.model_copy(
         update={

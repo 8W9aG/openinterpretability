@@ -10,9 +10,71 @@ them.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Annotated
+
 from pydantic import Field, model_validator
 
 from openinterpretability.core.strict import StrictModel
+
+if TYPE_CHECKING:
+    from openinterpretability.core.identifiers import ComponentIdentifier
+
+OUTPUT_EFFECT_KINDS = ("mlp_neuron_pole", "dictionary_feature")
+"""The unit kinds whose new hypotheses must state an output effect (#3211).
+
+A head or a superposition has no single "high" setting to clamp to, so it needs none.
+"""
+
+OUTPUT_EFFECT_HELP = (
+    "Required for a neuron pole or a dictionary latent; null for a head. One or two "
+    "sentences: what the model writes when this unit is clamped high on neutral text, such "
+    "as the tokens, topic or style that it pushes the continuation toward. Base it on the "
+    "promoted tokens of the lens and on what follows the peaks. If you expect no visible "
+    "effect on the text, say so. It is scored by steering (reported, not gated)."
+)
+"""The proposer's instruction for ``HypothesisDraft.output_effect``."""
+
+OutputEffect = Annotated[
+    str | None,
+    Field(
+        description="What the model writes when the unit is clamped high on neutral text, as "
+        "the proposer predicts it. A new neuron-pole or latent hypothesis states it; older "
+        "records and heads have none (#3211, reported, not gated).",
+    ),
+]
+"""The submission's claimed output effect. ``None`` on older records and on heads."""
+
+
+def require_output_effect(identifier: ComponentIdentifier, effect: str | None) -> None:
+    """Raise ``ValueError`` if a neuron-pole or latent hypothesis has no output effect.
+
+    Args:
+        identifier: The unit, a
+            :data:`~openinterpretability.core.identifiers.ComponentIdentifier`. Only its
+            ``kind`` is read.
+        effect: The hypothesis's output effect. ``None``, empty or blank text counts as
+            no effect.
+
+    Raises:
+        ValueError: The unit is a neuron pole or a latent, and it has no output effect.
+
+    Example:
+        >>> from openinterpretability.core.identifiers import HeadIdentifier as H
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier as N
+        >>> require_output_effect(H(model_name="m", layer=0, head_idx=1), None)
+        >>> pole = N(model_name="m", layer=0, neuron_idx=1, pole="positive")
+        >>> require_output_effect(pole, "Writes French.")
+        >>> require_output_effect(pole, " ")
+        Traceback (most recent call last):
+        ...
+        ValueError: The hypothesis for m L0/N1+ has no output_effect. ...
+    """
+    if identifier.kind in OUTPUT_EFFECT_KINDS and not (effect or "").strip():
+        raise ValueError(
+            f"The hypothesis for {identifier} has no output_effect. A neuron pole or a "
+            "dictionary latent must say what the model writes when it is clamped high "
+            "(#3211)."
+        )
 
 
 class SteeringSample(StrictModel):
