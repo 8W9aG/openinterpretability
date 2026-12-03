@@ -29,13 +29,17 @@ def test_classic_chao1_uses_the_doubletons_when_there_are_any():
     assert round(unseen_paper.classic_chao1(10, 4, 0, 100), 4) == 15.94
 
 
+CO = {"k": 1, "clear_at": 0.5, "purity_mean": 0.3, "null": {"purity_mean": 0.2},
+      "clusters": [{"cluster": 0, "size": 3, "top": "token", "purity": 0.4}]}  # fmt: skip
+
+
 def test_a_group_name_loses_its_bar_and_every_table_has_rows():
     clusters = {"k": 1, "clear_at": 0.5, "purity_mean": 0.3, "null": {"purity_mean": 0.2},
                 "clusters": [{"cluster": 0, "size": 3, "top": "token", "purity": 0.4}]}  # fmt: skip
-    rows = unseen_paper.rows(_types(), clusters)
+    rows = unseen_paper.rows(_types(), clusters, CO)
     tables = [r["table"] for r in rows]
     assert tables.count("estimate") == 6 and tables.count("curve") == 8
-    assert tables[-2:] == ["cluster_summary", "cluster"]
+    assert tables[-4:] == ["cluster_summary", "cluster", "coactivation_summary", "coactivation"]
     samples = {r["sample"] for r in rows if r["table"] == "estimate"}
     assert samples == {"all", "verified", "m, early"}
 
@@ -43,6 +47,7 @@ def test_a_group_name_loses_its_bar_and_every_table_has_rows():
 def test_the_figures_draw_from_the_rows():
     clusters = {"k": 1, "clear_at": 0.5, "purity_mean": 0.3, "null": {"purity_mean": 0.2},
                 "clusters": [{"cluster": 0, "size": 3, "top": "token", "purity": 0.4}]}  # fmt: skip
-    rows = unseen_paper.rows(_types(), clusters)
-    assert set(figures.build(rows)) == {"accumulation.svg", "coverage.svg", "clusters.svg"}
+    rows = unseen_paper.rows(_types(), clusters, CO)
+    names = {"accumulation.svg", "coverage.svg", "clusters.svg", "coactivation.svg"}
+    assert set(figures.build(rows)) == names
     assert figures.full_at([(0, 0.0), (10, 4.0), (20, 4.999), (30, 5.0)]) == 20
