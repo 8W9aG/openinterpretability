@@ -14,3 +14,6 @@ identifiers:
 - type: other
   value: sha256:f8060317739ffb32e12456eb315aa854e42341ee7468bbde377e39c804c38a55
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.neuron-explanation-verification-prediction
+  description: alphaXiv AI Track
