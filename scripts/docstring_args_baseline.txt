@@ -1984,8 +1984,6 @@ openinterpretability/planner.py::_review_kinds
 openinterpretability/planner.py::_rescan
 openinterpretability/planner.py::_opposite_pole
 openinterpretability/planner.py::plan_next
-openinterpretability/planner.py::stopped
-openinterpretability/planner.py::dead
 openinterpretability/planner.py::_model_pool
 openinterpretability/planner.py::_explore
 openinterpretability/planner_circuits.py::newest_record

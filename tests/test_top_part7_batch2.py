@@ -754,7 +754,7 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     assert "seed: 55" in all_steps[0].commands[-1]
     assert all_steps[0].note == ""
     assert "--corpus corpus.jsonl" in all_steps[2].commands[0]
-    assert "Revise m-a-L0-N0-positive" in all_steps[-1].commands[2]
+    assert "Revise m-a-L0-N0-positive" in all_steps[-1].commands[3]
 
 
 def test_crossref_poles_pinned_side_http_describe_and_format(tmp_path, record, monkeypatch):

@@ -1140,8 +1140,6 @@ openinterpretability/planner.py::others_share
 openinterpretability/planner.py::candidates_for
 openinterpretability/planner.py::Plan.to_json
 openinterpretability/planner.py::plan_next
-openinterpretability/planner.py::stopped
-openinterpretability/planner.py::dead
 openinterpretability/planner_circuits.py::newest_record
 openinterpretability/planner_circuits.py::members_of
 openinterpretability/planner_circuits.py::commands

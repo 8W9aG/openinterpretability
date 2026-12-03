@@ -1,0 +1,243 @@
+"""The priority list that `next` draws first (#8491)."""
+
+import subprocess
+from datetime import UTC, datetime
+from types import SimpleNamespace
+
+import pytest
+from click.testing import CliRunner
+
+from openinterpretability import cli_priorities, planner_models, priorities
+from openinterpretability.builder.wiki import write_experiment_page
+from openinterpretability.checks import check_registry
+from openinterpretability.cli import cli
+from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
+from openinterpretability.draw_steps import _STOPPED_CHOSEN, _post
+from openinterpretability.planner import SKILLS, claim_key, plan_next
+from openinterpretability.priorities import PriorityUnit
+
+NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
+MODEL = "Qwen/Qwen2.5-0.5B"
+SLUG = "Qwen--Qwen2.5-0.5B"
+
+
+@pytest.fixture(autouse=True)
+def _no_cached_configs(monkeypatch):
+    """Model sizes come from the records only, whatever the Hugging Face cache holds."""
+    monkeypatch.setattr(planner_models, "model_dims", lambda model, download=True: None)
+
+
+def _unit(layer=2, index=7, pole="positive", rank=10, model=MODEL, **kw) -> PriorityUnit:
+    end = f"H{index}" if pole == "head" else f"N{index}-{pole}"
+    slug = f"{SLUG if model == MODEL else model.replace('/', '--')}/L{layer}/{end}"
+    return PriorityUnit(model=model, slug=slug, layer=layer, index=index, pole=pole, rank=rank,
+                        **kw)  # fmt: skip
+
+
+def _record(record, *, status, layer, idx, pole="positive"):
+    ident = record.submission.identifier.model_copy(
+        update={"layer": layer, "neuron_idx": idx, "pole": pole}
+    )
+    verdict = record.verdict.model_copy(update={"status": status, "policy": ReviewPolicy()})
+    return AuditRecord(
+        submission=record.submission.model_copy(update={"identifier": ident}), verdict=verdict
+    )
+
+
+def test_paths_load_and_write_keep_other_units(tmp_path):
+    root = tmp_path / "priorities"
+    assert priorities.load(root) == [] and priorities.priority_files(root) == []
+    a, b, c = _unit(index=1), _unit(index=2), _unit(pole="head", index=3)
+    paths = priorities.write(root, [a, b])
+    assert paths == [root / f"{SLUG}/L2/N1-positive.json", root / f"{SLUG}/L2/N2-positive.json"]
+    assert [(u.slug, u.rank) for u in priorities.load(root)] == [(a.slug, 10), (b.slug, 20)]
+    # A new plan re-ranks the units it holds, and leaves the others as they were.
+    priorities.write(root, [c, b], start=5)
+    assert [(u.slug, u.rank) for u in priorities.load(root)] == [
+        (c.slug, 5), (a.slug, 10), (b.slug, 15),
+    ]  # fmt: skip
+    assert (root / f"{SLUG}/L2/H3.json").read_text().startswith('{\n  "model": ')
+    # Equal ranks sort by slug.
+    priorities.write(root, [b], start=10)
+    assert [u.slug for u in priorities.load(root)][1:] == [a.slug, b.slug]
+
+
+def test_finished_and_prune(tmp_path, record, monkeypatch):
+    wiki = tmp_path / "wiki"
+    for status, idx in (("VERIFIED", 1), ("NEEDS_REVISION", 2)):
+        write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+    root = tmp_path / "priorities"
+    assert priorities.prune(root, wiki) == []  # no list, nothing to read
+    units = [_unit(index=1), _unit(index=2), _unit(index=3), _unit(index=4)]
+    priorities.write(root, units)
+    state = SimpleNamespace(standing=("NEEDS_REVISION", None))
+    assert priorities.finished(units[1].slug, {units[1].slug: state}, []) is None
+
+    from openinterpretability import planner
+
+    stop = SimpleNamespace(slug=units[2].slug)
+    monkeypatch.setattr(planner, "stopped", lambda wiki_dir: [stop])
+    removed = priorities.prune(root, wiki)
+    assert removed == [
+        (priorities.priority_path(root, units[0].slug), "VERIFIED"),
+        (priorities.priority_path(root, units[2].slug), "stopped (dead or default-on)"),
+    ]
+    assert [u.slug for u in priorities.load(root)] == [units[1].slug, units[3].slug]
+
+
+def test_from_plan_keeps_poles_and_heads_in_order():
+    chosen = [
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L3/S0123456789ab", gain=0.5),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N907-positive", gain=None),
+    ]
+    out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "note")
+    assert [(u.slug, u.layer, u.index, u.pole, u.rank, u.gain, u.issue, u.note) for u in out] == [
+        ("EleutherAI--pythia-70m/L4/H7", 4, 7, "head", 0, 0.2, 7005, "note"),
+        ("EleutherAI--pythia-70m/L5/N907-positive", 5, 907, "positive", 1, None, 7005, "note"),
+    ]
+
+
+def test_priority_choice_order_and_skips(record):
+    states = {}
+    explore = priorities.priority_choice([_unit(rank=10, issue=7005)], states, set(), set(), [],
+                                         NOW, {MODEL: 64})  # fmt: skip
+    assert explore.kind == "explore" and explore.slug == f"{SLUG}/L2/N7-positive"
+    assert explore.commands == [
+        f"open-interpretability audit --model {MODEL} --layer 2 --neuron 7 --pole positive "
+        "--selection attribution --window-tokens 64"
+    ]
+    assert explore.rationale.startswith("priority rank 10 (#7005): unstudied")
+    assert explore.audit and explore.layer == 2 and explore.model == MODEL and explore.weight == 1.0
+    assert explore.skills == SKILLS["explore"]
+    head = priorities.priority_choice([_unit(pole="head", index=3)], {}, set(), set(), [], NOW, {})
+    assert head.commands[0].endswith("--layer 2 --head 3 --selection attribution")
+    assert head.rationale.startswith("priority rank 10: unstudied")
+
+    a, b, c, d = (_unit(index=i, rank=10 * i) for i in range(1, 5))
+    other = _unit(model="EleutherAI/pythia-70m", rank=1)
+    stops = {a.slug}
+    claims = [claim_key(b.slug)]
+    verified = {c.slug: SimpleNamespace(standing=("VERIFIED", None))}
+    found = priorities.priority_choice([other, a, b, c, d], verified, set(), stops, claims, NOW,
+                                       {}, models=[MODEL])  # fmt: skip
+    assert found.slug == d.slug  # outside models, stopped, claimed and VERIFIED are skipped
+    assert priorities.priority_choice([b], {}, set(), set(), [b.slug], NOW, {}) is None
+
+
+def test_plan_next_draws_the_priority_unit_first(tmp_path, record):
+    wiki = tmp_path / "wiki"
+    for status, idx in (("NEEDS_REVISION", 1), ("VERIFIED", 2)):
+        write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+    plain = plan_next(wiki, seed=1, epsilon=1.0, now=NOW)
+    assert plain.explored  # no list: the draw is as before
+    root = tmp_path / "priorities"
+    priorities.write(root, [_unit(index=2), _unit(index=1)])
+    plan = plan_next(wiki, seed=1, epsilon=1.0, now=NOW)
+    assert not plan.explored and plan.candidates
+    assert (plan.choice.kind, plan.choice.slug) == ("revise", f"{SLUG}/L2/N1-positive")
+    assert plan.choice.rationale.startswith("priority rank 20: ")
+    # Once that unit is claimed, the draw goes back to the planner.
+    claimed = plan_next(
+        wiki, seed=1, epsilon=1.0, now=NOW, claims=[claim_key(f"{SLUG}/L2/N1-positive")]
+    )
+    assert claimed.explored
+
+
+def test_a_studied_unit_with_no_follow_up_is_skipped(monkeypatch):
+    from openinterpretability import planner
+
+    state = SimpleNamespace(standing=("REJECTED", None))
+    opposite = SimpleNamespace(slug="other", weight=9.0)
+    monkeypatch.setattr(planner, "candidates_for", lambda *a: iter([opposite]))
+    u = _unit()
+    assert priorities.priority_choice([u], {u.slug: state}, set(), set(), [], NOW, {}) is None
+
+
+def test_cli_lists_and_prunes_with_the_deletion_staged(tmp_path, monkeypatch):
+    root = tmp_path / "priorities"
+    priorities.write(root, [_unit(index=1, gain=0.25), _unit(index=2)])
+    runner = CliRunner()
+    wiki = str(tmp_path / "wiki")
+    out = runner.invoke(cli, ["priorities", "list", "--wiki-dir", wiki])
+    assert out.exit_code == 0, out.output
+    assert out.output == (f"    10  {SLUG}/L2/N1-positive  (+0.250)\n"
+                          f"    20  {SLUG}/L2/N2-positive\n")  # fmt: skip
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "priorities"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "list"],
+                   cwd=tmp_path, check=True)  # fmt: skip
+    path = priorities.priority_path(root, f"{SLUG}/L2/N1-positive")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli_priorities, "prune",
+                        lambda r, w: [path.unlink() or (path, "VERIFIED")])  # fmt: skip
+    out = runner.invoke(cli, ["priorities", "prune", "--wiki-dir", "wiki"])
+    assert out.exit_code == 0, out.output
+    assert out.output == f"removed {path} (VERIFIED)\n"
+    staged = subprocess.run(["git", "diff", "--cached", "--name-status"], cwd=tmp_path,
+                            capture_output=True, text=True, check=True).stdout  # fmt: skip
+    assert staged == f"D\tpriorities/{SLUG}/L2/N1-positive.json\n"
+
+
+def test_check_reads_each_priority_file(tmp_path):
+    wiki = tmp_path / "wiki"
+    wiki.mkdir()
+    root = tmp_path / "priorities"
+    priorities.write(root, [_unit()])
+    assert check_registry(wiki).ok
+    (root / "bad.json").write_text("{}")
+    moved = root / "elsewhere.json"
+    moved.write_text(_unit(index=9).model_dump_json())
+    alien = priorities.priority_path(root, "Other--model/L0/N1-positive")
+    alien.parent.mkdir(parents=True)
+    alien.write_text(_unit(model="Other/model", index=1, layer=0).model_dump_json()
+                     .replace("Other--model", "Wrong--model"))  # fmt: skip
+    problems = {
+        (p.path.relative_to(root).as_posix(), p.message) for p in check_registry(wiki).problems
+    }
+    assert ("bad.json", "invalid priority unit") in problems
+    assert (
+        "elsewhere.json",
+        f"priority unit belongs at {root}/{SLUG}/L2/N9-positive.json",
+    ) in problems
+    assert (
+        "Other--model/L0/N1-positive.json",
+        "the slug 'Wrong--model/L0/N1-positive' is not a unit of Other/model",
+    ) in problems
+
+
+def test_the_post_step_prunes_before_the_commit():
+    commands = _post("key", "explore").commands
+    prune = commands.index("uv run open-interpretability priorities prune")
+    assert (
+        commands.index("uv run open-interpretability wiki") < prune < commands.index("make check")
+    )
+    assert "`uv run open-interpretability priorities prune`" in _STOPPED_CHOSEN
+
+
+def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch):
+    from openinterpretability import cli_explain_family
+
+    prompts = tmp_path / "p.txt"
+    prompts.write_text("A b\n")
+    runner = CliRunner()
+    seen = []
+    monkeypatch.setattr(cli_explain_family, "_plan_and_run", lambda *a: seen.append(a[-1]))
+    monkeypatch.setattr(cli_explain_family, "_record_each", lambda *a: seen.append("record"))
+    for extra in (["--run"], ["--record"]):
+        out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
+                                  "--write-priorities", "7005", *extra])  # fmt: skip
+        assert out.exit_code == 2 and "--write-priorities only writes the plan" in out.output
+    assert seen == []
+    out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
+                              "--write-priorities", "7005"])  # fmt: skip
+    assert out.exit_code == 0, out.output
+    assert seen == [7005]
+
+    chosen = [SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1)]
+    cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki")
+    (unit,) = priorities.load(tmp_path / "priorities")
+    assert (unit.slug, unit.rank, unit.issue, unit.note) == (
+        f"{SLUG}/L1/N2-negative", 10, 7005, "explain-family joint plan of 3 prompts",
+    )  # fmt: skip
