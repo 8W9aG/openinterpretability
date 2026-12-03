@@ -35,6 +35,7 @@ from openinterpretability.core.schemas import (
     NeuronAuditSubmission,
     VocabularyLens,
 )
+from openinterpretability.core.steering import OUTPUT_EFFECT_HELP
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.units import Unit, max_strength, unit_of
@@ -76,6 +77,7 @@ class HypothesisDraft(BaseModel):  # noqa: D101 (a docstring would join the JSON
         "fit the same top examples but predict differently on new text. The review scores "
         "each one on its probes beside the hypothesis (reported, not gated).",
     )
+    output_effect: str | None = Field(default=None, description=OUTPUT_EFFECT_HELP)
     wordnet_synset: str | None = Field(
         default=None,
         description="If the hypothesis claims a WordNet noun category, its synset "
@@ -390,6 +392,7 @@ class ProposerAgent(LLMAgent):
             natural_language_explanation=draft.explanation,
             activating_tokens=list(draft.activating_tokens),
             rival_explanations=list(draft.rivals),
+            output_effect=draft.output_effect,
             counterfactuals=pairs,
             lookahead=lookahead,
             submitting_agent_model=self.model,

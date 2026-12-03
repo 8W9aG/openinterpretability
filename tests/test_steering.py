@@ -107,17 +107,22 @@ def test_samples_rendered_on_both_pages(tmp_path, record):
             )
         ],
     )
-    sub = record.submission.model_copy(update={"steering": steering})
+    effect = "Pushes the text toward | quoted speech."
+    sub = record.submission.model_copy(update={"steering": steering, "output_effect": effect})
     rec = record.model_copy(update={"submission": sub})
     md = write_experiment_page(rec, tmp_path / "wiki").read_text()
+    assert "- **Output effect claimed:** Pushes the text toward \\| quoted speech.\n" in md
+    old_md = write_experiment_page(record, tmp_path / "old").read_text()
+    assert "Output effect claimed" not in old_md
     assert "### Steering" in md
     assert "| Prompt | Ablated | Baseline | Clamped ×1 | Clamped ×4 |" in md
     assert "| The weather today is |  a\\|b ⏎ c |  sunny. |  sunny. |  quoted “speech” |" in md
-    assert "### Steering" not in write_experiment_page(record, tmp_path / "old").read_text()
+    assert "### Steering" not in old_md
 
     compile_site([rec], tmp_path / "site")
     (page,) = (tmp_path / "site" / "models").rglob("N117.html")
     html = unit_pages(page)
     assert "Steering" in html and "quoted “speech”" in html and "Clamped ×4" in html
+    assert "Output effect claimed:</span> Pushes the text toward | quoted speech.</p>" in html
     assert 'title="Same as the baseline"> sunny.</p>' in html  # ×1 changed nothing
     assert "lg:grid-cols-4" in html

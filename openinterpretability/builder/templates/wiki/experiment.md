@@ -39,6 +39,9 @@
 
 - **Activating tokens:** {% for t in sub.activating_tokens %}`{{ t | cell }}`{{ ", " if not loop.last }}{% endfor %}
 
+{% if sub.output_effect %}
+- **Output effect claimed:** {{ sub.output_effect | cell }}
+{% endif %}
 - **Mechanism claimed:** {{ 'lookahead, preparing ' ~ (sub.lookahead.target_upcoming_tokens | join(', ')) if sub.lookahead.is_lookahead else 'retrospective' }}
 - **Max activation (scan):** {{ sub.max_activation | num(4) }}{% if is_head %} (head strength, \|W_O (z − z̄)\|){% elif is_feature %} (latent activation){% endif +%}
 {% if sub.head_profile %}

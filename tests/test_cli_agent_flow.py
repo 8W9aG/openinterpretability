@@ -34,6 +34,7 @@ def flow(tmp_path, monkeypatch, toy_runner):
         explanation="Fires on repeated letters.",
         activating_tokens=["a"],
         mechanism="retrospective",
+        output_effect="Writes more repeated letters.",
         counterfactuals=[
             CounterfactualDraft(
                 base_prompt=b, counterfactual_prompt=c, expected_delta=0.5, rationale="r"
