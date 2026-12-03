@@ -57,6 +57,8 @@ Report any way to merge a record whose verdict doesn't follow from its probes an
 - a way to make CI trust a key that is not in the base branch's `.github/allowed_signers`, or skip a reproduction that it must run
 - a PR that changes files outside `wiki/` but merges automatically (`.github/workflows/auto-merge.yml`).
 
+Easy probes can also give a false VERIFIED with no bug. A different reviewer model re-reviewed 80 VERIFIED records, and 66% held ([docs/analyses/probe-hardness.md](docs/analyses/probe-hardness.md)). No contributor or reviewer model was clearly below the others.
+
 ### Other software problems
 
 Also report these:

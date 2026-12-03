@@ -1,0 +1,44 @@
+{
+ "id": "s60",
+ "protocol": "0.10",
+ "original": {
+  "outcome": "VERIFIED",
+  "probe_verified": true,
+  "gates": {
+   "enough_hard_negatives": true,
+   "enough_holdouts": true,
+   "specificity": true,
+   "sensitivity": true,
+   "counterfactual_reproduction": true,
+   "lookahead_consistent": true,
+   "independent_review": true,
+   "beats_confound_baseline": true,
+   "not_default_on": true
+  },
+  "specificity": 0.95,
+  "sensitivity": 0.777778,
+  "balanced_accuracy": 0.863889,
+  "active_probes": 9,
+  "measured_probes": 30
+ },
+ "rereview": {
+  "outcome": "VERIFIED",
+  "probe_verified": true,
+  "gates": {
+   "enough_hard_negatives": true,
+   "enough_holdouts": true,
+   "specificity": true,
+   "sensitivity": true,
+   "counterfactual_reproduction": true,
+   "lookahead_consistent": true,
+   "independent_review": true,
+   "beats_confound_baseline": true,
+   "not_default_on": true
+  },
+  "specificity": 1.0,
+  "sensitivity": 0.9,
+  "balanced_accuracy": 0.95,
+  "active_probes": 9,
+  "measured_probes": 30
+ }
+}
