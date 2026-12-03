@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from openinterpretability.core.paths import experiments_dir
 from openinterpretability.trajectories import SEPARATORS, Trajectory, command_key
 
 # The draw's kind and unit, in `next`'s output or in an `explain --run` prompt. A slug can
@@ -153,7 +154,7 @@ def record(wiki: Path, unit: str, start: datetime | None, end: datetime | None) 
 
     Examples:
         >>> wiki = Path(getfixture("tmp_path"))
-        >>> folder = wiki / "experiments" / "m" / "L1"
+        >>> folder = experiments_dir(wiki) / "m" / "L1"
         >>> folder.mkdir(parents=True)
         >>> for name in ("20261201T100000Z.json", "20261201T110000Z.json", "x.json"):
         ...     _ = (folder / name).write_text("{}")
@@ -166,7 +167,7 @@ def record(wiki: Path, unit: str, start: datetime | None, end: datetime | None) 
     if not unit or start is None or end is None:
         return ""
     found = []
-    for path in (wiki / "experiments" / unit).glob("*.json"):
+    for path in (experiments_dir(wiki) / unit).glob("*.json"):
         try:
             at = datetime.strptime(path.stem, STAMP).replace(tzinfo=UTC)
         except ValueError:
@@ -185,6 +186,13 @@ def join(trajectories: list[Trajectory], wiki: Path) -> None:
     Args:
         trajectories: The trajectories, which this changes.
         wiki: The wiki folder, for :func:`record`.
+
+    Examples:
+        >>> driver = Trajectory("s", False, session="s", draw_text="Next experiment: explore on u")
+        >>> helper = Trajectory("agent-a", True, session="s")
+        >>> join([helper, driver], Path(getfixture("tmp_path")))
+        >>> helper.draw, helper.unit, driver.record
+        ('explore', 'u', '')
     """
     drivers = {t.session: t for t in trajectories if not t.subagent}
     for t in drivers.values():
