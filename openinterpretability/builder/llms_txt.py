@@ -61,7 +61,7 @@ def first_sentence(text: str) -> str:
     Examples:
         >>> first_sentence("We ask a question. Then we answer it.")
         'We ask a question.'
-        >>> first_sentence("One  sentence\nonly.")
+        >>> first_sentence("One  sentence   only.")
         'One sentence only.'
     """
     return _SENTENCE_END.split(" ".join(text.split()), maxsplit=1)[0]
@@ -99,6 +99,19 @@ def paper_lines(output_dir: Path) -> list[str]:
 
     Returns:
         The lines, in the papers feed's order: newest first.
+
+    Examples:
+        >>> import tempfile
+        >>> from labinacan.site.research_feeds import papers_feed
+        >>> from types import SimpleNamespace as Paper
+        >>> paper = Paper(published="2026-11-20", title="P", href="p/index.html",
+        ...               summary="We ask. We answer.")
+        >>> feed = papers_feed([paper], "https://x.org/", "X")
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     (Path(tmp) / "research").mkdir()
+        ...     _ = (Path(tmp) / PAPERS_FEED).write_text(feed)
+        ...     paper_lines(Path(tmp))
+        ['- [P](https://x.org/research/p/index.html): preprint. We ask.']
     """
     published = _entries(output_dir / PUBLISHED_FEED)
     dates = {link: updated[:10] for _, link, _, updated in published}  # the day, from the time
@@ -122,6 +135,14 @@ def llms_txt(output_dir: Path, common: dict, model_rows: Sequence[dict]) -> str:
 
     Returns:
         The file's text, in the llmstxt.org form.
+
+    Examples:
+        >>> import tempfile
+        >>> common = {"site_url": "https://x.org/", "site_title": "X", "description": "a lab.",
+        ...           "repo_url": "https://github.com/o/r"}
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     llms_txt(Path(tmp), common, []).splitlines()[:5]
+        ['# X', '', '> A lab.', '', '## Project']
     """
     url, repo = common["site_url"], common["repo_url"]
     project = [
@@ -156,6 +177,15 @@ def write_llms_txt(output_dir: Path, common: dict, model_rows: Sequence[dict]) -
         output_dir: The site's output folder, after the build wrote every page and feed.
         common: What every page's template gets (:func:`llms_txt`).
         model_rows: The Models page's rows, in its order.
+
+    Examples:
+        >>> import tempfile
+        >>> common = {"site_url": "https://x.org/", "site_title": "X", "description": "a lab.",
+        ...           "repo_url": "https://github.com/o/r"}
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     write_llms_txt(Path(tmp), common, [])
+        ...     (Path(tmp) / LLMS_TXT).read_text().startswith("# X")
+        True
     """
     text = llms_txt(output_dir, common, model_rows)
     (output_dir / LLMS_TXT).write_bytes(text.encode())

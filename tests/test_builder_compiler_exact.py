@@ -819,9 +819,10 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "render_models",
-        lambda r, models, facts, fn, all_stops: log.append(
-            ("render_models", r, models, facts, fn, all_stops)
-        ),
+        lambda r, models, facts, fn, all_stops: (
+            log.append(("render_models", r, models, facts, fn, all_stops)),
+            [{"name": "row"}],
+        )[1],
     )
     monkeypatch.setattr(
         compiler,
@@ -850,7 +851,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "write_feeds",
-        lambda rep, exps, common: log.append(("feeds", rep, exps, dict(common))),
+        lambda rep, exps, common, rows: log.append(("feeds", rep, exps, dict(common), rows)),
     )
     monkeypatch.setattr(compiler, "save_spans", lambda: log.append(("save_spans",)))
     monkeypatch.setattr(compiler.P_USEFUL, "save", lambda: log.append(("save_p_useful",)))
@@ -959,7 +960,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         tmp_path / "posts",
         {"n1.html", "s1.html"},
     )
-    assert by_tag["feeds"] == ("feeds", report, [e1], {"base": 1, "extra": 2})
+    assert by_tag["feeds"] == (
+        "feeds", report, [e1], {"base": 1, "extra": 2}, [{"name": "row"}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE export_registry
