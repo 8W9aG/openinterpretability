@@ -27,7 +27,6 @@ openinterpretability/builder/stopped.py::add_stopped
 openinterpretability/builder/tree.py::_add_experiment
 openinterpretability/builder/wiki.py::_page_meta
 openinterpretability/builder/wiki.py::_page_body
-openinterpretability/builder/wiki.py::rebuild_indexes
 openinterpretability/checks.py::check_registry
 openinterpretability/checks.py::_check_records
 openinterpretability/circuit_ids.py::update
