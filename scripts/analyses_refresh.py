@@ -67,6 +67,7 @@ ANALYSES = (
     Analysis("protocol-mix", "protocol-mix.json", "protocol_mix.py"),
     Analysis("verified-vs-detection", "verified-vs-detection.json", "verified_vs_detection.py"),
     Analysis("score-sanity", "score-sanity.json", "score_sanity.py"),
+    Analysis("two-concept-census", "two-concept-census.jsonl", "two_concept_census.py"),
 )  # fmt: skip
 
 
