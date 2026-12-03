@@ -182,6 +182,7 @@ FineWeb-Edu (ODC-BY). Model outputs and code-generated files are under the repos
 licence. Pile corpus files themselves are not included."""
 
 [tool.labinacan.exchange.unpublished]
+"reviewer-method-ab" = "The #8812 A/B's reviewer prompts and probe sets. Each unit's results are in docs/analyses/reviewer-method-ab.json. scripts/reviewer_method_ab.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: stage needs a full fetch first (#8812)."
 "probe-comparison/*.pile.jsonl" = "pile-10k excerpts: the Pile corpus is not published (docs/experiments.md). scripts/probe_comparison.py writes them again from pile-10k."
 
 [tool.labinacan.brand]

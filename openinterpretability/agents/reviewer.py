@@ -41,6 +41,7 @@ from openinterpretability.agents.review_measurements import (  # noqa: F401  (_d
     measure_probes,
     settle_first_token_floor,
 )
+from openinterpretability.agents.reviewer_method import REVIEWER_METHOD
 from openinterpretability.core import costs
 from openinterpretability.core.agent_names import same_agent
 from openinterpretability.core.fence import FENCE_RULE, fence
@@ -140,8 +141,9 @@ class ReviewerAgent(LLMAgent):
         "the hypothesis predicts should NOT activate the pole. The rest (at least four) are "
         "positive holdouts: novel contexts unlike the provided examples that the hypothesis "
         "predicts SHOULD activate it, including paraphrases of the claimed feature. Label each "
-        "probe with what the hypothesis predicts, not with what you believe the neuron will do. "
-        + FENCE_RULE
+        "probe with what the hypothesis predicts, not with what you believe the neuron will do.\n"
+        + REVIEWER_METHOD
+        + FENCE_RULE  # the fence rule stays last
     )
 
     def generate_probes(
