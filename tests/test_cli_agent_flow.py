@@ -188,7 +188,7 @@ def test_proposer_and_reviewer_answer_files(flow, monkeypatch):
     judged = ["judge", "judge"] if task.fuzzing else ["judge"]
     assert stages == ["scan", "lenses", "input_attribution", "manifold", "proposer",
                       "counterfactuals", "patchscope", "steering", "wiring", "heldout_windows",
-                      *judged, "remeasure", "reviewer", "probe_measurement", "gates",
+                      *judged, "remeasure", "scrubbing", "reviewer", "probe_measurement", "gates",
                       "causal_metrics", "wiring"]  # fmt: skip
     assert [c.agent for c in costs.llm_calls] == ["proposer", *judged, "reviewer"]
     assert all(c.external and c.prompt_chars for c in costs.llm_calls)

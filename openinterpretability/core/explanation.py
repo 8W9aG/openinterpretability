@@ -78,6 +78,33 @@ class ControlScore(StrictModel):
     fuzzing: JudgeScore | None = None
 
 
+class CausalScrub(StrictModel):
+    """Causal scrubbing of a neuron pole, with the detection judge as the labeller (#3210).
+
+    Each judged detection window is a target. The pole's value at its peak token is
+    replaced. The effect is the mean KL(unpatched ‖ patched) of the next-token
+    distribution from that token on. If the explanation captures what the later layers
+    use, ``same_kl`` and ``simulated_kl`` are small and ``different_kl`` is large. A
+    diagnostic, not gated (docs/PROTOCOL.md §4).
+    """
+
+    labeller: str = Field(description="Which judge's answers are the labels: 'detection'.")
+    targets: int = Field(gt=0, description="Windows scrubbed.")
+    judged_active: int = Field(ge=0, description="Windows the judge labelled active.")
+    judged_inactive: int = Field(ge=0, description="Windows the judge labelled inactive.")
+    same_kl: float = Field(
+        ge=0.0, description="Mean KL with the value from a window of the same label."
+    )
+    different_kl: float = Field(
+        ge=0.0, description="Mean KL with the value from a window of the other label."
+    )
+    simulated_kl: float = Field(
+        ge=0.0,
+        description="Mean KL with the label's mean value, the value the explanation "
+        "predicts (Gao, 2026).",
+    )
+
+
 class ExplanationScores(StrictModel):
     """Delphi-style scores of ``explanation`` on windows the proposer never saw.
 
@@ -125,6 +152,12 @@ class ExplanationScores(StrictModel):
         description="The same windows judged with control explanations "
         "(open-interpretability score --controls). Each control's answers are scored against "
         "these windows' labels.",
+    )
+    scrubbing: CausalScrub | None = Field(
+        default=None,
+        description="Causal scrubbing with the detection answers as labels (#3210). None "
+        "for a unit that is not a neuron pole, when the judge gave one label to every "
+        "window, and for older scores.",
     )
     costs: ExperimentCosts | None = Field(
         default=None,

@@ -228,6 +228,9 @@ back_pearson  # unused variable (openinterpretability/sisters.py:45)
 encoder_hidden_states  # unused variable (scripts/resting_modules.py:146)
 encoder_attention_mask  # unused variable (scripts/resting_modules.py:147)
 _.allow_tf32  # unused attribute (scripts/train_spd.py:395)
+labeller  # unused variable (openinterpretability/core/explanation.py: CausalScrub, stored in the score JSON, #3210)
+judged_active  # unused variable (openinterpretability/core/explanation.py: CausalScrub, stored in the score JSON, #3210)
+judged_inactive  # unused variable (openinterpretability/core/explanation.py: CausalScrub, stored in the score JSON, #3210)
 
 # Called by a library (for example Presidio's validate_result) or kept on purpose.
 _.validate_result  # unused method (labinacan.sensitive:131)
