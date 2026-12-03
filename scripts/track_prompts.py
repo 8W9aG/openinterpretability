@@ -6,9 +6,13 @@ That calls no LLM. It writes a new record to ``wiki/explanations/``, against the
 registry as it stands that day. The prompt's page lists its explanations by date, so the
 records show how far the registry explains a fixed answer as it grows::
 
-    uv run python scripts/track_prompts.py --device auto
+    uv run python scripts/track_prompts.py
 
 The ``release`` skill's project file runs it, and the records go in the release PR.
+
+The default device is the CPU, because CI reproduces the records on the CPU. A GPT-2
+record made on MPS did not reproduce there (#8340). Each prompt's stage lines show, and
+the time that the prompt took prints after it, so that the release step knows its cost.
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import click
@@ -67,11 +72,13 @@ def command(model: str, prompt: str, device: str) -> list[str]:
     ['open-interpretability', 'explain', 'p q', '--model']
     """
     run = ["uv", "run", "open-interpretability", "explain", prompt]
-    return [*run, "--model", model, "--device", device, "--record", "--no-land", "--quiet"]
+    return [*run, "--model", model, "--device", device, "--record", "--no-land"]
 
 
 @click.command()
-@click.option("--device", default="auto", show_default=True)
+@click.option(
+    "--device", default="cpu", show_default=True, help="The device; CI reproduces on the CPU."
+)
 @click.option("--model", "only", default=None, help="Only this model's prompts.")
 def main(device: str, only: str | None) -> None:
     """Record each tracked prompt again, and stop if a configured model has none.
@@ -91,7 +98,9 @@ def main(device: str, only: str | None) -> None:
             continue  # --model asks for one model
         for prompt in texts:
             click.echo(f"{model}: {prompt}", err=True)
+            start = time.monotonic()
             subprocess.run(command(model, prompt, device), check=True)
+            click.echo(f"{model}: {prompt}: {time.monotonic() - start:.0f} s", err=True)
 
 
 if __name__ == "__main__":
