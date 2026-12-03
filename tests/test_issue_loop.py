@@ -1,6 +1,7 @@
 """One fresh session per issue, and tokens per loop outcome (#8393)."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def _options(*args: str) -> subprocess.CompletedProcess:
     head = head.replace('WORKTREE=$(free_worktree "$BASE_WORKTREE")', "WORKTREE=")
     body = head + 'echo "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
-                          capture_output=True, text=True)  # fmt: skip
+                          capture_output=True, text=True, timeout=60)  # fmt: skip
 
 
 def test_the_issue_skill_picks_sonnet_the_issue_tools_and_its_own_worktree():
@@ -227,19 +228,42 @@ def test_sessions_that_landed_nothing_are_summed_not_averaged():
     assert summary(e)[-1] == "per merged issue (2): 0.8k tokens"
 
 
-def _head(*args: str, show: str) -> subprocess.CompletedProcess:
-    """Run the script up to its tool checks, then print ``show``."""
+def _head(*args: str, show: str, path: str | None = None) -> subprocess.CompletedProcess:
+    """Run the script up to its tool checks, then print ``show``.
+
+    ``path``, when given, is put first on ``PATH``, so that a stub there replaces a tool.
+    """
     head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
-    return subprocess.run(["/bin/bash", "-c", head + f'echo "{show}"\n', "loop", *args],
-                          cwd=ROOT, capture_output=True, text=True)  # fmt: skip
+    env = {**os.environ, "PATH": f"{path}{os.pathsep}{os.environ['PATH']}"} if path else None
+    body = head + f'echo "{show}"\n'
+    return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
+                          capture_output=True, text=True, env=env, timeout=60)  # fmt: skip
 
 
-def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next():
+def _stub_uv(tmp_path: Path) -> Path:
+    """Write a stub ``uv`` that answers ``provider model <name>`` as the CLI does.
+
+    The real ``uv run`` started a whole CLI, and on CI it synced .venv while other xdist
+    workers used it (#8556). The stub returns the name that the CLI gives, found in-process.
+    """
+    muse = CliRunner().invoke(cli, ["provider", "model", "muse"]).output.strip()
+    stub = tmp_path / "uv"
+    stub.write_text(f'#!/bin/bash\n[[ "$*" == *"provider model muse" ]] && echo "{muse}"\n')
+    stub.chmod(0o755)
+    return tmp_path
+
+
+def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next(tmp_path):
     plain = _head(show="$STEP_MODELS|$REVIEWER").stdout.strip()
     assert plain.endswith(" --judge auto|anthropic/claude-opus-5-5") or "--judge auto" in plain
     out = _head("--proposer", "external/deepseek-flash", "--reviewer-provider", "muse",
-                "--judge", "none", show="$STEP_MODELS|$REVIEWER").stdout.strip()  # fmt: skip
+                "--judge", "none", show="$STEP_MODELS|$REVIEWER",
+                path=str(_stub_uv(tmp_path))).stdout.strip()  # fmt: skip
     assert out == "--reviewer-provider muse --judge none|external/muse-spark-1.3-contributor"
+
+
+def test_no_test_subprocess_syncs_the_environment():
+    assert os.environ["UV_NO_SYNC"] == "1"  # tests/conftest.py (#8556)
 
 
 def test_stop_marks_the_loops_worktree_and_exits(tmp_path):
