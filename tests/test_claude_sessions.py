@@ -189,3 +189,16 @@ def test_only_the_last_result_is_the_end_of_the_session(tmp_path):
     assert final["num_turns"] == 56 and final["result"] == "work\nRESULT: none x"
     follow(["not json"], tmp_path / "e.json", said.append)
     assert (tmp_path / "e.json").read_text() == "" and said[-1] == "done: RESULT: none x"
+
+
+def test_a_session_has_no_turn_limit_unless_one_is_given():
+    assert "--max-turns" not in Session("m").command({})
+    args = Session("m", 7).command({})
+    assert args[args.index("--max-turns") + 1] == "7"
+    assert "--max-turns" in Session("m", 1).command({})  # a limit of 1 turn is still a limit
+
+
+def test_an_agy_session_streams_and_finds_agy_from_the_environment():
+    args = Session("m", harness="agy").command({"AGY_BIN": "/opt/agy"})
+    assert args[:3] == ["/opt/agy", "-p", ""]  # the prompt defaults to ""
+    assert args[args.index("--output-format") + 1] == "stream-json"

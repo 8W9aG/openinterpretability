@@ -25,7 +25,7 @@ from openinterpretability.core.agent_names import PRODUCT_ENV
 from openinterpretability.explain_backend import claude_bin
 
 DRIVER = "claude-haiku-5-5"  # lands as reliably as larger drivers at a fraction of the cost
-MAX_TURNS = 200
+MAX_TURNS = 0  # no turn limit: a capped session stops mid-work and wastes its turns
 # Tools the session may use without asking. Nothing outside the repository's workflow.
 ALLOWED_TOOLS = (
     "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent",
@@ -76,7 +76,7 @@ class Session:
     """How to start one session: the driver model, its turns, a provider and its tools."""
 
     driver: str = DRIVER  # "" for claude's own default
-    max_turns: int = MAX_TURNS
+    max_turns: int = MAX_TURNS  # 0 for no limit
     provider: str = ""  # a provider profile (docs/providers.md) whose environment it uses
     tools: str = "experiment"  # a key of TOOLS
     stream: bool = False  # stream-json: one event per line, as they happen (#8420)
@@ -99,6 +99,8 @@ class Session:
             ['claude', '-p', '--output-format', 'json']
             >>> Session("", 5, "deepseek").command({})[:6]
             ['uv', 'run', '--quiet', 'open-interpretability', 'provider', 'exec']
+            >>> "--max-turns" in Session("m").command({})  # no limit by default
+            False
             >>> Session("m", 5, tools="issue").command({})[-1]
             'Bash'
             >>> Session("m", 5, stream=True).command({})[2:5]
@@ -115,8 +117,9 @@ class Session:
             launch = ["uv", "run", "--quiet", "open-interpretability", "provider", "exec",
                       self.provider, "--", *launch]  # fmt: skip
         output = ["stream-json", "--verbose"] if self.stream else ["json"]
-        args = ["-p", "--output-format", *output, "--permission-mode", "acceptEdits",
-                "--max-turns", str(self.max_turns)]  # fmt: skip
+        args = ["-p", "--output-format", *output, "--permission-mode", "acceptEdits"]
+        if self.max_turns > 0:
+            args += ["--max-turns", str(self.max_turns)]
         if self.driver:
             args += ["--model", self.driver]
         allowed, denied = TOOLS[self.tools]
