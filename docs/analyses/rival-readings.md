@@ -1,5 +1,7 @@
 # Rival readings and rerun disagreement
 
+**Registry read:** commit `96e216ff4` (2026-12-03), 5,325 records.
+
 Run on 2026-12-03 for issue #4771, with `scripts/rival_readings.py`. The rows are in `rival-readings.jsonl`.
 
     uv run python scripts/rival_readings.py --out docs/analyses/rival-readings.jsonl
