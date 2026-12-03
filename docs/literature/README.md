@@ -361,6 +361,12 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 | [Universal Dependencies v2: An Evergrowing Multilingual Treebank Collection](universal-dependencies-v2.md) (Nivre, de Marneffe, Ginter et al., 2020) | used | One scheme of parts of speech and relations for 157 treebanks in 90 languages. The source of the `ud-upos` and `ud-deprel` presets and of one paper's labels. Our citation checks out. The licences come from each treebank, not the paper. |
 | [Using influence functions to find post-training data responsible for reward hacking](influence-functions-reward-hacking.md) (Labyrinth Research, 2026) | not applicable | EK-FAC influence traces reward hacking to training documents and rollouts, and how the query is written decides whether it works. BM25 and an LLM judge often score as high. It attributes to data, never to units, but it bears on #3377 for Pythia-70m. |
 
+## Estimating what has not been seen
+
+| Page | Status | Why |
+| --- | --- | --- |
+| [Coverage-based rarefaction and extrapolation](coverage-based-rarefaction.md) (Chao and Jost, 2012) | used | Sample coverage, 1 − f₁/n, and the Chao1 estimator of undetected kinds, with its extrapolation limit. `papers/unseen-neuron-types/` takes both from it, and we checked each claim against the text |
+
 ## Writing papers
 
 | Page | Status | Why |
