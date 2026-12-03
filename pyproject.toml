@@ -170,9 +170,9 @@ generated = [
 # Names under exchange/ that a command writes and no analysis reads. `bench` also holds the
 # benchmark's private test probes, so it is never published.
 outputs = [
-  "bench", "bench-dev", "bench-redteam", "code-detection", "dream-arms", "dreams", "gpt2-spd",
-  "language-detection", "rescore-pilot", "reviewer-drift", "score-backfill", "spd-up-neurons.json",
-  "weekly",
+  "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
+  "dreams", "gpt2-spd", "language-detection", "rescore-pilot", "reviewer-drift", "score-backfill",
+  "spd-up-neurons.json", "weekly",
 ]
 contents = "Examples are SPD checkpoints and training logs, reviewer prompts and probe sets, and corpus samples."
 terms = """Text in these files quotes the corpora that the scans read, under their own terms. Examples
