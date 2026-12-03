@@ -340,13 +340,13 @@ def compile_site(
     for model in models:
         _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
     render_sister_pages(render, models, sister_rows or {}, experiments, studied)  # #6639
-    render_models(render, models, model_facts or {}, _render_model, (*draws, *stops))
+    model_rows = render_models(render, models, model_facts or {}, _render_model, (*draws, *stops))
     agents = _render_agents(render, experiments, output_dir, report)
     count_pageless_neurons(stats["totals"], models)  # stopped ones, and superposition members
     _render_index(render, models, agents, stats, (*draws, *stops))
     report.parquet = parquet()
     render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir, studied)
-    write_feeds(report, experiments, common)  # sitemap.xml, feed.xml and robots.txt
+    write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots and llms.txt
     save_spans()  # keep the matches of new text for the next build
     P_USEFUL.save()  # and the significance of new records
     return report
