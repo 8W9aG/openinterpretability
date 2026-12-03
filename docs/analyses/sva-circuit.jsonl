@@ -21,7 +21,7 @@
 {"table": "neuron", "rank": 3, "layer": 19, "neuron_idx": 1274, "attribution": 0.858029, "experiments": 2, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L19/N1274-positive"]}
 {"table": "neuron", "rank": 4, "layer": 0, "neuron_idx": 2615, "attribution": 0.855098, "experiments": 1, "verified_poles": [], "mentions_number": false, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N2615-positive"]}
 {"table": "neuron", "rank": 5, "layer": 21, "neuron_idx": 1653, "attribution": 0.82768, "experiments": 1, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L21/N1653-positive"]}
-{"table": "neuron", "rank": 6, "layer": 0, "neuron_idx": 255, "attribution": 0.784004, "experiments": 1, "verified_poles": [], "mentions_number": false, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N255-positive"]}
+{"table": "neuron", "rank": 6, "layer": 0, "neuron_idx": 255, "attribution": 0.784004, "experiments": 2, "verified_poles": ["negative"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N255-negative", "Qwen--Qwen2.5-0.5B/L0/N255-positive"]}
 {"table": "neuron", "rank": 7, "layer": 23, "neuron_idx": 765, "attribution": 0.751801, "experiments": 1, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L23/N765-positive"]}
 {"table": "neuron", "rank": 8, "layer": 22, "neuron_idx": 4567, "attribution": 0.742454, "experiments": 2, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L22/N4567-positive"]}
 {"table": "neuron", "rank": 9, "layer": 20, "neuron_idx": 4213, "attribution": 0.709207, "experiments": 2, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L20/N4213-positive"]}
@@ -29,18 +29,18 @@
 {"table": "neuron", "rank": 11, "layer": 21, "neuron_idx": 4413, "attribution": 0.558014, "experiments": 2, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L21/N4413-positive"]}
 {"table": "neuron", "rank": 12, "layer": 0, "neuron_idx": 2235, "attribution": 0.549863, "experiments": 2, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N2235-negative", "Qwen--Qwen2.5-0.5B/L0/N2235-positive"]}
 {"table": "neuron", "rank": 13, "layer": 23, "neuron_idx": 4102, "attribution": -0.544832, "experiments": 2, "verified_poles": ["negative"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L23/N4102-negative"]}
-{"table": "neuron", "rank": 14, "layer": 16, "neuron_idx": 4197, "attribution": 0.506801, "experiments": 1, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L16/N4197-positive"]}
+{"table": "neuron", "rank": 14, "layer": 16, "neuron_idx": 4197, "attribution": 0.506801, "experiments": 4, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L16/N4197-positive"]}
 {"table": "neuron", "rank": 15, "layer": 19, "neuron_idx": 4688, "attribution": 0.475354, "experiments": 2, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L19/N4688-positive"]}
 {"table": "neuron", "rank": 16, "layer": 0, "neuron_idx": 430, "attribution": 0.474248, "experiments": 1, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N430-positive"]}
-{"table": "neuron", "rank": 17, "layer": 0, "neuron_idx": 3528, "attribution": 0.376237, "experiments": 2, "verified_poles": ["positive"], "mentions_number": false, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N3528-positive"]}
+{"table": "neuron", "rank": 17, "layer": 0, "neuron_idx": 3528, "attribution": 0.376237, "experiments": 3, "verified_poles": ["negative", "positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N3528-negative", "Qwen--Qwen2.5-0.5B/L0/N3528-positive"]}
 {"table": "neuron", "rank": 18, "layer": 0, "neuron_idx": 561, "attribution": 0.374672, "experiments": 1, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N561-positive"]}
 {"table": "neuron", "rank": 19, "layer": 0, "neuron_idx": 3679, "attribution": 0.357109, "experiments": 2, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N3679-positive"]}
 {"table": "neuron", "rank": 20, "layer": 22, "neuron_idx": 1532, "attribution": 0.291032, "experiments": 2, "verified_poles": ["positive"], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L22/N1532-positive"]}
-{"table": "neuron", "rank": 21, "layer": 20, "neuron_idx": 4712, "attribution": 0.273568, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
-{"table": "neuron", "rank": 22, "layer": 16, "neuron_idx": 360, "attribution": 0.269407, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
-{"table": "neuron", "rank": 23, "layer": 23, "neuron_idx": 729, "attribution": 0.223874, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
-{"table": "neuron", "rank": 24, "layer": 0, "neuron_idx": 4371, "attribution": 0.216296, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
-{"table": "neuron", "rank": 25, "layer": 18, "neuron_idx": 3643, "attribution": -0.21222, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
+{"table": "neuron", "rank": 21, "layer": 20, "neuron_idx": 4712, "attribution": 0.273568, "experiments": 1, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L20/N4712-positive"]}
+{"table": "neuron", "rank": 22, "layer": 16, "neuron_idx": 360, "attribution": 0.269407, "experiments": 1, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L16/N360-positive"]}
+{"table": "neuron", "rank": 23, "layer": 23, "neuron_idx": 729, "attribution": 0.223874, "experiments": 1, "verified_poles": [], "mentions_number": false, "slugs": ["Qwen--Qwen2.5-0.5B/L23/N729-positive"]}
+{"table": "neuron", "rank": 24, "layer": 0, "neuron_idx": 4371, "attribution": 0.216296, "experiments": 1, "verified_poles": [], "mentions_number": false, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N4371-positive"]}
+{"table": "neuron", "rank": 25, "layer": 18, "neuron_idx": 3643, "attribution": -0.21222, "experiments": 1, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L18/N3643-negative"]}
 {"table": "neuron", "rank": 26, "layer": 16, "neuron_idx": 4422, "attribution": 0.19642, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
 {"table": "neuron", "rank": 27, "layer": 0, "neuron_idx": 4548, "attribution": 0.185489, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
 {"table": "neuron", "rank": 28, "layer": 0, "neuron_idx": 1330, "attribution": 0.184151, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
@@ -69,7 +69,7 @@
 {"table": "neuron", "rank": 51, "layer": 23, "neuron_idx": 26, "attribution": -0.091967, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
 {"table": "neuron", "rank": 52, "layer": 4, "neuron_idx": 4858, "attribution": 0.089492, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
 {"table": "neuron", "rank": 53, "layer": 0, "neuron_idx": 706, "attribution": 0.087904, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
-{"table": "neuron", "rank": 54, "layer": 0, "neuron_idx": 3486, "attribution": 0.080392, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
+{"table": "neuron", "rank": 54, "layer": 0, "neuron_idx": 3486, "attribution": 0.080392, "experiments": 1, "verified_poles": [], "mentions_number": true, "slugs": ["Qwen--Qwen2.5-0.5B/L0/N3486-positive"]}
 {"table": "neuron", "rank": 55, "layer": 18, "neuron_idx": 429, "attribution": 0.076865, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
 {"table": "neuron", "rank": 56, "layer": 5, "neuron_idx": 2883, "attribution": 0.076754, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
 {"table": "neuron", "rank": 57, "layer": 17, "neuron_idx": 2794, "attribution": 0.072973, "experiments": 0, "verified_poles": [], "mentions_number": false, "slugs": []}
