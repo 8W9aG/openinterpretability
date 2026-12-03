@@ -74,7 +74,7 @@ def test_redact_makes_paths_relative_and_masks_secrets():
     assert redact("sk-abcdefgh12 lin_api_abcdefgh hf_short") == "sk-*** lin_api_*** hf_short"
     masked = "LINEAR_API_KEY=*** OPENAI_TOKEN=*** A=b"
     assert redact("LINEAR_API_KEY=x1 OPENAI_TOKEN=y A=b") == masked
-    assert redact("same text") == "same text"
+    assert redact("same XXXX text") == "same XXXX text"
     assert redact("/home/X/a", home="/home/X") == "~/a"
 
 
@@ -82,6 +82,7 @@ def test_redact_makes_paths_relative_and_masks_secrets():
     ("command", "key"),
     [
         ("A=1 B=2 make test", "make test"),
+        ("git -C x status", "git"),
         ("cd x; cd y || git status", "git status"),
         ("uv run open-interpretability audit ev more", "uv run open-interpretability audit"),
         ("grep 'x' f", "grep"),
@@ -116,8 +117,8 @@ def test_a_trajectory_has_its_calls_failures_retries_and_costs(tmp_path):
 
 
 def test_a_subagent_call_with_no_result_or_times(tmp_path):
-    entry = {"type": "assistant", "uuid": "u1", "message": {"content": [
-        {"type": "tool_use", "id": "c1", "name": "Grep", "input": {"pattern": "XXXX"}}]}}  # fmt: skip
+    use = {"type": "tool_use", "id": "c1", "name": "Grep", "input": {"pattern": "XXXX"}}
+    entry = {"type": "assistant", "uuid": "u1", "message": {"content": [use]}}
     path = _write(tmp_path / "sess" / "subagents" / "agent-a.jsonl", [entry])
     found = trajectory(path)
     assert found.subagent and found.seconds == 0.0 and found.requests == 0
@@ -139,10 +140,10 @@ def _step(tool, argument, failed=False, retry=False, seconds=1.0, chars=10, toke
 def test_mine_finds_failing_commands_shared_reads_and_costly_tools():
     one = Trajectory("a", False, [
         _step("Bash", "make test", failed=True), _step("Bash", "make test", True, True),
-        _step("Bash", "git push", failed=True, seconds=100.0), _step("Read", "x.md", chars=7),
-        _step("Read", "x.md", chars=3), _step("Read", "y.md", chars=50),
+        _step("Bash", "git push", failed=True, seconds=100.0), _step("Read", "zz.md", chars=7),
+        _step("Read", "zz.md", chars=3), _step("Read", "y.md", chars=50),
     ], requests=3, tokens=30)  # fmt: skip
-    two = Trajectory("b", True, [_step("Read", "x.md", chars=4), _step("Read", "z.md")],
+    two = Trajectory("b", True, [_step("Read", "zz.md", chars=4), _step("Read", "z.md")],
                      tokens=10)  # fmt: skip
     mined = mine([one, two], top=2)
     assert {k: mined[k] for k in ("transcripts", "calls", "failed", "retries", "tokens")} == {
@@ -152,7 +153,7 @@ def test_mine_finds_failing_commands_shared_reads_and_costly_tools():
         {"key": "git push", "calls": 1, "failed": 1, "retries": 0},
     ]
     assert mined["files"] == [
-        {"path": "x.md", "transcripts": 2, "reads": 3, "chars": 14},
+        {"path": "zz.md", "transcripts": 2, "reads": 3, "chars": 14},
         {"path": "y.md", "transcripts": 1, "reads": 1, "chars": 50},
     ]
     assert mined["tools"] == [
@@ -162,9 +163,10 @@ def test_mine_finds_failing_commands_shared_reads_and_costly_tools():
     lines = report(mined)
     assert lines[0] == "2 transcripts: 8 calls, 3 failed, 1 retries, 40 tokens"
     assert lines[2] == "Calls that fail most (failed/calls, retries):"
+    assert lines.count("") == 3
     assert "Files that most transcripts read (transcripts, reads, characters):" in lines
     assert "  2/2 1  make test" in lines
-    assert "  2 3 14  x.md" in lines
+    assert "  2 3 14  zz.md" in lines
     assert "  5 25 5.0  Read" in lines
     odd = Trajectory("c", False, [_step("Bash", "'quoted' x", failed=True)])
     assert report(mine([odd]))[3] == "  1/1 0  (no command word)"
