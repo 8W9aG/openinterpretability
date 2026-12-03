@@ -14,7 +14,7 @@ from openinterpretability.cli import cli
 @click.option(
     "--driver", default=DRIVER, show_default=True, help="The session's model; '' for claude's own."
 )
-@click.option("--max-turns", default=MAX_TURNS, show_default=True, type=int)
+@click.option("--max-turns", default=MAX_TURNS, show_default=True, type=int, help="0 for no limit.")
 @click.option("--provider", default="", help="A provider profile whose environment it runs in.")
 @click.option(
     "--tools",
@@ -48,7 +48,7 @@ def _claude_session(driver, max_turns, provider, tools, harness, watch, result, 
     \f
     Args:
         driver: The session's model.
-        max_turns: Its turns at most.
+        max_turns: Its turns at most, or 0 for no limit.
         provider: A provider profile, or "".
         tools: The tool profile, a key of ``TOOLS``.
         harness: ``claude`` or ``agy``.
