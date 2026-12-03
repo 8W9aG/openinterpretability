@@ -29,10 +29,10 @@ def _trajectories(paths, top, as_json, quiet, wiki_dir):
     directory and no tokens or keys. --json prints only the aggregates, which you can
     commit to docs/analyses/. Never commit a raw transcript.
 
-    Each experiment session joins to its draw kind and to the record that it wrote under
-    WIKI/experiments/. Its subagents join to it. The command also lists where sessions
-    stray from their skill: skipped steps of the draw, full reads of ev.json, and re-reads
-    of a SKILL.md that the Skill tool loaded.
+    Each experiment session joins to its draw kind, and to the record that it wrote in the
+    experiments folder of the wiki. Its subagents join to it. The command also lists the
+    strays from a skill. A stray is a skipped step of the draw, a full read of ev.json, or
+    a second read of a skill file.
 
     \\f
     Args:
