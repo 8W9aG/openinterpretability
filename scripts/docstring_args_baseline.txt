@@ -2844,10 +2844,6 @@ scripts/neuron_development.py::window_loss
 scripts/neuron_development.py::measure_step
 scripts/neuron_development.py::measure_pole
 scripts/neuron_development.py::main
-scripts/neuron_features.py::scores
-scripts/neuron_features.py::layer_scores
-scripts/neuron_features.py::shares
-scripts/neuron_features.py::main
 scripts/neuron_float32_floor.py::neuron_records
 scripts/neuron_float32_floor.py::_strengths
 scripts/neuron_float32_floor.py::_largest
