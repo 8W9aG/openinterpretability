@@ -421,8 +421,20 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         cli_submission.read_steering(runner, sub.model_copy(update={"max_activation": 0.0})) is None
     )
     assert cli_submission.read_steering(no_tok, sub) is None
-    monkeypatch.setattr(steer_mod, "steering_samples", lambda r, u, m: (r, u, m))
-    assert cli_submission.read_steering(runner, sub) == (runner, ("UNIT", sub), 2.5)
+    from openinterpretability.harness import kl_steering as kl_mod
+
+    class Samples(tuple):
+        def model_copy(self, update):
+            return (*self, update)
+
+    monkeypatch.setattr(steer_mod, "steering_samples", lambda r, u, m: Samples((r, u, m)))
+    monkeypatch.setattr(kl_mod, "kl_steered_texts", lambda r, u, m: ("KL", r, u, m))
+    assert cli_submission.read_steering(runner, sub) == (
+        runner,
+        ("UNIT", sub),
+        2.5,
+        {"kl_calibrated": ("KL", runner, ("UNIT", sub), 2.5)},
+    )
     assert capsys.readouterr().err == (
         "Continuing neutral prompts with the unit clamped and ablated…\n"
     )

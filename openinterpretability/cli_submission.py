@@ -48,10 +48,12 @@ def read_prior_art(runner, submission):
 def read_steering(runner, submission):
     """Return neutral prompts continued at baseline, with the unit ablated and clamped high.
 
+    It also records texts steered to fixed next-token KLs, for the output score (#3211).
     It runs after the proposer answers. ``None`` for a head, which has no "high" to clamp
     to.
     """
     from openinterpretability.core import costs
+    from openinterpretability.harness.kl_steering import kl_steered_texts
     from openinterpretability.harness.steering import steering_samples
     from openinterpretability.harness.units import HeadUnit, submission_unit
 
@@ -60,7 +62,9 @@ def read_steering(runner, submission):
         return None
     click.echo("Continuing neutral prompts with the unit clamped and ablated…", err=True)
     with costs.stage("steering"):
-        return steering_samples(runner, unit, submission.max_activation)
+        samples = steering_samples(runner, unit, submission.max_activation)
+        calibrated = kl_steered_texts(runner, unit, submission.max_activation)
+    return samples.model_copy(update={"kl_calibrated": calibrated})
 
 
 def read_specificity(runner, submission, draft):
