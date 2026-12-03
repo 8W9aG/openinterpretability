@@ -1,0 +1,273 @@
+{
+  "units": 16,
+  "mean_delta_balanced_accuracy": 0.0332968125,
+  "sd_delta": 0.0748866377935955,
+  "ci95": [
+    -0.006599043784537996,
+    0.073192668784538
+  ],
+  "within_margin": true,
+  "same_verdict": 11,
+  "verdicts": {
+    "skill": {
+      "VERIFIED": 4,
+      "NEEDS_REVISION": 9,
+      "REJECTED": 3
+    },
+    "method": {
+      "VERIFIED": 7,
+      "NEEDS_REVISION": 6,
+      "REJECTED": 3
+    }
+  },
+  "mean_specificity": {
+    "skill": 0.702302625,
+    "method": 0.7161184375
+  },
+  "mean_sensitivity": {
+    "skill": 0.7645833125,
+    "method": 0.817361125
+  },
+  "rows": [
+    {
+      "unit": "u00",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.675,
+        "specificity": 0.55,
+        "sensitivity": 0.8
+      },
+      "method": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.684211,
+        "specificity": 0.368421,
+        "sensitivity": 1.0
+      }
+    },
+    {
+      "unit": "u01",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.815789,
+        "specificity": 0.631579,
+        "sensitivity": 1.0
+      },
+      "method": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.844737,
+        "specificity": 0.789474,
+        "sensitivity": 0.9
+      }
+    },
+    {
+      "unit": "u02",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.75,
+        "specificity": 0.8,
+        "sensitivity": 0.7
+      },
+      "method": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.825,
+        "specificity": 0.95,
+        "sensitivity": 0.7
+      }
+    },
+    {
+      "unit": "u03",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.758772,
+        "specificity": 0.684211,
+        "sensitivity": 0.833333
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.813889,
+        "specificity": 0.85,
+        "sensitivity": 0.777778
+      }
+    },
+    {
+      "unit": "u04",
+      "skill": {
+        "outcome": "REJECTED",
+        "balanced_accuracy": 0.552632,
+        "specificity": 0.105263,
+        "sensitivity": 1.0
+      },
+      "method": {
+        "outcome": "REJECTED",
+        "balanced_accuracy": 0.55,
+        "specificity": 0.1,
+        "sensitivity": 1.0
+      }
+    },
+    {
+      "unit": "u05",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.607895,
+        "specificity": 0.315789,
+        "sensitivity": 0.9
+      },
+      "method": {
+        "outcome": "REJECTED",
+        "balanced_accuracy": 0.5,
+        "specificity": 0.0,
+        "sensitivity": 1.0
+      }
+    },
+    {
+      "unit": "u06",
+      "skill": {
+        "outcome": "REJECTED",
+        "balanced_accuracy": 0.375,
+        "specificity": 0.65,
+        "sensitivity": 0.1
+      },
+      "method": {
+        "outcome": "REJECTED",
+        "balanced_accuracy": 0.55,
+        "specificity": 0.9,
+        "sensitivity": 0.2
+      }
+    },
+    {
+      "unit": "u07",
+      "skill": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.825,
+        "specificity": 0.85,
+        "sensitivity": 0.8
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.875,
+        "specificity": 0.95,
+        "sensitivity": 0.8
+      }
+    },
+    {
+      "unit": "u08",
+      "skill": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.95,
+        "specificity": 0.9,
+        "sensitivity": 1.0
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.9,
+        "specificity": 0.8,
+        "sensitivity": 1.0
+      }
+    },
+    {
+      "unit": "u09",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.775,
+        "specificity": 0.85,
+        "sensitivity": 0.7
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.8,
+        "specificity": 0.8,
+        "sensitivity": 0.8
+      }
+    },
+    {
+      "unit": "u10",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.725,
+        "specificity": 0.55,
+        "sensitivity": 0.9
+      },
+      "method": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.675,
+        "specificity": 0.35,
+        "sensitivity": 1.0
+      }
+    },
+    {
+      "unit": "u11",
+      "skill": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.9,
+        "specificity": 0.9,
+        "sensitivity": 0.9
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.85,
+        "specificity": 0.8,
+        "sensitivity": 0.9
+      }
+    },
+    {
+      "unit": "u12",
+      "skill": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.8,
+        "specificity": 1.0,
+        "sensitivity": 0.6
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.85,
+        "specificity": 1.0,
+        "sensitivity": 0.7
+      }
+    },
+    {
+      "unit": "u13",
+      "skill": {
+        "outcome": "REJECTED",
+        "balanced_accuracy": 0.575,
+        "specificity": 0.95,
+        "sensitivity": 0.2
+      },
+      "method": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.7,
+        "specificity": 1.0,
+        "sensitivity": 0.4
+      }
+    },
+    {
+      "unit": "u14",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.85,
+        "specificity": 0.8,
+        "sensitivity": 0.9
+      },
+      "method": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.975,
+        "specificity": 0.95,
+        "sensitivity": 1.0
+      }
+    },
+    {
+      "unit": "u15",
+      "skill": {
+        "outcome": "NEEDS_REVISION",
+        "balanced_accuracy": 0.8,
+        "specificity": 0.7,
+        "sensitivity": 0.9
+      },
+      "method": {
+        "outcome": "VERIFIED",
+        "balanced_accuracy": 0.875,
+        "specificity": 0.85,
+        "sensitivity": 0.9
+      }
+    }
+  ]
+}
