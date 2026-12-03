@@ -72,6 +72,7 @@ Ships with protocol version **0.10**.
 - A literature review of Bhalla, Fel et al. (2026), *Do Sparse Autoencoders Capture Concept Manifolds?* (`docs/literature/sae-concept-manifolds.md`, #8513). Its Ising couplings could join the co-activation clusters of neuron poles (#8494).
 - A literature page on Engels et al. (2024), *Not All Language Model Features Are One-Dimensionally Linear*, the source of the multi-dimensional feature check. #8531 asks for the check's base rate (#8514).
 - **Paper: is a neuron that tracks a count one tile of a curve?** It tests 12 neuron poles that track a position or a count with the recipe of Michaud et al. (2026): centroids, their principal components, a cosine spectrum and a reset of the centroid plane against two nulls of random planes. One pole, GPT-2 L1/N2971+, is a tile of a curved position code. Seven are ramps, and the plane carries most of the tuning of 11 (`papers/count-tiles/`, `scripts/count_tiles.py`, `docs/research-questions.md`, #8516).
+- `scripts/two_concept_census.py` and `docs/analyses/two-concept-census.md` measure how often a claim fails because it names one concept of two (#3216). In a sample of 20 too-narrow failures, none had an unnamed unrelated second concept. Of the claims that name two or more jobs, 32% got a VERIFIED verdict, against 28% for all records.
 
 ### Changed
 
