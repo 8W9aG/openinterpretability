@@ -67,3 +67,5 @@ openinterpretability/circuit_sisters.py::Groups.attribution  needs a model runne
 openinterpretability/circuit_sisters.py::sister_row  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
 openinterpretability/circuit_sisters.py::circuit_sisters  loads models and runs each task on them; tests/test_circuit_sisters.py runs it on a tiny GPT-2
 openinterpretability/circuit_sisters.py::unit_set  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/harness/n2g.py::example_pattern  needs a model runner; tests/test_n2g.py runs it on a toy unit
+openinterpretability/harness/n2g.py::build_graph  needs a model runner; tests/test_n2g.py runs it on a toy unit
