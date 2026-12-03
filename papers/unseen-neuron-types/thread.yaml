@@ -21,3 +21,9 @@
     clusters follow the text's source, not the pole's role, so this cannot show kinds that the
     codebook cannot name. {link}
   media: [clusters]
+- section: Do poles cluster by what they do into kinds that the codebook cannot name?
+  text: >-
+    Clustering 2,575 neuron poles by their activation on 300 shared documents also gives 0 of
+    27 clusters with a clear category, and a shuffle of the categories gives 0 too. The test
+    can neither show nor exclude kinds that the codebook cannot name. {link}
+  media: [coactivation]

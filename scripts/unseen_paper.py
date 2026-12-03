@@ -1,7 +1,8 @@
-"""Write the results of papers/unseen-neuron-types from the two analyses of #3542.
+"""Write the results of papers/unseen-neuron-types from the analyses of #3542 and #8465.
 
-The sources are ``docs/analyses/unseen-types.json`` (species richness) and
-``docs/analyses/unseen-clusters.json`` (clusters of example text). This script runs no model.
+The sources are three files in ``docs/analyses/``. ``unseen-types.json`` holds the species
+richness. ``unseen-clusters.json`` holds the clusters of example text. ``unseen-coactivation.json``
+holds the clusters of co-activation (#8465). This script runs no model.
 
 Run:
 
@@ -68,22 +69,25 @@ def estimate_row(level: str, sample: str, entry: dict) -> dict:
     }  # fmt: skip
 
 
-def rows(types: dict, clusters: dict) -> list[dict]:
+def rows(types: dict, clusters: dict, coactivation: dict) -> list[dict]:
     """Every row of the paper's results.
 
     Args:
         types: The content of ``unseen-types.json``.
         clusters: The content of ``unseen-clusters.json``.
+        coactivation: The content of ``unseen-coactivation.json``.
 
     Returns:
-        The ``estimate``, ``curve``, ``cluster_summary`` and ``cluster`` rows, in that order.
+        The ``estimate``, ``curve``, ``cluster_summary``, ``cluster``, ``coactivation_summary``
+        and ``coactivation`` rows, in that order.
 
     Examples:
         >>> chao = {"observed": 3, "f1": 0, "f2": 0, "estimate": 3.0, "low": 3.0, "high": 3.0}
         >>> sample = {"draws": 9, "coverage": 1.0, "chao1": chao, "curve": [[9, 3.0]]}
         >>> part = {"all": sample, "verified": sample}
-        >>> [r["table"] for r in rows({"coarse": part, "fine": part}, {"clusters": []})][-1]
-        'cluster_summary'
+        >>> [r["table"] for r in rows({"coarse": part, "fine": part}, {"clusters": []},
+        ...                          {"clusters": []})][-1]
+        'coactivation_summary'
     """
     out = []
     for level in ("coarse", "fine"):
@@ -103,6 +107,10 @@ def rows(types: dict, clusters: dict) -> list[dict]:
     })  # fmt: skip
     for cluster in clusters["clusters"]:
         out.append({"table": "cluster", **cluster})
+    out.append({"table": "coactivation_summary",
+                **{k: v for k, v in coactivation.items() if k != "clusters"}})  # fmt: skip
+    for cluster in coactivation["clusters"]:
+        out.append({"table": "coactivation", **cluster})
     return out
 
 
@@ -110,9 +118,10 @@ def main() -> None:
     """Write ``results.jsonl`` of the paper."""
     types = json.loads((DOCS / "unseen-types.json").read_text(encoding="utf-8"))
     clusters = json.loads((DOCS / "unseen-clusters.json").read_text(encoding="utf-8"))
+    co = json.loads((DOCS / "unseen-coactivation.json").read_text(encoding="utf-8"))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with OUT.open("w", encoding="utf-8") as handle:
-        for row in rows(types, clusters):
+        for row in rows(types, clusters, co):
             handle.write(json.dumps(row) + "\n")
 
 
