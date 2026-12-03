@@ -162,7 +162,8 @@ def test_strays_need_the_skill_loaded_or_a_second_read():
         return Step(tool, argument, False, False, None, 0, 0.0)
 
     calls = [step("Read", "skills/x/SKILL.md"), step("Read", "a/ev.json.md"),
-             step("Read", "README.md"), step("Bash", "gh pr readyx")]  # fmt: skip
+             step("Read", "README.md"), step("Bash", "gh pr readyx"),
+             step("Edit", "skills/x/SKILL.md")]  # fmt: skip
     once = Trajectory("s", False, calls)
     assert strays(once, ["gh pr ready", "", "uv run make check", "make check"]) == [
         "skipped step: gh pr ready", "skipped step: make check"]  # fmt: skip
