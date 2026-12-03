@@ -206,3 +206,16 @@
   </figcaption>
 </figure>
 {%- endmacro %}
+
+{# A page header with the prompt's illustration behind it (#4932, builder/illustrations.py).
+   `ill` is {href, alt} from write_illustration, or none. The SVG is a CSS mask, filled with
+   the theme's ink (.illustration in base.html), so it reads in light and dark mode. #}
+{% macro illustrated(ill, root) -%}
+<header class="illustrated">
+{% if ill %}{% set mask = "url('" ~ root ~ ill.href ~ "'), linear-gradient(to right, transparent, #000 45%)" %}
+<div class="illustration" role="img" aria-label="{{ ill.alt }}" style="-webkit-mask-image: {{ mask }}; mask-image: {{ mask }}"></div>
+<span class="illustration-label" aria-hidden="true">Illustration</span>
+{% endif %}
+{{ caller() }}
+</header>
+{%- endmacro %}
