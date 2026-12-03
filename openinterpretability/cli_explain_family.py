@@ -80,6 +80,12 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
     help="Write each prompt's own explanation record, as `explain --record` does "
     "(#5220 §9.6). Run it after --run's PRs have landed.",
 )  # fmt: skip
+@click.option(
+    "--write-priorities", "priorities_issue", default=None, type=click.IntRange(1),
+    metavar="ISSUE",
+    help="Write the joint plan's poles and heads to priorities/, in the plan's order, for "
+    "`next` to draw first (#8491). ISSUE is the issue that they serve. Not with --run.",
+)  # fmt: skip
 @click.option("--land/--no-land", "land", default=True, show_default=True,
               help="--record: land each record as its own PR (#4475).")  # fmt: skip
 @click.option("--corpus", default=None, type=click.Path(path_type=Path),
@@ -91,8 +97,8 @@ from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_mo
 @with_model_options
 def explain_family_command(prompts_file, model_name, position, target, run, proposer, reviewer,
                            provider, judge_model, batch_size, batch_minutes, max_attempts,
-                           max_total_attempts, rank, parallel, write_record, land, corpus,
-                           mean_tokens, yes, wiki_dir, device, dtype):  # fmt: skip
+                           max_total_attempts, rank, parallel, write_record, priorities_issue,
+                           land, corpus, mean_tokens, yes, wiki_dir, device, dtype):  # fmt: skip
     """Plan the experiments of every prompt in --prompts jointly, and run them with --run.
 
     A unit that helps several prompts counts for each of them, so the joint plan needs
@@ -117,6 +123,7 @@ def explain_family_command(prompts_file, model_name, position, target, run, prop
         rank: ``--rank``, ``first`` or ``expected``.
         parallel: ``--parallel``.
         write_record: ``--record``.
+        priorities_issue: ``--write-priorities``, or None.
         land: ``--land``.
         corpus: ``--corpus``, or None for explain's.
         mean_tokens: ``--mean-tokens``.
@@ -132,9 +139,7 @@ def explain_family_command(prompts_file, model_name, position, target, run, prop
         prompts = _prompts(prompts_file)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
-    if run is not None and write_record:
-        raise click.UsageError("--run and --record are separate steps: run first, then "
-                               "--record once the run's PRs have landed")  # fmt: skip
+    _check_steps(run, write_record, priorities_issue)
     if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
         explain_slots.start(parallel, run, write_record)
     target = explain_plan.TARGET if target is None else target
@@ -165,7 +170,30 @@ def explain_family_command(prompts_file, model_name, position, target, run, prop
         Path(wiki_dir),
         device,
         dtype,
+        priorities_issue,
     )
+
+
+def _check_steps(run, write_record: bool, priorities_issue) -> None:
+    """Refuse options that belong to separate steps.
+
+    Args:
+        run: ``--run``: None for no run.
+        write_record: ``--record``.
+        priorities_issue: ``--write-priorities``, or None.
+
+    Raises:
+        click.UsageError: The options can't go together.
+
+    >>> _check_steps(None, False, 7005)
+    """
+    if run is not None and write_record:
+        raise click.UsageError("--run and --record are separate steps: run first, then "
+                               "--record once the run's PRs have landed")  # fmt: skip
+    if priorities_issue is not None and (run is not None or write_record):
+        raise click.UsageError(
+            "--write-priorities only writes the plan: not with --run or --record"
+        )
 
 
 def _prompts(path: Path) -> list[str]:
@@ -200,6 +228,7 @@ def _plan_and_run(
     wiki_dir: Path,
     device,
     dtype,
+    priorities_issue: int | None = None,
 ) -> None:
     """Analyse each prompt, plan them jointly, and run the plan when ``run`` is given.
 
@@ -221,6 +250,8 @@ def _plan_and_run(
         wiki_dir: The registry.
         device: The device.
         dtype: The dtype.
+        priorities_issue: ``--write-priorities``: write the plan's units to priorities/ for
+            this issue. None writes nothing.
 
     Raises:
         SystemExit: The run's loop ended with a failure code.
@@ -249,6 +280,8 @@ def _plan_and_run(
     plan = prepare_family(founds, asks, (runner, means), wiki_dir, target, scorers=scorers)
     if run is None:
         click.echo("\n".join(f"  {t.label}  ({t.gain or 0.0:+.3f})" for t in plan.chosen[:20]))
+        if priorities_issue is not None:
+            _write_priorities(plan.chosen, model_name, priorities_issue, len(prompts), wiki_dir)
         return
     experiments = min(len(plan.chosen), run) if run else len(plan.chosen)
     confirm(warning(experiments, max_attempts, False, estimate(wiki_dir, model_name)), yes)
@@ -260,6 +293,25 @@ def _plan_and_run(
     click.echo(f"The run stopped: {ran.stopped}")
     if code:
         raise SystemExit(code)
+
+
+def _write_priorities(chosen, model: str, issue: int, prompts: int, wiki_dir: Path) -> None:
+    """Write the plan's poles and heads to the priority list next to ``wiki_dir`` (#8491).
+
+    Args:
+        chosen: The joint plan's experiments, in its order.
+        model: The model.
+        issue: The issue that the units serve.
+        prompts: How many prompts the plan covers, for each unit's note.
+        wiki_dir: The registry.
+    """
+    from openinterpretability import priorities
+
+    note = f"explain-family joint plan of {prompts} prompts"
+    units = priorities.from_plan(chosen, model, issue, note)
+    root = Path(wiki_dir).parent / priorities.PRIORITIES_DIR
+    priorities.write(root, units)
+    click.echo(f"Wrote {len(units)} units to {root}/, ranks {priorities.RANK_STEP} and up.")
 
 
 def _record_each(

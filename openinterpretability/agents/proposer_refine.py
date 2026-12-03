@@ -1,9 +1,13 @@
-"""One-round live measurement and refinement for direct API proposers (#8208).
+"""Live measurement and refinement rounds for direct API proposers (#8208, #7005).
 
 Matched A/B tests on 40 ``EleutherAI/pythia-70m`` units showed a clear gap. A blind single API
 call fails the counterfactual reproduction gate (median 0.40 on DeepSeek Flash, 0.67 on Opus).
 Measuring Call 1's counterfactuals and ablation KL on the loaded model fixes that. One
 cached-prefix refinement call then raises reproduction to 0.86–1.00 at 31× fewer prompt tokens.
+
+One round left specificity at 0/15 in #8394: the proposer never measured its revised boundary
+probes. So :func:`refine_draft` measures again after each refinement, for up to
+:data:`REFINE_ROUNDS` rounds, and stops when a round measures no failure.
 """
 
 from __future__ import annotations
@@ -25,6 +29,9 @@ from openinterpretability.core.schemas import (
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.lookahead import ablation_profile
 from openinterpretability.harness.units import peak_strength, unit_of
+
+# The maximum number of measure-and-refine calls for one draft (#7005).
+REFINE_ROUNDS = 3
 
 # Diverse ordinary prose (mix of punctuated and unpunctuated) to catch broad triggers (#7005).
 BASELINE_PROBES = (
@@ -146,7 +153,7 @@ def _pair_line(
     index: int, base_prompt: str, cf_prompt: str, expected: float,
     base_act: float | None, cf_act: float | None, scale: float, policy: ReviewPolicy,
     base_note: str, cf_note: str,
-) -> str:  # fmt: skip
+) -> tuple[str, bool]:  # fmt: skip
     """Format one counterfactual pair's live measurement for the refinement prompt.
 
     Args:
@@ -162,20 +169,25 @@ def _pair_line(
         cf_note: Optional peak-token annotation for ``cf_prompt``.
 
     Returns:
-        Formatted summary line for the pair.
+        ``(line, passed)``: the formatted summary line, and ``True`` only when the pair was
+        measured and its observed delta agrees with ``expected``.
     """
     b_text = "unmeasured" if base_act is None else f"{base_act / scale:.3f}{base_note}"
     c_text = "unmeasured" if cf_act is None else f"{cf_act / scale:.3f}{cf_note}"
     if base_act is not None and cf_act is not None:
         observed = (base_act - cf_act) / scale
-        status = "PASS" if _delta_agrees(expected, observed, policy) else "FAIL"
+        passed = _delta_agrees(expected, observed, policy)
+        status = "PASS" if passed else "FAIL"
         delta = f"observed_delta={observed:+.3f} (expected {expected:+.3f}, {status})"
     else:
-        delta = "unmeasured"
-    return f"  {index}. base={b_text} {base_prompt!r} -> cf={c_text} {cf_prompt!r} | {delta}"
+        passed, delta = False, "unmeasured"
+    line = f"  {index}. base={b_text} {base_prompt!r} -> cf={c_text} {cf_prompt!r} | {delta}"
+    return line, passed
 
 
-def _ablation_line(runner: NeuronHookRunner, unit, draft: HypothesisDraft) -> str | None:
+def _ablation_line(
+    runner: NeuronHookRunner, unit, draft: HypothesisDraft
+) -> tuple[str, bool] | None:
     """Measure ablation KL on ``draft``'s base prompts and format one summary line.
 
     Args:
@@ -184,20 +196,22 @@ def _ablation_line(runner: NeuronHookRunner, unit, draft: HypothesisDraft) -> st
         draft: Hypothesis draft supplying base prompts and claimed mechanism.
 
     Returns:
-        Formatted ablation summary line, or ``None`` when no edited pairs exist.
+        ``(line, matches)``: the formatted ablation summary line, and ``True`` when the
+        measured mechanism is the claimed one. ``None`` when no edited pairs exist.
     """
     pairs, _ = draft_claims(draft)
     if not pairs:
         return None
     measured = ablation_profile(runner, [p.base_prompt for p in pairs], unit.ablation(runner))
     mech = "lookahead" if measured.is_lookahead else "retrospective"
-    return (
+    line = (
         f"Ablation on your base prompts: KL={measured.kl_divergence:.4g}, "
         f"measured mechanism={mech} (you claimed {draft.mechanism})."
     )
+    return line, mech == draft.mechanism
 
 
-def measure_feedback(
+def measure_round(
     runner: NeuronHookRunner,
     identifier: ComponentIdentifier,
     examples: Sequence[ActivatingExample],
@@ -208,8 +222,8 @@ def measure_feedback(
     first_token_floor: bool = False,
     superposition_profile=None,
     policy: ReviewPolicy | None = None,
-) -> str:
-    """Measure ``draft``'s counterfactuals and ablation KL on ``runner`` and format feedback.
+) -> tuple[str, int]:
+    """Measure ``draft`` on ``runner``, format feedback and count the failures.
 
     Args:
         runner: Loaded model hook runner.
@@ -223,21 +237,24 @@ def measure_feedback(
         policy: Review policy supplying active threshold and delta tolerances.
 
     Returns:
-        Formatted markdown feedback block for the refinement call, or ``""`` when ``examples``
-        has no positive max activation.
+        ``(feedback, failures)``. ``feedback`` is the markdown block for the refinement call.
+        ``failures`` counts the pairs that are FAIL or unmeasured, the active ordinary-prose
+        and boundary probes, and a claimed mechanism that is not the measured one. The result
+        is ``("", 0)`` when ``examples`` has no positive max activation.
 
-    >>> measure_feedback(None, None, [], None)
-    ''
+    >>> measure_round(None, None, [], None)
+    ('', 0)
     """
     scale = max((e.max_activation for e in examples), default=0.0)
     if scale <= 0.0:
-        return ""
+        return "", 0
     # Measure each draft pair against the scan scale and check ablation KL for mechanism fit.
     active_policy = policy or ReviewPolicy()
     unit = unit_of(
         identifier, head_profile, dictionary_profile, first_token_floor, superposition_profile
     )
     thresh = active_policy.activation_threshold
+    failures = 0
     lines = [
         "## Live model measurements of your draft counterfactuals",
         f"Unit scale (max_activation from scan): {scale:.4f}. "
@@ -250,16 +267,23 @@ def measure_feedback(
             idx, cf.base_prompt, cf.counterfactual_prompt, cf.expected_delta,
             b_act, c_act, scale, active_policy, b_note, c_note,
         )  # fmt: skip
-        lines.append(_pair_line(*args))
-    lines.extend(_baseline_lines(runner, unit, scale, thresh))
+        line, passed = _pair_line(*args)
+        lines.append(line)
+        failures += not passed
+    baseline = _baseline_lines(runner, unit, scale, thresh)
     bp = _probe_lines(
         runner, unit, draft.boundary_probes, scale, thresh, "Your boundary-probe specificity check"
     )
-    lines.extend(bp)
+    # Each probe section is a header line and then one line for each active probe.
+    for section in (baseline, bp):
+        lines.extend(section)
+        failures += max(len(section) - 1, 0)
     if ablation := _ablation_line(runner, unit, draft):
-        lines.append(ablation)
+        line, matches = ablation
+        lines.append(line)
+        failures += not matches
     lines.append(REFINE_INSTRUCTIONS)
-    return "\n".join(lines)
+    return "\n".join(lines), failures
 
 
 def refine_prompt(base_prompt: str, draft: HypothesisDraft, feedback: str) -> str:
@@ -268,7 +292,7 @@ def refine_prompt(base_prompt: str, draft: HypothesisDraft, feedback: str) -> st
     Args:
         base_prompt: Original task prompt (kept intact as a cacheable prefix).
         draft: Call 1 hypothesis draft.
-        feedback: Live measurement feedback from :func:`measure_feedback`.
+        feedback: Live measurement feedback from :func:`measure_round`.
 
     Returns:
         Combined user prompt for the refinement call.
@@ -285,7 +309,7 @@ def refine_prompt(base_prompt: str, draft: HypothesisDraft, feedback: str) -> st
     True
     """
     return (
-        f"{base_prompt}\n\n## Your initial draft\n```json\n"
+        f"{base_prompt}\n\n## Your latest draft\n```json\n"
         f"{json.dumps(draft.model_dump(), indent=2)}\n```\n\n{feedback}"
     )
 
@@ -302,8 +326,12 @@ def refine_draft(
     dictionary_profile: DictionaryProfile | None = None,
     first_token_floor: bool = False,
     superposition_profile=None,
+    rounds: int = REFINE_ROUNDS,
 ) -> HypothesisDraft:
-    """Run one live measurement-and-refinement call for ``agent`` on ``draft``.
+    """Measure ``draft`` live and refine it, for up to ``rounds`` rounds.
+
+    Each round measures the latest draft. It stops when the measurement has no failure.
+    Otherwise it asks ``agent`` for a refined draft from that measurement.
 
     Args:
         agent: Proposer agent issuing the refinement structured call.
@@ -316,23 +344,27 @@ def refine_draft(
         dictionary_profile: Optional sparse-dictionary profile.
         first_token_floor: Whether the unit has a first-token floor.
         superposition_profile: Optional superposition profile.
+        rounds: The maximum number of refinement calls.
 
     Returns:
-        Refined hypothesis draft, or ``draft`` unchanged if no scale was available.
+        The latest refined draft, or ``draft`` unchanged if no scale was available or its
+        first measurement had no failure.
 
     >>> refine_draft(None, "BASE", "draft", None, None, [])
     'draft'
     """
-    feedback = measure_feedback(
-        runner,
-        identifier,
-        examples,
-        draft,
-        head_profile=head_profile,
-        dictionary_profile=dictionary_profile,
-        first_token_floor=first_token_floor,
-        superposition_profile=superposition_profile,
-    )
-    if not feedback:
-        return draft
-    return agent.structured(HypothesisDraft, refine_prompt(base_prompt, draft, feedback))
+    for _ in range(rounds):
+        feedback, failures = measure_round(
+            runner,
+            identifier,
+            examples,
+            draft,
+            head_profile=head_profile,
+            dictionary_profile=dictionary_profile,
+            first_token_floor=first_token_floor,
+            superposition_profile=superposition_profile,
+        )
+        if not feedback or not failures:
+            break
+        draft = agent.structured(HypothesisDraft, refine_prompt(base_prompt, draft, feedback))
+    return draft

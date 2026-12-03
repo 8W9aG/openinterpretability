@@ -25,6 +25,9 @@ share the rest (``openinterpretability.planner_models``). Otherwise, the planner
 samples a candidate in proportion to ``weight ** (1 / temperature)``. Sampling,
 rather than taking the best candidate, keeps independent agents from piling onto
 the same neuron. The seed is reported so any choice can be reproduced.
+
+A unit on the priority list (``priorities/``, :mod:`openinterpretability.priorities`) comes
+before all of this: while one is free, every draw takes it.
 """
 
 from __future__ import annotations
@@ -60,7 +63,7 @@ from openinterpretability.planner_models import (
     focus_model,
     model_coverage,
 )
-from openinterpretability.planner_states import NeuronState, load_states  # noqa: F401 - re-exported
+from openinterpretability.planner_states import NeuronState, dead, load_states, stopped  # noqa: F401 - re-exported
 
 # Expected information value per experiment kind, before decay.
 # Probability of an explore draw (a random new unit) instead of a follow-up.
@@ -424,6 +427,7 @@ def plan_next(
     from openinterpretability.planner_explanations import explanation_candidates
     from openinterpretability.planner_sisters import sister_candidates
     from openinterpretability.planner_superpositions import superposition_candidates
+    from openinterpretability.priorities import first_unit
 
     sisters = sister_candidates(states, claims, now, pool, root, seed)
     extra = [*sisters, *superposition_candidates(states, claims, root)]
@@ -438,6 +442,8 @@ def plan_next(
     target = coverage_target(pyproject)
     explore = explore_weights(coverage, target, others_share(pyproject))
     focus = focus_model(coverage.values(), target)
+    if first := first_unit(wiki_dir, states, slugs, claims, now, models):  # every draw (#8491)
+        return Plan(seed, first, False, candidates, explore, coverage, focus)
     if not candidates or rng.random() < epsilon:  # pragma: no mutate, equivalent: P(tie) = 0
         choice = _explore(rng, pool, explore, pyproject, focus, slugs | set(claims))
         return Plan(seed, choice, True, candidates, explore, coverage, focus)
@@ -445,30 +451,6 @@ def plan_next(
     weights = [c.weight ** (1.0 / temperature) for c in candidates]
     choice = rng.choices(candidates, weights=weights)[0]  # one draw: k is 1 by default
     return Plan(seed, choice, False, candidates, explore, coverage, focus)
-
-
-def stopped(wiki_dir: Path) -> list:
-    """Every unit that a scan stopped on (dead or default-on), chosen or drawn at random.
-
-    Such a unit has no experiment, but it counts as studied.
-    """
-    from openinterpretability.core.draws import load_draws, load_stops
-
-    wiki_dir = Path(wiki_dir)
-    return [d.identifier for d in (*load_draws(wiki_dir), *load_stops(wiki_dir))]
-
-
-def dead(wiki_dir: Path) -> list:
-    """Every neuron pole that a scan found dead and the weights proved dead.
-
-    The proof does not depend on how the unit was selected. So this reads the stops of
-    chosen units (:func:`load_stops`) as well as random draws. Random-selection
-    statistics still read the draws only.
-    """
-    from openinterpretability.core.draws import load_draws, load_stops
-
-    wiki_dir = Path(wiki_dir)
-    return [d.identifier for d in (*load_draws(wiki_dir), *load_stops(wiki_dir)) if d.proven_dead]
 
 
 def _model_pool(models: Sequence[str], pyproject: Path, states) -> list[str]:

@@ -92,6 +92,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
             SimpleNamespace(logistic=SimpleNamespace(balanced_accuracy=0.85)),
         ],
         neurons_needed=5,
+        causal=None,
     )
     out_p = tmp_path / "sub" / "rep.json"
     echoed = []
@@ -101,6 +102,14 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         f"m/L0/N1+: neuron BA 0.750 (line 0.700, rank 3) vs hidden probe 0.900, "
         f"residual 0.850; cos +0.42; k needed 5 → {out_p}"
     ]
+    effect = SimpleNamespace(
+        direction="pole", termination_gap=0.5, termination_kl=0.0123, raise_shift=0.25,
+        lower_shift=-0.125,
+    )  # fmt: skip
+    rep.causal = SimpleNamespace(directions=[effect])
+    echoed.clear()
+    cli_probing._echo_summary(rep, out_p)
+    assert echoed[1:] == ["  pole: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12"]
 
     # Full CLI command: invalid kind / missing max_activation / ValueError / happy paths.
     monkeypatch.undo()
@@ -200,6 +209,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
             self.neuron = rep.neuron
             self.sites = rep.sites
             self.neurons_needed = 5
+            self.causal = None
 
         def model_dump_json(self, indent=None):
             assert indent == 2
@@ -240,7 +250,12 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
     )
     assert res_doc.exit_code == 0, res_doc.output
     assert seen_load[-1] == ("m/1", "cpu", "float32", None)
-    assert seen_cmp[-1][4] == {"max_positive": 10, "max_negative": 20, "seed": 4}
+    assert seen_cmp[-1][4] == {
+        "max_positive": 10,
+        "max_negative": 20,
+        "seed": 4,
+        "intervene": False,
+    }
     assert seen_pc[-1] == {
         "concept": "dates",
         "labels": str(tr_p),

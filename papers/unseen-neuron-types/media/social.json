@@ -1,0 +1,35 @@
+{
+ "source": "media/accumulation.svg",
+ "sha256": "1f9bb9bf700f1f08bdb77d0f469e9cacef25cae3d209f764d2a509da76358536",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "accumulation": {
+   "sha256": "1f9bb9bf700f1f08bdb77d0f469e9cacef25cae3d209f764d2a509da76358536",
+   "files": [
+    "social-accumulation.mp4",
+    "social-accumulation.png"
+   ]
+  },
+  "clusters": {
+   "sha256": "828bc4b4c594771f07d334ea394ceacea037ce43fa13f18897fdc0552d9288bd",
+   "files": [
+    "social-clusters.png"
+   ]
+  },
+  "coactivation": {
+   "sha256": "417f621bb960d1d1a845ccecd5b0a540632f7c26f1f4f00b7aa624535163d3be",
+   "files": [
+    "social-coactivation.png"
+   ]
+  },
+  "coverage": {
+   "sha256": "20c0fde4b26de2b8d32dae1be4763a6eca4a84bbf6cd83f597180b7a7ec7dc88",
+   "files": [
+    "social-coverage.png"
+   ]
+  }
+ }
+}

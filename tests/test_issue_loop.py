@@ -1,6 +1,7 @@
 """One fresh session per issue, and tokens per loop outcome (#8393)."""
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -21,11 +22,16 @@ SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 
 
 def _options(*args: str) -> subprocess.CompletedProcess:
-    """Run the script's option handling only, and print what it chose."""
+    """Run the script's option handling only, and print what it chose.
+
+    It prints the base worktree, not the free one, so that a live loop on this
+    machine cannot change the result (#8471). A given --worktree still prints as given.
+    """
     head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
-    body = head + 'echo "$SKILL|$DRIVER|$TOOLS|$WORKTREE"\n'
+    head = head.replace('WORKTREE=$(free_worktree "$BASE_WORKTREE")', "WORKTREE=")
+    body = head + 'echo "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
-                          capture_output=True, text=True)  # fmt: skip
+                          capture_output=True, text=True, timeout=60)  # fmt: skip
 
 
 def test_the_issue_skill_picks_sonnet_the_issue_tools_and_its_own_worktree():
@@ -44,10 +50,26 @@ def test_an_unknown_skill_stops_the_script():
     assert out.returncode == 2 and "unknown --skill: release" in out.stderr
 
 
-def test_the_issue_loop_script_is_the_loop_with_the_issue_skill():
-    wrapper = (ROOT / "scripts" / "issue-loop.sh").read_text()
-    assert 'experiment-loop.sh" --skill next-issue "$@"' in wrapper
+def _wrapper_args(tmp_path: Path, *args: str) -> list[str]:
+    """Run scripts/issue-loop.sh with a stub loop, and return what it passes on."""
+    wrapper = tmp_path / "issue-loop.sh"
+    wrapper.write_text((ROOT / "scripts" / "issue-loop.sh").read_text())
+    (tmp_path / "experiment-loop.sh").write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+    (tmp_path / "experiment-loop.sh").chmod(0o755)
+    out = subprocess.run(["/bin/bash", str(wrapper), *args], capture_output=True, text=True)
+    return out.stdout.splitlines()
+
+
+def test_the_issue_loop_script_is_the_loop_with_the_issue_skill_and_opus(tmp_path):
     assert (ROOT / "scripts" / "issue-loop.sh").stat().st_mode & 0o111
+    passed = _wrapper_args(tmp_path, "--max", "2")
+    assert passed == ["--skill", "next-issue", "--driver", "claude-opus-5-5", "--max", "2"]
+    driver = _options(*passed).stdout.strip().split("|")[1]
+    assert driver == "claude-opus-5-5"  # the issue loop drives with Opus 5.5 (#8511)
+    chosen = _wrapper_args(tmp_path, "--driver", "claude-haiku-5-5")
+    assert _options(*chosen).stdout.strip().split("|")[1] == "claude-haiku-5-5"  # a given one wins
+    for option in ("--provider", "--harness"):  # these choose their own model
+        assert _wrapper_args(tmp_path, option, "x") == ["--skill", "next-issue", option, "x"]
 
 
 def test_the_issue_prompt_asks_for_one_issue_one_blocking_ci_wait_and_a_result_line():
@@ -206,19 +228,42 @@ def test_sessions_that_landed_nothing_are_summed_not_averaged():
     assert summary(e)[-1] == "per merged issue (2): 0.8k tokens"
 
 
-def _head(*args: str, show: str) -> subprocess.CompletedProcess:
-    """Run the script up to its tool checks, then print ``show``."""
+def _head(*args: str, show: str, path: str | None = None) -> subprocess.CompletedProcess:
+    """Run the script up to its tool checks, then print ``show``.
+
+    ``path``, when given, is put first on ``PATH``, so that a stub there replaces a tool.
+    """
     head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
-    return subprocess.run(["/bin/bash", "-c", head + f'echo "{show}"\n', "loop", *args],
-                          cwd=ROOT, capture_output=True, text=True)  # fmt: skip
+    env = {**os.environ, "PATH": f"{path}{os.pathsep}{os.environ['PATH']}"} if path else None
+    body = head + f'echo "{show}"\n'
+    return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
+                          capture_output=True, text=True, env=env, timeout=60)  # fmt: skip
 
 
-def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next():
+def _stub_uv(tmp_path: Path) -> Path:
+    """Write a stub ``uv`` that answers ``provider model <name>`` as the CLI does.
+
+    The real ``uv run`` started a whole CLI, and on CI it synced .venv while other xdist
+    workers used it (#8556). The stub returns the name that the CLI gives, found in-process.
+    """
+    muse = CliRunner().invoke(cli, ["provider", "model", "muse"]).output.strip()
+    stub = tmp_path / "uv"
+    stub.write_text(f'#!/bin/bash\n[[ "$*" == *"provider model muse" ]] && echo "{muse}"\n')
+    stub.chmod(0o755)
+    return tmp_path
+
+
+def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next(tmp_path):
     plain = _head(show="$STEP_MODELS|$REVIEWER").stdout.strip()
     assert plain.endswith(" --judge auto|anthropic/claude-opus-5-5") or "--judge auto" in plain
     out = _head("--proposer", "external/deepseek-flash", "--reviewer-provider", "muse",
-                "--judge", "none", show="$STEP_MODELS|$REVIEWER").stdout.strip()  # fmt: skip
+                "--judge", "none", show="$STEP_MODELS|$REVIEWER",
+                path=str(_stub_uv(tmp_path))).stdout.strip()  # fmt: skip
     assert out == "--reviewer-provider muse --judge none|external/muse-spark-1.3-contributor"
+
+
+def test_no_test_subprocess_syncs_the_environment():
+    assert os.environ["UV_NO_SYNC"] == "1"  # tests/conftest.py (#8556)
 
 
 def test_stop_marks_the_loops_worktree_and_exits(tmp_path):

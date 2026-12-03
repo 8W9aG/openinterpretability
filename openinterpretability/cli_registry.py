@@ -19,9 +19,27 @@ from openinterpretability.planner import DEFAULT_EPSILON
     type=click.Path(exists=True, file_okay=False, path_type=Path),
     help="Import loose audit records (*.json) found here as experiments.",
 )
+@click.option(
+    "--github-wiki",
+    type=click.Path(file_okay=False, path_type=Path),
+    help="Also write the pages, with flat names, into this checkout of the GitHub Wiki "
+    "(#3253). New experiment and stop pages are added; existing ones are not changed.",
+)
+@click.option(
+    "--repo-url",
+    help="The repository for links to files on main (default: the project's repository).",
+)
+@click.option(
+    "--guard-edits",
+    is_flag=True,
+    help="Before the export, undo each change to the --github-wiki checkout after the "
+    "export's newest commit, except a change to a Discussion section (#3253).",
+)
 @wiki_dir_option()
-def wiki(import_dir, wiki_dir):
+def wiki(import_dir, github_wiki, repo_url, guard_edits, wiki_dir):
     """Rebuild the wiki indexes, importing loose records as experiments if asked."""
+    if guard_edits and github_wiki is None:
+        click.get_current_context().fail("--guard-edits needs --github-wiki")
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.wiki import backfill
 
@@ -29,6 +47,21 @@ def wiki(import_dir, wiki_dir):
     for page in written:
         click.echo(f"Wiki: {page}")
     click.echo(f"{len(written)} new experiments; indexes rebuilt in {wiki_dir}")
+    if github_wiki is not None:
+        from openinterpretability.builder.github_wiki import export_github_wiki
+        from openinterpretability.core.project import project_links
+
+        if guard_edits:  # first, so that the write-once export never keeps a forbidden edit
+            from openinterpretability.builder.github_wiki_guard import guard_wiki
+
+            undone = guard_wiki(github_wiki)
+            click.echo("".join(f"GitHub Wiki: undid an edit to {p}\n" for p in undone), nl=False)
+            click.echo(f"GitHub Wiki: {len(undone)} edits undone")
+        result = export_github_wiki(wiki_dir, github_wiki, repo_url or project_links()["repo_url"])
+        click.echo(
+            f"GitHub Wiki: {len(result.created)} new pages, "
+            f"{len(result.regenerated)} regenerated in {github_wiki}"
+        )
 
 
 def registry_stats(records, set_aside: int = 0) -> str:

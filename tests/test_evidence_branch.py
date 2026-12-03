@@ -106,6 +106,7 @@ def test_a_draw_marks_its_pr_ready_before_its_last_push():
     commands = _post("k", "explore").commands
     assert commands == [
         "uv run open-interpretability wiki",
+        "uv run open-interpretability priorities prune",
         "make check",
         'git add wiki && git commit -m "Explore k (<VERDICT>, <balanced accuracy>)"',
         "uv run open-interpretability evidence push",

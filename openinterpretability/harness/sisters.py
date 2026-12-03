@@ -231,10 +231,21 @@ def _gather(runner: NeuronHookRunner, seqs, positions, layers) -> dict[int, torc
     return {layer: cache[layer][index[:, 0], index[:, 1]].float() for layer in layers}
 
 
-def _source_rows(rows: dict[int, torch.Tensor], units: Sequence[Unit]) -> torch.Tensor:
-    """``[n, len(units)]`` pole strengths of ``units``."""
+def _source_rows(
+    rows: dict[int, torch.Tensor],
+    units: Sequence[Unit],
+    directions: Sequence[torch.Tensor] | None = None,
+) -> torch.Tensor:
+    """``[n, len(units)]`` strengths of ``units``.
+
+    With ``directions``, a unit ``(layer, j, pole)`` is the superposition whose unit
+    vector is ``directions[j]``, and its strength is ``max(0, ŵ · a)`` (#4439).
+    """
     cols = []
     for layer, idx, pole in units:
+        if directions is not None:
+            cols.append((rows[layer].float() @ directions[idx].to(rows[layer].device)).clamp(min=0))
+            continue
         act = rows[layer][:, idx]
         cols.append(act.clamp(min=0) if pole == "positive" else (-act).clamp(min=0))
     return torch.stack(cols, dim=1)
@@ -278,6 +289,7 @@ def find_sisters(
     k: int = 5,
     batch_tokens: int = BATCH_TOKENS,
     progress=None,
+    directions: Sequence[torch.Tensor] | None = None,
 ) -> tuple[dict[Unit, Sisters], int]:
     """Return each of ``units`` (in ``source``) with its sisters in ``other``, over ``texts``.
 
@@ -285,11 +297,14 @@ def find_sisters(
     corpus. The first finds each unit's ``k`` best poles over all of ``other``'s layers.
     The second finds each of those poles' best partner over all of ``source``'s layers,
     and the rotated reference.
+
+    With ``directions``, each unit ``(layer, j, pole)`` is a superposition: the unit
+    vector ``directions[j]`` over that layer's MLP hidden activations (#4439).
     """
     units = list(dict.fromkeys(units))
     pair = _Pair(source, other, texts, batch_tokens, progress)
-    matches = _forward(pair, units, k)
-    back_of, rotated, tokens = _backward(pair, units, matches, other_name)
+    matches = _forward(pair, units, k, directions)
+    back_of, rotated, tokens = _backward(pair, units, matches, other_name, directions)
     out = {}
     for i, unit in enumerate(units):
         back = [back_of[(m.layer, m.neuron_idx, m.pole)] for m in matches[i]]
@@ -325,12 +340,12 @@ class _Pair:
         return {layer: runner.mlp_width(layer) for layer in range(runner.n_layers)}
 
 
-def _forward(pair: _Pair, units: Sequence[Unit], k: int) -> list[list[Match]]:
+def _forward(pair: _Pair, units: Sequence[Unit], k: int, directions=None) -> list[list[Match]]:
     """Pass 1: each unit's ``k`` best poles over every layer of the other model."""
     every = range(pair.other.n_layers)
     corr = Correlations(len(units))
     for src, oth in pair.rows({layer for layer, _, _ in units}, every):
-        x = _source_rows(src, units)
+        x = _source_rows(src, units, directions)
         corr.add_sources(x)
         for layer, acts in oth.items():
             corr.add_targets(layer, x.to(acts.device), pole_columns(acts))
@@ -338,7 +353,9 @@ def _forward(pair: _Pair, units: Sequence[Unit], k: int) -> list[list[Match]]:
     return _top(corr, every, _Pair.widths(pair.other), k)
 
 
-def _backward(pair: _Pair, units: Sequence[Unit], matches: list[list[Match]], name: str):
+def _backward(
+    pair: _Pair, units: Sequence[Unit], matches: list[list[Match]], name: str, directions=None
+):
     """Run pass 2, and return its three results.
 
     The first is each match's best pole over every source layer (``{unit: Match}``). The
@@ -361,7 +378,7 @@ def _backward(pair: _Pair, units: Sequence[Unit], matches: list[list[Match]], na
         back.add_sources(x)
         for layer, acts in src.items():
             back.add_targets(layer, x.to(acts.device), pole_columns(acts))
-        own = _source_rows(src, units)
+        own = _source_rows(src, units, directions)
         for layer, idx in by_layer.items():
             xs = own[:, idx]
             rotated[layer].add_sources(xs)

@@ -194,3 +194,39 @@ def standings(records, errata, claims=None) -> dict:
         standing.lead.record.submission.identifier.slug: standing
         for _, _, standing in native_standings(build_tree(records, errata, claims=claims))
     }
+
+
+def stopped(wiki_dir: Path) -> list:
+    """Every unit that a scan stopped on (dead or default-on), chosen or drawn at random.
+
+    Such a unit has no experiment, but it counts as studied.
+
+    Args:
+        wiki_dir: The registry.
+
+    Returns:
+        The identifiers of the stopped units.
+    """
+    from openinterpretability.core.draws import load_draws, load_stops
+
+    wiki_dir = Path(wiki_dir)
+    return [d.identifier for d in (*load_draws(wiki_dir), *load_stops(wiki_dir))]
+
+
+def dead(wiki_dir: Path) -> list:
+    """Every neuron pole that a scan found dead and the weights proved dead.
+
+    The proof does not depend on how the unit was selected. So this reads the stops of
+    chosen units (:func:`load_stops`) as well as random draws. Random-selection
+    statistics still read the draws only.
+
+    Args:
+        wiki_dir: The registry.
+
+    Returns:
+        The identifiers of the dead poles.
+    """
+    from openinterpretability.core.draws import load_draws, load_stops
+
+    wiki_dir = Path(wiki_dir)
+    return [d.identifier for d in (*load_draws(wiki_dir), *load_stops(wiki_dir)) if d.proven_dead]

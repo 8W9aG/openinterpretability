@@ -39,4 +39,4 @@ At the peak of a negative pole (0.17), the tolerance is then 0.012, or 7%. So a 
 - Two GPT-2 records move for other reasons, and the floor does not cover them:
   - L3/N2838 (negative) was recorded on MPS. It is 0.0013 from float64, but float32 on this CPU is within 0.000001 of float64. So the recording, not the CPU, moved.
   - L11/N1071 (negative, protocol 0.8, signed) records activations of up to 3.7. A negative GELU pole can't be more than 0.17. Its activations were measured under another rule, and none agree with the values measured here.
-- This page does not say why Pythia-70m is sensitive. Large activations in its residual stream are one possible cause, and this run did not test it.
+- This page does not say why Pythia-70m is sensitive. [`pythia-float32-sensitivity.md`](pythia-float32-sensitivity.md) finds the cause (#4749): the very large attention scores of its layers 3–5, not large activations in its residual stream.

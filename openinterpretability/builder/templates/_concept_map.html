@@ -38,7 +38,7 @@
         {% else %}<circle cx="{{ x }}" cy="{{ y }}" r="1.8" class="paper f{{ p.slot }}" opacity="0.8"/>{% endif %}
       </a>{% endfor %}
       {% for b in cm.badges %}
-      <g aria-hidden="true"><rect x="{{ b.box[0] }}" y="{{ b.box[1] }}" width="26" height="20" rx="3" class="f{{ b.slot }}"/>
+      <g aria-hidden="true" class="map-fixed" style="transform-origin: {{ b.box[0] + 13 }}px {{ b.box[1] + 10 }}px"><rect x="{{ b.box[0] }}" y="{{ b.box[1] }}" width="26" height="20" rx="3" class="f{{ b.slot }}"/>
         <text x="{{ b.x }}" y="{{ b.y + 4 }}" text-anchor="middle" font-size="12" font-weight="700" class="ink-{{ b.ink }}">{{ "%02d" | format(b.number) }}</text></g>
       {% endfor %}
     </svg>

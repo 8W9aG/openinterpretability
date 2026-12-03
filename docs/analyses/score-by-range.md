@@ -1,5 +1,7 @@
 # Explanation scores across the activation range
 
+**Registry read:** commit `fd9c434de` (2026-11-16), 2,856 records.
+
 Issue #3238. Oikarinen et al. (arXiv 2506.07985, `docs/literature/beyond-top-activations.md`) show that a judge that sees only a unit's strongest inputs overrates its explanation. This analysis asks which part of a pole's activation range `openinterpretability score` reads, and whether the judge's recall depends on it. Run on 2026-11-16 with `scripts/score_by_range.py`, over every record whose scores keep recall by bin. The rows are in `score-by-range.jsonl`. Reported, not gated.
 
 ## Method
