@@ -33,6 +33,7 @@ def repo(tmp_path):
         ("Read", {"file_path": "logs/loop/x.log"}, True),
         ("Read", {"file_path": "dist/index.html"}, True),
         ("Read", {"file_path": "data/reviewer-drift/panel.jsonl"}, True),
+        ("Read", {"file_path": "data/probe-hardness/sample.jsonl"}, True),
         ("Read", {"file_path": "data/other/x.json"}, False),
         ("Read", {"file_path": "wiki/experiments/../experiments/m/r.json"}, True),
         ("Read", {"file_path": "exchange/k/review.prompt.md"}, False),
