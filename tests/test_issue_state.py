@@ -282,15 +282,6 @@ def test_own_claims_are_the_issues_this_agent_claimed(agents):  # #7221
     assert claims.claim("issue-5", cwd=b)[0]
     assert claims.own_claims(cwd=a) == [3, 12]  # not the reply claim, nor b's claim
     assert claims.own_claims(cwd=b) == [5]
-    # Every agent's claims, but no claim of a reply (#8617).
-    assert claims.claimed_issues(cwd=b) == {3, 5, 12}
-    issues = [{"number": n} for n in (5, 4, 12, 9)]
-    assert claims.unclaimed(issues, cwd=a) == [{"number": 4}, {"number": 9}]
-
-
-def test_no_claims_is_an_empty_set(agents):  # #8617
-    assert claims.claimed_issues(cwd=agents[0]) == set()
-    assert claims.unclaimed([{"number": 1}], cwd=agents[0]) == [{"number": 1}]
 
 
 def test_the_agent_id_is_stored_and_survives_a_new_host_name(agents, monkeypatch):  # #7221

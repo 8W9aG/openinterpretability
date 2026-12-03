@@ -10,9 +10,6 @@ that the release has served least, then oldest first.
 An issue labelled ``muse`` is for Muse (``docs/muse.md``), not for this loop. It is never a
 candidate, never answered, and never listed as unprioritised.
 
-An issue with a claim branch is never a candidate, whoever holds it (``claims.unclaimed``).
-Linear can mark an issue Done while it is open on GitHub, after a ``Part of`` PR (#8617).
-
 A candidate, or this agent's started issue (#8222), waits while an open issue blocks it.
 The relation is GitHub's "blocked by", which ``linear_sync.py`` syncs with Linear (#3842).
 
@@ -49,7 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
-from claims import own_claims, unclaimed  # noqa: E402
+from claims import own_claims  # noqa: E402
 from issue_blockers import unblocked  # noqa: E402
 from issue_resume import open_pr_mentions, own_stalled, view_issue  # noqa: E402
 
@@ -345,10 +342,20 @@ def choose() -> dict:
     """Decide the next issue. Returns the milestone, whether it was pulled, the pick and others."""
     milestone = next_milestone()
     states = linear_states()
-    in_release = unclaimed(open_issues(milestone)) if milestone else []
-    released = gh_json("issue", "list", "--repo", issue_state.REPO, "--state", "all", "--limit",
-                       "1000", "--json", "labels",
-                       *(["--milestone", milestone] if milestone else []))  # fmt: skip
+    in_release = open_issues(milestone) if milestone else []
+    released = gh_json(
+        "issue",
+        "list",
+        "--repo",
+        issue_state.REPO,
+        "--state",
+        "all",
+        "--limit",
+        "1000",
+        "--json",
+        "labels",
+        *(["--milestone", milestone] if milestone else []),
+    )
     served, blocked = Counter(area(i) for i in released), {}
     replied, rest = pick(rank(answered(states), states, served), blocked)
     if replied is not None:
@@ -367,7 +374,7 @@ def choose() -> dict:
     best, others = pick(rank(unstarted(in_release, states), states, served), blocked)
     pulled = False
     if best is None:
-        backlog = [i for i in unclaimed(open_issues(None)) if area(i) not in HELD_AREAS]
+        backlog = [i for i in open_issues(None) if area(i) not in HELD_AREAS]
         best, others = pick(rank(unstarted(backlog, states), states, served), blocked)
         pulled = best is not None
     return {"milestone": milestone, "pulled": pulled, "resume": False, "pick": best,

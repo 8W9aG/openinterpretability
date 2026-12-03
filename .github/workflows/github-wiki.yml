@@ -5,6 +5,12 @@ name: GitHub Wiki
 # renders from them (openinterpretability/builder/github_wiki.py). The export never changes
 # an experiment or stop page that is on the wiki, so Discussion edits made there are kept.
 #
+# Only a Discussion section may change on the wiki. Before each export, the run undoes any
+# other change after the export's newest commit (builder/github_wiki_guard.py). An edit in
+# the wiki's web editor starts a run at once (the `gollum` event); the schedule catches
+# the rest. The guard trusts the commits by the identity below, so keep its email in step
+# with EXPORT_EMAIL in github_wiki_guard.py.
+#
 # A push to main publishes at once. A merge by the auto-merge bot starts no push run
 # (#3989), so the schedule publishes those. Each wiki commit names the main commit that it
 # exports. A scheduled run skips the export when the wiki already names main's head.
@@ -15,6 +21,7 @@ name: GitHub Wiki
 on:
   push:
     branches: [main]
+  gollum:  # a page was created or edited in the wiki's web editor
   schedule:
     - cron: "22,52 * * * *"  # every 30 minutes, apart from deploy.yml's ticks
   workflow_dispatch:
@@ -78,7 +85,7 @@ jobs:
         env:
           WIKI: ${{ steps.wiki.outputs.dir }}
         run: |
-          open-interpretability wiki --github-wiki "$WIKI" | tail -n 1 \
+          open-interpretability wiki --github-wiki "$WIKI" --guard-edits | grep "^GitHub Wiki:" \
             | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Push the changed pages
         if: ${{ steps.wiki.outputs.export == 'true' }}
