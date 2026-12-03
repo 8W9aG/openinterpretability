@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 from datetime import timedelta
 from pathlib import Path
@@ -125,6 +126,19 @@ def test_front_matter_must_match_record(repo):
     page.write_text(page.read_text().replace('status: "VERIFIED"', 'status: "REJECTED"'))
     text = messages(check_registry())
     assert "front matter status" in text
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [("layer", '"5x"'), ("model", '"other/model"'), ("neuron", "9999"), ("pole", '"negative"')],
+)
+def test_page_unit_fields_must_match_record(repo, key, value):
+    """The GitHub Wiki export reads these fields from the page, so a page can't change them."""
+    page = page_of(repo)
+    text, count = re.subn(rf"^{key}: .*$", f"{key}: {value}", page.read_text(), count=1, flags=re.M)
+    assert count == 1
+    page.write_text(text)
+    assert f"front matter {key}=" in messages(check_registry())
 
 
 def test_committed_index_rejected(repo):

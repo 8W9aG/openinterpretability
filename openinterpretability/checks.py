@@ -56,6 +56,7 @@ from openinterpretability.core.explanation_records import check_explanations
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.errata_checks import check_errata
+from openinterpretability.page_checks import front_matter_problems
 from openinterpretability.priorities import check_priorities
 from openinterpretability.signing import (
     ALLOWED_SIGNERS,
@@ -234,17 +235,8 @@ def _check_records(wiki_dir: Path, report: CheckReport, scope: set[Path] | None 
         if not page.exists():
             report.add(path, "experiment record has no page; run `open-interpretability wiki`")
             continue
-        meta = _read_front_matter(page)
-        values = {
-            "slug": record.submission.identifier.slug,
-            "status": record.verdict.status,
-            "balanced_accuracy": record.verdict.confidence_score,
-            "timestamp": record.verdict.timestamp.isoformat(),
-            "supersedes": record.submission.supersedes,
-        }
-        for key, value in values.items():
-            if meta.get(key) != value:
-                report.add(page, f"front matter {key}={meta.get(key)!r} but record has {value!r}")
+        for problem in front_matter_problems(_read_front_matter(page), record):
+            report.add(page, problem)
 
 
 def _check_draws(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
