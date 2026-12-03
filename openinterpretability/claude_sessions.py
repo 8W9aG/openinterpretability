@@ -185,7 +185,7 @@ def follow(
     """
     from openinterpretability import agy_sessions as agy
 
-    final: dict | str = ""
+    final: dict | str = ""  # pragma: no mutate, equivalent: None is also falsy
     turns = 0  # the requests of every Claude Code result event, added up
     texts: dict[int, str] = {}  # an Antigravity step's text, gathered by step
     with open(result.with_suffix(".events.jsonl"), "w") as events:
