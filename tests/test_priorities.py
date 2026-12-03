@@ -87,9 +87,9 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
 
 def test_from_plan_keeps_poles_and_heads_in_order():
     chosen = [
-        SimpleNamespace(entity="head", units=[(4, 7, "head")], gain=0.2),
-        SimpleNamespace(entity="superposition", units=[], gain=0.5),
-        SimpleNamespace(entity="pole", units=[(5, 907, "positive")], gain=None),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L3/S0123456789ab", gain=0.5),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N907-positive", gain=None),
     ]
     out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "note")
     assert [(u.slug, u.layer, u.index, u.pole, u.rank, u.gain, u.issue, u.note) for u in out] == [
@@ -235,7 +235,7 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
     assert out.exit_code == 0, out.output
     assert seen == [7005]
 
-    chosen = [SimpleNamespace(entity="pole", units=[(1, 2, "negative")], gain=0.1)]
+    chosen = [SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1)]
     cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki")
     (unit,) = priorities.load(tmp_path / "priorities")
     assert (unit.slug, unit.rank, unit.issue, unit.note) == (

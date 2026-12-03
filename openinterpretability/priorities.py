@@ -228,36 +228,37 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
 
 
 def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[PriorityUnit]:
-    """The poles and heads of a joint plan's ``chosen`` experiments, in the plan's order.
+    """The poles and heads of a joint plan's targets, in the plan's order.
 
-    Superpositions and circuits are left out: ``next`` draws neither from a unit's state.
-    Each unit's rank is its place in the plan; :func:`write` sets the final ranks.
+    Superpositions are left out: ``next`` draws neither them nor circuits from a unit's
+    state. Each unit's rank is its place in the plan; :func:`write` sets the final ranks.
 
     Args:
-        chosen: The plan's experiments, in its order (``prepare_family(...).chosen``).
+        chosen: The plan's targets, in its order (``prepare_family(...).chosen``,
+            :class:`~openinterpretability.explanation_targets.Target`).
         model: The model.
         issue: The issue that the units serve, or None.
         note: Where the units come from.
 
     Returns:
-        One unit for each pole and head experiment.
+        One unit for each pole and head target.
 
-    >>> from types import SimpleNamespace as E
-    >>> [u.slug for u in from_plan([E(entity="head", units=[(4, 7, "head")], gain=0.2),
-    ...                             E(entity="circuit", units=[], gain=0.1)], "a/b", 1)]
+    >>> from types import SimpleNamespace as T
+    >>> [u.slug for u in from_plan([T(slug="a--b/L4/H7", gain=0.2),
+    ...                             T(slug="a--b/L4/S0123456789ab", gain=0.1)], "a/b", 1)]
     ['a--b/L4/H7']
     """
-    from openinterpretability.explain import _slug
+    from openinterpretability.builder.explanation_pages import UNIT_PAGE
 
     out = []
-    for e in chosen:
-        if e.entity not in ("pole", "head"):
+    for t in chosen:
+        found = UNIT_PAGE.match(t.slug)
+        if found is None:  # a superposition's slug
             continue
-        (unit,) = e.units
-        layer, index, pole = unit
-        out.append(PriorityUnit(model=model, slug=_slug(model, unit), layer=layer, index=index,
-                                pole=pole, rank=len(out), gain=e.gain, issue=issue,
-                                note=note))  # fmt: skip
+        pole = found["pole"] or "head"
+        out.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),
+                                index=int(found["unit"][1:]), pole=pole, rank=len(out),
+                                gain=t.gain, issue=issue, note=note))  # fmt: skip
     return out
 
 
