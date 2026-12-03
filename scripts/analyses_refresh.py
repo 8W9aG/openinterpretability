@@ -63,6 +63,7 @@ ANALYSES = (
     Analysis("retries", "retries.json", "retries.py"),
     Analysis("rival-readings", "rival-readings.jsonl", "rival_readings.py"),
     Analysis("score-by-range", "score-by-range.jsonl", "score_by_range.py"),
+    Analysis("score-bands", "score-bands.jsonl", "score_bands.py"),
     Analysis("protocol-mix", "protocol-mix.json", "protocol_mix.py"),
     Analysis("verified-vs-detection", "verified-vs-detection.json", "verified_vs_detection.py"),
     Analysis("score-sanity", "score-sanity.json", "score_sanity.py"),
