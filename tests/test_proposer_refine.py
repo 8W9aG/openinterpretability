@@ -404,7 +404,7 @@ def test_measure_round_reports_peak_tokens_and_baseline_on_real_runner(tiny_gpt2
     assert lines[1] == f"  - 0.250 (peak {b_tok0!r}@1) {proposer_refine.BASELINE_PROBES[0]!r}"
     assert lines[2] == f"  - 0.500 (peak {b_tok1!r}@2) {proposer_refine.BASELINE_PROBES[1]!r}"
 
-    # End-to-end measure_round feedback includes peak-token annotations, baseline, and boundary probes.
+    # measure_round feedback includes peak-token notes, baseline and boundary probes.
     monkeypatch.setattr(proposer_refine, "unit_of", lambda *a: StubUnit(True))
     monkeypatch.setattr(
         proposer_refine,
