@@ -1,0 +1,56 @@
+{
+ "poles": 3079,
+ "passed": 1037,
+ "alpha": 0.0125,
+ "isolation": {
+  "auc": 0.4663,
+  "auc_interval": [
+   0.4394,
+   0.4932
+  ],
+  "auc_passes": true,
+  "kind": {
+   "v": 0.3627,
+   "p": 0.0004997501249375312,
+   "over": {
+    "position": 6.31,
+    "nonselective": 5.35,
+    "reference": 2.32
+   }
+  },
+  "kind_passes": true,
+  "pass_rate_by_quintile": [
+   0.3718,
+   0.3604,
+   0.3138,
+   0.3442,
+   0.2938
+  ]
+ },
+ "outlyingness": {
+  "auc": 0.4961,
+  "auc_interval": [
+   0.4691,
+   0.5227
+  ],
+  "auc_passes": false,
+  "kind": {
+   "v": 0.1733,
+   "p": 0.0004997501249375312,
+   "over": {
+    "position": 5.26,
+    "reference": 2.32,
+    "other": 1.96
+   }
+  },
+  "kind_passes": true,
+  "pass_rate_by_quintile": [
+   0.336,
+   0.3279,
+   0.3675,
+   0.3425,
+   0.3101
+  ]
+ },
+ "structure": true
+}

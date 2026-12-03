@@ -7,8 +7,9 @@ scores, each out of fold on the same five folds by pole:
 1. **Isolation forest.** YDF's isolation forest, fitted on the training poles. A held-out
    pole's score is its anomaly score.
 2. **Breiman's unsupervised forest.** A random forest learns the training poles against a
-   synthetic copy that permutes each column apart. A held-out pole's outlyingness is the
-   mean forest distance to its :data:`K` nearest training poles.
+   synthetic copy that permutes each column apart. ``--draws`` forests, one for each copy,
+   have their distances averaged (Shi & Horvath, 2006, average at least five). A held-out
+   pole's outlyingness is the mean averaged distance to its :data:`K` nearest training poles.
 
 The criterion was posted on #3536 before the run. There are four tests at α = 0.05/4:
 
@@ -158,14 +159,35 @@ def synthetic(data: dict, rng) -> dict:
     return {name: rng.permutation(column) for name, column in data.items()}
 
 
+def outlyingness(draws: list[np.ndarray]) -> np.ndarray:
+    """Each held-out pole's mean distance to its :data:`K` nearest training poles.
+
+    The distances of the synthetic draws are averaged first.
+
+    Args:
+        draws: One matrix for each draw, with a row for each held-out pole and a column for
+            each training pole.
+
+    Returns:
+        One outlyingness for each held-out pole.
+
+    Examples:
+        >>> outlyingness([np.array([[0.0, 2.0]]), np.array([[2.0, 2.0]])]).tolist()
+        [1.0]
+    """
+    averaged = np.mean(draws, axis=0)
+    return np.sort(averaged, axis=1)[:, :K].mean(axis=1)
+
+
 def scores_out_of_fold(
-    rows: list[dict], groups: list[int]
+    rows: list[dict], groups: list[int], draws: int = 1
 ) -> dict:  # long-function: two scores per fold
     """Each pole's isolation and outlyingness scores, from models that never saw it.
 
     Args:
         rows: The poles.
         groups: Each pole's fold.
+        draws: The synthetic copies, one forest each.
 
     Returns:
         ``{"isolation": array, "outlyingness": array}``, one value per pole.
@@ -180,23 +202,25 @@ def scores_out_of_fold(
         held = [rows[i] for i in test]
         data = _columns(train, FEATURES)
         # Step 1: the isolation forest, on the training poles alone.
-        isolation = ydf.IsolationForestLearner(num_trees=TREES, random_seed=SEED).train(
-            data, verbose=0
-        )
+        isolation = ydf.IsolationForestLearner(
+            num_trees=TREES, random_seed=SEED, num_threads=1
+        ).train(data, verbose=0)
         out["isolation"][test] = np.asarray(isolation.predict(_columns(held, FEATURES)))
         # Step 2: Breiman's forest, real poles against their permuted copy.
-        fake = synthetic(data, rng)
-        both = {n: np.concatenate([data[n], fake[n]]) for n in FEATURES}
-        both["real"] = np.array([1] * len(train) + [0] * len(train))
-        forest = ydf.RandomForestLearner(
-            label="real", num_trees=TREES, random_seed=SEED, num_threads=1
-        ).train(both, verbose=0)
-        filler = {"real": np.ones(len(held), int)}
-        distances = np.asarray(forest.distance(
-            _columns(held, FEATURES) | filler, data | {"real": np.ones(len(train), int)}
-        ))  # fmt: skip
-        nearest = np.sort(distances, axis=1)[:, :K]
-        out["outlyingness"][test] = nearest.mean(axis=1)
+        # Each synthetic draw gets its own forest, and the distances are averaged.
+        distances = []
+        for _ in range(draws):
+            fake = synthetic(data, rng)
+            both = {n: np.concatenate([data[n], fake[n]]) for n in FEATURES}
+            both["real"] = np.array([1] * len(train) + [0] * len(train))
+            forest = ydf.RandomForestLearner(
+                label="real", num_trees=TREES, random_seed=SEED, num_threads=1
+            ).train(both, verbose=0)
+            filler = {"real": np.ones(len(held), int)}
+            distances.append(np.asarray(forest.distance(
+                _columns(held, FEATURES) | filler, data | {"real": np.ones(len(train), int)}
+            )))  # fmt: skip
+        out["outlyingness"][test] = outlyingness(distances)
     return out
 
 
@@ -234,13 +258,15 @@ def summary(rows: list[dict], scored: dict) -> dict:
 @click.command()
 @click.option("--table", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--codes", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--draws", type=click.IntRange(min=1), default=1, show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
-def main(table: Path, codes: Path, out: Path) -> None:
+def main(table: Path, codes: Path, draws: int, out: Path) -> None:
     """Score each pole out of fold, run the four tests, and write the result.
 
     Args:
         table: The feature table, one row per attempt.
         codes: The codebook dataset.
+        draws: The synthetic copies in each fold.
         out: Where the JSON result goes.
     """
     attempts = [json.loads(line) for line in table.open()]
@@ -249,7 +275,7 @@ def main(table: Path, codes: Path, out: Path) -> None:
     verified = {r["slug"] for r in attempts if r.get("verified")}
     for row in rows:
         row["passed"] = row["slug"] in verified
-    scored = scores_out_of_fold(rows, folds(rows))
+    scored = scores_out_of_fold(rows, folds(rows), draws)
     result = summary(rows, scored)
     out.write_text(json.dumps(result, indent=1) + "\n")
     click.echo(json.dumps(result, indent=1))
