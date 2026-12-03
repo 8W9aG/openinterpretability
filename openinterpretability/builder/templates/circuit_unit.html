@@ -4,6 +4,9 @@
 {% from "_site_macros.html" import fold, read_more %}
 
 {# One registry circuit (builder/circuit_units.py, #4287): its members, lineage, tasks and sub-circuits. #}
+{# A link to circuit ``cid`` when it has a page. A gone circuit has no page (#6658): its id is plain text. #}
+{% macro circuit_ref(cid, cls="underline") %}{% if cid in rc.pages %}<a class="{{ cls }}" href="{{ cid }}.html">{{ cid }}</a>{% else %}{{ cid }} (gone){% endif %}{% endmacro %}
+
 {% block title %}Circuit {{ rc.id }} · {{ model.name }} · {{ site_title }}{% endblock %}
 
 {% block content %}
@@ -14,7 +17,7 @@
 </p>
 {% call read_more("Shape and history") %}<p class="text-xs">
   {% if rc.depth is not none %}Mean relative depth {{ "%.2f" | format(rc.depth) }} (0 is the first layer, 1 the last){% endif %}{% if rc.position is not none %} · mean neuron position {{ "%.2f" | format(rc.position) }} of the MLP width{% endif %}{% if rc.stability is not none %} · overlap of its first and current members {{ "%.2f" | format(rc.stability) }}{% endif %}
-  {% if rc.parents %} · merged into {% for p in rc.parents %}<a class="underline" href="{{ p }}.html">{{ p }}</a>{{ ", " if not loop.last }}{% endfor %}{% endif %}
+  {% if rc.parents %} · merged into {% for p in rc.parents %}{{ circuit_ref(p) }}{{ ", " if not loop.last }}{% endfor %}{% endif %}
 </p>{% endcall %}
 
 <section class="mt-8" aria-labelledby="tasks">
@@ -73,7 +76,7 @@
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
       {% for s in rc.lineage %}
       <tr class="align-top"><td class="py-1 pr-3 font-mono">{{ s.date }}</td><td class="py-1 pr-3">{{ s.event }}</td>
-        <td class="py-1">{% if s.joined %}joined <span class="font-mono">{{ s.joined | join(", ") }}</span>. {% endif %}{% if s.left %}left <span class="font-mono">{{ s.left | join(", ") }}</span>. {% endif %}{% if s.others %}{{ "into" if s.event == "split" else "from" }} {% for o in s.others %}<a class="underline" href="{{ o }}.html">{{ o }}</a>{{ ", " if not loop.last }}{% endfor %}{% endif %}</td></tr>
+        <td class="py-1">{% if s.joined %}joined <span class="font-mono">{{ s.joined | join(", ") }}</span>. {% endif %}{% if s.left %}left <span class="font-mono">{{ s.left | join(", ") }}</span>. {% endif %}{% if s.others %}{{ "into" if s.event == "split" else "from" }} {% for o in s.others %}{{ circuit_ref(o) }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -83,7 +86,7 @@
 {% if rc.subs %}
 <section class="mt-8" aria-labelledby="sub-circuits">
   <h2 id="sub-circuits" class="text-lg font-semibold">Sub-circuits</h2>
-  <p class="mt-2 text-sm">Merged in, with their own ids and experiments: {% for s in rc.subs %}<a class="font-mono underline" href="{{ s }}.html">{{ s }}</a>{{ ", " if not loop.last }}{% endfor %}.</p>
+  <p class="mt-2 text-sm">Merged in, with their own ids and experiments: {% for s in rc.subs %}{{ circuit_ref(s, "font-mono underline") }}{{ ", " if not loop.last }}{% endfor %}.</p>
 </section>
 {% endif %}
 {% endblock %}
