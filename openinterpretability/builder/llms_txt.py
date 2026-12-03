@@ -64,11 +64,13 @@ def first_sentence(text: str) -> str:
         >>> first_sentence("One  sentence   only.")
         'One sentence only.'
     """
-    return _SENTENCE_END.split(" ".join(text.split()), maxsplit=1)[0]
+    return _SENTENCE_END.split(" ".join(text.split()))[0]
 
 
 def _entries(path: Path) -> list[tuple[str, str, str, str]]:
     """Return the (title, link, summary, updated) of each entry of an Atom feed, in order.
+
+    labinacan's feeds give each entry all four, so they have no default.
 
     Args:
         path: The feed's file.
@@ -81,8 +83,8 @@ def _entries(path: Path) -> list[tuple[str, str, str, str]]:
     # The same build wrote this file from the repository's papers, so it is not outside data.
     root = ET.parse(path).getroot()  # noqa: S314
     return [
-        (e.findtext(f"{ATOM}title", ""), e.find(f"{ATOM}link").get("href", ""),
-         e.findtext(f"{ATOM}summary", ""), e.findtext(f"{ATOM}updated", ""))
+        (e.findtext(f"{ATOM}title"), e.find(f"{ATOM}link").get("href"),
+         e.findtext(f"{ATOM}summary"), e.findtext(f"{ATOM}updated"))
         for e in root.iter(f"{ATOM}entry")
     ]  # fmt: skip
 
