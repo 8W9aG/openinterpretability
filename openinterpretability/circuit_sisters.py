@@ -143,6 +143,9 @@ def latest_records(wiki_dir: Path) -> list[tuple[str, CircuitRecord]]:
 
     Returns:
         One pair per circuit, by model and circuit.
+
+    >>> latest_records(getfixture("tmp_path"))
+    []
     """
     newest: dict[Path, Path] = {}
     for path in sorted((Path(wiki_dir) / CIRCUITS_WIKI).glob("*/*/*.json")):
@@ -163,6 +166,11 @@ def fit_pairs(tokenizer, pairs: Sequence[PromptPair]) -> dict[int, list[PromptPa
 
     Returns:
         The kept pairs, by token count, shortest first.
+
+    >>> from types import SimpleNamespace as NS
+    >>> p = PromptPair(clean="ab", corrupted="cd", good="e", bad="f")
+    >>> list(fit_pairs(NS(encode=list), [p]))
+    [2]
     """
     out: dict[int, list[PromptPair]] = {}
     for p in pairs:
@@ -312,6 +320,9 @@ def sister_map(source: str, members: Sequence[str], other: str, neuron_rows: dic
 
     Returns:
         The mapped members, as ``L<layer>/N<index>`` or ``L<layer>/H<index>``.
+
+    >>> sister_map("src", ["L0/N1", "L1/H0"], "other", {}, [])
+    {}
     """
     heads = {r.slug: r for r in head_rows if r.other == other}
     out: dict[str, str] = {}
@@ -339,6 +350,9 @@ def registry_circuits(other: str, circuits_dir: Path) -> dict[str, list]:
     Returns:
         ``{circuit id: its members}``, by id. A unit page that is not a neuron or a head is
         left out.
+
+    >>> registry_circuits("m/x", getfixture("tmp_path"))
+    {}
     """
     from openinterpretability import circuit_ids
     from openinterpretability.harness import circuit_measures as cm
