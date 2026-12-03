@@ -28,7 +28,7 @@ It does not load the model. Use it after new audits of the circuit's neurons (#3
 
 With ``--explained``, it scores the explained set (#6029): the top-20 neurons that have a
 VERIFIED pole in the neuron rows of ``--out``. It scores the set together, with the same
-held-out pairs as the curve, and sets it against the top neurons by attribution of the same
+held-out pairs as the curve. The comparisons are the top neurons by attribution of the same
 size, the top-20 neurons that are not VERIFIED, and random sets matched by layer. It
 replaces the ``explained`` rows of ``--out`` and keeps the other rows. Run ``--refresh``
 first, so that the neuron rows have the latest verdicts.
