@@ -126,3 +126,15 @@ def test_repeated_runs_are_the_longest_runs_that_occur_earlier():
     assert repeated_runs([1, 2, 9, 1, 2, 8]) == [(3, 5)]
     assert repeated_runs([7, 7, 7]) == [(1, 3)]
     assert repeated_runs([1, 2, 1, 3, 2, 3]) == [(2, 3), (4, 5), (5, 6)]
+
+
+def test_the_probe_schema_asks_for_the_rationale_before_the_label():
+    """The reviewer writes its reason first, then commits to a label (#7005)."""
+    schema = AdversarialProbe.model_json_schema()
+    keys = list(schema["properties"])
+    assert keys.index("rationale") < keys.index("expected_active")
+    assert "rationale" in schema["required"]
+    assert (
+        "matches the hypothesis's trigger literally"
+        in schema["properties"]["rationale"]["description"]
+    )

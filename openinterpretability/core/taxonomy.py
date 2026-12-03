@@ -106,7 +106,9 @@ TAXONOMY: tuple[Concept, ...] = (
         "member neurons, each with a weight",
         OWN_VERDICT,
         "L2/S0123456789ab",
-        "Planned: a superposition, or a pole, in another model with the same feature (#4439).",
+        "In the registry: the poles of another model that track it over a shared corpus "
+        "(`open-interpretability superposition-sisters`). A superposition in another model "
+        "is planned.",
         record="experiment",
     ),
     Concept(

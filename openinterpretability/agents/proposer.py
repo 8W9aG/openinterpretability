@@ -281,8 +281,8 @@ class ProposerAgent(LLMAgent):
     ) -> HypothesisDraft:
         """Ask the proposer for a hypothesis about ``identifier``.
 
-        When ``runner`` is given for a direct API model, runs one live measurement-and-refinement
-        call on Call 1's counterfactuals (#8208).
+        With a ``runner`` and a direct API model, it measures Call 1's draft on the model. Then
+        it refines the draft, for up to ``proposer_refine.REFINE_ROUNDS`` rounds (#8208, #7005).
         """
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,

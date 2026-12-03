@@ -260,3 +260,4 @@ alpha_command  # the click command 'codebook.py alpha' (scripts/codebook.py, #35
 worker_command  # the click command 'open-interpretability worker' (cli_worker.py, #8210)
 registry_command  # the click command 'codebook.py registry' (scripts/codebook.py, #3573)
 dataset_command  # the click command 'codebook.py dataset' (scripts/codebook.py, #3573)
+superposition_sisters_command  # unused function (openinterpretability/cli_sisters.py, a click command)
