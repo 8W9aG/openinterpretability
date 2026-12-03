@@ -16,7 +16,7 @@ classifiers = [
 dependencies = [
     # The generic lab code: site build, papers, figures, social and sync (8W9aG/labinacan,
     # #6736). An exact pin, so a change to it arrives only as a reviewed version bump (#7003).
-    "labinacan[r2,pii]==0.1.9",
+    "labinacan[r2,pii]==0.1.12",
     "pydantic>=2.7.0",
     "torch>=2.2.0",
     "transformers>=5.22.2",
@@ -154,7 +154,7 @@ breaking = { file = "openinterpretability/core/schemas.py", marker = "PROTOCOL_V
 # an experiment.
 a11y_pages = ["models/*/index.html", "models/*/L*/index.html", "models/*/L*/N*.html", "models/*/L*/N*-*/*.html"]
 # A pull request that changes only these folders runs no lint and tests (labinacan-ci.yml).
-data_only = ["wiki/"]
+data_only = ["wiki/", "priorities/"]  # priorities/: a result deletes its unit (#8491)
 generated = [
   "wiki/*",  # the experiment pages and records
   "docs/analyses/*.jsonl",  # analysis rows
@@ -170,9 +170,10 @@ generated = [
 # Names under exchange/ that a command writes and no analysis reads. `bench` also holds the
 # benchmark's private test probes, so it is never published.
 outputs = [
-  "bench", "bench-dev", "bench-redteam", "code-detection", "dream-arms", "dreams", "gpt2-spd",
-  "language-detection", "rescore-pilot", "reviewer-drift", "score-backfill", "spd-up-neurons.json",
-  "weekly",
+  "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
+  "dreams", "gpt2-spd", "language-detection", "n2g-baseline", "rescore-pilot", "reviewer-drift",
+  "score-backfill",
+  "spd-up-neurons.json", "weekly",
 ]
 contents = "Examples are SPD checkpoints and training logs, reviewer prompts and probe sets, and corpus samples."
 terms = """Text in these files quotes the corpora that the scans read, under their own terms. Examples

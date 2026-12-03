@@ -23,6 +23,16 @@
     the neurons: its median closest-neuron cosine ends at 0.07–0.10, near a random
     direction's 0.07. Started as neurons, it ends at 0.89–0.96.
   media: [alignment]
+- section: Do the starts differ at one count per site?
+  text: >-
+    Cut to one count per site, the lower of the two runs' active counts, the start from the
+    neurons fits better at all 24 sites: by 0.04 to 0.26 on input projections and 0.06 to
+    0.26 on down projections.
+- section: Does a constant learning rate close the gap?
+  text: >-
+    Did a falling learning rate stop the random start from catching up? We continued it for
+    10,000 steps at the peak rate. Its KL stayed between 0.162 and 0.201, against 0.158
+    before and 0.093 from the neurons.
 - section: Conclusion
   text: >-
     SPD's losses favour GPT-2's neurons, and training does not find them from a random

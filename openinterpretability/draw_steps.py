@@ -304,7 +304,8 @@ _SLOW = (
 )
 _STOPPED_CHOSEN = (
     "If the scan stops because the unit never fires or is default-on, that is a result: "
-    "commit the stop record and page it writes under wiki/stops/, note the unit in the PR, "
+    "commit the stop record and page it writes under wiki/stops/, run "
+    "`uv run open-interpretability priorities prune`, note the unit in the PR, "
     "then mark it ready and land it like any other result (it must be merged, not closed "
     "or left as a draft) before drawing again."
 )
@@ -333,6 +334,7 @@ def _post(key: str, kind: str) -> Step:
         "Post the result, whatever it is",
         [
             "uv run open-interpretability wiki",
+            "uv run open-interpretability priorities prune",  # the unit's file, once done (#8491)
             "make check",
             f'git add wiki && git commit -m "{VERBS[kind]} {key} (<VERDICT>, <balanced accuracy>)"',
             "uv run open-interpretability evidence push",

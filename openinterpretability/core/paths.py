@@ -15,6 +15,7 @@ DEFAULT_PYPROJECT = Path("pyproject.toml")
 PACKAGED_PYPROJECT = Path(__file__).parents[1] / "data" / "pyproject.toml"
 CLONE_PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 DEFAULT_SUBMISSIONS_DIR = Path("submissions")
+PRIORITIES_DIR = Path("priorities")  # the priority list, beside the wiki (#8491)
 DEFAULT_EXCHANGE_DIR = Path("exchange")
 """Where the CLI writes agent prompts and answers. ``$OPENINTERPRETABILITY_EXCHANGE_DIR`` changes
 it."""

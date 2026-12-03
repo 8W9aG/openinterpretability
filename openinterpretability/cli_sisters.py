@@ -12,6 +12,7 @@ import click
 from openinterpretability.cli import _load_runner, cli, wiki_dir_option
 from openinterpretability.head_sisters import DEFAULT_PATH as HEAD_PATH
 from openinterpretability.sisters import DEFAULT_PATH
+from openinterpretability.superposition_sisters import DEFAULT_PATH as SUPERPOSITION_PATH
 
 
 def _load(name: str, revision: str | None, device: str):
@@ -226,6 +227,83 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     )  # fmt: skip
     for (source, other), n in wrote.items():
         click.echo(f"Matched {n} heads of {source} against {other} → {path}")
+    if path.exists():  # sorted, so reruns that append don't churn the diff
+        rows = sorted(load_rows(path), key=lambda r: (r.slug, r.other))
+        path.write_text("".join(r.model_dump_json() + "\n" for r in rows))
+
+
+@cli.command("superposition-sisters")
+@wiki_dir_option()
+@click.option(
+    "--model",
+    "model_name",
+    default=None,
+    help="Match only this model's superpositions. Default: every configured model.",
+)
+@click.option(
+    "--other",
+    "others",
+    multiple=True,
+    help="Search only this model (repeatable). Default: as for `sisters`.",
+)
+@click.option(
+    "--corpus",
+    default=Path("corpus.jsonl"),
+    show_default=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Texts both models read; each document is one forward pass.",
+)
+@click.option(
+    "--out",
+    "path",
+    default=SUPERPOSITION_PATH,
+    show_default=True,
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="JSONL of superposition sister rows, one per superposition and other model.",
+)
+@click.option("-k", "k", default=5, show_default=True, type=click.IntRange(1),
+              help="Poles kept per superposition and model.")  # fmt: skip
+@click.option("--device", default="auto", show_default=True, help="cpu, cuda, mps or auto.")
+def superposition_sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
+    """Find each studied superposition's best-correlated poles in other models (#4439).
+
+    A superposition's series is `max(0, w · a)` at the token ends that both models'
+    tokenizations share. Each match is correlated back with every pole of the first model,
+    and a rotation of the match's layer gives a reference. Superpositions already in --out
+    for that model are skipped, so a run can resume.
+
+    Args:
+        wiki_dir: The registry.
+        model_name: --model.
+        others: --other.
+        corpus: --corpus.
+        path: --out.
+        k: -k.
+        device: --device.
+    """
+    from openinterpretability.builder.wiki import load_archive
+    from openinterpretability.core.errata import load_errata
+    from openinterpretability.evidence import read_corpus
+    from openinterpretability.superposition_sisters import load_rows, superposition_sisters
+
+    todo = _todo(wiki_dir, model_name, others)
+    texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
+
+    def load(name, revision):
+        """Load ``name`` at ``revision``, in float32 on --device.
+
+        Args:
+            name: The model.
+            revision: Its revision, or None for the latest.
+        """
+        return _load(name, revision, device)
+
+    wrote = superposition_sisters(
+        load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
+        corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
+    )  # fmt: skip
+    for (source, other), n in wrote.items():
+        click.echo(f"Matched {n} superpositions of {source} against {other} → {path}")
     if path.exists():  # sorted, so reruns that append don't churn the diff
         rows = sorted(load_rows(path), key=lambda r: (r.slug, r.other))
         path.write_text("".join(r.model_dump_json() + "\n" for r in rows))

@@ -67,3 +67,27 @@ def test_labels_of_one_class_are_an_error(setup):
     result = _run(record, train, out)
     assert result.exit_code != 0 and not out.exists()
     assert "tokens hold only one class" in result.output
+
+
+def test_intervene_projects_steers_and_reads_the_last_block(setup):
+    tmp_path, record, _ = setup
+    out = tmp_path / "report.json"
+    result = _run(record, _labels(tmp_path / "train.jsonl"), out, "--intervene")
+    assert result.exit_code == 0, result.output
+    causal = ProbeComparison.model_validate_json(out.read_text()).causal
+    assert causal is not None and causal.readout_layer == N_LAYERS - 1
+    assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
+    mm = causal.directions[0]
+    # The pole's layer is the last, so the readout is the mass-mean direction itself:
+    # projecting it out leaves every score about 0, and the gap about 0.
+    assert mm.cosine_to_mass_mean == pytest.approx(1.0)
+    assert mm.termination_gap == pytest.approx(0.0, abs=1e-5)
+    assert mm.raise_shift > 0 and mm.lower_shift > 0 and mm.raise_kl > 0
+    assert "termination" in result.output
+
+
+def test_no_intervene_records_no_causal_tests(setup):
+    tmp_path, record, _ = setup
+    out = tmp_path / "report.json"
+    assert _run(record, _labels(tmp_path / "train.jsonl"), out).exit_code == 0
+    assert ProbeComparison.model_validate_json(out.read_text()).causal is None

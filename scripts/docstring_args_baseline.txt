@@ -1984,8 +1984,6 @@ openinterpretability/planner.py::_review_kinds
 openinterpretability/planner.py::_rescan
 openinterpretability/planner.py::_opposite_pole
 openinterpretability/planner.py::plan_next
-openinterpretability/planner.py::stopped
-openinterpretability/planner.py::dead
 openinterpretability/planner.py::_model_pool
 openinterpretability/planner.py::_explore
 openinterpretability/planner_circuits.py::newest_record
@@ -2846,10 +2844,6 @@ scripts/neuron_development.py::window_loss
 scripts/neuron_development.py::measure_step
 scripts/neuron_development.py::measure_pole
 scripts/neuron_development.py::main
-scripts/neuron_features.py::scores
-scripts/neuron_features.py::layer_scores
-scripts/neuron_features.py::shares
-scripts/neuron_features.py::main
 scripts/neuron_float32_floor.py::neuron_records
 scripts/neuron_float32_floor.py::_strengths
 scripts/neuron_float32_floor.py::_largest

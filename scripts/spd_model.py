@@ -79,12 +79,53 @@ def make_parts(runner, sites: list, components: int, d_gate: int, gate: str, see
     return parts
 
 
+SPLIT_NOISE = 0.01  # the noise's scale, as a fraction of the copy's weight-side norm
+
+
+def split_neurons(w: torch.Tensor, c: int, neurons: str, generator) -> tuple:
+    """``V`` and ``U`` for ``k = C / d_mlp`` copies of each neuron (#6048).
+
+    Subcomponent ``i * k + j`` is copy ``j`` of neuron ``i``. Each copy has the neuron's
+    direction on the neuron side. On the weight side, each copy has ``1 / k`` of the
+    neuron's weights plus noise. The noise of the ``k`` copies sums to zero, so the
+    copies sum to ``W`` exactly at step 0. The noise makes the copies different, so
+    SPD can move them apart, or bring them together again.
+
+    Args:
+        w: the projection's weights, ``[d_in, d_out]``.
+        c: the number of subcomponents, ``k * d_mlp`` with ``k >= 2``.
+        neurons: ``"in"`` when the neurons are the inputs (the down projection), or
+            ``"out"`` when they are the outputs (the input projection).
+        generator: the random generator for the noise.
+
+    Returns:
+        ``V`` ``[d_in, C]`` and ``U`` ``[C, d_out]``.
+    """
+    d_in, d_out = w.shape
+    d_mlp = d_in if neurons == "in" else d_out
+    if c < 2 * d_mlp or c % d_mlp:
+        raise ValueError(f"init='split' needs C = k * d_mlp with k >= 2, d_mlp = {d_mlp}, not {c}")
+    k = c // d_mlp
+    weights = w if neurons == "in" else w.T  # [d_mlp, other]: row i is neuron i's weights
+    share = weights.repeat_interleave(k, dim=0) / k  # [C, other]
+    noise = torch.randn(share.shape, generator=generator)
+    noise = noise.view(d_mlp, k, -1)
+    noise = (noise - noise.mean(dim=1, keepdim=True)).view_as(share)  # sums to 0 per neuron
+    scale = SPLIT_NOISE * share.norm(dim=1, keepdim=True) / math.sqrt(share.shape[1])
+    weight_side = share + scale * noise
+    neuron_side = torch.eye(d_mlp).repeat_interleave(k, dim=0)  # [C, d_mlp]
+    if neurons == "in":  # V [d_in, C], U [C, d_out]
+        return neuron_side.T.contiguous(), weight_side
+    return weight_side.T.contiguous(), neuron_side  # V [d_in, C], U [C, d_out]
+
+
 class LayerDecomposition(nn.Module):
     """The subcomponents of one projection and their causal-importance gate.
 
     The neurons are the projection's inputs (``neurons="in"``, the down projection) or
     its outputs (``neurons="out"``, the input projection). ``init="neurons"`` starts with
-    one subcomponent per neuron.
+    one subcomponent per neuron. ``init="split"`` starts with C / d_mlp copies of each
+    neuron (``split_neurons``).
 
     With ``gate="component"`` (the SPD paper's), each subcomponent has a small GELU MLP
     that reads only its own inner activation. With ``gate="layer"``, one GELU MLP reads
@@ -117,6 +158,9 @@ class LayerDecomposition(nn.Module):
                 self.v.data, self.u.data = torch.eye(d_in), w.clone()
             else:  # V = W, U = I
                 self.v.data, self.u.data = w.clone(), torch.eye(d_out)
+        elif init == "split":
+            v, u = split_neurons(w, c, neurons, generator)
+            self.v.data, self.u.data = v, u
         if gate == "component":
             self.gate_w1 = nn.Parameter(torch.randn(c, d_gate, generator=generator))
             self.gate_b1 = nn.Parameter(torch.randn(c, d_gate, generator=generator))

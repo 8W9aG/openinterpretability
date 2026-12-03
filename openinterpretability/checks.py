@@ -25,6 +25,9 @@ checks enforce that:
    its stored results (:mod:`openinterpretability.verdict_regression`). For each record judged
    under the current protocol, they must match. So a refactor of the gates can't silently
    change what the registry claims.
+7. Each file of the priority list (``priorities/``, next to the wiki) parses and sits at its
+   unit's path (:func:`openinterpretability.priorities.check_priorities`). The write-once
+   rule doesn't cover the list: a result deletes its unit's file (#8491).
 
 With ``base_ref``, checks 1 and 2 read only the files that the branch adds or changes,
 committed or not. So their cost doesn't grow with the registry. If the branch also
@@ -53,6 +56,7 @@ from openinterpretability.core.explanation_records import check_explanations
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.errata_checks import check_errata
+from openinterpretability.priorities import check_priorities
 from openinterpretability.signing import (
     ALLOWED_SIGNERS,
     SignatureError,
@@ -125,6 +129,7 @@ def check_registry(
     _check_draws(wiki_dir, report, scope)
     _check_stops(wiki_dir, report, scope)
     _check_ledger(wiki_dir, report, scope)
+    check_priorities(wiki_dir, report)
     check_circuits(wiki_dir, report, scope)
     check_answers(wiki_dir, report, scope)
     check_explanations(wiki_dir, report, scope)

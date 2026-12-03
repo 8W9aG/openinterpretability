@@ -1,10 +1,10 @@
 # How many neuron kinds has the random arm not seen yet? (#3542)
 
-This page counts the kinds of neuron pole that the registry's random arm has found. It estimates how many it hasn't found yet, with species-richness estimators from ecology. It holds Parts 1 and 2 of #3542. The paper follows once the estimators' sources can be read and cited.
+This page counts the kinds of neuron pole that the registry's random arm has found. It estimates how many it hasn't found yet, with species-richness estimators from ecology. It holds Parts 1 and 2 of #3542. The paper is [`papers/unseen-neuron-types/`](../../papers/unseen-neuron-types/README.md).
 
 ## Method
 
-- **The samples.** Each random-arm pole counts once, at its first draw (`provenance.selection == "random"`). A draw that the scan stopped counts too, as its own kind: `unauditable.default_on` (933 draws) or `unauditable.dead` (24 draws). In all, that is 3,632 draws.
+- **The samples.** Each random-arm pole counts once, at its first draw (`provenance.selection == "random"`). A draw that the scan stopped counts too, as its own kind: `unauditable.default_on` (923 draws) or `unauditable.dead` (24 draws). In all, that is 3,632 draws.
 - **The kinds.** A pole's kind is the code of its first explanation in codebook 0.1 (`docs/codebook/codes-v0.1.jsonl`), at the coarse level (13 codes) or the fine level (27 codes). The VERIFIED poles are counted apart, each at the code of its VERIFIED explanation.
 - **The estimators.** For each sample, `scripts/unseen_types.py` gives:
   - the accumulation curve, the mean number of kinds seen after each number of draws, over 200 random orders.
@@ -68,6 +68,12 @@ The codebook's codes name a pole's role: a chunk completion, a part of speech, a
 
 - **Provisional codes.** Codebook 0.1 is provisional, and one Sonnet coder coded the registry (`docs/codebook/reliability.md`). A kind is the explanation's category, so a wrong explanation gives a wrong kind.
 - **A first explanation only.** A pole's kind is its first explanation's code, which a later attempt may change.
-- **Uncited estimators.** The paper will cite the estimators' sources. They couldn't be read yet (#3542, the Question of 2026-12-02).
+- **Estimators credited, not read.** The paper takes both estimators from Chao and Jost (2012), who credit Good (1953) and Chao (1984). Those two were not read.
 
 Reproduce: `uv run python scripts/unseen_types.py --out docs/analyses/unseen-types.json`.
+
+## Part 3: poles clustered by co-activation (#8465)
+
+Each of the 2,575 MLP neuron poles of Part 2 is described by its largest activation on each of 300 shared documents. k-means makes 27 clusters, and the purity measure and the null are those of Part 2. The run is `scripts/unseen_coactivation.py`, and its data is [`unseen-coactivation.json`](unseen-coactivation.json).
+
+No cluster has a clear code: 0 of 27, and the shuffled codes also give 0. The purest cluster has a purity of 0.46. The mean purity is 0.261, against 0.228 when the codes are shuffled. Every cluster holds poles of all four models. This test can neither show nor exclude kinds that the codebook cannot name, because the shuffle gives the same result. #8494 repeats it with other seeds and cluster counts. The paper is [`papers/unseen-neuron-types/`](../../papers/unseen-neuron-types/README.md).

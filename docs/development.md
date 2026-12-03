@@ -14,6 +14,7 @@ make vale           # comment and docstring prose against our STE rules (needs V
 make mutation BASE=origin/main  # mutation testing of the package files this branch changes, before a PR
 make mutation       # mutation testing of the verdict code ([tool.mutmut]), about 5 minutes, by hand only
 make perf           # wall time, CPU time and peak memory of fixed workloads, against docs/analyses/perf-baseline.json
+make analyses       # re-run the registry analyses in docs/analyses/ and print which numbers moved since their write-ups
 make check          # registry consistency of this branch's changes (what CI's "Experiment records" job runs on a PR)
 make check-all      # the same for every record (what it runs on main)
 make sample-run     # build dist/ from a few real records in the wiki
@@ -67,6 +68,8 @@ Run long work as one fresh headless session per unit, not as one `/loop` session
 Claude Code gives a `/loop` iteration no way to clear or compact its own context (checked on 2026-12-02). A scheduled prompt that says `/clear` reaches the model as plain text and doesn't run ([scheduled tasks](https://code.claude.com/docs/en/scheduled-tasks.md)). No setting or hook starts an iteration afresh ([hooks](https://code.claude.com/docs/en/hooks.md)). `$CLAUDE_CODE_AUTO_COMPACT_WINDOW` sets the context size at which compaction starts, at least 100,000 tokens ([environment variables](https://code.claude.com/docs/en/env-vars.md)). The loop scripts set it to 200,000 tokens. The docs don't say whether `claude -p` reads it, so `loop-tokens` is how to check that it works. A compacted context is smaller, but it is still not a fresh start. If you still run `/loop`, restart the session every day, and wait for CI with one blocking `gh pr checks --watch`.
 
 `uv run open-interpretability loop-tokens logs/loop` prints each session's requests and tokens, and the tokens per landed experiment and per merged issue.
+
+`uv run open-interpretability trajectories ~/.claude/projects/<project>` reads the Claude Code transcripts of the sessions and their subagents. It prints one line per transcript, then the friction (#3258). The friction is the commands that fail most, the retries, the files that most transcripts read, and each tool's tokens and time. The API reports tokens per request, so a request with more than one tool call gives each call an equal part. In what it prints, the command replaces the home directory and the working directory, and it masks strings that look like tokens or keys. Commit only `--json` aggregates, for example to `docs/analyses/`, and never a raw transcript.
 
 ## Pull requests
 
@@ -238,7 +241,7 @@ The commands fall into three groups:
 | --- | --- |
 | **Work anywhere.** They read no repository file. | `activations`, `benchmark score`, `benchmark seal`, `concepts`, `corpus`, `corpus-cache`, `costs`, `evidence load`, `evidence load-all`, `pause`, `probe-compare`, `provider …`, `resume`, `scan-cache`, `score`, `show`, `superpositions …`, `usage` |
 | **Work anywhere once you name their files.** Their defaults are repository paths. A record goes to `--wiki-dir`, `wiki/` by default, so the directory where they run becomes a small registry of its own. | `audit`, `review`, `verify`, `reevaluate` and `explain` (`--wiki-dir`, `--corpus`). `pole-effects` (`--corpus`). `sign` and `signatures` (`--allowed-signers`, `--wiki-dir`). |
-| **Need a clone.** They read or change the shared registry, its analyses, its site, or its git history. | `build`, `check`, `next`, `reproduce`, `wiki`, `stats`, `ledger`, `deploy`, `loop`, `loop-bug`, `evidence publish`, `evidence push`, `evidence verify`, `erratum draft`, `circuits …`, `crossref`, `aligned-latents`, `sisters`, `coverage`, `wiring-backfill`, `benchmark freeze`, `benchmark measure`, `neuronpedia-baseline`, `neuronpedia-review`, `patchscope-baseline` |
+| **Need a clone.** They read or change the shared registry, its analyses, its site, or its git history. | `build`, `check`, `next`, `reproduce`, `wiki`, `stats`, `ledger`, `deploy`, `loop`, `loop-bug`, `evidence publish`, `evidence push`, `evidence verify`, `erratum draft`, `circuits …`, `crossref`, `aligned-latents`, `sisters`, `coverage`, `wiring-backfill`, `benchmark freeze`, `benchmark measure`, `n2g-baseline`, `neuronpedia-baseline`, `neuronpedia-review`, `patchscope-baseline` |
 
 `tests/test_install_anywhere.py` checks the settings from another directory, and a smoke test runs commands of the first group there.
 

@@ -124,3 +124,17 @@ def test_ledger_with_no_explore_draw_prints_no_share(record, tmp_path):
     out = _run("ledger", "--wiki-dir", tmp_path)
     assert f"revise             {slug}: VERIFIED" in out
     assert "Explore draws: 0, 0 VERIFIED." in out and "VERIFIED share" not in out
+
+
+def test_wiki_exports_to_a_github_wiki_checkout(record, tmp_path):
+    wiki, out = tmp_path / "wiki", tmp_path / "out"
+    write_experiment_page(record, wiki)
+    output = _run(
+        "wiki", "--wiki-dir", wiki, "--github-wiki", out, "--repo-url", "https://github.com/o/r"
+    )
+    assert f"GitHub Wiki: 1 new pages, 4 regenerated in {out}" in output
+    assert "https://github.com/o/r/blob/main/wiki/experiments/" in next(
+        p.read_text() for p in out.glob("*-2026*.md")
+    )
+    # Without --repo-url, links go to the project's repository; the page is not changed.
+    assert "GitHub Wiki: 0 new pages" in _run("wiki", "--wiki-dir", wiki, "--github-wiki", out)

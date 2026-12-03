@@ -145,3 +145,48 @@ def test_a_concept_source_names_its_dataset_commit_label_and_counts():
     assert str(source) == (
         "eriktks/conll2003@01234567 (test/*.parquet, ner_tags = PER: 7 spans in 4 of 10 docs)"
     )
+
+
+def test_edits_project_out_add_and_subtract_one_unit_direction():
+    from openinterpretability.harness.probe_steering import edits
+
+    unit = torch.tensor([0.6, 0.8])
+    fns = edits(unit, size=2.0)
+    x = torch.tensor([[3.0, 1.0]], dtype=torch.float64)
+    cut = fns["termination"](x)
+    assert cut.dtype == torch.float64
+    assert float(cut[0] @ unit.double()) == pytest.approx(0.0, abs=1e-6)
+    assert torch.allclose(fns["raise"](x), x + 2.0 * unit.double())
+    assert torch.allclose(fns["lower"](x), x - 2.0 * unit.double())
+
+
+def test_an_edit_replaces_a_tuple_output_first_item_only():
+    from openinterpretability.harness.probe_steering import _replace_output
+
+    hook = _replace_output(lambda x: x + 1)
+    extra = object()
+    out = hook(None, None, (torch.zeros(2), extra))
+    assert torch.equal(out[0], torch.ones(2)) and out[1] is extra
+    assert torch.equal(hook(None, None, torch.zeros(2)), torch.ones(2))
+
+
+def test_an_edit_before_the_last_block_changes_the_readout_and_kl(toy_model):
+    from openinterpretability.harness.probe_steering import readout_scores
+
+    runner = NeuronHookRunner(toy_model, OffsetTokenizer())
+    wins = [Window([1, 2, 3, 4], [False, True, False, True], 0)]
+    keep = [[1, 2, 3]]
+    readout = torch.ones(8)
+    got = readout_scores(
+        runner, wins, keep, 0, readout, {"none": lambda x: x, "big": lambda x: x + 5.0}
+    )
+    clean, kl_none = got["none"]
+    assert torch.allclose(clean, got["clean"][0]) and kl_none == pytest.approx(0.0, abs=1e-6)
+    with torch.no_grad():
+        x = toy_model.embed(torch.tensor([[1, 2, 3, 4]]))
+        for block in toy_model.model.layers:
+            x = block(x)
+    assert torch.allclose(got["clean"][0], x[0, [1, 2, 3]] @ readout, atol=1e-5)
+    big, kl_big = got["big"]
+    assert not torch.allclose(big, got["clean"][0]) and kl_big > 0
+    assert got["clean"][1] == 0.0  # the clean run has no KL of its own

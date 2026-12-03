@@ -57,3 +57,18 @@ openinterpretability/model_worker.py::serve  listens on a Unix socket until it i
 openinterpretability/builder/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
 openinterpretability/builder/slim_cache.py::SlimDiskCache.put  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
 openinterpretability/builder/slim_cache.py::SlimDiskCache.read_record  reads experiment JSON files from disk; tests/test_slim_cache.py checks cache hits and misses
+openinterpretability/superposition_sisters.py::superposition_sisters  loads two models and runs them over a corpus
+openinterpretability/superposition_sisters.py::SuperpositionSisterRow.mutual  a row has twelve fields; tests/test_superposition_sisters.py checks each case
+openinterpretability/superposition_sisters.py::direction  tests/test_superposition_sisters.py checks it
+openinterpretability/circuit_sisters.py::Groups.of  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::Groups.ablated  needs a model runner and task means; tests/test_circuit_sisters.py checks the weights
+openinterpretability/circuit_sisters.py::Groups.clean_metrics  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::Groups.attribution  needs a model runner and backward passes; tests/test_circuit_sisters.py checks the sum
+openinterpretability/circuit_sisters.py::sister_row  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::circuit_sisters  loads models and runs each task on them; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/circuit_sisters.py::unit_set  needs a model runner; tests/test_circuit_sisters.py runs it on a tiny GPT-2
+openinterpretability/harness/n2g.py::example_pattern  needs a model runner; tests/test_n2g.py runs it on a toy unit
+openinterpretability/harness/n2g.py::build_graph  needs a model runner; tests/test_n2g.py runs it on a toy unit
+openinterpretability/harness/probe_steering.py::causal_tests  runs a model's forward passes
+openinterpretability/harness/probe_steering.py::readout_scores  runs a model's forward passes
+openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes

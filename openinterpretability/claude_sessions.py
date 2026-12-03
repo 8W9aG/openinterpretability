@@ -164,7 +164,8 @@ def follow(
 
     Every event goes to ``<result stem>.events.jsonl``. The last ``result`` event goes to
     ``result``, with the fields that ``--output-format json`` writes, so ``costs`` and
-    ``loop-tokens`` read it as before (#8420).
+    ``loop-tokens`` read it as before (#8420). Its ``num_turns`` is the sum over every
+    ``result`` event (#8621).
 
     Args:
         lines: The session's stdout, one JSON event per line.
@@ -184,7 +185,8 @@ def follow(
     """
     from openinterpretability import agy_sessions as agy
 
-    final: dict | str = ""
+    final: dict | str = ""  # pragma: no mutate, equivalent: None is also falsy
+    turns = 0  # the requests of every Claude Code result event, added up
     texts: dict[int, str] = {}  # an Antigravity step's text, gathered by step
     with open(result.with_suffix(".events.jsonl"), "w") as events:
         for raw in lines:
@@ -205,9 +207,12 @@ def follow(
             for line in event_lines(event):
                 echo(line)
             if event.get("type") == "result":
-                final = event
+                turns += event.get("num_turns") or 0
+                final = {**event, "num_turns": turns}
     # A session that waits on background subagents ends a turn, and gets a result event,
-    # each time it waits. Only the last result event is the session's own end.
+    # each time it waits. Only the last result event is the session's own end. Its
+    # modelUsage adds up over the session. But its num_turns counts only its own turn.
+    # So the result keeps the sum of num_turns over every result event (#8621).
     if final:
         echo(_cut("done: " + _outcome(final)))
     result.write_text(json.dumps(final) if final else "")
@@ -252,7 +257,7 @@ def event_lines(event: dict) -> list[str]:
         if block.get("type") == "text" and (text := str(block.get("text", "")).strip()):
             out.append(_cut(f"{indent}| {text.splitlines()[0]}"))
         elif block.get("type") == "tool_use":
-            out.append(_cut(f"{indent}{block.get('name')}: {_argument(block.get('input'))}"))
+            out.append(_cut(f"{indent}{block.get('name')}: {call_argument(block.get('input'))}"))
     return out
 
 
@@ -262,7 +267,7 @@ ARGUMENTS = {"Bash": "command", "Read": "file_path", "Edit": "file_path", "Write
              "WebFetch": "url", "WebSearch": "query"}  # fmt: skip
 
 
-def _argument(arguments) -> str:
+def call_argument(arguments) -> str:
     """The first known or string argument of a tool call, on one line.
 
     Args:
@@ -270,6 +275,12 @@ def _argument(arguments) -> str:
 
     Returns:
         The argument, or "" when there is none.
+
+    Examples:
+        >>> call_argument({"command": "make  test"}), call_argument({"n": 1, "x": "y"})
+        ('make test', 'y')
+        >>> call_argument(None)
+        ''
     """
     if not isinstance(arguments, dict):
         return ""
