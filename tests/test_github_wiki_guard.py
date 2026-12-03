@@ -42,7 +42,7 @@ def wiki(tmp_path):
     return root
 
 
-def test_guarded_text_keeps_the_trusted_text_and_the_edited_discussion():
+def test_guarded_text_keeps_the_exported_text_and_the_edited_discussion():
     edited = "# Changed\n\n## Discussion\n\nA new note.\n"
     assert guard.guarded_text(PAGE, edited) == (
         "# Title\n\nThe claim.\n\n## Discussion\n\nA new note.\n"
@@ -55,7 +55,7 @@ def test_guarded_text_reads_a_discussion_with_crlf_line_ends():
 
 
 @pytest.mark.parametrize(
-    ("trusted", "edited", "allowed"),
+    ("exported", "edited", "allowed"),
     [
         ("# T\n", "# X\n", "# T\n"),  # no Discussion section: nothing may change
         (PAGE, "# Title\n\nNo heading now.\n", PAGE),  # the edit removed the heading
@@ -65,8 +65,8 @@ def test_guarded_text_reads_a_discussion_with_crlf_line_ends():
         (PAGE, PAGE, PAGE),
     ],
 )
-def test_guarded_text_undoes_every_other_change(trusted, edited, allowed):
-    assert guard.guarded_text(trusted, edited) == allowed
+def test_guarded_text_undoes_every_other_change(exported, edited, allowed):
+    assert guard.guarded_text(exported, edited) == allowed
 
 
 def test_guarded_text_splits_each_page_at_its_first_discussion_heading():
@@ -96,22 +96,22 @@ def test_guard_wiki_leaves_ignored_files_alone(wiki):
     assert (wiki / "scratch.tmp").exists()
 
 
-def test_trusted_commit_is_the_newest_export_commit(wiki):
+def test_export_commit_is_the_newest_export_commit(wiki):
     head = subprocess.run(["git", "-C", str(wiki), "rev-parse", "HEAD"],
                           capture_output=True, text=True, check=True).stdout.strip()  # fmt: skip
     (wiki / "Home.md").write_text("# Home edited\n")
     _commit(wiki, "someone@example.com")
-    assert guard.trusted_commit(wiki) == head
+    assert guard.export_commit(wiki) == head
 
 
-def test_trusted_commit_needs_an_export_commit(tmp_path):
+def test_export_commit_needs_an_export_commit(tmp_path):
     root = tmp_path / "w"
     root.mkdir()
     _git(root, "init", "-q")
     (root / "Home.md").write_text("# Home\n")
     _commit(root, "owner@example.com")
-    with pytest.raises(guard.NoTrustedCommit, match="no commit by"):
-        guard.trusted_commit(root)
+    with pytest.raises(guard.NoExportCommit, match="no commit by"):
+        guard.export_commit(root)
 
 
 def test_guard_wiki_undoes_committed_and_uncommitted_edits(wiki):

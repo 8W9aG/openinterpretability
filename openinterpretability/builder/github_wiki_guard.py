@@ -27,19 +27,19 @@ from openinterpretability.builder.github_wiki import DISCUSSION
 EXPORT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 
-class NoTrustedCommit(RuntimeError):
+class NoExportCommit(RuntimeError):
     """The wiki has no commit by the export, so the guard has no trusted state."""
 
 
-def guarded_text(trusted: str | None, edited: str | None) -> str | None:
+def guarded_text(exported: str | None, edited: str | None) -> str | None:
     """The text that a page may have after an edit.
 
     Args:
-        trusted: The page's text in the trusted commit, or ``None`` when it had no page.
+        exported: The page's text in the export commit, or ``None`` when it had no page.
         edited: The page's text after the edit, or ``None`` when the edit deleted it.
 
     Returns:
-        The trusted text with the Discussion text of the edit, or ``None`` when the page
+        The exported text with the Discussion text of the edit, or ``None`` when the page
         must not be there.
 
     Examples:
@@ -50,13 +50,13 @@ def guarded_text(trusted: str | None, edited: str | None) -> str | None:
         >>> guarded_text(None, "# New\\n") is None
         True
     """
-    if trusted is None or edited is None:
-        return trusted
-    head, found, _ = trusted.partition(f"\n{DISCUSSION}\n")
+    if exported is None or edited is None:
+        return exported
+    head, found, _ = exported.partition(f"\n{DISCUSSION}\n")
     # A browser sends a form's text with CRLF line ends, so the edit can have them.
     _, edited_found, notes = edited.replace("\r\n", "\n").partition(f"\n{DISCUSSION}\n")
     if not found or not edited_found:
-        return trusted
+        return exported
     return f"{head}\n{DISCUSSION}\n{notes}"
 
 
@@ -75,7 +75,7 @@ def _git(wiki: Path, *args: str) -> str:
     ).stdout
 
 
-def trusted_commit(wiki: Path) -> str:
+def export_commit(wiki: Path) -> str:
     """The newest commit by the export in the wiki checkout.
 
     Args:
@@ -85,7 +85,7 @@ def trusted_commit(wiki: Path) -> str:
         The commit's hash.
 
     Raises:
-        NoTrustedCommit: When the export has made no commit.
+        NoExportCommit: When the export has made no commit.
 
     Examples:
         >>> import tempfile
@@ -93,20 +93,20 @@ def trusted_commit(wiki: Path) -> str:
         ...     _ = _git(Path(d), "init", "-q")
         ...     _ = _git(Path(d), "-c", "user.name=a", "-c", "user.email=a@example.com",
         ...              "commit", "-q", "--allow-empty", "-m", "by hand")
-        ...     trusted_commit(Path(d))
+        ...     export_commit(Path(d))
         Traceback (most recent call last):
         ...
-        openinterpretability.builder.github_wiki_guard.NoTrustedCommit: no commit by ...
+        openinterpretability.builder.github_wiki_guard.NoExportCommit: no commit by ...
     """
     found = _git(
         wiki, "log", "-1", "--format=%H", "--fixed-strings", f"--author=<{EXPORT_EMAIL}>", "HEAD"
     ).strip()
     if not found:
-        raise NoTrustedCommit(f"no commit by {EXPORT_EMAIL} in {wiki}")
+        raise NoExportCommit(f"no commit by {EXPORT_EMAIL} in {wiki}")
     return found
 
 
-def _trusted_text(wiki: Path, commit: str, path: str) -> str | None:
+def _exported_text(wiki: Path, commit: str, path: str) -> str | None:
     """The file's text in a commit.
 
     Args:
@@ -130,7 +130,7 @@ def guard_wiki(wiki: Path) -> list[str]:
     Args:
         wiki: The checkout of the wiki repository.
 
-    ``trusted_commit`` raises ``NoTrustedCommit`` when the export has made no commit.
+    ``export_commit`` raises ``NoExportCommit`` when the export has made no commit.
 
     Returns:
         The paths that the guard changed or removed, sorted.
@@ -151,14 +151,14 @@ def guard_wiki(wiki: Path) -> list[str]:
         (['Home.md'], '# Home\\n')
     """
     wiki = Path(wiki)
-    commit = trusted_commit(wiki)
+    commit = export_commit(wiki)
     changed = _git(wiki, "diff", "--name-only", "--no-renames", "-z", commit).split("\0")
     created = _git(wiki, "ls-files", "--others", "--exclude-standard", "-z").split("\0")
     undone = []
     for path in sorted({p for p in changed + created if p}):
         target = wiki / path
         edited = target.read_bytes().decode() if target.exists() else None
-        allowed = guarded_text(_trusted_text(wiki, commit, path), edited)
+        allowed = guarded_text(_exported_text(wiki, commit, path), edited)
         if allowed == edited:
             continue
         if allowed is None:
