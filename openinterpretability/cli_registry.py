@@ -19,8 +19,18 @@ from openinterpretability.planner import DEFAULT_EPSILON
     type=click.Path(exists=True, file_okay=False, path_type=Path),
     help="Import loose audit records (*.json) found here as experiments.",
 )
+@click.option(
+    "--github-wiki",
+    type=click.Path(file_okay=False, path_type=Path),
+    help="Also write the pages, with flat names, into this checkout of the GitHub Wiki "
+    "(#3253). New experiment and stop pages are added; existing ones are not changed.",
+)
+@click.option(
+    "--repo-url",
+    help="The repository for links to files on main (default: the project's repository).",
+)
 @wiki_dir_option()
-def wiki(import_dir, wiki_dir):
+def wiki(import_dir, github_wiki, repo_url, wiki_dir):
     """Rebuild the wiki indexes, importing loose records as experiments if asked."""
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.wiki import backfill
@@ -29,6 +39,15 @@ def wiki(import_dir, wiki_dir):
     for page in written:
         click.echo(f"Wiki: {page}")
     click.echo(f"{len(written)} new experiments; indexes rebuilt in {wiki_dir}")
+    if github_wiki is not None:
+        from openinterpretability.builder.github_wiki import export_github_wiki
+        from openinterpretability.core.project import project_links
+
+        result = export_github_wiki(wiki_dir, github_wiki, repo_url or project_links()["repo_url"])
+        click.echo(
+            f"GitHub Wiki: {len(result.created)} new pages, "
+            f"{len(result.regenerated)} regenerated in {github_wiki}"
+        )
 
 
 def registry_stats(records, set_aside: int = 0) -> str:
