@@ -303,6 +303,7 @@ def _analyse(  # long-function: one line per step of the analysis
     """
     say = stages.next if stages is not None else (lambda _: None)
     from openinterpretability import explain_groups
+    from openinterpretability.answer_review import dependence as measure_dependence
     from openinterpretability.explain import explain, registry_labels
     from openinterpretability.explain_coverage import (
         POOL,
@@ -339,8 +340,6 @@ def _analyse(  # long-function: one line per step of the analysis
     reach = coverage_plan(*args, planned, target)  # the target is causal coverage (#4476)
     dependence = None
     if coverage.get("minimal_units"):  # does the all-unit cut give the gates a baseline (#5967)
-        from openinterpretability.answer_review import dependence as measure_dependence
-
         say("Checking that ablating every unit cuts the answer more than random sets do")
         dependence = measure_dependence(
             runner, means, ask.prompt, result.token_id, ask.position, coverage
