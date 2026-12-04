@@ -47,6 +47,17 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
 
     Returns:
         ``(flagged, block)``. ``flagged`` is True when the label can depend on a split.
+
+    >>> from types import SimpleNamespace
+    >>> pieces = ["In", " Mayday", " we", " left", "."]
+    >>> tok = SimpleNamespace(encode=lambda text: [0, 1, 2, 3, 4], decode=lambda i: pieces[i[0]])
+    >>> probe = SimpleNamespace(text="In Mayday we left.", expected_active=False)
+    >>> flagged, block = probe_block(3, probe, tok, [" May"], False, False)
+    >>> flagged
+    True
+    >>> print(block)
+    3. expected inactive: 'In Mayday we left|.'
+       check the split of: ' May'
     """
     ids = tokenizer.encode(probe.text)
     tokens = [tokenizer.decode([i]) for i in ids]
@@ -78,6 +89,10 @@ def listing(blocks: Sequence[tuple[bool, str]]) -> str:
 
     Returns:
         The listing, which starts with a newline.
+
+    >>> text = listing([(False, "0. a"), (True, "1. b")])
+    >>> text.startswith(SPLIT_HEADING), text.index("1. b") < text.index("0. a")
+    (True, True)
     """
     split = [text for flagged, text in blocks if flagged]
     other = [text for flagged, text in blocks if not flagged]
@@ -103,6 +118,11 @@ def marked(text: str, tokens: Sequence[str]) -> str | None:
 
     Returns:
         The marked text, or ``None``.
+
+    >>> marked("Regimental rolls.", ["Reg", "imental", " rolls", "."])
+    'Reg|imental rolls|.'
+    >>> marked("the cat", ["the", "cat"]) is None
+    True
     """
     if "".join(tokens) != text or MARK in text:
         return None
@@ -129,6 +149,11 @@ def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> 
 
     Returns:
         The claimed tokens to check, each once, in the order of ``claimed``.
+
+    >>> split_triggers("In May we", ["In", " May", " we"], [" May"])
+    []
+    >>> split_triggers("In May.", ["In", " May", "."], [" May"])
+    [' May']
     """
     exact = set(claimed)
     ends, n = [], 0
@@ -183,6 +208,9 @@ def repeated_runs(ids: Sequence[int]) -> list[tuple[int, int]]:
 
     Returns:
         The ``(a, b)`` pairs, in order of ``b``.
+
+    >>> repeated_runs([5, 1, 2, 5, 1, 2])
+    [(3, 6)]
     """
     match = [0] * len(ids)
     for j in range(len(ids)):
