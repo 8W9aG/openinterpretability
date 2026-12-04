@@ -94,3 +94,5 @@ openinterpretability/planner_shares.py::low_share_draws  reads pyproject.toml; t
 openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-cache entry on disk; tests/test_planner_shares.py builds one
 openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
 openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both
+openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
+openinterpretability/experiment_run.py::draw_work  builds a draw's steps from a Plan; tests/test_experiment_run.py runs it through the loop

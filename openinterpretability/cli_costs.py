@@ -225,18 +225,29 @@ def usage(agent, answer):
     price for the model that they record. That is after $OPENINTERPRETABILITY_MODEL_ALIASES, so a
     proxied model is priced as the model that actually answered.
     """
-    from openinterpretability.core.costs import usage_path
-    from openinterpretability.core.paths import PROBES_SUFFIX
-    from openinterpretability.core.transcripts import (
-        find_transcript,
-        forbidden_reads,
-        usage_from_transcript,
-    )
+    from openinterpretability.core.transcripts import find_transcript
 
     try:
         transcript = find_transcript(agent)
     except FileNotFoundError as exc:
         raise click.BadParameter(str(exc), param_hint="AGENT") from exc
+    write_usage(transcript, answer)
+
+
+def write_usage(transcript: Path, answer: Path) -> None:
+    """Write ``<answer>.usage.json`` from a subagent's transcript, and say what it holds.
+
+    For a reviewer's answer it also records the blocked paths that the reviewer read, so
+    that ``review --probes`` can refuse the probes. ``usage`` and ``ask`` both call it.
+
+    Args:
+        transcript: The subagent's transcript.
+        answer: The answer file that the subagent wrote.
+    """
+    from openinterpretability.core.costs import usage_path
+    from openinterpretability.core.paths import PROBES_SUFFIX
+    from openinterpretability.core.transcripts import forbidden_reads, usage_from_transcript
+
     found = usage_from_transcript(transcript)
     if answer.name.endswith(PROBES_SUFFIX):  # a reviewer's answer: check its isolation
         read, tried = forbidden_reads(transcript)

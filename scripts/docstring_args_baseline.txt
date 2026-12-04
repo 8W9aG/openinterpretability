@@ -1061,7 +1061,6 @@ openinterpretability/experiment_loop.py::land
 openinterpretability/experiment_loop.py::iteration
 openinterpretability/experiment_loop.py::more_turns
 openinterpretability/experiment_loop.py::run_work
-openinterpretability/experiment_loop.py::is_rate_limit
 openinterpretability/experiment_loop.py::Loop._failed
 openinterpretability/explain.py::has_heads
 openinterpretability/explain.py::_observe
