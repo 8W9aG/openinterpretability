@@ -261,6 +261,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         "max_negative": 20,
         "seed": 4,
         "intervene": False,
+        "n_random": core_probing.RANDOM_DIRECTIONS,
     }
     assert seen_pc[-1] == {
         "concept": "dates",
