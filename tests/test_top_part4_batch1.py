@@ -69,7 +69,7 @@ def test_claude_sessions_command_run_and_session_text(tmp_path, monkeypatch):
     monkeypatch.setattr(
         claude_sessions,
         "session_env",
-        lambda _b, _l: {explain_backend.CLAUDE_BIN_ENV: "/from-session-env"},
+        lambda _b, _l, _c=None: {explain_backend.CLAUDE_BIN_ENV: "/from-session-env"},
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
     cwd = tmp_path / "wt"
