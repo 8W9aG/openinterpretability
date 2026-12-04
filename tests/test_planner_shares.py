@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from openinterpretability.harness.layer_cache import ENV, LayerCache
+from openinterpretability.planner import _audit_options
 from openinterpretability.planner_shares import (
     SHARES_FILE,
     entry_shares,
@@ -142,6 +143,7 @@ def test_a_weighted_draw_names_its_pole_and_records_attribution(tmp_path, monkey
         choice = share_draw(random.Random(seed), MODEL, pyproject, set(), 64)
         seen[choice.slug] = choice
         assert choice.kind == "explore" and choice.layer == 4 and choice.weight == 0.0
+        assert choice.model == MODEL and choice.audit == _audit_options(choice.commands)
         assert "--selection attribution" in choice.commands[0]
         assert choice.commands[0].endswith("--window-tokens 64")
         assert "6 poles in 1 cached layers" in choice.rationale
@@ -168,3 +170,23 @@ def test_a_bfloat16_entry_reads_its_bits_as_activations(tmp_path):
     (path / "meta.json").write_text(json.dumps(meta | {"storage": "int16"}))
     entry = LayerCache(tmp_path).entries()[0]
     assert entry_shares(entry, 0.25)["negative"] == [None, 1.0, None]
+
+
+class _Fixed(random.Random):
+    """A generator whose ``random()`` always gives ``value``."""
+
+    def __init__(self, value):
+        super().__init__(0)
+        self.value = value
+
+    def random(self):
+        return self.value
+
+
+def test_a_draw_at_the_share_itself_is_uniform(tmp_path, monkeypatch):
+    root = tmp_path / "scans"
+    _entry(root, 0)
+    monkeypatch.setenv(ENV, str(root))
+    pyproject = _pyproject(tmp_path, 0.5)
+    assert share_draw(_Fixed(0.5), MODEL, pyproject, set(), None) is None
+    assert share_draw(_Fixed(0.49), MODEL, pyproject, set(), None) is not None

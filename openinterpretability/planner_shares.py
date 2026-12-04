@@ -71,20 +71,18 @@ def pole_shares(acts: np.ndarray, counted: np.ndarray, threshold: float) -> dict
     rows = np.flatnonzero(np.asarray(counted, dtype=bool))
     width = acts.shape[1]
     top = {pole: np.full(width, -np.inf) for pole in POLES}
-    for start in range(0, len(rows), _ROWS_PER_CHUNK):
-        block = np.asarray(acts[rows[start : start + _ROWS_PER_CHUNK]], dtype=np.float64)
+    # A step of 1 would give the same maxima, only slower.
+    for start in range(0, len(rows), _ROWS_PER_CHUNK):  # pragma: no mutate, equivalent
+        block = np.asarray(acts[rows[start : start + _ROWS_PER_CHUNK]])
         top["positive"] = np.maximum(top["positive"], block.max(axis=0))
         top["negative"] = np.maximum(top["negative"], (-block).max(axis=0))
     hits = {pole: np.zeros(width) for pole in POLES}
     for start in range(0, len(rows), _ROWS_PER_CHUNK):
-        block = np.asarray(acts[rows[start : start + _ROWS_PER_CHUNK]], dtype=np.float64)
+        block = np.asarray(acts[rows[start : start + _ROWS_PER_CHUNK]])
         hits["positive"] += (block >= threshold * top["positive"]).sum(axis=0)
         hits["negative"] += (-block >= threshold * top["negative"]).sum(axis=0)
     return {
-        pole: [
-            float(h) / len(rows) if t > 0 else None
-            for h, t in zip(hits[pole], top[pole], strict=True)
-        ]
+        pole: [float(hits[pole][n]) / len(rows) if top[pole][n] > 0 else None for n in range(width)]
         for pole in POLES
     }
 
