@@ -27,5 +27,6 @@ def test_the_method_keeps_the_checklist_rules():
     # One phrase from each part of the skill's checklist, so a careless edit can't drop one.
     rules = ("other senses", "Paraphrase holdouts", "first-token floor", "Long-context")
     rules += ("Jaccard", "trivial baselines", "Label by the hypothesis", "broad hypothesis")
+    rules += ("two-concept",)
     for rule in rules:
         assert rule in REVIEWER_METHOD
