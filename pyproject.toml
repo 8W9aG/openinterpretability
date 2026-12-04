@@ -183,6 +183,7 @@ FineWeb-Edu (ODC-BY). Model outputs and code-generated files are under the repos
 licence. Pile corpus files themselves are not included."""
 
 [tool.labinacan.exchange.unpublished]
+"p3794" = "The #3794 untrained-null units' evidence, prompts, hypotheses, probe sets and results. Each unit's arm, outcome, gates and explanation are in docs/analyses/untrained-null-3794.jsonl. scripts/untrained_null.py plan --seed 3794 --init-seed 1 and scan write the evidence again; the answers need new agents. Not published yet: an upload needs the maintainer's yes."
 "reviewer-method-ab" = "The #8812 A/B's reviewer prompts and probe sets. Each unit's results are in docs/analyses/reviewer-method-ab.json. scripts/reviewer_method_ab.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: stage needs a full fetch first (#8812)."
 "p3565" = "The #3565 injection-recovery units' evidence, prompts, probe sets and judgements. Each unit's design, outcome, explanation and rating are in docs/analyses/injection-recovery.jsonl. scripts/injection_recovery.py plan and scan write the evidence again; the answers need new agents. Not published yet: stage needs a full fetch first, as for reviewer-method-ab."
 "gpt2-spd-both-split4-50k" = "Run F of papers/spd-input-projections/: the SPD export of GPT-2 small with four copies of each neuron (6.1 GB of layer files). The owner's Google Drive holds it. Each site's splits are in docs/analyses/spd-splits.json. Not published yet: an upload needs the maintainer's yes (#6048)."
