@@ -208,7 +208,6 @@ scripts/paper_figures.py::build_all
 scripts/perf_bench.py::main
 scripts/position_zero.py::layer_rows
 scripts/protocol_mix.py::report
-scripts/registry_stats.py::scan_stops
 scripts/registry_stats.py::replications
 scripts/registry_stats.py::report
 scripts/rescore_pilot.py::separation
