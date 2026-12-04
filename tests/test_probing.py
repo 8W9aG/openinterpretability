@@ -219,3 +219,24 @@ def test_random_directions_are_seeded_unit_vectors():
     assert not torch.allclose(got["random:0"], got["random:1"])
     assert torch.equal(got["random:2"], random_directions(16, [2])["random:2"])
     assert random_directions(16, []) == {}
+
+
+def test_next_logp_reads_token_zero_and_marks_no_next_token():
+    from openinterpretability.harness.probe_steering import _next_logp
+
+    logp = torch.tensor([[-1.0, -2.0], [-3.0, -4.0], [-5.0, -6.0]])
+    got = _next_logp(logp, torch.tensor([0, 1, -1]))
+    assert got[:2].tolist() == [-1.0, -4.0] and got[2].isnan()
+
+
+def test_direction_effect_shares_are_of_the_right_class():
+    from openinterpretability.harness.probe_steering import Measured, direction_effect
+
+    t, lp = torch.tensor, torch.tensor([-1.0, -1.0])
+    got = {"clean": Measured(t([4.0, 0.0]), 0.0, lp)}
+    got["pole:termination"] = Measured(t([1.0, -2.0]), 0.1, lp)
+    got["pole:raise"] = Measured(t([9.0, 1.0]), 0.2, lp)
+    got["pole:lower"] = Measured(t([3.0, 7.0]), 0.3, lp)
+    e = direction_effect("pole", t([1.0, 0.0]), t([1.0, 0.0]), got, t([True, False]))
+    assert (e.direction, e.seed) == ("pole", None)
+    assert (e.termination_gap, e.raise_shift, e.lower_shift) == (0.75, 0.25, 0.25)

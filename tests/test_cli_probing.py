@@ -107,21 +107,41 @@ def test_random_directions_sets_how_many_controls_are_steered(setup):
     assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
 
 
-def test_a_negative_pole_flips_the_pole_direction(setup):
+@pytest.mark.parametrize("pole", ["positive", "negative"])
+def test_compare_signs_the_pole_basis_and_write(setup, monkeypatch, pole):
+    """The pole's basis vector and write carry its sign, and its score is of that pole."""
+    import torch
+
+    from openinterpretability.harness import probing
+
     tmp_path, record, sub = setup
-    train = _labels(tmp_path / "train.jsonl")
-    cosines = {}
-    for pole in ("positive", "negative"):
-        ident = sub.identifier.model_copy(update={"pole": pole})
-        record.write_text(
-            AuditRecord(submission=sub.model_copy(update={"identifier": ident})).model_dump_json()
-        )
-        out = tmp_path / f"{pole}.json"
-        assert _run(record, train, out).exit_code == 0
-        sites = ProbeComparison.model_validate_json(out.read_text()).sites
-        cosines[pole] = [s.logistic_cosine for s in sites]
-    assert all(abs(c) > 1e-6 for c in cosines["positive"])
-    assert cosines["negative"] == pytest.approx([-c for c in cosines["positive"]])
+    ident = sub.identifier.model_copy(update={"pole": pole})
+    record.write_text(
+        AuditRecord(submission=sub.model_copy(update={"identifier": ident})).model_dump_json()
+    )
+    seen = {}
+    site, score = probing.site_probes, probing.neuron_score
+
+    def spy_site(name, *args):
+        seen[name] = args[4]  # the pole's direction at the site
+        return site(name, *args)
+
+    def spy_score(*args):
+        seen["pole"] = args[3]
+        return score(*args)
+
+    monkeypatch.setattr(probing, "site_probes", spy_site)
+    monkeypatch.setattr(probing, "neuron_score", spy_score)
+    result = _run(record, _labels(tmp_path / "train.jsonl"), tmp_path / "r.json")
+    assert result.exit_code == 0, result.output
+    sign = 1.0 if pole == "positive" else -1.0
+    basis = seen["mlp_hidden"]
+    assert float(basis[ident.neuron_idx]) == sign and float(basis.abs().sum()) == 1.0
+    from openinterpretability.cli import _load_runner  # the toy runner, by the setup fixture
+
+    write = _load_runner().neuron_output_direction(ident.layer, ident.neuron_idx).float()
+    assert torch.allclose(seen["residual"], sign * write)
+    assert seen["pole"] == pole
 
 
 def test_no_intervene_records_no_causal_tests(setup):
