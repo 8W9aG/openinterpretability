@@ -93,6 +93,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         ],
         neurons_needed=5,
         causal=None,
+        random_init_seed=None,
     )
     out_p = tmp_path / "sub" / "rep.json"
     echoed = []
@@ -210,6 +211,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
             self.sites = rep.sites
             self.neurons_needed = 5
             self.causal = None
+            self.random_init_seed = kw["random_init_seed"]
 
         def model_dump_json(self, indent=None):
             assert indent == 2
@@ -263,6 +265,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         "train_source": "train.jsonl",
         "test_source": "train.jsonl",
         "window_tokens": 32,
+        "random_init_seed": None,
         "slug": "m/L0/N1+",
         "extra": 1,
     }

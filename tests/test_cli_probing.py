@@ -7,7 +7,7 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.core.probing import ProbeComparison
-from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
+from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance, NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from tests.conftest import N_LAYERS
 from tests.test_probing import OffsetTokenizer
@@ -91,3 +91,42 @@ def test_no_intervene_records_no_causal_tests(setup):
     out = tmp_path / "report.json"
     assert _run(record, _labels(tmp_path / "train.jsonl"), out).exit_code == 0
     assert ProbeComparison.model_validate_json(out.read_text()).causal is None
+
+
+def test_random_init_probes_a_fresh_copy_on_the_same_tokens(setup, monkeypatch):
+    """--random-init swaps in fresh weights from the seed and records the seed in the report."""
+    import torch
+
+    from tests._toy_model import ToyModel
+
+    tmp_path, record, sub = setup
+    prov = ExperimentProvenance(
+        model_revision="rev9", dtype="float32", corpus="c", n_snippets=0, tokens_scanned=0,
+        harness_version="0", selection="random",
+    )  # fmt: skip
+    sub = sub.model_copy(update={"provenance": prov})
+    record.write_text(AuditRecord(submission=sub).model_dump_json())
+    train = _labels(tmp_path / "train.jsonl")
+    trained_out, fresh_out = tmp_path / "trained.json", tmp_path / "fresh.json"
+    plain = _run(record, train, trained_out)
+    assert plain.exit_code == 0 and "random init" not in plain.output
+    asked = []
+
+    def fresh(model_name, tokenizer, seed, device, revision):
+        asked.append((model_name, seed, device, revision))
+        torch.manual_seed(seed + 100)
+        return NeuronHookRunner(ToyModel().eval(), tokenizer)
+
+    monkeypatch.setattr("openinterpretability.harness.random_init.random_init_runner", fresh)
+    result = _run(record, train, fresh_out, "--random-init", "7")
+    assert result.exit_code == 0, result.output
+    assert asked == [("toy", 7, torch.device("cpu"), "rev9")]
+    assert " (random init 7): neuron BA" in result.output
+    trained = ProbeComparison.model_validate_json(trained_out.read_text())
+    report = ProbeComparison.model_validate_json(fresh_out.read_text())
+    assert trained.random_init_seed is None and report.random_init_seed == 7
+    assert (report.train_positive, report.test_positive) == (
+        trained.train_positive,
+        trained.test_positive,
+    )
+    assert report.neuron != trained.neuron

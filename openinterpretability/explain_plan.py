@@ -101,6 +101,8 @@ def _unit(model, unit, status, states, window, slugs, now):
     state = states.get(_slug(model, unit))
     best = _follow_up(state, slugs, now) if state is not None else None
     if best is None:
+        if state is not None and state.exhausted:  # no new hypothesis on it (#8947)
+            return f"{status}, and {state.exhausted}"
         return f"{status}, and the planner has no follow-up for it"
     return best.kind, best.rationale, best.commands
 

@@ -48,10 +48,12 @@ def read_prior_art(runner, submission):
 def read_steering(runner, submission):
     """Return neutral prompts continued at baseline, with the unit ablated and clamped high.
 
+    It also records texts steered to fixed next-token KLs, for the output score (#3211).
     It runs after the proposer answers. ``None`` for a head, which has no "high" to clamp
     to.
     """
     from openinterpretability.core import costs
+    from openinterpretability.harness.kl_steering import kl_steered_texts
     from openinterpretability.harness.steering import steering_samples
     from openinterpretability.harness.units import HeadUnit, submission_unit
 
@@ -60,7 +62,9 @@ def read_steering(runner, submission):
         return None
     click.echo("Continuing neutral prompts with the unit clamped and ablated…", err=True)
     with costs.stage("steering"):
-        return steering_samples(runner, unit, submission.max_activation)
+        samples = steering_samples(runner, unit, submission.max_activation)
+        calibrated = kl_steered_texts(runner, unit, submission.max_activation)
+    return samples.model_copy(update={"kl_calibrated": calibrated})
 
 
 def read_specificity(runner, submission, draft):
@@ -175,6 +179,41 @@ def write_submission(
     if sister:
         click.echo(f"Sister study of: {submission.sister_of}")
     click.echo(f"Wrote {out}")
+
+
+def refuse_repeat(explanation: str, slug: str, wiki_dir, superseded) -> None:
+    """Raise ``click.ClickException`` when ``explanation`` repeats a REJECTED one on the unit.
+
+    The check is :func:`openinterpretability.repeat_check.find_repeat` (#8912). It runs
+    before the submission is built, so a repeat costs no readouts and no review. When the
+    wiki is skipped, there are no records to compare. When the sentence encoder can't
+    load, the audit goes on with a warning: the check must not block an audit.
+
+    Args:
+        explanation: The draft's explanation.
+        slug: The unit's slug.
+        wiki_dir: The registry root, or ``''`` to skip the wiki.
+        superseded: The record that the draft revises, or ``None``.
+
+    Raises:
+        click.ClickException: The explanation repeats a REJECTED explanation on the unit.
+    """
+    from openinterpretability.cli import _skip_wiki
+    from openinterpretability.repeat_check import find_repeat
+
+    if _skip_wiki(wiki_dir):
+        return
+    try:
+        repeat = find_repeat(explanation, slug, Path(wiki_dir), superseded)
+    except OSError as exc:  # no network and no cached encoder
+        click.echo(f"Skipping the repeat check: {exc}", err=True)
+        return
+    if repeat is not None:
+        raise click.ClickException(
+            f"This hypothesis repeats the REJECTED experiment {repeat.experiment} on {slug} "
+            f"(cosine {repeat.cosine:.3f}). Write a hypothesis that addresses why that "
+            "one failed, not the same idea again."
+        )
 
 
 def refuse_without_effect(ident, draft, sister) -> None:

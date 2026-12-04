@@ -23,6 +23,7 @@ from pathlib import Path
 from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
 from openinterpretability.core.agent_names import PRODUCT_ENV
 from openinterpretability.explain_backend import claude_bin
+from openinterpretability.model_worker import WORKER_ENV, default_socket
 
 DRIVER = "claude-haiku-5-5"  # lands as reliably as larger drivers at a fraction of the cost
 MAX_TURNS = 0  # no turn limit: a capped session stops mid-work and wastes its turns
@@ -320,7 +321,7 @@ def _cut(line: str) -> str:
 
 
 def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, str]:
-    """The session's environment: ``base``, its ledger, a context cap and its GitHub token.
+    """The session's environment: ``base``, its ledger, caps, sockets and its GitHub token.
 
     Args:
         base: The environment to start from.
@@ -330,6 +331,10 @@ def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, s
         A new environment. ``$OPENINTERPRETABILITY_SESSION_GH_TOKEN``, when set, becomes
         ``GH_TOKEN``, so ``gh`` in the session uses that token, not the user's login.
         ``$CLAUDE_CODE_AUTO_COMPACT_WINDOW`` is :data:`COMPACT_WINDOW` unless ``base`` sets it.
+        ``$OPENINTERPRETABILITY_WORKER`` is the worker's default socket unless ``base`` sets
+        it. A session's tools allow ``uv run open-interpretability`` but no ``export``, so
+        the session can't set it itself (#3258). With no worker on that socket, a command
+        runs in its own process.
 
     Examples:
         >>> env = session_env({TOKEN_ENV: "t"}, Path("c.jsonl"))
@@ -339,8 +344,17 @@ def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, s
         False
         >>> session_env({COMPACT_ENV: "50000"}, Path("c.jsonl"))[COMPACT_ENV]
         '50000'
+        >>> session_env({}, Path("c.jsonl"))[WORKER_ENV] == str(default_socket())
+        True
+        >>> session_env({WORKER_ENV: "/tmp/w.sock"}, Path("c.jsonl"))[WORKER_ENV]
+        '/tmp/w.sock'
     """
-    env = {COMPACT_ENV: COMPACT_WINDOW, **base, COSTS_ENV: str(ledger)}
+    env = {
+        COMPACT_ENV: COMPACT_WINDOW,
+        WORKER_ENV: str(default_socket()),
+        **base,
+        COSTS_ENV: str(ledger),
+    }
     if base.get(TOKEN_ENV):
         env["GH_TOKEN"] = base[TOKEN_ENV]
     return env

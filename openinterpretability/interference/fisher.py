@@ -25,6 +25,8 @@ from collections.abc import Callable, Sequence
 import torch
 from torch import nn
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 LABELS = ("model", "data")  # the two kinds of label, see the module docstring
 SIDES = ("input", "output")  # the neuron's input weights and its output weights
 FISHER_WINDOW = 128  # tokens in one Fisher sample
@@ -113,7 +115,8 @@ def diagonal_fisher(runner, rows: Sequence[torch.Tensor], seed: int = SEED) -> d
     try:
         for row in rows:
             row = row.view(1, -1).to(runner.device)
-            logits = model(row).logits[0, :-1].float()
+            with exact_attention_grads(runner.device):  # exact gradients on CUDA (#8777)
+                logits = model(row).logits[0, :-1].float()
             log_probs = torch.log_softmax(logits, dim=-1)
             sampled = torch.multinomial(log_probs.detach().exp().cpu(), 1, generator=generator)
             targets = {"model": sampled.squeeze(1).to(row.device), "data": row[0, 1:]}

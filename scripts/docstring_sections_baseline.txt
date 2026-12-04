@@ -26,7 +26,6 @@ openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt
 openinterpretability/agents/proposer.py::ProposerAgent.build_submission
 openinterpretability/agents/proposer.py::format_lens
 openinterpretability/agents/proposer.py::format_confounds
-openinterpretability/agents/proposer.py::format_correlated
 openinterpretability/agents/proposer.py::draft_claims
 openinterpretability/agents/proposer.py::measure_claims
 openinterpretability/agents/proposer.py::observed_delta
@@ -782,9 +781,6 @@ openinterpretability/harness/devices.py::gpu_failed
 openinterpretability/harness/devices.py::batch_scale
 openinterpretability/harness/devices.py::out_of_memory
 openinterpretability/harness/devices.py::mps_stuck
-openinterpretability/harness/dictionaries.py::DictionarySpec.neuronpedia_source
-openinterpretability/harness/dictionaries.py::DictionarySpec.file
-openinterpretability/harness/dictionaries.py::dictionary_spec
 openinterpretability/harness/dictionaries.py::gate_logits
 openinterpretability/harness/dictionaries.py::layer_gate_logits
 openinterpretability/harness/dictionaries.py::Dictionary.encode
@@ -1133,7 +1129,6 @@ openinterpretability/planner.py::claim_key
 openinterpretability/planner.py::configured_models
 openinterpretability/planner.py::signed_models
 openinterpretability/planner.py::configured_windows
-openinterpretability/planner.py::configured_reproduce_floors
 openinterpretability/planner.py::configured_licenses
 openinterpretability/planner.py::coverage_target
 openinterpretability/planner.py::others_share

@@ -50,6 +50,33 @@ def test_the_home_and_model_pages_list_the_pending_experiments(tmp_path, record)
     assert "Pending experiments" not in (tmp_path / "b" / "index.html").read_text(encoding="utf-8")
 
 
+def test_with_pages_marks_only_the_units_that_have_a_page():
+    has = pending.parse(_pr("experiment/EleutherAI--pythia-70m-L1-N4-positive", number=3))
+    lacks = pending.parse(_pr("experiment/EleutherAI--pythia-70m-L1-N981-positive", number=4))
+    assert not has.has_page and not lacks.has_page  # unknown until the build says so
+    marked = pending.with_pages([has, lacks], {"models/EleutherAI--pythia-70m/L1/N4.html"})
+    assert [p.has_page for p in marked] == [True, False]
+    assert [p.number for p in marked] == [3, 4]
+
+
+def test_a_unit_with_no_page_links_its_pr_not_a_missing_page(tmp_path, record):
+    """A pending row links its unit's page only when the site has it (#6659)."""
+    from tests.test_compiler import experiment
+
+    records = [experiment(record, idx=1, status="VERIFIED", counts=(10, 0, 5, 0))]
+    slug = record.submission.identifier.model_name.replace("/", "--")
+    studied = pending.parse(_pr(f"experiment/{slug}-L3-N1-positive-revise", number=7))
+    new = pending.parse(_pr(f"experiment/{slug}-L3-N981-positive", number=8, draft=True))
+    compile_site(records, tmp_path, pending=[studied, new])
+    for page in (tmp_path / "index.html", tmp_path / "models" / slug / "index.html"):
+        html = page.read_text(encoding="utf-8")
+        assert f"models/{slug}/L3/N1.html" in html
+        assert "N981.html" not in html and "L3/N981" in html
+        assert html.count('href="https://github.com/o/r/pull/8"') == 2  # the unit cell and PR cell
+    assert (tmp_path / "models" / slug / "L3" / "N1.html").exists()
+    assert not (tmp_path / "models" / slug / "L3" / "N981.html").exists()
+
+
 def test_without_gh_nothing_is_fetched(monkeypatch):
     monkeypatch.setattr(github.shutil, "which", lambda _: None)
     assert pending.open_experiments() == []

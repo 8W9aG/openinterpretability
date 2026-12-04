@@ -33,6 +33,24 @@
       font: 500 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0f172a; color: #f8fafc;
       box-shadow: 0 0 0 1px rgb(148 163 184 / 0.5);
     }
+    /* The illustration behind an explanation page's header (#4932, builder/illustrations.py).
+       It is soft and in the background: ink at 32% that fades in from the left, under the text.
+       Ink is warm grey in light mode and warm light grey in dark mode. No part rests on colour. */
+    .illustrated { position: relative; isolation: isolate; min-height: 11rem; padding-bottom: 1.25rem; }
+    .illustration {
+      position: absolute; top: 0; right: 0; bottom: 0; z-index: -1; width: min(100%, 37.5rem);
+      opacity: 0.32; pointer-events: none; background-color: #5b5246;
+      -webkit-mask-size: contain, 100% 100%; mask-size: contain, 100% 100%;
+      -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+      -webkit-mask-position: right center, 0 0; mask-position: right center, 0 0;
+      -webkit-mask-composite: source-in; mask-composite: intersect;
+    }
+    .illustration-label { position: absolute; right: 0; bottom: 0; font-size: 0.625rem; letter-spacing: 0.05em; text-transform: uppercase; padding: 0 0.25rem; color: #475569; background-color: #fff; }
+    @media (max-width: 40rem) { .illustration { opacity: 0.2; } }  /* under the text on a phone */
+    @media (prefers-color-scheme: dark) {
+      .illustration { background-color: #cbbfa8; }
+      .illustration-label { color: #cbd5e1; background-color: #020617; }
+    }
     .heat-scale { background: linear-gradient(to right, rgb(var(--heat-rgb) / 0), rgb(var(--heat-rgb) / 0.8)); box-shadow: inset 0 0 0 1px rgb(100 116 139 / 0.4); }
 {% endblock %}
 {% block nav %}      <a href="{{ root }}models/index.html" class="text-sm text-slate-600 underline-offset-2 hover:underline dark:text-slate-400">Models</a>

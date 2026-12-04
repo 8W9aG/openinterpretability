@@ -27,7 +27,7 @@ The formula is low on most rows. The likely reason is that the activations aren'
 
 No call changes, even uncorrected. Every mutual match beats the exact reference by at least 0.086 on the first pair and 0.115 on the second. The median match is 2.8 and 4.0 times the reference. No mutual match lies within 0.05 of its reference. So the reference decides almost nothing here: the matches that are mutual are far above any rotated unit.
 
-**The stored rows of the second pair don't all reproduce.** The exact reference recomputed on the CPU equals the stored value within 0.0001 on all 231 rows of the first pair. On the second pair, 293 of 413 rows differ by more than 0.001, by up to 0.058. The rows record the same model revisions and corpus. The search has no lower-precision path, so the most likely cause is the device. The stored rows were probably computed on Apple's GPU, and Qwen2.5's very large activations are sensitive to precision. #8285 holds that question. The comparison above uses the CPU values on both sides, so it doesn't depend on it.
+**The stored rows of the second pair don't all reproduce.** The exact reference recomputed on the CPU equals the stored value within 0.0001 on all 231 rows of the first pair. On the second pair, 293 of 413 rows differ by more than 0.001, by up to 0.058. The cause is not the device. These rows were written before #3699 changed the rotation's seed, and they reproduce exactly with the old seed ([`sister-rotation-seed.md`](sister-rotation-seed.md), #8285). The comparison above uses the CPU values on both sides, so it doesn't depend on it.
 
 ## Caveats
 

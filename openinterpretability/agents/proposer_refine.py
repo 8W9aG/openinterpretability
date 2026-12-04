@@ -59,6 +59,32 @@ REFINE_INSTRUCTIONS = (
 )
 
 
+def peak_reading(runner: NeuronHookRunner, unit, text: str) -> tuple[float, str, int] | None:
+    """Measure the peak strength of ``text``, its peak token and the token's position.
+
+    The peak is over the measured tokens. For a unit with a first-token floor, the first
+    token is not measured (``unit.skip_first``).
+
+    Args:
+        runner: Loaded model hook runner with a tokenizer.
+        unit: Resolved unit handle.
+        text: Text to measure.
+
+    Returns:
+        ``(strength, token, position)``, or ``None`` when ``text`` has no measured token.
+    """
+    encoded = runner.encode(text)
+    values = unit.strengths(runner, encoded)[0]
+    start = int(unit.skip_first)
+    measured = values[start:]
+    if not measured.numel():
+        return None
+    offset = int(measured.argmax())
+    pos = start + offset
+    tok = runner.tokenizer.decode([int(encoded["input_ids"][0, pos])])
+    return float(measured[offset]), tok, pos
+
+
 def _peak_detail(runner: NeuronHookRunner, unit, text: str) -> tuple[float | None, str]:
     """Measure ``text``'s peak strength and, when tokenizable, its peak token note.
 
@@ -73,16 +99,11 @@ def _peak_detail(runner: NeuronHookRunner, unit, text: str) -> tuple[float | Non
     """
     if not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
         return peak_strength(runner, unit, text), ""
-    encoded = runner.encode(text)
-    values = unit.strengths(runner, encoded)[0]
-    start = int(unit.skip_first)
-    measured = values[start:]
-    if not measured.numel():
+    reading = peak_reading(runner, unit, text)
+    if reading is None:
         return None, ""
-    offset = int(measured.argmax())
-    pos = start + offset
-    tok = runner.tokenizer.decode([int(encoded["input_ids"][0, pos])])
-    return float(measured[offset]), f" (peak {tok!r}@{pos})"
+    strength, tok, pos = reading
+    return strength, f" (peak {tok!r}@{pos})"
 
 
 def _probe_lines(

@@ -154,10 +154,25 @@ def attention_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Ten
     norm = _norm(block, PRE_ATTN_NORM_PATHS)
     reads = {}
     for c, (module, part) in modules.items():
-        m = _matrix(module)
-        heads = (m if part is None else m[part]).reshape(-1, hd, m.shape[-1])
-        reads[c] = _fold(norm, heads.repeat_interleave(n // heads.shape[0], dim=0))
+        reads[c] = _fold(norm, _per_head(_matrix(module), part, hd, n))
     return reads
+
+
+def _per_head(values: torch.Tensor, part, head_dim: int, n_heads: int) -> torch.Tensor:
+    """A projection's weight ``[out, in]`` or bias ``[out]`` as ``[n_heads, head_dim, ...]``.
+
+    ``part`` selects the channel's rows of a fused projection, or is None. A key or value
+    head that query heads share is repeated for each of them.
+
+    Args:
+        values: The projection's weight or bias.
+        part: The channel's rows of a fused projection, or None.
+        head_dim: The size of one head.
+        n_heads: The number of query heads.
+    """
+    rows = values if part is None else values[part]  # pragma: no mutate, equivalent: same reshape
+    heads = rows.reshape(-1, head_dim, *values.shape[1:])
+    return heads.repeat_interleave(n_heads // heads.shape[0], dim=0)
 
 
 def _head_outputs(runner: NeuronHookRunner, layer: int) -> torch.Tensor:

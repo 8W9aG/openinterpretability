@@ -26,14 +26,16 @@ def test_a_preview_shows_a_tweets_figure_and_nothing_without_one():
     assert preview([("Hi", None)]).endswith(":\nHi")
 
 
-def test_the_first_run_says_that_a_repost_waits_for_a_state(tmp_path):
-    # #6631: --repost on a first run only seeds, and says so.
-    from labinacan.social.feed import Entry
-    from labinacan.social.run import run
+def test_a_missing_state_posts_nothing_unless_a_seed_starts_one(tmp_path):
+    # #8871: a lost state fails, so a new paper is never recorded as seen without a post.
+    # #6631: a seed then posts the reposts in the same run.
+    import pytest
+    from labinacan.social.run import MissingState, run
 
     paper = Entry("p1", "A paper", "https://x.org/p", "It reads brackets.")
-    lines = run(
-        tmp_path / "x.json", {"papers": [paper]}, lambda t, m: "1", now=0, repost=frozenset({"p1"})
-    )
-    assert lines[-1] == "--repost waits for a state: the first run only seeds"
-    assert run(tmp_path / "y.json", {"papers": [paper]}, lambda t, m: "1", now=0)[-1] != lines[-1]
+    sent = []
+    with pytest.raises(MissingState):
+        run(tmp_path / "x.json", {"papers": [paper]}, lambda t, m: sent.append(t), now=0)
+    lines = run(tmp_path / "x.json", {"papers": [paper]}, lambda t, m: sent.append(t) or "1",
+                now=0, repost=frozenset({"p1"}), seed=True)  # fmt: skip
+    assert lines == ["seeded 1 entries; posted nothing", "posted 1: A paper"] and len(sent) == 1

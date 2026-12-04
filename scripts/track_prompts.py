@@ -6,9 +6,26 @@ That calls no LLM. It writes a new record to ``wiki/explanations/``, against the
 registry as it stands that day. The prompt's page lists its explanations by date, so the
 records show how far the registry explains a fixed answer as it grows::
 
-    uv run python scripts/track_prompts.py --device auto
+    uv run python scripts/track_prompts.py
 
 The ``release`` skill's project file runs it, and the records go in the release PR.
+
+The default device is the CPU, because CI reproduces the records on the CPU. A GPT-2
+record made on MPS did not reproduce there, and nor did pythia-70m records made on CUDA
+(#8340). Each prompt's stage lines show, and the time that the prompt took prints after
+it, so that the release step knows its cost. Run one model at a time with ``--model``.
+
+The cost of one prompt, measured on 2026-12-03 (#8340):
+
+- pythia-70m and GPT-2, on the CPU: from under 1 min to about 4 min, with under 2 GB.
+- Qwen2.5-0.5B, on the CPU: about 2 min, with a peak of 4 GB.
+- Qwen2.5-1.5B, on a 12 GB CUDA GPU: 1–7 min, with 10 GB of RAM and 7 GB of GPU memory.
+- Qwen2.5-1.5B, on the CPU: about 70 min, with a peak of 10 GB, on a busy Mac.
+
+On Qwen2.5-1.5B, most of the time is the greedy plan (``explain`` stage 6). For "The sun
+rises in the", the plan has 428,760 unit experiments, and it scored 276,646 kept sets. So record
+Qwen2.5-1.5B with ``--device cuda`` where a GPU is free. Its CUDA records reproduce on the
+CPU. Otherwise run it on the CPU in the background, apart from the other models.
 """
 
 from __future__ import annotations
@@ -16,6 +33,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import click
@@ -67,11 +85,13 @@ def command(model: str, prompt: str, device: str) -> list[str]:
     ['open-interpretability', 'explain', 'p q', '--model']
     """
     run = ["uv", "run", "open-interpretability", "explain", prompt]
-    return [*run, "--model", model, "--device", device, "--record", "--no-land", "--quiet"]
+    return [*run, "--model", model, "--device", device, "--record", "--no-land"]
 
 
 @click.command()
-@click.option("--device", default="auto", show_default=True)
+@click.option(
+    "--device", default="cpu", show_default=True, help="The device; CI reproduces on the CPU."
+)
 @click.option("--model", "only", default=None, help="Only this model's prompts.")
 def main(device: str, only: str | None) -> None:
     """Record each tracked prompt again, and stop if a configured model has none.
@@ -91,7 +111,9 @@ def main(device: str, only: str | None) -> None:
             continue  # --model asks for one model
         for prompt in texts:
             click.echo(f"{model}: {prompt}", err=True)
+            start = time.monotonic()
             subprocess.run(command(model, prompt, device), check=True)
+            click.echo(f"{model}: {prompt}: {time.monotonic() - start:.0f} s", err=True)
 
 
 if __name__ == "__main__":
