@@ -38,15 +38,15 @@ Qwen2.5-1.5B's largest score is in layer 0, so every MLP of the model sees it.
 | Pythia-70m | 6 | 1.63 (L1) | 0.56 (L5) | 0.0057 (L5) | 0.0136 (L5) | 0 |
 | GPT-2 | 12 | 1.22 (L1) | 0 | 0 | 0.0000084 | 0 |
 | Qwen2.5-0.5B | 16 | 1.05 (L21) | 0 | 0 | 0.00015 | 0 |
-| Qwen2.5-1.5B | QWEN15_LAYERS | QWEN15_RATIO | QWEN15_EXCESS_RATIO | QWEN15_EXCESS | 0.0021 | QWEN15_UNCOVERED |
+| Qwen2.5-1.5B | 8 | 0.12 (L2) | 0 | 0 | 0.0021 | 0 |
 
 The ratio of the whole move reaches 1.63, but only where the moves are about 0.000001 and `0.001 × scale` covers them. Only Pythia-70m's layers 4 and 5 have an excess. Its layer 5 has the largest: 0.0057, or 0.56 × S × 2⁻²⁴.
 
-Qwen2.5-1.5B's all-neuron moves (every neuron, not one record) are up to 0.0093 (L1), and its records move QWEN15_RECORDS_SUMMARY.
+Qwen2.5-1.5B's all-neuron moves (every neuron, not one record) are up to 0.0093 (L1), and its records move by at most 0.00018 (L2). `0.001 × scale` covers each of them, and the floor of 0.0021 adds a margin of more than 10 times.
 
 ### The check on every record
 
-With the computed floors, every one of the sampled records passes. Of the 283 rows of `neuron-float32-floor.jsonl`, the same 2 GPT-2 records fail as before (`neuron-float32-floor.md`, *Limits*): L3/N2838, recorded on MPS, and L11/N1071, recorded under another rule.
+With the computed floors, all 147 sampled records pass. Of the 283 rows of `neuron-float32-floor.jsonl`, the same 2 GPT-2 records fail as before (`neuron-float32-floor.md`, *Limits*): L3/N2838, recorded on MPS, and L11/N1071, recorded under another rule.
 
 ## The constant
 
