@@ -59,7 +59,7 @@
 
 **A mitigation is a check the repo already plans.** The campaign of #5220 edits weights where an explanation points, and tests whether the edits generalise. The post's "measurable check" is that same idea. This page adds no issue for it. The post's example of broad generalization, emergent misalignment, has no page here, and #8898 reviews it.
 
-**The lenses.** The repo uses the Jacobian lens for a pole's output (`openinterpretability/harness/jlens.py`, [Verbalizable Representations Form a Global Workspace](verbalizable-global-workspace.md)). The template and oracle lenses are appendices of the same paper, which our page did not read. Natural language autoencoders have no page. #8897 reviews the two lenses, and #8894 reviews NLAs.
+**The lenses.** The repo uses the Jacobian lens for a pole's output (`openinterpretability/harness/jlens.py`, [Verbalizable Representations Form a Global Workspace](verbalizable-global-workspace.md)). The template and oracle lenses are in appendix A.9 of the same paper, which that page now covers. Natural language autoencoders have no page. #8894 reviews NLAs.
 
 **Monitorability is out of the repo's scope, but has a review queued.** The repo studies small open models, not chain-of-thought monitoring. The literature issue #8853 reviews a monitorability paper.
 
