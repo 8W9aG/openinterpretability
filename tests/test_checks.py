@@ -628,6 +628,18 @@ def test_a_rewritten_record_needs_a_new_valid_signature(repo):
     assert report.ok, messages(report)
 
 
+def test_an_unsigned_rewritten_record_needs_no_signature(repo):
+    from tests.test_signing import keypair, signer_line
+
+    Path(".github").mkdir()
+    Path(".github/allowed_signers").write_text(signer_line("will", keypair(repo.parent, "k")))
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("rewrite an unsigned record")
+    report = check_registry(base_ref="main~1")
+    assert report.ok, messages(report)
+
+
 def test_a_signature_of_a_listed_record_stays_write_once_when_the_record_does_not_change(repo):
     sig = _listed_record(repo).with_suffix(".json.sig")
     sig.write_text("one\n")

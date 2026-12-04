@@ -59,8 +59,21 @@ def listed_at(base_ref: str) -> dict[str, tuple[str, ...]]:
     Returns:
         Each listed record and its fields, as :func:`parse_list` gives them.
     """
-    shown = subprocess.run(["git", "show", f"{base_ref}:{LIST.as_posix()}"], capture_output=True)
-    return parse_list(shown.stdout.decode())  # empty when git show fails
+    return parse_list(_shown(base_ref, LIST))
+
+
+def _shown(ref: str, path: Path) -> str:
+    """The text of ``path`` at the git ref ``ref``; empty when it is not there.
+
+    Args:
+        ref: A git ref, such as ``origin/main``.
+        path: A file, relative to the repository root.
+
+    Returns:
+        The file's text, or ``""`` when ``git show`` fails.
+    """
+    shown = subprocess.run(["git", "show", f"{ref}:{path.as_posix()}"], capture_output=True)
+    return shown.stdout.decode()  # git show writes nothing to stdout when it fails
 
 
 def _without(record: Any, fields: tuple[str, ...]) -> Any:
@@ -120,12 +133,8 @@ def allowed_rewrite(path: Path, base_ref: str, listed: dict[str, tuple[str, ...]
     fields = listed.get(path.as_posix())
     if not fields or not path.exists():
         return False
-    shown = subprocess.run(
-        ["git", "show", f"{base_ref}:{path.as_posix()}"], capture_output=True, text=True
-    )
-    if shown.returncode != 0:
-        return False
-    return only_fields_changed(shown.stdout, path.read_bytes().decode(), fields)
+    # A record missing on base_ref shows as "", which does not parse, so it is not allowed.
+    return only_fields_changed(_shown(base_ref, path), path.read_bytes().decode(), fields)
 
 
 def without_rewrites(paths: list[Path], base_ref: str) -> list[Path]:

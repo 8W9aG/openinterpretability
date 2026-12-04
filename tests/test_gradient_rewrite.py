@@ -213,3 +213,21 @@ def test_without_rewrites_keeps_the_other_changes(repo):
     assert gr.without_rewrites([repo, other], "main") == [repo, other]
     repo.write_text('{"verdict": {"wiring": 3, "x": 2}}\n')
     assert gr.without_rewrites([repo, other], "main") == [other]
+
+
+def test_shown_runs_git_show(monkeypatch):
+    calls = []
+
+    class Done:
+        stdout = b"text"
+
+    monkeypatch.setattr(gr.subprocess, "run", lambda *a, **k: calls.append((a, k)) or Done())
+    assert gr._shown("main", Path("a/b.json")) == "text"
+    assert calls == [((["git", "show", "main:a/b.json"],), {"capture_output": True})]
+
+
+def test_runner_key_reads_the_attention_of_the_unit(monkeypatch, record):
+    from openinterpretability.harness import units
+
+    monkeypatch.setattr(units, "attn_implementation", lambda ident: ident.model_name)
+    assert gr._runner_key(record)[3] == "Qwen/Qwen2.5-0.5B"
