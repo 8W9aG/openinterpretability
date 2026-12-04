@@ -59,7 +59,7 @@ The maintainer chose to fix the records in place (#8790). `scripts/attention_gra
 - `input_attribution`: integrated gradients at the first five top examples, with the record's first-token floor.
 - `wiring`: activation wiring over the counterfactuals' base prompts and the probes that the claim predicted active, at the policy's activation threshold times `max_activation`.
 
-Only these two fields changed in each record. The script signed the 343 signed records again. `open-interpretability check` allows this one exception to write-once (`openinterpretability/gradient_rewrite.py`).
+Only these two fields changed in each record. The script signed the 343 signed records again. `open-interpretability check` allowed this one exception to write-once while the rewrite merged (#9102). It no longer allows it, so each of these records is write-once again (#9127).
 
 | Field | Records | Changed beyond rounding | Agreement moved > 0.05 | Mean distance moved > 10% | Converged examples changed | Top token changed |
 | --- | --- | --- | --- | --- | --- | --- |
