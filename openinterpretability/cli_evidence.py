@@ -393,8 +393,10 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
             write_evidence(evidence, evidence_out, full_snippets, related)
             return
         agent, draft = ask_proposer(agent_model, evidence, full_snippets, related, runner=runner)
-    from openinterpretability.cli_submission import write_submission
+    from openinterpretability.cli_submission import refuse_repeat, write_submission
 
+    if sister_file is None:  # a sister study's explanation is the sister's, by design
+        refuse_repeat(draft.explanation, evidence.identifier.slug, wiki_dir, superseded)
     write_submission(agent, draft, runner, evidence, superseded, out, contributor, sister_file)
 
 
