@@ -2524,7 +2524,7 @@ wheels = [
 
 [[package]]
 name = "labinacan"
-version = "0.1.16"
+version = "0.1.17"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -2537,9 +2537,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "tldextract" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/28/5d/645a789444270ba840436b24364602c8e5502b273e4114777013bad9f8c9/labinacan-0.1.16.tar.gz", hash = "sha256:443584a5566e4fa77bd5b76e650904c2bfdaac8d2e88b040b261d076477255d8", size = 1721808, upload-time = "2026-12-04T03:09:04.269Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/37/d6/cc599cc3b5597bc0192bb8e3593af3e050ff8bd19b0712e51966c6c4f68d/labinacan-0.1.17.tar.gz", hash = "sha256:b2286d89118f43ef6ca0bc9b9aa68c808171e835400197197ac3c82bff2c5fd6", size = 1727477, upload-time = "2026-12-04T06:58:50.704Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/a0/93730d5ab2234e98dbff1e11f6151b6b5539e49f33c879a7eee8a805b6ea/labinacan-0.1.16-py3-none-any.whl", hash = "sha256:1490f2932194f9de959edd45dfdd9d944721499ddc974683b0f48ee1ffcda667", size = 1720376, upload-time = "2026-12-04T03:09:02.747Z" },
+    { url = "https://files.pythonhosted.org/packages/60/e6/6fa127e6c46916554eedcc5aaf5f662d3269244bfdceb4ee574b5774988c/labinacan-0.1.17-py3-none-any.whl", hash = "sha256:b7540149956caef1f36a177478d70a0a4d23d373f32486b6a3015ce5f6653729", size = 1723644, upload-time = "2026-12-04T06:58:48.689Z" },
 ]
 
 [package.optional-dependencies]
@@ -3946,7 +3946,7 @@ requires-dist = [
     { name = "instructor", specifier = ">=1.3.0" },
     { name = "jinja2", specifier = ">=3.1.3" },
     { name = "labinacan", extras = ["map"], marker = "extra == 'map'" },
-    { name = "labinacan", extras = ["pii", "r2"], specifier = "==0.1.16" },
+    { name = "labinacan", extras = ["pii", "r2"], specifier = "==0.1.17" },
     { name = "latex2mathml", specifier = ">=3.81.1" },
     { name = "leidenalg", marker = "extra == 'map'", specifier = ">=0.10.2" },
     { name = "litellm", specifier = ">=1.40.0" },
