@@ -2,10 +2,10 @@
 
 A float32 rounding of an attention score of size S moves it by about S × 2⁻²⁴. When a
 model's scores are large, that rounding moves the softmax, and then every neuron after
-it (``docs/analyses/pythia-float32-sensitivity.md``, #4749). Over the records of four
-models, the part of a layer's float32 move that ``0.001 × scale`` doesn't allow was at
-most 0.56 × S × 2⁻²⁴. S is the largest score that the layer's MLP sees
-(``docs/analyses/float32-floor-fit.md``).
+it (``docs/analyses/pythia-float32-sensitivity.md``, #4749). We measured the records
+of four models (``docs/analyses/float32-floor-fit.md``). The ``0.001 × scale`` term
+allows most of a layer's float32 move. The part that it doesn't allow was at most
+0.56 × S × 2⁻²⁴. S is the largest score that the layer's MLP sees.
 ``reproduce`` adds :func:`float32_floors` to the tolerance of a neuron pole.
 """
 
@@ -25,14 +25,14 @@ from openinterpretability.core.schemas import NeuronIdentifier
 if TYPE_CHECKING:
     from openinterpretability.harness.hooks import NeuronHookRunner
 
-# The spacing of float32 numbers near 1, relative to the number: a rounding of S moves
+# The spacing of float32 numbers near 1, relative to the number. A rounding of S moves
 # it by up to about S × 2⁻²⁴.
 FLOAT32_STEP = 2.0**-24
-# The floor is this many times S × 2⁻²⁴. The floor must cover a record's excess: its
-# move less the part that ``0.001 × scale`` allows. The largest excess measured was
-# 0.56 × S × 2⁻²⁴ over 60 record texts. The probe text finds 0.58 to 0.96 of their S, so
-# 1.5 is at least 1.5 times the largest excess. At 1.5, a 10% edit of a negative pole's
-# peak still fails on Pythia-70m's layer 5 (docs/analyses/float32-floor-fit.md).
+# The floor is this many times S × 2⁻²⁴. The floor must cover a record's excess. The
+# excess is the move less the part that ``0.001 × scale`` allows. Over 60 record texts,
+# the largest excess was 0.56 × S × 2⁻²⁴. The probe text finds 0.58 to 0.96 of their S, so
+# 1.5 is at least 1.5 times the largest excess. docs/analyses/float32-floor-fit.md gives
+# the data. At 1.5, a 10% edit of a negative pole's peak still fails on Pythia-70m L5.
 FLOOR_FACTOR = 1.5
 # The fixed text that measures the scores. The largest scores of a model come at its
 # first tokens (attention sinks), so any text of some length finds them.

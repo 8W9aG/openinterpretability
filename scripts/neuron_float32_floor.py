@@ -9,9 +9,8 @@ record's scale. ``scripts/float32_floor_fit.py`` checks the float32 floor that
     uv run python scripts/neuron_float32_floor.py \\
         --out docs/analyses/neuron-float32-floor.jsonl [RECORD ...]
 
-``--model`` measures that model's records of both poles in place of :data:`SELECTION`,
-and ``--per-layer N`` measures about N records of each layer and pole, evenly spaced
-(#8595).
+``--model`` measures that model's records of both poles in place of :data:`SELECTION`.
+``--per-layer N`` measures about N records of each layer and pole, evenly spaced (#8595).
 
     uv run python scripts/neuron_float32_floor.py --model Qwen/Qwen2.5-0.5B --per-layer 3 \\
         --out docs/analyses/float32-floor-records.jsonl

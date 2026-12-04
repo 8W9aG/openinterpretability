@@ -1,9 +1,9 @@
 """Fit the float32 floor of each layer to the attention scores its MLP sees (#8595).
 
-A float32 rounding of an attention score of size S is about S × 2⁻²⁴. So the rule under
-test is: the largest float32 move of a layer's neuron records is at most
-``c × S × 2⁻²⁴``, where S is the largest attention score that the layer's MLP sees
-(``mlp_sees`` in the ``scores`` rows of ``scripts/float32_sensitivity.py``). This script
+A float32 rounding of an attention score of size S is about S × 2⁻²⁴. The rule under
+test is that the largest float32 move of a layer's neuron records is at most
+``c × S × 2⁻²⁴``. S is the largest attention score that the layer's MLP sees. It is
+``mlp_sees`` in the ``scores`` rows of ``scripts/float32_sensitivity.py``. This script
 joins those rows with the record moves of ``scripts/neuron_float32_floor.py``. It
 prints one row per model and layer with the ratio ``move / (S × 2⁻²⁴)``, then one
 summary row per model.
