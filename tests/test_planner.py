@@ -934,24 +934,17 @@ def test_an_effect_draw_keeps_the_window_and_skips_claimed_poles(tmp_path):
 
 
 def test_settings_are_read_from_the_projects_table(tmp_path):
-    from openinterpretability.planner import (
-        configured_reproduce_floors,
-        coverage_target,
-        signed_models,
-    )
+    from openinterpretability.planner import coverage_target, signed_models
 
     path = tmp_path / "pyproject.toml"
     path.write_text(
         '[tool.openinterpretability]\nsigned_models = ["big/model"]\ncoverage_target = 0.5\n'
-        '[tool.openinterpretability.reproduce_floor]\n"toy/model" = 1\n'
     )
     assert signed_models(path) == ("big/model",)
     assert coverage_target(path) == 0.5
-    floors = configured_reproduce_floors(path)
-    assert floors == {"toy/model": 1.0} and isinstance(floors["toy/model"], float)
     empty = tmp_path / "empty.toml"
     empty.write_text("[project]\nname = 'x'\n")  # no [tool] table at all
-    assert (signed_models(empty), configured_reproduce_floors(empty)) == ((), {})
+    assert signed_models(empty) == ()
     assert coverage_target(empty) == planner_models.DEFAULT_COVERAGE_TARGET
     assert configured_models(empty) == ()
 
