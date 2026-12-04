@@ -431,7 +431,7 @@ def _render_model(
     shown = {"circuits": found, "hubs": found_hubs, "circuits_page": circuits_href(model.slug),
              "sister_graphs": graphs[0], "head_sister_graphs": graphs[1]}  # fmt: skip
     render(model.href, "model.html", model=model, recent=recent_experiments(model), **shown)
-    circuit_of = render_circuits(render, model, found, found_hubs)
+    circuit_of = render_circuits(render, model, found, found_hubs, studied)
     for layer in model.layers:
         render(layer.href, "layer.html", model=model, layer=layer)
 

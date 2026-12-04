@@ -11,7 +11,6 @@ openinterpretability/builder/aligned.py::aligned_latents
 openinterpretability/builder/charts.py::probe_chart
 openinterpretability/builder/charts.py::vocab_chart
 openinterpretability/builder/charts.py::causal_chart
-openinterpretability/builder/circuit_pages.py::render_circuits
 openinterpretability/builder/compiler.py::explanation_view
 openinterpretability/builder/compiler.py::explanation_view.window
 openinterpretability/builder/compiler.py::pole_scans

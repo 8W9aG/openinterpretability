@@ -21,6 +21,7 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
     from openinterpretability.builder.circuit_units import load_circuit_data
     from openinterpretability.builder.concept_map_view import load_maps
     from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTER_CIRCUITS_PATH
     from openinterpretability.concept_map import MAPS_DIR
     from openinterpretability.core.draws import load_draws, load_stops
     from openinterpretability.core.errata import load_errata
@@ -30,7 +31,8 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
         "stops": load_stops(wiki_dir),
         "errata": load_errata(wiki_dir),
         "explanations": load_views(wiki_dir, states),  # each prompt's explanations, and if stale
-        "circuits": load_circuit_data(wiki_dir),  # registry circuits, their records, hub norms
+        # registry circuits, their records, hub norms and their tasks in other models (#8561)
+        "circuits": load_circuit_data(wiki_dir, sisters_path=SISTER_CIRCUITS_PATH),
         "concept_map": load_maps(MAPS_DIR),  # the shared concept map (#4422, #4586)
     }
 

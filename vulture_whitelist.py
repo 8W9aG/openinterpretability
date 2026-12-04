@@ -287,3 +287,6 @@ target_kl  # a KLSteeredSet field (openinterpretability/core/steering.py), store
 _._one_text_per_prompt  # KLSteeredTexts' validator (openinterpretability/core/steering.py)
 kl_calibrated  # a SteeringSamples field, stored in records; the output score reads it (#3211)
 padding_side  # a tokenizer attribute that the tokenizer reads (scripts/attention_grad_check.py)
+_.source_href  # SisterPair, read by templates/circuit_unit.html (#8561)
+_.sister_href  # SisterPair and SisterCircuitView, read by templates/circuit_unit.html (#8561)
+_.task_passes  # SisterCircuitView, read by templates/circuit_unit.html (#8561)

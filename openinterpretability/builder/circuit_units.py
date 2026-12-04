@@ -37,12 +37,20 @@ class CircuitData:
     lineage: list[dict] = field(default_factory=list)  # data/circuits/<model>.jsonl
     records: list[tuple[str, CircuitRecord]] = field(default_factory=list)  # (source, record)
     norms: dict = field(default_factory=dict)  # hubs.load_norms
+    sisters: list = field(default_factory=list)  # circuit_sisters.SisterCircuitRow, by source
 
 
-def load_circuit_data(wiki_dir: Path, circuits_dir: Path = CIRCUITS_DIR, hubs_dir=None) -> dict:
-    """Each model's :class:`CircuitData`, keyed by model slug. Missing files give nothing."""
+def load_circuit_data(
+    wiki_dir: Path, circuits_dir: Path = CIRCUITS_DIR, hubs_dir=None, sisters_path=None
+) -> dict:
+    """Each model's :class:`CircuitData`, keyed by model slug. Missing files give nothing.
+
+    ``sisters_path`` is the JSONL of ``open-interpretability circuit-sisters`` (#8561). Each
+    row goes to the data of its source circuit's model. None reads no rows.
+    """
     import json
 
+    from openinterpretability.circuit_sisters import load_rows
     from openinterpretability.hubs import HUBS_DIR, load_norms
 
     out: dict[str, CircuitData] = {}
@@ -55,6 +63,8 @@ def load_circuit_data(wiki_dir: Path, circuits_dir: Path = CIRCUITS_DIR, hubs_di
         out.setdefault(path.parts[-3], CircuitData()).records.append((source, record))
     for path in sorted(Path(hubs_dir or HUBS_DIR).glob("*.jsonl")):
         out.setdefault(path.stem, CircuitData()).norms = load_norms(path)
+    for row in load_rows(sisters_path):
+        out.setdefault(row.source.rsplit("/", 1)[0], CircuitData()).sisters.append(row)
     return out
 
 
@@ -236,6 +246,7 @@ class CircuitView:
     parents: list[str]  # larger circuits this one merged into
     wiring: object | None  # builder.circuits.Circuit of the edges between members
     pages: frozenset[str]  # the ids of the circuits that have a page; a gone circuit has none
+    sisters: list[SisterCircuitView] = field(default_factory=list)  # its task in other models
 
     @property
     def layers(self) -> tuple[int, int] | None:
@@ -269,8 +280,14 @@ def _location(model, members: list[str]) -> tuple[float | None, float | None]:
     return depth, position
 
 
-def circuit_views(model, data: CircuitData, edges: list) -> list[CircuitView]:
-    """The model's registry circuits, by id, with ``edges`` (``circuit_edges``) among members."""
+def circuit_views(
+    model, data: CircuitData, edges: list, studied=frozenset(), others=None
+) -> list[CircuitView]:
+    """The model's registry circuits, by id, with ``edges`` (``circuit_edges``) among members.
+
+    ``studied`` and ``others`` go to :func:`sister_views`, for each circuit's rows in other
+    models.
+    """
     from labinacan.site.pii import scrub
 
     from openinterpretability.builder.circuits import _layout
@@ -293,13 +310,109 @@ def circuit_views(model, data: CircuitData, edges: list) -> list[CircuitView]:
             cid, circuit_href(model.slug, cid), [_member(h, units) for h in ordered],
             *_location(model, ordered), steps, stability, tasks_of(records, members, page),
             subs, parents, _layout(inside) if inside else None, pages,
+            sister_views(data.sisters, f"{model.slug}/{cid}", studied, others or {}),
         ))  # fmt: skip
     return out
+
+
+@dataclass
+class SisterPair:
+    """A source member and its sister in the other model, each with its page or None."""
+
+    source: str
+    source_href: str | None
+    sister: str
+    sister_href: str | None
+
+
+@dataclass
+class SisterCircuitView:
+    """One circuit's task, run on one other model (``circuit_sisters.SisterCircuitRow``)."""
+
+    row: object  # circuit_sisters.SisterCircuitRow
+    other_slug: str
+    pairs: list[SisterPair]  # the sister-mapped members
+    task_passes: bool  # the other model's task members carry the task
+    sister: str | None  # the other model's sister circuit, when one passes
+    sister_href: str | None  # its page, when the site has one
+
+
+def sister_views(rows, source: str, studied, others: dict) -> list[SisterCircuitView]:
+    """The rows of circuit ``source`` in other models, for its page (#8561).
+
+    Args:
+        rows: The source model's rows (``circuit_sisters.SisterCircuitRow``).
+        source: The circuit, as ``<model slug>/<circuit id>``.
+        studied: The unit pages that the build writes. A unit links only to one of these.
+        others: The circuit ids that have a page, by model slug.
+
+    Returns:
+        One view per row of ``source``, in the rows' order.
+
+    >>> sister_views([], "m/C1", set(), {}) is not None
+    True
+    """
+    from openinterpretability.builder.hrefs import circuit_href
+    from openinterpretability.core.circuit_records import CircuitPolicy
+    from openinterpretability.core.identifiers import model_slug
+
+    slug = source.rsplit("/", 1)[0]
+    policy = CircuitPolicy()
+    out = []
+    for row in (r for r in rows if r.source == source):
+        other = model_slug(row.other)
+        mapped = sorted(row.mapped.items(), key=lambda st: _sort_key(st[0]))
+        pairs = [SisterPair(s, _page(slug, s, studied), t, _page(other, t, studied))
+                 for s, t in mapped]  # fmt: skip
+        sister = row.sister_circuit(policy)
+        href = circuit_href(other, sister) if sister in others.get(other, ()) else None
+        out.append(SisterCircuitView(row, other, pairs, row.task_members.passes(policy),
+                                     sister, href))  # fmt: skip
+    return out
+
+
+def _page(slug: str, unit: str, studied) -> str | None:
+    """The page of ``unit`` (``L3/N7`` or ``L5/H1``) of model ``slug``, if the build writes it.
+
+    Args:
+        slug: The model's slug.
+        unit: The unit's label.
+        studied: The unit pages that the build writes.
+
+    Returns:
+        The page's path from the site's root, or None.
+
+    >>> _page("m", "L5/H1", {"models/m/L5/H1.html"})
+    'models/m/L5/H1.html'
+    >>> _page("m", "L3/N7", set()) is None
+    True
+    """
+    from openinterpretability.builder.hrefs import head_href, neuron_href
+
+    found = _MEMBER.fullmatch(unit)
+    if not found:
+        return None
+    href = (head_href if found[2] == "H" else neuron_href)(slug, int(found[1]), int(found[3]))
+    return href if href in studied else None
 
 
 def _sort_key(text: str) -> tuple:
     found = _MEMBER.search(text)
     return (int(found[1]), found[2] == "N", int(found[3])) if found else (0, True, 0)
+
+
+def page_ids(data: CircuitData) -> frozenset[str]:
+    """The ids of the model's circuits that have a page: the current and the merged ones.
+
+    Args:
+        data: The model's circuit data.
+
+    Returns:
+        The circuit ids.
+    """
+    from openinterpretability.circuit_ids import load_events
+
+    return frozenset(_kept(data.lineage, load_events(data.lineage)))
 
 
 def _kept(events: list[dict], current: dict[str, frozenset]) -> dict[str, frozenset]:
