@@ -1967,7 +1967,6 @@ openinterpretability/planner.py::_config
 openinterpretability/planner.py::configured_models
 openinterpretability/planner.py::signed_models
 openinterpretability/planner.py::configured_windows
-openinterpretability/planner.py::configured_reproduce_floors
 openinterpretability/planner.py::configured_licenses
 openinterpretability/planner.py::coverage_target
 openinterpretability/planner.py::others_share
@@ -2837,7 +2836,6 @@ scripts/neuron_development.py::window_loss
 scripts/neuron_development.py::measure_step
 scripts/neuron_development.py::measure_pole
 scripts/neuron_development.py::main
-scripts/neuron_float32_floor.py::neuron_records
 scripts/neuron_float32_floor.py::_strengths
 scripts/neuron_float32_floor.py::_largest
 scripts/neuron_float32_floor.py::_peak_move
