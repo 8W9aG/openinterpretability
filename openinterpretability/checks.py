@@ -461,7 +461,7 @@ def _check_new_signatures(
     A signature outside its key's validity window is not a failure here: ``reproduce``
     then runs the record, as for an unsigned one.
     """
-    sigs = {path for status, path in changes if status != "D" and path.name.endswith(".sig")}
+    sigs = {path for _, path in changes if path.name.endswith(".sig")}  # deleted: skipped below
     sigs |= {signature_path(path) for _, path in changes if path.suffix == ".json"}
     for path in sorted(sigs):
         record = path.with_suffix("")

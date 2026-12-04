@@ -637,6 +637,17 @@ def test_a_signature_of_a_listed_record_stays_write_once_when_the_record_does_no
     assert "record signatures are write-once" in messages(check_registry(base_ref="main~1"))
 
 
+def test_the_signature_of_a_rewritten_record_may_not_be_deleted(repo):
+    archived = _listed_record(repo)
+    sig = archived.with_suffix(".json.sig")
+    sig.write_text("one\n")
+    _commit_all("sign")
+    _set_field(archived, "verdict.wiring", WIRING)
+    sig.unlink()
+    _commit_all("rewrite and delete the signature")
+    assert "record signatures are write-once" in messages(check_registry(base_ref="main~1"))
+
+
 def test_changed_records_leave_out_a_gradient_rewrite(repo):
     from openinterpretability.checks import changed_records
 

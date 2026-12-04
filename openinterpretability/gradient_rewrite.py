@@ -59,10 +59,8 @@ def listed_at(base_ref: str) -> dict[str, tuple[str, ...]]:
     Returns:
         Each listed record and its fields, as :func:`parse_list` gives them.
     """
-    shown = subprocess.run(
-        ["git", "show", f"{base_ref}:{LIST.as_posix()}"], capture_output=True
-    )
-    return parse_list(shown.stdout.decode()) if shown.returncode == 0 else {}
+    shown = subprocess.run(["git", "show", f"{base_ref}:{LIST.as_posix()}"], capture_output=True)
+    return parse_list(shown.stdout.decode())  # empty when git show fails
 
 
 def _without(record: Any, fields: tuple[str, ...]) -> Any:
@@ -127,7 +125,7 @@ def allowed_rewrite(path: Path, base_ref: str, listed: dict[str, tuple[str, ...]
     )
     if shown.returncode != 0:
         return False
-    return only_fields_changed(shown.stdout, path.read_text(encoding="utf-8"), fields)
+    return only_fields_changed(shown.stdout, path.read_bytes().decode(), fields)
 
 
 def without_rewrites(paths: list[Path], base_ref: str) -> list[Path]:
@@ -296,7 +294,7 @@ def rewrite_all(
             sign(path)
         wrote.append(name)
         if log is not None:
-            with log.open("a", encoding="utf-8") as f:
-                f.write(name + "\n")
+            with log.open("ab") as f:
+                f.write(name.encode() + b"\n")
         echo(f"[{n}/{len(todo)}] {name}")
     return wrote
