@@ -12,49 +12,18 @@ writes one JSON line per row, with the stored and the new values side by side::
 
 from __future__ import annotations
 
-import hashlib
 import json
 import time
 from pathlib import Path
 
 import click
 
-from openinterpretability.core.legacy_names import LEGACY
 from openinterpretability.harness import sisters as harness
 from openinterpretability.sisters import SisterRow
 
-# The text that seeds each rotation since #3699 (2026-11-14), and the text before it.
-SEED_TEXT = "open-interpretability sisters"
-LEGACY_SEED_TEXT = f"{LEGACY} sisters"  # the project's old name (core/legacy_names.py)
 # The fields of a row that every row of one pair shares, and that a rerun keeps.
 SHARED = {"other", "model_revision", "other_revision", "corpus", "corpus_sha256", "layers",
           "other_layers"}  # fmt: skip
-
-
-def seed_with(text: str):
-    """A rotation seed function like ``harness.sisters._seed``, with ``text`` as its prefix.
-
-    Args:
-        text: The prefix of the hashed string, such as :data:`LEGACY_SEED_TEXT`.
-
-    Returns:
-        A function of ``(model_name, layer)`` that returns the seed.
-    """
-
-    def seed(model_name: str, layer: int) -> int:
-        """The seed of one layer's rotation.
-
-        Args:
-            model_name: The model whose layer is rotated.
-            layer: The layer.
-
-        Returns:
-            The first 8 bytes of the string's SHA-256, as an integer.
-        """
-        digest = hashlib.sha256(f"{text} {model_name} {layer}".encode()).digest()
-        return int.from_bytes(digest[:8])
-
-    return seed
 
 
 def units_of(rows: list[SisterRow]) -> list[tuple[int, int, str]]:
@@ -114,9 +83,9 @@ def compare(stored: SisterRow, new: SisterRow, device: str, seconds: float) -> d
               default=Path("docs/analyses/sister-neurons.jsonl"), show_default=True)  # fmt: skip
 @click.option("--corpus", type=click.Path(exists=True, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
-@click.option("--seed-text", default=SEED_TEXT, show_default=True,
-              help="The rotation seed's prefix. 'legacy' gives the prefix that rows written "
-              "before #3699 used.")  # fmt: skip
+@click.option("--seed-text", type=click.Choice(sorted(harness.ROTATION_SEEDS)), default="current",
+              show_default=True, help="The rotation seed. 'legacy' gives the seed that rows "
+              "written before #3699 used.")  # fmt: skip
 @click.option("--docs", type=click.IntRange(1), default=None,
               help="Read only the corpus's first N documents. The values then differ from the "
               "stored rows, so compare two devices' runs with each other.")  # fmt: skip
@@ -130,7 +99,7 @@ def main(source, other, device, rows_path, corpus, out, seed_text, docs):
         rows_path: The sister rows.
         corpus: The scan corpus the rows read.
         out: Where to write one JSON line per row.
-        seed_text: The prefix of the string that seeds each rotation, or ``legacy``.
+        seed_text: The name of the rotations' seed in ``harness.sisters.ROTATION_SEEDS``.
         docs: Read only this many documents, or all when None.
     """
     from openinterpretability.cli import _load_runner
@@ -148,12 +117,10 @@ def main(source, other, device, rows_path, corpus, out, seed_text, docs):
     oth = _load_runner(other, device, "float32", first.other_revision)
     texts = read_corpus(corpus)[0][:docs]  # [:None] keeps every document
     units = units_of(rows)
-    seed_text = LEGACY_SEED_TEXT if seed_text == "legacy" else seed_text
-    harness._seed = seed_with(seed_text)  # rotation() reads it, and its cache file name
     start = time.monotonic()
     found, tokens = find_sisters(
         src, oth, units, texts, other_name=other,
-        progress=lambda stage, n: click.echo(f"{stage}: {n} positions", err=True),
+        progress=lambda stage, n: click.echo(f"{stage}: {n} positions", err=True), seed=seed_text,
     )  # fmt: skip
     seconds = time.monotonic() - start
     common = first.model_dump(include=SHARED) | {"tokens": tokens, "coverage": first.coverage}

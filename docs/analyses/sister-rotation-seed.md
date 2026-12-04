@@ -6,7 +6,7 @@
 
 ## Method
 
-`scripts/sister_device_check.py` reads the stored rows of one pair. It runs `harness.sisters.find_sisters` for the same poles, with the rows' model revisions, over `corpus.jsonl`, in float32 on one device. That is the search that wrote the rows, before #8284 replaced the rotation with an estimate. `--seed-text` sets the prefix of the seeded string. `--seed-text legacy` draws the rotations from before #3699. `--docs` reads only the first documents of the corpus.
+`scripts/sister_device_check.py` reads the stored rows of one pair. It runs `harness.sisters.find_sisters` for the same poles, with the rows' model revisions, over `corpus.jsonl`, in float32 on one device. That is the search that wrote the rows, before #8284 replaced the rotation with an estimate. `--seed-text` names the seed in `harness.sisters.ROTATION_SEEDS`. `--seed-text legacy` draws the rotations from before #3699. `--docs` reads only the first documents of the corpus.
 
 Four runs, all of the Qwen2.5-0.5B → GPT-2 pair (419 rows, 192,742 positions):
 
@@ -32,7 +32,24 @@ The rows are in [`sister-rotation-seed.jsonl`](sister-rotation-seed.jsonl).
 
 **The device changes no value.** Run 1 gives the CPU pilot's `rotated` values exactly, on all 413 rows that the pilot shares. On 50 documents, the CPU and MPS give the same top match, back match, top Pearson value and sister call for all 419 rows. Two `rotated` values differ by 0.0001. So the release search doesn't need to run Qwen on the CPU, or record its device.
 
-**Other pairs.** GPT-2 → Pythia-70m reproduced in #4018 because all its rows were written after 2026-11-14. In six pairs, 1,065 measured rows were written before that date: the six ordered pairs of GPT-2, Qwen2.5-0.5B and Qwen2.5-1.5B. These rows reproduce only with the old seed. #9040 holds whether to measure them again or to record the seed in each row.
+**Other pairs.** GPT-2 → Pythia-70m reproduced in #4018 because all its rows were written after 2026-11-14. In six pairs, 1,065 measured rows were written before that date: the six ordered pairs of GPT-2, Qwen2.5-0.5B and Qwen2.5-1.5B. These rows reproduce only with the old seed.
+
+## The seed in each row
+
+Issue #9040 records the seed in each row, and does not measure the rows again. Each row of the 1,065 now has `rotation_seed: legacy`. All other rows have no seed, which means the current seed. `find_sisters` and `rotation` take the seed's name, so a rerun of a legacy row draws its own rotations.
+
+`scripts/sister_seed_rows.py` dates each measured row by the first-parent history of `sister-neurons.jsonl` on `main`. A row is legacy when its slug, other model and `rotated` value first appear in a commit that doesn't contain #3699. The counts by pair:
+
+| Pair | Measured rows | Legacy rows |
+| --- | --- | --- |
+| Qwen2.5-0.5B → Qwen2.5-1.5B | 419 | 312 |
+| Qwen2.5-0.5B → GPT-2 | 419 | 312 |
+| GPT-2 → Qwen2.5-0.5B | 247 | 181 |
+| GPT-2 → Qwen2.5-1.5B | 246 | 180 |
+| Qwen2.5-1.5B → Qwen2.5-0.5B | 100 | 40 |
+| Qwen2.5-1.5B → GPT-2 | 100 | 40 |
+
+For Qwen2.5-0.5B → GPT-2, the dates agree with the reruns above on all 419 rows. No row of the other five pairs was run again.
 
 ## Caveats
 
