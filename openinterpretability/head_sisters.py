@@ -45,6 +45,20 @@ class HeadSisterMatch(StrictModel):
     back_slug: str
     back_pearson: float
 
+    def slug(self, other: str) -> str:
+        """The slug of this head in model ``other``.
+
+        Args:
+            other: The name of the model that has this head.
+
+        Returns:
+            The head's slug, ``model/L<layer>/H<head>``.
+
+        >>> HeadSisterMatch.model_construct(layer=2, head_idx=5).slug("org/m")
+        'org--m/L2/H5'
+        """
+        return f"{model_slug(other)}/L{self.layer}/H{self.head_idx}"
+
 
 class HeadSisterRow(StrictModel):
     """One VERIFIED head against one other model.
@@ -72,6 +86,36 @@ class HeadSisterRow(StrictModel):
     other_layers: int
     null_shifts: int = 0
     null_hits: list[int] = []
+
+    # The site's sister graph reads a head row and a pole row (sisters.SisterRow) with the
+    # same code (#7683). These three properties have the names and meaning of SisterRow's.
+
+    @property
+    def top(self) -> HeadSisterMatch | None:
+        """The best match, or None when the row has no matches.
+
+        >>> HeadSisterRow.model_construct(matches=[]).top is None
+        True
+        """
+        return self.matches[0] if self.matches else None
+
+    @property
+    def reference(self) -> float:
+        """The correlation that a sister must beat: always the measured ``rotated``.
+
+        >>> HeadSisterRow.model_construct(rotated=0.25).reference
+        0.25
+        """
+        return self.rotated
+
+    @property
+    def estimated(self) -> bool:
+        """Whether :attr:`reference` is an estimate. A head row always measures it.
+
+        >>> HeadSisterRow.model_construct().estimated
+        False
+        """
+        return False
 
     @property
     def mutual(self) -> bool:
