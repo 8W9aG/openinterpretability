@@ -180,13 +180,42 @@ def test_an_edit_before_the_last_block_changes_the_readout_and_kl(toy_model):
     got = readout_scores(
         runner, wins, keep, 0, readout, {"none": lambda x: x, "big": lambda x: x + 5.0}
     )
-    clean, kl_none = got["none"]
-    assert torch.allclose(clean, got["clean"][0]) and kl_none == pytest.approx(0.0, abs=1e-6)
+    clean, kl_none, next_none = got["none"]
+    assert torch.allclose(clean, got["clean"].scores) and kl_none == pytest.approx(0.0, abs=1e-6)
     with torch.no_grad():
         x = toy_model.embed(torch.tensor([[1, 2, 3, 4]]))
         for block in toy_model.model.layers:
             x = block(x)
-    assert torch.allclose(got["clean"][0], x[0, [1, 2, 3]] @ readout, atol=1e-5)
-    big, kl_big = got["big"]
-    assert not torch.allclose(big, got["clean"][0]) and kl_big > 0
-    assert got["clean"][1] == 0.0  # the clean run has no KL of its own
+        logp = toy_model.lm_head(x)[0].log_softmax(-1)
+    assert torch.allclose(got["clean"].scores, x[0, [1, 2, 3]] @ readout, atol=1e-5)
+    # The next token of positions 1 and 2 is in the window; position 3 is the window's last.
+    want = torch.tensor([float(logp[1, 3]), float(logp[2, 4]), float("nan")])
+    assert torch.allclose(got["clean"].next_logp, want, atol=1e-5, equal_nan=True)
+    assert torch.allclose(next_none, want, atol=1e-5, equal_nan=True)
+    big, kl_big, next_big = got["big"]
+    assert not torch.allclose(big, got["clean"].scores) and kl_big > 0
+    assert not torch.allclose(next_big[:2], want[:2]) and next_big[2].isnan()
+    assert got["clean"].kl == 0.0  # the clean run has no KL of its own
+
+
+def test_next_token_shift_is_none_without_a_next_token_in_a_class():
+    from openinterpretability.harness.probe_steering import next_token_shift
+
+    nan = float("nan")
+    clean, edited = torch.tensor([-1.0, nan, -2.0]), torch.tensor([-1.5, nan, -2.0])
+    shift = next_token_shift(clean, edited, torch.tensor([True, True, False]))
+    assert (shift.positive, shift.negative) == (-0.5, 0.0)
+    assert next_token_shift(clean, edited, torch.tensor([False, True, False])) is None
+    assert next_token_shift(clean, edited, torch.tensor([True, True, True])) is None
+
+
+def test_random_directions_are_seeded_unit_vectors():
+    from openinterpretability.harness.probe_steering import random_directions
+
+    got = random_directions(16, [0, 1, 2])
+    assert list(got) == ["random:0", "random:1", "random:2"]
+    for v in got.values():
+        assert v.shape == (16,) and float(v.norm()) == pytest.approx(1.0)
+    assert not torch.allclose(got["random:0"], got["random:1"])
+    assert torch.equal(got["random:2"], random_directions(16, [2])["random:2"])
+    assert random_directions(16, []) == {}

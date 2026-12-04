@@ -31,7 +31,13 @@ from pathlib import Path
 import torch
 
 from openinterpretability.core.identifiers import Pole
-from openinterpretability.core.probing import NeuronScore, ProbeScore, SiteProbes, SparsePoint
+from openinterpretability.core.probing import (
+    RANDOM_DIRECTIONS,
+    NeuronScore,
+    ProbeScore,
+    SiteProbes,
+    SparsePoint,
+)
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
 from openinterpretability.core.stats import rank_columns
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward, pole_strength
@@ -394,16 +400,17 @@ def compare(
     seed: int,
     l2: float = DEFAULT_L2,
     intervene: bool = False,
+    n_random: int = RANDOM_DIRECTIONS,
 ) -> dict:
     """Every score of :class:`ProbeComparison` except what names the labels.
 
-    With ``intervene``, it also runs ``probe_steering.residual_tests``.
+    With ``intervene``, it also runs ``probe_steering.residual_tests``, with ``n_random``
+    random directions as the control.
     """
     ident = submission.identifier
     layer, neuron, pole = ident.layer, ident.neuron_idx, ident.pole
-    keeps, sets = token_sets(
-        runner, (train_wins, test_wins), layer, (max_positive, max_negative), seed
-    )
+    wins = (train_wins, test_wins)
+    keeps, sets = token_sets(runner, wins, layer, (max_positive, max_negative), seed)
     train, test = sets
     sign = 1.0 if pole == "positive" else -1.0
     basis = sign * torch.nn.functional.one_hot(torch.tensor(neuron), train.hidden.shape[1])
@@ -421,7 +428,7 @@ def compare(
     if intervene:  # imported here: probe_steering imports this module
         from openinterpretability.harness.probe_steering import residual_tests
 
-        causal = residual_tests(runner, layer, fitted, write, (train_wins, test_wins), keeps, sets)
+        causal = residual_tests(runner, layer, fitted, write, wins, keeps, sets, n_random)
     (train_pos, train_neg), (test_pos, test_neg) = train.counts, test.counts
     return {
         "slug": ident.slug,
