@@ -375,18 +375,18 @@ def _print_next_turn(
     slug: str, wiki_dir, corpus, proposer, reviewer, weekly_corpus: bool = False,
     others: dict | None = None,
 ) -> None:  # fmt: skip
-    """The steps of an until-verified draw's next turn on ``slug``, after its claim (#4485)."""
+    """The steps of the draw's next turn on ``slug`` (#4485); none is a normal end (#9216)."""
     from openinterpretability import until_verified as uv
     from openinterpretability.draw_steps import render
     from openinterpretability.draw_steps import steps as draw_steps
 
+    slug, state = uv.known_unit(slug, Path(wiki_dir))
+    if state is None:
+        raise click.ClickException(f"{slug} has no records in {wiki_dir}: check the slug.")
     plan = uv.next_turn(slug, Path(wiki_dir))
     if plan is None:
-        from openinterpretability.planner_states import load_states
-
-        state = load_states(Path(wiki_dir)).get(slug)
-        why = f" ({state.exhausted})" if state is not None and state.exhausted else ""
-        raise click.ClickException(f"{slug} has no superseding follow-up{why}: the draw ends here.")
+        click.echo(uv.draw_end(slug, state))
+        return
     c = plan.choice
     click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
     next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus,

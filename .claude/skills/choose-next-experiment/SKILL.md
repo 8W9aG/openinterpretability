@@ -42,13 +42,7 @@ Both matter, and so do null results. A REJECTED or NEEDS_REVISION verdict is dat
 
 In Claude Code, use the `neuron-proposer`, `neuron-reviewer` and `explanation-judge` subagents with the two-step commands instead of an LLM API.
 
-Start the model worker once per session, before the first experiment (#8210). Each step below then loads its model once in the worker, not once per command:
-
-```bash
-uv run open-interpretability worker   # with Bash's run_in_background; it stops after 60 idle minutes
-```
-
-Start it with the Bash tool's `run_in_background` option. Don't add `&`, a redirection or an `export`: a loop session refuses them (#3258). A loop session or `explain --run` already sets `OPENINTERPRETABILITY_WORKER` to the worker's default socket. In an interactive session, export the path that the worker prints. Without the worker, the commands run in their own process, as before. A GPU failure isn't retried in the worker: run that command again without the variable.
+The model worker keeps each model loaded between the steps below (#8210). When `OPENINTERPRETABILITY_WORKER` names a socket, the first model step starts the worker on it, and it stops after 15 idle minutes (#9216). A loop session or `explain --run` sets the variable already. So don't start, check, stop or `export` the worker, and don't put `OPENINTERPRETABILITY_WORKER=…` before a command: a loop session refuses those commands. In an interactive session, set the variable once to use a worker, for example `export OPENINTERPRETABILITY_WORKER=$XDG_RUNTIME_DIR/openinterpretability-worker.sock`. Without the variable, each command runs in its own process. A GPU failure isn't retried in the worker: run that command again without the variable.
 
 Each subagent tells you when it finishes. Don't wait for one with `sleep`, which the harness blocks, or with `McpTaskCheck`, which checks only MCP tasks: both fail (#3258).
 

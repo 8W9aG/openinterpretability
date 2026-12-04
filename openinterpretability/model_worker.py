@@ -11,9 +11,14 @@ waits for the output and exits with the command's code. Otherwise, or if the wor
 reached, the command runs in this process as before. :func:`main` imports neither the CLI nor
 PyTorch until it has to, so a forwarded command starts fast.
 
-The protocol is one JSON line from the client: the arguments, the working directory and the
-environment. Then come JSON lines from the worker: ``{"out": text}``, ``{"err": text}``, and
-last ``{"exit": code}``.
+When no worker answers on the socket, :func:`main` starts one itself (:func:`start`), in its
+own session, and then sends the command to it (#9216). So an agent never starts, checks or
+waits for a worker. The worker that a command starts stops after :data:`AUTO_IDLE_MINUTES`.
+
+The protocol is one JSON line from the client: the arguments, the working directory, the
+environment and the client's :func:`code_stamp`. Then come JSON lines from the worker:
+``{"out": text}``, ``{"err": text}``, and last ``{"exit": code}``. When the stamps differ,
+the worker sends only ``{"stale": true}`` and stops, so that a worker never runs old code.
 """
 
 from __future__ import annotations
@@ -35,11 +40,21 @@ FORWARDED = frozenset({"audit", "review", "score", "activations", "verify", "mea
 long-running commands would hold the worker, so they stay in their own process."""
 
 IDLE_MINUTES = 60  # the worker exits after this long without a request
+# A worker that a command started stops sooner. A subagent answers in 2–4 minutes, so one
+# experiment loads each model once, and an idle machine gets its memory back soon (#9216).
+AUTO_IDLE_MINUTES = 15
+START_SECONDS = 60  # how long a command waits for the worker that it started to listen
+STALE = b'{"stale": true}\n'  # the worker's reply to a request from other code
 MAX_SOCKET_PATH = 104  # bytes: the smallest limit of a Unix socket's path (macOS); Linux allows 107
 
 
-def default_socket() -> Path:
+def default_socket(checkout: Path | None = None) -> Path:
     """The worker's default socket: in the user's runtime folder, else the system's temp folder.
+
+    Args:
+        checkout: A checkout of the repository, for a socket of its own. Two loops in two
+            worktrees then don't share one worker, which runs one checkout's code. None for
+            the one socket of an interactive user.
 
     Returns:
         The path, which is short enough for a Unix socket on Linux and macOS.
@@ -49,14 +64,38 @@ def default_socket() -> Path:
         >>> monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
         >>> default_socket()
         PosixPath('/run/user/7/openinterpretability-worker.sock')
+        >>> default_socket(Path("/a")).name
+        'openinterpretability-worker-6a50dc85.sock'
         >>> monkeypatch.delenv("XDG_RUNTIME_DIR")
         >>> default_socket().parent == Path(__import__("tempfile").gettempdir())
         True
     """
+    import hashlib
     import tempfile
 
     folder = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-    return Path(folder) / "openinterpretability-worker.sock"
+    if checkout is None:
+        return Path(folder) / "openinterpretability-worker.sock"
+    digest = hashlib.sha256(str(checkout.resolve()).encode()).hexdigest()[:8]
+    return Path(folder) / f"openinterpretability-worker-{digest}.sock"
+
+
+def code_stamp() -> str:
+    """The code that this process runs: the package's folder and its newest ``.py`` change.
+
+    A ``git switch`` or ``git pull`` that changes a module changes the stamp. The worker
+    compares the stamp of each request with its own (:func:`handle`).
+
+    Returns:
+        ``<folder>:<newest change time in ns>``.
+
+    Examples:
+        >>> code_stamp().startswith(str(Path(__file__).parent) + ":")
+        True
+    """
+    root = Path(__file__).parent
+    newest = max(path.stat().st_mtime_ns for path in root.rglob("*.py"))
+    return f"{root}:{newest}"
 
 
 def socket_problem(path: Path) -> str | None:
@@ -224,15 +263,26 @@ def _read_line(conn) -> bytes:
     return data.rstrip(b"\n")
 
 
-def handle(conn) -> None:
+def handle(conn, stamp: str) -> bool:
     """Serve one client on ``conn``: read its request, run it, stream the output, send the code.
 
     Args:
         conn: The accepted connection.
+        stamp: The worker's :func:`code_stamp`.
+
+    Returns:
+        False when the request has another stamp, and the worker must stop: the caller sends
+        :data:`STALE`. True otherwise, also for the empty request of :func:`start`.
     """
-    request = json.loads(_read_line(conn))
+    line = _read_line(conn)
+    if not line:
+        return True
+    request = json.loads(line)
+    if request.get("stamp", stamp) != stamp:  # a client from before stamps is served
+        return False
     code = run_request(request, _Stream(conn, "out"), _Stream(conn, "err"))
     conn.sendall((json.dumps({"exit": code}) + "\n").encode())
+    return True
 
 
 def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
@@ -255,7 +305,12 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
         os.umask(old)
     server.listen()
     server.settimeout(idle_minutes * 60)
-    print(f"worker: listening on {path}; export {WORKER_ENV}={path}", flush=True)
+    stamp = code_stamp()
+    # Say "export" only when needed: a loop session refuses an export or a prefix (#9216).
+    hint = "" if os.environ.get(WORKER_ENV) == str(path) else f"; export {WORKER_ENV}={path}"
+    print(f"worker: listening on {path}{hint}", flush=True)
+    # gone: the socket's path is free again, and a new worker may have it now.
+    gone = False  # pragma: no mutate, equivalent: None is false too
     try:
         while True:
             try:
@@ -264,10 +319,18 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
                 print(f"worker: idle for {idle_minutes:g} min; stopping", flush=True)
                 return
             with conn:
-                handle(conn)
+                if not handle(conn, stamp):
+                    # Free the path first: the client starts a worker with its code there.
+                    server.close()
+                    path.unlink(missing_ok=True)
+                    gone = True
+                    conn.sendall(STALE)
+                    print("worker: a request came from other code; stopping")  # exit flushes it
+                    return
     finally:
         server.close()
-        path.unlink(missing_ok=True)
+        if not gone:
+            path.unlink(missing_ok=True)
 
 
 def own_socket(path: str) -> bool:
@@ -296,15 +359,14 @@ def own_socket(path: str) -> bool:
     return stat.S_ISSOCK(found.st_mode) and owned and not found.st_mode & 0o077
 
 
-def forward(path: str, argv: list[str]) -> int | None:
-    """Send the command to the worker at ``path``, print its output, and return its code.
+def _connect(path: str) -> socket.socket | None:
+    """A connection to this user's worker at ``path``, or None when none answers there.
 
     Args:
         path: The worker's socket.
-        argv: The arguments after the program's name.
 
     Returns:
-        The command's exit code, or None if the worker can't be reached.
+        The connected socket, which the caller closes.
     """
     if not own_socket(path):  # another user's socket would read our environment
         return None
@@ -315,8 +377,78 @@ def forward(path: str, argv: list[str]) -> int | None:
     except OSError:
         client.close()
         return None
+    return client
+
+
+def start(path: Path) -> bool:
+    """Start a worker on ``path`` in its own session, unless one answers there already.
+
+    A lock next to the socket stops two commands from starting two workers. The worker stops
+    after :data:`AUTO_IDLE_MINUTES` idle and writes its output to ``<socket>.log``.
+
+    Args:
+        path: The socket.
+
+    Returns:
+        Whether a worker listens on ``path`` now: not when the path can't be a socket, or
+        the worker stopped or didn't listen within :data:`START_SECONDS`.
+
+    Examples:
+        >>> start(Path("/" + "x" * 200))  # too long for a socket's path
+        False
+    """
+    import fcntl
+    import subprocess
+    import time
+
+    if socket_problem(path):
+        return False
+    with open(path.with_name(path.name + ".lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if _answers(path):  # another command started one while this one waited
+            return True
+        with open(path.with_name(path.name + ".log"), "a") as log:
+            worker = subprocess.Popen(  # noqa: S603 (this interpreter and this module)
+                [sys.executable, "-m", __name__, str(path)],
+                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )  # fmt: skip
+        deadline = time.monotonic() + START_SECONDS
+        while worker.poll() is None and time.monotonic() < deadline:
+            if _answers(path):
+                return True
+            time.sleep(0.1)
+    return False
+
+
+def _answers(path: Path) -> bool:
+    """Whether this user's worker accepts a connection on ``path``. It runs no request.
+
+    Args:
+        path: The socket.
+    """
+    client = _connect(str(path))
+    if client is not None:
+        client.close()
+    return client is not None
+
+
+def forward(path: str, argv: list[str]) -> int | None:
+    """Send the command to the worker at ``path``, print its output, and return its code.
+
+    Args:
+        path: The worker's socket.
+        argv: The arguments after the program's name.
+
+    Returns:
+        The command's exit code, or None if the worker can't be reached or runs other code.
+    """
+    client = _connect(path)
+    if client is None:
+        return None
     with client:
-        request = {"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ)}
+        request = {"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ),
+                   "stamp": code_stamp()}  # fmt: skip
         client.sendall((json.dumps(request) + "\n").encode())
         # Python coerces a C locale to UTF-8 (PEP 538), so the default is UTF-8 here too.
         reader = client.makefile("r", encoding="utf-8")  # pragma: no mutate, equivalent
@@ -324,6 +456,8 @@ def forward(path: str, argv: list[str]) -> int | None:
             message = json.loads(line)
             if "exit" in message:
                 return message["exit"]
+            if message.get("stale"):  # it stopped, and runs nothing for this code
+                return None
             stream = sys.stdout if "out" in message else sys.stderr
             stream.write(message.get("out", message.get("err", "")))
             stream.flush()
@@ -332,7 +466,9 @@ def forward(path: str, argv: list[str]) -> int | None:
 
 
 def main() -> None:
-    """The console entry point: forward a model step to the worker if one runs, else run here.
+    """The console entry point: forward a model step to the worker, else run it here.
+
+    With no worker on the socket, or one that runs other code, it starts one (:func:`start`).
 
     Raises:
         SystemExit: A forwarded command finished, with its exit code.
@@ -341,9 +477,24 @@ def main() -> None:
     path = os.environ.get(WORKER_ENV)
     if path and command_of(argv) in FORWARDED:
         code = forward(path, argv)
+        if code is None and start(Path(path)):
+            code = forward(path, argv)
         if code is not None:
             raise SystemExit(code)
         print(f"note: no worker at {path}; running here.", file=sys.stderr)
     from openinterpretability.cli import main as run_here
 
     run_here()
+
+
+def _serve_started(argv: list[str]) -> None:
+    """Run the worker that :func:`start` starts with ``python -m <this module> <socket>``.
+
+    Args:
+        argv: The arguments after the module: the socket.
+    """
+    serve(Path(argv[0]), AUTO_IDLE_MINUTES)
+
+
+if __name__ == "__main__":  # pragma: no cover (start runs it in its own process)
+    _serve_started(sys.argv[1:])

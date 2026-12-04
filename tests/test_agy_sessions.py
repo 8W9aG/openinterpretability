@@ -9,6 +9,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from openinterpretability import agy_sessions as agy
+from openinterpretability.claude_sessions import SESSION_RULES
 from openinterpretability.cli import cli
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,7 +68,7 @@ def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_p
         "done: RESULT: none tested",
     ]
     seen = json.loads((tmp_path / "seen.json").read_text())
-    assert seen["args"][:2] == ["-p", "Run one experiment."]
+    assert seen["args"][:2] == ["-p", f"Run one experiment.\n\n{SESSION_RULES}\n"]
     assert "--dangerously-skip-permissions" in seen["args"] and "--model" not in seen["args"]
     assert seen["product"] == "antigravity-loop"  # always, so its reviews are marked
     final = json.loads((tmp_path / "out.json").read_text())

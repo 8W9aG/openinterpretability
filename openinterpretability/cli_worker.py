@@ -22,10 +22,11 @@ from openinterpretability.model_worker import IDLE_MINUTES, WORKER_ENV
 def worker_command(socket_path: Path | None, idle_minutes: float) -> None:
     """Run a worker that keeps models loaded, so that each model step loads its model once.
 
-    Start it in the background, then export the variable that it prints. Each later `audit`,
-    `verify`, `review`, `score` or `activations` in that shell runs in the worker, which keeps the
-    models it loaded. Other commands, and any command when the worker isn't running, run in
-    their own process as before.
+    You don't have to start it: when the variable names a socket with no worker, the first
+    model step starts one there, which stops after 15 idle minutes. Each `audit`, `verify`,
+    `review`, `score`, `measure` or `activations` runs in the worker, which keeps the models
+    it loaded. Other commands, and every command when the variable isn't set, run in their
+    own process as before.
     \f
 
     Args:
