@@ -20,8 +20,8 @@ def render_circuits(
 
     The registry circuits (:mod:`openinterpretability.builder.circuit_units`) come from the
     site context's ``circuit_data``, keyed by model slug. ``studied`` is the unit pages that
-    the build writes: a circuit's sister rows link only to these, and to the circuits of
-    the models that have them.
+    the build writes. A circuit's sister rows link only to these units. They link only to
+    the circuits of models with such pages.
     """
     slug = model.slug
     pages = unit_pages(slug, found, found_hubs)
