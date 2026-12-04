@@ -12,14 +12,13 @@ behaviour in both models. A row is observational evidence for that. Reported, no
 A model has few heads, so a mutual best match can come by chance. The null of the mutual
 test (#7745) shifts the other model's rows inside each text (:func:`.shift_rows`). Then it
 takes the mutual test again. Each pair gets a fixed number of seeded shifts. Each row keeps
-the shifts in which its head had a mutual best match. :func:`pair_null` compares a pair's
+the shifts in which its head had a mutual best match. :func:`.pair_null` compares a pair's
 count of mutual matches with its count in each shift.
 """
 
 from __future__ import annotations
 
 import gc
-import hashlib
 import os
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
@@ -28,6 +27,7 @@ from pathlib import Path
 
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.strict import StrictModel
+from openinterpretability.head_sister_null import null_hits, source_of
 
 DEFAULT_PATH = Path("docs/analyses/sister-heads.jsonl")
 NULL_SHIFTS = 100  # shifts per pair for the null of the mutual test (#7745)
@@ -55,7 +55,7 @@ class HeadSisterRow(StrictModel):
     source model's positions, with each text's first token left out.
 
     ``null_hits`` are the shifts, of ``null_shifts``, in which the head had a mutual best
-    match (:func:`null_hits`). A row from before the null has ``null_shifts`` 0.
+    match (:func:`.null_hits`). A row from before the null has ``null_shifts`` 0.
     """
 
     slug: str
@@ -75,7 +75,11 @@ class HeadSisterRow(StrictModel):
 
     @property
     def mutual(self) -> bool:
-        """Whether the best match's best partner back is this head."""
+        """Whether the best match's best partner back is this head.
+
+        >>> HeadSisterRow.model_construct(slug="m/L0/H0", matches=[]).mutual
+        False
+        """
         return bool(self.matches) and self.matches[0].back_slug == self.slug
 
     @property
@@ -197,7 +201,7 @@ def head_sisters(records, load_runner: Callable, load_reader: Callable, out: Pat
 
     Each model is read once (:func:`measure`), at the revision that its head records pin
     most often. Then each pair takes the rows of the positions it shares. Each new row gets
-    the null of the mutual test (:func:`null_hits`). A row already in ``out`` without a null
+    the null of the mutual test (:func:`.null_hits`). A row already in ``out`` without a null
     gets one too, if it is of the same corpus. Its matches and ``rotated`` stay as they are.
 
     Args:
@@ -220,7 +224,7 @@ def head_sisters(records, load_runner: Callable, load_reader: Callable, out: Pat
     rows = load_rows(out)  # a rerun resumes
     plans = []
     for source, other in todo:
-        mine = [i for i, r in enumerate(rows) if r.other == other and _source_of(r) == source]
+        mine = [i for i, r in enumerate(rows) if r.other == other and source_of(r) == source]
         have = {rows[i].slug for i in mine}
         heads = {s: v for s, v in verified_heads(records, errata, source).items() if s not in have}
         bare = [i for i in mine if not rows[i].null_shifts]
@@ -262,19 +266,10 @@ def _with_null(row: HeadSisterRow, heads: int, shifts: int, hits: list) -> HeadS
         row: A row.
         heads: The source model's heads per layer.
         shifts: The shifts of the null.
-        hits: The shifts with a mutual match, per strength column (:func:`null_hits`).
+        hits: The shifts with a mutual match, per strength column (:func:`.null_hits`).
     """
     column = _column(row.slug, heads)
     return row.model_copy(update={"null_shifts": shifts, "null_hits": hits[column]})
-
-
-def _source_of(row: HeadSisterRow) -> str:
-    """The slug of the source model of ``row``: its slug without the layer and head.
-
-    Args:
-        row: A row.
-    """
-    return row.slug.rsplit("/", 2)[0]
 
 
 def _column(slug: str, heads: int) -> int:
@@ -305,103 +300,6 @@ def _write(out: Path, rows: Sequence[HeadSisterRow]) -> None:
     tmp = out.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text("".join(row.model_dump_json() + "\n" for row in rows))
     tmp.replace(out)
-
-
-def null_seed(source: str, other: str) -> int:
-    """The seed of a pair's shifts, so that a rerun draws the same ones.
-
-    Args:
-        source: The source model.
-        other: The other model.
-
-    Returns:
-        A 64-bit seed.
-
-    >>> null_seed("a", "b") == null_seed("a", "b") != null_seed("b", "a")
-    True
-    """
-    digest = hashlib.sha256(f"open-interpretability head-sisters null {source} {other}".encode())
-    return int.from_bytes(digest.digest()[:8])
-
-
-def null_hits(a: Measured, b: Measured, shifts: int) -> list[list[int]]:
-    """For each head of ``a``, the shifts in which it has a mutual best match in ``b``.
-
-    Each shift turns ``b``'s rows inside each text (:func:`.shift_rows`). The same shifts
-    serve every head of the pair, so the count of mutual heads in one shift is exact.
-
-    Args:
-        a: The source model's reading.
-        b: The other model's reading.
-        shifts: How many shifts.
-
-    Returns:
-        One list of shift indices per strength column of ``a``.
-    """
-    import torch
-
-    from openinterpretability.harness import head_sisters as hs
-
-    rows_a, rows_b = hs.paired_rows(a.tokens, b.tokens)
-    s_a, s_b = a.strengths[rows_a], b.strengths[rows_b]
-    sizes = hs.paired_sizes(a.tokens, b.tokens)
-    generator = torch.Generator().manual_seed(null_seed(a.name, b.name))
-    hits: list[list[int]] = [[] for _ in range(s_a.shape[1])]
-    for shift in range(shifts):
-        found = hs.mutual_heads(s_a, s_b[hs.shift_rows(sizes, generator)])
-        for column in found.nonzero().flatten().tolist():
-            hits[column].append(shift)
-    return hits
-
-
-@dataclass(frozen=True)
-class PairNull:
-    """One pair's mutual best matches, against the null of the mutual test.
-
-    ``expected`` is the mean count of mutual heads over the shifts. ``p`` is the share of
-    the shifts, with the observation counted as one more, whose count is at least
-    ``mutual``.
-    """
-
-    source: str
-    other: str
-    heads: int
-    mutual: int
-    sisters: int
-    expected: float
-    p: float
-
-
-def pair_null(rows: Sequence[HeadSisterRow]) -> list[PairNull]:
-    """Each pair's count of mutual best matches, against its count in each shift.
-
-    Only rows with a null count. A pair whose rows have different numbers of shifts uses
-    the shifts that every row has.
-
-    Args:
-        rows: The rows (:func:`load_rows`).
-
-    Returns:
-        One :class:`PairNull` per pair, in the order of the rows.
-
-    >>> pair_null([])
-    []
-    """
-    groups: dict[tuple[str, str], list[HeadSisterRow]] = defaultdict(list)
-    for row in rows:
-        if row.null_shifts:
-            groups[(_source_of(row), row.other)].append(row)
-    out = []
-    for (source, other), group in groups.items():
-        shifts = min(row.null_shifts for row in group)
-        count = Counter(hit for row in group for hit in row.null_hits if hit < shifts)
-        mutual = sum(row.mutual for row in group)
-        above = sum(count[shift] >= mutual for shift in range(shifts))
-        out.append(PairNull(
-            source, other, len(group), mutual, sum(row.sister is not None for row in group),
-            round(sum(count.values()) / shifts, 2), round((1 + above) / (1 + shifts), 4),
-        ))  # fmt: skip
-    return out
 
 
 def _revision_of(records: Sequence, name: str) -> str | None:

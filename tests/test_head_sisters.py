@@ -10,7 +10,7 @@ import pytest
 import torch
 from click.testing import CliRunner
 
-from openinterpretability import cli_sisters, head_sisters
+from openinterpretability import cli_sisters, head_sister_null, head_sisters
 from openinterpretability.builder import wiki as wiki_module
 from openinterpretability.cli import cli
 from openinterpretability.core.identifiers import HeadIdentifier
@@ -396,16 +396,16 @@ def test_the_null_of_a_copy_is_rarely_mutual_and_is_seeded():
     sizes = [40] * 10
     s = torch.randn(sum(sizes), 6)
     a, b = _measured("a", s, sizes), _measured("b", s.clone(), sizes)
-    hits = head_sisters.null_hits(a, b, 20)
+    hits = head_sister_null.null_hits(a, b, 20)
     assert len(hits) == 6 and all(h == sorted(h) and set(h) <= set(range(20)) for h in hits)
     assert sum(map(len, hits)) < 6 * 20  # noise has no mutual match that every shift keeps
-    assert head_sisters.null_hits(a, b, 20) == hits  # the same shifts on a rerun
-    assert head_sisters.null_hits(b, a, 20) != hits  # each pair has its own seed
+    assert head_sister_null.null_hits(a, b, 20) == hits  # the same shifts on a rerun
+    assert head_sister_null.null_hits(b, a, 20) != hits  # each pair has its own seed
     # A shift keeps each text's rows inside it. So a series that is constant in each text
     # is mutual in every shift, when it differs between texts.
     steps = torch.repeat_interleave(torch.randn(10, 2), 40, dim=0)
     both = _measured("a", steps, sizes), _measured("b", steps, sizes)
-    assert head_sisters.null_hits(*both, 5) == [list(range(5))] * 2
+    assert head_sister_null.null_hits(*both, 5) == [list(range(5))] * 2
 
 
 def test_a_row_is_mutual_when_its_best_match_points_back():
@@ -430,7 +430,7 @@ def test_pair_null_counts_the_mutual_heads_in_each_shift():
         _null_row("n/L0/H0", "o", [1], shifts=4, mutual=False),
     ]
     rows[2] = rows[2].model_copy(update={"null_shifts": 13})
-    found = head_sisters.pair_null(rows)
+    found = head_sister_null.pair_null(rows)
     assert [(p.source, p.other) for p in found] == [("m", "o"), ("m", "p"), ("n", "o")]
     m_o, m_p, n_o = found
     # Shift counts: 0 → 3, 1 → 2, 2 → 1, 9 → 1, others 0. Two heads are mutual.

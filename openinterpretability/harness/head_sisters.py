@@ -89,6 +89,10 @@ def paired_sizes(tokens_a: Sequence, tokens_b: Sequence) -> list[int]:
 
     Returns:
         One count per text. The counts add up to the number of paired rows.
+
+    >>> from openinterpretability.harness.sisters import Tokens
+    >>> paired_sizes([Tokens([1, 2], [1, 2])], [Tokens([3, 4], [1, 2])])
+    [1]
     """
     pairs = zip(tokens_a, tokens_b, strict=True)
     return [len(shared_boundaries(x.ends, y.ends)[0]) for x, y in pairs]

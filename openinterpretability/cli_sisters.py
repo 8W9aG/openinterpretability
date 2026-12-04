@@ -218,7 +218,8 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, shifts, 
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
     from openinterpretability.evidence import read_corpus
-    from openinterpretability.head_sisters import head_sisters, load_rows, pair_null
+    from openinterpretability.head_sister_null import pair_null
+    from openinterpretability.head_sisters import head_sisters, load_rows
 
     todo = _todo(wiki_dir, model_name, others)
     texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
