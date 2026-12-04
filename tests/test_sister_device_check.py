@@ -37,13 +37,11 @@ def _row(slug: str, rotated: float | None, pearson: float, back: str, **extra) -
     )  # fmt: skip
 
 
-def test_the_current_seed_text_gives_the_search_seed():
-    assert sdc.seed_with(sdc.SEED_TEXT)("m", 3) == harness._seed("m", 3)
-
-
-def test_the_legacy_seed_text_gives_another_seed():
-    assert sdc.seed_with(sdc.LEGACY_SEED_TEXT)("m", 3) != harness._seed("m", 3)
-    assert sdc.LEGACY_SEED_TEXT == LEGACY + " sisters"
+def test_the_seed_names_give_the_current_and_the_legacy_seed():
+    assert harness.ROTATION_SEEDS["current"] == "open-interpretability sisters"
+    assert harness.ROTATION_SEEDS["legacy"] == LEGACY + " sisters"
+    assert harness._seed("m", 3) == harness._seed("m", 3, "current")
+    assert harness._seed("m", 3, "legacy") != harness._seed("m", 3)
 
 
 def test_units_read_layer_neuron_and_pole_from_the_slug():
@@ -80,13 +78,11 @@ def test_main_searches_only_the_pairs_measured_rows(tmp_path, monkeypatch, seed_
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text("".join(json.dumps({"text": f"doc {i}"}) + "\n" for i in range(3)))
     loads, calls = [], {}
-    monkeypatch.setattr(harness, "_seed", harness._seed)  # main replaces it; undo after
     monkeypatch.setattr("openinterpretability.cli._load_runner",
                         lambda *a: loads.append(a) or a[0])  # fmt: skip
 
-    def fake_find(src, oth, units, texts, *, other_name, progress):
-        calls.update(units=units, texts=len(texts), other_name=other_name)
-        calls["seed"] = harness._seed("m", 1)
+    def fake_find(src, oth, units, texts, *, other_name, progress, seed):
+        calls.update(units=units, texts=len(texts), other_name=other_name, seed=seed)
         progress("forward", 5)
         m = Match(3, 7, "positive", 0.71)
         return {units[0]: Sisters([m], [Match(5, 3833, "positive", 0.6)], 0.2)}, 42
@@ -104,8 +100,8 @@ def test_main_searches_only_the_pairs_measured_rows(tmp_path, monkeypatch, seed_
     assert loads == [(SOURCE, "cpu", "float32", "r1"), (OTHER, "cpu", "float32", "r2")]
     assert calls["units"] == [(5, 3833, "positive")]
     assert calls["texts"] == read and calls["other_name"] == OTHER
-    expected = {None: sdc.SEED_TEXT, "legacy": sdc.LEGACY_SEED_TEXT}[seed_text]
-    assert calls["seed"] == sdc.seed_with(expected)("m", 1)
+    expected = seed_text or "current"
+    assert calls["seed"] == expected
     (line,) = [json.loads(x) for x in out.read_text().splitlines()]
     assert line["slug"] == keep and line["tokens"] == 42 and line["rotated"] == 0.2
     assert line["top_pearson"] == 0.71 and line["sister"] is True
