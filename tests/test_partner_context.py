@@ -11,7 +11,12 @@ from openinterpretability.core.partners import CorrelatedNeuron
 from openinterpretability.harness.covariance import PartnerSearch
 from tests.test_covariance import _planted
 
-UNIT = SimpleNamespace(kind="mlp_neuron_pole", model_name="openai-community/gpt2", layer=3)
+UNIT = SimpleNamespace(
+    kind="mlp_neuron_pole",
+    model_name="openai-community/gpt2",
+    layer=3,
+    slug="openai-community--gpt2/L3/N0-positive",
+)
 
 
 def _partner(idx, pole="positive", tokens=()):

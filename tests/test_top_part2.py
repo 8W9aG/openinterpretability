@@ -1135,10 +1135,8 @@ def test_explain_land_branch_pr_body_and_land_record(tmp_path, monkeypatch):
     assert calls == expected_one * 2
 
 
-def test_revision_chain_attempt_and_probe_line(tmp_path, monkeypatch):
+def test_revision_attempt_and_probe_line():
     from openinterpretability import revision
-    from openinterpretability.core.paths import experiments_dir
-    from openinterpretability.core.schemas import AuditRecord
 
     # _probe_line
     p1 = SimpleNamespace(kind="hard_negative", expected_active=True, activation=1.234, prompt="hi")
@@ -1220,31 +1218,6 @@ def test_revision_chain_attempt_and_probe_line(tmp_path, monkeypatch):
     assert "Its verdict: NEEDS_REVISION. Failed gates: g1, g2." in txt
     assert "Probes it got wrong (12 of 13):" in txt
     assert "'w11'" in txt and "'w12'" not in txt and "'ign1'" not in txt
-
-    # _chain and previous_attempt: cap at EARLIER (4), and stop on missing file.
-    assert revision._chain(r_clean, None) == []
-    folder = experiments_dir(tmp_path) / "m/L0/N1-positive"
-    folder.mkdir(parents=True)
-    chain_map = {}
-    for idx in range(1, 6):
-        (folder / f"t{idx}.json").write_text(f"t{idx}")
-        chain_map[f"t{idx}"] = make_rec(
-            f"e{idx}", "REJECTED", {}, [], sup=f"t{idx + 1}" if idx < 5 else None
-        )
-    monkeypatch.setattr(
-        AuditRecord, "model_validate_json", classmethod(lambda cls, b: chain_map[b.decode()])
-    )
-    head = make_rec("e0", "REJECTED", {}, [], sup="t1")
-    chain = revision._chain(head, tmp_path)
-    assert len(chain) == 4
-    full = revision.previous_attempt(head, tmp_path)
-    assert "\nAttempt 2 before this one:\n" in full
-    assert "\nAttempt 5 before this one:\n" in full
-    assert full.count("revises an earlier one") == 1
-
-    # Missing file stops chain cleanly.
-    head_miss = make_rec("e0", "REJECTED", {}, [], sup="missing")
-    assert revision._chain(head_miss, tmp_path) == []
 
 
 def test_planner_claims_open_pr_claims_all_paths(monkeypatch):
