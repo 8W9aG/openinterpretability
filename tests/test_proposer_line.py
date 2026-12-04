@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from openinterpretability.agents import proposer_line
 from openinterpretability.agents.proposer import ProposerAgent
 from openinterpretability.agents.proposer_line import (
@@ -130,3 +132,56 @@ def test_the_method_tells_a_broad_unit_to_describe_its_weak_band():
     assert "For a unit that the prompt doesn't call broad, prefer a narrow" in (
         PROPOSER_METHOD.replace("\n", " ")
     )
+
+
+def _sampled(tokens: list[str], peak: int, strength: float) -> ActivatingExample:
+    """A weak-band sample as the scan cuts it: its peak is its band token."""
+    activations = [0.0] * len(tokens)
+    activations[peak] = strength
+    return ActivatingExample(
+        text="".join(tokens), tokens=tokens, activations=activations,
+        max_activation=strength, max_token_index=peak,
+    )  # fmt: skip
+
+
+def test_the_note_lists_the_scans_weak_band_sample_after_the_top_window_snippets():
+    top = _example(["x", " the", " cat"], [_weak(0.5), 0.0, SCALE])
+    sample = [_sampled([" a", " dog", " ran"], 1, _weak(0.8)), _sampled([" in"], 0, _weak(0.1))]
+    note = format_activation_line([top], weak_sample=sample)
+    head = (
+        f"Weak-band sample (windows whose peak is from {LINE:g} to {WEAK_BAND_TOP:g} × max, "
+        f"drawn at random from the whole scan, not the top examples; the peak in [[ ]]):\n"
+    )
+    assert note.index("Weak-band snippets") < note.index(head)
+    listed = note[note.index(head) + len(head) :]
+    assert f"1. ({_weak(0.8) / SCALE:.2f})  a[[ dog]] ran\n" in listed
+    assert f"2. ({_weak(0.1) / SCALE:.2f}) [[ in]]\n" in listed
+    assert note.endswith("\n\n")
+
+
+def test_without_a_sample_the_note_has_no_sample_section():
+    top = _example(["a", "b"], [0.0, SCALE])
+    note = format_activation_line([top])
+    assert "Weak-band sample" not in note
+    assert note.endswith("none in the top examples' windows.\n\n")
+    with_sample = format_activation_line([top], weak_sample=[_sampled(["c"], 0, _weak(0.5))])
+    assert "none in the top examples' windows.\nWeak-band sample (" in with_sample
+
+
+def test_the_proposal_prompt_and_propose_pass_the_sample_on(monkeypatch):
+    ident = NeuronIdentifier(model_name="m", layer=1, neuron_idx=2, pole="positive")
+    examples = [_example(["x", " cat"], [0.0, SCALE])]
+    sample = [_sampled([" dog"], 0, _weak(0.5))]
+    prompt = ProposerAgent.proposal_prompt(ident, examples, weak_sample=sample)
+    assert "[[ dog]]" in prompt
+    seen = {}
+
+    def structured(self, schema, text):
+        seen["prompt"] = text
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(ProposerAgent, "structured", structured)
+    agent = ProposerAgent("external/test")
+    with pytest.raises(RuntimeError, match="stop"):
+        agent.propose(ident, examples, weak_sample=sample)
+    assert "[[ dog]]" in seen["prompt"]
