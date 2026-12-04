@@ -3,11 +3,14 @@
 For each attempt on the unit, oldest first, it prints:
 
 * the verdict;
-* the repeat check (``openinterpretability.repeat_check``): ``review`` when the
-  explanation repeats an earlier one word for word (a second review of one submission,
-  which ``audit`` never sees), ``exempt`` when it revises a NEEDS_REVISION record or is a
-  sister study, else the highest cosine to an earlier REJECTED explanation, and
-  ``REFUSED`` when that cosine is ``REPEAT_THRESHOLD`` or more;
+* the result of the repeat check (``openinterpretability.repeat_check``):
+
+  * ``review``: the explanation is an earlier one, word for word. That is a second
+    review of one submission, which ``audit`` never sees.
+  * ``exempt``: the attempt revises a NEEDS_REVISION record, or it is a sister study.
+  * Otherwise, the highest cosine to an earlier REJECTED explanation. At
+    ``REPEAT_THRESHOLD`` or more, the line says ``REFUSED``.
+
 * what the planner (``planner.candidates_for``) offers on the unit after the attempt,
   and its exhaustion reason (#8947).
 
