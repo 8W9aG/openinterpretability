@@ -1,0 +1,108 @@
+name: GitHub Wiki
+
+# Publish the registry's pages to the repository's GitHub Wiki (#3253). The records stay in
+# this repository; the wiki holds the pages that `open-interpretability wiki --github-wiki`
+# renders from them (openinterpretability/builder/github_wiki.py). The export never changes
+# an experiment or stop page that is on the wiki, so Discussion edits made there are kept.
+#
+# Only a Discussion section may change on the wiki. Before each export, the run undoes any
+# other change after the export's newest commit (builder/github_wiki_guard.py). An edit in
+# the wiki's web editor starts a run at once (the `gollum` event); the schedule catches
+# the rest. The guard trusts the commits by the identity below, so keep its email in step
+# with EXPORT_EMAIL in github_wiki_guard.py.
+#
+# A push to main publishes at once. A merge by the auto-merge bot starts no push run
+# (#3989), so the schedule publishes those. Each wiki commit names the main commit that it
+# exports. A scheduled run skips the export when the wiki already names main's head.
+#
+# The workflow token pushes to the wiki: it needs `contents: write`. A run with nothing new
+# commits and pushes nothing. If someone edits the wiki between the clone and the push, the
+# push fails, and the next run exports again from the new wiki head.
+on:
+  push:
+    branches: [main]
+  gollum:  # a page was created or edited in the wiki's web editor
+  schedule:
+    - cron: "22,52 * * * *"  # every 30 minutes, apart from deploy.yml's ticks
+  workflow_dispatch:
+
+permissions:
+  contents: write  # push to the wiki repository
+
+concurrency:
+  group: github-wiki
+  cancel-in-progress: false  # never interrupt a push
+
+jobs:
+  publish:
+    name: Export the pages to the GitHub Wiki
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD: ${{ github.sha }}
+      EVENT: ${{ github.event_name }}
+      UV_NO_SYNC: "1"  # keep the packages that ci-install.sh put in .venv
+    steps:
+      - name: Clone the wiki
+        id: wiki
+        shell: bash
+        run: |
+          set -euo pipefail
+          wiki="$RUNNER_TEMP/wiki"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" \
+            clone --quiet "https://github.com/$REPO.wiki.git" "$wiki"
+          echo "dir=$wiki" >> "$GITHUB_OUTPUT"
+          # The main commit that the wiki's last export named, or nothing.
+          pattern='s/^Exported from main \([0-9a-f]\{40\}\)$/\1/p'
+          last=$(git -C "$wiki" log -1 --format=%B | sed -n "$pattern")
+          if [ "$EVENT" = schedule ] && [ "$last" = "$HEAD" ]; then
+            echo "export=false" >> "$GITHUB_OUTPUT"
+            echo "The wiki already has main at ${HEAD:0:8}: skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "export=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: ${{ steps.wiki.outputs.export == 'true' }}
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        if: ${{ steps.wiki.outputs.export == 'true' }}
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install dependencies (CPU-only torch)
+        if: ${{ steps.wiki.outputs.export == 'true' }}
+        run: |
+          ./scripts/ci-install.sh
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Export the pages
+        if: ${{ steps.wiki.outputs.export == 'true' }}
+        shell: bash  # sets pipefail, so a failed export fails the step
+        env:
+          WIKI: ${{ steps.wiki.outputs.dir }}
+        run: |
+          open-interpretability wiki --github-wiki "$WIKI" --guard-edits | grep "^GitHub Wiki:" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Push the changed pages
+        if: ${{ steps.wiki.outputs.export == 'true' }}
+        shell: bash
+        env:
+          WIKI: ${{ steps.wiki.outputs.dir }}
+        run: |
+          set -euo pipefail
+          cd "$WIKI"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No page changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Exported from main $HEAD"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push --quiet origin HEAD
+          echo "Pushed $(git show --stat --format= HEAD | tail -n 1)." >> "$GITHUB_STEP_SUMMARY"

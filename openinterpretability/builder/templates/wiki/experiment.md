@@ -39,6 +39,9 @@
 
 - **Activating tokens:** {% for t in sub.activating_tokens %}`{{ t | cell }}`{{ ", " if not loop.last }}{% endfor %}
 
+{% if sub.output_effect %}
+- **Output effect claimed:** {{ sub.output_effect | cell }}
+{% endif %}
 - **Mechanism claimed:** {{ 'lookahead, preparing ' ~ (sub.lookahead.target_upcoming_tokens | join(', ')) if sub.lookahead.is_lookahead else 'retrospective' }}
 - **Max activation (scan):** {{ sub.max_activation | num(4) }}{% if is_head %} (head strength, \|W_O (z − z̄)\|){% elif is_feature %} (latent activation){% endif +%}
 {% if sub.head_profile %}
@@ -46,6 +49,9 @@
 - **Attention patterns** (random {{ hp.pattern_length }}-token sequences repeated twice; reported, not gated): previous token {{ hp.previous_token_score | num(2) }}, duplicate token {{ hp.duplicate_token_score | num(2) }}, induction {{ hp.induction_score | num(2) }}
 {% if hp.ov_lens %}
 - **OV lens** (weights only, {{ hp.ov_lens.tokens }} random tokens; reported, not gated): copying score {{ "{:+.2f}".format(hp.ov_lens.copying_score) }}, own token in the top {{ hp.ov_lens.k }} {{ hp.ov_lens.copy_share | num(2) }}, in the bottom {{ hp.ov_lens.k }} {{ hp.ov_lens.suppression_share | num(2) }}, median own rank {{ hp.ov_lens.median_rank }}
+{% endif %}
+{% if hp.clusters %}
+- **Top-pair clusters** ({{ hp.clusters.pairs }} top (query, key) pairs; best k-means silhouette, against the 95th percentile of a one-cloud null; reported, not gated): {% for s in hp.clusters.scores %}{{ s.vectors | upper }} {{ s.score | num(2) }} (null {{ s.null | num(2) }}){{ ", " if not loop.last }}{% endfor %}. {% if hp.clusters.clustered %}{{ hp.clusters.clustered | upper }} splits into {{ hp.clusters.clusters | length }} clusters of {{ hp.clusters.clusters | map(attribute="size") | join(", ") }} pairs{% else %}No set splits above its null{% endif %}
 {% endif %}
 {% endif %}
 {% if sub.dictionary_profile %}

@@ -34,6 +34,11 @@ TEST_GPU_ENV = "OPENINTERPRETABILITY_TEST_GPU"
 if not os.environ.get(TEST_GPU_ENV):
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
+# A `uv run` in a test's subprocess never syncs the environment that the tests run in (#8556).
+# CI installs CPU-only torch (scripts/ci-install.sh). A sync put back the locked torch while
+# other xdist workers imported from the same .venv, and a worker crashed.
+os.environ["UV_NO_SYNC"] = "1"
+
 # Where each xdist worker writes faulthandler's stack dump (#6561). A worker's stderr is
 # lost when it dies, so a crash that killed one left no trace. CI prints these on failure.
 CRASH_LOGS = Path(__file__).parents[1] / "logs"
@@ -95,6 +100,18 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
+def timeout_of(node, config) -> float | None:
+    """The seconds pytest-timeout gives ``node``: its own ``timeout`` marker, else the ini value.
+
+    A test that sets its own limit must not get the dump at the ini's limit (#8956).
+    """
+    marker = node.get_closest_marker("timeout")
+    if marker and marker.args:
+        return float(marker.args[0])
+    limit = config.getini("timeout")
+    return float(limit) if limit else None
+
+
 @pytest.fixture(autouse=True)
 def _dump_before_timeout(request):
     """Dump every stack to the worker's crash log 5 s before pytest-timeout ends the worker.
@@ -103,7 +120,7 @@ def _dump_before_timeout(request):
     exits the process. So a test that runs too long would leave no trace (#6561).
     """
     log = getattr(request.config, "crash_log", None)
-    limit = request.config.getini("timeout")
+    limit = timeout_of(request.node, request.config)
     if log is None or not limit:
         yield
         return

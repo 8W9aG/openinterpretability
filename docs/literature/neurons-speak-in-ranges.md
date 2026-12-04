@@ -46,4 +46,6 @@ The cells are changes in accuracy. Range masking removes the target class about 
 
 **Its idea is a form of mode.** A pole that fires weakly on one concept and strongly on another would be polysemantic in a way that a single explanation can't capture. Our protocol counts any value above 0.25 × the pole's maximum as active (`docs/PROTOCOL.md` §4), so it treats both bands as one claim. Goodfire's mode split (`neurons-as-an-interpretable-basis.md`) groups a pole's firings by their inputs. This paper groups them by their size. Issue #3215 can test both, and a comment there records this one.
 
+**Our VERIFIED explanations weaken at the low end.** `docs/analyses/score-bands.md` (#3222) splits each VERIFIED pole's held-out windows into 5 bands by activation. Detection precision falls from 0.81 in the strongest band to 0.65 in the weakest. About a quarter of the poles fail the weakest band beyond chance.
+
 **Its result on the bulk agrees with Goodfire's.** Goodfire finds that ablating a neuron's middle activations costs almost no loss. This paper finds that zeroing a concept's range spares other concepts. Both suggest that much of a unit's function sits in specific ranges, and not in its whole output.

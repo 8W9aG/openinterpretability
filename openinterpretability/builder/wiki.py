@@ -32,37 +32,12 @@ from typing import Literal
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 
-from openinterpretability.core.draws import ChosenStop, UnauditableDraw, load_stops, stop_path
+from openinterpretability.builder.gate_advice import GATE_ADVICE
+from openinterpretability.core.draws import ChosenStop, UnauditableDraw, stop_path
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.core.schemas import ActivatingExample, AuditRecord, ReviewPolicy
 
 ExperimentKind = Literal["review", "reevaluation", "backfill"]
-
-# Advice for each failed gate: what to change before the next submission.
-GATE_ADVICE = {
-    "enough_hard_negatives": "Re-run the review with more hard negatives (protocol minimum: "
-    "{min_hard_negatives}).",
-    "enough_holdouts": "Re-run the review with more positive holdouts (protocol minimum: "
-    "{min_holdouts}).",
-    "specificity": "The hypothesis is too broad: the hard negatives listed below fired. Narrow "
-    "the claim to exclude them (skill: `interpretability-illusions-review`).",
-    "sensitivity": "The hypothesis does not generalise: the holdouts listed below did not fire. "
-    "Narrow the claim to what actually fires, or rescan with longer context and broader data "
-    "(skill: `native-neuron-audit`).",
-    "counterfactual_reproduction": "Predicted Δ did not reproduce. Re-measure the pairs and "
-    "recalibrate the predictions, or replace pairs that test the wrong feature.",
-    "lookahead_consistent": "The measured mechanism contradicts the claim. Revisit "
-    "retrospective vs lookahead (skill: `vocab-projection-lookahead`).",
-    "independent_review": "The proposer and reviewer used the same model, and this policy "
-    "requires them to differ. Re-review with a different reviewer model.",
-    "beats_confound_baseline": "A trivial baseline (token identity, position or 'never "
-    "active') explains the probes at least as well as the hypothesis, or the scan predates "
-    "confound profiling. Rescan with `open-interpretability audit` and sharpen the claim "
-    "beyond the trigger tokens (skill: `interpretability-illusions-review`).",
-    "not_default_on": "The unit is active on at least half of its scan's tokens, so no hard "
-    "negative of a few words can stay inactive. It can't be audited as a detector; record "
-    "it as default-on (docs/PROTOCOL.md §1).",
-}
 
 
 @dataclass(frozen=True)
@@ -139,7 +114,19 @@ def _front_matter(meta: dict) -> str:
 
 
 def _read_front_matter(path: Path) -> dict:
-    lines = path.read_bytes().decode().splitlines()
+    return front_matter(path.read_bytes().decode())
+
+
+def front_matter(text: str) -> dict:
+    """The front matter at the start of a page's text.
+
+    Args:
+        text: The page's text.
+
+    Returns:
+        The front matter's keys and values; empty when the page has none.
+    """
+    lines = text.splitlines()
     if not lines or lines[0] != "---":
         return {}
     meta = {}
@@ -170,11 +157,30 @@ def write_experiment_page(
     if page.exists():
         return None
 
-    meta = _page_meta(record, kind)
-    body = _page_body(record, wiki_dir, meta, kind, previous_status)
-    page.write_bytes((_front_matter(meta) + "\n" + body).encode())
+    page.write_bytes(experiment_page_text(record, wiki_dir, kind, previous_status).encode())
     rebuild_indexes(wiki_dir)
     return page
+
+
+def experiment_page_text(
+    record: AuditRecord,
+    wiki_dir: Path,
+    kind: ExperimentKind = "review",
+    previous_status: str | None = None,
+) -> str:
+    """The text of a reviewed record's page: its front matter and its body.
+
+    Args:
+        record: A record with a verdict.
+        wiki_dir: The registry root. The page links the record by its path under it.
+        kind: How the experiment came about.
+        previous_status: The unit's verdict before this experiment, if any.
+
+    Returns:
+        The page's text.
+    """
+    meta = _page_meta(record, kind)
+    return _front_matter(meta) + "\n" + _page_body(record, wiki_dir, meta, kind, previous_status)
 
 
 def _unit_meta(ident) -> dict:
@@ -270,18 +276,33 @@ def write_stop_page(draw: UnauditableDraw, wiki_dir: Path) -> Path:
     if not page.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes((stop.model_dump_json() + "\n").encode())
-        meta = _stop_meta(stop)
-        template = _environment().get_template("stop.md")
-        body = template.render(
+        page.write_bytes(stop_page_text(stop).encode())
+    rebuild_indexes(wiki_dir)
+    return page
+
+
+def stop_page_text(stop: ChosenStop) -> str:
+    """The text of a stop's page: its front matter and its body.
+
+    Args:
+        stop: The stop of a scan on a chosen unit.
+
+    Returns:
+        The page's text.
+    """
+    meta = _stop_meta(stop)
+    body = (
+        _environment()
+        .get_template("stop.md")
+        .render(
             stop=stop,
             meta=meta,
             label=unit_label(meta),
             policy=ReviewPolicy(),
             root=home_link(stop.identifier.slug).removesuffix("README.md"),
         )
-        page.write_bytes((_front_matter(meta) + "\n" + body).encode())
-    rebuild_indexes(wiki_dir)
-    return page
+    )
+    return _front_matter(meta) + "\n" + body
 
 
 def stop_page(wiki_dir: Path | str, stop: ChosenStop) -> Path:
@@ -451,41 +472,10 @@ def rebuild_indexes(wiki_dir: Path) -> None:
     """Regenerate the gitignored README indexes from the pages' front matter."""
     wiki_dir = Path(wiki_dir)
     wiki_dir.mkdir(parents=True, exist_ok=True)
-    entries = load_entries(wiki_dir)
-    env = _environment()
-    stops: dict[str, list[ChosenStop]] = {}
-    for stop in load_stops(wiki_dir):
-        stops.setdefault(stop.identifier.slug, []).append(stop)
+    from openinterpretability.builder.wiki_indexes import index_texts
 
-    by_neuron: dict[str, list[WikiEntry]] = {}
-    for entry in entries:
-        by_neuron.setdefault(entry.meta["slug"], []).append(entry)
-    for slug, history in by_neuron.items():
-        index = experiments_dir(wiki_dir) / slug / "README.md"
-        index.write_bytes(_neuron_index(env, slug, history, stops.get(slug, [])).encode())
-
-    counts: dict[str, int] = {}
-    for entry in entries:
-        counts[entry.meta["status"]] = counts.get(entry.meta["status"], 0) + 1
-    rows = [
-        {
-            **e.meta,
-            "label": unit_label(e.meta),
-            "link": e.path.relative_to(wiki_dir).as_posix(),
-            "neuron_link": e.path.parent.relative_to(wiki_dir).as_posix() + "/README.md",
-        }
-        for e in entries
-    ]
-    (wiki_dir / "README.md").write_bytes(
-        env.get_template("index.md")
-        .render(
-            rows=rows,
-            counts=counts,
-            neurons=len(by_neuron),
-            unindexed_stops=_unindexed_stops(stops, by_neuron),
-        )
-        .encode()
-    )
+    for path, text in index_texts(wiki_dir, load_entries(wiki_dir)).items():
+        path.write_bytes(text.encode())
 
 
 def backfill(records: Sequence[AuditRecord], wiki_dir: Path) -> list[Path]:

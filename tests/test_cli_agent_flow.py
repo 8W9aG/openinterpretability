@@ -34,6 +34,7 @@ def flow(tmp_path, monkeypatch, toy_runner):
         explanation="Fires on repeated letters.",
         activating_tokens=["a"],
         mechanism="retrospective",
+        output_effect="Writes more repeated letters.",
         counterfactuals=[
             CounterfactualDraft(
                 base_prompt=b, counterfactual_prompt=c, expected_delta=0.5, rationale="r"
@@ -188,7 +189,7 @@ def test_proposer_and_reviewer_answer_files(flow, monkeypatch):
     judged = ["judge", "judge"] if task.fuzzing else ["judge"]
     assert stages == ["scan", "lenses", "input_attribution", "manifold", "proposer",
                       "counterfactuals", "patchscope", "steering", "wiring", "heldout_windows",
-                      *judged, "remeasure", "reviewer", "probe_measurement", "gates",
+                      *judged, "remeasure", "scrubbing", "reviewer", "probe_measurement", "gates",
                       "causal_metrics", "wiring"]  # fmt: skip
     assert [c.agent for c in costs.llm_calls] == ["proposer", *judged, "reviewer"]
     assert all(c.external and c.prompt_chars for c in costs.llm_calls)
@@ -535,8 +536,13 @@ def test_a_stop_on_a_chosen_unit_is_skipped_without_a_wiki(flow):
     assert not (flow.path / "wiki" / "stops").exists()
 
 
-def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record):
+def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record, monkeypatch):
     from openinterpretability.builder.wiki import archive_record
+
+    def no_repeat_check(*args, **kwargs):
+        raise AssertionError("a sister study's explanation is the sister's, by design (#8912)")
+
+    monkeypatch.setattr("openinterpretability.repeat_check.find_repeat", no_repeat_check)
 
     source = archive_record(record, flow.path / "wiki")  # Qwen, VERIFIED
     scan = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
@@ -561,3 +567,18 @@ def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record):
     bad = archive_record(rejected, flow.path / "bad")
     result = CliRunner().invoke(cli, [str(a) for a in scan[:-1]] + [str(bad)])
     assert result.exit_code != 0 and "not a VERIFIED experiment" in result.output
+
+
+def test_the_written_prompt_states_the_line_and_the_active_share(flow):
+    from openinterpretability.core.schemas import ReviewPolicy
+
+    args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "ev.json"]
+    run(*args, "--corpus", "corpus.txt")
+    evidence = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
+    scale = max(e.max_activation for e in evidence.top_examples)
+    line = ReviewPolicy().activation_threshold
+    share = evidence.activation_histogram.share_at_least(line * scale)
+    prompt = (flow.path / "ev.prompt.md").read_text()
+    assert f"at least {line:g} × this unit's max ({line * scale:.4g} of {scale:.4g})" in prompt
+    assert f"The unit is at or above the line on {share:.1%} of the scan's tokens." in prompt
+    assert "Weak-band snippets" in prompt

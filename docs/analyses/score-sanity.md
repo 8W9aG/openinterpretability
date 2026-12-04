@@ -1,5 +1,7 @@
 # Sanity checks on the metrics of `open-interpretability score`
 
+**Registry read:** commit `d3bc8e117` (2026-11-14), 2,600 records.
+
 Run on 2026-11-14 for issue #3237, with `scripts/score_sanity.py`. The numbers are in `score-sanity.json`. Reported, not gated.
 
 The question: does the score fall when the explanation is wrong? Oikarinen et al. (arXiv 2506.05774, "Evaluating Neuron Explanations") report that many explanation metrics hardly move when the concept labels change a lot. It proposes two tests that a metric must pass:

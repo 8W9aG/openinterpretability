@@ -5,6 +5,8 @@ description: Reviewer's checklist of documented ways neuron explanations fool th
 
 # Interpretability illusions: reviewer checklist
 
+The `neuron-reviewer` subagent doesn't read this skill. `openinterpretability/agents/reviewer_method.py` distils the checklist for writing probes into every reviewer prompt (#8812). Change a rule here first, then in `REVIEWER_METHOD`.
+
 ## Papers
 
 - Bolukbasi et al., 2021, *An Interpretability Illusion for BERT*, arXiv:2104.07143. The same neuron gets a different "meaning" depending on the dataset used to find its top activations.
@@ -32,6 +34,7 @@ description: Reviewer's checklist of documented ways neuron explanations fool th
     - Draw hard negatives from every inactive class that it names, not from one class only. Test each class's edges, as in item 1.
     - Keep hard negatives and holdouts the same length. A narrow inactive class is often short ("Water."), so use its longer forms, or the probe-length baseline wins.
     - Read each class's stated exceptions, and keep them out of the negatives.
+12. **A two-concept hypothesis.** A hypothesis can name two unrelated concepts and the context that selects each one (#3216). An example is cars and driving, and music. That is a legitimate claim. Test each concept on its own. Write at least two positive holdouts and two hard negatives for each concept. A probe set that tests one concept only does not test the claim. Also write a probe in which the context selects the other concept's sense of a shared word. Label it by what the hypothesis says for that context. An example is the golf sense of "drive" against a cars-and-driving concept (`docs/analyses/two-concept-census.md`). If the hypothesis states no context for a concept, read it as "any context", and test that.
 
 ## Checklist when judging
 

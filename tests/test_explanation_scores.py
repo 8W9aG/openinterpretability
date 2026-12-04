@@ -198,6 +198,8 @@ def test_two_step_scoring_attaches_to_a_review(flow):
     assert scores.detection is not None and scores.fuzzing is not None
     assert scores.embedding_auroc is not None
     assert [w.judged for w in scores.detection_windows][:2] == [True, False]
+    assert scores.scrubbing is not None and scores.scrubbing.labeller == "detection"
+    assert "Causal scrubbing KL" in out
     stages = [s.stage for s in scores.costs.stages]  # drawing, then scoring
     assert stages[:1] == ["heldout_windows"] and {"judge", "embedding", "remeasure"} <= set(stages)
     assert [(c.agent, c.external) for c in scores.costs.llm_calls] == [("judge", True)] * 2

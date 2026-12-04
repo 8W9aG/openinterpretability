@@ -66,3 +66,12 @@ def test_the_about_page_shows_each_concept_and_three_figures(tmp_path):
     assert "<code>open-interpretability superposition-sisters</code>" in about  # #4439
     assert "<code>open-interpretability head-sisters</code>" in about  # #4438
     assert "docs/PROTOCOL.md#1-unit-of-analysis" in about
+
+
+def test_sister_text_links_issues_and_codes_spans_and_escapes_the_rest():
+    from openinterpretability.builder.taxonomy_view import inline
+
+    html = str(inline("See `a<b` and #4441 <i>x</i>", "https://r"))
+    assert "<code>a&lt;b</code>" in html
+    assert 'href="https://r/issues/4441">#4441</a>' in html
+    assert "&lt;i&gt;x&lt;/i&gt;" in html

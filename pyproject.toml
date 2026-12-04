@@ -16,7 +16,7 @@ classifiers = [
 dependencies = [
     # The generic lab code: site build, papers, figures, social and sync (8W9aG/labinacan,
     # #6736). An exact pin, so a change to it arrives only as a reviewed version bump (#7003).
-    "labinacan[r2,pii]==0.1.9",
+    "labinacan[r2,pii]==0.1.18",
     "pydantic>=2.7.0",
     "torch>=2.2.0",
     "transformers>=5.22.2",
@@ -170,9 +170,11 @@ generated = [
 # Names under exchange/ that a command writes and no analysis reads. `bench` also holds the
 # benchmark's private test probes, so it is never published.
 outputs = [
-  "bench", "bench-dev", "bench-redteam", "code-detection", "dream-arms", "dreams", "gpt2-spd",
-  "language-detection", "rescore-pilot", "reviewer-drift", "score-backfill", "spd-up-neurons.json",
-  "weekly",
+  "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
+  "dreams", "gpt2-spd", "head-cluster-explanations", "language-detection", "n2g-baseline",
+  "probe-hardness", "rescore-pilot",
+  "reviewer-drift", "score-backfill",
+  "spd-up-neurons.json", "weekly",
 ]
 contents = "Examples are SPD checkpoints and training logs, reviewer prompts and probe sets, and corpus samples."
 terms = """Text in these files quotes the corpora that the scans read, under their own terms. Examples
@@ -181,6 +183,9 @@ FineWeb-Edu (ODC-BY). Model outputs and code-generated files are under the repos
 licence. Pile corpus files themselves are not included."""
 
 [tool.labinacan.exchange.unpublished]
+"reviewer-method-ab" = "The #8812 A/B's reviewer prompts and probe sets. Each unit's results are in docs/analyses/reviewer-method-ab.json. scripts/reviewer_method_ab.py prepare writes the prompts again; the probe sets need new reviewers. Not published yet: stage needs a full fetch first (#8812)."
+"p3565" = "The #3565 injection-recovery units' evidence, prompts, probe sets and judgements. Each unit's design, outcome, explanation and rating are in docs/analyses/injection-recovery.jsonl. scripts/injection_recovery.py plan and scan write the evidence again; the answers need new agents. Not published yet: stage needs a full fetch first, as for reviewer-method-ab."
+"gpt2-spd-both-split4-50k" = "Run F of papers/spd-input-projections/: the SPD export of GPT-2 small with four copies of each neuron (6.1 GB of layer files). The owner's Google Drive holds it. Each site's splits are in docs/analyses/spd-splits.json. Not published yet: an upload needs the maintainer's yes (#6048)."
 "probe-comparison/*.pile.jsonl" = "pile-10k excerpts: the Pile corpus is not published (docs/experiments.md). scripts/probe_comparison.py writes them again from pile-10k."
 
 [tool.labinacan.brand]
@@ -228,14 +233,6 @@ signed_models = ["meta-llama/Llama-3.1-8B-Instruct"]
 # Pythia reads 2,048 positions, and a 3,000-character corpus document can be longer in
 # non-Latin scripts. Its records have used 1,024-token windows since 2026-11-25 (#8279).
 "EleutherAI/pythia-70m" = 1024
-
-[tool.openinterpretability.reproduce_floor]
-# An absolute term, in activation units, that `open-interpretability reproduce` adds to the
-# tolerance of a neuron pole of the model. Pythia-70m's activations move by up to 0.0049
-# in float32 between machines and thread counts, whatever the pole's scale. A negative
-# pole's scale is at most 0.17 (GELU), so that move fails the scale-relative tolerance.
-# Twice the largest move measured (docs/analyses/neuron-float32-floor.md, #4187).
-"EleutherAI/pythia-70m" = 0.01
 
 # The terms of each model in `models` (openinterpretability.core.licenses.ModelLicense), which each
 # model's site page shows. `license` and `gated` come from the model's Hub page, and

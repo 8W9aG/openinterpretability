@@ -46,7 +46,8 @@ The first position of each piece is the attention sink, whose activations are ou
 It keeps the model's weights and is left out of every loss.
 
 ``--resume`` continues from a checkpoint with a new optimizer. ``--init neurons``
-starts with one subcomponent per neuron.
+starts with one subcomponent per neuron. ``--init split`` starts with C / d_mlp copies
+of each neuron, so SPD can split a neuron (#6048).
 
 The data is pile-10k without the scan corpus's documents (``train_transcoders.py``).
 Each layer goes to ``<out>/layer_<layer>.safetensors``.
@@ -367,10 +368,11 @@ def pieces(tokenizer, cfg: Settings) -> tuple[list, list, int]:
 )
 @click.option(
     "--init",
-    type=click.Choice(["random", "neurons"]),
+    type=click.Choice(["random", "neurons", "split"]),
     default="random",
     show_default=True,
-    help="Random subcomponents, or one per neuron (needs C = d_mlp).",
+    help="Random subcomponents, one per neuron (needs C = d_mlp), or C / d_mlp noisy copies"
+    " of each neuron (split, needs C = k * d_mlp with k >= 2).",
 )
 @click.option("--d-gate", type=int, default=8, show_default=True, help="The gate's hidden width.")
 @click.option("--steps", type=int, default=20000, show_default=True)

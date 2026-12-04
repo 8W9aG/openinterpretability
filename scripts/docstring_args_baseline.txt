@@ -32,7 +32,6 @@ openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt
 openinterpretability/agents/proposer.py::ProposerAgent.build_submission
 openinterpretability/agents/proposer.py::format_lens
 openinterpretability/agents/proposer.py::format_confounds
-openinterpretability/agents/proposer.py::format_correlated
 openinterpretability/agents/proposer.py::draft_claims
 openinterpretability/agents/proposer.py::measure_claims
 openinterpretability/agents/proposer.py::observed_delta
@@ -1353,9 +1352,6 @@ openinterpretability/harness/devices.py::out_of_memory
 openinterpretability/harness/devices.py::retry
 openinterpretability/harness/devices.py::rerun_on_cpu
 openinterpretability/harness/devices.py::_probe_mps
-openinterpretability/harness/dictionaries.py::DictionarySpec.neuronpedia_source
-openinterpretability/harness/dictionaries.py::DictionarySpec.file
-openinterpretability/harness/dictionaries.py::dictionary_spec
 openinterpretability/harness/dictionaries.py::gate_logits
 openinterpretability/harness/dictionaries.py::layer_gate_logits
 openinterpretability/harness/dictionaries.py::Dictionary._input
@@ -1971,7 +1967,6 @@ openinterpretability/planner.py::_config
 openinterpretability/planner.py::configured_models
 openinterpretability/planner.py::signed_models
 openinterpretability/planner.py::configured_windows
-openinterpretability/planner.py::configured_reproduce_floors
 openinterpretability/planner.py::configured_licenses
 openinterpretability/planner.py::coverage_target
 openinterpretability/planner.py::others_share
@@ -2093,7 +2088,6 @@ openinterpretability/reproduce_explanation.py::inputs_of
 openinterpretability/reproduce_policy.py::policy_problem
 openinterpretability/reproduce_policy.py::preset_dictionary
 openinterpretability/revision.py::previous_attempt
-openinterpretability/revision.py::_chain
 openinterpretability/revision.py::_attempt
 openinterpretability/revision.py::_probe_line
 openinterpretability/runner_cache.py::cached
@@ -2528,7 +2522,6 @@ scripts/default_on_poles.py::split_windows
 scripts/default_on_poles.py::load_split
 scripts/default_on_poles.py::read_pre_activations
 scripts/default_on_poles.py::rest_row
-scripts/default_on_poles.py::random_init_runner
 scripts/default_on_poles.py::rest_rows
 scripts/default_on_poles.py::read_mlp_inputs
 scripts/default_on_poles.py::read_mlp_inputs.record
@@ -2731,16 +2724,15 @@ scripts/figures_why_rest_push.py::push_run
 scripts/figures_why_rest_push.py::_push_time_panel
 scripts/figures_why_rest_push.py::_push_depth_panel
 scripts/figures_why_rest_push.py::push
-scripts/ground_truth.py::word_ids
-scripts/ground_truth.py::label
-scripts/ground_truth.py::after_title
-scripts/ground_truth.py::in_quotes
+scripts/ground_truth_rules.py::word_ids
+scripts/ground_truth_rules.py::label
+scripts/ground_truth_rules.py::after_title
+scripts/ground_truth_rules.py::in_quotes
 scripts/ground_truth.py::documents
 scripts/ground_truth.py::mlp_inputs
 scripts/ground_truth.py::mlp_inputs.record
 scripts/ground_truth.py::install
 scripts/ground_truth.py::planted_runner
-scripts/ground_truth.py::gate_scores
 scripts/ground_truth.py::unstudied
 scripts/ground_truth.py::fit_plants
 scripts/ground_truth.py::gate_plants
@@ -2844,11 +2836,6 @@ scripts/neuron_development.py::window_loss
 scripts/neuron_development.py::measure_step
 scripts/neuron_development.py::measure_pole
 scripts/neuron_development.py::main
-scripts/neuron_features.py::scores
-scripts/neuron_features.py::layer_scores
-scripts/neuron_features.py::shares
-scripts/neuron_features.py::main
-scripts/neuron_float32_floor.py::neuron_records
 scripts/neuron_float32_floor.py::_strengths
 scripts/neuron_float32_floor.py::_largest
 scripts/neuron_float32_floor.py::_peak_move

@@ -8,6 +8,7 @@ from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
 from openinterpretability.harness import hooks as hooks_mod
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import (
     NeuronHookRunner,
     ablate_head,
@@ -288,3 +289,41 @@ def test_encode_and_max_pole_strength(toy_model, monkeypatch):
     )
     assert runner.max_pole_strength("txt", 1, 3, "negative") == 1.75
     assert seen == [("txt", 1, 3, "negative")]
+
+
+def _fused_sdpa_enabled() -> bool:
+    """Whether SDPA may use a fused CUDA kernel: flash, memory-efficient or cuDNN."""
+    cuda = torch.backends.cuda
+    return cuda.flash_sdp_enabled() or cuda.mem_efficient_sdp_enabled() or cuda.cudnn_sdp_enabled()
+
+
+def test_exact_attention_grads_uses_the_math_kernel_only_for_gradients_on_cuda():
+    cuda, cpu = torch.device("cuda"), torch.device("cpu")
+    assert _fused_sdpa_enabled()
+    with exact_attention_grads(cuda):
+        assert torch.backends.cuda.math_sdp_enabled() and not _fused_sdpa_enabled()
+    assert _fused_sdpa_enabled()  # the block restores the kernels
+    with exact_attention_grads(cpu):
+        assert _fused_sdpa_enabled()
+    with torch.no_grad(), exact_attention_grads(cuda):
+        assert _fused_sdpa_enabled()
+
+
+def test_forward_with_gradients_on_cuda_runs_the_model_in_the_math_kernel(toy_model, monkeypatch):
+    runner = NeuronHookRunner(toy_model.eval(), FakeTokenizer())
+    fused = []
+    real = toy_model.forward
+
+    def spy(*args, **kwargs):
+        fused.append(_fused_sdpa_enabled())
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(toy_model, "forward", spy)
+    encoded = runner.encode("a b")
+    runner.forward(encoded)
+    monkeypatch.setattr(NeuronHookRunner, "device", property(lambda _self: torch.device("cuda")))
+    logits = runner.forward(encoded)
+    with torch.no_grad():
+        runner.forward(encoded)
+    assert fused == [True, False, True]
+    assert logits.shape[:2] == encoded["input_ids"].shape

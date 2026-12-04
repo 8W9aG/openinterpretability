@@ -19,9 +19,27 @@ from openinterpretability.planner import DEFAULT_EPSILON
     type=click.Path(exists=True, file_okay=False, path_type=Path),
     help="Import loose audit records (*.json) found here as experiments.",
 )
+@click.option(
+    "--github-wiki",
+    type=click.Path(file_okay=False, path_type=Path),
+    help="Also write the pages, with flat names, into this checkout of the GitHub Wiki "
+    "(#3253). New experiment and stop pages are added; existing ones are not changed.",
+)
+@click.option(
+    "--repo-url",
+    help="The repository for links to files on main (default: the project's repository).",
+)
+@click.option(
+    "--guard-edits",
+    is_flag=True,
+    help="Before the export, undo each change to the --github-wiki checkout after the "
+    "export's newest commit, except a change to a Discussion section (#3253).",
+)
 @wiki_dir_option()
-def wiki(import_dir, wiki_dir):
+def wiki(import_dir, github_wiki, repo_url, guard_edits, wiki_dir):
     """Rebuild the wiki indexes, importing loose records as experiments if asked."""
+    if guard_edits and github_wiki is None:
+        click.get_current_context().fail("--guard-edits needs --github-wiki")
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.wiki import backfill
 
@@ -29,6 +47,21 @@ def wiki(import_dir, wiki_dir):
     for page in written:
         click.echo(f"Wiki: {page}")
     click.echo(f"{len(written)} new experiments; indexes rebuilt in {wiki_dir}")
+    if github_wiki is not None:
+        from openinterpretability.builder.github_wiki import export_github_wiki
+        from openinterpretability.core.project import project_links
+
+        if guard_edits:  # first, so that the write-once export never keeps a forbidden edit
+            from openinterpretability.builder.github_wiki_guard import guard_wiki
+
+            undone = guard_wiki(github_wiki)
+            click.echo("".join(f"GitHub Wiki: undid an edit to {p}\n" for p in undone), nl=False)
+            click.echo(f"GitHub Wiki: {len(undone)} edits undone")
+        result = export_github_wiki(wiki_dir, github_wiki, repo_url or project_links()["repo_url"])
+        click.echo(
+            f"GitHub Wiki: {len(result.created)} new pages, "
+            f"{len(result.regenerated)} regenerated in {github_wiki}"
+        )
 
 
 def registry_stats(records, set_aside: int = 0) -> str:
@@ -98,11 +131,12 @@ def stats(wiki_dir):
 @click.argument("path", type=click.Path(exists=True, path_type=Path))
 @click.option("--full", is_flag=True, help="Don't cut probes, examples or the Discussion.")
 def show(path, full):
-    """Summarise a record, submission, scan evidence (ev.json) or a unit's directory.
+    """Summarise a record, submission, draft, scan evidence (ev.json) or a unit's directory.
 
     Read this instead of opening the JSON. For a record, it shows the verdict, failed
     gates and probes, scores and each page's Discussion. For a scan, it shows the corpus,
-    peak and top examples.
+    peak and top examples. For a proposer's hypothesis draft, it checks the draft against
+    its schema first. If the draft doesn't match, it exits 2 with the error.
     """
     from openinterpretability.show import show as summarise
 
@@ -230,7 +264,7 @@ def next_experiment(
     """
     from openinterpretability import until_verified as uv
     from openinterpretability.planner import plan_next
-    from openinterpretability.planner_claims import unit_claims
+    from openinterpretability.planner_claims import take_lock, unit_claims
 
     _refuse_while_paused()
     max_turns = max_turns or uv.MAX_TURNS
@@ -242,14 +276,9 @@ def next_experiment(
         return
     if fresh_corpus and source != ParameterSource.DEFAULT:
         raise click.UsageError("--fresh-corpus and --corpus both set the scan's corpus.")
-    plan = plan_next(
-        wiki_dir,
-        seed=seed,
-        epsilon=epsilon,
-        temperature=temperature,
-        models=models,
-        claims=unit_claims() if claims else (),
-    )
+    lock = take_lock if claims and steps else None  # only a draw that will claim (#8703)
+    plan = plan_next(wiki_dir, seed=seed, epsilon=epsilon, temperature=temperature, models=models,
+                     claims=unit_claims() if claims else (), lock=lock)  # fmt: skip
     keep = uv.decide(plan.seed, until_verified)
     if as_json:
         click.echo(json.dumps({**json.loads(plan.to_json()), "until_verified": keep,
@@ -353,7 +382,11 @@ def _print_next_turn(
 
     plan = uv.next_turn(slug, Path(wiki_dir))
     if plan is None:
-        raise click.ClickException(f"{slug} has no superseding follow-up: the draw ends here.")
+        from openinterpretability.planner_states import load_states
+
+        state = load_states(Path(wiki_dir)).get(slug)
+        why = f" ({state.exhausted})" if state is not None and state.exhausted else ""
+        raise click.ClickException(f"{slug} has no superseding follow-up{why}: the draw ends here.")
     c = plan.choice
     click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
     next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus,

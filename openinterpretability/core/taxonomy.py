@@ -55,7 +55,8 @@ TAXONOMY: tuple[Concept, ...] = (
         "layers",
         NO_VERDICT,
         "openai-community/gpt2",
-        "Planned: models correspond through their layers, by relative depth (#4441).",
+        "Through their layers, by relative depth: sisters sit at the same relative depth "
+        "(`docs/analyses/layer-depth.md`).",
     ),
     Concept(
         "Layer",
@@ -64,7 +65,8 @@ TAXONOMY: tuple[Concept, ...] = (
         "neurons, heads, superpositions and dictionary features",
         NO_VERDICT,
         "L3",
-        "Planned: the layer at the same relative depth in another model (#4441).",
+        "The layer at the same relative depth in another model. Sisters agree with it "
+        "far better than chance (`docs/analyses/layer-depth.md`).",
     ),
     Concept(
         "Neuron",
@@ -131,7 +133,8 @@ TAXONOMY: tuple[Concept, ...] = (
         "neurons and heads from several layers",
         OWN_VERDICT,
         "C3",
-        "Planned: a circuit in another model that does the same task (#4440).",
+        "In the registry: the units of another model that carry the circuit's task, found by "
+        "attribution (`open-interpretability circuit-sisters`).",
         record="circuit",
     ),
     Concept(

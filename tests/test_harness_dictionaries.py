@@ -91,3 +91,17 @@ def test_dictionary_spec_error_lists_known_and_gate_logits_and_1d_importance():
         gates=(w1, b1, w2, b2),
     )
     assert d.encode(torch.ones(D)).shape == (2,)
+
+
+def test_run_f_preset_reads_the_down_projections_of_a_local_export():
+    """The ``gpt2-spd-split4`` preset reads run F's down projections from exchange/ (#6048)."""
+    spec = dictionaries.dictionary_spec("gpt2-spd-split4")
+    assert (spec.kind, spec.input_site, spec.activation) == (
+        "spd",
+        "mlp_hidden",
+        "causal_importance",
+    )
+    assert spec.repo == "exchange/gpt2-spd-both-split4-50k" and spec.layers == tuple(range(12))
+    assert spec.file(11) == "layer_11.safetensors"
+    profile = dictionaries.spec_profile(spec, 3, n_features=2, density=0.5, tokens=1)
+    assert profile.output_site == "mlp_out" and profile.path == "layer_3.safetensors"
