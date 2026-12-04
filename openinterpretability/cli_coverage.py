@@ -10,6 +10,12 @@ import click
 
 from openinterpretability.cli import cli, wiki_dir_option, with_model_options
 
+# Each ablation's default file. The site reads only the mean-ablation file.
+OUT = {
+    "mean": Path("docs/analyses/registry-coverage.jsonl"),
+    "resample": Path("docs/analyses/registry-coverage-ablations.jsonl"),
+}
+
 
 @cli.command()
 @click.option("--model", "model_name", required=True, help="Hugging Face model ID.")
@@ -32,16 +38,23 @@ from openinterpretability.cli import cli, wiki_dir_option, with_model_options
 @click.option("--seed", default=0, show_default=True, type=int)
 @click.option("--layers", help="Comma-separated layers (default: every layer).")
 @click.option(
+    "--ablation",
+    type=click.Choice(sorted(OUT)),
+    default="mean",
+    show_default=True,
+    help="Replace each pole outside the kept set by its mean, or by its value at a random"
+    " fit position (resample).",
+)
+@click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
-    default="docs/analyses/registry-coverage.jsonl",
-    show_default=True,
-    help="Rows are appended here, one per layer.",
+    help="Rows are appended here, one per layer. The default is"
+    f" {OUT['mean']} for mean ablation and {OUT['resample']} for resample ablation.",
 )
 @wiki_dir_option()
 @with_model_options
-def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, out, wiki_dir,
-             device, dtype):  # fmt: skip
+def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, ablation, out,
+             wiki_dir, device, dtype):  # fmt: skip
     """Measure the share of each MLP layer's loss effect that the VERIFIED poles keep.
 
     Reported, not gated. See openinterpretability/coverage.py for the method.
@@ -52,6 +65,7 @@ def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, ou
     from openinterpretability.coverage import layer_row, mean_loss, verified_poles
     from openinterpretability.coverage import windows as draw_windows
 
+    out = out or OUT[ablation]
     verified = verified_poles(model_name, wiki_dir)
     runner = _load_runner(model_name, device, dtype)
     texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
@@ -66,7 +80,15 @@ def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, ou
     out.parent.mkdir(parents=True, exist_ok=True)
     for i, layer in enumerate(chosen, 1):
         row = meta | layer_row(
-            runner, fit, test, layer, verified.get(layer, set()), clean, batch, seed
+            runner,
+            fit,
+            test,
+            layer,
+            verified.get(layer, set()),
+            clean,
+            batch,
+            seed,
+            ablation=ablation,
         )
         with out.open("a") as fh:
             fh.write(json.dumps(row) + "\n")

@@ -54,6 +54,71 @@ class OVLens(StrictModel):
     mappings: list[OVMapping] = Field(default_factory=list)
 
 
+ClusterSet = Literal["q", "k", "o"]
+
+
+class ClusterPair(StrictModel):
+    """One (query, key) pair of a head's top examples, as the proposer reads it."""
+
+    query: str = Field(description="The query token: the peak token of its example.")
+    key: str = Field(description="The key token that the query attends to.")
+    context: str = Field(description="The example's text up to and with the query token.")
+
+
+class HeadCluster(StrictModel):
+    """One k-means cluster of a head's top pairs, with up to 3 of its pairs."""
+
+    size: int = Field(gt=0)
+    examples: list[ClusterPair] = Field(min_length=1, max_length=3)
+
+
+class ClusterScore(StrictModel):
+    """How strongly one set of vectors (Q, K or O) splits into clusters.
+
+    ``score`` is the best k-means silhouette, over k from 2 to 4, in the set's top
+    principal components. A k counts only when each of its clusters holds at least 10% of
+    the points, and at least 3. ``null`` is the 95th percentile of the same score on
+    draws of one elliptical cloud, with the covariance and the tails of the set. ``k`` is
+    the k with the best silhouette.
+    """
+
+    vectors: ClusterSet
+    score: float = Field(ge=-1.0, le=1.0)
+    null: float = Field(ge=-1.0, le=1.0)
+    k: int = Field(ge=2)
+
+    @property
+    def above_null(self) -> bool:
+        """True when the score is higher than the null's 95th percentile."""
+        return self.score > self.null
+
+
+class HeadClusters(StrictModel):
+    """Whether a head's top (query, key) pairs fall into separate clusters (#8936).
+
+    From HeadVis (Luger, Kamath et al., 2026). Each of the top examples gives its peak
+    token as the query, and the ``keys_per_example`` keys with the highest
+    ``attention × |W_O v|`` as its keys. At each pair the head's Q (at the query), K (at
+    the key) and O (``attention · W_O v``) are collected. Q is taken once for each query,
+    since a query's pairs share it, and K and O once for each pair. Each set gets a PCA to
+    ``components`` components and a cluster score (:class:`ClusterScore`). The clusters
+    are those of the set with the highest score above its null, and are empty when no
+    set is above its null. Q and K are read before rotary position embeddings.
+
+    A hint for the proposer that the examples may hold several behaviours. Reported, not
+    gated.
+    """
+
+    pairs: int = Field(gt=0)
+    keys_per_example: int = Field(gt=0)
+    components: int = Field(gt=0)
+    null_draws: int = Field(gt=0)
+    seed: int
+    scores: list[ClusterScore] = Field(min_length=1)
+    clustered: ClusterSet | None = None
+    clusters: list[HeadCluster] = Field(default_factory=list)
+
+
 class HeadProfile(StrictModel):
     """What defines an attention head's activity, and its standard attention-pattern scores.
 
@@ -92,6 +157,9 @@ class HeadProfile(StrictModel):
     pattern_seed: int
     ov_lens: OVLens | None = Field(
         default=None, description="The OV circuit read through the vocabulary (#5062)."
+    )
+    clusters: HeadClusters | None = Field(
+        default=None, description="Clusters of the top pairs' Q, K and O (#8936)."
     )
 
 

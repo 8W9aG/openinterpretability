@@ -40,12 +40,15 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
     assert params["seed"].default == 0 and params["seed"].show_default is True
     assert params["layers"].help == "Comma-separated layers (default: every layer)."
     assert (
-        params["out"].default == "docs/analyses/registry-coverage.jsonl"
-        and params["out"].show_default is True
-        and params["out"].type.dir_okay is False
+        params["out"].type.dir_okay is False
         and params["out"].type.type is Path
-        and params["out"].help == "Rows are appended here, one per layer."
+        and params["out"].help
+        == "Rows are appended here, one per layer. The default is"
+        " docs/analyses/registry-coverage.jsonl for mean ablation and"
+        " docs/analyses/registry-coverage-ablations.jsonl for resample ablation."
     )
+    assert params["ablation"].default == "mean" and params["ablation"].show_default is True
+    assert list(params["ablation"].type.choices) == ["mean", "resample"]
 
     corpus_file = tmp_path / "c.jsonl"
     corpus_file.write_text("hi\n")
@@ -83,8 +86,8 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
         lambda r, t, b: seen["mean"].append((r, t, b)) or 2.5,
     )
 
-    def fake_layer_row(r, fit, test, layer, poles, clean, batch, seed):
-        seen["rows"].append((r, fit, test, layer, poles, clean, batch, seed))
+    def fake_layer_row(r, fit, test, layer, poles, clean, batch, seed, ablation):
+        seen["rows"].append((r, fit, test, layer, poles, clean, batch, seed, ablation))
         if layer == 0:
             return {"layer": 0, "verified_poles": 1, "recovered": 0.75, "recovered_random": 0.125}
         return {"layer": layer, "verified_poles": 0, "recovered": None, "recovered_random": None}
@@ -125,8 +128,8 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
     assert seen["windows"] == [(fake_runner, ["t0"], 3, 16, 7)]
     assert seen["mean"] == [(fake_runner, test_t, 2)]
     assert seen["rows"] == [
-        (fake_runner, fit_t, test_t, 0, {(1, "+")}, 2.5, 2, 7),
-        (fake_runner, fit_t, test_t, 1, set(), 2.5, 2, 7),
+        (fake_runner, fit_t, test_t, 0, {(1, "+")}, 2.5, 2, 7, "mean"),
+        (fake_runner, fit_t, test_t, 1, set(), 2.5, 2, 7, "mean"),
     ]
     today = datetime.now(UTC).strftime("%Y-%m-%d")
     lines = [json.loads(ln) for ln in out_file.read_text().splitlines()]
@@ -190,6 +193,21 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
     assert [ln["layer"] for ln in all_lines] == [0, 1, 2, 0]
     assert "[1/2] L2: 0 VERIFIED poles, recovered — (random 0.000)\n" in res2.stderr
     assert "[2/2] L0: 1 VERIFIED poles, recovered 0.750 (random 0.125)\n" in res2.stderr
+
+    # With --ablation resample and no --out, rows go to the resample file, not the site's file.
+    monkeypatch.chdir(tmp_path)
+    seen["rows"].clear()
+    args = ["coverage", "--model", "m/x", "--corpus", str(corpus_file), "--layers", "0",
+            "--wiki-dir", str(wiki), "--ablation", "resample"]  # fmt: skip
+    res3 = runner.invoke(cli, args)
+    assert res3.exit_code == 0, res3.output
+    assert [row[-1] for row in seen["rows"]] == ["resample"]
+    written = tmp_path / "docs/analyses/registry-coverage-ablations.jsonl"
+    assert [json.loads(ln)["layer"] for ln in written.read_text().splitlines()] == [0]
+    assert not (tmp_path / "docs/analyses/registry-coverage.jsonl").exists()
+    # Mean ablation with no --out goes to the site's file.
+    assert runner.invoke(cli, args[:-2]).exit_code == 0
+    assert (tmp_path / "docs/analyses/registry-coverage.jsonl").exists()
 
 
 def test_loop_local_wiki_files_and_local_iteration(tmp_path, monkeypatch):
