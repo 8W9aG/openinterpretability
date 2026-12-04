@@ -930,10 +930,9 @@ openinterpretability/harness/probing.py::label_tokens
 openinterpretability/harness/probing.py::windows
 openinterpretability/harness/probing.py::choose_tokens
 openinterpretability/harness/probing.py::collect
-openinterpretability/harness/probing.py::auroc
-openinterpretability/harness/probing.py::balanced_accuracy
-openinterpretability/harness/probing.py::fit_threshold
-openinterpretability/harness/probing.py::held_out_score
+openinterpretability/harness/probe_scores.py::auroc
+openinterpretability/harness/probe_scores.py::balanced_accuracy
+openinterpretability/harness/probe_scores.py::fit_threshold
 openinterpretability/harness/probing.py::standardiser
 openinterpretability/harness/probing.py::fit_logistic
 openinterpretability/harness/probing.py::mass_mean

@@ -7,13 +7,11 @@ from click.testing import CliRunner
 from openinterpretability.cli import cli
 from openinterpretability.core.probing import ProbeComparison
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.probe_scores import auroc, balanced_accuracy, fit_threshold
 from openinterpretability.harness.probing import (
     Window,
-    auroc,
-    balanced_accuracy,
     choose_tokens,
     collect,
-    fit_threshold,
     label_tokens,
     mass_mean,
     sparse_curve,
@@ -91,6 +89,7 @@ def test_collect_reads_hidden_and_residual_at_kept_positions(toy_model):
             x = block(x)
     assert torch.allclose(got.residual[2], x[0, 1])
     assert got.labels.tolist() == [True, True, True]
+    assert got.documents.tolist() == [0, 0, 1]
 
 
 def test_probe_compare_writes_a_report(tmp_path, monkeypatch, toy_model, submission):
@@ -114,10 +113,17 @@ def test_probe_compare_writes_a_report(tmp_path, monkeypatch, toy_model, submiss
     out = tmp_path / "report.json"
     args = ["probe-compare", "--record", str(record), "--train", str(labels)]
     args += ["--concept", "the letter a", "--window-tokens", "8", "--out", str(out)]
-    result = CliRunner().invoke(cli, args)
+    result = CliRunner().invoke(cli, [*args, "--resamples", "20"])
     assert result.exit_code == 0, result.output
     report = ProbeComparison.model_validate_json(out.read_text())
     assert report.split == "document" and report.slug == ident.slug
+    assert report.bootstrap_resamples == 20 and report.thin
+    assert f"thin: {report.test_positive} held-out positives, fewer than 50" in result.output
+    n = report.neuron
+    assert n.balanced_accuracy_interval.low <= n.balanced_accuracy_interval.high
+    assert n.recall_at_line_interval is not None and n.recall_at_low_fpr_interval is not None
+    assert n.recall_at_line is not None and n.false_positive_rate_at_line is not None
+    assert all(p.score.auroc_interval is not None for p in report.sparse)
     assert [s.site for s in report.sites] == ["mlp_hidden", "residual"]
     assert report.neuron.line == pytest.approx(0.25 * sub.max_activation)
     # "a" is one token id, so the hidden layer separates it perfectly
