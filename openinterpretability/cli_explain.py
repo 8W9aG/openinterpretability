@@ -214,7 +214,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
     if reuse.action == "level":
         run = None  # an earlier explanation already reaches the target: only narrate (#4503)
     runner = _load_runner(model_name, device, dtype)
-    stages = Stages(6 + 2 * (run is not None) + (level != "mechanism") + bool(write_record))
+    stages = Stages(7 + 2 * (run is not None) + (level != "mechanism") + bool(write_record))
     stages.next("Reading the corpus")
     texts, _, corpus_sha, corpus_source = read_corpus(corpus or _default_corpus())
     stages.next("Measuring each unit's mean on the corpus, the attribution's baseline")
@@ -303,6 +303,7 @@ def _analyse(  # long-function: one line per step of the analysis
     """
     say = stages.next if stages is not None else (lambda _: None)
     from openinterpretability import explain_groups
+    from openinterpretability.answer_review import dependence as measure_dependence
     from openinterpretability.explain import explain, registry_labels
     from openinterpretability.explain_coverage import (
         POOL,
@@ -339,12 +340,12 @@ def _analyse(  # long-function: one line per step of the analysis
     reach = coverage_plan(*args, planned, target)  # the target is causal coverage (#4476)
     dependence = None
     if coverage.get("minimal_units"):  # does the all-unit cut give the gates a baseline (#5967)
-        from openinterpretability.answer_review import dependence as measure_dependence
-
         say("Checking that ablating every unit cuts the answer more than random sets do")
         dependence = measure_dependence(
             runner, means, ask.prompt, result.token_id, ask.position, coverage
         )
+    else:  # the stage is counted either way, so the count is right (#8340)
+        say("Skipping the check that ablating every unit cuts the answer: no minimal set")
     answer = explain_plan.answer_step(
         wiki_dir, model, ask.prompt, ask.position, result.token, coverage, dependence
     )  # how the units make the answer (#4778)

@@ -139,6 +139,11 @@ class ProbeComparison(StrictModel):
     train_source: str
     test_source: str
     window_tokens: int = Field(gt=0)
+    random_init_seed: int | None = Field(
+        default=None,
+        description="None: the model's trained weights. Otherwise the seed of the fresh "
+        "weights (from_config) that every probe and the pole index read: the random-init floor.",
+    )
     seed: int
     l2: float = Field(ge=0.0, description="Logistic penalty on standardised features.")
     train_positive: int = Field(ge=0)

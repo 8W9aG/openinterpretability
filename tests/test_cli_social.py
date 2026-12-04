@@ -52,7 +52,8 @@ class FakeX:
 def seeded(tmp_path, monkeypatch):
     """A state that has seen no entry yet, the X secrets set, and the fake poster."""
     state = tmp_path / "x.json"
-    social.run(state, {"papers": [], "posts": []}, lambda text, media=None: "0", now=0)
+    social.run(state, {"papers": [], "posts": []}, lambda text, media=None: "0", now=0,
+               seed=True)  # fmt: skip
     monkeypatch.setattr(x, "XPoster", FakeX)
     monkeypatch.setattr(FakeX, "sent", [])
     monkeypatch.setattr(FakeX, "error", None)

@@ -16,7 +16,8 @@ from __future__ import annotations
 import json
 import os
 import re
-from dataclasses import dataclass
+from collections.abc import Iterable, Set
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from labinacan.site.github import open_prs
@@ -42,11 +43,27 @@ class Pending:
     kind: str  # explore, reevaluate, revise, …
     draft: bool
     opened: str  # ISO date
+    has_page: bool = False  # the site has the unit's page (with_pages, #6659)
 
     @property
     def unit_href(self) -> str:
         """The unit's page under ``models/``, as the site names it."""
         return f"models/{self.model_slug}/L{self.layer}/{self.unit}.html"
+
+
+def with_pages(pending: Iterable[Pending], pages: Set[str]) -> list[Pending]:
+    """The pending experiments, each marked with whether ``pages`` holds its unit's page.
+
+    A unit with no record on ``main`` has no page yet, so its row must not link one (#6659).
+
+    Args:
+        pending: The open experiment PRs, from :func:`open_experiments`.
+        pages: The unit pages that the build writes, such as ``models/<slug>/L1/N981.html``.
+
+    Returns:
+        A copy of each PR, in the same order, with ``has_page`` set.
+    """
+    return [replace(p, has_page=p.unit_href in pages) for p in pending]
 
 
 def parse(pr: dict) -> Pending | None:

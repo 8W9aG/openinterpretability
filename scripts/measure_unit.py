@@ -3,7 +3,8 @@
     uv run python scripts/measure_unit.py <unit dir> "<text>" ["<text>" ...]
 
 It prints each text's peak and each token's value. The proposers of a blinded study
-(issues #3202 and #3201) measure with it, so the command they run names no arm or study.
+(issues #3202, #3201, #3565 and #3593) measure with it. So the command they run names no
+arm or study.
 """
 
 from __future__ import annotations
@@ -14,8 +15,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Each blinded study keeps its units under exchange/<study>/ (p3202: the untrained null,
-# p3201: ground-truth calibration). The directory picks the study's runner.
-STUDIES = {"p3201": "ground_truth", "p3202": "untrained_null"}
+# p3201 and p3593: ground-truth calibration, p3565: injection recovery). The directory picks
+# the study's runner.
+STUDIES = {
+    "p3201": "ground_truth",
+    "p3202": "untrained_null",
+    "p3565": "injection_recovery",
+    "p3593": "ground_truth",
+}
 
 if __name__ == "__main__":
     study = next((m for d, m in STUDIES.items() if d in Path(sys.argv[1]).resolve().parts), None)

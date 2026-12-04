@@ -1,4 +1,4 @@
-"""The site's feed of new VERIFIED units, beside labinacan's sitemap and ``robots.txt`` (#3285).
+"""The site's feed of new VERIFIED units and its ``llms.txt``, beside the sitemap (#3285, #6666).
 
 The feed comes from the records, never the clock. So an unchanged registry rebuilds it byte
 for byte, and the deploy uploads (and purges) nothing. ``labinacan.site.feeds`` writes
@@ -14,6 +14,7 @@ from xml.sax.saxutils import escape
 from labinacan.site.feeds import write_site_files
 
 from openinterpretability.builder.experiment import Experiment
+from openinterpretability.builder.llms_txt import write_llms_txt
 
 FEED_ENTRIES = 50
 
@@ -51,8 +52,14 @@ def feed(experiments: Sequence[Experiment], site_url: str, site_title: str) -> s
     )
 
 
-def write_feeds(report, experiments: Sequence[Experiment], common: dict) -> None:
-    """Write ``sitemap.xml``, ``feed.xml`` and ``robots.txt`` in the build's output dir."""
+def write_feeds(
+    report, experiments: Sequence[Experiment], common: dict, model_rows: Sequence[dict] = ()
+) -> None:
+    """Write ``sitemap.xml``, ``feed.xml``, ``robots.txt`` and ``llms.txt`` in the output dir.
+
+    ``model_rows`` are the Models page's rows, which give ``llms.txt`` its models (#6666).
+    """
     out, url = report.output_dir, common["site_url"]
     write_site_files(out, report.pages, url)
     (out / "feed.xml").write_bytes(feed(experiments, url, common["site_title"]).encode())
+    write_llms_txt(out, common, model_rows)  # after feed.xml, which it lists

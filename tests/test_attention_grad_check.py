@@ -159,11 +159,13 @@ def test_records_lists_and_counts(tmp_path, capsys):
 
 
 def _stored_record() -> Path:
-    """A stored pythia-70m record with an input attribution, made on CUDA with 0.6.5."""
-    return (
-        Path(__file__).parents[1]
-        / "wiki/experiments/EleutherAI--pythia-70m/L0/N1021-positive/20261202T124652Z.json"
-    )
+    """A stored pythia-70m record with an input attribution, made on CUDA with 0.6.5.
+
+    It is ``wiki/experiments/EleutherAI--pythia-70m/L0/N1021-positive/20261202T124652Z.json``
+    with no verdict and without the fields that these tests don't read. It is a fixture,
+    because mutation testing doesn't copy ``wiki/experiments`` (``mutation_skip``).
+    """
+    return Path(__file__).parent / "fixtures" / "pythia-70m-L0-N1021-record.json"
 
 
 def test_recompute_loads_once_and_compares(monkeypatch, capsys):
@@ -234,3 +236,36 @@ def test_main_dispatches(monkeypatch, argv, name, expected):
     if name == "kernels":
         got = (got[0], got[1].type, got[2])
     assert list(seen) == [name] and got == expected
+
+
+def test_main_dispatches_rewrite(monkeypatch):
+    seen = []
+    monkeypatch.setattr(agc, "rewrite", lambda *a: seen.append(a))
+    assert agc.main(["rewrite", "--done", "d.txt"]) == 0
+    assert seen == [("cpu", Path("d.txt"))]
+
+
+def test_rewrite_resumes_from_the_log_and_signs_with_a_check(monkeypatch, tmp_path):
+    from openinterpretability import cli, gradient_rewrite, signing
+
+    done = tmp_path / "done.txt"
+    done.write_text("wiki/a.json\n")
+    got, signed = {}, []
+
+    def fake_rewrite_all(listed, load, sign, finished, echo, log):
+        got.update(listed=listed, finished=finished, log=log, runner=load(("m", "r", "f", None)))
+        sign(tmp_path / "x.json")
+        echo("line")
+        return ["x"]
+
+    monkeypatch.setattr(gradient_rewrite, "rewrite_all", fake_rewrite_all)
+    monkeypatch.setattr(cli, "_load_runner", lambda *a: a)
+    monkeypatch.setattr(signing, "sign_record", lambda path, key: signed.append(path))
+    monkeypatch.setattr(signing, "verify_record", lambda path, signers: signed.append(signers))
+    assert agc.rewrite("cpu", done) == ["x"]
+    assert got["finished"] == {"wiki/a.json"} and got["log"] == done
+    assert got["runner"] == ("m", "cpu", "f", "r", None)
+    assert len(got["listed"]) == 405
+    assert signed[0] == tmp_path / "x.json" and "8W9aG" in signed[1]
+    assert agc.rewrite("cpu", tmp_path / "none.txt") == ["x"]
+    assert got["finished"] == set()

@@ -84,7 +84,7 @@ uv run python scripts/neuron_float32_floor.py --out <scratch>/floor.jsonl wiki/e
 
 Pass the new model's record files. With no files, the script measures its own fixed selection (`SELECTION`): Pythia-70m's poles and GPT-2's negative poles.
 
-Reproduction compares activations with a tolerance relative to each pole's scale. A small-scale pole can fail it from float32 noise alone. Pythia-70m's activations moved by up to 0.0049, and a GELU negative pole's scale is at most 0.17. In that case, set twice the largest move in `[tool.openinterpretability.reproduce_floor]` ([`neuron-float32-floor.md`](analyses/neuron-float32-floor.md)).
+Reproduction compares activations with a tolerance relative to each pole's scale. A small-scale pole can fail it from float32 noise alone. So `reproduce` adds a floor to each layer's tolerance, which it computes from the model: 1.5 × the largest attention score that the layer's MLP sees × 2⁻²⁴ ([`float32-floor-fit.md`](analyses/float32-floor-fit.md)). You don't set it. The model's attention must call SDPA, or `reproduce` stops with an error. If the new model's records move by more than their floor, the fit doesn't hold for it: open an issue.
 
 ### 7. Let the release refresh it
 

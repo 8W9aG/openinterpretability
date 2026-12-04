@@ -43,6 +43,7 @@ class Standing:
     # The lead of an earlier VERIFIED hypothesis that a newer, failed one contests (#4654),
     # or that keeps the standing against it (#4900). None when no newer hypothesis failed.
     prior: Experiment | None = None
+    exhausted: str | None = None  # why ``next`` draws no new hypothesis on it (#8947)
 
     @property
     def margin(self) -> float:
@@ -240,7 +241,11 @@ def pole_standing(experiments: Sequence[Experiment]) -> Standing:
 
     Before step 1, experiments that an erratum sets aside are left out, unless that leaves
     none. Then the standing rests on them, and :attr:`Standing.errata` names the errata.
+    :attr:`Standing.exhausted` reads the experiments that count, oldest first, as the
+    planner reads them (``planner_states.exhaustion``).
     """
+    from openinterpretability.planner_states import exhaustion
+
     kept = [e for e in experiments if not e.set_aside]
     for e in experiments:  # when none is kept, the loop below sets every role again
         if e.set_aside:
@@ -264,6 +269,8 @@ def pole_standing(experiments: Sequence[Experiment]) -> Standing:
     prior = None if standing.verified else _verified_prior(newest, earlier)
     if prior:
         standing = _against_prior(standing, prior, newest)
+    counted = reversed(_newest_first(kept))  # oldest first, none set aside
+    standing.exhausted = exhaustion([e.record.verdict.status for e in counted])
     for e in experiments:
         e.standing = standing
     return standing

@@ -14,6 +14,10 @@ def test_an_api_judge_replaces_the_judge_subagents():
     assert ("score --audit-file sub.json --corpus c.jsonl --judge-model typesafe/jev-latest "
             "--out ex/k/score.scores.json") in text  # fmt: skip
     assert "explanation-judge" not in text and "--emit-task" not in text
+    scored = next(s for s in steps if s.title == "Score the explanation with typesafe/jev-latest")
+    assert scored.note == (
+        "This command replaces the `explanation-judge` subagents: don't start them."
+    )
     assert "--explanation-scores ex/k/score.scores.json" in steps[-1].commands[0]
     assert "neuron-reviewer" in steps[1].title and "external/<reviewer model ID>" in text
 
@@ -65,7 +69,9 @@ def test_the_notes_tell_the_driver_what_to_record():
         "Give it only its own path. Note the model ID it reports."
     )
     assert _ask_reviewer("ex", "muse").note == (
-        "It prints `model: external/<id>`. Record that model as the reviewer."
+        "It prints `model: external/<id>`. Record that model as the reviewer. Don't start a "
+        "local `neuron-reviewer` subagent in its place: it runs on this session's provider, "
+        "so it is not the review that the loop asked for."
     )
     both = _parallel_review_and_judges("ex", "muse")
     assert both.commands[0] == (
@@ -105,3 +111,33 @@ def test_next_prints_the_judge_and_checks_the_reviewing_provider(tmp_path, monke
 def test_steps_use_the_week_they_are_given():
     rendered = draw_steps.render(draw_steps.steps(_plan(), weekly_corpus=True, week="2026-W40"))
     assert "Qwen--Qwen2-5-0-5B-2026-W40.jsonl" in rendered
+
+
+def test_every_review_path_shows_the_reviewer_its_tokens():
+    """The token check stays when a judge model scores, and runs through `ask` (#3258)."""
+    check = "review --audit-file sub.json --check-probes ex/k/review.probes.json"
+    ask = "ask --provider muse --agent neuron-reviewer ex/k/review.check.prompt.md"
+    jev = _review("sub.json", "ex/k", "c.jsonl", None, False, Others("typesafe/jev-latest"))
+    assert jev[2].title == "Show the reviewer its probes as tokens (every review)"
+    assert check in jev[2].commands[0] and "with SendMessage" in jev[2].note
+    for others in (Others("typesafe/jev-latest", "muse"), Others(None, "muse")):
+        step = next(s for s in _review("sub.json", "ex/k", "c.jsonl", None, False, others)
+                    if s.title.startswith("Show the reviewer"))  # fmt: skip
+        assert check in step.commands[0] and step.commands[1].endswith(ask)
+        assert step.note.startswith("A new muse session answers ex/k/review.check.prompt.md; ")
+        assert "SendMessage" not in step.note and "(at most 3 rounds)." in step.note
+
+
+def test_each_review_path_prints_exactly_its_steps():
+    """Every title, command and note of each review path, as reviewed for #3258."""
+    import json
+    from pathlib import Path
+
+    cases = json.loads((Path(__file__).parent / "fixtures/draw_review_steps.json").read_text())
+    assert len(cases) == 6
+    for name, case in cases.items():
+        others = Others(case["judge"], case["provider"])
+        steps = _review("sub.json", "ex/k", "c.jsonl", case["reviewer"], case["independent"],
+                        others)  # fmt: skip
+        got = [{"title": s.title, "commands": s.commands, "note": s.note} for s in steps]
+        assert got == case["steps"], name

@@ -7,12 +7,40 @@ site.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.schemas import AuditRecord
+
+# A unit is exhausted when its last EXHAUST_AFTER experiments are all not VERIFIED. Then the
+# planner draws no new hypothesis on it (#8947). The value comes from 2,128 records since
+# 2026-11-20. Attempt 2 on a unit was VERIFIED in 33% of cases. Attempt 4 was VERIFIED in
+# 18%, and attempt 5 or later in 16%.
+EXHAUST_AFTER = 3
+
+
+def exhaustion(statuses: Sequence[str]) -> str | None:
+    """Why a unit with these verdicts is exhausted, or None when it is not.
+
+    Args:
+        statuses: The verdict status of each counted experiment on the unit, oldest first.
+
+    Returns:
+        The reason. None when the unit has fewer than ``EXHAUST_AFTER`` experiments, or when
+        one of the last ``EXHAUST_AFTER`` is VERIFIED.
+
+    >>> exhaustion(["VERIFIED", "REJECTED", "NEEDS_REVISION", "REJECTED"])[:9]
+    'exhausted'
+    >>> exhaustion(["REJECTED", "VERIFIED", "REJECTED"]), exhaustion(["REJECTED"] * 2)
+    (None, None)
+    """
+    last = list(statuses)[-EXHAUST_AFTER:]
+    if len(last) < EXHAUST_AFTER or "VERIFIED" in last:
+        return None
+    return f"exhausted: its last {EXHAUST_AFTER} experiments were not VERIFIED (#8947)"
 
 
 @dataclass
@@ -43,6 +71,11 @@ class NeuronState:
     def standing(self) -> tuple[str, AuditRecord]:
         """The standing's status and record, or the newest record's when none is derived."""
         return (self.status or self.record.verdict.status), (self.standing_record or self.record)
+
+    @property
+    def exhausted(self) -> str | None:
+        """Why the unit is exhausted (:func:`exhaustion` of its history), or None."""
+        return exhaustion([status for status, _ in self.history])
 
 
 @dataclass

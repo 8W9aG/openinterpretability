@@ -131,11 +131,12 @@ def stats(wiki_dir):
 @click.argument("path", type=click.Path(exists=True, path_type=Path))
 @click.option("--full", is_flag=True, help="Don't cut probes, examples or the Discussion.")
 def show(path, full):
-    """Summarise a record, submission, scan evidence (ev.json) or a unit's directory.
+    """Summarise a record, submission, draft, scan evidence (ev.json) or a unit's directory.
 
     Read this instead of opening the JSON. For a record, it shows the verdict, failed
     gates and probes, scores and each page's Discussion. For a scan, it shows the corpus,
-    peak and top examples.
+    peak and top examples. For a proposer's hypothesis draft, it checks the draft against
+    its schema first. If the draft doesn't match, it exits 2 with the error.
     """
     from openinterpretability.show import show as summarise
 
@@ -381,7 +382,11 @@ def _print_next_turn(
 
     plan = uv.next_turn(slug, Path(wiki_dir))
     if plan is None:
-        raise click.ClickException(f"{slug} has no superseding follow-up: the draw ends here.")
+        from openinterpretability.planner_states import load_states
+
+        state = load_states(Path(wiki_dir)).get(slug)
+        why = f" ({state.exhausted})" if state is not None and state.exhausted else ""
+        raise click.ClickException(f"{slug} has no superseding follow-up{why}: the draw ends here.")
     c = plan.choice
     click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
     next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus,

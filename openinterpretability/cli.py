@@ -160,6 +160,12 @@ def _resolve_revision(model_name: str, revision: str | None) -> str | None:
         return revision
 
 
+dtype_option = click.option(
+    "--dtype",
+    type=click.Choice(["auto", "float32", "bfloat16", "float16"]),
+    default="float32",
+    show_default=True,
+)
 model_options = [
     memory_option,
     click.option(
@@ -170,12 +176,7 @@ model_options = [
         "else scans on the ANE (Apple's Neural Engine) and the rest on the CPU. See "
         "docs/experiments.md, Devices.",
     ),
-    click.option(
-        "--dtype",
-        type=click.Choice(["auto", "float32", "bfloat16", "float16"]),
-        default="float32",
-        show_default=True,
-    ),
+    dtype_option,
 ]
 
 
@@ -409,6 +410,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_loop,
     cli_loop_tokens,
     cli_map,
+    cli_measure,
     cli_model_check,
     cli_neuronpedia,
     cli_patch,
