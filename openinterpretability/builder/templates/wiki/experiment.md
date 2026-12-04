@@ -50,6 +50,9 @@
 {% if hp.ov_lens %}
 - **OV lens** (weights only, {{ hp.ov_lens.tokens }} random tokens; reported, not gated): copying score {{ "{:+.2f}".format(hp.ov_lens.copying_score) }}, own token in the top {{ hp.ov_lens.k }} {{ hp.ov_lens.copy_share | num(2) }}, in the bottom {{ hp.ov_lens.k }} {{ hp.ov_lens.suppression_share | num(2) }}, median own rank {{ hp.ov_lens.median_rank }}
 {% endif %}
+{% if hp.clusters %}
+- **Top-pair clusters** ({{ hp.clusters.pairs }} top (query, key) pairs; best k-means silhouette, against the 95th percentile of a one-cloud null; reported, not gated): {% for s in hp.clusters.scores %}{{ s.vectors | upper }} {{ s.score | num(2) }} (null {{ s.null | num(2) }}){{ ", " if not loop.last }}{% endfor %}. {% if hp.clusters.clustered %}{{ hp.clusters.clustered | upper }} splits into {{ hp.clusters.clusters | length }} clusters of {{ hp.clusters.clusters | map(attribute="size") | join(", ") }} pairs{% else %}No set splits above its null{% endif %}
+{% endif %}
 {% endif %}
 {% if sub.dictionary_profile %}
 {% set dp = sub.dictionary_profile %}
