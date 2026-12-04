@@ -60,9 +60,9 @@ def listed_at(base_ref: str) -> dict[str, tuple[str, ...]]:
         Each listed record and its fields, as :func:`parse_list` gives them.
     """
     shown = subprocess.run(
-        ["git", "show", f"{base_ref}:{LIST.as_posix()}"], capture_output=True, text=True
+        ["git", "show", f"{base_ref}:{LIST.as_posix()}"], capture_output=True
     )
-    return parse_list(shown.stdout) if shown.returncode == 0 else {}
+    return parse_list(shown.stdout.decode()) if shown.returncode == 0 else {}
 
 
 def _without(record: Any, fields: tuple[str, ...]) -> Any:
@@ -285,13 +285,13 @@ def rewrite_all(
     wrote = []
     for n, (name, fields) in enumerate(todo, 1):
         path = Path(name)
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode()
         record = AuditRecord.model_validate_json(resolved_text(text))
         key = _runner_key(record)
         if key not in runners:
             runners.clear()  # one model in memory at a time
             runners[key] = load_runner(key)
-        path.write_text(rewritten(text, recompute(runners[key], record, fields)), encoding="utf-8")
+        path.write_bytes(rewritten(text, recompute(runners[key], record, fields)).encode())
         if signature_path(path).exists():
             sign(path)
         wrote.append(name)

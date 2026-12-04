@@ -146,6 +146,18 @@ def test_runner_key(record):
     assert gr._runner_key(record) == ("Qwen/Qwen2.5-0.5B", None, "float32", None)
 
 
+def test_runner_key_reads_the_provenance(record):
+    from openinterpretability.core.schemas import ExperimentProvenance
+
+    prov = ExperimentProvenance(
+        model_revision="abc", dtype="bfloat16", corpus="c", n_snippets=1, tokens_scanned=1,
+        selection="random", harness_version="0",
+    )  # fmt: skip
+    sub = record.submission.model_copy(update={"provenance": prov})
+    record = record.model_copy(update={"submission": sub})
+    assert gr._runner_key(record) == ("Qwen/Qwen2.5-0.5B", "abc", "bfloat16", None)
+
+
 def _write(path: Path, record: AuditRecord) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(json.loads(record.model_dump_json())) + "\n")

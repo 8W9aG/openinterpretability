@@ -462,11 +462,7 @@ def _check_new_signatures(
     then runs the record, as for an unsigned one.
     """
     sigs = {path for status, path in changes if status != "D" and path.name.endswith(".sig")}
-    sigs |= {
-        signature_path(path)
-        for status, path in changes
-        if status not in {"A", "D"} and path.suffix == ".json"
-    }
+    sigs |= {signature_path(path) for _, path in changes if path.suffix == ".json"}
     for path in sorted(sigs):
         record = path.with_suffix("")
         if not path.name.endswith(".json.sig") or not path.exists() or not record.exists():
