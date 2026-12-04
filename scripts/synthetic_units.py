@@ -18,7 +18,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ground_truth import COLOURS, MONTHS, NUMBERS, WEEKDAYS, after_title, in_quotes  # noqa: E402
+from ground_truth_rules import COLOURS, MONTHS, NUMBERS, WEEKDAYS, after_title, in_quotes  # noqa: E402
 
 STRENGTH = 1.0  # s: the value of an active token before its jitter
 JITTER = (0.5, 1.5)  # the range of the factor on an active token's strength
