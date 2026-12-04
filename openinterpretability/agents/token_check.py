@@ -1,0 +1,226 @@
+"""The probe listing of the reviewer's token check, in a compact form (#9217).
+
+Each probe is one line: its text, with a ``|`` at each token boundary that a space does
+not show. The probes whose label can depend on a token split come first.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from itertools import takewhile
+from operator import eq
+
+from openinterpretability.agents.probe_hints import pos_line
+from openinterpretability.core.fence import fence
+
+MARK = "|"
+
+COMPACT_RULE = (
+    f"Each probe is shown once, as its text with a {MARK} at each token boundary. A space "
+    f"starts the token after it, so a boundary at a space has no {MARK}: 'Reg{MARK}imental "
+    f"rolls' is the tokens 'Reg', 'imental' and ' rolls'. A probe that has a 'tokens' line "
+    "is listed token by token instead. Read this file once, then write the answer.\n"
+)
+SPLIT_HEADING = (
+    "\nCheck these probes first. Each holds a claimed activating token in a form whose "
+    "split can change the label, named in its 'check the split of' line:\n"
+)
+OTHER_HEADING = "\nThe other probes:\n"
+
+
+def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
+                tagged: bool) -> tuple[bool, str]:  # fmt: skip
+    """Return probe ``n`` as the model's tokens, and if its label can depend on a split.
+
+    The block is one line in the compact form (:func:`marked`), or two lines with the
+    tokens listed one by one. It adds a line for the claimed tokens to check, for a head
+    the repeated token runs, and when ``tagged`` the parts of speech.
+
+    Args:
+        n: the probe's number in the probe set.
+        probe: the probe, an ``AdversarialProbe``.
+        tokenizer: the model's tokenizer. Only ``encode`` and ``decode`` are used.
+        claimed: the submission's claimed activating tokens.
+        is_head: True when the unit is an attention head.
+        tagged: True when the submission has part-of-speech labels.
+
+    Returns:
+        ``(flagged, block)``. ``flagged`` is True when the label can depend on a split.
+
+    >>> from types import SimpleNamespace as NS
+    >>> pieces = ["In", " Mayday", "!"]
+    >>> tok = NS(encode=lambda text: [0, 1, 2], decode=lambda i: pieces[i[0]])
+    >>> out = probe_block(3, NS(text="In Mayday!", expected_active=False), tok, [" May"],
+    ...                   False, False)
+    >>> out[0]
+    True
+    >>> print(out[1])
+    3. expected inactive: 'In Mayday|!'
+       check the split of: ' May'
+    """
+    ids = tokenizer.encode(probe.text)
+    tokens = [tokenizer.decode([i]) for i in ids]
+    label = "active" if probe.expected_active else "inactive"
+    compact = marked(probe.text, tokens)
+    lines = [f"{n}. expected {label}: {(compact or probe.text)!r}"]
+    if compact is None:
+        lines.append(f"   tokens: {' | '.join(repr(t) for t in tokens)}")
+    triggers = split_triggers(probe.text, tokens, claimed)
+    if triggers:
+        lines.append(f"   check the split of: {', '.join(map(repr, triggers))}")
+    if is_head:
+        runs = [f"{''.join(tokens[a:b])!r} ({b - a})" for a, b in repeated_runs(ids)]
+        lines.append(f"   repeated token runs: {', '.join(runs) or 'none'}")
+    if tagged:
+        lines.append(pos_line(probe.text))
+    return bool(triggers), "\n".join(lines)
+
+
+def listing(blocks: Sequence[tuple[bool, str]]) -> str:
+    """Return the probe blocks, the ones that can depend on a split first, each group fenced.
+
+    Each block is ``(flagged, text)`` from :func:`probe_block`. The heading of a group is
+    outside its fence, so that it stays an instruction. With no flagged block, the other
+    probes have no heading.
+
+    Args:
+        blocks: the ``(flagged, text)`` pairs, in probe order.
+
+    Returns:
+        The listing, which starts with a newline.
+
+    >>> text = listing([(False, "0. a"), (True, "1. b")])
+    >>> text.startswith(SPLIT_HEADING), text.index("1. b") < text.index("0. a")
+    (True, True)
+    """
+    split = [text for flagged, text in blocks if flagged]
+    other = [text for flagged, text in blocks if not flagged]
+    if not split:
+        return "\n" + fence("\n".join(other))
+    rest = OTHER_HEADING + fence("\n".join(other)) if other else ""
+    return SPLIT_HEADING + fence("\n".join(split)) + rest
+
+
+def marked(text: str, tokens: Sequence[str]) -> str | None:
+    """Return ``text`` with a ``MARK`` at each token boundary that a space does not show.
+
+    A boundary has no mark only in this case: the next token starts with one space and
+    then a character that is not a space. Also, the token before it does not end with a
+    space. Return ``None`` when the tokens do not join to ``text``. A split character
+    causes this, or a tokenizer that drops a space when it decodes one token. Also return
+    ``None`` when ``text`` contains ``MARK``.
+    Then the caller must list the tokens one by one.
+
+    Args:
+        text: the probe's text.
+        tokens: the probe's tokens, each decoded alone.
+
+    Returns:
+        The marked text, or ``None``.
+
+    >>> marked("Regimental rolls.", ["Reg", "imental", " rolls", "."])
+    'Reg|imental rolls|.'
+    >>> marked("the cat", ["the", "cat"]) is None
+    True
+    """
+    if "".join(tokens) != text or MARK in text:
+        return None
+    out = tokens[0] if tokens else ""
+    for before, token in zip(tokens, tokens[1:], strict=False):
+        shown = token[:1] == " " and token[1:2] not in ("", " ") and before[-1:] != " "
+        out += token if shown else MARK + token
+    return out
+
+
+def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> list[str]:
+    """Return the claimed activating tokens whose letters occur in ``text`` with another split.
+
+    An occurrence is case-insensitive and ignores the claimed token's spaces. It is clean
+    only when one token covers it and that token is exactly a claimed token. Also, the
+    next token must start with a space, or the text must end there. Each other occurrence
+    can change the label: the trigger touches punctuation, has another case or no leading
+    space, or starts a longer word. When the tokens do not join to ``text``, any occurrence counts.
+
+    Args:
+        text: the probe's text.
+        tokens: the probe's tokens, each decoded alone.
+        claimed: the submission's claimed activating tokens.
+
+    Returns:
+        The claimed tokens to check, each once, in the order of ``claimed``.
+
+    >>> split_triggers("In May we", ["In", " May", " we"], [" May"])
+    []
+    >>> split_triggers("In May.", ["In", " May", "."], [" May"])
+    [' May']
+    """
+    exact = set(claimed)
+    ends, n = [], 0
+    for token in tokens:
+        n += len(token)
+        ends.append(n)
+    aligned = "".join(tokens) == text and len(text.lower()) == len(text)
+    found = []
+    for trigger in dict.fromkeys(claimed):
+        key = trigger.strip().lower()
+        if key and any(
+            not (aligned and _clean(m.start(), m.end(), tokens, ends, exact))
+            for m in re.finditer(re.escape(key), text.lower())
+        ):
+            found.append(trigger)
+    return found
+
+
+def _clean(start: int, end: int, tokens: Sequence[str], ends: Sequence[int], exact) -> bool:
+    """Return True when one claimed token covers ``text[start:end]`` with only spaces added.
+
+    Args:
+        start: the first character of the occurrence in the text.
+        end: the character after the occurrence.
+        tokens: the probe's tokens, which join to the text.
+        ends: the character after each token in the text.
+        exact: the claimed activating tokens.
+
+    Returns:
+        True when the occurrence is clean: the token is claimed, covers the occurrence and
+        adds only spaces, and the next token starts with a space or the text ends.
+    """
+    i = next(i for i, e in enumerate(ends) if e > start)
+    token, first = tokens[i], ends[i] - len(tokens[i])
+    after = tokens[i + 1] if i + 1 < len(tokens) else " "
+    return (
+        token in exact
+        and end <= ends[i]
+        and token.strip() == token[start - first : end - first]
+        and after[:1] == " "
+    )
+
+
+def repeated_runs(ids: Sequence[int]) -> list[tuple[int, int]]:
+    """Maximal runs ``ids[a:b]`` that also occur ending earlier in ``ids``, as ``(a, b)``.
+
+    ``match[j]`` is the longest run ending at ``j`` that ends at some earlier position
+    too; a run is reported where it stops growing.
+
+    Args:
+        ids: the probe's token IDs.
+
+    Returns:
+        The ``(a, b)`` pairs, in order of ``b``.
+
+    >>> repeated_runs([5, 1, 2, 5, 1, 2])
+    [(3, 6)]
+    """
+    match = [0] * len(ids)
+    for j in range(len(ids)):
+        for i in range(j):
+            # The length of the common run that ends at i and at j. Read backwards from i and
+            # j, it stops at the first pair that differs, or at the start of ids.
+            k = sum(takewhile(bool, map(eq, ids[i::-1], ids[j::-1])))
+            match[j] = max(match[j], k)
+    return [
+        (j - match[j] + 1, j + 1)
+        for j in range(len(ids))
+        if match[j] and (j + 1 == len(ids) or match[j + 1] != match[j] + 1)
+    ]
