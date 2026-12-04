@@ -18,11 +18,12 @@ from labinacan.sensitive import is_offensive
 from labinacan.site.parallel import in_background, render_in_parallel
 from labinacan.site.pii import save_spans, scrub
 from labinacan.site.render import Renderer, clean_owned, number_filters, write_redirect
+from labinacan.site.structured_data import register as register_structured_data
 from pydantic import ValidationError
 
 from openinterpretability import __version__, record_schema
 from openinterpretability import sisters as sister_lib
-from openinterpretability.builder import charts, palette, pieces, statuses
+from openinterpretability.builder import charts, palette, pieces, statuses, structured_data
 from openinterpretability.builder.agents import (
     agent_href,
     agents_view,
@@ -108,6 +109,10 @@ def _base_environment() -> Environment:
         auto_reload=False,
     )
     number_filters(env)  # pct, pct_fine, num, thousands and pval
+    register_structured_data(env)  # json_ld, site_graph and the paper pages' tags (#6667)
+    env.globals["registry_dataset"] = structured_data.registry_dataset
+    env.globals["model_dataset"] = structured_data.model_dataset
+    env.globals["experiment_dataset"] = structured_data.experiment_dataset
     env.globals["roles"] = ROLES
     env.globals["charts"] = charts  # page-level charts: the layer map
     env.globals["pieces"] = pieces  # the pieces bars of a model and of a layer
