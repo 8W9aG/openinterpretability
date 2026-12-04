@@ -2526,7 +2526,6 @@ scripts/default_on_poles.py::split_windows
 scripts/default_on_poles.py::load_split
 scripts/default_on_poles.py::read_pre_activations
 scripts/default_on_poles.py::rest_row
-scripts/default_on_poles.py::random_init_runner
 scripts/default_on_poles.py::rest_rows
 scripts/default_on_poles.py::read_mlp_inputs
 scripts/default_on_poles.py::read_mlp_inputs.record
