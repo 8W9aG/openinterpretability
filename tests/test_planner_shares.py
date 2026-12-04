@@ -102,6 +102,16 @@ def test_each_layer_takes_its_largest_entry_of_the_model(tmp_path):
     assert list(found) == [0] and found[0].path == big
 
 
+def test_a_newer_smaller_entry_does_not_replace_a_larger_one(tmp_path):
+    import os
+
+    big = _entry(tmp_path, 0, key="a" * 20)
+    small = _entry(tmp_path, 0, rows=2, key="b" * 20)
+    os.utime(big / "meta.json", (1, 1))
+    os.utime(small / "meta.json", (2, 2))
+    assert layer_entries(LayerCache(tmp_path), MODEL)[0].path == big
+
+
 def test_a_tie_goes_to_the_newest_entry(tmp_path):
     import os
 
