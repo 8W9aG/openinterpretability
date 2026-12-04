@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+import click
 import pytest
 from click.testing import CliRunner
 
@@ -166,3 +167,23 @@ def test_a_loop_session_may_run_measure_through_the_worker():
     assert any(matches(p) for p in allowed)
     assert not any(matches(p) for p in denied)
     assert model_worker.command_of(["measure", "ev.json"]) in model_worker.FORWARDED
+
+
+def test_evidence_with_no_top_examples_is_an_error():
+    with pytest.raises(click.ClickException, match=r"^The evidence has no positive max"):
+        cli_measure.measure_texts(None, SimpleNamespace(top_examples=[]), ["a b"], ReviewPolicy())
+
+
+def test_text_report_lists_an_unmeasured_text_then_goes_on(tmp_path, loaded):
+    runner, _ = loaded
+    peak, _quiet = _peaks(runner, skip_first=True)
+    path = _write(tmp_path, _evidence(peak, floor=True))
+    result = _invoke(path, "--text", "a", "--text", HIGH)
+    assert result.exit_code == 0, result.output
+    lines = result.stdout.splitlines()
+    assert lines[1] == "The first token is not measured."
+    assert lines[3] == "  -    unmeasured          'a'"
+    reading = peak_strength(runner, NeuronUnit(IDENT, skip_first=True), HIGH)
+    token = runner.tokenizer.decode(runner.tokenizer.encode("a"))  # every token of HIGH is "a"
+    assert lines[4] == f"{reading / peak:.3f}  active      {token!r}@1  {HIGH!r}"
+    assert lines[5] == "1 of 1 measured texts active."
