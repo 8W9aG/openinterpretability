@@ -87,3 +87,5 @@ openinterpretability/gradient_rewrite.py::without_rewrites  reads the records fr
 openinterpretability/gradient_rewrite.py::review_prompts  needs a whole AuditRecord, built in tests/test_gradient_rewrite.py
 openinterpretability/gradient_rewrite.py::recompute  runs a model
 openinterpretability/gradient_rewrite.py::rewrite_all  loads models and rewrites and signs record files
+openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
+openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
