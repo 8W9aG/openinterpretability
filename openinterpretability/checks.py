@@ -465,8 +465,8 @@ def _check_new_signatures(
     sigs |= {signature_path(path) for _, path in changes if path.suffix == ".json"}
     for path in sorted(sigs):
         record = path.with_suffix("")
-        if not path.name.endswith(".json.sig") or not path.exists() or not record.exists():
-            continue
+        if not path.name.endswith(".json.sig") or not record.exists():
+            continue  # verify_record passes a missing signature: the record is unsigned
         try:
             verify_record(record, allowed_signers)
         except SignatureOutsideWindow:

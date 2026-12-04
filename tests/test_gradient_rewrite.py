@@ -169,7 +169,9 @@ def test_rewrite_all_rewrites_signs_logs_and_resumes(tmp_path, monkeypatch, reco
     for path in (signed, unsigned, skipped):
         _write(path, record)
     Path("w/a.json.sig").write_text("old")
-    monkeypatch.setattr(gr, "recompute", lambda runner, rec, fields: {"verdict.wiring": WIRING})
+    monkeypatch.setattr(
+        gr, "recompute", lambda runner, rec, fields: {"verdict.wiring": WIRING} if fields else {}
+    )
     loads, signs, lines = [], [], []
     log = Path("done.txt")
     listed = {
