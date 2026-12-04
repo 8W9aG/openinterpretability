@@ -13,11 +13,13 @@ checks enforce that:
    records. Import them with ``open-interpretability wiki --import-dir audits``.
 4. With ``base_ref``: existing experiment pages were not deleted, or edited outside
    their Discussion section, except to remove what a takedown covers. Archived records
-   were not touched (write-once). A type change, such as a file that becomes a symbolic
-   link, counts as an edit. No generated index (``README.md``) was committed.
-   Records added since then name their agents in canonical spelling
-   (``openinterpretability.core.agent_names``) and have one shape of model fields
-   (``_check_model_fields``).
+   were not touched (write-once). The one exception is a record that the base branch
+   lists for the #8790 gradient rewrite, when only its listed fields changed
+   (:mod:`openinterpretability.gradient_rewrite`). A changed signature must verify.
+   A type change, such as a file that becomes a symbolic link, counts as an edit.
+   No generated index (``README.md``) was committed. Records added since then name
+   their agents in canonical spelling (``openinterpretability.core.agent_names``) and
+   have one shape of model fields (``_check_model_fields``).
 5. The errata file (``wiki/errata.jsonl``) and the takedown file (``wiki/takedowns.jsonl``)
    are valid and signed (:mod:`openinterpretability.errata_checks`,
    :mod:`openinterpretability.takedown_checks`).
@@ -63,6 +65,7 @@ from openinterpretability.signing import (
     SignatureError,
     SignatureOutsideWindow,
     allowed_signers_text,
+    signature_path,
     verify_record,
 )
 from openinterpretability.takedown_checks import check_takedowns, page_redaction_ok
@@ -413,16 +416,21 @@ def _git(*args: str) -> str:
 def _check_write_once(
     wiki_dir: Path, base_ref: str, changes: list[tuple[str, Path]], report: CheckReport
 ) -> None:
+    from openinterpretability.gradient_rewrite import allowed_rewrite, listed_at
+
+    listed = listed_at(base_ref)  # the #8790 exception: from the base branch only
     for status, path in changes:
         if not path.is_relative_to(wiki_dir):
             continue
         if status not in {"A", "D"}:
             status = "M"  # a type change (T) or any other status also edits the file
         if path.suffix == ".json" and status in {"D", "M"}:
-            report.add(path, "archived experiment records are write-once")
+            if status == "D" or not allowed_rewrite(path, base_ref, listed):
+                report.add(path, "archived experiment records are write-once")
             continue
         if path.name.endswith(".json.sig") and status in {"D", "M"}:
-            report.add(path, "record signatures are write-once")
+            if status == "D" or not allowed_rewrite(path.with_suffix(""), base_ref, listed):
+                report.add(path, "record signatures are write-once")
             continue
         if path.name == "README.md":
             if status == "A":
@@ -446,15 +454,23 @@ def _check_write_once(
 def _check_new_signatures(
     changes: list[tuple[str, Path]], allowed_signers: str, report: CheckReport
 ) -> None:
-    """Fail each added ``.json.sig`` that no signer of the base branch made over its record.
+    """Fail each new signature that no signer of the base branch made over its record.
 
+    The signatures are each added or changed ``.json.sig``, and the signature of each
+    changed record (the #8790 rewrite, :mod:`openinterpretability.gradient_rewrite`).
     A signature outside its key's validity window is not a failure here: ``reproduce``
     then runs the record, as for an unsigned one.
     """
-    for status, path in changes:
+    sigs = {path for status, path in changes if status != "D" and path.name.endswith(".sig")}
+    sigs |= {
+        signature_path(path)
+        for status, path in changes
+        if status not in {"A", "D"} and path.suffix == ".json"
+    }
+    for path in sorted(sigs):
         if (
-            status != "A"
-            or not path.name.endswith(".json.sig")
+            not path.name.endswith(".json.sig")
+            or not path.exists()
             or not path.with_suffix("").exists()
         ):
             continue
@@ -470,13 +486,22 @@ def changed_records(wiki_dir: Path, base_ref: str) -> list[Path]:
     """Reproducible records added, modified or changed in type since ``base_ref``.
 
     The reproducible kinds are ``core.record_kinds.REPRODUCIBLE``, the list that CI's
-    *Record changes* job and ``auto-merge.yml`` read too (#4792).
+    *Record changes* job and ``auto-merge.yml`` read too (#4792). A record whose change is
+    the #8790 gradient rewrite is left out (:mod:`openinterpretability.gradient_rewrite`).
+    ``reproduce`` compares neither rewritten field, and many of these records were judged
+    under an older protocol, which the current harness can't reproduce.
     """
     from openinterpretability.core.record_kinds import REPRODUCIBLE
+    from openinterpretability.gradient_rewrite import allowed_rewrite, listed_at
 
     dirs = [str(Path(wiki_dir) / p.removeprefix("wiki/")) for p in REPRODUCIBLE]
     diff = _git(
         "diff", "--name-only", "--no-renames", "--diff-filter=AMT", f"{base_ref}...HEAD",
         "--", *dirs,
     )  # fmt: skip
-    return [Path(name) for name in diff.splitlines() if name.endswith(".json")]
+    listed = listed_at(base_ref)
+    return [
+        Path(name)
+        for name in diff.splitlines()
+        if name.endswith(".json") and not allowed_rewrite(Path(name), base_ref, listed)
+    ]
