@@ -592,8 +592,8 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(compiler, "recent_experiments", lambda m: ["recent"] if m is model else [])
     seen_rc: list[tuple] = []
 
-    def fake_render_circuits(r, m, f, h):
-        seen_rc.append((r, m, f, h))
+    def fake_render_circuits(r, m, f, h, s):
+        seen_rc.append((r, m, f, h, s))
         return {"n1.html": "circ-n1"}
 
     monkeypatch.setattr(compiler, "render_circuits", fake_render_circuits)
@@ -689,7 +689,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     assert rendered[5][0:2] == ("s0.html", "superposition.html")
     assert rendered[6][0:2] == ("n9.html", "neuron.html")
     assert rendered[6][2]["stops"] == ["stop-1"]
-    assert seen_rc == [(render, model, ["c"], ["h"])]
+    assert seen_rc == [(render, model, ["c"], ["h"], studied)]
     assert seen_stopped == [(model, stopped)]
     assert full_events == [
         ("enter", [e1, e2]),

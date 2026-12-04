@@ -58,6 +58,35 @@
   {% call read_more() %}<p class="text-xs">The circuit's id survives as its members change. Each experiment tests one task hypothesis, under the circuit rule. Independent reviews outweigh self-reviews, a majority decides, and a revision replaces the record it supersedes. A stale experiment ran on members that have changed since. It counts until a newer experiment tests the current members.</p>{% endcall %}
 </section>
 
+{% if rc.sisters %}
+{# Its tasks run on other models (open-interpretability circuit-sisters, #4440, #8561). #}
+{% macro unit_ref(label, href) %}{% if href %}<a class="underline" href="{{ root }}{{ href }}">{{ label }}</a>{% else %}{{ label }}{% endif %}{% endmacro %}
+{% macro against_null(s) %}{{ "%.3f" | format(s.necessity) }} <span class="text-slate-500">vs {{ "%.3f" | format(s.null) }}</span>{% endmacro %}
+<section class="mt-8" aria-labelledby="sister-circuits">
+  <h2 id="sister-circuits" class="text-lg font-semibold">In other models</h2>
+  <p class="mt-2 text-sm">The circuit's task, run on other models. Each unit of the other model is ranked by attribution patching on the task. Its top units are the task members. <a class="underline" href="{{ repo_url }}/blob/main/docs/analyses/sister-circuits.md">How the rows are made</a>.</p>
+  <div class="mt-3 overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-slate-500"><tr><th class="py-1 pr-3 font-normal">Other model</th><th class="py-1 pr-3 font-normal">Task</th><th class="py-1 pr-3 text-right font-normal">Pairs kept</th><th class="py-1 pr-3 text-right font-normal">Mean logit difference</th><th class="py-1 pr-3 text-right font-normal">Task members' necessity vs random sets</th><th class="py-1 pr-3 font-normal">Sister-mapped members</th><th class="py-1 font-normal">Sister circuit</th></tr></thead>
+      <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        {% for s in rc.sisters %}{% set r = s.row %}
+        <tr class="align-top">
+          <td class="py-1.5 pr-3 font-mono">{{ r.other }}</td>
+          <td class="py-1.5 pr-3 font-mono">{{ r.task }} <span class="text-slate-500">({{ r.experiment }})</span></td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ r.pairs_kept }} of {{ r.pairs }}</td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums" title="{{ '{:.0%}'.format(r.positive_share) }} of pairs above 0">{{ "%.2f" | format(r.clean_metric) }}</td>
+          <td class="py-1.5 pr-3 text-right font-mono tabular-nums">{{ against_null(r.task_members) }} {{ "✓" if s.task_passes else "✗" }}</td>
+          <td class="py-1.5 pr-3 font-mono">{% for p in s.pairs %}{{ unit_ref(p.source, p.source_href) }} → {{ unit_ref(p.sister, p.sister_href) }}{{ " · " if not loop.last }}{% else %}none{% endfor %}{% if r.sister_mapped %}<div class="text-slate-500">necessity {{ against_null(r.sister_mapped) }}</div>{% endif %}</td>
+          <td class="py-1.5 font-mono">{% if s.sister %}{{ unit_ref(s.sister, s.sister_href) }} <span class="text-slate-500">({{ "%.3f" | format(r.circuits[s.sister].necessity) }})</span>{% else %}none passes{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% call read_more() %}<p class="text-xs">A pair is dropped when the other model's tokenizer cuts its two prompts into different lengths. A set carries the task when its necessity is over the circuit rule's floor and over the necessity of random sets like it (✓). The sister circuit is the other model's registry circuit with the highest necessity that carries the task. The rows are observational: they change no standing.</p>{% endcall %}
+</section>
+{% endif %}
+
 <section class="mt-8" aria-labelledby="members">
   <h2 id="members" class="text-lg font-semibold">Members</h2>
   <p class="mt-2 font-mono text-xs leading-relaxed">

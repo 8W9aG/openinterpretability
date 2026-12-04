@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from click.testing import CliRunner
 
-from openinterpretability import cli_build, cli_circuits
+from openinterpretability import circuit_sisters, cli_build, cli_circuits
 from openinterpretability.cli import cli
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.schemas import COMMITTED_SOURCES
@@ -479,7 +479,11 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(draws, "load_stops", lambda w: ("stops", w))
     monkeypatch.setattr(errata, "load_errata", lambda w: ("errata", w))
     monkeypatch.setattr(explanation_pages, "load_views", lambda w, st: ("exps", w, st))
-    monkeypatch.setattr(circuit_units, "load_circuit_data", lambda w: ("circs", w))
+    monkeypatch.setattr(
+        circuit_units,
+        "load_circuit_data",
+        lambda w, sisters_path: ("circs", w, sisters_path),
+    )
     monkeypatch.setattr(concept_map_view, "load_maps", lambda d: ("maps", d))
     got_in = cli_build._wiki_inputs(wdir, {"s": 1})
     assert got_in == {
@@ -487,7 +491,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "stops": ("stops", wdir),
         "errata": ("errata", wdir),
         "explanations": ("exps", wdir, {"s": 1}),
-        "circuits": ("circs", wdir),
+        "circuits": ("circs", wdir, circuit_sisters.DEFAULT_PATH),
         "concept_map": ("maps", concept_map.MAPS_DIR),
     }
 
