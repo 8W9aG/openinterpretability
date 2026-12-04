@@ -5,6 +5,8 @@ description: Reviewer's checklist of documented ways neuron explanations fool th
 
 # Interpretability illusions: reviewer checklist
 
+The `neuron-reviewer` subagent doesn't read this skill. `openinterpretability/agents/reviewer_method.py` distils the checklist for writing probes into every reviewer prompt (#8812). Change a rule here first, then in `REVIEWER_METHOD`.
+
 ## Papers
 
 - Bolukbasi et al., 2021, *An Interpretability Illusion for BERT*, arXiv:2104.07143. The same neuron gets a different "meaning" depending on the dataset used to find its top activations.
