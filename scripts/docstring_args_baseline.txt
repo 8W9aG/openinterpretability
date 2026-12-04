@@ -51,7 +51,6 @@ openinterpretability/agents/reviewer.py::ReviewerAgent.generate_probes
 openinterpretability/agents/reviewer.py::ReviewerAgent.probe_prompt
 openinterpretability/agents/reviewer.py::ReviewerAgent.token_check_prompt
 openinterpretability/agents/reviewer.py::ReviewerAgent.review
-openinterpretability/agents/reviewer.py::repeated_runs
 openinterpretability/agents/reviewer.py::evaluate_submission
 openinterpretability/agents/reviewer.py::_probe_score
 openinterpretability/agents/reviewer.py::_probe_score.subset

@@ -10,12 +10,11 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from itertools import takewhile
-from operator import eq
 
 from pydantic import BaseModel, Field
 
 from openinterpretability import prior_art, wordnet
+from openinterpretability.agents import token_check
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import (  # noqa: F401  (re-exported)
     LANGUAGE_PROBES,
@@ -25,7 +24,6 @@ from openinterpretability.agents.probe_hints import (  # noqa: F401  (re-exporte
     has_language_labels,
     has_pos_labels,
     has_syntax_labels,
-    pos_line,
 )
 from openinterpretability.agents.proposer import (
     FIRST_TOKEN_UNMEASURED,
@@ -42,6 +40,7 @@ from openinterpretability.agents.review_measurements import (  # noqa: F401  (_d
     settle_first_token_floor,
 )
 from openinterpretability.agents.reviewer_method import REVIEWER_METHOD
+from openinterpretability.agents.token_check import repeated_runs  # noqa: F401  (re-exported)
 from openinterpretability.core import costs
 from openinterpretability.core.agent_names import same_agent
 from openinterpretability.core.fence import FENCE_RULE, fence
@@ -219,21 +218,12 @@ class ReviewerAgent(LLMAgent):
         """
         is_head = submission.identifier.kind == "attn_head"
         tagged = has_pos_labels(submission)
-        blocks = []
-        for n, probe in enumerate(probes):
-            ids = tokenizer.encode(probe.text)
-            tokens = [tokenizer.decode([i]) for i in ids]
-            label = "active" if probe.expected_active else "inactive"
-            lines = [
-                f"{n}. expected {label}: {probe.text!r}",
-                f"   tokens: {' | '.join(repr(t) for t in tokens)}",
-            ]
-            if is_head:
-                runs = [f"{''.join(tokens[a:b])!r} ({b - a})" for a, b in repeated_runs(ids)]
-                lines.append(f"   repeated token runs: {', '.join(runs) or 'none'}")
-            if tagged:
-                lines.append(pos_line(probe.text))
-            blocks.append("\n".join(lines))
+        blocks = [
+            token_check.probe_block(
+                n, probe, tokenizer, submission.activating_tokens, is_head, tagged
+            )  # fmt: skip
+            for n, probe in enumerate(probes)
+        ]
         repeats = (
             "Each 'repeated token runs' entry is a longest run of tokens that also occurs "
             "earlier in the probe, with its length in tokens.\n"
@@ -251,8 +241,9 @@ class ReviewerAgent(LLMAgent):
             + "Check each label against what the hypothesis predicts for these tokens, not "
             "for the words. Where a label is wrong, rewrite the probe so it tests what you "
             "meant (preferred, to keep the share of hard negatives), or relabel it. Leave "
-            "the other probes unchanged and write the whole probe set again.\n\n"
-            + fence("\n\n".join(blocks))
+            "the other probes unchanged and write the whole probe set again.\n"
+            + token_check.COMPACT_RULE
+            + token_check.listing(blocks)
         )
 
     def review(
@@ -267,26 +258,6 @@ class ReviewerAgent(LLMAgent):
         if probes is None:
             probes = self.generate_probes(submission).probes
         return evaluate_submission(submission, runner, probes, self.model, policy)
-
-
-def repeated_runs(ids: Sequence[int]) -> list[tuple[int, int]]:
-    """Maximal runs ``ids[a:b]`` that also occur ending earlier in ``ids``, as ``(a, b)``.
-
-    ``match[j]`` is the longest run ending at ``j`` that ends at some earlier position
-    too; a run is reported where it stops growing.
-    """
-    match = [0] * len(ids)
-    for j in range(len(ids)):
-        for i in range(j):
-            # The length of the common run that ends at i and at j. Read backwards from i and
-            # j, it stops at the first pair that differs, or at the start of ids.
-            k = sum(takewhile(bool, map(eq, ids[i::-1], ids[j::-1])))
-            match[j] = max(match[j], k)
-    return [
-        (j - match[j] + 1, j + 1)
-        for j in range(len(ids))
-        if match[j] and (j + 1 == len(ids) or match[j + 1] != match[j] + 1)
-    ]
 
 
 def evaluate_submission(  # long-function: the review's steps, one or two lines each

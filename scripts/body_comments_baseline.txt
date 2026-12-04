@@ -1,7 +1,6 @@
 openinterpretability/agents/proposer.py::format_input_attribution
 openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt
 openinterpretability/agents/reviewer.py::ReviewerAgent.probe_prompt
-openinterpretability/agents/reviewer.py::ReviewerAgent.token_check_prompt
 openinterpretability/baseline.py::rescored
 openinterpretability/baseline.py::report
 openinterpretability/benchmark.py::freeze
