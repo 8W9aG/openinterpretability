@@ -67,6 +67,8 @@ def test_a_trigger_as_exactly_its_claimed_token_before_a_space_is_clean():
     tokens = ["In", " May", " we", " left", "."]
     assert split_triggers("In May we left.", tokens, [" May"]) == []
     assert split_triggers("In May", ["In", " May"], [" May"]) == []  # at the end
+    # A trigger with no leading space that starts where the token before it ends.
+    assert split_triggers("a[2] b", ["a", "[", "2", "]", " b"], ["]"]) == []
     assert split_triggers("no trigger", ["no", " trigger"], [" May", " "]) == []
 
 
