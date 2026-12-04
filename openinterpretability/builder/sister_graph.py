@@ -1,9 +1,11 @@
-"""The cross-model graph of sister neurons on a model's page.
+"""The cross-model graph of sister neurons on a model's page, and of sister heads.
 
 There is one panel per other model that the sister search compared it with
 (`open-interpretability sisters`, ``docs/analyses/sister-neurons.jsonl``). Each model is a column.
 Its poles are placed by relative depth (layer over the deepest layer). So poles at the
-same depth in two models of different depths sit level.
+same depth in two models of different depths sit level. Heads get their own panels, drawn
+the same way (#7683). Their rows come from `open-interpretability head-sisters`
+(``docs/analyses/sister-heads.jsonl``).
 
 A line joins each VERIFIED pole to its best match, from either side's search. The higher
 their correlation, the stronger the line. Sisters (mutual best matches above the rotated
@@ -17,11 +19,13 @@ from collections import defaultdict
 from dataclasses import dataclass
 from statistics import median
 
+from openinterpretability.builder.head_sister_view import head_page_href
 from openinterpretability.builder.hrefs import sister_index_href, sister_match_href
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.sisters import pole_href
 
-_SLUG = re.compile(r"/L(\d+)/N(\d+)-(positive|negative)$")
+# A pole's slug ends in /L<layer>/N<neuron>-<pole>, and a head's in /L<layer>/H<head>.
+_SLUG = re.compile(r"/L(\d+)/(?:N(\d+)-(positive|negative)|H(\d+))$")
 WIDTH, HEIGHT, TOP, BOTTOM = 640, 380, 34, 14
 COLUMNS = (190, 450)  # this model's column, then the other's
 SPREAD = 60  # the most a layer's poles spread either side of their column
@@ -41,6 +45,50 @@ class _Edge:
 
 def _layer(slug: str) -> int:
     return int(_SLUG.search(slug).group(1))
+
+
+def _is_head(slug: str) -> bool:
+    """Whether ``slug`` names a head, not a pole.
+
+    Args:
+        slug: A pole's or a head's slug.
+
+    >>> _is_head("m/L0/H3"), _is_head("m/L0/N3-positive")
+    (True, False)
+    """
+    return _SLUG.search(slug).group(4) is not None
+
+
+def _unit_key(slug: str) -> tuple[int, int, str]:
+    """The layer, then the neuron or head, then the slug: the order of a layer's nodes.
+
+    Args:
+        slug: A pole's or a head's slug.
+
+    >>> _unit_key("m/L2/N10-negative"), _unit_key("m/L2/H3")
+    ((2, 10, 'm/L2/N10-negative'), (2, 3, 'm/L2/H3'))
+    """
+    layer, neuron, _, head = _SLUG.search(slug).groups()
+    return int(layer), int(neuron if head is None else head), slug
+
+
+def _page(slug: str) -> str:
+    """The page of the pole or head that ``slug`` names.
+
+    Args:
+        slug: A pole's or a head's slug.
+    """
+    return head_page_href(slug) if _is_head(slug) else pole_href(slug)
+
+
+def _match_href(a: str, b: str) -> str | None:
+    """The page of a sister match. Only poles have one: a head's sister links to its page.
+
+    Args:
+        a: One unit's slug.
+        b: The other unit's slug.
+    """
+    return None if _is_head(a) else sister_match_href(a, b)
 
 
 def _edges(name: str, rows: dict) -> dict[str, dict[tuple[str, str], _Edge]]:
@@ -105,13 +153,13 @@ def _nodes(poles: set[str], x0: float, n_layers: int, studied: set) -> dict[str,
     by_layer: dict[int, list[str]] = defaultdict(list)
     # The slug breaks ties between the two poles of a neuron. So the layout never depends on
     # the order of a set, which changes with Python's hash seed.
-    for p in sorted(poles, key=lambda s: (*(int(g) for g in _SLUG.search(s).groups()[:2]), s)):
+    for p in sorted(poles, key=_unit_key):
         by_layer[_layer(p)].append(p)
     out = {}
     for layer, ps in by_layer.items():
         step = min(5.0, 2 * SPREAD / max(len(ps) - 1, 1))
         for i, p in enumerate(ps):
-            href = pole_href(p)
+            href = _page(p)
             out[p] = {
                 "x": round(x0 + (i - (len(ps) - 1) / 2) * step, 1),
                 "y": _y(layer, n_layers),
@@ -137,14 +185,21 @@ def _ticks(x: float, n_layers: int, anchor: str) -> list[dict]:
 
 
 def sister_graphs(model, rows: dict, studied: set) -> list[dict]:
-    """The model page's panels, one per other model, most sisters first."""
+    """The model page's panels, one per other model, most sisters first.
+
+    ``rows`` are pole rows (``sisters.load_rows``) or head rows (``head_sisters.by_source``),
+    by source slug. Only poles have an index of sister matches, so a head panel's ``index``
+    is None.
+    """
     depths = _depths(rows)
     panels = []
     for other, edges in _edges(model.name, rows).items():
         n_a = depths.get(model.name) or model.n_layers
         n_b = depths.get(other) or 1 + max(_layer(e.b) for e in edges.values())
         panel = _panel(other, list(edges.values()), (n_a, n_b), studied)
-        panels.append(panel | {"index": sister_index_href(model.slug)})  # its matches (#6639)
+        heads = any(_is_head(e.a) for e in edges.values())
+        index = None if heads else sister_index_href(model.slug)  # its matches (#6639)
+        panels.append(panel | {"index": index})
     return sorted(panels, key=lambda p: (-p["n_sisters"], p["other"]))
 
 
@@ -163,7 +218,7 @@ def _panel(other: str, edges: list[_Edge], depth: tuple[int, int], studied) -> d
             "sister": e.sister,
             "opacity": round(min(max(e.pearson, 0.05), 1.0), 2),
             "label": f"{nodes[e.a]['label']} ↔ {nodes[e.b]['label']}: r {e.pearson:.2f}",
-            "href": sister_match_href(e.a, e.b) if e.sister else None,  # its page (#6639)
+            "href": _match_href(e.a, e.b) if e.sister else None,  # its page (#6639)
         }
         for e in edges
     ]
@@ -185,4 +240,4 @@ def _panel(other: str, edges: list[_Edge], depth: tuple[int, int], studied) -> d
 
 def _sister_line(e: _Edge, nodes: dict) -> dict:
     return {"a": nodes[e.a], "b": nodes[e.b], "pearson": e.pearson, "rotated": e.rotated,
-            "estimated": e.estimated, "href": sister_match_href(e.a, e.b)}  # fmt: skip
+            "estimated": e.estimated, "href": _match_href(e.a, e.b)}  # fmt: skip
