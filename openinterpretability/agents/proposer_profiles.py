@@ -19,8 +19,47 @@ def format_head_profile(profile: HeadProfile) -> str:
         f"random {profile.pattern_length}-token sequences repeated twice (0-1; mean attention "
         f"weight): previous token {profile.previous_token_score:.2f}, duplicate token "
         f"{profile.duplicate_token_score:.2f}, induction (to the token after an earlier copy "
-        f"of the current one) {profile.induction_score:.2f}.\n" + format_ov_lens(profile)
+        f"of the current one) {profile.induction_score:.2f}.\n"
+        + format_ov_lens(profile)
+        + format_head_clusters(profile)
     )
+
+
+def format_head_clusters(profile: HeadProfile) -> str:
+    """The proposer's note on whether the head's top pairs split into clusters (#8936).
+
+    Args:
+        profile: The head's profile.
+
+    Returns:
+        One line, and a line for each cluster when a set splits above its null. "" when
+        the profile has no clusters.
+    """
+    found = profile.clusters
+    if found is None:
+        return ""
+    scores = ", ".join(
+        f"{s.vectors.upper()} {s.score:.2f} (null {s.null:.2f})" for s in found.scores
+    )
+    line = (
+        f"Clusters of the top {found.pairs} (query, key) pairs (best k-means silhouette in "
+        f"the top {found.components} principal components, against the 95th percentile of "
+        f"a one-cloud null): {scores}."
+    )
+    if found.clustered is None:
+        return line + " No set splits above its null.\n"
+    # Most heads split, so the note asks for a check and shows each cluster's pairs, and
+    # doesn't call the split a second behaviour.
+    lines = [
+        line + f" {found.clustered.upper()} splits into {len(found.clusters)} clusters. Most "
+        "heads split this way, so this is a hint to check, not a finding: if the clusters "
+        "differ in kind, the claim should cover each one or name the one it covers. The "
+        "pairs nearest each cluster's centre (query <- key in context):"
+    ]
+    for i, cluster in enumerate(found.clusters, 1):
+        pairs = "; ".join(f"{p.query!r} <- {p.key!r} in {p.context!r}" for p in cluster.examples)
+        lines.append(f"  cluster {i} ({cluster.size} pairs): {pairs}")
+    return "\n".join(lines) + "\n"
 
 
 def format_ov_lens(profile: HeadProfile) -> str:
