@@ -356,21 +356,33 @@ def remeasure(scores: ExplanationScores, runner: NeuronHookRunner, unit: Unit):
     )
 
 
-@torch.no_grad()
 def embedding_similarities(model_name: str, query: str, texts: Sequence[str]) -> list[float]:
     """Cosine between ``query`` and each text, mean-pooled from a sentence encoder."""
+    emb = embed(model_name, [query, *texts])
+    return [round(float(v), 6) for v in emb[1:] @ emb[0]]
+
+
+@torch.no_grad()
+def embed(model_name: str, texts: Sequence[str]) -> torch.Tensor:
+    """Return the unit-length, mean-pooled sentence-encoder vector of each text.
+
+    Args:
+        model_name: The Hugging Face repo of the encoder.
+        texts: The texts, encoded in batches of 32.
+
+    Returns:
+        One row for each text. The dot product of two rows is their cosine.
+    """
     from transformers import AutoModel, AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModel.from_pretrained(model_name).eval()
     vectors = []
-    batch = [query, *texts]
-    for start in range(0, len(batch), 32):
+    for start in range(0, len(texts), 32):
         enc = tokenizer(
-            batch[start : start + 32], padding=True, truncation=True, return_tensors="pt"
+            list(texts[start : start + 32]), padding=True, truncation=True, return_tensors="pt"
         )
         hidden = model(**enc).last_hidden_state
         mask = enc["attention_mask"].unsqueeze(-1).to(hidden.dtype)
         vectors.append((hidden * mask).sum(1) / mask.sum(1).clamp(min=1))
-    emb = torch.nn.functional.normalize(torch.cat(vectors), dim=-1)
-    return [round(float(v), 6) for v in emb[1:] @ emb[0]]
+    return torch.nn.functional.normalize(torch.cat(vectors), dim=-1)

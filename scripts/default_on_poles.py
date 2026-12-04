@@ -28,7 +28,7 @@ import torch
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.cli_evidence import read_corpus
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS, sample_tokens
-from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.random_init import random_init_runner
 from openinterpretability.harness.wiring import _project
 
 GPT2 = "openai-community/gpt2"
@@ -167,15 +167,6 @@ def rest_row(h: torch.Tensor, c_fc) -> dict:
         "median_input_term": (median - bias).median().item(),
         "median_h_sd": h.std(0).median().item(),
     }
-
-
-def random_init_runner(model_name: str, tokenizer, seed: int, device: str) -> NeuronHookRunner:
-    """Return the architecture of ``model_name`` with fresh weights from ``seed``."""
-    from transformers import AutoConfig, AutoModelForCausalLM
-
-    torch.manual_seed(seed)
-    model = AutoModelForCausalLM.from_config(AutoConfig.from_pretrained(model_name))
-    return NeuronHookRunner(model.to(device).eval(), tokenizer)
 
 
 def rest_rows(runner, ids: torch.Tensor, weights: str) -> list[dict]:

@@ -1,1 +1,0 @@
-- Batch evidence-branch fallback lookups in one `git cat-file --batch-check` call and cache absent hashes per process (#7005). Deduplicate and zlib-compress `SlimDiskCache` (`slim-records-v2.sqlite`), isolate it in tests, and score proposer `boundary_probes` live during direct API refinement.

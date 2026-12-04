@@ -87,6 +87,7 @@ levels_command  # unused function (scripts/codebook_evidence.py, click command)
 sample_command  # unused function (scripts/codebook_probes.py, click command)
 parse_prompt_command  # unused function (scripts/codebook_probes.py, click command)
 label_prompt_command  # unused function (scripts/codebook_probes.py, click command)
+judge_prompts  # unused function (scripts/injection_recovery.py, click command)
 
 # Pydantic validators: the decorator registers them.
 _._not_fixed  # unused method (openinterpretability/core/errata.py:55)
@@ -111,12 +112,14 @@ _.neurons_studied  # unused property (openinterpretability/builder/tree.py:265)
 _.layer_counts  # unused method (openinterpretability/builder/tree.py:295)
 _.best_coverage  # unused property (openinterpretability/builder/explanation_pages.py:105)
 _.overshoot  # unused property (openinterpretability/core/explanation_records.py:150)
+has_page  # Pending.has_page, read by pending_table in _macros.html (#6659)
 
 # Dataclass and Pydantic fields, read from JSON, by templates or by keyword; and settings that libraries read.
 coverage_caution  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 coverage_detail  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_kept  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_only  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
+rotation_seed  # unused variable (openinterpretability/sisters.py: SisterRow field, read from JSON and set by scripts/sister_seed_rows.py, #9040)
 minimal_coverage  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 minimal_units  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 poles_only  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
@@ -280,3 +283,7 @@ clean_metric  # a SisterCircuitRow field, stored in the rows
 positive_share  # a SisterCircuitRow field, stored in the rows
 sister_mapped  # a SisterCircuitRow field, stored in the rows
 sister_circuit  # SisterCircuitRow's reading of its rows, for docs/analyses/sister-circuits.md
+target_kl  # a KLSteeredSet field (openinterpretability/core/steering.py), stored in records (#3211)
+_._one_text_per_prompt  # KLSteeredTexts' validator (openinterpretability/core/steering.py)
+kl_calibrated  # a SteeringSamples field, stored in records; the output score reads it (#3211)
+padding_side  # a tokenizer attribute that the tokenizer reads (scripts/attention_grad_check.py)

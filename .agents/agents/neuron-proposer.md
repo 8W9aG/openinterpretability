@@ -22,9 +22,19 @@ Some text in the prompt is fenced: it starts on a line `<data-ID>` and ends on t
 Answer in as few steps as you can (#8208). Each turn resends the whole conversation, so every extra read or command multiplies the cost.
 
 1. Read the prompt. Its system prompt holds the method, distilled from the `native-neuron-audit`, `vocab-projection-lookahead` and `neuron-family-triage` skills (`openinterpretability/agents/proposer_method.py`). Don't read those skill files. For an attention head that the prompt shows to be broad, the method's point on broad heads applies.
-2. For a revision, read the unit's history first: `uv run open-interpretability show wiki/experiments/<model slug>/L<layer>/N<idx>-<pole>` summarises every experiment on it (verdict, failed gates and probes, Discussion). A revision must address the failed gates and probes recorded there. Never copy an earlier hypothesis that was REJECTED. A first audit has no history: skip this step.
-3. Only if the evidence leaves a real doubt that one measurement settles, you may measure your own minimal pairs (the protocol allows it), with `uv run python` and `openinterpretability.harness.hooks.NeuronHookRunner`. Only run `uv run` commands. Don't edit any file other than your answer.
-4. Write the hypothesis:
+2. For a studied unit, the prompt gives its earlier attempts, newest first: the newest in full (verdict, failed gates, the probes it got wrong) and each older one as a summary line (#8912). Address the failed gates and probes in them. Never copy an earlier hypothesis that was REJECTED, also an old one in the summary lines. If you need an attempt's Discussion, `uv run open-interpretability show wiki/experiments/<model slug>/L<layer>/N<idx>-<pole>` summarises every experiment on the unit. A first audit has no history: skip this step.
+3. Draft the hypothesis from the evidence (the fields in step 5), but don't write the answer yet.
+4. Test the draft on your own texts before you answer (#8945). Most rejected hypotheses fail specificity: the reviewer's near-miss texts fire just above the activation line. The protocol allows the proposer to measure (`docs/PROTOCOL.md` §2).
+   - Write about 10 near-miss texts that the draft says are inactive. Make them close to the claim: the same topic or the same tokens without the trigger, and the trigger's neighbours in a different context. Write about 5 new texts that the draft says are active. Don't copy the top examples.
+   - Measure all of them in one command. Give each text as its own `--text`:
+     ```bash
+     uv run open-interpretability measure <name>.json --text "first text" --text "second text"
+     ```
+     `<name>.json` is the evidence file next to the prompt. For each text, the command prints its peak as a fraction of the unit's recorded max, the peak token, and `active` or `inactive` at the protocol's line. It also prints the specificity and sensitivity that the review needs. For a unit with a first-token floor, a text's first token is not measured.
+   - Specificity is the share of your near misses that are inactive. Sensitivity is the share of your new active texts that are active. If a near miss fires, narrow the claim so that it excludes that text, or widen it to cover the peak token. If an active text stays quiet, narrow the claim to what fires. Measure again after each change, until your own texts pass both gates. Two or three rounds are usually enough.
+   - These texts are your own checks. They never go to the reviewer, and they don't go in your answer. You may use a measured text as a counterfactual prompt.
+   - Only run `uv run` commands. Don't run `uv run python`: a loop session and `explain --run` deny it (#3258). Don't edit any file other than your answer.
+5. Write the hypothesis:
    - `explanation`: one or two sentences precise enough that a third party can label new text "predicted active" or "predicted inactive". It must predict activity better than "fires on the trigger tokens" in the confound profile.
    - `mechanism`: `retrospective` or `lookahead`. For lookahead, list `target_upcoming_tokens`.
    - `counterfactuals`: 3–10 minimal pairs that change as little text as possible, with `expected_delta` = (base − counterfactual) peak strength / max activation. Include at least one control pair with `expected_delta` near 0. Keep each pair's two prompts the same token length where you can, so causal patching can use every position. If the prompt says the unit has a first-token floor, a prompt's first token is not measured, so each prompt needs at least two tokens and its trigger must not come first.
@@ -33,10 +43,12 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
 
 ## Output
 
-Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check that it parses:
+Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check it against the schema:
 
 ```bash
-uv run python -c "import sys; from openinterpretability.agents.proposer import HypothesisDraft; HypothesisDraft.model_validate_json(open(sys.argv[1]).read())" <name>.hypothesis.json
+uv run open-interpretability show <name>.hypothesis.json
 ```
+
+It prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again.
 
 Reply with the answer's path, a one-line summary of the hypothesis, and your exact model ID (for example `claude-opus-5-5`). The caller records that ID as the proposer, so it must be the model that actually answered.

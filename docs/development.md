@@ -69,7 +69,7 @@ Claude Code gives a `/loop` iteration no way to clear or compact its own context
 
 `uv run open-interpretability loop-tokens logs/loop` prints each session's requests and tokens, and the tokens per landed experiment and per merged issue.
 
-`uv run open-interpretability trajectories ~/.claude/projects/<project>` reads the Claude Code transcripts of the sessions and their subagents. It prints one line per transcript, then the friction (#3258). The friction is the commands that fail most, the retries, the files that most transcripts read, and each tool's tokens and time. The API reports tokens per request, so a request with more than one tool call gives each call an equal part. In what it prints, the command replaces the home directory and the working directory, and it masks strings that look like tokens or keys. Commit only `--json` aggregates, for example to `docs/analyses/`, and never a raw transcript.
+`uv run open-interpretability trajectories ~/.claude/projects/<project>` reads the Claude Code transcripts of the sessions and their subagents. It prints one line per transcript, then the friction (#3258). The friction is the commands that fail most, the retries, the files that most transcripts read, and each tool's tokens and time. The API reports tokens per request, so a request with more than one tool call gives each call an equal part. In what it prints, the command replaces the home directory and the working directory, and it masks strings that look like tokens or keys. Commit only `--json` aggregates, for example to `docs/analyses/`, and never a raw transcript. It also joins each experiment session to its draw kind and to the record that it wrote under `wiki/experiments/` (`--wiki`). The draw kind comes from `Next experiment: <kind> on <slug>` or from the `explain --run` prompt. A subagent joins to its driver. Then it lists where sessions stray from their skill. A stray is a step of the draw that no call ran, a full read of `ev.json`, or a second read of a `SKILL.md`. It gives the record's path and not its verdict, because the mining looks at process failures, not at verdicts.
 
 ## Pull requests
 
@@ -276,7 +276,8 @@ The purge URLs start with `[project.urls] Homepage` in `pyproject.toml`, which t
 
 After a deploy, `open-interpretability social post` posts each new published paper of `research/published.xml` and each new site post of `posts/posts.xml` to X (#4463, #5533). A preprint isn't in the papers feed, so a paper posts once, when it becomes published. A draft post isn't in the posts feed. VERIFIED units and literature reviews never post.
 
-- **New means unseen.** The Actions cache keeps the id of each entry posted or seen, and the feeds it has seen. The first run with no cache records every entry and posts nothing. A feed that the state hasn't seen does the same, so adding a feed posts nothing old.
+- **New means unseen.** The state keeps the id of each entry posted or seen, and the feeds it has seen. It is in the site's R2 bucket, at `.social/x.json`, and `deploy --delete` keeps it (`--bucket`, #8871). The Actions cache held it before. GitHub evicted that cache, and scoped it to the ref that saved it, so deploys found no state and never posted a new paper. A feed that the state hasn't seen records its entries and posts nothing, so adding a feed posts nothing old.
+- **A missing state fails.** With no state in the bucket, the step posts nothing and fails, and `report-x` opens an issue. A run that recorded every entry as seen would never post the papers published since the state was lost. To start a state, dispatch the deploy with `seed`: it records every entry as seen, then posts only the `repost` ids (#8871).
 - **Limits.** At most 15 posts go out in 24 hours, under the free tier's lower published limit. The rest posts on a later run.
 - **Screened.** Each post passes the same personal-data screen as the site's pages.
 - **The head figure.** A post carries its paper's or post's head figure: the video when the figure animates, else the image (#5534). `scripts/social_images.py` draws them from the SVG into `media/social.png` and `media/social.mp4`, and the feeds link them. A failed upload posts the text alone and prints why.
@@ -284,8 +285,10 @@ After a deploy, `open-interpretability social post` posts each new published pap
 
 `--dry-run` prints the posts and changes no state. `--preview N` prints the posts of the newest N entries of each feed.
 
-**Post an entry again.** The first run records every entry as seen, so an entry that was already in the feeds then never posts. `--repost <id>` posts it once, within the same limits. The id is the entry's URL in the feed. On CI, dispatch the deploy with the ids, separated by spaces (#5527):
+**Post an entry again.** A seed records every entry as seen, so an entry that was already in the feeds then never posts. `--repost <id>` posts it once. The id is the entry's URL in the feed. On CI, dispatch the deploy with the ids, separated by spaces (#5527):
 
 ```bash
 gh workflow run deploy.yml -f repost="https://open-interpretability.com/research/<slug>/index.html"
 ```
+
+With no state in the bucket, add `-f seed=true`, so one run starts the state and posts the reposts.

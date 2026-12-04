@@ -1,0 +1,405 @@
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H0/20261121T181926Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H0/20261129T123840Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H1/20261130T060700Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H2/20261121T170805Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H2/20261121T204401Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H4/20261129T094116Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/H6/20261201T192148Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1021-positive/20261202T124652Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1096-positive/20261116T145808Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1096-positive/20261121T224512Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1111-positive/20261201T185413Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1184-positive/20261203T012402Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1207-positive/20261203T031330Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1226-positive/20261123T203016Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N123-positive/20261125T001348Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N127-positive/20261126T105139Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1274-positive/20261116T175413Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1291-positive/20261117T135911Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1307-positive/20261120T035706Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N131-positive/20261119T233211Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N131-positive/20261128T015141Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1375-negative/20261203T015533Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1375-negative/20261203T020253Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1375-negative/20261203T021238Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1385-positive/20261123T042233Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1408-positive/20261116T124031Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1446-positive/20261118T072402Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1472-negative/20261121T150551Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1478-positive/20261116T215954Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1493-negative/20261201T011342Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1536-negative/20261124T062446Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1537-negative/20261122T170808Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1625-negative/20261122T022318Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1625-negative/20261129T020044Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1635-positive/20261124T074540Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1661-negative/20261122T175126Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1714-negative/20261124T232528Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1775-positive/20261117T082316Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1784-positive/20261129T043744Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1784-positive/20261129T044335Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1791-positive/20261122T130612Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N180-positive/20261203T000112Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N190-negative/20261117T021444Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1909-positive/20261121T132550Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1930-negative/20261120T133625Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1940-positive/20261201T185834Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1956-positive/20261201T040427Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1981-positive/20261117T062411Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N2004-positive/20261118T221844Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N244-positive/20261124T060232Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N269-positive/20261203T022430Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N324-positive/20261122T000333Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N42-negative/20261124T232045Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N426-positive/20261201T094804Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N452-positive/20261203T120459Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N452-positive/20261203T121626Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N452-positive/20261203T122215Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N452-positive/20261203T122651Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N471-positive/20261203T034203Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N533-positive/20261122T003009Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N56-positive/20261119T201054Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N633-positive/20261117T095937Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N697-positive/20261122T031719Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N712-positive/20261117T074030Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N75-negative/20261121T012325Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N801-positive/20261123T105114Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N889-negative/20261123T222517Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N915-positive/20261130T073631Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N915-positive/20261130T074358Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N974-positive/20261122T182352Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L0/N995-negative/20261123T005248Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H1/20261122T232305Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H2/20261126T022825Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H3/20261125T235402Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H3/20261202T143403Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H5/20261124T054157Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H5/20261128T113414Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/H6/20261203T010258Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1004-positive/20261117T033201Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1013-positive/20261130T065531Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1013-positive/20261130T070540Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1013-positive/20261130T071239Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N108-positive/20261119T145556Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1124-positive/20261117T115230Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N120-positive/20261124T171603Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1218-positive/20261201T204245Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1297-positive/20261116T111348Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1309-positive/20261202T202040Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1309-positive/20261202T204936Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1309-positive/20261202T212754Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1331-positive/20261126T010053Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1331-positive/20261126T013106Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1365-positive/20261201T145630Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1413-positive/20261130T063216Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1542-positive/20261117T065816Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1542-positive/20261128T163524Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1548-positive/20261121T215645Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N155-positive/20261202T195813Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T054317Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T062028Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T074353Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T075339Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T085444Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T091140Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T092922Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T095222Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1558-positive/20261203T101645Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N162-positive/20261126T113353Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N162-positive/20261126T114231Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1686-positive/20261117T230559Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1749-positive/20261122T023236Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1800-positive/20261119T002814Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1930-positive/20261119T182752Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1965-positive/20261122T152050Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1990-positive/20261202T143702Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1990-positive/20261202T144548Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1990-positive/20261202T145236Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N2029-positive/20261123T221354Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N256-positive/20261123T215915Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N279-positive/20261120T111121Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N299-positive/20261122T123734Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N342-positive/20261122T004412Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N400-positive/20261121T203627Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N400-positive/20261121T210819Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N400-positive/20261201T201112Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N400-positive/20261201T202319Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N400-positive/20261201T203322Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N490-positive/20261118T033956Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N52-positive/20261121T153301Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N569-positive/20261128T132108Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N656-positive/20261117T060156Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N657-positive/20261203T035434Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N657-positive/20261203T041411Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N657-positive/20261203T042324Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N680-positive/20261116T215122Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N714-positive/20261203T011100Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N731-positive/20261126T141058Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N731-positive/20261126T145302Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N731-positive/20261126T153906Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N789-positive/20261121T023838Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N860-positive/20261123T200256Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N890-positive/20261121T140119Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N905-positive/20261202T111349Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N980-positive/20261130T024417Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L1/N980-positive/20261130T024940Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/H1/20261117T214936Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/H2/20261124T090949Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/H7/20261118T000534Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1028-positive/20261120T015336Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1073-positive/20261118T113112Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N118-positive/20261117T154809Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1182-positive/20261124T161821Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1230-negative/20261124T072434Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1245-positive/20261122T161217Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1293-positive/20261201T054813Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1405-positive/20261118T101300Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1405-positive/20261129T172418Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N148-positive/20261202T165315Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N148-positive/20261202T171516Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N148-positive/20261202T173752Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1604-positive/20261122T163659Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N166-positive/20261201T032834Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1665-positive/20261124T050346Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1737-positive/20261120T154306Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1791-positive/20261121T111347Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N18-positive/20261119T013701Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1828-positive/20261121T235717Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N184-positive/20261116T220150Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N184-positive/20261121T181425Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1936-positive/20261123T011416Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1970-positive/20261119T230829Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1970-positive/20261119T234149Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1970-positive/20261120T001532Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N262-positive/20261203T030443Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N262-positive/20261203T032627Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N262-positive/20261203T034350Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N273-positive/20261120T214756Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N273-positive/20261129T061553Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N278-positive/20261129T005509Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N278-positive/20261129T010109Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N278-positive/20261129T010655Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N512-positive/20261122T235500Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N520-positive/20261120T053037Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N53-positive/20261125T184155Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N541-positive/20261118T165405Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N578-positive/20261129T012847Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N656-positive/20261121T203133Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N752-positive/20261129T063615Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N80-positive/20261115T205324Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N876-positive/20261118T232159Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N922-positive/20261122T173227Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N924-positive/20261203T004612Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N943-positive/20261120T081726Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L2/N964-positive/20261118T095729Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H0/20261121T194922Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H0/20261128T235331Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H1/20261115T215941Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H1/20261120T163419Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H1/20261123T062931Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H1/20261124T010910Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/H3/20261130T032408Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1032-positive/20261201T013621Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1068-positive/20261124T082615Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1100-positive/20261129T191201Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1100-positive/20261129T191738Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1131-negative/20261202T074223Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1235-positive/20261122T090121Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1258-positive/20261126T010738Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1277-positive/20261201T011139Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1300-positive/20261122T012236Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1340-positive/20261124T044443Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1359-positive/20261121T210001Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1399-positive/20261119T224826Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1405-positive/20261125T002031Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N143-positive/20261118T165255Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1430-positive/20261118T181934Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1507-positive/20261201T232101Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1507-positive/20261202T001128Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1509-positive/20261118T200820Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1542-negative/20261121T220030Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1542-negative/20261121T224031Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1643-positive/20261124T110648Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1646-positive/20261124T121750Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1654-positive/20261117T175102Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N168-positive/20261121T074039Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1711-negative/20261122T174626Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1829-negative/20261120T051109Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1831-positive/20261119T163638Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1837-positive/20261201T120329Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N184-positive/20261117T220658Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1915-positive/20261124T125251Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1915-positive/20261128T000853Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1920-positive/20261202T141510Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N2017-positive/20261120T034401Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N217-positive/20261129T212018Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N322-positive/20261124T093036Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N332-positive/20261202T042239Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N333-positive/20261129T135439Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N405-positive/20261203T015918Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N473-positive/20261124T174332Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N57-positive/20261116T001711Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N594-positive/20261203T160750Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N598-positive/20261120T024612Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N622-positive/20261117T055206Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N622-positive/20261202T164908Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N654-positive/20261123T195258Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N746-positive/20261120T062437Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N762-negative/20261120T025506Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N768-positive/20261203T154129Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N790-positive/20261129T050432Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N819-positive/20261203T092402Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N819-positive/20261203T111146Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N819-positive/20261203T113039Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N820-positive/20261129T214158Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N870-positive/20261120T232815Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N873-positive/20261121T151438Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N9-negative/20261129T114648Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N966-positive/20261203T034944Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N981-positive/20261124T161654Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N981-positive/20261124T164432Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L3/N997-negative/20261117T185018Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/H1/20261128T011615Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/H3/20261121T181836Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/H6/20261120T030418Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/H6/20261128T111123Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1098-positive/20261122T154304Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1125-positive/20261129T014905Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1146-positive/20261130T003013Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1220-positive/20261121T103736Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1220-positive/20261130T144844Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1278-positive/20261124T010736Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1332-positive/20261129T100154Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N142-positive/20261121T163204Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1499-negative/20261118T231104Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1526-positive/20261129T181237Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1543-positive/20261119T200859Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1593-positive/20261121T001351Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1593-positive/20261128T012856Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1616-positive/20261117T113357Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1632-negative/20261124T144610Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1632-negative/20261130T092056Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1634-positive/20261123T032604Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N165-positive/20261129T194055Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1751-positive/20261116T033222Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N18-positive/20261126T031716Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1819-positive/20261202T161941Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1855-positive/20261129T224650Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N1979-positive/20261126T022248Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N2005-positive/20261118T103249Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N229-positive/20261122T195354Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N244-positive/20261116T113852Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N250-positive/20261122T092123Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N272-positive/20261203T072305Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N418-negative/20261119T183115Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N418-positive/20261121T110701Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N459-positive/20261122T060251Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N477-positive/20261116T182852Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N509-positive/20261126T103623Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N509-positive/20261126T104607Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N534-positive/20261201T111413Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N561-positive/20261123T071745Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N561-positive/20261123T073136Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N561-positive/20261123T074051Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N654-positive/20261129T201825Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N656-positive/20261116T161827Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N688-negative/20261201T123159Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N688-negative/20261201T124146Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N688-negative/20261201T125943Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N71-positive/20261203T025146Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N710-positive/20261123T231734Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N751-positive/20261115T194608Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N784-positive/20261123T064041Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N812-positive/20261116T013553Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N862-positive/20261116T075336Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N862-positive/20261119T164622Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N879-positive/20261120T163954Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N879-positive/20261121T170749Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N891-positive/20261121T192036Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L4/N946-negative/20261126T035808Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/H3/20261202T062810Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/H5/20261123T022900Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/H5/20261124T011101Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1012-positive/20261124T173126Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1093-positive/20261120T091102Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1102-positive/20261119T024308Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1143-positive/20261203T152059Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N115-positive/20261117T083137Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N115-positive/20261119T073919Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1188-positive/20261120T225110Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1212-positive/20261129T130822Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1261-positive/20261120T022141Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1261-positive/20261203T022848Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1261-positive/20261203T024636Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1261-positive/20261203T030710Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1264-positive/20261124T080545Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1322-positive/20261122T020945Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1322-positive/20261128T040952Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1346-positive/20261203T121225Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1346-positive/20261203T121737Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1346-positive/20261203T130135Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N135-negative/20261122T171059Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N137-positive/20261129T153030Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N137-positive/20261129T153750Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N137-positive/20261129T154432Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1394-negative/20261129T083729Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1405-positive/20261202T114546Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1432-positive/20261201T214942Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1432-positive/20261201T215902Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1432-positive/20261201T220904Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1477-positive/20261119T004916Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1499-positive/20261203T051630Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1506-positive/20261119T025550Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1524-positive/20261120T134501Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1557-positive/20261116T092324Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N159-positive/20261120T233502Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N16-positive/20261202T235102Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1638-positive/20261117T013459Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1702-positive/20261203T051345Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1702-positive/20261203T052307Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1702-positive/20261203T072759Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1771-positive/20261117T055721Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1821-positive/20261201T143515Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1898-positive/20261201T024922Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1898-positive/20261201T025715Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1898-positive/20261201T030405Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1932-positive/20261202T055814Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1966-negative/20261203T124226Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1966-negative/20261203T125213Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1979-positive/20261121T101944Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N200-positive/20261123T214051Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N2007-positive/20261203T142213Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N2007-positive/20261203T153239Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N2007-positive/20261203T160034Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N2022-positive/20261120T101301Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N22-positive/20261123T195643Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N226-positive/20261129T065800Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N232-positive/20261122T095903Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N233-positive/20261117T094919Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N258-positive/20261123T100152Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N258-positive/20261123T102051Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N310-positive/20261118T041459Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N33-positive/20261129T220449Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N341-positive/20261130T053113Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N377-positive/20261116T040228Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N377-positive/20261121T221441Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N416-positive/20261123T070748Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N446-positive/20261128T115333Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N458-positive/20261126T013155Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N465-positive/20261129T085719Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N516-positive/20261202T025500Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N591-positive/20261122T153303Z.json", "fields": ["submission.input_attribution"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N622-negative/20261121T135424Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N661-positive/20261123T073521Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N679-positive/20261121T005126Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N853-positive/20261201T205518Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N858-positive/20261119T195341Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N858-positive/20261122T215744Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N867-positive/20261116T131233Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N887-positive/20261129T022242Z.json", "fields": ["submission.input_attribution", "verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N945-positive/20261203T090636Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N945-positive/20261203T111829Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N945-positive/20261203T122538Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N945-positive/20261203T123728Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N945-positive/20261203T125649Z.json", "fields": ["verdict.wiring"]}
+{"record": "wiki/experiments/EleutherAI--pythia-70m/L5/N945-positive/20261203T131637Z.json", "fields": ["verdict.wiring"]}

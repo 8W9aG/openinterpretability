@@ -11,6 +11,12 @@
     "social-alignment.png"
    ]
   },
+  "splits": {
+   "sha256": "97e7e7ccdf81ea3a0b8973359dd74ce6802137d60168d123d6c89a5886ce4cbe",
+   "files": [
+    "social-splits.png"
+   ]
+  },
   "whole-model": {
    "sha256": "fa7539736fa1119a30c765c41e1e23885190db1d72869c4fa172446aa7b63166",
    "files": [

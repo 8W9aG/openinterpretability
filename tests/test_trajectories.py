@@ -11,6 +11,7 @@ from openinterpretability.trajectories import (
     Step,
     Trajectory,
     command_key,
+    file_kind,
     mine,
     redact,
     report,
@@ -76,6 +77,13 @@ def test_redact_makes_paths_relative_and_masks_secrets():
     assert redact("LINEAR_API_KEY=x1 OPENAI_TOKEN=y A=b") == masked
     assert redact("same XXXX text") == "same XXXX text"
     assert redact("/home/X/a", home="/home/X") == "~/a"
+    assert redact("cat /r/X/a", "/r/X") == "cat a"
+
+
+def test_redact_hides_the_home_in_a_claude_project_folder_name():
+    path = "/home/u/.claude/projects/-home-u-repo/a.md"
+    assert redact(path, home="/home/u/") == "~/.claude/projects/~-repo/a.md"
+    assert redact("x /", home="/") == "x /"
 
 
 @pytest.mark.parametrize(
@@ -193,3 +201,21 @@ def test_a_session_line_and_a_call_with_no_text():
     assert Trajectory("s", False, seconds=600).line().endswith(", 10.0 min")
     assert call_argument({"n": 1}) == ""
     assert event_lines({"type": "assistant", "message": {"content": [{"type": "text"}]}}) == []
+
+
+def test_mine_adds_up_one_kind_of_file_across_units():
+    one = Trajectory("a", False, [_step("Read", "exchange/u1/ev.json", chars=7),
+                                  _step("Read", "exchange/u2/ev.json", chars=3)])  # fmt: skip
+    two = Trajectory("b", True, [_step("Read", "exchange/u3/ev.json", chars=4)])
+    assert mine([one, two])["files"] == [
+        {"path": "exchange/*/ev.json", "transcripts": 2, "reads": 3, "chars": 14}
+    ]
+
+
+def test_file_kind_hides_only_a_unit_folder_under_exchange():
+    assert file_kind("exchange/gpt2-L3-N1-positive/review.probes.json") == (
+        "exchange/*/review.probes.json"
+    )
+    assert file_kind("~/dev/loop/exchange/u/ev.json") == "~/dev/loop/exchange/*/ev.json"
+    assert file_kind("myexchange/u/a.md") == "myexchange/u/a.md"
+    assert file_kind("exchange/ev.json") == "exchange/ev.json"

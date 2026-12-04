@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import broad_badge %}
+{% from "_macros.html" import broad_badge, illustrated %}
 {% from "_site_macros.html" import fold, read_more %}
 
 {% block title %}Why {{ view.record.answer | trim }} · {{ site_title }}{% endblock %}
@@ -10,9 +10,11 @@
 
 {% block content %}
 {% set r = view.record %}
+{% call illustrated(illustration, root) %}
 <nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / <a class="underline" href="{{ root }}{{ prompt.model_href }}">{{ r.model_name }}</a> / <a class="underline" href="{{ root }}explanations/index.html">Explanations</a> / <a class="underline" href="{{ root }}{{ prompt.href }}">This prompt</a></nav>
 <h1 class="text-2xl font-semibold">Why <span class="font-mono">{{ r.model_name }}</span> answers <span class="font-mono">{{ r.answer }}</span></h1>
 <p class="mt-2 font-mono text-sm text-slate-700 dark:text-slate-300">{{ r.prompt }}</p>
+{% endcall %}
 {% include "_answer_token.html" %}
 {% include "_answer_verdict.html" %}
 <p class="mt-2 text-xs text-slate-500">
