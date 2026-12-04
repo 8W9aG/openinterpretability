@@ -1,0 +1,23 @@
+{
+  "heads": 51,
+  "record_mean": 0.605098,
+  "cluster_mean": 0.547451,
+  "mean_difference": -0.057647,
+  "interval": [
+    -0.087059,
+    -0.029804
+  ],
+  "p": 0.99995,
+  "supported": false,
+  "wins": 12,
+  "ties": 7,
+  "losses": 32,
+  "reused": {
+    "heads": 28,
+    "mean_difference": -0.06
+  },
+  "rejudged": {
+    "heads": 23,
+    "mean_difference": -0.054783
+  }
+}
