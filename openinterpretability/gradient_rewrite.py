@@ -38,6 +38,9 @@ def parse_list(text: str) -> dict[str, tuple[str, ...]]:
 
     Returns:
         Each record path, relative to the repository root, and its listed fields.
+
+    >>> parse_list('{"record": "a.json", "fields": ["verdict.wiring", "verdict.status"]}')
+    {'a.json': ('verdict.wiring',)}
     """
     listed = {}
     for line in text.splitlines():
@@ -91,6 +94,11 @@ def only_fields_changed(before: str, after: str, fields: tuple[str, ...]) -> boo
     Returns:
         False when the texts are the same, when another field changed, or when a text
         does not parse.
+
+    >>> only_fields_changed('{"v": {"w": 1}}', '{"v": {"w": 2}}', ("v.w",))
+    True
+    >>> only_fields_changed('{"v": {"w": 1, "x": 1}}', '{"v": {"w": 2, "x": 2}}', ("v.w",))
+    False
     """
     try:
         old, new = json.loads(before), json.loads(after)
@@ -120,6 +128,23 @@ def allowed_rewrite(path: Path, base_ref: str, listed: dict[str, tuple[str, ...]
     if shown.returncode != 0:
         return False
     return only_fields_changed(shown.stdout, path.read_text(encoding="utf-8"), fields)
+
+
+def without_rewrites(paths: list[Path], base_ref: str) -> list[Path]:
+    """``paths`` without the records whose change is the #8790 rewrite.
+
+    ``reproduce`` compares neither rewritten field. Many of these records were judged
+    under an older protocol, which the current harness can't reproduce.
+
+    Args:
+        paths: Changed records, relative to the repository root.
+        base_ref: The base branch's ref.
+
+    Returns:
+        The records in ``paths`` that :func:`allowed_rewrite` does not allow, in order.
+    """
+    listed = listed_at(base_ref)
+    return [path for path in paths if not allowed_rewrite(path, base_ref, listed)]
 
 
 def review_prompts(record: AuditRecord) -> list[str]:
@@ -195,6 +220,9 @@ def rewritten(text: str, values: dict[str, Any]) -> str:
 
     Returns:
         The new text of the record.
+
+    >>> print(rewritten('{"v": {"w": 1, "t": "é"}}', {"v.w": 2}), end="")
+    {"v": {"w": 2, "t": "é"}}
     """
     data = json.loads(text)
     ascii_ = json.dumps(data) + "\n" == text

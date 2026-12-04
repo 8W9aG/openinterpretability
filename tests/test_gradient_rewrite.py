@@ -193,3 +193,11 @@ def test_rewrite_all_loads_each_model_when_the_key_changes(tmp_path, monkeypatch
         lambda key: loads.append(key) or key[0], lambda path: None, set(), lambda line: None,
     )  # fmt: skip
     assert [k[0] for k in loads] == ["m", "n"]
+
+
+def test_without_rewrites_keeps_the_other_changes(repo):
+    other = Path("wiki/o.json")
+    other.write_text("{}\n")
+    assert gr.without_rewrites([repo, other], "main") == [repo, other]
+    repo.write_text('{"verdict": {"wiring": 3, "x": 2}}\n')
+    assert gr.without_rewrites([repo, other], "main") == [other]

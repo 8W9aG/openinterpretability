@@ -468,14 +468,11 @@ def _check_new_signatures(
         if status not in {"A", "D"} and path.suffix == ".json"
     }
     for path in sorted(sigs):
-        if (
-            not path.name.endswith(".json.sig")
-            or not path.exists()
-            or not path.with_suffix("").exists()
-        ):
+        record = path.with_suffix("")
+        if not path.name.endswith(".json.sig") or not path.exists() or not record.exists():
             continue
         try:
-            verify_record(path.with_suffix(""), allowed_signers)
+            verify_record(record, allowed_signers)
         except SignatureOutsideWindow:
             continue
         except SignatureError as exc:
@@ -487,21 +484,15 @@ def changed_records(wiki_dir: Path, base_ref: str) -> list[Path]:
 
     The reproducible kinds are ``core.record_kinds.REPRODUCIBLE``, the list that CI's
     *Record changes* job and ``auto-merge.yml`` read too (#4792). A record whose change is
-    the #8790 gradient rewrite is left out (:mod:`openinterpretability.gradient_rewrite`).
-    ``reproduce`` compares neither rewritten field, and many of these records were judged
-    under an older protocol, which the current harness can't reproduce.
+    the #8790 gradient rewrite is left out (:func:`gradient_rewrite.without_rewrites`).
     """
     from openinterpretability.core.record_kinds import REPRODUCIBLE
-    from openinterpretability.gradient_rewrite import allowed_rewrite, listed_at
+    from openinterpretability.gradient_rewrite import without_rewrites
 
     dirs = [str(Path(wiki_dir) / p.removeprefix("wiki/")) for p in REPRODUCIBLE]
     diff = _git(
         "diff", "--name-only", "--no-renames", "--diff-filter=AMT", f"{base_ref}...HEAD",
         "--", *dirs,
     )  # fmt: skip
-    listed = listed_at(base_ref)
-    return [
-        Path(name)
-        for name in diff.splitlines()
-        if name.endswith(".json") and not allowed_rewrite(Path(name), base_ref, listed)
-    ]
+    paths = [Path(name) for name in diff.splitlines() if name.endswith(".json")]
+    return without_rewrites(paths, base_ref)
