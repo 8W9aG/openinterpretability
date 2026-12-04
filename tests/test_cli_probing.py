@@ -107,6 +107,23 @@ def test_random_directions_sets_how_many_controls_are_steered(setup):
     assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
 
 
+def test_a_negative_pole_flips_the_pole_direction(setup):
+    tmp_path, record, sub = setup
+    train = _labels(tmp_path / "train.jsonl")
+    cosines = {}
+    for pole in ("positive", "negative"):
+        ident = sub.identifier.model_copy(update={"pole": pole})
+        record.write_text(
+            AuditRecord(submission=sub.model_copy(update={"identifier": ident})).model_dump_json()
+        )
+        out = tmp_path / f"{pole}.json"
+        assert _run(record, train, out).exit_code == 0
+        sites = ProbeComparison.model_validate_json(out.read_text()).sites
+        cosines[pole] = [s.logistic_cosine for s in sites]
+    assert all(abs(c) > 1e-6 for c in cosines["positive"])
+    assert cosines["negative"] == pytest.approx([-c for c in cosines["positive"]])
+
+
 def test_no_intervene_records_no_causal_tests(setup):
     tmp_path, record, _ = setup
     out = tmp_path / "report.json"

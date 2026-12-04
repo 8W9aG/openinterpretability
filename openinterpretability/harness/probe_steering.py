@@ -180,7 +180,7 @@ def _next_ids(batch, rows: Sequence[int], cols: Sequence[int]) -> torch.Tensor:
             batch[r][0].ids[c + 1] if c + 1 < len(batch[r][0].ids) else -1
             for r, c in zip(rows, cols, strict=True)
         ],
-        dtype=torch.long,
+        dtype=torch.long,  # pragma: no mutate, equivalent: Python ints become int64 anyway
     )
 
 
@@ -201,7 +201,8 @@ def _next_logp(logp: torch.Tensor, next_ids: torch.Tensor) -> torch.Tensor:
     """
     has = next_ids >= 0
     got = logp.gather(1, next_ids.clamp(min=0)[:, None])[:, 0]
-    return torch.where(has, got, torch.full_like(got, float("nan")))
+    nan = torch.full_like(got, float("nan"))  # pragma: no mutate, equivalent: "NAN" is nan
+    return torch.where(has, got, nan)
 
 
 @torch.no_grad()
@@ -318,14 +319,14 @@ def direction_effect(
         >>> t = torch.tensor
         >>> lp = t([-1.0, -1.0])
         >>> got = {"clean": Measured(t([2.0, 0.0]), 0.0, lp)}
-        >>> got["random:4:termination"] = Measured(t([1.0, 0.0]), 0.1, t([-2.0, -1.5]))
+        >>> got["random:4:termination"] = Measured(t([1.0, -0.5]), 0.1, t([-2.0, -1.5]))
         >>> got["random:4:raise"] = Measured(t([3.0, 1.0]), 0.2, lp)
         >>> got["random:4:lower"] = Measured(t([0.5, -1.0]), 0.3, lp)
         >>> e = direction_effect("random:4", t([1.0, 0.0]), t([0.6, 0.8]), got, t([True, False]))
         >>> e.direction, e.seed, e.cosine_to_mass_mean
         ('random', 4, 0.6...)
         >>> e.termination_gap, e.raise_shift, e.lower_shift, e.lower_kl
-        (0.5, 0.5, 0.75, 0.3)
+        (0.75, 0.5, 0.75, 0.3)
         >>> e.termination_next
         NextTokenShift(positive=-1.0, negative=-0.5)
     """
