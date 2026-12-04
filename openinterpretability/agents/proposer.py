@@ -282,6 +282,7 @@ class ProposerAgent(LLMAgent):
         manifold=None,
         runner: NeuronHookRunner | None = None,
         histogram: Histogram | None = None,
+        weak_sample: Sequence[ActivatingExample] = (),
     ) -> HypothesisDraft:
         """Ask the proposer for a hypothesis about ``identifier``.
 
@@ -291,7 +292,7 @@ class ProposerAgent(LLMAgent):
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,
             dictionary_profile, first_token_floor, full_snippets, related, superposition_profile,
-            manifold, histogram,
+            manifold, histogram, weak_sample,
         )  # fmt: skip
         draft = self.structured(HypothesisDraft, prompt)
         if runner is not None and not self.model.startswith("external/"):
@@ -320,12 +321,14 @@ class ProposerAgent(LLMAgent):
         superposition_profile=None,
         manifold=None,
         histogram: Histogram | None = None,
+        weak_sample: Sequence[ActivatingExample] = (),
     ) -> str:
         """Return the task text that the proposer answers.
 
         It gives the scan evidence for one unit, then what other research links to it.
         After the top snippets come the activation line, the active share from ``histogram``
-        and weak-band snippets (#8946).
+        and weak-band snippets (#8946). These come from the top examples' windows. Then
+        come the windows of ``weak_sample``, the scan's sample across the corpus (#9072).
         ``related`` is the unit's studied sister neurons
         (:func:`openinterpretability.sisters.format_sisters`).
         """
@@ -347,7 +350,9 @@ class ProposerAgent(LLMAgent):
             f"Top-activating snippets (peak token in [[ ]]{window}):\n"
             f"{fence(format_examples(examples, full=full_snippets))}\n\n"
         )
-        prompt += format_activation_line(examples, histogram, first_token_floor)
+        prompt += format_activation_line(
+            examples, histogram, first_token_floor, weak_sample=weak_sample
+        )
         if lens is not None:
             prompt += format_lens(lens, identifier)
         if confounds is not None:
