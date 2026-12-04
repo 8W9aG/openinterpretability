@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from openinterpretability import wordnet
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import pos_flag
+from openinterpretability.agents.proposer_line import format_activation_line, format_correlated
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-exported)
     format_dictionary_profile,
@@ -280,6 +281,7 @@ class ProposerAgent(LLMAgent):
         superposition_profile=None,
         manifold=None,
         runner: NeuronHookRunner | None = None,
+        histogram: Histogram | None = None,
     ) -> HypothesisDraft:
         """Ask the proposer for a hypothesis about ``identifier``.
 
@@ -289,7 +291,7 @@ class ProposerAgent(LLMAgent):
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,
             dictionary_profile, first_token_floor, full_snippets, related, superposition_profile,
-            manifold,
+            manifold, histogram,
         )  # fmt: skip
         draft = self.structured(HypothesisDraft, prompt)
         if runner is not None and not self.model.startswith("external/"):
@@ -317,10 +319,13 @@ class ProposerAgent(LLMAgent):
         related: str = "",
         superposition_profile=None,
         manifold=None,
+        histogram: Histogram | None = None,
     ) -> str:
         """Return the task text that the proposer answers.
 
         It gives the scan evidence for one unit, then what other research links to it.
+        After the top snippets come the activation line, the active share from ``histogram``
+        and weak-band snippets (#8946).
         ``related`` is the unit's studied sister neurons
         (:func:`openinterpretability.sisters.format_sisters`).
         """
@@ -342,6 +347,7 @@ class ProposerAgent(LLMAgent):
             f"Top-activating snippets (peak token in [[ ]]{window}):\n"
             f"{fence(format_examples(examples, full=full_snippets))}\n\n"
         )
+        prompt += format_activation_line(examples, histogram, first_token_floor)
         if lens is not None:
             prompt += format_lens(lens, identifier)
         if confounds is not None:
@@ -446,16 +452,6 @@ def format_confounds(confounds: ConfoundProfile) -> str:
         f"tokens: {top}. Your hypothesis must predict activity better than "
         f"'fires on these tokens'.\n"
     )
-
-
-def format_correlated(correlated: Sequence[CorrelatedNeuron]) -> str:
-    """The proposer's note on the poles in the layer that co-activate with the unit."""
-    pairs = ", ".join(
-        f"N{c.neuron_idx}{'+' if c.pole == 'positive' else '-'} "
-        f"(co-activation lift >= {c.coactivation_lift_lower:.1f}, rho={c.spearman:+.2f})"
-        for c in correlated[:5]
-    )
-    return f"Neuron poles in this layer that co-activate with it: {pairs}.\n"
 
 
 def draft_claims(draft: HypothesisDraft) -> tuple[list[CounterfactualPair], LookaheadProfile]:
