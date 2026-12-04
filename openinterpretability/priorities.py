@@ -6,8 +6,10 @@ or removing a unit changes only that file, so two pull requests do not conflict.
 
 - ``explain-family --write-priorities`` writes the joint plan's units. It adds new units and
   gives the units it plans a new rank. It never deletes a file.
-- ``next`` draws the unit with the lowest rank that no open pull request claims
-  (:func:`openinterpretability.planner.plan_next`). The draw locks the unit until its pull
+- ``next`` draws the unit with the lowest draw rank that no open pull request claims
+  (:func:`openinterpretability.planner.plan_next`). The draw rank is the rank, moved back
+  for each attempt after the first (:func:`draw_rank`). So the draw moves on from a unit
+  that attempts keep failing to verify. The draw locks the unit until its pull
   request claims it (:func:`openinterpretability.planner_claims.take_lock`, #8703).
 - :func:`prune` deletes the file of each unit that is VERIFIED or stopped. A worker runs it in
   the pull request that lands the unit's record, so that pull request also removes the unit.
@@ -25,6 +27,8 @@ from openinterpretability.core.paths import PRIORITIES_DIR  # noqa: F401 - re-ex
 from openinterpretability.core.strict import StrictModel
 
 RANK_STEP = 10  # the gap between ranks, so that a person can put a unit between two others
+FREE_ATTEMPTS = 1  # the experiments on a unit that don't move it back
+ATTEMPT_PENALTY = 3 * RANK_STEP  # each attempt after those moves a unit back three places
 
 
 class PriorityUnit(StrictModel):  # noqa: D101 (the fields say what each value is)
@@ -169,8 +173,62 @@ def prune(root: Path, wiki_dir: Path) -> list[tuple[Path, str]]:
     return out
 
 
+def attempts(state) -> int:
+    """The experiments on a unit: every record of it, whatever its verdict.
+
+    Args:
+        state: The unit's state (``load_states``), or None when it has no record.
+
+    Returns:
+        The count.
+
+    >>> from types import SimpleNamespace as S
+    >>> attempts(None), attempts(S(experiments=4))
+    (0, 4)
+    """
+    return 0 if state is None else state.experiments
+
+
+def draw_rank(unit: PriorityUnit, state) -> int:
+    """The rank that the draw orders ``unit`` by: its rank, moved back for each extra attempt.
+
+    A unit leaves the list only when it is VERIFIED or stopped. Without this, a unit that
+    attempts keep failing to verify stays first, and every draw goes to it.
+
+    Args:
+        unit: The priority unit.
+        state: The unit's state (``load_states``), or None when it has no record.
+
+    Returns:
+        The rank plus ``ATTEMPT_PENALTY`` for each attempt after ``FREE_ATTEMPTS``.
+
+    >>> from types import SimpleNamespace as S
+    >>> u = PriorityUnit.model_construct(rank=10)
+    >>> [draw_rank(u, S(experiments=n)) for n in (0, 1, 3)]
+    [10, 10, 70]
+    """
+    return unit.rank + ATTEMPT_PENALTY * max(0, attempts(state) - FREE_ATTEMPTS)
+
+
+def draw_order(units: Sequence[PriorityUnit], states) -> list[PriorityUnit]:
+    """``units`` in the order that the draw tries them: by draw rank, then by slug.
+
+    Args:
+        units: The priority units.
+        states: ``load_states(wiki_dir)``.
+
+    Returns:
+        The units, sorted.
+
+    >>> u = PriorityUnit.model_construct
+    >>> [x.slug for x in draw_order([u(slug="b", rank=10), u(slug="a", rank=10)], {})]
+    ['a', 'b']
+    """
+    return sorted(units, key=lambda u: (draw_rank(u, states.get(u.slug)), u.slug))
+
+
 def priority_choice(units, states, slugs, stops, claims, now, windows, models=(), lock=None):
-    """The draw for the first unit of ``units`` that needs work and that no one claims.
+    """The draw for the first unit, by draw rank, that needs work and that no one claims.
 
     A unit with no record gets an ``explore`` audit chosen by attribution. A studied unit gets
     the planner's heaviest follow-up, such as ``revise`` for NEEDS_REVISION. Units that are
@@ -179,7 +237,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
     holds is skipped too (#8703).
 
     Args:
-        units: The priority units, by rank (:func:`load`).
+        units: The priority units (:func:`load`). The draw tries them by :func:`draw_rank`.
         states: ``load_states(wiki_dir)``.
         slugs: The studied slugs, ``planner_states.studied``.
         stops: The slugs of the units that a scan stopped on.
@@ -198,7 +256,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
     from openinterpretability.planner import claim_key
     from openinterpretability.planner_claims import claimed
 
-    for unit in units:
+    for unit in draw_order(units, states):
         if models and unit.model not in models:
             continue
         if finished(unit.slug, states, stops):
@@ -234,6 +292,8 @@ def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
     from openinterpretability.planner import SKILLS, Candidate, _audit_options, candidates_for
 
     why = f"priority rank {unit.rank}" + (f" (#{unit.issue})" if unit.issue else "")
+    if (rank := draw_rank(unit, state)) != unit.rank:
+        why += f", drawn at {rank} after {attempts(state)} attempts"
     if state is None:
         audit = audit_command(unit.model, (unit.layer, unit.index, unit.pole),
                               windows.get(unit.model))  # fmt: skip
