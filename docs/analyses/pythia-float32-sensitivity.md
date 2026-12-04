@@ -68,7 +68,7 @@ Zeroing the largest dimensions before the MLP leaves Pythia-70m's move within th
 
 ## What this means for the floor
 
-`[tool.openinterpretability.reproduce_floor]` sets Pythia-70m's floor from one CPU's measurement. These results suggest a floor computed from the model: the largest attention score that a layer's MLP sees, times 2⁻²⁴, times a constant. Layer 5's MLP sees layer 4's scores of up to 169,000, and 169,000 × 2⁻²⁴ ≈ 0.010. Its all-neuron move is 0.026, and its largest record move is 0.0039. For GPT-2, 281 × 2⁻²⁴ ≈ 0.000017. One model with large scores and one without them can't set the constant. #8595 tests the rule on the other configured models before `reproduce` uses it.
+When this page was written, `[tool.openinterpretability.reproduce_floor]` set Pythia-70m's floor from one CPU's measurement. These results suggest a floor computed from the model: the largest attention score that a layer's MLP sees, times 2⁻²⁴, times a constant. Layer 5's MLP sees layer 4's scores of up to 169,000, and 169,000 × 2⁻²⁴ ≈ 0.010. Its all-neuron move is 0.026, and its largest record move is 0.0039. For GPT-2, 281 × 2⁻²⁴ ≈ 0.000017. One model with large scores and one without them can't set the constant. #8595 tested the rule on four models, and `reproduce` now computes the floor with a constant of 1.5 ([`float32-floor-fit.md`](float32-floor-fit.md)).
 
 ## Limits
 

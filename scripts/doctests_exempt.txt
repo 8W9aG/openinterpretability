@@ -81,3 +81,5 @@ openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model run
 openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
+openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
+openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
