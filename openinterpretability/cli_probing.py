@@ -11,6 +11,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, with_model_options
+from openinterpretability.core.probing import RANDOM_DIRECTIONS
 
 
 @cli.command("probe-compare")
@@ -42,6 +43,15 @@ from openinterpretability.cli import cli, with_model_options
     "the pole's write) at the layer, and measure a readout at the last block.",
 )
 @click.option(
+    "--random-directions",
+    "n_random",
+    default=RANDOM_DIRECTIONS,
+    show_default=True,
+    type=click.IntRange(0),
+    help="With --intervene: how many random unit directions (seeds 0 to N-1) to steer "
+    "and project at the same size, as the control for general damage.",
+)
+@click.option(
     "--random-init",
     "random_init",
     type=int,
@@ -63,6 +73,7 @@ def probe_compare(
     max_negative,
     seed,
     intervene,
+    n_random,
     random_init,
     out,
     device,
@@ -97,6 +108,7 @@ def probe_compare(
             max_negative=max_negative,
             seed=seed,
             intervene=intervene,
+            n_random=n_random,
         )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -157,8 +169,9 @@ def _echo_summary(report, out: Path) -> None:
         f" cos {report.sites[0].logistic_cosine:+.2f}; k needed {report.neurons_needed} → {out}"
     )
     for d in report.causal.directions if report.causal else []:
+        name = d.direction if d.seed is None else f"{d.direction} {d.seed}"
         click.echo(
-            f"  {d.direction}: termination gap {d.termination_gap:+.2f}"
+            f"  {name}: termination gap {d.termination_gap:+.2f}"
             f" (KL {d.termination_kl:.3f}), raise {d.raise_shift:+.2f},"
             f" lower {d.lower_shift:+.2f}"
         )
