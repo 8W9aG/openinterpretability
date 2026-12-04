@@ -1,8 +1,8 @@
 # Where SPD can favour GPT-2's neurons
 
-A parameter decomposition keeps whichever basis it starts in on GPT-2 small's down projections, so it says little about neurons there. The input projection is a sharper test, because GELU acts on each neuron separately. We decomposed both MLP projections for 50,000 steps from each of two starts. At about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. Cut to one count per site, it fits better at all 24 sites, and 10,000 more steps of the random start at a constant learning rate do not close the gap. A random start does not turn towards the neurons: its closest-neuron cosine stays at 0.07–0.10, near a random direction's 0.07. So the losses favour the neurons, and training does not find them. With four copies of each neuron, the decomposition splits almost no input-projection neuron (0.6%) but 28% of down-projection neurons, and the split neurons are not the ones whose explanations failed review.
+A parameter decomposition keeps whichever basis it starts in on GPT-2 small's down projections, so it says little about neurons there. The input projection is a sharper test, because GELU acts on each neuron separately. We decomposed both MLP projections for 50,000 steps from each of two starts. At about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. Cut to one count per site, it fits better at all 24 sites, and 10,000 more steps of the random start at a constant learning rate do not close the gap. A random start does not turn towards the neurons: its closest-neuron cosine stays at 0.07–0.10, near a random direction's 0.07. So the losses favour the neurons, and training does not find them. With four copies of each neuron, the decomposition splits almost no input-projection neuron (0.6%) but 28% of down-projection neurons, and the split neurons are not the ones whose explanations failed review. In a small audit, 7 of 15 split subcomponents of rejected poles passed, against 2 of 15 random subcomponents.
 
-**Status:** Preprint. Work left: #8453 (more seeds per start), #6048 (audits of the split subcomponents).
+**Status:** Preprint. Work left: #8453 (more seeds per start), #9147 (a larger audit with a second model for the test prompts).
 
 ## Introduction
 
@@ -26,6 +26,7 @@ The paper's contributions are these:
 - A continuation of the random start for 10,000 steps at a constant learning rate, which does not narrow its KL gap.
 - A second reading of the earlier runs on the down projections alone. The objective favoured the neurons there too, by less.
 - A run with four copies of each neuron, which lets SPD split a neuron. It splits 0.6% of input-projection neurons and 28% of down-projection neurons, mostly in the first six layers, and it splits neurons whose explanations failed review no more often than others.
+- Audits of 30 of run F's subcomponents. 7 of 15 split subcomponents of rejected poles pass, against 2 of 15 random alive subcomponents, with one model for every audit.
 
 ## Related work
 
@@ -308,7 +309,22 @@ The splits do not pick out the neurons whose explanations failed. If a failed ex
 
 The tokens give no sign of two meanings either. For split neurons, the median overlap of the two most different copies' tokens is 0.00 to 0.11 per site. But the copies that stay together also share almost no tokens, with medians of 0.00 to 0.04. So the copies take turns on tokens whether or not their weights differ, which suggests that the importance loss, not the neuron, sets the turns. A low overlap therefore does not show that a neuron has two meanings.
 
-So SPD with more subcomponents than neurons splits neurons only where the weights allow it at no cost. On the down projections, any set of copies that sums to a neuron's row reconstructs it exactly, and the copies divide its write among themselves. On the input projections, where GELU acts on each neuron, the copies stay together or die. Whether the split subcomponents explain better than their neurons is a question for audits, which this paper has not yet run.
+So SPD with more subcomponents than neurons splits neurons only where the weights allow it at no cost. On the down projections, any set of copies that sums to a neuron's row reconstructs it exactly, and the copies divide its write among themselves. On the input projections, where GELU acts on each neuron, the copies stay together or die. Whether the split subcomponents explain better than their neurons is a question for audits, which the next section runs.
+
+## Do split subcomponents pass audit more often than their neurons?
+
+We audited a seeded sample of run F's down-projection subcomponents, 15 in each of two arms. The *split* arm takes subcomponents of split neurons whose pole failed the adversarial review, drawn from 56 such subcomponents. The *random* arm takes alive subcomponents at random from all 110,910. Each subcomponent is a latent of the `gpt2-spd-split4` dictionary, read with the sign of its parent pole. Each got one audit, as for a neuron, with 30 test prompts. One model, Claude Haiku 5.5 (`claude-haiku-5-5`), wrote each explanation, wrote its test prompts and scored it. So no audit had a second model. Five audits ran a second time after the session lost its result. For each of them we keep the first audit, because the second is a retry of the same audit, not a new draw. The 30 audits cost $2.99 in all.
+
+**Table 8.** The audits of run F's subcomponents by arm, with 95% Wilson intervals on the share that passed the adversarial review. The parents of the split arm all failed it. For context, 64 of 209 audits of GPT-2's native neuron poles since 2026-11-20 passed, 0.31 (0.25–0.37), with test prompts from several models. *Partly* means the explanation passed some of the review's tests, not all. *Tests failed* counts each failed test over the arm's audits.
+
+| Arm | Units | Passed | Partly | Failed | Share passed | Tests failed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Split, from failed poles | 15 | 7 | 7 | 1 | 0.47 (0.25–0.70) | confound baseline 6, counterfactuals 4, specificity 3, sensitivity 1 |
+| Random alive | 15 | 2 | 7 | 6 | 0.13 (0.04–0.38) | confound baseline 11, sensitivity 7, specificity 3, counterfactuals 2 |
+
+Seven of the 15 split subcomponents passed, although each comes from a pole whose explanation failed (Table 8). Against their parents' 0 of 15, Fisher's exact test gives $p = 0.006$. Against the random arm's 2 of 15 it gives $p = 0.11$. So the split subcomponents pass more often than their parents. This test cannot tell whether they also pass more often than run F's subcomponents in general. The random arm failed mostly on the confound baseline (11 of 15) and on sensitivity (7 of 15). Its subcomponents were often too weak or too diffuse for a claim to beat the length and position baselines.
+
+Two things limit the comparison with the parents. First, each arm has 15 units, so only a difference of about 0.4 in the share that passed is likely to be detected. Second, one model wrote both the explanation and the test prompts of every audit here, but the parents' test prompts came from other models. Tests from the same model could be easier to pass, so part of the 7 of 15 may come from the model and not from the split. The random arm had the same model, so it controls for this to some degree. It passed at 0.13, well below GPT-2's native rate of 0.31.
 
 ## Discussion
 
@@ -324,7 +340,7 @@ The result agrees with the idea of a privileged basis from Elhage et al. (2022).
 
 The result also adds a check that Arora et al. (2026) did not run. They find circuits sparse in the neuron basis, but do not compare the neurons with a random rotation. Our runs make that comparison in the weights, for one objective: the random basis reaches a worse objective at the same total sparsity. An audit-based comparison on Qwen2.5-0.5B reaches the same conclusion from the reader's side ([native neurons against learned dictionaries](../native-vs-learned/README.md)). Against the view of Marks et al. (2025) that neurons are difficult units, our result says only that the objective prefers them, not that they are easy to explain. In our earlier runs, SPD started from the neurons treated the neurons whose explanations passed the adversarial review no differently from other studied neurons ([the baseline write-up](../../docs/analyses/spd-baseline.md)).
 
-Run F extends this picture to a decomposition that could split a neuron. Where GELU acts on each neuron, it did not: the input projections kept their neurons whole or let them die, and fitted no better than the random start. Where any rotation sums to the matrix, it split freely, and the splits followed depth, not the verdicts on the neurons. This does not show that GPT-2's neurons have one meaning each. A split that the objective does not reward would not appear, and SPD's importance loss shares tokens out among copies whatever they mean. What it does show is that this objective, given the freedom to divide a neuron, does not single out the neurons whose explanations failed. For the question of whether to add SPD for every model, the result so far favours waiting. A decomposition whose units on the input projections are the neurons, or nothing, adds no new unit there. Its new units on the down projections are not yet shown to explain better than the neurons they come from.
+Run F extends this picture to a decomposition that could split a neuron. Where GELU acts on each neuron, it did not: the input projections kept their neurons whole or let them die, and fitted no better than the random start. Where any rotation sums to the matrix, it split freely, and the splits followed depth, not the verdicts on the neurons. This does not show that GPT-2's neurons have one meaning each. A split that the objective does not reward would not appear, and SPD's importance loss shares tokens out among copies whatever they mean. What it does show is that this objective, given the freedom to divide a neuron, does not single out the neurons whose explanations failed. For the question of whether to add SPD for every model, the result so far favours waiting. A decomposition whose units on the input projections are the neurons, or nothing, adds no new unit there. On the down projections, the audits give a first sign that a split can rescue a neuron whose explanation failed: 7 of 15 split subcomponents of rejected poles passed. But that sample is small and self-reviewed, and the random subcomponents passed less often than GPT-2's neurons do. So we recommend against adding SPD for every model now (#3220, #6041). A larger audit, with a second model writing the test prompts, should come first. If it holds, SPD's split subcomponents could be a second chance for the neurons that fail review, not a replacement for the neurons.
 
 ## Limitations
 
@@ -334,13 +350,14 @@ Run F extends this picture to a decomposition that could split a neuron. Where G
 - **Run D's subcomponents did move.** They end at 0.89–0.96 with their start on the input projections, so run D is near the neuron basis, not exactly on it.
 - **Dead subcomponents.** Between 2,232 and 3,013 of 3,072 stay alive on the input projections, depending on the site. The runs differ here too, and we did not test how much of the fit this explains.
 - **With C equal to the hidden width, SPD cannot split a neuron.** Run F lifts this limit with four copies of each neuron, but only for one $k$, one seed and one start.
-- **Run F's splits are not yet audited.** Whether a split subcomponent explains better than its neuron needs audits of the subcomponents. A seeded sample of 15 split subcomponents of rejected neurons and 15 random alive subcomponents is drawn, but not audited (#6048).
+- **The audits are small, and one model ran each of them.** Each arm has 15 subcomponents, so only a difference of about 0.4 in the share that passed is likely to be detected. Claude Haiku 5.5 wrote both the explanation and the test prompts of every audit, while other models wrote the parent poles' test prompts. Part of the split arm's lead over its parents may come from that. A larger audit, with a second model for the test prompts, holds this (#9147).
+- **Only down-projection splits were audited.** Almost no input-projection neuron splits, so the sample has none.
 - **The split threshold is ours.** A cosine of 0.5 is a choice. `docs/analyses/spd-splits.json` gives each site's full histogram of the lowest cosine between alive copies.
 - **Our changes matter.** The gate, the centring and the output loss are ours, and the method reached this fit only after them. Another setup could rank the starts differently.
 
 ## Conclusion
 
-SPD's losses favour GPT-2's neurons, and training does not find them from a random start. With both MLP projections decomposed, at about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. At one count per site it fits better at all 24 sites, and 10,000 more steps of the random start at its peak learning rate do not narrow the gap. A random start ends with a closest-neuron cosine of 0.07–0.10, near a random direction's 0.07, although its subcomponents moved. The objective favoured the neurons on the down projections alone too, by less, so GELU does not explain all of the lead. Given four copies of each neuron, SPD splits 28% of down-projection neurons and only 0.6% of input-projection neurons, and the neurons it splits are not those whose explanations failed. So the input projections, where GELU acts, keep their neurons whole. Two further studies would sharpen this answer. Repeating both starts with more seeds would give the gap an interval. Audits of run F's split subcomponents would test whether a split unit explains better than its neuron.
+SPD's losses favour GPT-2's neurons, and training does not find them from a random start. With both MLP projections decomposed, at about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. At one count per site it fits better at all 24 sites, and 10,000 more steps of the random start at its peak learning rate do not narrow the gap. A random start ends with a closest-neuron cosine of 0.07–0.10, near a random direction's 0.07, although its subcomponents moved. The objective favoured the neurons on the down projections alone too, by less, so GELU does not explain all of the lead. Given four copies of each neuron, SPD splits 28% of down-projection neurons and only 0.6% of input-projection neurons, and the neurons it splits are not those whose explanations failed. So the input projections, where GELU acts, keep their neurons whole. Two further studies would sharpen this answer. Repeating both starts with more seeds would give the gap an interval. In a first audit, 7 of 15 split subcomponents of rejected poles passed, against 2 of 15 random ones. A larger audit, with a second model writing the test prompts, would test whether a split unit explains better than its neuron.
 
 ## References
 
@@ -382,6 +399,10 @@ uv run python scripts/spd_splits.py sample --run exchange/gpt2-spd-both-split4-5
     --per-arm 15 --seed 0 --out docs/analyses/spd-split-audits.json
 ```
 
-The first runs GPT-2 on the CPU. The second draws the audit sample, which the `gpt2-spd-split4` dictionary preset reads.
+The first runs GPT-2 on the CPU. The second draws the audit sample, which the `gpt2-spd-split4` dictionary preset reads. Each unit then gets one audit, as `choose-next-experiment` describes, with `--dictionary gpt2-spd-split4 --layer <layer> --feature <feature> --selection manual`. This paper's audits ran as Claude Code sessions on `claude-haiku-5-5`. Then this command reads each unit's first record into the sample file:
+
+```bash
+uv run python scripts/spd_split_audits.py --sample docs/analyses/spd-split-audits.json
+```
 
 The checkpoints and subcomponents are in the owner's Google Drive, and are not published. Run F's log is not published yet either.
