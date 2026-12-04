@@ -43,6 +43,8 @@ Any LLM can write the proposals and reviews. `--agent-model` takes either:
 
   To record what each subagent cost, run `uv run open-interpretability usage <agent ID> --answer <its answer file>` after it finishes, before the command that reads the answer. It reads the subagent's Claude Code transcript and writes `<answer>.usage.json` next to the answer. `audit`, `review` and `score` then record its tokens and list-price cost (`openinterpretability/core/pricing.py`) instead of only the prompt's length. `open-interpretability costs --wiki-dir wiki` reports cost per experiment by role and model.
 
+  Before it answers, the proposer subagent tests its draft on its own texts with `uv run open-interpretability measure exchange/ev.json --text "…" --text "…"` (#8945). For each text, the command prints the peak strength as a fraction of the unit's recorded max. It also prints the peak token, and if the text is active at the protocol's line (`ReviewPolicy.activation_threshold`). It skips the first token of a unit with a first-token floor. `--file` reads one text on each line, and `--json` prints one object. It runs on the CPU unless you give `--device`. A loop session allows it, because it denies `uv run python` (#3258) but allows `uv run open-interpretability`. These texts never go to the reviewer.
+
   The reviewer subagent has no tool that runs the model, so it can't see probe activations before its probe set is final. The two subagents run on different models (Opus and Sonnet), so the review counts as independent. Pass each one's reported model ID to `--agent-model`.
 
 The record notes whether the reviewer was a different model from the proposer (`independent_review`). A different model is better, but it isn't required.
