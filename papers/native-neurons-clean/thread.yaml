@@ -1,0 +1,34 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Are a language model's neurons already clean? We drew 2,623 MLP neuron poles at random
+    from four small models, and asked how many get an explanation that survives an
+    adversarial review. {link}
+- section: How many random poles pass?
+  text: >-
+    About one in four: 23.9% on the first explanation (95% interval 22.3% to 25.6%), and
+    29.5% now. Counting the always-on negative poles that the scan skips, GPT-2 small falls
+    to 13.4% and Pythia-70m to 9.3%.
+  media: [shares]
+- section: "Which matters more: the network or the explaining model?"
+  text: >-
+    The model that writes the explanation. On Qwen2.5-0.5B, one model's explanations pass
+    73.3% of the time and another's 11.8%. Weighting the explaining models to one mix
+    narrows the gap between networks by about a fifth.
+  media: [explainers]
+- section: How far does one review agree with another?
+  text: >-
+    Moderately. A second review of the same explanation agrees with the first on 71.5% of
+    362 pairs, a kappa of 0.381. One review is a noisy reading.
+- section: Why has the estimate fallen?
+  text: >-
+    The pooled share fell from 36.5% to 23.9% as networks and explaining models were
+    added. Each network's own share moved less, so a pooled share should be reported with
+    its mix.
+  media: [growth]
+- section: Conclusion
+  text: >-
+    Under an adversarial review, about a quarter of random native neuron poles are clean,
+    far below the 90% that audits report for Qwen3-32B. The share is a lower bound that a
+    better explainer and a more reliable review would raise. {link}
