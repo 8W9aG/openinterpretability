@@ -47,7 +47,7 @@ The audits name the ways in which a verdict misled. The methods review and the s
 - **Analysis changed after the results.** In attribution graphs, three full runs moved the result from 0/3 to 3/3 while the code changed. The criteria were committed 11 minutes after the passing run.
 - **Unclustered intervals.** The IOI and greater-than intervals ignored the clustering by template.
 
-**Where the claims go beyond the evidence.**
+## Where the claims go beyond the evidence
 
 - **Many small samples.** The methods review counts verdicts on n = 3 to 12, such as three J-lens prompts and 12 steered completions for each cell. The atlas has since added intervals and raised some n. The README still says that many rows give point values only.
 - **Small models stand in for large ones.** Most papers in the atlas used larger models, such as GPT-J, Llama-3.1-8B and a 35B MoE. A fail on Pythia or Qwen3-1.7B can come from the scale. The atlas lists runs at paper scale as work to do.
