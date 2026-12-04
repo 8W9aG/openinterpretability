@@ -25,7 +25,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 from default_on_poles import (
     GPT2,
     load_split,
-    random_init_runner,
     read_mlp_inputs,
     write_row,
 )
@@ -53,6 +52,7 @@ from resting_push import PushRecorder
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.cli_evidence import read_corpus
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.harness.random_init import random_init_runner
 
 PILE_GLOB = "datasets--NeelNanda--pile-10k/snapshots/*/data/*.parquet"
 TOKENIZER = "openai-community/gpt2"

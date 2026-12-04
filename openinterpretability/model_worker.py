@@ -30,7 +30,7 @@ from pathlib import Path
 WORKER_ENV = "OPENINTERPRETABILITY_WORKER"
 """The variable that names the worker's socket. When it is unset, nothing is forwarded."""
 
-FORWARDED = frozenset({"audit", "review", "score", "activations", "verify"})
+FORWARDED = frozenset({"audit", "review", "score", "activations", "verify", "measure"})
 """The commands that load a model and finish, and so go to the worker. ``loop`` and other
 long-running commands would hold the worker, so they stay in their own process."""
 

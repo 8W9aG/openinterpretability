@@ -10,6 +10,7 @@ date-released: '2026-11-06'
 version: '1.0'
 url: https://open-interpretability.com/research/default-on-poles/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
 identifiers:
 - type: other
   value: sha256:7ba936987ce8bccdeb0c3e54ebde16f1de63594c90456b3e9d0a51effe78ca07

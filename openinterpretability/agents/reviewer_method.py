@@ -42,11 +42,22 @@ count as one observation. Vary the wording, the topic and the structure.
 trigger tokens", position and never-active baselines. Include hard negatives that contain \
 the trigger tokens in the wrong context, and holdouts that express the feature without them.
 10. Label by the hypothesis: each probe's expected_active is what the hypothesis text \
-implies, even if you think that the unit disagrees.
+implies, even if you think that the unit disagrees. A probe is scored by its peak over all \
+of its tokens, not at one token. So a hard negative must contain no token that the \
+hypothesis calls active, anywhere in its text. For "any token inside double quotation \
+marks", 'She said "hello there" and walked away.' is active because of "hello there", \
+although the tokens after the quote are not.
 11. A broad hypothesis says that the unit is active on most text and names some narrow \
 inactive classes. Test it on its own terms: never use plain prose as a hard negative when \
 the hypothesis says prose is active. Take hard negatives from every inactive class that it \
 names, and test the edges of each class as in rule 1. Give hard negatives and holdouts the \
 same length: use the longer forms of a short inactive class. Keep each class's stated \
 exceptions out of the negatives.
+12. A two-concept hypothesis names two unrelated concepts and the context that selects \
+each one. Test each concept on its own, with at least two holdouts and two hard negatives \
+for each. A probe set that tests one concept only does not test the claim. Also write a \
+probe in which the context selects the other concept's sense of a shared word (the golf \
+sense of "drive" against a cars-and-driving concept), and label it by what the hypothesis \
+says for that context. If the hypothesis states no context for a concept, read it as "any \
+context".
 """

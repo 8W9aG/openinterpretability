@@ -417,6 +417,74 @@
    "title": "CausalScrub",
    "type": "object"
   },
+  "ClusterPair": {
+   "additionalProperties": false,
+   "description": "One (query, key) pair of a head's top examples, as the proposer reads it.",
+   "properties": {
+    "context": {
+     "description": "The example's text up to and with the query token.",
+     "title": "Context",
+     "type": "string"
+    },
+    "key": {
+     "description": "The key token that the query attends to.",
+     "title": "Key",
+     "type": "string"
+    },
+    "query": {
+     "description": "The query token: the peak token of its example.",
+     "title": "Query",
+     "type": "string"
+    }
+   },
+   "required": [
+    "query",
+    "key",
+    "context"
+   ],
+   "title": "ClusterPair",
+   "type": "object"
+  },
+  "ClusterScore": {
+   "additionalProperties": false,
+   "description": "How strongly one set of vectors (Q, K or O) splits into clusters.\n\n``score`` is the best k-means silhouette, over k from 2 to 4, in the set's top\nprincipal components. A k counts only when each of its clusters holds at least 10% of\nthe points, and at least 3. ``null`` is the 95th percentile of the same score on\ndraws of one elliptical cloud, with the covariance and the tails of the set. ``k`` is\nthe k with the best silhouette.",
+   "properties": {
+    "k": {
+     "minimum": 2,
+     "title": "K",
+     "type": "integer"
+    },
+    "null": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Null",
+     "type": "number"
+    },
+    "score": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Score",
+     "type": "number"
+    },
+    "vectors": {
+     "enum": [
+      "q",
+      "k",
+      "o"
+     ],
+     "title": "Vectors",
+     "type": "string"
+    }
+   },
+   "required": [
+    "vectors",
+    "score",
+    "null",
+    "k"
+   ],
+   "title": "ClusterScore",
+   "type": "object"
+  },
   "ConfoundProfile": {
    "additionalProperties": false,
    "description": "How much of the pole's activation simple confounds explain over the scan corpus.\n\n``token_r2`` / ``position_r2`` are the variance explained by a per-token-id / per-\nposition mean model. ``trigger_tokens`` (highest mean strength, ``count >= min_count``)\nand ``position_means`` drive the trivial baselines a hypothesis must match or beat.",
@@ -1774,6 +1842,104 @@
    "title": "FeatureIdentifier",
    "type": "object"
   },
+  "HeadCluster": {
+   "additionalProperties": false,
+   "description": "One k-means cluster of a head's top pairs, with up to 3 of its pairs.",
+   "properties": {
+    "examples": {
+     "items": {
+      "$ref": "#/$defs/ClusterPair"
+     },
+     "maxItems": 3,
+     "minItems": 1,
+     "title": "Examples",
+     "type": "array"
+    },
+    "size": {
+     "exclusiveMinimum": 0,
+     "title": "Size",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "size",
+    "examples"
+   ],
+   "title": "HeadCluster",
+   "type": "object"
+  },
+  "HeadClusters": {
+   "additionalProperties": false,
+   "description": "Whether a head's top (query, key) pairs fall into separate clusters (#8936).\n\nFrom HeadVis (Luger, Kamath et al., 2026). Each of the top examples gives its peak\ntoken as the query, and the ``keys_per_example`` keys with the highest\n``attention \u00d7 |W_O v|`` as its keys. At each pair the head's Q (at the query), K (at\nthe key) and O (``attention \u00b7 W_O v``) are collected. Q is taken once for each query,\nsince a query's pairs share it, and K and O once for each pair. Each set gets a PCA to\n``components`` components and a cluster score (:class:`ClusterScore`). The clusters\nare those of the set with the highest score above its null, and are empty when no\nset is above its null. Q and K are read before rotary position embeddings.\n\nA hint for the proposer that the examples may hold several behaviours. Reported, not\ngated.",
+   "properties": {
+    "clustered": {
+     "anyOf": [
+      {
+       "enum": [
+        "q",
+        "k",
+        "o"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Clustered"
+    },
+    "clusters": {
+     "items": {
+      "$ref": "#/$defs/HeadCluster"
+     },
+     "title": "Clusters",
+     "type": "array"
+    },
+    "components": {
+     "exclusiveMinimum": 0,
+     "title": "Components",
+     "type": "integer"
+    },
+    "keys_per_example": {
+     "exclusiveMinimum": 0,
+     "title": "Keys Per Example",
+     "type": "integer"
+    },
+    "null_draws": {
+     "exclusiveMinimum": 0,
+     "title": "Null Draws",
+     "type": "integer"
+    },
+    "pairs": {
+     "exclusiveMinimum": 0,
+     "title": "Pairs",
+     "type": "integer"
+    },
+    "scores": {
+     "items": {
+      "$ref": "#/$defs/ClusterScore"
+     },
+     "minItems": 1,
+     "title": "Scores",
+     "type": "array"
+    },
+    "seed": {
+     "title": "Seed",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "pairs",
+    "keys_per_example",
+    "components",
+    "null_draws",
+    "seed",
+    "scores"
+   ],
+   "title": "HeadClusters",
+   "type": "object"
+  },
   "HeadIdentifier": {
    "additionalProperties": false,
    "description": "Addresses one attention head: its slice of the attention output projection's input.\n\nHeads have no sign, so no pole. Their per-token strength is defined by\n:class:`HeadProfile` (docs/PROTOCOL.md \u00a71).",
@@ -1815,6 +1981,18 @@
    "additionalProperties": false,
    "description": "What defines an attention head's activity, and its standard attention-pattern scores.\n\nA head's strength at token t is ``|W_O (z_t \u2212 mean_output)|``. This is the distance\nfrom its write to the residual stream to its mean write over the scan. It is also how\nfar mean-ablating the head would move the residual stream at t. The scan measures\n``mean_output`` (z\u0304, one value per head dimension) once. Every later measurement of\nthe experiment uses this stored value, so a record reproduces without the corpus.\n\nThe pattern scores are mean attention weights on ``pattern_sequences`` sequences.\nEach sequence is ``pattern_length`` uniformly random tokens, repeated twice (Olsson et\nal., 2022). The scores are:\n\n- ``previous_token``: attention to the token before.\n- ``duplicate_token``: attention from the second copy to the same token in the first.\n- ``induction``: attention from the second copy to the token *after* the same token\n  in the first.\n\nEach score is between 0 and 1. Reported, not gated.\n\n``strength_floor`` is the median of ``|W_O (z_t \u2212 mean_output)|`` over the scan's\ncounted tokens (protocol 0.10, #4523). The norm never goes near zero, so a head's\nstrength is measured above it: ``max(0, |W_O (z_t \u2212 mean_output)| \u2212 strength_floor)``.\nThe active line then sits above the floor. A record without it (protocol 0.9 or\nearlier) keeps the plain norm.",
    "properties": {
+    "clusters": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/HeadClusters"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Clusters of the top pairs' Q, K and O (#8936)."
+    },
     "duplicate_token_score": {
      "maximum": 1.0,
      "minimum": 0.0,
