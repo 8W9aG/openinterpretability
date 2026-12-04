@@ -10,8 +10,8 @@ measures the cosines that set the threshold, from the registry's records:
   explanations of different units are not repeats, so the threshold must sit above
   nearly all of them.
 
-It prints percentiles of both, the share of ``later`` attempts at or above the
-threshold, and the cosines of the near-copies named in the issue.
+It prints percentiles of both and the share of each at or above some thresholds. It also
+prints the cosines of the near-copies that the issue names.
 
     uv run python scripts/repeat_calibration.py --wiki-dir wiki
 """

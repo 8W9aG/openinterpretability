@@ -25,10 +25,11 @@ from openinterpretability.harness.explanation_scores import (
     embedding_similarities,
 )
 
-# The cosine at or above which an explanation repeats a rejected one. In the registry
-# (scripts/repeat_calibration.py, #8912), no new hypothesis came this close to a rejected
-# one on its unit (the highest was 0.887), and pairs from different units reach 0.817 at
-# p99.99. Lower thresholds refuse close paraphrases, and some of those were VERIFIED.
+# The cosine at or above which an explanation repeats a rejected one. It comes from
+# scripts/repeat_calibration.py (#8912). In the registry, no new hypothesis came this close
+# to a rejected one on its unit: the highest was 0.887. Pairs from different units reach
+# 0.817 at p99.99. Lower thresholds refuse close paraphrases, and some of those were
+# VERIFIED.
 REPEAT_THRESHOLD = 0.90
 REJECTED = "REJECTED"
 EXEMPT = "NEEDS_REVISION"  # the verdict of a superseded record that exempts a revision
