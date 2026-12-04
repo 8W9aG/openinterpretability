@@ -78,6 +78,12 @@ Status marks how the work relates to this repo:
 | [Conformal prediction for time-series forecasting: a large-scale empirical study](conformal-forecasting-study.md) (Manokhin, Nurmatov, Sreenivas and Liang, 2026) | planned | 66 conformal configurations on 50,143 series: 39 are worse than plain split conformal prediction, and 65 cover less than 90% at the 90% level. Dropping failed cells moves one method from 64th to 1st. No method in it handles the shift from corpus text to test prompts that `papers/conformal-line/` meets (#6551, #6552). |
 | [A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification](conformal-prediction-gentle-intro.md) (Angelopoulos and Bates, 2021) | used | The split-conformal recipe behind `papers/conformal-line/`. Its guarantee needs exchangeable data, which corpus windows meet only in part (#6692) and the reviewer's probes do not. Its outlier-detection form (§4.4) states the line's bound most directly. |
 
+## Oversight and verification theory
+
+| Page | Status | Why |
+| --- | --- | --- |
+| [CIS 7000: Mathematical Foundations of AI Alignment](cis-7000-ai-alignment.md) (Roth, University of Pennsylvania, 2026) | planned | A course of theorems on oversight. One reviewer's approval is sound only if its objective covers ours (L17). Reviewers' errors can share a hard core (L18). A public test can be passed by knowing the test (L21). #8977 and #8978 apply these to the verdict |
+
 ## Probing
 
 | Page | Status | Why |
