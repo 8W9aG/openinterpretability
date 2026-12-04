@@ -1,9 +1,9 @@
 """Whether a head's top (query, key) pairs fall into separate clusters (#8936).
 
-HeadVis (Luger, Kamath et al., 2026) collects a head's Q, K and O at its top (query, key)
-pairs, and runs a PCA on each set. A head that does several things can split into
-clusters in all three. This module scores that split against a one-cloud null, so that
-the proposer gets a hint before the audit. :class:`~.profiles.HeadClusters` defines
+HeadVis (Luger, Kamath et al., 2026) collects a head's Q, K and O at its top pairs. Then
+it runs a PCA on each set. A head that does several things can split into clusters in
+all three. This module scores that split against a one-cloud null. So the proposer gets
+a hint before the audit. :class:`~.profiles.HeadClusters` defines
 each number.
 
 It reads the top examples only, not the corpus, so it also runs on an old record.
@@ -413,8 +413,8 @@ def head_clusters(
         null = elliptical_null(x, null_draws, generator)
         scores.append(ClusterScore(vectors=s, score=score, null=null, k=k))
         vectors[s] = x
-    # The sets differ in spread, so the set with the largest margin over its own null is
-    # the one shown, and only when that margin is above zero.
+    # The sets differ in spread. So the shown set has the largest margin over its own
+    # null, and the margin must be above zero.
     best = max(scores, key=lambda c: c.score - c.null)
     clustered = best.vectors if best.above_null else None
     clusters = (

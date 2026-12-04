@@ -1,13 +1,14 @@
 """Test P1 of #8936: do heads that took more rounds to verify split into clusters more?
 
-For each head in the registry with a VERIFIED record, rerun the cluster measure
-(:mod:`openinterpretability.harness.head_clusters`) on the top examples of the head's
-first record: the examples that the first proposer saw. Then compare the heads that
-needed more than one round to reach VERIFIED with the heads VERIFIED in round one.
+The script reads each head in the registry that has a VERIFIED record. It runs the
+measure of :mod:`openinterpretability.harness.head_clusters` on the head's first record.
+Those are the top examples that the first proposer saw. Then it compares two groups of
+heads: those VERIFIED in round one, and those that needed more rounds.
 
-The measure is the margin: the best set's cluster score minus its null's 95th
-percentile. The test is a one-sided Mann–Whitney U (more rounds, higher margin), with a
-permutation p-value. Both were fixed in the issue's plan before the run.
+The measure is the margin: the best set's cluster score minus its null. The test is a
+one-sided Mann–Whitney U (more rounds, higher margin), with a permutation p-value. The
+issue's plan fixed the test before the run. The null and the size floor changed after
+the first run (``docs/analyses/head-clusters.md``).
 
     uv run python scripts/head_clusters.py --out docs/analyses/head-clusters.jsonl
 """
