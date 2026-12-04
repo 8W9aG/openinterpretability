@@ -140,6 +140,10 @@ def test_recompute_measures_each_field_as_the_audit_did(monkeypatch, record):
     calls.clear()
     assert list(gr.recompute("runner", record, ("verdict.wiring",))) == ["verdict.wiring"]
     assert [c[0] for c in calls] == ["wiring"]
+    calls.clear()
+    only = ("submission.input_attribution",)
+    assert list(gr.recompute("runner", record, only)) == list(only)
+    assert [c[0] for c in calls] == ["ia"]
 
 
 def test_runner_key(record):
