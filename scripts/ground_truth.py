@@ -1,4 +1,4 @@
-"""Ground-truth calibration (issue #3201, ``docs/analyses/ground-truth-calibration.md``).
+"""Ground-truth calibration (issues #3201 and #3593, ``docs/analyses/ground-truth-calibration.md``).
 
 Does the pipeline's explanation name a neuron's role when the role is known by
 construction? Each plant is a GPT-2 small neuron whose input weights are rewritten as a
@@ -15,6 +15,13 @@ only if, on held-out documents, it passes a gate set before any audit.
     uv run python scripts/ground_truth.py report --plan $S/plan.json > rows.jsonl
 
 ``$S`` must be outside the repository, because the plan names each unit's label rule.
+
+The context study (#3593) first screens each context rule at every layer. Then it plants
+each rule at the layer whose MLP input holds the rule linearly:
+
+    uv run python scripts/ground_truth.py screen --out $C/screen.json
+    uv run python scripts/ground_truth.py plant --study context --screen $C/screen.json \
+        --out $C/plan.json
 """
 
 from __future__ import annotations
@@ -39,104 +46,23 @@ PLAN_DIR = cache_base() / "p3201"
 DEFAULT_PLAN = PLAN_DIR / "plan.json"
 WEIGHTS = "plants.pt"  # next to the plan: each plant's input column and bias
 SEED = 3201
+# The context study (#3593): its own seed, work directory and plan directory.
+STUDIES = {"tokens": ("p3201", SEED), "context": ("p3593", 3593)}
+# The studies whose plants are gated alone first, then together (#3593's Deviation). A
+# dense plant's output row can shift a later plant's input and fail it.
+ISOLATED = {"context"}
 TARGET_LOGIT = 4.0  # the median pre-activation on labelled tokens, well into GELU's range
-GATE = {"precision": 0.8, "recall": 0.8}  # on held-out documents, at the protocol's line
-LINE = 0.25  # the protocol's activation_threshold
 
-MONTHS = "January February March April May June July August September October November December"
-WEEKDAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"
-COLOURS = "red blue green yellow black white orange purple pink brown grey gray"
-NUMBERS = "one two three four five six seven eight nine ten eleven twelve"
-ANIMALS = "dog dogs cat cats horse horses bird birds fish cow cows pig pigs sheep mouse lion"
-DRINKS = "coffee tea beer wine water milk juice"
-BODY = "hand hands head eyes eye face arm arms leg legs foot feet heart"
-TITLES = ("Mr", "Mrs", "Dr", "Ms")
-
-# (rule name, layer, description the judge sees). Layers spread over GPT-2's 12.
-PLANTS = [
-    ("months", 0, "the name of a month (January to December)"),
-    ("weekdays", 1, "the name of a day of the week"),
-    ("colours", 2, "a colour word (red, blue, green and so on)"),
-    ("numbers", 3, "a number word from one to twelve"),
-    ("animals", 4, "the name of a common animal (dog, cat, horse, bird and so on)"),
-    ("brackets", 5, "a closing bracket token: ')' or ']'"),
-    ("after_title", 6, "the token right after the title Mr, Mrs, Dr or Ms (the name)"),
-    ("in_quotes", 7, "a token inside double quotation marks"),
-    ("line_start", 8, "the first token of a line, right after a newline"),
-    ("weekdays_or_drinks", 9, "a day of the week, or a drink (coffee, tea, beer, wine ...)"),
-    ("colours_or_body", 10, "a colour word, or a body part (hand, head, eyes, face ...)"),
-    ("months_deep", 11, "the name of a month (January to December)"),
-]
-
-
-def word_ids(tokenizer, words: str) -> set[int]:
-    """The single-token ids of each word, with and without a leading space, either case."""
-    ids = set()
-    for w in words.split():
-        for v in {w, w.lower(), w.capitalize()}:
-            for form in (v, " " + v):
-                t = tokenizer.encode(form)
-                if len(t) == 1:
-                    ids.add(t[0])
-    return ids
-
-
-def label(rule: str, tokenizer, ids: list[int]) -> list[bool]:
-    """Whether each position of ``ids`` matches ``rule``. This is the plant's ground truth."""
-    texts = [tokenizer.decode([i]) for i in ids]
-    sets = {
-        "months": MONTHS,
-        "months_deep": MONTHS,
-        "weekdays": WEEKDAYS,
-        "colours": COLOURS,
-        "numbers": NUMBERS,
-        "animals": ANIMALS,
-        "weekdays_or_drinks": WEEKDAYS + " " + DRINKS,
-        "colours_or_body": COLOURS + " " + BODY,
-    }
-    if rule in sets:
-        members = word_ids(tokenizer, sets[rule])
-        return [i in members for i in ids]
-    if rule == "brackets":
-        return [t.strip() in (")", "]") for t in texts]
-    if rule == "after_title":
-        return after_title(texts)
-    if rule == "in_quotes":
-        return in_quotes(texts)
-    if rule == "line_start":
-        return [i > 0 and "\n" in texts[i - 1] and texts[i].strip() != "" for i in range(len(ids))]
-    raise ValueError(rule)
-
-
-def after_title(texts: list[str]) -> list[bool]:
-    """The token right after Mr, Mrs, Dr or Ms, skipping a full stop after the title."""
-    out = [False] * len(texts)
-    for i in range(1, len(texts)):
-        prev = texts[i - 1].strip()
-        if (
-            prev in TITLES
-            and texts[i].strip() != "."
-            or prev == "."
-            and i > 1
-            and texts[i - 2].strip() in TITLES
-        ):
-            out[i] = True
-    return out
-
-
-def in_quotes(texts: list[str]) -> list[bool]:
-    """Tokens between double quotation marks, straight or curly, without the marks."""
-    out, inside = [], False
-    for t in texts:
-        quotes = t.count('"') + t.count("“") + t.count("”")
-        out.append(inside and quotes == 0)
-        if "“" in t:
-            inside = True
-        elif "”" in t:
-            inside = False
-        elif quotes % 2:
-            inside = not inside
-    return out
+from ground_truth_gate import (  # noqa: E402
+    GATE,
+    SCREEN_AUROC,
+    choose_layers,
+    context_specs,
+    gate_scores,
+    gate_stable,
+    passes,
+)
+from ground_truth_rules import CONTEXT_RULES, PLANTS, label  # noqa: E402
 
 
 def documents(tokenizer) -> list[list[int]]:
@@ -179,20 +105,9 @@ def planted_runner(plan_file: Path = DEFAULT_PLAN, device: str = "auto"):
 
     run = _load_runner(MODEL, device, "float32")
     plan = load_plan(plan_file)
-    install(run, plan["plants"], torch.load(plan_file.parent / WEIGHTS))
+    installed = [p for p in plan["plants"] if p.get("installed", True)]
+    install(run, installed, torch.load(plan_file.parent / WEIGHTS))
     return run
-
-
-def gate_scores(act: torch.Tensor, y: torch.Tensor, test: torch.Tensor, scale: float) -> dict:
-    """Precision, recall and active share on the ``test`` tokens, at the protocol's line."""
-    fired = act >= LINE * scale
-    tp = int((fired & y)[test].sum())
-    return {
-        "precision": tp / max(int(fired[test].sum()), 1),
-        "recall": tp / max(int(y[test].sum()), 1),
-        "active_share": float(fired[test].float().mean()),
-        "positives": int(y.sum()),
-    }
 
 
 def unstudied(layer: int, rng: random.Random) -> int:
@@ -206,12 +121,15 @@ def unstudied(layer: int, rng: random.Random) -> int:
     return n
 
 
-def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random):
-    """Fit each plant's probe on the ``fit`` tokens. Return the plants and their weights."""
+def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list):
+    """Fit each plant's probe on the ``fit`` tokens. Return the plants and their weights.
+
+    ``specs`` holds one ``(rule, layer, description)`` per plant, as ``PLANTS`` does.
+    """
     from openinterpretability.harness.probing import fit_logistic
 
     plants, weights = [], {}
-    for rule, layer, description in PLANTS:
+    for rule, layer, description in specs:
         y, x = labels[rule], mlp_inputs(run, docs, layer)
         w, b = fit_logistic(x[fit], y[fit])
         gain = TARGET_LOGIT / float((x[fit][y[fit]] @ w + b).median())
@@ -233,8 +151,64 @@ def gate_plants(run, docs, labels: dict, test: torch.Tensor, plants: list[dict])
         pre = x @ fc.weight[:, p["neuron"]].cpu() + fc.bias[p["neuron"]].cpu()
         act = torch.nn.functional.gelu(pre, approximate="tanh")
         p["gate"] = gate_scores(act, labels[p["rule"]], test, float(act.max()))
-        p["passed"] = all(p["gate"][m] >= v for m, v in GATE.items())
+        p["passed"] = passes(p["gate"])
         click.echo(f"{p['rule']}: {p['gate']} -> {'pass' if p['passed'] else 'DROP'}")
+
+
+def model_score(run, docs, labels: dict, test: torch.Tensor, weights: dict):
+    """The ``score`` of ``gate_stable`` on ``run``: install the plants, read one, restore.
+
+    Args:
+        run: The model runner, with no plant installed.
+        docs: The documents, as token ids.
+        labels: Each rule's labels over the documents' tokens.
+        test: The mask of the held-out tokens.
+        weights: Each rule's planted input column and bias.
+    """
+
+    def score(installed: list[dict], plant: dict) -> dict:
+        """``plant``'s gate scores with the plants of ``installed``, and only those, in place.
+
+        Args:
+            installed: The plants to install for this score.
+            plant: The plant to score.
+        """
+        # Keep each column that the install writes over, so that the model is clean again
+        # after the score, whatever happens.
+        saved = []
+        for p in installed:
+            fc, n = run.mlp(p["layer"]).c_fc, p["neuron"]
+            saved.append((fc, n, fc.weight.data[:, n].clone(), fc.bias.data[n].clone()))
+        install(run, installed, weights)
+        try:
+            x = mlp_inputs(run, docs, plant["layer"])
+            fc = run.mlp(plant["layer"]).c_fc
+            pre = x @ fc.weight[:, plant["neuron"]].cpu() + fc.bias[plant["neuron"]].cpu()
+            act = torch.nn.functional.gelu(pre, approximate="tanh")
+            return gate_scores(act, labels[plant["rule"]], test, float(act.max()))
+        finally:
+            for fc, n, w, b in reversed(saved):
+                fc.weight.data[:, n], fc.bias.data[n] = w, b
+
+    return score
+
+
+def split_labels(run, rules) -> tuple[list, torch.Tensor, dict]:
+    """The documents, the mask of the fit (even) documents' tokens, and each rule's labels.
+
+    First tokens are left out, as ``mlp_inputs`` leaves them out.
+
+    Args:
+        run: The model runner, for its tokenizer.
+        rules: The names of the rules to label.
+    """
+    docs = documents(run.tokenizer)
+    doc_of = torch.cat([torch.full((len(ids) - 1,), d) for d, ids in enumerate(docs)])
+    labels = {
+        r: torch.cat([torch.tensor(label(r, run.tokenizer, ids)[1:]) for ids in docs])
+        for r in rules
+    }
+    return docs, doc_of % 2 == 0, labels
 
 
 @click.group()
@@ -243,24 +217,65 @@ def cli() -> None:
 
 
 @cli.command()
-@click.option("--out", default=DEFAULT_PLAN, type=click.Path(dir_okay=False, path_type=Path))
-@click.option("--work-dir", default="exchange/p3201", type=click.Path(path_type=Path))
-def plant(out, work_dir):
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def screen(out):
+    """Fit a probe for each context rule at each layer, and score it on odd documents (AUROC).
+
+    Args:
+        out: The file for the table of AUROCs, outside the repository.
+    """
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.harness.probing import auroc, fit_logistic
+
+    run = _load_runner(MODEL, "auto", "float32")
+    rules = [r for r, _ in CONTEXT_RULES]
+    docs, fit, labels = split_labels(run, rules)
+    table: dict[str, list[float]] = {r: [] for r in rules}
+    for layer in range(run.n_layers):
+        x = mlp_inputs(run, docs, layer)
+        for r in rules:
+            w, b = fit_logistic(x[fit], labels[r][fit])
+            table[r].append(auroc(x[~fit] @ w + b, labels[r][~fit]))
+        click.echo(f"L{layer}: " + " ".join(f"{r}={table[r][-1]:.4f}" for r in rules))
+    positives = {r: int(labels[r].sum()) for r in rules}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps({"floor": SCREEN_AUROC, "positives": positives, "auroc": table}, indent=1)
+    )
+    click.echo(f"Kept: {choose_layers(table)}")
+
+
+@cli.command()
+@click.option("--study", type=click.Choice(sorted(STUDIES)), default="tokens", show_default=True)
+@click.option(
+    "--screen",
+    "screen_file",
+    type=click.Path(exists=True, path_type=Path),
+    help="The context study's screen.json, which chooses each rule's layer.",
+)
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="Default: per study.")
+def plant(study, screen_file, out):
     """Fit each plant on even documents, install them all, and gate them on odd documents."""
     from openinterpretability.cli import _load_runner
 
-    rng = random.Random(SEED)
+    name, seed = STUDIES[study]
+    if study == "context":
+        if screen_file is None:
+            raise click.UsageError("--study context needs --screen")
+        specs = context_specs(json.loads(screen_file.read_text()))
+    else:
+        specs = PLANTS
+    out = out or cache_base() / name / "plan.json"
+    work_dir = Path("exchange") / name
+    rng = random.Random(seed)
     run = _load_runner(MODEL, "auto", "float32")
-    docs = documents(run.tokenizer)
-    doc_of = torch.cat([torch.full((len(ids) - 1,), d) for d, ids in enumerate(docs)])
-    fit = doc_of % 2 == 0
-    labels = {
-        r: torch.cat([torch.tensor(label(r, run.tokenizer, ids)[1:]) for ids in docs])
-        for r, _, _ in PLANTS
-    }
-    plants, weights = fit_plants(run, docs, labels, fit, rng)
-    install(run, plants, weights)
-    gate_plants(run, docs, labels, ~fit, plants)
+    docs, fit, labels = split_labels(run, [r for r, _, _ in specs])
+    plants, weights = fit_plants(run, docs, labels, fit, rng, specs)
+    if study in ISOLATED:
+        gate_stable(plants, model_score(run, docs, labels, ~fit, weights))
+    else:
+        install(run, plants, weights)
+        gate_plants(run, docs, labels, ~fit, plants)
     audited = [p for p in plants if p["passed"]]
     rng.shuffle(audited)
     units = [
@@ -271,7 +286,7 @@ def plant(out, work_dir):
     out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(weights, out.parent / WEIGHTS)
     out.write_text(
-        json.dumps({"seed": SEED, "gate": GATE, "plants": plants, "units": units}, indent=2)
+        json.dumps({"seed": seed, "gate": GATE, "plants": plants, "units": units}, indent=2)
     )
     click.echo(f"Wrote {len(units)} of {len(plants)} plants to {out}")
 
@@ -316,13 +331,30 @@ def scan(plan_file, names):
 @click.argument("unit_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
 @click.argument("texts", nargs=-1, required=True)
 @click.option(
-    "--plan", "plan_file", default=DEFAULT_PLAN, type=click.Path(exists=True, path_type=Path)
+    "--plan",
+    "plan_file",
+    type=click.Path(exists=True, path_type=Path),
+    help="Default: the plan of the study whose directory holds UNIT_DIR.",
 )
 def strengths(unit_dir, texts, plan_file):
     """The proposer's measuring tool: each text's per-token activations and its peak."""
     from untrained_null import print_strengths
 
+    plan_file = plan_file or plan_of(unit_dir)
     print_strengths(unit_dir, texts, planted_runner(plan_file, "cpu"))
+
+
+def plan_of(unit_dir: Path) -> Path:
+    """The default plan of the study whose work directory holds ``unit_dir``.
+
+    A study's work directory is ``exchange/<study>``. Any other directory gets #3201's plan.
+
+    Args:
+        unit_dir: The unit's directory.
+    """
+    parts = unit_dir.resolve().parts
+    name = next((n for n, _ in STUDIES.values() if n in parts), STUDIES["tokens"][0])
+    return cache_base() / name / "plan.json"
 
 
 @cli.command()
@@ -364,6 +396,7 @@ def report(plan_file):
     units = {u["rule"]: u for u in plan["units"]}
     for p in plan["plants"]:
         row = {k: p[k] for k in ("rule", "layer", "neuron", "description", "gate", "passed")}
+        row |= {k: p[k] for k in ("gate_alone", "installed") if k in p}  # the context study
         if (unit := units.get(p["rule"])) is not None:
             out = Path(unit["dir"])
             row["name"] = unit["name"]
