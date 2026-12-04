@@ -147,6 +147,7 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
         histogram=evidence.activation_histogram,
+        weak_sample=evidence.weak_band_examples,
     )
     prompt_path.write_text(ProposerAgent.render_prompt(HypothesisDraft, task, answer_path))
     click.echo(f"Unit: {evidence.identifier}")
@@ -493,6 +494,7 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", 
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
         histogram=evidence.activation_histogram,
+        weak_sample=evidence.weak_band_examples,
         **extra,
     )
     return agent, draft

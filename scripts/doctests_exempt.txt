@@ -85,9 +85,6 @@ openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model run
 openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
-openinterpretability/gradient_rewrite.py::listed_at  reads a file from a git ref with git show
-openinterpretability/gradient_rewrite.py::allowed_rewrite  reads the record from a git ref with git show
-openinterpretability/gradient_rewrite.py::without_rewrites  reads the records from a git ref with git show
 openinterpretability/gradient_rewrite.py::review_prompts  needs a whole AuditRecord, built in tests/test_gradient_rewrite.py
 openinterpretability/gradient_rewrite.py::recompute  runs a model
 openinterpretability/gradient_rewrite.py::rewrite_all  loads models and rewrites and signs record files

@@ -46,7 +46,10 @@ from openinterpretability.core.identifiers import (  # noqa: F401  (re-exported)
     SuperpositionIdentifier,
 )
 from openinterpretability.core.manifold import ManifoldCheck
-from openinterpretability.core.partners import CorrelatedNeuron  # noqa: F401  (re-exported)
+from openinterpretability.core.partners import (  # noqa: F401  (re-exported)
+    CorrelatedNeuron,
+    JointAblation,
+)
 from openinterpretability.core.patchscope import PatchscopeReadout
 from openinterpretability.core.prior_art import PriorArtField
 from openinterpretability.core.profiles import (  # noqa: F401  (re-exported)
@@ -202,20 +205,6 @@ class VocabularyLens(StrictModel):
     prompts: int = Field(ge=0)
 
 
-class JointAblation(StrictModel):
-    """Next-token KL when ablating the pole, its correlated partners, or both.
-
-    ``redundancy_ratio`` = (kl_joint − kl_partners) / kl_single: how much more the pole
-    matters once its correlated partners are gone (> 1 suggests redundancy).
-    """
-
-    partners: list[int]
-    kl_single: float = Field(ge=0.0)
-    kl_partners: float = Field(ge=0.0)
-    kl_joint: float = Field(ge=0.0)
-    redundancy_ratio: float | None = None
-
-
 class ScanEvidence(StrictModel):
     """What ``open-interpretability audit --evidence-out`` measured, for a proposer working offline.
 
@@ -225,6 +214,9 @@ class ScanEvidence(StrictModel):
 
     identifier: ComponentIdentifier
     top_examples: list[ActivatingExample]
+    # Windows whose peak is in the weak band, sampled across the corpus (#9072). Only the
+    # proposer prompt reads them, so a submission does not keep them.
+    weak_band_examples: list[ActivatingExample] = Field(default_factory=list)
     activation_histogram: Histogram | None = None
     first_token_floor: bool | None = None  # v0.8, see NeuronAuditSubmission
     provenance: ExperimentProvenance | None = None

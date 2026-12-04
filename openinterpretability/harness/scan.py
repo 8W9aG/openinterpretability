@@ -48,6 +48,7 @@ from openinterpretability.harness.scan_backend import (
     rescore_scan,
     with_ane_fallback,
 )
+from openinterpretability.harness.weak_band import weak_band_sample
 
 if TYPE_CHECKING:
     from openinterpretability.harness.layer_cache import LayerCache
@@ -72,6 +73,7 @@ class ScanResult:
     opposite: OppositeScan | None = None  # the neuron's other pole, from the same pass
     # Protocol 0.8: first tokens are left out of examples and values (see ``settle``).
     first_token_floor: bool = False
+    weak_examples: list[ActivatingExample] = field(default_factory=list)  # weak_band_sample
 
 
 @dataclass
@@ -318,6 +320,7 @@ class TopExamples:
 
     def __init__(self) -> None:
         self.candidates: list[tuple[Piece, list[int], list[float]]] = []
+        self.kept: list[Piece] = []  # the pieces of the last call to top()
 
     def update(self, batch: Batch, strengths: torch.Tensor) -> None:
         """Add a batch's pieces as candidates, with their real tokens' strengths."""
@@ -364,6 +367,7 @@ class TopExamples:
                     peak_labels=labels.at(piece, row_ids, peak) if labels else None,
                 )
             )
+        self.kept = chosen
         return examples
 
 
@@ -411,6 +415,7 @@ def scan_neuron(
     read, read_other = (_reader(runner, layer, neuron_idx, p) for p in (pole, other))
     tokens = labels.tokens
     examples, values, floor = settle(runner, read, scan.values, scan.first, scan.top, k, tokens)
+    weak = weak_band_sample(scan.top, runner.tokenizer, examples, floor)
     other_examples, other_values, other_floor = settle(
         runner, read_other, scan.other_values, scan.first, scan.other_top, opposite_k, tokens
     )
@@ -425,6 +430,7 @@ def scan_neuron(
         windows=len(pieces),
         opposite=OppositeScan(other, other_examples, other_values, other_floor),
         first_token_floor=floor,
+        weak_examples=weak,
     )
 
 

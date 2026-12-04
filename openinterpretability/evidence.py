@@ -147,6 +147,7 @@ def scan_evidence(runner, request: ScanRequest, scan_cache=None):
     from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.harness.dictionaries import dictionary_spec
     from openinterpretability.harness.hooks import activation_histogram
+    from openinterpretability.inverse_claims import check_scan
 
     unit = request.unit
     spec = dictionary_spec(request.dictionary) if unit == "feature" else None
@@ -157,8 +158,6 @@ def scan_evidence(runner, request: ScanRequest, scan_cache=None):
     if not scan.examples or scan.examples[0].max_activation <= 0:
         raise dead_unit(runner, ident, provenance)
     check_ceiling(runner, ident, scan.examples[0].max_activation)
-    from openinterpretability.inverse_claims import check_scan
-
     check_scan(ident, scan.values, scan.examples[0].max_activation, provenance, request.inverse)
     from openinterpretability.evidence_lenses import read_lenses, read_manifold
 
@@ -166,6 +165,7 @@ def scan_evidence(runner, request: ScanRequest, scan_cache=None):
     return ScanEvidence(
         identifier=ident,
         top_examples=scan.examples,
+        weak_band_examples=scan.weak_examples,
         activation_histogram=activation_histogram(scan.values),
         first_token_floor=scan.first_token_floor,
         provenance=provenance,

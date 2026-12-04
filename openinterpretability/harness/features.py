@@ -39,6 +39,7 @@ from openinterpretability.harness.scan import (
     settle,
 )
 from openinterpretability.harness.sites import dictionary_io
+from openinterpretability.harness.weak_band import weak_band_sample
 
 ENCODE_CHUNK = 1024  # tokens encoded through the whole dictionary at once
 
@@ -145,6 +146,7 @@ def scan_latent(
     density = round(sum(v > 0 for v in values) / len(values), 6)
     tokens = len(values)  # before settle, which can leave out first tokens
     examples, values, floor = settle(runner, read, values, first, top, k, labels.tokens)
+    weak = weak_band_sample(top, runner.tokenizer, examples, floor)
     return FeatureScanResult(
         examples=examples,
         values=values,
@@ -152,6 +154,7 @@ def scan_latent(
         confounds=labels.finalize(confounds.finalize(runner.tokenizer, min_count), values),
         windows=len(pieces),
         first_token_floor=floor,
+        weak_examples=weak,
         profile=profile(density=density, tokens=tokens, **fit.stats()),
     )
 
