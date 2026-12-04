@@ -44,8 +44,9 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
         and params["out"].type.type is Path
         and params["out"].help
         == "Rows are appended here, one per layer. The default is"
-        " docs/analyses/registry-coverage.jsonl for mean ablation and"
-        " docs/analyses/registry-coverage-ablations.jsonl for resample ablation."
+        " docs/analyses/registry-coverage.jsonl for mean ablation,"
+        " docs/analyses/registry-coverage-ablations.jsonl for resample ablation and"
+        " docs/analyses/registry-coverage-simulated.jsonl with --simulation."
     )
     assert params["ablation"].default == "mean" and params["ablation"].show_default is True
     assert list(params["ablation"].type.choices) == ["mean", "resample"]
@@ -86,8 +87,9 @@ def test_cli_coverage_options_and_execution(tmp_path, monkeypatch):
         lambda r, t, b: seen["mean"].append((r, t, b)) or 2.5,
     )
 
-    def fake_layer_row(r, fit, test, layer, poles, clean, batch, seed, ablation):
+    def fake_layer_row(r, fit, test, layer, poles, clean, batch, seed, ablation, simulated=None):
         seen["rows"].append((r, fit, test, layer, poles, clean, batch, seed, ablation))
+        assert simulated is None
         if layer == 0:
             return {"layer": 0, "verified_poles": 1, "recovered": 0.75, "recovered_random": 0.125}
         return {"layer": layer, "verified_poles": 0, "recovered": None, "recovered_random": None}

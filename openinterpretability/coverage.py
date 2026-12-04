@@ -15,6 +15,10 @@ set takes its value at a random token position of the fit windows. One whole row
 is drawn for each position, so the joint values of the neurons stay as in the data. The
 ablated, kept-VERIFIED and kept-random runs use the same draws.
 
+Both ablations keep a VERIFIED pole's real activations, so they test the units. The
+simulated run (``coverage_simulation.py``) gives each VERIFIED pole the value that a
+simulator predicts from its explanation alone, so it tests the explanations.
+
 The same number of poles, drawn at random from the layer's other poles, gives a baseline.
 It is the mean over several draws.
 VERIFIED poles that recover no more than random ones explain no more of the loss than
@@ -38,10 +42,17 @@ from openinterpretability.harness.hooks import NeuronHookRunner
 CE_CHUNK = 512  # token positions per cross-entropy chunk: Qwen2.5's vocabulary is 151,936
 
 
-def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[int, set]:
-    """The neuron poles that stand VERIFIED, as ``{layer: {(neuron_idx, pole)}}``.
+def verified_standings(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR):
+    """Yield each pole of ``model_name`` that stands VERIFIED.
 
     Standing uses the site's rules, errata included (``builder/standing.py``).
+
+    Args:
+        model_name: The Hugging Face model ID.
+        wiki_dir: The registry folder that holds the experiment records.
+
+    Yields:
+        ``(layer, neuron_idx, pole, standing)`` for each VERIFIED pole.
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.tree import build_tree
@@ -49,7 +60,6 @@ def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[i
     from openinterpretability.core.paths import experiments_dir
 
     records = load_records(experiments_dir(Path(wiki_dir)))
-    out: dict[int, set] = {}
     for model in build_tree(records, load_errata(wiki_dir)):
         if model.name != model_name:
             continue
@@ -57,7 +67,14 @@ def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[i
             for neuron in layer.neurons:
                 for side, standing in neuron.standings.items():
                     if standing.verified:
-                        out.setdefault(layer.layer, set()).add((neuron.idx, side))
+                        yield layer.layer, neuron.idx, side, standing
+
+
+def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[int, set]:
+    """The neuron poles that stand VERIFIED, as ``{layer: {(neuron_idx, pole)}}``."""
+    out: dict[int, set] = {}
+    for layer, idx, side, _ in verified_standings(model_name, wiki_dir):
+        out.setdefault(layer, set()).add((idx, side))
     return out
 
 
@@ -203,11 +220,14 @@ def recovered(clean: float, ablated: float, kept: float) -> float | None:
 
 
 def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch: int, seed: int,
-              draws: int = 5, ablation: str = "mean"):  # fmt: skip
+              draws: int = 5, ablation: str = "mean", simulated=None):  # fmt: skip
     """Measure one layer: ablated, kept-VERIFIED and kept-random losses, and shares.
 
     The random baseline is the mean over ``draws`` random sets of poles. ``ablation`` is
-    ``"mean"`` or ``"resample"`` (module docstring).
+    ``"mean"`` or ``"resample"`` (module docstring). When ``simulated`` is given, the row also
+    has the loss and share with each VERIFIED pole at its simulated value
+    (``coverage_simulation.py``). ``simulated`` is a ``[windows, tokens, width]`` tensor over
+    ``test``.
     """
     width = runner.mlp_width(layer)
     if ablation == "mean":
@@ -236,4 +256,11 @@ def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch:
         row |= {"loss_kept_verified": kept, "recovered": recovered(clean, ablated, kept),
                 "recovered_random": sum(valid) / len(valid) if valid else None,
                 "recovered_random_draws": shares}  # fmt: skip
+        if simulated is not None:
+            from openinterpretability.coverage_simulation import with_simulated
+
+            sim = mean_loss(runner, test, batch, {layer: with_simulated(
+                ablate(verified), simulated, verified, width)})  # fmt: skip
+            row |= {"loss_kept_simulated": sim,
+                    "recovered_simulated": recovered(clean, ablated, sim)}  # fmt: skip
     return row

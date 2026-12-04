@@ -83,3 +83,7 @@ openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_meas
 openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
 openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
 openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
+openinterpretability/coverage_simulation.py::verified_explanations  reads the registry's records; tests/test_coverage_simulation.py runs it on a temporary registry
+openinterpretability/coverage_simulation.py::emit_prompts  writes prompt files; tests/test_coverage_simulation.py runs it in a temporary folder
+openinterpretability/coverage_simulation.py::read_answer  reads an answer file; tests/test_coverage_simulation.py runs it on temporary files
+openinterpretability/coverage_simulation.py::simulated_layer  reads answer files; tests/test_coverage_simulation.py runs it on temporary files
