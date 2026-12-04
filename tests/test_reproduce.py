@@ -362,7 +362,7 @@ def test_nightly_workflow_opens_issues_and_keeps_failures_visible():
     assert "open-interpretability reproduce" in workflow and "--sample" in workflow
     assert "--time-budget" in workflow  # a night that draws slow records still finishes
     assert "fetch-depth: 0" in workflow  # signing.landing_times needs main's history
-    assert "gh issue create" in workflow and "gh issue comment" in workflow
+    assert "scripts/nightly_issue.py failed" in workflow  # opens the issue or comments (#3184)
 
 
 # -- 16-bit records (issue #2995) ----------------------------------------------
