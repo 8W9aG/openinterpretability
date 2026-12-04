@@ -119,6 +119,7 @@ coverage_caution  # unused variable (openinterpretability/core/explanation_recor
 coverage_detail  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_kept  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_only  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
+rotation_seed  # unused variable (openinterpretability/sisters.py: SisterRow field, read from JSON and set by scripts/sister_seed_rows.py, #9040)
 minimal_coverage  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 minimal_units  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 poles_only  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
