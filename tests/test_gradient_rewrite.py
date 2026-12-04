@@ -233,3 +233,12 @@ def test_runner_key_reads_the_attention_of_the_unit(monkeypatch, record):
 
     monkeypatch.setattr(units, "attn_implementation", lambda ident: ident.model_name)
     assert gr._runner_key(record)[3] == "Qwen/Qwen2.5-0.5B"
+
+
+def test_without_blanks_the_listed_fields_only():
+    record = {"verdict": {"wiring": 1, "x": 2}, "submission": None}
+    assert gr._without(record, ("verdict.wiring", "submission.input_attribution")) == {
+        "verdict": {"wiring": None, "x": 2},
+        "submission": None,
+    }
+    assert record["verdict"]["wiring"] == 1
