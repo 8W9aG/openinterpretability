@@ -92,16 +92,21 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
 def proposer_context(evidence, wiki_dir: Path, sisters: bool, sister_file=None, superseded=None):
     """Return what other research links to the unit, for the proposer.
 
-    Its partners (#3240), studied sisters and superseded record. A sister study: its brief.
+    Its partners (#3240), studied sisters, and the earlier attempts on it: from the
+    superseded record, or from the wiki when no record is superseded (#8912). A sister
+    study: its brief.
     """
     from openinterpretability.cli_review import partners_text, sisters_text
-    from openinterpretability.revision import previous_attempt
+    from openinterpretability.revision import previous_attempt, unit_history
     from openinterpretability.sisters import sister_brief
 
     if sister_file:
         return sister_brief(load_sister(sister_file, evidence.identifier))
     related = sisters_text(evidence.identifier, wiki_dir, "proposer") if sisters else ""
-    tail = previous_attempt(superseded, wiki_dir) if superseded else ""  # #4485: earlier turns
+    if superseded:
+        tail = previous_attempt(superseded, wiki_dir)  # #4485: earlier turns
+    else:
+        tail = unit_history(evidence.identifier.slug, wiki_dir)
     return partners_text(evidence, wiki_dir) + related + tail
 
 
