@@ -21,8 +21,12 @@ _SPEC = importlib.util.spec_from_file_location(
 ab = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(ab)
 
-NEURON = ROOT / "wiki/experiments/EleutherAI--pythia-70m/L2/N664-positive/20261118T051915Z.json"
-HEAD = ROOT / "wiki/experiments/Qwen--Qwen2.5-1.5B/L13/H7/20261122T144232Z.json"
+# Two stored records, without the fields that these tests don't read. They are fixtures,
+# because mutation testing doesn't copy wiki/experiments (mutation_skip). The sources are
+# wiki/experiments/EleutherAI--pythia-70m/L2/N664-positive/20261118T051915Z.json and
+# wiki/experiments/Qwen--Qwen2.5-1.5B/L13/H7/20261122T144232Z.json.
+NEURON = ROOT / "tests" / "fixtures" / "pythia-70m-L2-N664-record.json"
+HEAD = ROOT / "tests" / "fixtures" / "qwen2.5-1.5b-L13-H7-record.json"
 
 
 class _Id(SimpleNamespace):
