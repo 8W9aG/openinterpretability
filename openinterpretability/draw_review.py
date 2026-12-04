@@ -25,9 +25,15 @@ class Others:
 
     judge: str | None = None
     reviewer_provider: str | None = None
+    proposer_provider: str | None = None  # the proposer answers in an `ask` session (#9215)
 
 
 NO_OTHERS = Others()
+
+# The models that `ask` prints. A driving agent copies them in by hand. The runner with no
+# driving session fills them in from `ask`'s output (experiment_run.py, #9215).
+ASKED_REVIEWER = "external/<model that `ask` printed>"
+ASKED_PROPOSER = "external/<proposer model that `ask` printed>"
 
 
 # A local subagent runs on the driver's provider, so it can't stand in for `ask` (#3258).
@@ -68,8 +74,7 @@ def _review(
             f"--agent-model {reviewer}{judge_opt}"
         )
         return [Step("Review", [command], note)]
-    who = ("external/<model that `ask` printed>" if others.reviewer_provider
-           else "external/<reviewer model ID>")  # fmt: skip
+    who = ASKED_REVIEWER if others.reviewer_provider else "external/<reviewer model ID>"
     review = (
         f"uv run open-interpretability review --audit-file {audit_file} "
         f"--probes {out}/review.probes.json --agent-model {who} "

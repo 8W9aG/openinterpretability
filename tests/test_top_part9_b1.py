@@ -244,7 +244,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "run_work",
-        lambda w, k, key: it_calls.append(("work", w, k, key)) or "NEEDS_REVISION",
+        lambda w, k, key, run=None: it_calls.append(("work", w, k, key)) or "NEEDS_REVISION",
     )
     monkeypatch.setattr(
         el,
@@ -327,7 +327,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "run_work",
-        lambda w, k, key: mt_calls.append(("work", w, k, key)) or "VERIFIED",
+        lambda w, k, key, run=None: mt_calls.append(("work", w, k, key)) or "VERIFIED",
     )
     assert (
         el.more_turns(

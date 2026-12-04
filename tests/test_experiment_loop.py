@@ -655,7 +655,7 @@ def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):
     )
     monkeypatch.setattr(el, "run_command", lambda c: None)
     monkeypatch.setattr(el, "pr_url", lambda: URL)
-    monkeypatch.setattr(el, "run_work", lambda w, k, key: "NEEDS_REVISION")
+    monkeypatch.setattr(el, "run_work", lambda w, k, key, run=None: "NEEDS_REVISION")
     monkeypatch.setattr(el, "run_steps", lambda w: None)
     monkeypatch.setattr(el, "verdict_of", lambda k, key, new=None: ("VERIFIED", "msg"))
     monkeypatch.setattr(el, "land", lambda u: False)

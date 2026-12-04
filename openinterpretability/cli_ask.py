@@ -14,6 +14,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli
+from openinterpretability.core.agent_names import EXTERNAL_PREFIX, canonical_agent
 
 ASK_TURNS = 40  # a reviewer answers in a handful of turns; this bounds a runaway
 
@@ -71,5 +72,43 @@ def _ask(provider, agent, max_turns, prompt):
     ledger = Path(os.environ.get(COSTS_ENV) or stem.with_name(stem.name + ".costs.jsonl"))
     session = Session(profile.model, max_turns, provider, rules=False)
     code = session.run(ask_prompt(agent, prompt), Path.cwd(), result, log, ledger)
-    click.echo(f"model: external/{profile.driver}")
+    click.echo(f"model: {EXTERNAL_PREFIX}{canonical_agent(profile.driver)}")
+    if code == 0:
+        record_usage(result)
     raise SystemExit(code)
+
+
+def record_usage(result: Path) -> None:
+    """Write the answer's usage file from the session's subagent transcript (#9215).
+
+    A driving session ran ``open-interpretability usage`` after each subagent. With no
+    driving session, ``ask`` does it. The session's JSON result names its ``session_id``,
+    and its subagent's transcript is in that session's folder. The answer is the file
+    that the session's ``RESULT:`` line names. When either is missing, ``ask`` says so and
+    goes on: the answer is still valid, only without its tokens and cost.
+
+    Args:
+        result: The session's JSON result.
+    """
+    import json
+
+    from openinterpretability.claude_sessions import result_line, session_text
+    from openinterpretability.cli_costs import write_usage
+    from openinterpretability.core.transcripts import claude_dir
+
+    named = result_line(session_text(result))
+    answer = Path(named) if named else None
+    try:
+        session_id = json.loads(result.read_text()).get("session_id")
+    except (OSError, ValueError, AttributeError):
+        session_id = None
+    found = (
+        sorted(claude_dir().glob(f"projects/*/{session_id}/subagents/agent-*.jsonl"),
+               key=lambda p: p.stat().st_mtime)
+        if session_id else []
+    )  # fmt: skip
+    if answer is None or not answer.is_file() or not found:
+        click.echo(f"No usage recorded: no answer file or subagent transcript in {result}",
+                   err=True)  # fmt: skip
+        return
+    write_usage(found[-1], answer)

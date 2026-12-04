@@ -255,6 +255,12 @@ Each iteration resets the worktree (`../<repo>-loop` by default) to a detached `
 
 It has no `--budget` yet. Use `scripts/experiment-loop.sh` for spending caps and for subagent (`external/`) runs.
 
+**Claude Code agents with no driving session.** `open-interpretability loop --ask <provider>` runs the same loop, but each agent answers in its own headless Claude Code session under that provider (`open-interpretability ask`): the `neuron-proposer`, the `neuron-reviewer` and the reviewer's token check. `--ask-reviewer <provider>` gives the reviewer another provider. No session drives the steps, which used about three quarters of an experiment's tokens (#9215). Jev scores the explanation when it finds a TypeSafe key. Otherwise give `--judge-model`. The loop fills in the model that each `ask` prints. It repeats the token check while the reviewer changes its probes, at most 3 rounds. `ask` writes each answer's usage file from its subagent's transcript. Any failure stops the experiment with its reason. Circuit and explanation draws still need a driving session, so this loop draws again past them (`openinterpretability/experiment_run.py`).
+
+```bash
+uv run open-interpretability loop --ask muse --ask-reviewer deepseek --max 1
+```
+
 **Several sessions at once.** Give every session that runs experiments its own working directory, whether it's a loop or an interactive one. Git keeps one current branch per directory, so sessions that share a checkout switch branches under each other. One session's commits end up on another's claim branch and PR. A `git worktree` per session is enough. Worktrees share the git objects and the Hugging Face model cache, but `corpus.jsonl` is untracked, so copy it in (its sidecar is tracked):
 
 ```bash
