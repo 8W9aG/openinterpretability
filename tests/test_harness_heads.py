@@ -46,3 +46,18 @@ def test_repeat_returns_cached_tensor_for_each_batch_row():
     cached = torch.tensor([[[1.0, 2.0], [3.0, 4.0]]])
     got = _repeat(cached, 3)(torch.zeros(3, 2, 2))
     assert torch.equal(got, cached.repeat(3, 1, 1))
+
+
+def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
+    from openinterpretability.harness import heads
+
+    seen = []
+
+    def sample(top, tokenizer, examples, skip_first):
+        seen.append(skip_first)
+        return ["weak"]
+
+    monkeypatch.setattr(heads, "weak_band_sample", sample)
+    scan = scan_head(runner, ["abcde", "hello"], HEAD, k=2, pattern_sequences=2, pattern_length=6)
+    assert scan.weak_examples == ["weak"]
+    assert seen == [scan.first_token_floor]
