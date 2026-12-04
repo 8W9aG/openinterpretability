@@ -48,15 +48,15 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
     Returns:
         ``(flagged, block)``. ``flagged`` is True when the label can depend on a split.
 
-    >>> from types import SimpleNamespace
-    >>> pieces = ["In", " Mayday", " we", " left", "."]
-    >>> tok = SimpleNamespace(encode=lambda text: [0, 1, 2, 3, 4], decode=lambda i: pieces[i[0]])
-    >>> probe = SimpleNamespace(text="In Mayday we left.", expected_active=False)
-    >>> flagged, block = probe_block(3, probe, tok, [" May"], False, False)
-    >>> flagged
+    >>> from types import SimpleNamespace as NS
+    >>> pieces = ["In", " Mayday", "!"]
+    >>> tok = NS(encode=lambda text: [0, 1, 2], decode=lambda i: pieces[i[0]])
+    >>> out = probe_block(3, NS(text="In Mayday!", expected_active=False), tok, [" May"],
+    ...                   False, False)
+    >>> out[0]
     True
-    >>> print(block)
-    3. expected inactive: 'In Mayday we left|.'
+    >>> print(out[1])
+    3. expected inactive: 'In Mayday|!'
        check the split of: ' May'
     """
     ids = tokenizer.encode(probe.text)
