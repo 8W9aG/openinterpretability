@@ -10,10 +10,10 @@ A *sister* is a mutual best match above the rotated reference: a candidate for t
 behaviour in both models. A row is observational evidence for that. Reported, not gated.
 
 A model has few heads, so a mutual best match can come by chance. The null of the mutual
-test (#7745) shifts the other model's rows inside each text (:func:`.shift_rows`) and
-takes the mutual test again, for a fixed number of seeded shifts per pair. Each row keeps
-the shifts in which its head had a mutual best match, and :func:`pair_null` compares a
-pair's count of mutual matches with its count in each shift.
+test (#7745) shifts the other model's rows inside each text (:func:`.shift_rows`). Then it
+takes the mutual test again. Each pair gets a fixed number of seeded shifts. Each row keeps
+the shifts in which its head had a mutual best match. :func:`pair_null` compares a pair's
+count of mutual matches with its count in each shift.
 """
 
 from __future__ import annotations
@@ -198,7 +198,7 @@ def head_sisters(records, load_runner: Callable, load_reader: Callable, out: Pat
     Each model is read once (:func:`measure`), at the revision that its head records pin
     most often. Then each pair takes the rows of the positions it shares. Each new row gets
     the null of the mutual test (:func:`null_hits`). A row already in ``out`` without a null
-    gets one too. Its matches and ``rotated`` stay as they are.
+    gets one too, if it is of the same corpus. Its matches and ``rotated`` stay as they are.
 
     Args:
         records: The registry's records.
@@ -223,7 +223,12 @@ def head_sisters(records, load_runner: Callable, load_reader: Callable, out: Pat
         mine = [i for i, r in enumerate(rows) if r.other == other and _source_of(r) == source]
         have = {rows[i].slug for i in mine}
         heads = {s: v for s, v in verified_heads(records, errata, source).items() if s not in have}
-        plans.append((source, other, heads, [i for i in mine if not rows[i].null_shifts]))
+        bare = [i for i in mine if not rows[i].null_shifts]
+        # A null from another corpus would not be the null of the row's matches.
+        if other_corpus := [i for i in bare if rows[i].corpus_sha256 != corpus_sha256]:
+            echo(f"{len(other_corpus)} rows of {source} against {other} are of another "
+                 "corpus: their null is left out")  # fmt: skip
+        plans.append((source, other, heads, [i for i in bare if i not in other_corpus]))
     # Only the models of a pair with heads left to match, or rows left to fill, are read.
     names = sorted({m for s, o, heads, fill in plans if heads or fill for m in (s, o)})
     measured = {}

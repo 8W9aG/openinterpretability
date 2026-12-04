@@ -401,8 +401,8 @@ def test_the_null_of_a_copy_is_rarely_mutual_and_is_seeded():
     assert sum(map(len, hits)) < 6 * 20  # noise has no mutual match that every shift keeps
     assert head_sisters.null_hits(a, b, 20) == hits  # the same shifts on a rerun
     assert head_sisters.null_hits(b, a, 20) != hits  # each pair has its own seed
-    # A shift keeps each text's rows inside it, so a series that is constant within each
-    # text, and differs between texts, is mutual in every shift.
+    # A shift keeps each text's rows inside it. So a series that is constant in each text
+    # is mutual in every shift, when it differs between texts.
     steps = torch.repeat_interleave(torch.randn(10, 2), 40, dim=0)
     both = _measured("a", steps, sizes), _measured("b", steps, sizes)
     assert head_sisters.null_hits(*both, 5) == [list(range(5))] * 2
@@ -448,19 +448,25 @@ def test_a_rerun_fills_the_null_of_an_old_row(registry, runner, monkeypatch, tmp
     monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", "0")
     wiki, corpus = registry
     out = tmp_path / "heads.jsonl"
-    old = _row(slug="tiny/L1/H1", other="tiny-twin", rotated=0.1)
-    out.write_text(old.model_dump_json() + "\n")
+    from openinterpretability.evidence import read_corpus
+
+    sha = read_corpus(corpus)[2]
+    old = _row(slug="tiny/L1/H1", other="tiny-twin", rotated=0.1, corpus_sha256=sha)
+    elsewhere = _row(slug="tiny/L0/H0", other="tiny-twin", corpus_sha256="another")
+    out.write_text(old.model_dump_json() + "\n" + elsewhere.model_dump_json() + "\n")
     args = ["head-sisters", "--wiki-dir", str(wiki), "--corpus", str(corpus), "--out",
             str(out), "--device", "cpu", "--model", "tiny", "--shifts", "7"]  # fmt: skip
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output
     assert "Filled the null of 1 rows of tiny against tiny-twin" in result.output
     assert "Matched 0 heads of tiny against tiny-twin" in result.output
-    (row,) = head_sisters.load_rows(out)
+    assert "1 rows of tiny against tiny-twin are of another corpus" in result.output
+    row, kept = sorted(head_sisters.load_rows(out), key=lambda r: r.slug != "tiny/L1/H1")
+    assert kept == elsewhere  # no null from another corpus
     assert row.matches == old.matches and row.rotated == 0.1  # only the null is new
     assert row.null_shifts == 7 and set(row.null_hits) <= set(range(7))
     assert "tiny → tiny-twin: 0 of 1 heads mutual, 0 sisters; null " in result.output
     again = CliRunner().invoke(cli, args)
     assert "Filled the null" not in again.output and "Reading" not in again.output
-    assert head_sisters.load_rows(out) == [row]
+    assert sorted(head_sisters.load_rows(out), key=lambda r: r.slug) == [kept, row]
     assert [p.name for p in tmp_path.iterdir() if ".tmp" in p.name] == []
