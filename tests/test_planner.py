@@ -26,6 +26,7 @@ from openinterpretability.planner import (
     configured_models,
     plan_next,
 )
+from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
 
@@ -783,13 +784,14 @@ def _studied(record, hours_ago, n=1, idx=7):
 )
 def test_recent_study_decays_the_weight_from_its_boundaries(tmp_path, record, hours_ago, factor,
                                                             note):  # fmt: skip
+    # Four REJECTED experiments exhaust the pole (#8947), so its opposite pole carries the
+    # decay. That follow-up is on another unit, so its rationale has no exhaustion note.
     plan = plan_next(_registry(tmp_path, *_studied(record, hours_ago, n=4)), seed=1,
                      epsilon=0.0, now=NOW)  # fmt: skip
-    c = _candidate(plan, "new_hypothesis", "N7-positive")
-    assert c.weight == pytest.approx(BASE_WEIGHTS["new_hypothesis"] * factor / 2)  # 1/sqrt(4)
+    c = _candidate(plan, "opposite_pole", "N7-negative")
+    assert c.weight == pytest.approx(BASE_WEIGHTS["opposite_pole"] * factor / 2)  # 1/sqrt(4)
     notes = ["4 experiments so far", *([note] if note else [])]
-    assert c.rationale == "; ".join(["rejected; the null result stands, so try another idea",
-                                     *notes])  # fmt: skip
+    assert c.rationale == "; ".join(["the negative pole is unstudied", *notes])
 
 
 def test_one_old_experiment_has_full_weight_and_no_notes(tmp_path, record):
@@ -1027,3 +1029,59 @@ def test_an_explained_unit_already_studied_gets_follow_ups_not_an_audit(tmp_path
     plan = plan_next(root / "wiki", seed=1, epsilon=0.0, now=NOW)
     assert ("new_hypothesis", POLE) in {(c.kind, c.slug) for c in plan.candidates}
     assert ("explore", POLE) not in {(c.kind, c.slug) for c in plan.candidates}
+
+
+def _state_of(rec, statuses, **kw):
+    """A state of ``rec``'s unit with ``statuses`` as its counted history (#8947)."""
+    from openinterpretability.planner_states import NeuronState
+
+    ident = rec.submission.identifier
+    return NeuronState(ident.slug, rec, Path("r.json"), experiments=len(statuses),
+                       last=NOW - timedelta(days=2), history=[(s, None) for s in statuses],
+                       **kw)  # fmt: skip
+
+
+def _own_kinds(state):
+    slug = state.record.submission.identifier.slug
+    return {c.kind: c.rationale for c in planner.candidates_for(state, {slug}, (), NOW)
+            if c.slug == slug}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("status", "kind", "extra"),
+    [("NEEDS_REVISION", "revise", {}), ("REJECTED", "new_hypothesis", {}),
+     ("VERIFIED", "revise", {"contested_hypothesis": True})],
+)  # fmt: skip
+def test_an_exhausted_unit_gets_no_new_hypothesis(record, status, kind, extra):
+    """Three experiments in a row that are not VERIFIED stop the revisions (#8947)."""
+    rec = _record(record, status=status, gates={"specificity": False}, policy=False)
+    tried = [*["REJECTED"] * (EXHAUST_AFTER - 1), "NEEDS_REVISION"]
+    assert kind in _own_kinds(_state_of(rec, tried[1:], **extra))  # one too few
+    assert kind in _own_kinds(_state_of(rec, ["REJECTED", "VERIFIED", *tried[2:]], **extra))
+    found = _own_kinds(_state_of(rec, ["VERIFIED", *tried], **extra))
+    assert kind not in found
+    # The other follow-ups stay, and say why the unit has no revision. The opposite pole's
+    # audit is another unit's, so its rationale doesn't.
+    reason = exhaustion(tried)
+    assert found["reevaluate"] == (
+        f"verdict predates the current protocol; 4 experiments so far; {reason}"
+    )
+    opposite = [c for c in planner.candidates_for(_state_of(rec, tried, **extra), set(), (), NOW)
+                if c.kind == "opposite_pole"]  # fmt: skip
+    assert opposite and reason not in opposite[0].rationale
+
+
+def test_an_exhausted_contested_unit_is_still_resolved(record):
+    rec = _record(record, status="REJECTED", gates={}, policy=True)
+    found = _own_kinds(_state_of(rec, ["REJECTED"] * EXHAUST_AFTER, contested=True))
+    assert set(found) == {"resolve"}
+
+
+def test_the_next_draw_skips_an_exhausted_unit(tmp_path, record):
+    """``plan_next`` offers no new hypothesis on an exhausted pole, and still draws."""
+    wiki = _registry(tmp_path, *_studied(record, 48, n=EXHAUST_AFTER))
+    plan = plan_next(wiki, seed=1, epsilon=0.0, now=NOW)
+    assert ("new_hypothesis", "N7-positive") not in _kinds(plan)
+    assert plan.choice.kind == "opposite_pole" and not plan.explored
+    fewer = _registry(tmp_path / "fewer", *_studied(record, 48, n=EXHAUST_AFTER - 1))
+    assert ("new_hypothesis", "N7-positive") in _kinds(plan_next(fewer, seed=1, now=NOW))
