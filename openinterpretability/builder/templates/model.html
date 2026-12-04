@@ -5,6 +5,9 @@
 
 {% block title %}{{ model.name }} · {{ site_title }}{% endblock %}
 
+{% block structured_data %}  {{ json_ld(model_dataset(model.name, model.experiments, canonical)) }}
+{% endblock %}
+
 {% block content %}
 {{ breadcrumb(root, model) }}
 <h1 class="font-mono text-2xl font-semibold">{{ model.name }}</h1>

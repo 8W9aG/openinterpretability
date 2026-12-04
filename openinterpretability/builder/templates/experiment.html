@@ -4,6 +4,9 @@
 
 {% block title %}{{ model.name }} L{{ neuron.layer }}/{{ neuron.label }} · {{ v.e.id }} · {{ site_title }}{% endblock %}
 
+{% block structured_data %}  {{ json_ld(experiment_dataset(model.name, "L" ~ neuron.layer ~ "/" ~ neuron.label, v.e.id, "wiki/experiments/" ~ v.ident.slug ~ "/" ~ v.e.id ~ ".json", v.verdict, canonical)) }}
+{% endblock %}
+
 {% block content %}
 <article data-pagefind-body>
   {{ breadcrumb(root, model, layer, neuron, unit_link=true) }}
