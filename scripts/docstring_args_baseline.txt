@@ -2093,7 +2093,6 @@ openinterpretability/reproduce_explanation.py::inputs_of
 openinterpretability/reproduce_policy.py::policy_problem
 openinterpretability/reproduce_policy.py::preset_dictionary
 openinterpretability/revision.py::previous_attempt
-openinterpretability/revision.py::_chain
 openinterpretability/revision.py::_attempt
 openinterpretability/revision.py::_probe_line
 openinterpretability/runner_cache.py::cached
