@@ -46,7 +46,6 @@ openinterpretability/cli_costs.py::registry_costs
 openinterpretability/cli_crossref.py::aligned_latents
 openinterpretability/cli_errata.py::draft_erratum
 openinterpretability/cli_evidence.py::write_evidence
-openinterpretability/cli_evidence.py::audit
 openinterpretability/cli_evidence.py::ask_proposer
 openinterpretability/cli_neuronpedia.py::_row
 openinterpretability/cli_neuronpedia.py::_verdict

@@ -48,7 +48,7 @@ def previous_attempt(record, wiki_dir: Path | None = None) -> str:
     if wiki_dir is None:
         return head
     slug = record.submission.identifier.slug
-    return _brief(head, _records(slug, wiki_dir, experiment_id(record)))
+    return _brief(head, unit_records(slug, wiki_dir, experiment_id(record)))
 
 
 def unit_history(slug: str, wiki_dir: Path) -> str:
@@ -61,7 +61,7 @@ def unit_history(slug: str, wiki_dir: Path) -> str:
     Returns:
         The brief, or ``""`` when the unit has no record.
     """
-    records = _records(slug, wiki_dir)
+    records = unit_records(slug, wiki_dir)
     if not records:
         return ""
     return _brief(_STUDIED + "Attempt 1 (the newest):\n" + _attempt(records[0]), records[1:])
@@ -98,7 +98,7 @@ def _brief(head: str, others: list) -> str:
     return brief
 
 
-def _records(slug: str, wiki_dir: Path, skip: str | None = None) -> list:
+def unit_records(slug: str, wiki_dir: Path, skip: str | None = None) -> list:
     """Return the unit's records, newest first.
 
     Args:

@@ -536,8 +536,13 @@ def test_a_stop_on_a_chosen_unit_is_skipped_without_a_wiki(flow):
     assert not (flow.path / "wiki" / "stops").exists()
 
 
-def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record):
+def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record, monkeypatch):
     from openinterpretability.builder.wiki import archive_record
+
+    def no_repeat_check(*args, **kwargs):
+        raise AssertionError("a sister study's explanation is the sister's, by design (#8912)")
+
+    monkeypatch.setattr("openinterpretability.repeat_check.find_repeat", no_repeat_check)
 
     source = archive_record(record, flow.path / "wiki")  # Qwen, VERIFIED
     scan = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
