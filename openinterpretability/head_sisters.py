@@ -224,7 +224,8 @@ def head_sisters(records, load_runner: Callable, load_reader: Callable, out: Pat
     rows = load_rows(out)  # a rerun resumes
     plans = []
     for source, other in todo:
-        mine = [i for i, r in enumerate(rows) if r.other == other and source_of(r) == source]
+        slug = model_slug(source)  # a row names its model by slug, as "org--name"
+        mine = [i for i, r in enumerate(rows) if r.other == other and source_of(r) == slug]
         have = {rows[i].slug for i in mine}
         heads = {s: v for s, v in verified_heads(records, errata, source).items() if s not in have}
         bare = [i for i in mine if not rows[i].null_shifts]

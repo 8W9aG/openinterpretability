@@ -203,7 +203,7 @@ def _groups(docs: Sequence[Doc], batch_tokens: int):
 
 
 def head_weights(runner, layer: int) -> torch.Tensor:
-    """Every head's ``W_O`` in ``layer``: ``[n_heads, d_model, head_dim]``, in float32.
+    """Every head's ``W_O`` in ``layer``: ``[n_heads, d_model, head_dim]``, in float32 on the CPU.
 
     Args:
         runner: The model's ``NeuronHookRunner``.
@@ -217,9 +217,11 @@ def head_weights(runner, layer: int) -> torch.Tensor:
     >>> head_weights(runner, 0).shape
     torch.Size([2, 2, 2])
     """
-    return torch.stack(
-        [runner.head_output_weights(layer, h) for h in range(runner.n_heads)]
-    ).float()
+    return (
+        torch.stack([runner.head_output_weights(layer, h) for h in range(runner.n_heads)])
+        .float()
+        .cpu()
+    )  # the outputs and the rotations are on the CPU, whatever the device
 
 
 def strengths_of(z: torch.Tensor, mean, weights: torch.Tensor) -> torch.Tensor:

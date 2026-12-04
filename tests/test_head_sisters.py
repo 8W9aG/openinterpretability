@@ -426,7 +426,7 @@ def test_pair_null_counts_the_mutual_heads_in_each_shift():
         _null_row("m/L0/H1", "o", [0, 1]),
         _null_row("m/L0/H2", "o", [0, 9, 12], mutual=False),  # 12 is past the pair's shifts
         _row(slug="m/L0/H3"),  # no null: left out
-        _null_row("m/L0/H0", "p", [], shifts=12),
+        _null_row("m/L0/H0", "p", [5], shifts=12),
         _null_row("n/L0/H0", "o", [1], shifts=4, mutual=False),
     ]
     rows[2] = rows[2].model_copy(update={"null_shifts": 13})
@@ -436,7 +436,7 @@ def test_pair_null_counts_the_mutual_heads_in_each_shift():
     # Shift counts: 0 → 3, 1 → 2, 2 → 1, 9 → 1, others 0. Two heads are mutual.
     assert (m_o.heads, m_o.mutual, m_o.sisters, m_o.expected) == (3, 2, 2, 0.7)
     assert m_o.p == round(3 / 11, 4)  # shifts 0 and 1, and the observation
-    assert (m_p.mutual, m_p.expected, m_p.p) == (1, 0.0, round(1 / 13, 4))
+    assert (m_p.mutual, m_p.expected, m_p.p) == (1, 0.08, round(2 / 13, 4))
     assert (n_o.mutual, n_o.sisters, n_o.p) == (0, 0, 1.0)  # every shift has at least 0
 
 
@@ -470,3 +470,51 @@ def test_a_rerun_fills_the_null_of_an_old_row(registry, runner, monkeypatch, tmp
     assert "Filled the null" not in again.output and "Reading" not in again.output
     assert sorted(head_sisters.load_rows(out), key=lambda r: r.slug) == [kept, row]
     assert [p.name for p in tmp_path.iterdir() if ".tmp" in p.name] == []
+
+
+def test_a_rerun_fills_old_rows_by_slug_and_adds_new_ones(record, monkeypatch, tmp_path):
+    # Model names have a "/", and rows name the model by slug ("org--a").
+    records = [_head(record, "org/a", 0, 0), _head(record, "org/a", 0, 1)]
+    one = [Tokens([0, 1], [1, 2])]
+    reading = {name: head_sisters.Measured(name, None, one, None, None, 1, 2)
+               for name in ("org/a", "org/b", "org/c")}  # fmt: skip
+    monkeypatch.setattr(head_sisters, "measure", lambda name, *a: reading[name])
+    monkeypatch.setattr(head_sisters, "null_hits", lambda a, b, shifts: [[3], [1, 2]])
+    monkeypatch.setattr(head_sisters, "pair_rows", lambda heads, a, b, k, common: [
+        _row(slug=slug, other=b.name, corpus_sha256="s") for slug in heads])  # fmt: skip
+    out = tmp_path / "rows.jsonl"
+    old = [_row(slug="org--a/L0/H0", other="org/c", corpus_sha256="s"),  # filled
+           _row(slug="org--a/L0/H1", other="org/c", corpus_sha256="s", null_shifts=9),
+           _row(slug="org--a/L0/H0", other="org/b", corpus_sha256="s")]  # fmt: skip
+    out.write_text("".join(row.model_dump_json() + "\n" for row in old))
+    echoes = []
+    wrote = head_sisters.head_sisters(
+        records, None, None, out, [], [("org/a", "org/c"), ("org/a", "org/b")], corpus="c",
+        corpus_sha256="s", errata=[], shifts=5, echo=echoes.append,
+    )  # fmt: skip
+    assert wrote == {("org/a", "org/c"): 0, ("org/a", "org/b"): 1}
+    rows = head_sisters.load_rows(out)
+    assert [(r.slug, r.other, r.null_shifts, r.null_hits) for r in rows] == [
+        ("org--a/L0/H0", "org/c", 5, [3]),
+        ("org--a/L0/H1", "org/c", 9, []),  # it had a null: left as it was
+        ("org--a/L0/H0", "org/b", 5, [3]),
+        ("org--a/L0/H1", "org/b", 5, [1, 2]),  # the new head's row, with its null
+    ]
+    assert "Filled the null of 1 rows of org/a against org/c" in echoes
+    assert "1 VERIFIED heads of org/a against org/b" in echoes
+    # With nothing left in the first pair, the second pair is still done.
+    out.write_text("".join(row.model_dump_json() + "\n" for row in [rows[0], old[2]]))
+    head_sisters.head_sisters(
+        records, None, None, out, [], [("org/a", "org/c"), ("org/a", "org/b")], corpus="c",
+        corpus_sha256="s", errata=[], shifts=5, echo=echoes.append,
+    )  # fmt: skip
+    assert len(head_sisters.load_rows(out)) == 4
+
+
+def test_the_null_seed_takes_both_names():
+    torch.manual_seed(0)
+    sizes = [40] * 10
+    s = torch.randn(sum(sizes), 6)
+    a, b = _measured("a", s, sizes), _measured("b", s.clone(), sizes)
+    renamed = _measured("c", s.clone(), sizes)
+    assert head_sister_null.null_hits(a, b, 20) != head_sister_null.null_hits(a, renamed, 20)
