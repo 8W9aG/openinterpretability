@@ -13,6 +13,13 @@ from pydantic import Field, model_validator
 from openinterpretability.core.identifiers import Pole
 from openinterpretability.core.strict import StrictModel, UnitFloat
 
+WEAK_BAND_TOP = 0.4
+"""The top of the weak band, as a fraction of the unit's max (#8946). It is a display
+bound, not a gate: the band starts at the review policy's activation line."""
+
+WEAK_SAMPLE = 5
+"""How many windows the scan samples from the weak band, across the corpus (#9072)."""
+
 
 class Histogram(StrictModel):
     """Counts of strengths in bins; ``bin_edges`` has one more entry than ``counts``."""

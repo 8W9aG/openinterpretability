@@ -340,11 +340,11 @@ def test_ask_proposer_forwards_runner_when_given(monkeypatch):
         identifier="id", top_examples=[], vocabulary_lens=None, confounds=None,
         correlated_neurons=[], head_profile=None, input_attribution=None,
         dictionary_profile=None, first_token_floor=False, superposition_profile=None,
-        manifold=None, activation_histogram="HIST",
+        manifold=None, activation_histogram="HIST", weak_band_examples=[],
     )  # fmt: skip
     ask_proposer("deepseek/deepseek-flash", evidence, False, runner="RUNNER")
     assert seen == [{"superposition_profile": None, "manifold": None, "histogram": "HIST",
-                     "runner": "RUNNER"}]  # fmt: skip
+                     "weak_sample": [], "runner": "RUNNER"}]  # fmt: skip
 
 
 def test_measure_round_reports_peak_tokens_and_baseline_on_real_runner(tiny_gpt2, monkeypatch):

@@ -33,6 +33,7 @@ from openinterpretability.harness.scan import (
     settle,
 )
 from openinterpretability.harness.units import HeadUnit, above_floor, head_strength
+from openinterpretability.harness.weak_band import weak_band_sample
 
 
 @dataclass
@@ -134,6 +135,7 @@ def scan_head(
         confounds=labels.finalize(confounds.finalize(runner.tokenizer, min_count), values),
         windows=len(pieces),
         first_token_floor=first_floor,
+        weak_examples=weak_band_sample(top, runner.tokenizer, examples, first_floor),
         profile=profile,
     )
 
