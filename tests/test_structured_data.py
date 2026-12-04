@@ -135,6 +135,7 @@ def test_each_papers_citation_tags_match_its_citation_cff(site):
         [article] = [b for b in head.blocks if b["@type"] == "ScholarlyArticle"]
         assert [a["name"] for a in article["author"]] == authors
         assert article["headline"] == meta["title"]
+        assert article["license"] == f"https://spdx.org/licenses/{meta['license']}.html"  # #9006
         checked += 1
     assert checked >= 20  # most papers have a CITATION.cff
 
