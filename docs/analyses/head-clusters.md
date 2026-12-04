@@ -11,7 +11,7 @@ HeadVis (Luger, Kamath et al., 2026) runs a PCA on a head's Q, K and O at its to
 The issue registered two predictions:
 
 - **P1.** Heads that needed more than one round to reach VERIFIED have higher cluster scores than heads VERIFIED in round one.
-- **P2.** For a head that splits, an explanation that names each cluster scores higher on held-out detection than the record's explanation. P2 is not tested here. It needs new proposer runs and judge scoring.
+- **P2.** For a head that splits, an explanation that names each cluster scores higher on held-out detection than the record's explanation. [`head-cluster-explanations.md`](head-cluster-explanations.md) tests P2 (#8993).
 
 ## The measure
 
@@ -40,7 +40,7 @@ The plan named a Gaussian null and no size floor. The first run showed that this
 
 ## Results
 
-The registry has 84 heads. Of these, 56 have a VERIFIED record, and each of the 56 has 20 top examples. The measure ran on the top examples of each head's first record, which are the examples that the first proposer saw. Pythia-70m and GPT-2 ran in float32, and the two Qwen models ran in bfloat16 on the GPU.
+The registry has 84 heads. Of these, 56 have a VERIFIED record, and each of the 56 has 20 top examples. The measure ran on the top examples of each head's first record, which are the examples that the first proposer saw. Every model ran in bfloat16 on the GPU. In float32, 18 of the 51 heads that split get other clusters (#8993).
 
 | Model | Heads | Verified in round one | Q splits | K splits | O splits | Any set splits |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -65,4 +65,4 @@ The clusters go into the head's profile and into the proposer's prompt. Each clu
 - **56 heads, mostly from one model.** 44 of the heads are from pythia-70m. Rounds to VERIFIED also depend on the protocol version and the agents of each round, and this test doesn't control for them.
 - **The floor and the null came from the test data.** The floor and the null were chosen after run 1, on the same heads. P1 failed under each of the three versions.
 - **No rotary embeddings.** Q and K leave out the position, so two clusters that differ only by position merge.
-- **P2 is open.** Whether an explanation that names each cluster scores better is the follow-up's question.
+- **P2 is not supported.** An explanation that names each cluster scores 0.058 lower on held-out detection than the record's ([`head-cluster-explanations.md`](head-cluster-explanations.md), #8993).
