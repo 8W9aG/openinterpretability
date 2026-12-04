@@ -10,6 +10,7 @@ date-released: '2026-11-29'
 version: '1.0'
 url: https://open-interpretability.com/research/what-predicts-verification/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
 identifiers:
 - type: other
   value: sha256:f8060317739ffb32e12456eb315aa854e42341ee7468bbde377e39c804c38a55
