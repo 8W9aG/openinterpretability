@@ -56,6 +56,14 @@ def test_pole_shares_count_only_counted_rows_and_mark_dead_poles():
     assert shares["negative"] == [None, 1.0, None]
 
 
+def test_a_token_exactly_on_the_line_is_active():
+    on_line = np.array([[4.0, -4.0], [1.0, -1.0]])
+    assert pole_shares(on_line, np.array([True, True]), 0.25) == {
+        "positive": [1.0, None],
+        "negative": [None, 1.0],
+    }
+
+
 def test_the_weight_falls_with_the_share_and_stops_at_the_floor():
     assert share_weight(0.0001) == share_weight(0.01) == pytest.approx(10.0)
     assert share_weight(0.1) == pytest.approx(10 / 10**0.5)
@@ -147,6 +155,7 @@ def test_a_weighted_draw_names_its_pole_and_records_attribution(tmp_path, monkey
         assert "--selection attribution" in choice.commands[0]
         assert choice.commands[0].endswith("--window-tokens 64")
         assert "6 poles in 1 cached layers" in choice.rationale
+        assert choice.rationale.endswith("so it doesn't count towards registry statistics")
     assert len(seen) == 6  # a weight, not a filter
     dead = next(c for s, c in seen.items() if s.endswith("N2-positive"))
     assert "(dead in the cached scan" in dead.rationale
