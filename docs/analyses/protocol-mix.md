@@ -1,5 +1,7 @@
 # Protocol mix of the verified claims
 
+**Registry read:** commit `1731d2582` (2026-11-14), 2,608 records.
+
 Run on 2026-11-13 for issue #3207, with `scripts/protocol_mix.py`. The rows are in `protocol-mix.json`. Each verdict stores the protocol it was judged under (`docs/PROTOCOL.md` §6). The registry's totals counted every VERIFIED unit the same, whatever its protocol. The question: does today's rule still verify the claims that older rules verified?
 
 ## How many claims rest on older protocols

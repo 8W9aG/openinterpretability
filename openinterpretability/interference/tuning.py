@@ -20,6 +20,8 @@ from dataclasses import dataclass
 
 import torch
 
+from openinterpretability.harness.attention_kernels import exact_attention_grads
+
 TEMPLATE = "### Instruction:\n{instruction}\n\n### Input:\n{input}\n\n### Response:\n"
 MAX_TOKENS = 512
 DOC_CHARS = 1_500  # an XSum article is cut to this many characters, to fit MAX_TOKENS
@@ -247,8 +249,11 @@ def train_stage(model, tokenizer, pairs: list[tuple[str, str]], *, device: str, 
             tokens = sum(int(m[:, 1:].sum()) for _, _, m in parts)
             total = 0.0
             for ids, attention, mask in parts:
-                loss, _ = response_loss(model, ids, attention, mask, device)
-                (loss / max(tokens, 1)).backward()
+                # Checkpointing runs the forward pass again in ``backward``, so the
+                # kernel's block holds both passes (#8777).
+                with exact_attention_grads(torch.device(device)):
+                    loss, _ = response_loss(model, ids, attention, mask, device)
+                    (loss / max(tokens, 1)).backward()
                 total += float(loss.detach())
             optimiser.step()
             optimiser.zero_grad(set_to_none=True)

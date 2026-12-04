@@ -1,1 +1,0 @@
-- `explain-family --write-priorities` writes only the units that the joint plan picked. It wrote the plan's reserve candidates too, 22,702 units for a plan of 141 ([#8491](https://github.com/8W9aG/openinterpretability/issues/8491)).

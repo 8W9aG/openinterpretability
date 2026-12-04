@@ -48,10 +48,12 @@ def read_prior_art(runner, submission):
 def read_steering(runner, submission):
     """Return neutral prompts continued at baseline, with the unit ablated and clamped high.
 
+    It also records texts steered to fixed next-token KLs, for the output score (#3211).
     It runs after the proposer answers. ``None`` for a head, which has no "high" to clamp
     to.
     """
     from openinterpretability.core import costs
+    from openinterpretability.harness.kl_steering import kl_steered_texts
     from openinterpretability.harness.steering import steering_samples
     from openinterpretability.harness.units import HeadUnit, submission_unit
 
@@ -60,7 +62,9 @@ def read_steering(runner, submission):
         return None
     click.echo("Continuing neutral prompts with the unit clamped and ablated…", err=True)
     with costs.stage("steering"):
-        return steering_samples(runner, unit, submission.max_activation)
+        samples = steering_samples(runner, unit, submission.max_activation)
+        calibrated = kl_steered_texts(runner, unit, submission.max_activation)
+    return samples.model_copy(update={"kl_calibrated": calibrated})
 
 
 def read_specificity(runner, submission, draft):
@@ -149,6 +153,7 @@ def write_submission(
             f"not on {ident}."
         )
     sister, draft = sister_draft(sister_file, ident, draft)
+    refuse_without_effect(ident, draft, sister)
     submission = build_submission(agent, draft, runner, evidence)
     after = readouts(runner, submission, draft)
     # An evidence file carries the scan's costs; a one-step audit measured them here.
@@ -176,6 +181,65 @@ def write_submission(
     click.echo(f"Wrote {out}")
 
 
+def refuse_repeat(explanation: str, slug: str, wiki_dir, superseded) -> None:
+    """Raise ``click.ClickException`` when ``explanation`` repeats a REJECTED one on the unit.
+
+    The check is :func:`openinterpretability.repeat_check.find_repeat` (#8912). It runs
+    before the submission is built, so a repeat costs no readouts and no review. When the
+    wiki is skipped, there are no records to compare. When the sentence encoder can't
+    load, the audit goes on with a warning: the check must not block an audit.
+
+    Args:
+        explanation: The draft's explanation.
+        slug: The unit's slug.
+        wiki_dir: The registry root, or ``''`` to skip the wiki.
+        superseded: The record that the draft revises, or ``None``.
+
+    Raises:
+        click.ClickException: The explanation repeats a REJECTED explanation on the unit.
+    """
+    from openinterpretability.cli import _skip_wiki
+    from openinterpretability.repeat_check import find_repeat
+
+    if _skip_wiki(wiki_dir):
+        return
+    try:
+        repeat = find_repeat(explanation, slug, Path(wiki_dir), superseded)
+    except OSError as exc:  # no network and no cached encoder
+        click.echo(f"Skipping the repeat check: {exc}", err=True)
+        return
+    if repeat is not None:
+        raise click.ClickException(
+            f"This hypothesis repeats the REJECTED experiment {repeat.experiment} on {slug} "
+            f"(cosine {repeat.cosine:.3f}). Write a hypothesis that addresses why that "
+            "one failed, not the same idea again."
+        )
+
+
+def refuse_without_effect(ident, draft, sister) -> None:
+    """Raise ``click.UsageError`` for a new pole or latent draft with no output effect.
+
+    A sister study keeps the sister's effect, which an older record does not have.
+
+    Args:
+        ident: The unit that the draft is about.
+        draft: The proposer's draft, which has ``output_effect``.
+        sister: The sister record of a sister study, or ``None``. A sister study is not
+            checked.
+
+    Raises:
+        click.UsageError: The draft is on a neuron pole or a latent, it is not a sister
+            study, and it has no output effect.
+    """
+    from openinterpretability.core.steering import require_output_effect
+
+    if sister is None:
+        try:
+            require_output_effect(ident, draft.output_effect)
+        except ValueError as exc:
+            raise click.UsageError(str(exc)) from exc
+
+
 def sister_draft(sister_file, ident, draft):
     """Return ``(sister record, draft)``.
 
@@ -188,7 +252,8 @@ def sister_draft(sister_file, ident, draft):
         return None, draft
     sister = load_sister(sister_file, ident)
     text = sister.submission.natural_language_explanation
-    return sister, draft.model_copy(update={"explanation": text})
+    effect = sister.submission.output_effect
+    return sister, draft.model_copy(update={"explanation": text, "output_effect": effect})
 
 
 def build_submission(agent, draft, runner, evidence):

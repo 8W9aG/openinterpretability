@@ -41,7 +41,7 @@ Usage: scripts/experiment-loop.sh [options]
                        ../<repo>-loop, ../<repo>-loop-2, -3 … (../<repo>-issue-loop… for
                        next-issue), created if missing. Each loop locks its worktree
                        while it runs, so two loops never share one
-  --max-turns N        Turn limit per session, a guard against runaway sessions (default: 200)
+  --max-turns N        Turn limit per session (default: 0, no limit)
   --budget USD         Stop once this loop has spent USD or more (default: no cap)
   --daily-budget USD   Stop once all loops together have spent USD or more today, UTC,
                        going by the logs in <repo>/logs/loop/ (default: no cap)
@@ -123,7 +123,7 @@ CORPUS=""
 MAX=0
 EPSILON=0.7
 WORKTREE=""
-MAX_TURNS=200
+MAX_TURNS=0
 BUDGET=""
 DAILY_BUDGET=""
 CLAUDE_BIN=${CLAUDE_BIN:-claude}

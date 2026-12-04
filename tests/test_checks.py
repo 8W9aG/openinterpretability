@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 from datetime import timedelta
 from pathlib import Path
@@ -125,6 +126,19 @@ def test_front_matter_must_match_record(repo):
     page.write_text(page.read_text().replace('status: "VERIFIED"', 'status: "REJECTED"'))
     text = messages(check_registry())
     assert "front matter status" in text
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [("layer", '"5x"'), ("model", '"other/model"'), ("neuron", "9999"), ("pole", '"negative"')],
+)
+def test_page_unit_fields_must_match_record(repo, key, value):
+    """The GitHub Wiki export reads these fields from the page, so a page can't change them."""
+    page = page_of(repo)
+    text, count = re.subn(rf"^{key}: .*$", f"{key}: {value}", page.read_text(), count=1, flags=re.M)
+    assert count == 1
+    page.write_text(text)
+    assert f"front matter {key}=" in messages(check_registry())
 
 
 def test_committed_index_rejected(repo):
@@ -531,3 +545,128 @@ def test_a_new_signature_by_a_key_outside_its_window_is_left_to_reproduce(repo):
     _commit("sign")
     report = check_registry(base_ref="main")
     assert report.ok, messages(report)
+
+
+WIRING = {"method": "activations", "upstream_neurons": [], "downstream_neurons": [], "prompts": 1}
+
+
+def _listed_record(repo, fields=("verdict.wiring",)):
+    """Return the record, listed for the #8790 rewrite on main."""
+    from openinterpretability.gradient_rewrite import LIST
+
+    archived = page_of(repo).with_suffix(".json")
+    row = {"record": archived.relative_to(repo).as_posix(), "fields": list(fields)}
+    LIST.parent.mkdir(parents=True, exist_ok=True)
+    LIST.write_text(json.dumps(row) + "\n")
+    _commit_all("list")
+    return archived
+
+
+def _set_field(path, field, value):
+    data = json.loads(path.read_text())
+    parent, name = field.split(".")
+    data[parent][name] = value
+    path.write_text(json.dumps(data) + "\n")
+
+
+def test_a_listed_record_may_change_its_listed_fields(repo):
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("rewrite")
+    report = check_registry(base_ref="main~1")
+    assert report.ok, messages(report)
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [("verdict.notes", "changed"), ("submission.natural_language_explanation", "changed")],
+)
+def test_a_listed_record_may_not_change_any_other_field(repo, field, value):
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _set_field(archived, field, value)
+    _commit_all("rewrite")
+    assert "archived experiment records are write-once" in messages(
+        check_registry(base_ref="main~1")
+    )
+
+
+def test_a_record_listed_on_the_branch_only_stays_write_once(repo):
+    archived = page_of(repo).with_suffix(".json")
+    subprocess.run(["git", "checkout", "-qb", "rewrite"], check=True)
+    _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("rewrite")
+    assert "archived experiment records are write-once" in messages(check_registry(base_ref="main"))
+
+
+def test_a_listed_record_may_not_be_deleted(repo):
+    archived = _listed_record(repo)
+    archived.unlink()
+    _commit_all("delete")
+    assert "archived experiment records are write-once" in messages(
+        check_registry(base_ref="main~1")
+    )
+
+
+def test_a_rewritten_record_needs_a_new_valid_signature(repo):
+    from openinterpretability.signing import sign_record
+    from tests.test_signing import keypair, signer_line
+
+    key = keypair(repo.parent, "trusted")
+    Path(".github").mkdir()
+    Path(".github/allowed_signers").write_text(signer_line("will", key))
+    archived = _listed_record(repo)
+    sign_record(archived, key)
+    _commit_all("sign")
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("rewrite, not signed again")
+    assert "not a valid signature" in messages(check_registry(base_ref="main~1"))
+    sign_record(archived, key)
+    _commit_all("signed again")
+    report = check_registry(base_ref="main~2")
+    assert report.ok, messages(report)
+
+
+def test_an_unsigned_rewritten_record_needs_no_signature(repo):
+    from tests.test_signing import keypair, signer_line
+
+    Path(".github").mkdir()
+    Path(".github/allowed_signers").write_text(signer_line("will", keypair(repo.parent, "k")))
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("rewrite an unsigned record")
+    report = check_registry(base_ref="main~1")
+    assert report.ok, messages(report)
+
+
+def test_a_signature_of_a_listed_record_stays_write_once_when_the_record_does_not_change(repo):
+    sig = _listed_record(repo).with_suffix(".json.sig")
+    sig.write_text("one\n")
+    _commit_all("sign")
+    sig.write_text("two\n")
+    _commit_all("resign")
+    assert "record signatures are write-once" in messages(check_registry(base_ref="main~1"))
+
+
+def test_the_signature_of_a_rewritten_record_may_not_be_deleted(repo):
+    archived = _listed_record(repo)
+    sig = archived.with_suffix(".json.sig")
+    sig.write_text("one\n")
+    _commit_all("sign")
+    _set_field(archived, "verdict.wiring", WIRING)
+    sig.unlink()
+    _commit_all("rewrite and delete the signature")
+    assert "record signatures are write-once" in messages(check_registry(base_ref="main~1"))
+
+
+def test_changed_records_leave_out_a_gradient_rewrite(repo):
+    from openinterpretability.checks import changed_records
+
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("rewrite")
+    assert changed_records(Path("wiki"), "main~1") == []
+    _set_field(archived, "verdict.notes", "changed")
+    _commit_all("edit")
+    assert changed_records(Path("wiki"), "main~2") == [archived.relative_to(repo)]

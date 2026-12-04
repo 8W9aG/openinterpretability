@@ -10,9 +10,71 @@ them.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Annotated
+
 from pydantic import Field, model_validator
 
 from openinterpretability.core.strict import StrictModel
+
+if TYPE_CHECKING:
+    from openinterpretability.core.identifiers import ComponentIdentifier
+
+OUTPUT_EFFECT_KINDS = ("mlp_neuron_pole", "dictionary_feature")
+"""The unit kinds whose new hypotheses must state an output effect (#3211).
+
+A head or a superposition has no single "high" setting to clamp to, so it needs none.
+"""
+
+OUTPUT_EFFECT_HELP = (
+    "Required for a neuron pole or a dictionary latent; null for a head. One or two "
+    "sentences: what the model writes when this unit is clamped high on neutral text, such "
+    "as the tokens, topic or style that it pushes the continuation toward. Base it on the "
+    "promoted tokens of the lens and on what follows the peaks. If you expect no visible "
+    "effect on the text, say so. It is scored by steering (reported, not gated)."
+)
+"""The proposer's instruction for ``HypothesisDraft.output_effect``."""
+
+OutputEffect = Annotated[
+    str | None,
+    Field(
+        description="What the model writes when the unit is clamped high on neutral text, as "
+        "the proposer predicts it. A new neuron-pole or latent hypothesis states it; older "
+        "records and heads have none (#3211, reported, not gated).",
+    ),
+]
+"""The submission's claimed output effect. ``None`` on older records and on heads."""
+
+
+def require_output_effect(identifier: ComponentIdentifier, effect: str | None) -> None:
+    """Raise ``ValueError`` if a neuron-pole or latent hypothesis has no output effect.
+
+    Args:
+        identifier: The unit, a
+            :data:`~openinterpretability.core.identifiers.ComponentIdentifier`. Only its
+            ``kind`` is read.
+        effect: The hypothesis's output effect. ``None``, empty or blank text counts as
+            no effect.
+
+    Raises:
+        ValueError: The unit is a neuron pole or a latent, and it has no output effect.
+
+    Example:
+        >>> from openinterpretability.core.identifiers import HeadIdentifier as H
+        >>> from openinterpretability.core.identifiers import NeuronIdentifier as N
+        >>> require_output_effect(H(model_name="m", layer=0, head_idx=1), None)
+        >>> pole = N(model_name="m", layer=0, neuron_idx=1, pole="positive")
+        >>> require_output_effect(pole, "Writes French.")
+        >>> require_output_effect(pole, " ")
+        Traceback (most recent call last):
+        ...
+        ValueError: The hypothesis for m L0/N1+ has no output_effect. ...
+    """
+    if identifier.kind in OUTPUT_EFFECT_KINDS and not (effect or "").strip():
+        raise ValueError(
+            f"The hypothesis for {identifier} has no output_effect. A neuron pole or a "
+            "dictionary latent must say what the model writes when it is clamped high "
+            "(#3211)."
+        )
 
 
 class SteeringSample(StrictModel):
@@ -26,6 +88,46 @@ class SteeringSample(StrictModel):
     )
 
 
+class KLSteeredSet(StrictModel):
+    """The continuations of every output prompt at one target next-token KL."""
+
+    target_kl: float = Field(
+        description="The signed target. The sign is the direction of the offset: + toward "
+        "the pole, − away from it. The size is the KL that the search aimed for."
+    )
+    offset: float = Field(
+        ge=0.0,
+        description="The size of the offset that the search found, in activation units. It "
+        "is added to the unit's activation at every position, with the sign of `target_kl`.",
+    )
+    kl: float = Field(
+        ge=0.0,
+        description="The mean next-token KL(baseline ‖ steered) at that offset, over the "
+        "prompts. It is below the target when the search reached its cap first.",
+    )
+    texts: list[str] = Field(description="One greedy continuation per prompt.")
+
+
+class KLSteeredTexts(StrictModel):
+    """Texts steered to fixed next-token KLs, for the output score (#3211).
+
+    The design follows Gur-Arieh et al. (2025): two KL sizes in both signs on three short
+    prompts give 12 texts. Reported, not gated.
+    """
+
+    prompts: list[str] = Field(min_length=1)
+    max_new_tokens: int = Field(gt=0)
+    baseline: list[str] = Field(description="One unsteered continuation per prompt.")
+    sets: list[KLSteeredSet] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _one_text_per_prompt(self) -> KLSteeredTexts:
+        for texts in [self.baseline, *(s.texts for s in self.sets)]:
+            if len(texts) != len(self.prompts):
+                raise ValueError(f"{len(texts)} texts for {len(self.prompts)} prompts")
+        return self
+
+
 class SteeringSamples(StrictModel):
     """Every prompt's continuations, with the unit clamped high or ablated."""
 
@@ -37,6 +139,10 @@ class SteeringSamples(StrictModel):
     multiples: list[float] = Field(min_length=1)
     max_new_tokens: int = Field(gt=0)
     samples: list[SteeringSample]
+    kl_calibrated: KLSteeredTexts | None = Field(
+        default=None,
+        description="Texts steered to fixed next-token KLs (#3211). None on older records.",
+    )
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:

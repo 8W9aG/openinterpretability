@@ -1,0 +1,224 @@
+{
+  "subagents": {
+    "reviewer": null,
+    "independent": true,
+    "judge": null,
+    "provider": null,
+    "steps": [
+      {
+        "title": "Write the reviewer prompt",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --emit-prompt ex/k/review.prompt.md"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Draw held-out windows for the judges",
+        "commands": [
+          "uv run open-interpretability score --audit-file sub.json --corpus c.jsonl --emit-task ex/k/score.task.json"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Ask `neuron-reviewer` to answer ex/k/review.prompt.md, one `explanation-judge` to answer ex/k/score.detection.prompt.md, and a second to answer ex/k/score.fuzzing.prompt.md (if written) in parallel, then record costs",
+        "commands": [
+          "uv run open-interpretability usage <reviewer agent ID> --answer ex/k/review.probes.json",
+          "uv run open-interpretability usage <first judge agent ID> --answer ex/k/score.detection.json",
+          "uv run open-interpretability usage <second judge agent ID> --answer ex/k/score.fuzzing.json"
+        ],
+        "note": "Start all three subagents in parallel in one turn: the judges need only the submission, not the probes. Give each only its own path so the reviewer stays isolated. Note the model IDs they report."
+      },
+      {
+        "title": "Show the reviewer its probes as tokens (every review)",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json"
+        ],
+        "note": "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds)."
+      },
+      {
+        "title": "Score",
+        "commands": [
+          "uv run open-interpretability score --task ex/k/score.task.json --judge-model external/<judge model ID>"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Review",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --probes ex/k/review.probes.json --agent-model external/<reviewer model ID> --explanation-scores ex/k/score.scores.json"
+        ],
+        "note": "The reviewer's model must differ from the record's proposer; if it doesn't, say so in the PR instead of claiming independence."
+      }
+    ]
+  },
+  "api": {
+    "reviewer": "m/x",
+    "independent": true,
+    "judge": "typesafe/jev-latest",
+    "provider": null,
+    "steps": [
+      {
+        "title": "Review",
+        "commands": [
+          "uv run open-interpretability verify --audit-file sub.json --corpus c.jsonl --agent-model m/x --judge-model typesafe/jev-latest"
+        ],
+        "note": "The reviewer's model must differ from the record's proposer; if it doesn't, say so in the PR instead of claiming independence."
+      }
+    ]
+  },
+  "api_no_judge": {
+    "reviewer": "m/x",
+    "independent": false,
+    "judge": null,
+    "provider": null,
+    "steps": [
+      {
+        "title": "Review",
+        "commands": [
+          "uv run open-interpretability verify --audit-file sub.json --corpus c.jsonl --agent-model m/x"
+        ],
+        "note": ""
+      }
+    ]
+  },
+  "jev": {
+    "reviewer": null,
+    "independent": false,
+    "judge": "typesafe/jev-latest",
+    "provider": null,
+    "steps": [
+      {
+        "title": "Write the reviewer prompt",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --emit-prompt ex/k/review.prompt.md"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Ask `neuron-reviewer` to answer ex/k/review.prompt.md, then record its cost",
+        "commands": [
+          "uv run open-interpretability usage <reviewer agent ID> --answer ex/k/review.probes.json"
+        ],
+        "note": "Give it only its own path. Note the model ID it reports."
+      },
+      {
+        "title": "Show the reviewer its probes as tokens (every review)",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json"
+        ],
+        "note": "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds)."
+      },
+      {
+        "title": "Score the explanation with typesafe/jev-latest",
+        "commands": [
+          "uv run open-interpretability score --audit-file sub.json --corpus c.jsonl --judge-model typesafe/jev-latest --out ex/k/score.scores.json"
+        ],
+        "note": "This command replaces the `explanation-judge` subagents: don't start them."
+      },
+      {
+        "title": "Review",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --probes ex/k/review.probes.json --agent-model external/<reviewer model ID> --explanation-scores ex/k/score.scores.json"
+        ],
+        "note": ""
+      }
+    ]
+  },
+  "jev_ask": {
+    "reviewer": null,
+    "independent": true,
+    "judge": "typesafe/jev-latest",
+    "provider": "muse",
+    "steps": [
+      {
+        "title": "Write the reviewer prompt",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --emit-prompt ex/k/review.prompt.md"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Have muse review: its own Claude Code session answers ex/k/review.prompt.md",
+        "commands": [
+          "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.prompt.md"
+        ],
+        "note": "It prints `model: external/<id>`. Record that model as the reviewer. Don't start a local `neuron-reviewer` subagent in its place: it runs on this session's provider, so it is not the review that the loop asked for."
+      },
+      {
+        "title": "Show the reviewer its probes as tokens (every review)",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json",
+          "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.check.prompt.md"
+        ],
+        "note": "A new muse session answers ex/k/review.check.prompt.md; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds)."
+      },
+      {
+        "title": "Score the explanation with typesafe/jev-latest",
+        "commands": [
+          "uv run open-interpretability score --audit-file sub.json --corpus c.jsonl --judge-model typesafe/jev-latest --out ex/k/score.scores.json"
+        ],
+        "note": "This command replaces the `explanation-judge` subagents: don't start them."
+      },
+      {
+        "title": "Review",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --probes ex/k/review.probes.json --agent-model external/<model that `ask` printed> --explanation-scores ex/k/score.scores.json"
+        ],
+        "note": "The reviewer's model must differ from the record's proposer; if it doesn't, say so in the PR instead of claiming independence."
+      }
+    ]
+  },
+  "ask": {
+    "reviewer": null,
+    "independent": false,
+    "judge": null,
+    "provider": "muse",
+    "steps": [
+      {
+        "title": "Write the reviewer prompt",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --emit-prompt ex/k/review.prompt.md"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Draw held-out windows for the judges",
+        "commands": [
+          "uv run open-interpretability score --audit-file sub.json --corpus c.jsonl --emit-task ex/k/score.task.json"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Have muse review: its own Claude Code session answers ex/k/review.prompt.md, while one `explanation-judge` answers ex/k/score.detection.prompt.md and a second answers ex/k/score.fuzzing.prompt.md (if written)",
+        "commands": [
+          "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.prompt.md",
+          "uv run open-interpretability usage <first judge agent ID> --answer ex/k/score.detection.json",
+          "uv run open-interpretability usage <second judge agent ID> --answer ex/k/score.fuzzing.json"
+        ],
+        "note": "Run `ask` in the background and start both judges in the same turn. Record the model that `ask` prints as the reviewer."
+      },
+      {
+        "title": "Show the reviewer its probes as tokens (every review)",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json",
+          "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.check.prompt.md"
+        ],
+        "note": "A new muse session answers ex/k/review.check.prompt.md; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds)."
+      },
+      {
+        "title": "Score",
+        "commands": [
+          "uv run open-interpretability score --task ex/k/score.task.json --judge-model external/<judge model ID>"
+        ],
+        "note": ""
+      },
+      {
+        "title": "Review",
+        "commands": [
+          "uv run open-interpretability review --audit-file sub.json --probes ex/k/review.probes.json --agent-model external/<model that `ask` printed> --explanation-scores ex/k/score.scores.json"
+        ],
+        "note": ""
+      }
+    ]
+  }
+}

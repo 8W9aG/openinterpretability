@@ -421,14 +421,28 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         cli_submission.read_steering(runner, sub.model_copy(update={"max_activation": 0.0})) is None
     )
     assert cli_submission.read_steering(no_tok, sub) is None
-    monkeypatch.setattr(steer_mod, "steering_samples", lambda r, u, m: (r, u, m))
-    assert cli_submission.read_steering(runner, sub) == (runner, ("UNIT", sub), 2.5)
+    from openinterpretability.harness import kl_steering as kl_mod
+
+    class Samples(tuple):
+        def model_copy(self, update):
+            return (*self, update)
+
+    monkeypatch.setattr(steer_mod, "steering_samples", lambda r, u, m: Samples((r, u, m)))
+    monkeypatch.setattr(kl_mod, "kl_steered_texts", lambda r, u, m: ("KL", r, u, m))
+    assert cli_submission.read_steering(runner, sub) == (
+        runner,
+        ("UNIT", sub),
+        2.5,
+        {"kl_calibrated": ("KL", runner, ("UNIT", sub), 2.5)},
+    )
     assert capsys.readouterr().err == (
         "Continuing neutral prompts with the unit clamped and ablated…\n"
     )
     assert stages[-1] == "steering"
 
-    draft_syn = SimpleNamespace(wordnet_synset="dog.n.01", model_copy=lambda update: update)
+    draft_syn = SimpleNamespace(
+        wordnet_synset="dog.n.01", output_effect="Writes dogs.", model_copy=lambda update: update
+    )
     draft_none = SimpleNamespace(wordnet_synset=None)
     monkeypatch.setattr(wn_mod, "lexicon", lambda: None)
     assert cli_submission.read_specificity(runner, sub, draft_syn) is None
@@ -501,7 +515,10 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     monkeypatch.setattr(cli_ev_mod, "load_sister", fake_load_sister)
     sis, d_copy = cli_submission.sister_draft(Path("sis.json"), sub.identifier, draft_syn)
     assert sis is record
-    assert d_copy == {"explanation": record.submission.natural_language_explanation}
+    assert d_copy == {
+        "explanation": record.submission.natural_language_explanation,
+        "output_effect": record.submission.output_effect,
+    }
 
     opp = OppositePole(
         pole="negative",
@@ -621,10 +638,17 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         contributor="alice",
         sister_file=Path("sis.json"),
     )
-    assert built_calls[0][1] == {"explanation": record.submission.natural_language_explanation}
+    assert built_calls[0][1] == {
+        "explanation": record.submission.natural_language_explanation,
+        "output_effect": None,
+    }
     assert built_calls[0][2]["runner"] is runner
     assert readout_calls == [
-        (runner, sub_with_prov, {"explanation": record.submission.natural_language_explanation})
+        (
+            runner,
+            sub_with_prov,
+            {"explanation": record.submission.natural_language_explanation, "output_effect": None},
+        )
     ]
     expected_sub = sub_with_prov.model_copy(
         update={

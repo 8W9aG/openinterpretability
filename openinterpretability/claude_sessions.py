@@ -23,9 +23,10 @@ from pathlib import Path
 from openinterpretability.agy_sessions import PRODUCT as AGY_PRODUCT
 from openinterpretability.core.agent_names import PRODUCT_ENV
 from openinterpretability.explain_backend import claude_bin
+from openinterpretability.model_worker import WORKER_ENV, default_socket
 
 DRIVER = "claude-haiku-5-5"  # lands as reliably as larger drivers at a fraction of the cost
-MAX_TURNS = 200
+MAX_TURNS = 0  # no turn limit: a capped session stops mid-work and wastes its turns
 # Tools the session may use without asking. Nothing outside the repository's workflow.
 ALLOWED_TOOLS = (
     "Read", "Edit", "Write", "Glob", "Grep", "Skill", "Agent",
@@ -76,7 +77,7 @@ class Session:
     """How to start one session: the driver model, its turns, a provider and its tools."""
 
     driver: str = DRIVER  # "" for claude's own default
-    max_turns: int = MAX_TURNS
+    max_turns: int = MAX_TURNS  # 0 for no limit
     provider: str = ""  # a provider profile (docs/providers.md) whose environment it uses
     tools: str = "experiment"  # a key of TOOLS
     stream: bool = False  # stream-json: one event per line, as they happen (#8420)
@@ -99,6 +100,8 @@ class Session:
             ['claude', '-p', '--output-format', 'json']
             >>> Session("", 5, "deepseek").command({})[:6]
             ['uv', 'run', '--quiet', 'open-interpretability', 'provider', 'exec']
+            >>> "--max-turns" in Session("m").command({})  # no limit by default
+            False
             >>> Session("m", 5, tools="issue").command({})[-1]
             'Bash'
             >>> Session("m", 5, stream=True).command({})[2:5]
@@ -115,8 +118,9 @@ class Session:
             launch = ["uv", "run", "--quiet", "open-interpretability", "provider", "exec",
                       self.provider, "--", *launch]  # fmt: skip
         output = ["stream-json", "--verbose"] if self.stream else ["json"]
-        args = ["-p", "--output-format", *output, "--permission-mode", "acceptEdits",
-                "--max-turns", str(self.max_turns)]  # fmt: skip
+        args = ["-p", "--output-format", *output, "--permission-mode", "acceptEdits"]
+        if self.max_turns > 0:
+            args += ["--max-turns", str(self.max_turns)]
         if self.driver:
             args += ["--model", self.driver]
         allowed, denied = TOOLS[self.tools]
@@ -257,7 +261,7 @@ def event_lines(event: dict) -> list[str]:
         if block.get("type") == "text" and (text := str(block.get("text", "")).strip()):
             out.append(_cut(f"{indent}| {text.splitlines()[0]}"))
         elif block.get("type") == "tool_use":
-            out.append(_cut(f"{indent}{block.get('name')}: {_argument(block.get('input'))}"))
+            out.append(_cut(f"{indent}{block.get('name')}: {call_argument(block.get('input'))}"))
     return out
 
 
@@ -267,7 +271,7 @@ ARGUMENTS = {"Bash": "command", "Read": "file_path", "Edit": "file_path", "Write
              "WebFetch": "url", "WebSearch": "query"}  # fmt: skip
 
 
-def _argument(arguments) -> str:
+def call_argument(arguments) -> str:
     """The first known or string argument of a tool call, on one line.
 
     Args:
@@ -275,6 +279,12 @@ def _argument(arguments) -> str:
 
     Returns:
         The argument, or "" when there is none.
+
+    Examples:
+        >>> call_argument({"command": "make  test"}), call_argument({"n": 1, "x": "y"})
+        ('make test', 'y')
+        >>> call_argument(None)
+        ''
     """
     if not isinstance(arguments, dict):
         return ""
@@ -311,7 +321,7 @@ def _cut(line: str) -> str:
 
 
 def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, str]:
-    """The session's environment: ``base``, its ledger, a context cap and its GitHub token.
+    """The session's environment: ``base``, its ledger, caps, sockets and its GitHub token.
 
     Args:
         base: The environment to start from.
@@ -321,6 +331,10 @@ def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, s
         A new environment. ``$OPENINTERPRETABILITY_SESSION_GH_TOKEN``, when set, becomes
         ``GH_TOKEN``, so ``gh`` in the session uses that token, not the user's login.
         ``$CLAUDE_CODE_AUTO_COMPACT_WINDOW`` is :data:`COMPACT_WINDOW` unless ``base`` sets it.
+        ``$OPENINTERPRETABILITY_WORKER`` is the worker's default socket unless ``base`` sets
+        it. A session's tools allow ``uv run open-interpretability`` but no ``export``, so
+        the session can't set it itself (#3258). With no worker on that socket, a command
+        runs in its own process.
 
     Examples:
         >>> env = session_env({TOKEN_ENV: "t"}, Path("c.jsonl"))
@@ -330,8 +344,17 @@ def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, s
         False
         >>> session_env({COMPACT_ENV: "50000"}, Path("c.jsonl"))[COMPACT_ENV]
         '50000'
+        >>> session_env({}, Path("c.jsonl"))[WORKER_ENV] == str(default_socket())
+        True
+        >>> session_env({WORKER_ENV: "/tmp/w.sock"}, Path("c.jsonl"))[WORKER_ENV]
+        '/tmp/w.sock'
     """
-    env = {COMPACT_ENV: COMPACT_WINDOW, **base, COSTS_ENV: str(ledger)}
+    env = {
+        COMPACT_ENV: COMPACT_WINDOW,
+        WORKER_ENV: str(default_socket()),
+        **base,
+        COSTS_ENV: str(ledger),
+    }
     if base.get(TOKEN_ENV):
         env["GH_TOKEN"] = base[TOKEN_ENV]
     return env

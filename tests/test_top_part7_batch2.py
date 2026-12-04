@@ -220,6 +220,9 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
         "RENDER:['S1']\n"
     )
     assert ps_calls[-1] == ("steps", (plan_zero, "c.jsonl", "p", "r"), {"weekly_corpus": True})
+    cli_registry._print_next_turn("m/a/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
+    capsys.readouterr()
+    assert ps_calls[-1][2] == {"weekly_corpus": False}  # a fixed corpus unless told
 
     # _ledger_rows: skipped verdict=None record before a valid record (kills continue -> break).
     exp_dir = tmp_path / "experiments" / "m"

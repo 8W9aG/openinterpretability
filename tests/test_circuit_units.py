@@ -277,6 +277,28 @@ def test_registry_circuits_sort_by_number_with_their_wiring_and_family(record):
     kept = [(e.source.href, e.target.href) for e in c2.wiring.edges]
     assert kept == [(a, b)]  # the stray edge leaves the circuit, so it is left out
     assert views[2].subs == ["C3"] and views[1].parents == ["C10"]
+    assert views[0].pages == frozenset({"C2", "C3", "C10"})
+
+
+def test_a_page_names_a_gone_successor_without_a_link(tmp_path, record):
+    # The gpt2 lineage of #6658: C4 and C5 merge into C6, then C6 is gone.
+    a, b, c = _href(1, 5), _href(3, 117), _href(2, 0)
+    lineage = [
+        {"date": "d1", "event": "new", "id": "C4", "members": [a, b]},
+        {"date": "d1", "event": "split", "id": "C4", "into": ["C5"]},
+        {"date": "d1", "event": "new", "id": "C5", "members": [c]},
+        {"date": "d2", "event": "new", "id": "C6", "members": [a, b, c]},
+        {"date": "d2", "event": "merge", "id": "C6", "from": ["C4", "C5"]},
+        {"date": "d2", "event": "gone", "id": "C4"},
+        {"date": "d2", "event": "gone", "id": "C5"},
+        {"date": "d3", "event": "gone", "id": "C6"},
+    ]
+    compile_site(_hub_site(record), tmp_path, circuits={MODEL: CircuitData(lineage, [], {})})
+    site = tmp_path / "models" / MODEL / "circuits"
+    assert not (site / "C6.html").exists()
+    page = (site / "C4.html").read_text()
+    assert "C6.html" not in page and "merged into C6 (gone)" in page
+    assert '<a class="underline" href="C5.html">C5</a>' in page  # C5 has a page: a link
 
 
 def test_tasks_list_experiments_newest_first_with_their_description_and_standing():

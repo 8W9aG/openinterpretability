@@ -20,11 +20,8 @@ import torch
 from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.core.schemas import (
-    DictionarySite,
-    Histogram,
-    Pole,
-)
+from openinterpretability.core.schemas import DictionarySite, Histogram, Pole
+from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.memory import loaded
 
 # Probed in order; the first path that resolves on the model wins.
@@ -389,8 +386,9 @@ class NeuronHookRunner:
                 handle.remove()
 
     def forward(self, encoded: Mapping[str, torch.Tensor]) -> torch.Tensor:
-        """Run the model and return its logits."""
-        return logits_of(self.model(**encoded))
+        """Run the model and return its logits, with exact attention gradients on CUDA (#8774)."""
+        with exact_attention_grads(self.device):
+            return logits_of(self.model(**encoded))
 
     @torch.no_grad()
     def run_with_cache(

@@ -47,6 +47,7 @@ from pathlib import Path
 from openinterpretability.core.schemas import PROTOCOL_VERSION, AuditRecord, RunEnvironment
 from openinterpretability.half_precision import HALF, compare_dtype, recorded_pass, rederived
 from openinterpretability.harness.environment import run_environment
+from openinterpretability.harness.float32_floor import unit_floors
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
 from openinterpretability.reproduce_policy import policy_problem
@@ -75,16 +76,14 @@ class Tolerance:
         """This tolerance, widened to :data:`HALF_TOLERANCE` for a record in a 16-bit dtype."""
         return self.widened(HALF_TOLERANCE) if dtype in HALF else self
 
-    def for_unit(self, ident) -> Tolerance:
-        """Widened to :data:`HEAD_TOLERANCE` for a head, or a neuron model's ``reproduce_floor``."""
+    def for_unit(self, ident, floors: Sequence[float] = ()) -> Tolerance:
+        """Widened to :data:`HEAD_TOLERANCE` for a head, or by a neuron's ``floors[layer]``."""
         from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-        from openinterpretability.planner import configured_reproduce_floors
 
         if isinstance(ident, HeadIdentifier):
             return self.widened(HEAD_TOLERANCE)
-        floor = configured_reproduce_floors().get(ident.model_name, 0.0)
-        neuron = isinstance(ident, NeuronIdentifier) and floor
-        return self.widened(Tolerance(atol=0.0, rtol=0.0, floor=floor)) if neuron else self
+        floor = floors[ident.layer] if isinstance(ident, NeuronIdentifier) and floors else 0.0
+        return self.widened(Tolerance(atol=0.0, rtol=0.0, floor=floor)) if floor else self
 
     def widened(self, other: Tolerance) -> Tolerance:
         """The larger of this tolerance and ``other``, term by term."""
@@ -206,7 +205,7 @@ def reproduce_record(
     unit = submission_unit(sub)
     review_dtype = pinned_environment(record)[1]
     half = review_dtype in HALF
-    tolerance = tolerance.for_unit(sub.identifier)
+    tolerance = tolerance.for_unit(sub.identifier, unit_floors(sub.identifier, runner))
     _compare_environment(record, run_environment(runner), report)
     scale = sub.max_activation or 0.0
 
