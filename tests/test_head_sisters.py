@@ -503,7 +503,7 @@ def test_a_rerun_fills_old_rows_by_slug_and_adds_new_ones(record, monkeypatch, t
     assert "Filled the null of 1 rows of org/a against org/c" in echoes
     assert "1 VERIFIED heads of org/a against org/b" in echoes
     # With nothing left in the first pair, the second pair is still done.
-    out.write_text("".join(row.model_dump_json() + "\n" for row in [rows[0], old[2]]))
+    out.write_text("".join(row.model_dump_json() + "\n" for row in [*rows[:2], old[2]]))
     head_sisters.head_sisters(
         records, None, None, out, [], [("org/a", "org/c"), ("org/a", "org/b")], corpus="c",
         corpus_sha256="s", errata=[], shifts=5, echo=echoes.append,
