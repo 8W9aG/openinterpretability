@@ -159,11 +159,13 @@ def test_records_lists_and_counts(tmp_path, capsys):
 
 
 def _stored_record() -> Path:
-    """A stored pythia-70m record with an input attribution, made on CUDA with 0.6.5."""
-    return (
-        Path(__file__).parents[1]
-        / "wiki/experiments/EleutherAI--pythia-70m/L0/N1021-positive/20261202T124652Z.json"
-    )
+    """A stored pythia-70m record with an input attribution, made on CUDA with 0.6.5.
+
+    It is ``wiki/experiments/EleutherAI--pythia-70m/L0/N1021-positive/20261202T124652Z.json``
+    with no verdict and without the fields that these tests don't read. It is a fixture,
+    because mutation testing doesn't copy ``wiki/experiments`` (``mutation_skip``).
+    """
+    return Path(__file__).parent / "fixtures" / "pythia-70m-L0-N1021-record.json"
 
 
 def test_recompute_loads_once_and_compares(monkeypatch, capsys):

@@ -11,8 +11,9 @@ or removing a unit changes only that file, so two pull requests do not conflict.
   for each attempt after the first (:func:`draw_rank`). So the draw moves on from a unit
   that attempts keep failing to verify. The draw locks the unit until its pull
   request claims it (:func:`openinterpretability.planner_claims.take_lock`, #8703).
-- :func:`prune` deletes the file of each unit that is VERIFIED or stopped. A worker runs it in
-  the pull request that lands the unit's record, so that pull request also removes the unit.
+- :func:`prune` deletes the file of each unit that is VERIFIED, stopped or exhausted
+  (#8947). A worker runs it in the pull request that lands the unit's record, so that pull
+  request also removes the unit.
 """
 
 from __future__ import annotations
@@ -121,7 +122,9 @@ def finished(slug: str, states: dict, stops: Iterable[str]) -> str | None:
     """Why the unit ``slug`` is finished, or None while it needs work.
 
     A unit is finished when its standing is VERIFIED, or when a scan stopped on it (dead or
-    default-on).
+    default-on). It is finished too when it is exhausted (``NeuronState.exhausted``). The
+    planner draws no new hypothesis on an exhausted unit. So the joint plan can choose a
+    replacement (#8947).
 
     Args:
         slug: The unit's slug.
@@ -129,7 +132,7 @@ def finished(slug: str, states: dict, stops: Iterable[str]) -> str | None:
         stops: The slugs of the units that a scan stopped on.
 
     Returns:
-        ``"VERIFIED"``, ``"stopped (dead or default-on)"``, or None.
+        ``"VERIFIED"``, ``"stopped (dead or default-on)"``, the exhaustion reason, or None.
 
     >>> finished("m/L0/N1-positive", {}, ["m/L0/N1-positive"])
     'stopped (dead or default-on)'
@@ -139,9 +142,11 @@ def finished(slug: str, states: dict, stops: Iterable[str]) -> str | None:
     if slug in set(stops):
         return "stopped (dead or default-on)"
     state = states.get(slug)
-    if state is not None and state.standing[0] == "VERIFIED":
+    if state is None:
+        return None
+    if state.standing[0] == "VERIFIED":
         return "VERIFIED"
-    return None
+    return state.exhausted
 
 
 def prune(root: Path, wiki_dir: Path) -> list[tuple[Path, str]]:
@@ -192,8 +197,9 @@ def attempts(state) -> int:
 def draw_rank(unit: PriorityUnit, state) -> int:
     """The rank that the draw orders ``unit`` by: its rank, moved back for each extra attempt.
 
-    A unit leaves the list only when it is VERIFIED or stopped. Without this, a unit that
-    attempts keep failing to verify stays first, and every draw goes to it.
+    A unit leaves the list when it is VERIFIED, stopped or exhausted (:func:`finished`).
+    Until then, without this, a unit that attempts keep failing to verify stays first, and
+    every draw goes to it.
 
     Args:
         unit: The priority unit.
