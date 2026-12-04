@@ -567,3 +567,18 @@ def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record, m
     bad = archive_record(rejected, flow.path / "bad")
     result = CliRunner().invoke(cli, [str(a) for a in scan[:-1]] + [str(bad)])
     assert result.exit_code != 0 and "not a VERIFIED experiment" in result.output
+
+
+def test_the_written_prompt_states_the_line_and_the_active_share(flow):
+    from openinterpretability.core.schemas import ReviewPolicy
+
+    args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "ev.json"]
+    run(*args, "--corpus", "corpus.txt")
+    evidence = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
+    scale = max(e.max_activation for e in evidence.top_examples)
+    line = ReviewPolicy().activation_threshold
+    share = evidence.activation_histogram.share_at_least(line * scale)
+    prompt = (flow.path / "ev.prompt.md").read_text()
+    assert f"at least {line:g} × this unit's max ({line * scale:.4g} of {scale:.4g})" in prompt
+    assert f"The unit is at or above the line on {share:.1%} of the scan's tokens." in prompt
+    assert "Weak-band snippets" in prompt
