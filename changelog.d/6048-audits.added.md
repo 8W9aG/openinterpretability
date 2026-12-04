@@ -1,1 +1,0 @@
-- **Run F's split subcomponents are audited.** 7 of 15 split subcomponents of rejected GPT-2 poles were VERIFIED, against 2 of 15 random ones. `scripts/spd_split_audits.py` reads the verdicts into `docs/analyses/spd-split-audits.json`, and `papers/spd-input-projections/` reports them. A larger audit with an independent reviewer is #9147 (#6048).
