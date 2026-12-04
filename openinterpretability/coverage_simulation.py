@@ -9,8 +9,8 @@ This run replaces them with what a simulator predicts from the explanation alone
 2. A simulator (the ``explanation-judge`` subagent) writes the answer that the prompt names.
    The answer lists each token where the pole fires, with a value from 1 to 10.
 3. ``coverage --simulation DIR`` reads the answers. A pole's simulated value at a token is
-   ``value / 10 * max_activation``, with the pole's sign, and 0 at every token the answer
-   does not list. Then each VERIFIED pole gets its simulated value, and every other pole is
+   ``value / 10 * max_activation``, with the pole's sign. It is 0 at every token that the
+   answer does not list. Then each VERIFIED pole gets its simulated value, and every other pole is
    ablated as in the real-activation run.
 """
 
@@ -234,9 +234,9 @@ def with_simulated(ablate, simulated: torch.Tensor, keep: set, width: int):
         An intervention for ``NeuronHookRunner.run_with_interventions``. It raises
         ValueError when it is called on more windows than ``simulated`` has.
 
-    >>> hook = with_simulated(lambda a: a, torch.tensor([[[5.0, 5.0]]]), {(0, "positive")}, 2)
-    >>> hook(torch.tensor([[[1.0, 2.0]]])).tolist()
-    [[[5.0, 2.0]]]
+    >>> hook = with_simulated(lambda a: a, torch.ones(1, 1, 1), {(0, "positive")}, 1)
+    >>> hook(torch.zeros(1, 1, 1)).tolist()
+    [[[1.0]]]
     """
     kept = torch.zeros(width, dtype=torch.bool)
     # A neuron with a kept pole takes its simulated value. ``ablate`` then resets each pole
