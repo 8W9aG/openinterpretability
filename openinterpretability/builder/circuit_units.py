@@ -64,7 +64,7 @@ def load_circuit_data(
     for path in sorted(Path(hubs_dir or HUBS_DIR).glob("*.jsonl")):
         out.setdefault(path.stem, CircuitData()).norms = load_norms(path)
     for row in load_rows(sisters_path):
-        out.setdefault(row.source.rsplit("/", 1)[0], CircuitData()).sisters.append(row)
+        out.setdefault(row.source.split("/")[0], CircuitData()).sisters.append(row)
     return out
 
 
@@ -356,7 +356,7 @@ def sister_views(rows, source: str, studied, others: dict) -> list[SisterCircuit
     from openinterpretability.core.circuit_records import CircuitPolicy
     from openinterpretability.core.identifiers import model_slug
 
-    slug = source.rsplit("/", 1)[0]
+    slug = source.split("/")[0]
     policy = CircuitPolicy()
     out = []
     for row in (r for r in rows if r.source == source):
