@@ -125,7 +125,7 @@ def proposer_prompt(row: dict, clusters, answer: Path) -> str:
     """
     lines = [
         f"# Explain each cluster of an attention head's top pairs: {slug_of(row)}",
-        # The prompt holds only the clusters, not the record's explanation, so that the
+        # The prompt holds only the clusters, not the record's explanation. So the
         # proposer's explanations come from the clusters alone (the plan's first arm).
         "",
         f"Model {row['model']}, layer {row['layer']}, head {row['head']}. Each of the head's "
@@ -351,7 +351,7 @@ def sign_flip(differences: Sequence[float], seed: int = 0) -> dict:
     """One-sided paired sign-flip permutation test that the mean difference is above 0.
 
     The p-value is the share of :data:`FLIPS` random sign flips whose mean is at least
-    the observed mean, with the observed one counted (so p is never 0).
+    the observed mean. The count includes the observed mean, so p is never 0.
 
     Args:
         differences: Each pair's difference.
