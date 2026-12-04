@@ -15,6 +15,7 @@ OUT = {
     "mean": Path("docs/analyses/registry-coverage.jsonl"),
     "resample": Path("docs/analyses/registry-coverage-ablations.jsonl"),
 }
+OUT_SIMULATED = Path("docs/analyses/registry-coverage-simulated.jsonl")  # #3487
 
 
 @cli.command()
@@ -46,15 +47,30 @@ OUT = {
     " fit position (resample).",
 )
 @click.option(
+    "--emit-simulation",
+    type=click.Path(file_okay=False, path_type=Path),
+    help="Write one simulation prompt for each VERIFIED pole to this folder, and stop."
+    " A simulator answers each prompt (coverage_simulation.py).",
+)
+@click.option(
+    "--simulation",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="Read the simulator's answers from this folder, and also measure the share with"
+    " each VERIFIED pole at its simulated value.",
+)
+@click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
     help="Rows are appended here, one per layer. The default is"
-    f" {OUT['mean']} for mean ablation and {OUT['resample']} for resample ablation.",
+    f" {OUT['mean']} for mean ablation, {OUT['resample']} for resample ablation and"
+    f" {OUT_SIMULATED} with --simulation.",
 )
 @wiki_dir_option()
 @with_model_options
-def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, ablation, out,
-             wiki_dir, device, dtype):  # fmt: skip
+def coverage(  # long-function: a click command; one loop writes one row per layer
+    model_name, corpus, windows, window_tokens, batch, seed, layers, ablation,
+    emit_simulation, simulation, out, wiki_dir, device, dtype,
+):  # fmt: skip
     """Measure the share of each MLP layer's loss effect that the VERIFIED poles keep.
 
     Reported, not gated. See openinterpretability/coverage.py for the method.
@@ -64,13 +80,26 @@ def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, ab
     from openinterpretability.cli_evidence import read_corpus
     from openinterpretability.coverage import layer_row, mean_loss, verified_poles
     from openinterpretability.coverage import windows as draw_windows
+    from openinterpretability.coverage_simulation import (
+        emit_prompts,
+        simulated_layer,
+        verified_explanations,
+    )
 
-    out = out or OUT[ablation]
+    out = out or (OUT_SIMULATED if simulation else OUT[ablation])
     verified = verified_poles(model_name, wiki_dir)
+    explanations = (
+        verified_explanations(model_name, wiki_dir) if simulation or emit_simulation else {}
+    )
     runner = _load_runner(model_name, device, dtype)
     texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
     fit, test = draw_windows(runner, texts, windows, window_tokens, seed)
     chosen = [int(x) for x in layers.split(",")] if layers else range(runner.n_layers)
+    if emit_simulation:
+        tokens = [[runner.tokenizer.decode([int(i)]) for i in row] for row in test]
+        count = emit_prompts(tokens, explanations, set(chosen), emit_simulation)
+        click.echo(f"Wrote {count} simulation prompts to {emit_simulation}", err=True)
+        return
     clean = mean_loss(runner, test, batch)
     click.echo(f"Clean loss {clean:.4f} on {test.numel()} tokens", err=True)
     meta = {"model": model_name, "corpus": corpus_name, "corpus_sha256": corpus_sha,
@@ -79,20 +108,29 @@ def coverage(model_name, corpus, windows, window_tokens, batch, seed, layers, ab
             "date": datetime.now(UTC).strftime("%Y-%m-%d")}  # fmt: skip
     out.parent.mkdir(parents=True, exist_ok=True)
     for i, layer in enumerate(chosen, 1):
-        row = meta | layer_row(
-            runner,
-            fit,
-            test,
-            layer,
-            verified.get(layer, set()),
-            clean,
-            batch,
-            seed,
-            ablation=ablation,
-        )
+        sim = simulation and simulated_layer(simulation, layer, explanations,
+                                             (*test.shape, runner.mlp_width(layer)))  # fmt: skip
+        row = meta | layer_row(runner, fit, test, layer, verified.get(layer, set()), clean,
+                               batch, seed, ablation=ablation, simulated=sim)  # fmt: skip
         with out.open("a") as fh:
             fh.write(json.dumps(row) + "\n")
-        share = row.get("recovered")
-        click.echo(f"[{i}/{len(chosen)}] L{layer}: {row['verified_poles']} VERIFIED poles, "
-                   f"recovered {'—' if share is None else f'{share:.3f}'}"
-                   f" (random {row.get('recovered_random') or 0:.3f})", err=True)  # fmt: skip
+        click.echo(f"[{i}/{len(chosen)}] L{layer}: {report(row)}", err=True)
+
+
+def report(row: dict) -> str:
+    """One layer's progress line: its VERIFIED poles and its shares.
+
+    Args:
+        row: The layer's row from ``layer_row``.
+
+    Returns:
+        The line, without the layer's number.
+
+    >>> report({"verified_poles": 2, "recovered": 0.5, "recovered_random": 0.25})
+    '2 VERIFIED poles, recovered 0.500 (random 0.250)'
+    """
+    share, sim = row.get("recovered"), row.get("recovered_simulated")
+    return (f"{row['verified_poles']} VERIFIED poles, "
+            f"recovered {'—' if share is None else f'{share:.3f}'}"
+            f" (random {row.get('recovered_random') or 0:.3f})"
+            + ("" if sim is None else f", simulated {sim:.3f}"))  # fmt: skip

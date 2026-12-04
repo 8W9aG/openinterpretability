@@ -1,5 +1,9 @@
 # Public functions that can't have a doctest that runs offline, each with the reason
 # (tests/test_doctests.py, #5356). One per line: path::Qualified.name  reason
+openinterpretability/coverage_simulation.py::verified_explanations  reads the registry's records; tests/test_coverage_simulation.py runs it on a temporary registry
+openinterpretability/coverage_simulation.py::emit_prompts  writes prompt files; tests/test_coverage_simulation.py runs it in a temporary folder
+openinterpretability/coverage_simulation.py::read_answer  reads an answer file; tests/test_coverage_simulation.py runs it on temporary files
+openinterpretability/coverage_simulation.py::simulated_layer  reads answer files; tests/test_coverage_simulation.py runs it on temporary files
 openinterpretability/explain_share.py::share  pushes a branch and opens a PR with gh
 openinterpretability/loop_local.py::local_iteration  runs a draw's audit and review, with a model and LLM agents
 openinterpretability/claude_sessions.py::Session.run  starts a claude session, which calls Anthropic's API
