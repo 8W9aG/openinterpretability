@@ -328,6 +328,7 @@ def test_a_model_and_its_copy_are_each_others_sisters(registry, runner, monkeypa
     assert top.pearson == pytest.approx(1.0) and row.rotated < top.pearson
     assert row.sister == top and len(row.matches) == 2 and row.coverage == 1.0
     assert row.tokens > 0 and loads == ["tiny", "tiny-twin"]
+    assert row.null_shifts == head_sisters.NULL_SHIFTS == 100
     again = CliRunner().invoke(cli, args)
     assert "Matched 0 heads of tiny against tiny-twin" in again.output  # it resumes
     assert head_sisters.load_rows(out) == [row]
@@ -342,3 +343,124 @@ def test_with_no_verified_head_no_file_is_written(registry, monkeypatch, tmp_pat
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output
     assert "Matched 0 heads of tiny against tiny-twin" in result.output and not out.exists()
+
+
+# The null of the mutual test (#7745).
+
+
+def test_paired_sizes_add_up_to_the_paired_rows():
+    a = [Tokens([1], [1]), Tokens([1, 2, 3], [1, 2, 3]), Tokens([1, 2, 3], [1, 2, 4])]
+    b = [Tokens([5, 6], [1, 2]), Tokens([5, 6, 7], [1, 2, 3]), Tokens([5, 6], [2, 4])]
+    sizes = hs.paired_sizes(a, b)
+    assert sizes == [0, 2, 1] and sum(sizes) == len(hs.paired_rows(a, b)[0])
+    with pytest.raises(ValueError):  # the two lists must be the same texts
+        hs.paired_sizes(a, b[:1])
+
+
+def test_a_shift_turns_each_text_by_a_quarter_to_three_quarters():
+    generator = torch.Generator().manual_seed(0)
+    sizes = [0, 1, 2, 3, 8, 40]
+    for _ in range(50):
+        order = hs.shift_rows(sizes, generator)
+        assert order.dtype == torch.long and sorted(order.tolist()) == list(range(sum(sizes)))
+        start = 0
+        for size in sizes:
+            part = order[start : start + size] - start
+            assert part.tolist() == sorted(part.tolist(), key=lambda r: (r - part[0]) % size)
+            if size > 1:
+                offset = int(part[0])
+                assert max(1, size // 4) <= offset <= max(1, 3 * size // 4)
+            start += size
+    offsets = {int(hs.shift_rows([8], generator)[0]) for _ in range(200)}
+    assert offsets == {2, 3, 4, 5, 6}  # every offset of the middle half, and no other
+    assert hs.shift_rows([], generator).tolist() == []
+
+
+def test_mutual_heads_needs_the_best_match_back():
+    torch.manual_seed(0)
+    s = torch.randn(30, 4)
+    assert hs.mutual_heads(s, s).all()
+    assert hs.mutual_heads(s, s[:, [2, 0, 3, 1]]).all()
+    # b's one head tracks a's head 1 best, so a's head 0 is not mutual with it.
+    b = s[:, [1]] + 0.1 * s[:, [0]]
+    assert hs.mutual_heads(s[:, :2], b).tolist() == [False, True]
+
+
+def _measured(name, strengths, sizes):
+    tokens = [Tokens(list(range(n + 1)), list(range(1, n + 2))) for n in sizes]
+    return head_sisters.Measured(name, None, tokens, strengths, None, 1, strengths.shape[1])
+
+
+def test_the_null_of_a_copy_is_rarely_mutual_and_is_seeded():
+    torch.manual_seed(0)
+    sizes = [40] * 10
+    s = torch.randn(sum(sizes), 6)
+    a, b = _measured("a", s, sizes), _measured("b", s.clone(), sizes)
+    hits = head_sisters.null_hits(a, b, 20)
+    assert len(hits) == 6 and all(h == sorted(h) and set(h) <= set(range(20)) for h in hits)
+    assert sum(map(len, hits)) < 6 * 20  # noise has no mutual match that every shift keeps
+    assert head_sisters.null_hits(a, b, 20) == hits  # the same shifts on a rerun
+    assert head_sisters.null_hits(b, a, 20) != hits  # each pair has its own seed
+    # A shift keeps each text's rows inside it, so a series that is constant within each
+    # text, and differs between texts, is mutual in every shift.
+    steps = torch.repeat_interleave(torch.randn(10, 2), 40, dim=0)
+    both = _measured("a", steps, sizes), _measured("b", steps, sizes)
+    assert head_sisters.null_hits(*both, 5) == [list(range(5))] * 2
+
+
+def test_a_row_is_mutual_when_its_best_match_points_back():
+    assert _row().mutual and _row().null_shifts == 0 and _row().null_hits == []
+    assert not _row(matches=[]).mutual
+    assert head_sisters._column("m--x/L0/H1", 4) == 1
+
+
+def _null_row(slug, other, hits, shifts=10, mutual=True):
+    back = slug if mutual else "m/L9/H9"
+    match = _row().matches[0].model_copy(update={"back_slug": back})
+    return _row(slug=slug, other=other, matches=[match], null_shifts=shifts, null_hits=hits)
+
+
+def test_pair_null_counts_the_mutual_heads_in_each_shift():
+    rows = [
+        _null_row("m/L0/H0", "o", [0, 1, 2]),
+        _null_row("m/L0/H1", "o", [0, 1]),
+        _null_row("m/L0/H2", "o", [0, 9, 12], mutual=False),  # 12 is past the pair's shifts
+        _row(slug="m/L0/H3"),  # no null: left out
+        _null_row("m/L0/H0", "p", [], shifts=12),
+        _null_row("n/L0/H0", "o", [1], shifts=4, mutual=False),
+    ]
+    rows[2] = rows[2].model_copy(update={"null_shifts": 13})
+    found = head_sisters.pair_null(rows)
+    assert [(p.source, p.other) for p in found] == [("m", "o"), ("m", "p"), ("n", "o")]
+    m_o, m_p, n_o = found
+    # Shift counts: 0 → 3, 1 → 2, 2 → 1, 9 → 1, others 0. Two heads are mutual.
+    assert (m_o.heads, m_o.mutual, m_o.sisters, m_o.expected) == (3, 2, 2, 0.7)
+    assert m_o.p == round(3 / 11, 4)  # shifts 0 and 1, and the observation
+    assert (m_p.mutual, m_p.expected, m_p.p) == (1, 0.0, round(1 / 13, 4))
+    assert (n_o.mutual, n_o.sisters, n_o.p) == (0, 0, 1.0)  # every shift has at least 0
+
+
+def test_a_rerun_fills_the_null_of_an_old_row(registry, runner, monkeypatch, tmp_path):
+    twin = NeuronHookRunner(copy.deepcopy(runner.model), FakeTokenizer())
+    monkeypatch.setattr(cli_sisters, "_load_runner",
+                        lambda name, *a, **k: runner if name == "tiny" else twin)  # fmt: skip
+    monkeypatch.setattr(cli_sisters, "_reader", lambda name, revision: runner)
+    monkeypatch.setenv("OPENINTERPRETABILITY_ROTATION_CACHE", "0")
+    wiki, corpus = registry
+    out = tmp_path / "heads.jsonl"
+    old = _row(slug="tiny/L1/H1", other="tiny-twin", rotated=0.1)
+    out.write_text(old.model_dump_json() + "\n")
+    args = ["head-sisters", "--wiki-dir", str(wiki), "--corpus", str(corpus), "--out",
+            str(out), "--device", "cpu", "--model", "tiny", "--shifts", "7"]  # fmt: skip
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 0, result.output
+    assert "Filled the null of 1 rows of tiny against tiny-twin" in result.output
+    assert "Matched 0 heads of tiny against tiny-twin" in result.output
+    (row,) = head_sisters.load_rows(out)
+    assert row.matches == old.matches and row.rotated == 0.1  # only the null is new
+    assert row.null_shifts == 7 and set(row.null_hits) <= set(range(7))
+    assert "tiny → tiny-twin: 0 of 1 heads mutual, 0 sisters; null " in result.output
+    again = CliRunner().invoke(cli, args)
+    assert "Filled the null" not in again.output and "Reading" not in again.output
+    assert head_sisters.load_rows(out) == [row]
+    assert [p.name for p in tmp_path.iterdir() if ".tmp" in p.name] == []
