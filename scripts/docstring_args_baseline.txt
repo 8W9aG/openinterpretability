@@ -1604,10 +1604,9 @@ openinterpretability/harness/probing.py::collect
 openinterpretability/harness/probing.py::_run_to
 openinterpretability/harness/probing.py::_run_to.record_hidden
 openinterpretability/harness/probing.py::_run_to.record_residual
-openinterpretability/harness/probing.py::auroc
-openinterpretability/harness/probing.py::balanced_accuracy
-openinterpretability/harness/probing.py::fit_threshold
-openinterpretability/harness/probing.py::held_out_score
+openinterpretability/harness/probe_scores.py::auroc
+openinterpretability/harness/probe_scores.py::balanced_accuracy
+openinterpretability/harness/probe_scores.py::fit_threshold
 openinterpretability/harness/probing.py::standardiser
 openinterpretability/harness/probing.py::fit_logistic
 openinterpretability/harness/probing.py::mass_mean

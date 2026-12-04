@@ -20,10 +20,10 @@ import torch
 
 from openinterpretability.core.probing import CausalTests, DirectionEffect
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.probe_scores import auroc
 from openinterpretability.harness.probing import (
     TokenSet,
     Window,
-    auroc,
     collect,
     cosine,
     mass_mean,

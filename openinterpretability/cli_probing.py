@@ -11,6 +11,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, with_model_options
+from openinterpretability.core.probing import BOOTSTRAP_RESAMPLES, THIN_POSITIVES
 
 
 @cli.command("probe-compare")
@@ -36,6 +37,13 @@ from openinterpretability.cli import cli, with_model_options
 @click.option("--max-negative", default=8000, show_default=True, type=click.IntRange(1))
 @click.option("--seed", default=0, show_default=True, type=int)
 @click.option(
+    "--resamples",
+    default=BOOTSTRAP_RESAMPLES,
+    show_default=True,
+    type=click.IntRange(1),
+    help="Bootstrap resamples of the held-out documents, for each score's interval.",
+)
+@click.option(
     "--intervene",
     is_flag=True,
     help="Also steer with and project out each residual direction (mass-mean, logistic, "
@@ -53,6 +61,7 @@ def probe_compare(
     max_positive,
     max_negative,
     seed,
+    resamples,
     intervene,
     out,
     device,
@@ -90,6 +99,7 @@ def probe_compare(
             max_negative=max_negative,
             seed=seed,
             intervene=intervene,
+            resamples=resamples,
         )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -119,13 +129,20 @@ def _split(runner, train_path: Path, test_path, test_share: float, window_tokens
 
 def _echo_summary(report, out: Path) -> None:
     n, dense = report.neuron, report.sites[0].logistic
+    ci = n.balanced_accuracy_interval
     click.echo(
-        f"{report.slug}: neuron BA {n.balanced_accuracy:.3f}"
+        f"{report.slug}: neuron BA {n.balanced_accuracy:.3f} [{ci.low:.3f}, {ci.high:.3f}]"
         f" (line {n.balanced_accuracy_at_line:.3f}, rank {n.rank})"
         f" vs hidden probe {dense.balanced_accuracy:.3f},"
         f" residual {report.sites[1].logistic.balanced_accuracy:.3f};"
         f" cos {report.sites[0].logistic_cosine:+.2f}; k needed {report.neurons_needed} → {out}"
     )
+    # Below THIN_POSITIVES held-out positives one miss moves recall a lot (#3537).
+    if report.thin:
+        click.echo(
+            f"  thin: {report.test_positive} held-out positives, fewer than {THIN_POSITIVES};"
+            " read the intervals, not the points"
+        )
     for d in report.causal.directions if report.causal else []:
         click.echo(
             f"  {d.direction}: termination gap {d.termination_gap:+.2f}"

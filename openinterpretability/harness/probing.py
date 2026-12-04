@@ -17,6 +17,8 @@ neuron) and the residual stream after the layer's block. It fits:
   difference (Gurnee et al., 2023).
 
 Every score's threshold is fitted on the training tokens and tested on held-out ones.
+Each score has a bootstrap interval over the held-out documents
+(:mod:`openinterpretability.harness.probe_scores`).
 """
 
 from __future__ import annotations
@@ -31,10 +33,21 @@ from pathlib import Path
 import torch
 
 from openinterpretability.core.identifiers import Pole
-from openinterpretability.core.probing import NeuronScore, ProbeScore, SiteProbes, SparsePoint
+from openinterpretability.core.probing import (
+    BOOTSTRAP_RESAMPLES,
+    NeuronScore,
+    SiteProbes,
+    SparsePoint,
+)
 from openinterpretability.core.schemas import ACTIVATION_THRESHOLD
-from openinterpretability.core.stats import rank_columns
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward, pole_strength
+from openinterpretability.harness.probe_scores import (
+    Draws,
+    balanced_accuracy,
+    bootstrap_draws,
+    held_out_score,
+    with_intervals,
+)
 
 SPARSE_KS = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 NEEDED_MARGIN = 0.02  # a sparse probe "matches" the dense one within this balanced accuracy
@@ -52,11 +65,12 @@ class Window:
 
 @dataclass(frozen=True)
 class TokenSet:
-    """The kept tokens' hidden activations, residual stream and labels."""
+    """The kept tokens' hidden activations, residual stream, labels and documents."""
 
     hidden: torch.Tensor  # [n, d_mlp]
     residual: torch.Tensor  # [n, d_model]
     labels: torch.Tensor  # [n] bool
+    documents: torch.Tensor  # [n] long: the document of each token
 
     @property
     def counts(self) -> tuple[int, int]:
@@ -123,7 +137,7 @@ def collect(
     batch_size: int = 16,
 ) -> TokenSet:
     """The hidden activations and residual stream of ``layer`` at the kept positions."""
-    hidden, residual, labels = [], [], []
+    hidden, residual, labels, documents = [], [], [], []
     todo = [(w, k) for w, k in zip(wins, keep, strict=True) if k]
     pad = runner.tokenizer.pad_token_id or 0
     for start in range(0, len(todo), batch_size):
@@ -136,7 +150,14 @@ def collect(
             hidden.append(seen["hidden"][row, positions])
             residual.append(seen["residual"][row, positions])
             labels += [win.labels[i] for i in positions]
-    return TokenSet(torch.cat(hidden), torch.cat(residual), torch.tensor(labels, dtype=torch.bool))
+            # The bootstrap resamples whole documents, so each token keeps its document.
+            documents += [win.document] * len(positions)
+    return TokenSet(
+        torch.cat(hidden),
+        torch.cat(residual),
+        torch.tensor(labels, dtype=torch.bool),
+        torch.tensor(documents, dtype=torch.long),
+    )
 
 
 def _run_to(runner: NeuronHookRunner, layer: int, ids, mask) -> dict[str, torch.Tensor]:
@@ -158,40 +179,6 @@ def _run_to(runner: NeuronHookRunner, layer: int, ids, mask) -> dict[str, torch.
     finally:
         handle.remove()
     return seen
-
-
-def auroc(scores: torch.Tensor, labels: torch.Tensor) -> float:
-    """Mann–Whitney AUROC with ties counted half (pole strengths are mostly zeros)."""
-    ranks = rank_columns(scores[:, None].float())[:, 0]
-    n_pos = int(labels.sum())
-    n_neg = len(labels) - n_pos
-    return float((ranks[labels].sum() - n_pos * (n_pos - 1) / 2) / (n_pos * n_neg))
-
-
-def balanced_accuracy(predicted: torch.Tensor, labels: torch.Tensor) -> float:
-    """The mean of the true positive and true negative rates."""
-    tpr = (predicted & labels).sum() / labels.sum()
-    tnr = (~predicted & ~labels).sum() / (~labels).sum()
-    return float((tpr + tnr) / 2)
-
-
-def fit_threshold(scores: torch.Tensor, labels: torch.Tensor) -> float:
-    """The cut ``score >= t`` with the best balanced accuracy on these tokens."""
-    values = scores.unique()
-    pos, neg = scores[labels].sort().values, scores[~labels].sort().values
-    tpr = (len(pos) - torch.searchsorted(pos, values)) / len(pos)
-    fpr = (len(neg) - torch.searchsorted(neg, values)) / len(neg)
-    return float(values[(tpr + 1 - fpr).argmax()])
-
-
-def held_out_score(
-    train: torch.Tensor, train_y: torch.Tensor, test: torch.Tensor, test_y: torch.Tensor
-) -> ProbeScore:
-    """Fit a threshold on the training scores, and score the test scores with it."""
-    t = fit_threshold(train, train_y)
-    return ProbeScore(
-        balanced_accuracy=balanced_accuracy(test >= t, test_y), auroc=auroc(test, test_y)
-    )
 
 
 def standardiser(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -265,6 +252,7 @@ def site_probes(
     test_y: torch.Tensor,
     pole_direction: torch.Tensor,
     fitted: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
+    draws: Draws = (),
 ) -> SiteProbes:
     """Score one site's fitted probes, and compare them with the pole.
 
@@ -274,8 +262,8 @@ def site_probes(
     return SiteProbes(
         site=site,
         width=train.shape[1],
-        logistic=held_out_score(train @ w + b, train_y, test @ w + b, test_y),
-        mass_mean=held_out_score(train @ d, train_y, test @ d, test_y),
+        logistic=held_out_score(train @ w + b, train_y, test @ w + b, test_y, draws),
+        mass_mean=held_out_score(train @ d, train_y, test @ d, test_y, draws),
         logistic_cosine=cosine(w, pole_direction),
         mass_mean_cosine=cosine(d, pole_direction),
     )
@@ -295,6 +283,7 @@ def sparse_curve(
     neuron: int,
     l2: float,
     ks: Iterable[int] = SPARSE_KS,
+    draws: Draws = (),
 ) -> tuple[list[SparsePoint], int]:
     """k-sparse probes, and the audited neuron's rank by separation (1 = best)."""
     order = separation(train, train_y).argsort(descending=True)
@@ -309,7 +298,7 @@ def sparse_curve(
             SparsePoint(
                 k=k,
                 score=held_out_score(
-                    train[:, cols] @ w + b, train_y, test[:, cols] @ w + b, test_y
+                    train[:, cols] @ w + b, train_y, test[:, cols] @ w + b, test_y, draws
                 ),
                 includes_neuron=rank <= k,
             )
@@ -318,15 +307,36 @@ def sparse_curve(
 
 
 def neuron_score(
-    train: TokenSet, test: TokenSet, neuron: int, pole: Pole, line: float, rank: int
+    train: TokenSet,
+    test: TokenSet,
+    neuron: int,
+    pole: Pole,
+    line: float,
+    rank: int,
+    draws: Draws = (),
 ) -> NeuronScore:
-    """Score one neuron pole as a probe for the concept."""
+    """Score one neuron pole as a probe for the concept, fitted and at the protocol's line."""
     strength = [pole_strength(s.hidden[:, neuron], pole) for s in (train, test)]
-    score = held_out_score(strength[0], train.labels, strength[1], test.labels)
+    score = held_out_score(strength[0], train.labels, strength[1], test.labels, draws)
+
+    # A review reads the pole at the line with no fitted cut, so score it there too.
+    def at_line(s: torch.Tensor, y: torch.Tensor) -> tuple[float, float]:
+        """The balanced accuracy and the recall when the line is the cut.
+
+        Args:
+            s: The pole's strengths.
+            y: The labels.
+        """
+        active = s >= line
+        return balanced_accuracy(active, y), float(active[y].float().mean())
+
+    names = ("balanced_accuracy_at_line", "recall_at_line")
+    held = test.labels
     return NeuronScore(
         **score.model_dump(),
+        **with_intervals(at_line, names, strength[1], held, draws),
+        false_positive_rate_at_line=float((strength[1][~held] >= line).float().mean()),
         line=line,
-        balanced_accuracy_at_line=balanced_accuracy(strength[1] >= line, test.labels),
         rank=rank,
     )
 
@@ -394,10 +404,13 @@ def compare(
     seed: int,
     l2: float = DEFAULT_L2,
     intervene: bool = False,
+    resamples: int = BOOTSTRAP_RESAMPLES,
 ) -> dict:
     """Every score of :class:`ProbeComparison` except what names the labels.
 
-    With ``intervene``, it also runs ``probe_steering.residual_tests``.
+    Each held-out score gets an interval over ``resamples`` bootstrap resamples of the
+    held-out documents, seeded by ``seed``. With ``intervene``, it also runs
+    ``probe_steering.residual_tests``.
     """
     ident = submission.identifier
     layer, neuron, pole = ident.layer, ident.neuron_idx, ident.pole
@@ -409,30 +422,30 @@ def compare(
     basis = sign * torch.nn.functional.one_hot(torch.tensor(neuron), train.hidden.shape[1])
     write = sign * runner.neuron_output_direction(layer, neuron).float().cpu()
     y, yt = train.labels, test.labels
-    fitted = fit_probes(train.residual, y, l2)
-    hidden = fit_probes(train.hidden, y, l2)
+    draws = bootstrap_draws(test.documents, yt, resamples, seed)
+    fitted, hidden = fit_probes(train.residual, y, l2), fit_probes(train.hidden, y, l2)
     sites = [
-        site_probes("mlp_hidden", train.hidden, y, test.hidden, yt, basis, hidden),
-        site_probes("residual", train.residual, y, test.residual, yt, write, fitted),
+        site_probes("mlp_hidden", train.hidden, y, test.hidden, yt, basis, hidden, draws),
+        site_probes("residual", train.residual, y, test.residual, yt, write, fitted, draws),
     ]
-    sparse, rank = sparse_curve(train.hidden, y, test.hidden, yt, neuron, l2)
+    sparse, rank = sparse_curve(train.hidden, y, test.hidden, yt, neuron, l2, draws=draws)
     line = ACTIVATION_THRESHOLD * submission.max_activation
     causal = None
     if intervene:  # imported here: probe_steering imports this module
         from openinterpretability.harness.probe_steering import residual_tests
 
         causal = residual_tests(runner, layer, fitted, write, (train_wins, test_wins), keeps, sets)
-    (train_pos, train_neg), (test_pos, test_neg) = train.counts, test.counts
     return {
         "slug": ident.slug,
         "explanation": submission.natural_language_explanation,
         "seed": seed,
         "l2": l2,
-        "train_positive": train_pos,
-        "train_negative": train_neg,
-        "test_positive": test_pos,
-        "test_negative": test_neg,
-        "neuron": neuron_score(train, test, neuron, pole, line, rank),
+        "train_positive": train.counts[0],
+        "train_negative": train.counts[1],
+        "test_positive": test.counts[0],
+        "test_negative": test.counts[1],
+        "bootstrap_resamples": resamples,
+        "neuron": neuron_score(train, test, neuron, pole, line, rank, draws),
         "sites": sites,
         "sparse": sparse,
         "neurons_needed": neurons_needed(sparse, sites[0]),
