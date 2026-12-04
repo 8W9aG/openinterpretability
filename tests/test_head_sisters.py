@@ -424,7 +424,7 @@ def test_pair_null_counts_the_mutual_heads_in_each_shift():
     rows = [
         _null_row("m/L0/H0", "o", [0, 1, 2]),
         _null_row("m/L0/H1", "o", [0, 1]),
-        _null_row("m/L0/H2", "o", [0, 9, 12], mutual=False),  # 12 is past the pair's shifts
+        _null_row("m/L0/H2", "o", [0, 9, 10, 12], mutual=False),  # 10 and 12: past the shifts
         _row(slug="m/L0/H3"),  # no null: left out
         _null_row("m/L0/H0", "p", [5], shifts=12),
         _null_row("n/L0/H0", "o", [1], shifts=4, mutual=False),

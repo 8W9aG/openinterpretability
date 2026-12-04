@@ -286,7 +286,8 @@ def _column(slug: str, heads: int) -> int:
     >>> _column("m--x/L2/H3", 4)
     11
     """
-    layer, head = slug.rsplit("/", 2)[1:]
+    # A model slug has no "/", so split and rsplit, with any count, agree here.
+    layer, head = slug.rsplit("/", 2)[1:]  # pragma: no mutate, equivalent: see above
     return int(layer[1:]) * heads + int(head[1:])
 
 

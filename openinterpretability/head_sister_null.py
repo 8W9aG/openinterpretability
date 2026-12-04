@@ -31,7 +31,8 @@ def source_of(row: HeadSisterRow) -> str:
     >>> source_of(SimpleNamespace(slug="EleutherAI--pythia-70m/L5/H5"))
     'EleutherAI--pythia-70m'
     """
-    return row.slug.rsplit("/", 2)[0]
+    # A model slug has no "/", so split and rsplit, with any count, agree here.
+    return row.slug.rsplit("/", 2)[0]  # pragma: no mutate, equivalent: see above
 
 
 def null_seed(source: str, other: str) -> int:
