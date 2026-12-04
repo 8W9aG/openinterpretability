@@ -81,8 +81,8 @@ The shares are weighted by each layer's loss rise, as above. Under mean ablation
 - **L0 holds most of the effect, and its explanations keep most of it.** L0 gives 75% of the summed loss rise under resample ablation, and 90% under mean ablation. Its 23 VERIFIED poles bring back 7.6% of the L0 rise with real activations and 7.1% with simulated ones (resample). Under mean ablation the two are 8.5% and 6.1%.
 - **After L0, the explanations keep about a fifth of what the units keep.** Under resample ablation, layers L1–L11 bring back 2.12% with real activations and 0.41% with simulated ones. That is still about 6 times the random share.
 - **L10 is the exception.** Its 15 VERIFIED poles bring back 18.1% with real activations and 14.1% with simulated ones (resample).
-- **The simulated share is below the random share in 8 of 12 layers (resample).** The real share is below it in 5 of 12. In those layers, setting a pole to a predicted activation, with 0 at every token that the answer leaves out, moves the layer further from its normal output than a random kept pole does.
-- **Mean ablation is too noisy for the small layers on this sample.** After L0, the mean-ablation rises are 0.01–0.13 nats. Single poles then swing the share by tens of points: L3 is −0.523 with real activations and +0.038 with simulated ones, and L10 is −0.014 and −0.291. Use the resample rows for the comparison.
+- **The simulated share is below the random share in 8 of 12 layers (resample).** The real share is below it in 5 of 12. In those layers, the predicted activations move the layer further from its normal output than a random kept pole does. One possible cause: each token that an answer leaves out is set to 0.
+- **Mean ablation is too noisy for the small layers on this sample.** After L0, the mean-ablation rises are 0.01–0.13 nats. Single poles then swing the share by tens of points. L3 is −0.523 with real activations and +0.038 with simulated ones. L10 is −0.014 and −0.291. Use the resample rows for the comparison.
 
 **Limits.**
 
