@@ -108,8 +108,11 @@ def _replace_output(fn: Edit):
     return hook
 
 
-def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | None):
-    """Run the model with ``fn`` on ``layer``'s output.
+def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | None, at):
+    """Run the model with ``fn`` on ``layer``'s output, and read it at the positions ``at``.
+
+    Only the positions ``at`` leave the device. The logits of a whole batch can be
+    hundreds of megabytes, so copying them all to the CPU is slow.
 
     Args:
         runner: The model.
@@ -117,9 +120,11 @@ def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | Non
         ids: The token ids, ``[batch, seq]``.
         mask: The attention mask, ``[batch, seq]``.
         fn: The edit, or None for a clean run.
+        at: The (rows, columns) of the positions to read.
 
     Returns:
-        The last block's output and the logits, both as float32 on the CPU.
+        The last block's output and the next-token log-probabilities at ``at``, both
+        as float32 on the CPU.
     """
     seen: dict[str, torch.Tensor] = {}
 
@@ -132,7 +137,7 @@ def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | Non
             output: The block's output: a tensor, or a tuple whose first item is one.
         """
         out = output[0] if isinstance(output, tuple) else output
-        seen["last"] = out.detach().float().cpu()
+        seen["last"] = out.detach()[at].float().cpu()
 
     handles = []
     if fn is not None:  # registered first, so the recorder sees the edit at the last block
@@ -143,7 +148,7 @@ def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | Non
     finally:
         for handle in handles:
             handle.remove()
-    return seen["last"], logits.detach().float().cpu()
+    return seen["last"], logits.detach()[at].float().log_softmax(-1).cpu()
 
 
 class Measured(NamedTuple):
@@ -247,14 +252,12 @@ def readout_scores(
         rows = [r for r, (_, k) in enumerate(batch) for _ in k]
         cols = [i for _, k in batch for i in k]
         next_ids = _next_ids(batch, rows, cols)
-        last, logits = _readout_run(runner, layer, ids, mask, None)
-        scores["clean"].append(last[rows, cols] @ readout)
-        clean = logits[rows, cols].log_softmax(-1)
+        last, clean = _readout_run(runner, layer, ids, mask, None, (rows, cols))
+        scores["clean"].append(last @ readout)
         nexts["clean"].append(_next_logp(clean, next_ids))
         for name, fn in variants.items():
-            last, logits = _readout_run(runner, layer, ids, mask, fn)
-            scores[name].append(last[rows, cols] @ readout)
-            edited = logits[rows, cols].log_softmax(-1)
+            last, edited = _readout_run(runner, layer, ids, mask, fn, (rows, cols))
+            scores[name].append(last @ readout)
             nexts[name].append(_next_logp(edited, next_ids))
             # KL(clean ‖ edited); clamped, because rounding can make a near-zero KL negative.
             kl[name] += float((clean.exp() * (clean - edited)).sum(-1).clamp(min=0).sum())
