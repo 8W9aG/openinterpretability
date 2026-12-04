@@ -239,12 +239,14 @@ def candidates_for(state: NeuronState, slugs: set[str], claims: Sequence[str], n
     kinds += _opposite_pole(state, slugs, commands)
 
     factor, notes = _decay(state, claims, now)
+    # The unit's own follow-ups say why it has no revise, for `next --top` (#8947).
+    own = [state.exhausted] if state.exhausted else []
     for kind, why, commands, slug in kinds:
         yield Candidate(
             kind=kind,
             model=ident.model_name,
             weight=BASE_WEIGHTS[kind] * factor,
-            rationale="; ".join([why, *notes]),
+            rationale="; ".join([why, *notes, *([] if slug else own)]),
             commands=commands,
             slug=slug or ident.slug,
             skills=SKILLS[kind],
@@ -324,7 +326,11 @@ Kind = tuple[str, str, list[str], str | None]  # kind, why, commands, slug (if a
 
 
 def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
-    """Follow-ups on the record's own verdict: re-evaluate, review, revise or replicate."""
+    """Follow-ups on the record's own verdict: re-evaluate, review, revise or replicate.
+
+    An exhausted unit (``NeuronState.exhausted``) gets no follow-up that writes a new
+    hypothesis, ``revise`` or ``new_hypothesis`` (#8947). Its other follow-ups stay.
+    """
     record, verdict = state.record, state.record.verdict
     kinds: list[Kind] = []
     if verdict.policy is None or verdict.policy.protocol_version != PROTOCOL_VERSION:
@@ -341,16 +347,17 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
         *c.revise,
         "open-interpretability verify --audit-file <new submission> --corpus <scan corpus>",
     ]
+    new: Kind | None = None  # a follow-up that writes a new hypothesis
     if state.contested_hypothesis:  # a newer hypothesis failed after a VERIFIED one (#4654)
-        kinds.append(("revise", "contested; submit one that addresses both", resubmit, None))
+        new = ("revise", "contested; submit one that addresses both", resubmit, None)
     elif state.contested:
         why = "its reviews split evenly between VERIFIED and not; one more settles it"
         kinds.append(("resolve", why, [c.review], None))
     elif verdict.status == "NEEDS_REVISION":
-        kinds.append(("revise", f"failed gates: {', '.join(failed) or 'unknown'}", resubmit, None))
+        new = ("revise", f"failed gates: {', '.join(failed) or 'unknown'}", resubmit, None)
     elif verdict.status == "REJECTED":
         why = "rejected; the null result stands, so try another idea"
-        kinds.append(("new_hypothesis", why, resubmit, None))
+        new = ("new_hypothesis", why, resubmit, None)
     elif len(state.reviewers) < 2:
         kinds.append(("replicate", "verified by only one reviewer model", [c.review], None))
     elif not state.independent_reviews:
@@ -358,6 +365,8 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
     else:
         why = "verified and replicated; look for counterexamples"
         kinds.append(("challenge", why, [c.review], None))
+    if new is not None and not state.exhausted:
+        kinds.append(new)
     return kinds
 
 

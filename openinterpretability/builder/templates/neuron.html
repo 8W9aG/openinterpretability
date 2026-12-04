@@ -33,6 +33,9 @@
         <p class="mt-2 text-xs text-slate-500"><a class="underline-offset-2 hover:underline" href="{{ root }}{{ s.prior.href }}">This hypothesis</a> stands. A newer one wasn't verified, and doesn't overturn it.</p>
         {% call read_more() %}<p class="text-xs">A NEEDS_REVISION result never overturns a verified hypothesis. A REJECTED one must score at least {{ s.margin }} higher on held-out detection.</p>{% endcall %}
         {% endif %}
+        {% if s.exhausted and not s.verified %}
+        <p class="mt-2 text-xs text-slate-500">{{ s.exhausted[0] | upper }}{{ s.exhausted[1:] }}. So <code>open-interpretability next</code> draws no new hypothesis on it.</p>
+        {% endif %}
         {% if s.readings | length > 1 %}
         <p class="mt-2 text-xs text-slate-500">{% if s.contested and not s.prior %}Contested, with reviews split evenly and detection scores within {{ s.margin }}:{% elif s.contested %}The reviews of the newer hypothesis:{% elif s.dissent %}Most reviews of this hypothesis agree ({{ s.readings | length - s.dissent }} of {{ s.readings | length }}):{% else %}Every review of this hypothesis agrees:{% endif %}
           {% for r in s.readings %}<a class="underline-offset-2 hover:underline" href="{{ root }}{{ r.href }}">{{ r.record.verdict.status | replace('_', ' ') | lower }}</a> by <a class="font-mono underline-offset-2 hover:underline" href="{{ root }}{{ agent_href(r.record.verdict.reviewer_agent_model) }}" title="recorded as {{ r.record.verdict.reviewer_agent_model }}">{{ agent_name(r.record.verdict.reviewer_agent_model) }}</a>{{ "; " if not loop.last }}{% endfor %}.
