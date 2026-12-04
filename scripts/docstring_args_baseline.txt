@@ -1352,9 +1352,6 @@ openinterpretability/harness/devices.py::out_of_memory
 openinterpretability/harness/devices.py::retry
 openinterpretability/harness/devices.py::rerun_on_cpu
 openinterpretability/harness/devices.py::_probe_mps
-openinterpretability/harness/dictionaries.py::DictionarySpec.neuronpedia_source
-openinterpretability/harness/dictionaries.py::DictionarySpec.file
-openinterpretability/harness/dictionaries.py::dictionary_spec
 openinterpretability/harness/dictionaries.py::gate_logits
 openinterpretability/harness/dictionaries.py::layer_gate_logits
 openinterpretability/harness/dictionaries.py::Dictionary._input
