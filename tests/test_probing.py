@@ -240,3 +240,45 @@ def test_direction_effect_shares_are_of_the_right_class():
     e = direction_effect("pole", t([1.0, 0.0]), t([1.0, 0.0]), got, t([True, False]))
     assert (e.direction, e.seed) == ("pole", None)
     assert (e.termination_gap, e.raise_shift, e.lower_shift) == (0.75, 0.25, 0.25)
+
+
+def test_readout_scores_read_blocks_that_return_tuples(toy_model):
+    """Hugging Face blocks return a tuple whose first item is the hidden state."""
+    from types import SimpleNamespace
+
+    from openinterpretability.harness.probe_steering import readout_scores
+
+    class TupleBlock(torch.nn.Module):
+        def __init__(self, block):
+            super().__init__()
+            self.mlp = block.mlp
+
+        def forward(self, x):
+            return (x + self.mlp(x), None)
+
+    class TupleModel(torch.nn.Module):
+        def __init__(self, model):
+            super().__init__()
+            self.embed, self.lm_head = model.embed, model.lm_head
+            self.model = torch.nn.Module()
+            self.model.layers = torch.nn.ModuleList(TupleBlock(b) for b in model.model.layers)
+
+        def get_input_embeddings(self):
+            return self.embed
+
+        def get_output_embeddings(self):
+            return self.lm_head
+
+        def forward(self, input_ids, attention_mask=None):
+            x = self.embed(input_ids)
+            for block in self.model.layers:
+                x = block(x)[0]
+            return SimpleNamespace(logits=self.lm_head(x))
+
+    wins = [Window([1, 2, 3, 4], [False, True, False, True], 0)]
+    args = (wins, [[1, 2, 3]], 0, torch.ones(8), {"big": lambda x: x + 5.0})
+    plain = readout_scores(NeuronHookRunner(toy_model, OffsetTokenizer()), *args)
+    tupled = readout_scores(NeuronHookRunner(TupleModel(toy_model), OffsetTokenizer()), *args)
+    for name in ("clean", "big"):
+        assert torch.allclose(plain[name].scores, tupled[name].scores, atol=1e-6)
+        assert plain[name].kl == pytest.approx(tupled[name].kl, abs=1e-6)

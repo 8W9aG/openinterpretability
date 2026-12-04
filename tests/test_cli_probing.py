@@ -130,6 +130,12 @@ def test_compare_signs_the_pole_basis_and_write(setup, monkeypatch, pole):
         seen["pole"] = args[3]
         return score(*args)
 
+    def spy_needed(points, dense):
+        seen["needed"] = dense.site
+        return needed(points, dense)
+
+    needed = probing.neurons_needed
+    monkeypatch.setattr(probing, "neurons_needed", spy_needed)
     monkeypatch.setattr(probing, "site_probes", spy_site)
     monkeypatch.setattr(probing, "neuron_score", spy_score)
     result = _run(record, _labels(tmp_path / "train.jsonl"), tmp_path / "r.json")
@@ -142,6 +148,7 @@ def test_compare_signs_the_pole_basis_and_write(setup, monkeypatch, pole):
     write = _load_runner().neuron_output_direction(ident.layer, ident.neuron_idx).float()
     assert torch.allclose(seen["residual"], sign * write)
     assert seen["pole"] == pole
+    assert seen["needed"] == "mlp_hidden"  # neurons needed is against the hidden-layer probe
 
 
 def test_no_intervene_records_no_causal_tests(setup):
