@@ -28,6 +28,7 @@ from openinterpretability.core.paths import (
     DEFAULT_EXCHANGE_DIR,
     DEFAULT_SUBMISSIONS_DIR,
     DEFAULT_WIKI_DIR,
+    PROBE_HARDNESS_DIR,
     PROBES_SUFFIX,
     PROMPT_SUFFIX,
     REVIEWER_DRIFT_DIR,
@@ -43,6 +44,7 @@ BLOCKED_DIRS = (
     Path("build"),  # sample records and wikis that `make` builds
     Path("logs"),  # logs of driver sessions
     REVIEWER_DRIFT_DIR,  # the drift panel's expected verdicts and earlier runs (#3199)
+    PROBE_HARDNESS_DIR,  # the probe hardness sample, which names the records (#3208)
 )
 """Directories, relative to the project root, that hold probe activations."""
 

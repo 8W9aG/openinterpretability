@@ -319,8 +319,29 @@ def test_device_ane_forces_scans_on_the_ane(monkeypatch):
 # -- the real ANE ------------------------------------------------------------
 
 
+# On a loaded machine, the child's cold import of torch, transformers and coremltools can take
+# minutes. Once it took more than pytest's 180 s timeout, and the xdist worker stopped (#8956).
+# So the tests that start a child get their own pytest timeout. The parent waits for the child
+# a little less than that. The child's hang check starts only after its imports. On an idle
+# machine, the imports take about 2.5 s and the Core ML work takes about 1.5 s.
+ANE_TEST_SECONDS = 600
+ANE_CHILD_SECONDS = ANE_TEST_SECONDS - 60
+ANE_WORK_SECONDS = 120
+
+
+def _real_ane(test):
+    """Mark a test that runs a child on the real ANE: skip it without one, and give it time."""
+    needs_ane = pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
+    return needs_ane(pytest.mark.timeout(ANE_TEST_SECONDS)(test))
+
+
 def _run_ane_subprocess(body: str, *args: str) -> None:
-    """Run real Core ML / ANE code in a fresh subprocess so macOS Core ML never poisons forks."""
+    """Run real Core ML / ANE code in a fresh subprocess so macOS Core ML never poisons forks.
+
+    After its imports, the child has ``ANE_WORK_SECONDS`` to finish. If it is still busy, it
+    writes its stacks to stderr and exits, and the test fails with that stack. The parent
+    kills a child that is still alive after ``ANE_CHILD_SECONDS``.
+    """
     setup = (
         "import sys, time, numpy as np, torch\n"
         "from pathlib import Path\n"
@@ -337,17 +358,20 @@ def _run_ane_subprocess(body: str, *args: str) -> None:
         "max_position_embeddings=64)).eval()\n"
         "backend.SEQS = (16, 32, 64)\n"
         "backend.SHAPE_TOKENS = 64\n"
+        "import faulthandler\n"
+        f"faulthandler.dump_traceback_later({ANE_WORK_SECONDS}, exit=True)\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", setup + body, *args],
         capture_output=True,
         text=True,
         check=False,
+        timeout=ANE_CHILD_SECONDS,
     )
     assert done.returncode == 0, done.stderr
 
 
-@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
+@_real_ane
 def test_the_ane_scans_a_tiny_model_and_the_cache_keeps_it(tmp_path):
     _run_ane_subprocess(
         """
@@ -371,7 +395,7 @@ assert len(builds) == len(store.entries())
     )
 
 
-@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
+@_real_ane
 def test_an_idle_model_does_not_crash_the_process(tmp_path):
     _run_ane_subprocess(
         """
@@ -540,7 +564,7 @@ def test_a_chunk_reads_the_same_weights_from_the_checkpoint(tiny_qwen2, tmp_path
     assert read.model.embed_tokens.weight.is_meta  # chunk 0 only
 
 
-@pytest.mark.skipif(not devices.ane_possible(), reason="needs Apple's Neural Engine")
+@_real_ane
 def test_a_chain_of_chunks_on_the_ane_matches_torch(tmp_path):
     _run_ane_subprocess(
         """

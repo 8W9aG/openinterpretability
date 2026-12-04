@@ -46,7 +46,6 @@ openinterpretability/cli_costs.py::registry_costs
 openinterpretability/cli_crossref.py::aligned_latents
 openinterpretability/cli_errata.py::draft_erratum
 openinterpretability/cli_evidence.py::write_evidence
-openinterpretability/cli_evidence.py::audit
 openinterpretability/cli_evidence.py::ask_proposer
 openinterpretability/cli_neuronpedia.py::_row
 openinterpretability/cli_neuronpedia.py::_verdict
@@ -104,7 +103,6 @@ openinterpretability/harness/memory.py::recompute_below
 openinterpretability/harness/patcher.py::ActivationPatcher.patch
 openinterpretability/harness/patchscope.py::_continue
 openinterpretability/harness/probing.py::fit_logistic
-openinterpretability/harness/probing.py::compare
 openinterpretability/harness/scan.py::TopExamples.top
 openinterpretability/harness/sister_passes.py::_Stages.source_series
 openinterpretability/harness/sister_passes.py::_Stages._correlate
@@ -190,7 +188,7 @@ scripts/figures_why_rest.py::loss
 scripts/figures_why_rest_equal.py::equal_rest
 scripts/figures_why_rest_push.py::_push_depth_panel
 scripts/figures_why_rest_push.py::push
-scripts/ground_truth.py::label
+scripts/ground_truth_rules.py::label
 scripts/ground_truth.py::plant
 scripts/ground_truth.py::scan
 scripts/ground_truth.py::summary

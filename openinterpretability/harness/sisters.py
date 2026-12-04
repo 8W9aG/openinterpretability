@@ -36,6 +36,7 @@ from pathlib import Path
 
 import torch
 
+from openinterpretability.core.legacy_names import LEGACY
 from openinterpretability.core.legacy_names import cache_base as _cache_base
 from openinterpretability.core.schemas import Pole
 from openinterpretability.harness.hooks import NeuronHookRunner
@@ -112,22 +113,29 @@ class Correlations:
 ROTATION_CACHE_ENV = "OPENINTERPRETABILITY_ROTATION_CACHE"  # a folder, or "0" to turn the cache off
 
 
-def _seed(model_name: str, layer: int) -> int:
-    digest = hashlib.sha256(f"open-interpretability sisters {model_name} {layer}".encode()).digest()
+# The prefix of the string that seeds each rotation, by seed name. Issue #3699 changed the
+# prefix on 2026-11-14. Sister rows written before it have ``rotation_seed: legacy`` (#9040).
+ROTATION_SEEDS = {"current": "open-interpretability sisters", "legacy": f"{LEGACY} sisters"}
+
+
+def _seed(model_name: str, layer: int, seed: str = "current") -> int:
+    text = ROTATION_SEEDS[seed]
+    digest = hashlib.sha256(f"{text} {model_name} {layer}".encode()).digest()
     return int.from_bytes(digest[:8])
 
 
-def rotation(model_name: str, layer: int, width: int) -> torch.Tensor:
+def rotation(model_name: str, layer: int, width: int, seed: str = "current") -> torch.Tensor:
     """Return a Haar-random orthogonal ``[width, width]`` matrix.
 
     It is the QR of a Gaussian, with signs fixed. It is seeded by model and layer, so a
-    rerun draws the same one. The float64 QR takes minutes for a wide layer, so the result
-    is cached on disk (:func:`rotation_cache`, issue #3646).
+    rerun draws the same one. ``seed`` names the seed's prefix in :data:`ROTATION_SEEDS`.
+    The float64 QR takes minutes for a wide layer, so the result is cached on disk
+    (:func:`rotation_cache`, issue #3646).
     """
-    path = rotation_cache(model_name, layer, width)
+    path = rotation_cache(model_name, layer, width, seed)
     if path is not None and path.exists():
         return torch.load(path, weights_only=True)
-    generator = torch.Generator().manual_seed(_seed(model_name, layer))
+    generator = torch.Generator().manual_seed(_seed(model_name, layer, seed))
     q, r = torch.linalg.qr(torch.randn(width, width, generator=generator, dtype=torch.float64))
     signs = torch.sign(torch.diagonal(r))
     matrix = (q * signs).float()  # pragma: no mutate, equivalent: signs are 1 or -1
@@ -139,7 +147,7 @@ def rotation(model_name: str, layer: int, width: int) -> torch.Tensor:
     return matrix
 
 
-def rotation_cache(model_name: str, layer: int, width: int) -> Path | None:
+def rotation_cache(model_name: str, layer: int, width: int, seed: str = "current") -> Path | None:
     """Where :func:`rotation` caches a matrix, or ``None`` when the cache is off.
 
     The folder is ``$OPENINTERPRETABILITY_ROTATION_CACHE``, else
@@ -151,7 +159,8 @@ def rotation_cache(model_name: str, layer: int, width: int) -> Path | None:
     if folder == "0":
         return None
     root = Path(folder) if folder else _cache_base() / "rotations"
-    name = f"{model_name.replace('/', '--')}--L{layer}--w{width}--seed{_seed(model_name, layer)}"
+    number = _seed(model_name, layer, seed)
+    name = f"{model_name.replace('/', '--')}--L{layer}--w{width}--seed{number}"
     return root / f"{name}--torch{torch.__version__}.pt"
 
 
@@ -290,6 +299,7 @@ def find_sisters(
     batch_tokens: int = BATCH_TOKENS,
     progress=None,
     directions: Sequence[torch.Tensor] | None = None,
+    seed: str = "current",
 ) -> tuple[dict[Unit, Sisters], int]:
     """Return each of ``units`` (in ``source``) with its sisters in ``other``, over ``texts``.
 
@@ -300,11 +310,14 @@ def find_sisters(
 
     With ``directions``, each unit ``(layer, j, pole)`` is a superposition: the unit
     vector ``directions[j]`` over that layer's MLP hidden activations (#4439).
+
+    ``seed`` names the rotations' seed in :data:`ROTATION_SEEDS`. Use ``legacy`` to search
+    a row with ``rotation_seed: legacy`` again (#9040).
     """
     units = list(dict.fromkeys(units))
     pair = _Pair(source, other, texts, batch_tokens, progress)
     matches = _forward(pair, units, k, directions)
-    back_of, rotated, tokens = _backward(pair, units, matches, other_name, directions)
+    back_of, rotated, tokens = _backward(pair, units, matches, other_name, directions, seed)
     out = {}
     for i, unit in enumerate(units):
         back = [back_of[(m.layer, m.neuron_idx, m.pole)] for m in matches[i]]
@@ -354,7 +367,12 @@ def _forward(pair: _Pair, units: Sequence[Unit], k: int, directions=None) -> lis
 
 
 def _backward(
-    pair: _Pair, units: Sequence[Unit], matches: list[list[Match]], name: str, directions=None
+    pair: _Pair,
+    units: Sequence[Unit],
+    matches: list[list[Match]],
+    name: str,
+    directions,
+    seed: str,
 ):
     """Run pass 2, and return its three results.
 
@@ -368,7 +386,7 @@ def _backward(
         by_layer.setdefault(ms[0].layer, []).append(i)
     widths = _Pair.widths(pair.other)
     device = pair.other.device
-    turns = {layer: rotation(name, layer, widths[layer]).to(device) for layer in by_layer}
+    turns = {layer: rotation(name, layer, widths[layer], seed).to(device) for layer in by_layer}
     back = Correlations(len(found))
     rotated = {layer: Correlations(len(idx)) for layer, idx in by_layer.items()}
     every = range(pair.source.n_layers)

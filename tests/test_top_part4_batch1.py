@@ -467,6 +467,7 @@ def test_coverage_verified_windows_keep_poles_recovered_and_layer_row(monkeypatc
         "layer": 2,
         "width": 4,
         "verified_poles": 1,
+        "ablation": "mean",
         "loss_clean": 1.0,
         "loss_ablated": 3.0,
         "loss_kept_verified": 2.0,

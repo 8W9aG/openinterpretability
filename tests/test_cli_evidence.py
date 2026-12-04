@@ -56,7 +56,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
         identifier="ident", top_examples=["ex"], vocabulary_lens="lens", confounds="conf",
         correlated_neurons=["n"], head_profile=None, input_attribution="attr",
         dictionary_profile=None, first_token_floor=0.0, superposition_profile="sp",
-        manifold="mf",
+        manifold="mf", activation_histogram="hist",
     )  # fmt: skip
     agent, draft = ask_proposer("openai/gpt-test", evidence, True, "related text")
     assert draft == "draft" and agent.model == "openai/gpt-test"
@@ -64,7 +64,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
     ((model, args, kwargs),) = asked
     assert args == ("ident", ["ex"], "lens", "conf", ["n"], None, "attr", None, False, True,
                     "related text")  # fmt: skip
-    assert kwargs == {"superposition_profile": "sp", "manifold": "mf"}
+    assert kwargs == {"superposition_profile": "sp", "manifold": "mf", "histogram": "hist"}
 
 
 def test_a_one_step_audit_asks_the_proposer_and_writes_the_submission(
@@ -85,6 +85,7 @@ def test_a_one_step_audit_asks_the_proposer_and_writes_the_submission(
         explanation="Fires on repeated letters.",
         activating_tokens=["a"],
         mechanism="retrospective",
+        output_effect="Writes more repeated letters.",
         counterfactuals=[
             CounterfactualDraft(
                 base_prompt=b, counterfactual_prompt=c, expected_delta=0.5, rationale="r"
@@ -104,4 +105,5 @@ def test_a_one_step_audit_asks_the_proposer_and_writes_the_submission(
     sub = NeuronAuditSubmission.model_validate_json((tmp_path / "sub.json").read_text())
     assert sub.submitting_agent_model == "openai/gpt-test"
     assert sub.natural_language_explanation == "Fires on repeated letters."
+    assert sub.output_effect == "Writes more repeated letters."
     assert asked == [sub.identifier] and (sub.identifier.layer, sub.identifier.neuron_idx) == (1, 2)

@@ -46,7 +46,7 @@ The k-sparse curves (held-out BA):
 | Qwen L4/N3208+ | 0.82 | 0.84 | 0.93 | 0.94 | 0.96 | 0.97 | 0.98 | 0.99 |
 | Qwen L17/N1420+ | 0.81 | 0.83 | 0.89 | 0.91 | 0.94 | 0.97 | 0.95 | 0.92 |
 
-**No verified Qwen pole is its layer's whole representation of its concept.** Every concept is linearly decodable from the layer almost perfectly (AUROC ≥ 0.99), and the best single pole falls well short of that. The k-sparse curves rise smoothly up to about 32 neurons, which is the signature Gurnee et al. (2023) give for a feature spread over many neurons rather than held by one.
+**No verified Qwen pole is its layer's whole representation of its concept.** Every concept is linearly decodable from the layer almost perfectly (AUROC ≥ 0.99), and the best single pole falls well short of that. A random feature map can also give a high readout (Kutluozen, Internò and Klindt, `docs/literature/linear-probe-evidence.md`). But the same probes on a random-init copy of each model reach AUROC 0.50–0.87 only (*Random-init floor*, below). So the trained layers' 0.99 comes from training, not from the probes. The k-sparse curves rise smoothly up to about 32 neurons, which is the signature Gurnee et al. (2023) give for a feature spread over many neurons rather than held by one.
 
 **Rank separates a main carrier from a contributor.** L6/N4837+ and L13/N3326− rank 2nd and 3rd of 4,864. Each is one of the few neurons that best separate its concept, and L6/N4837+ with one partner already reaches 0.93. L4/N3208+ and L17/N1420+ rank 725th and 152nd: a probe for the concept would not pick them. Both explanations are narrower than the rule (below), so this is partly a mismatch of label and claim. Still, it means "verified for years" and "the layer's year neuron" are different claims.
 
@@ -56,12 +56,82 @@ The k-sparse curves (held-out BA):
 
 **GPT-2 L0/N1923+ is the one candidate for a dedicated neuron, but the data is too thin.** It ranks 1st. At the protocol's line it alone catches all 15 held-out ' Street'-type tokens and is active on about 16 of the 8,000 negatives (BA 1.00). Its explanation also claims ' Court' and ' field', which the rule leaves unmarked. The k = 1 probe is the best sparse probe. This fits a layer-0 token detector. But FineWeb-Edu gave only 15 positive tokens (the Pile 27), too few to estimate any probe. The dense logistic probe's 0.80 (about 6 misses of 15) is noise at that size. A larger thoroughfare-name corpus is needed before this row means anything.
 
+## Random-init floor
+
+Any rich feature map gives a good linear readout, a random one included (`docs/literature/linear-probe-evidence.md`). So a dense probe's AUROC of 0.99 shows little until it is read against a floor. `probe-compare --random-init 0` (#3559) runs the same probes on a copy of the model with fresh weights from seed 0 (`from_config`, float32). It uses the same labels, the same token samples and the same pole index. The trained rows are the ones in the tables above. A second run of them on CUDA (an RTX 4070 Ti) changed no value by more than 0.0002.
+
+Held-out (FineWeb-Edu) balanced accuracy, with AUROC in brackets, trained arm → random-init arm:
+
+| Pole | Pole, fitted | Rank | Hidden, logistic | Hidden, mass-mean | Residual, logistic | Residual, mass-mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ (feminine) | 0.87 (0.93) → 0.48 (0.47) | 2 → 4,553 | 0.92 (1.00) → 0.50 (0.51) | 0.99 (1.00) → 0.52 (0.52) | 0.97 (1.00) → 0.55 (0.60) | 0.99 (1.00) → 0.53 (0.56) |
+| Qwen L13/N3326− (year) | 0.82 (0.85) → 0.50 (0.51) | 3 → 3,511 | 0.98 (1.00) → 0.53 (0.57) | 0.97 (0.99) → 0.58 (0.61) | 0.98 (1.00) → 0.62 (0.70) | 0.97 (1.00) → 0.63 (0.69) |
+| Qwen L4/N3208+ (year) | 0.71 (0.70) → 0.51 (0.51) | 725 → 2,627 | 0.99 (1.00) → 0.56 (0.67) | 0.98 (1.00) → 0.65 (0.72) | 0.99 (1.00) → 0.72 (0.82) | 0.98 (1.00) → 0.70 (0.76) |
+| Qwen L17/N1420+ (thousands) | 0.68 (0.72) → 0.50 (0.47) | 152 → 4,141 | 0.89 (1.00) → 0.50 (0.50) | 0.97 (0.99) → 0.51 (0.54) | 0.86 (1.00) → 0.52 (0.60) | 0.97 (0.99) → 0.58 (0.60) |
+| GPT-2 L0/N1923+ (street) | 0.93 (1.00) → 0.49 (0.48) | 1 → 2,419 | 0.80 (1.00) → 0.60 (0.86) | 1.00 (1.00) → 0.82 (0.85) | 0.80 (1.00) → 0.67 (0.87) | 0.87 (1.00) → 0.80 (0.85) |
+
+The random arm's k-sparse curves (held-out BA):
+
+| Pole | k = 1 | 2 | 4 | 8 | 16 | 32 | 64 | 256 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ | 0.52 | 0.51 | 0.51 | 0.51 | 0.52 | 0.51 | 0.51 | 0.49 |
+| Qwen L13/N3326− | 0.51 | 0.52 | 0.53 | 0.53 | 0.53 | 0.53 | 0.53 | 0.55 |
+| Qwen L4/N3208+ | 0.53 | 0.53 | 0.53 | 0.55 | 0.57 | 0.58 | 0.59 | 0.59 |
+| Qwen L17/N1420+ | 0.51 | 0.52 | 0.51 | 0.52 | 0.52 | 0.54 | 0.53 | 0.51 |
+| GPT-2 L0/N1923+ | 0.66 | 0.71 | 0.81 | 0.80 | 0.81 | 0.75 | 0.73 | 0.70 |
+
+**On Qwen, the dense probes' 0.99 is far above the floor.** The fresh copy's dense probes reach AUROC 0.50–0.72 on the hidden layer and 0.56–0.82 on the residual stream. The trained layers reach 0.99–1.00. The highest floor is at the earliest layer, L4, and the floor falls towards chance at L13 and L17. So on these concepts the trained readout is not something that any feature map of this width would give. The claim that each concept is linearly decodable from the trained layer stands.
+
+**The k-sparse curves' rise is learned.** On the trained layers the curves rise from 0.79–0.85 at k = 1 to 0.97–0.98 at k = 32. On the fresh Qwen they start at chance and rise by at most 0.06 (L4, to 0.59 at k = 256). So the trained curves' smooth rise up to about 32 neurons is not what any random basis gives. The reading of a concept spread over many neurons stands.
+
+**No pole is special in the fresh model.** Each pole's own index ranks 2,419th to 4,553rd in the fresh copy, at chance. That is expected: a pole index has no meaning without the trained weights. The row is a check that the arm does not reuse the trained weights.
+
+**GPT-2 L0's floor is higher, and its row is still too thin.** The fresh GPT-2 reaches AUROC 0.85–0.91 for ' Street'-type tokens at layer 0, with k = 4 neurons. At layer 0 the token's own embedding is still a large part of the residual stream. A few token types are easy to pick out from it. The trained probes' 1.00 is above that floor. But with 15 held-out positives, the gap is no surer than the row's other numbers.
+
+**Why the Qwen floor is lower than the literature's.** Wilam (`docs/literature/calibrated-concept-profiles.md`) probes an untrained OpenCoder-1.5B. A linear probe on its MLP hidden units separates 164 Python constructs from the same tokens out of role. Its median accuracy is 0.80. The ViTs of Kutluozen et al. reach R² 0.33–0.66. The fresh Qwen is a weaker feature map. In it, the token's identity is weak from layer 0 on. Take the 10 most common tokens of 60 Pile documents, and standardise the hidden units. The mean cosine between two occurrences of one token is 0.08 at layer 0, and 0.02 at layers 6 and 17. In the trained model it is 0.64, 0.12 and 0.11. The fresh embedding's norm (about 0.6) is small next to the outputs of the fresh blocks (10–50). With random attention, those outputs are averages over the context. So this floor is the floor of Qwen's initialiser at these concepts, not of every random feature map. A copy that keeps the trained embedding and draws only the blocks fresh would be a stronger floor (#9025).
+
+## Steering and projection
+
+Representation Engineering found that the direction with the best correlation changed behaviour least (`docs/literature/representation-engineering.md`, section 5.1). The tables above score directions by correlation only. So `probe-compare --intervene` (#5073) also runs two of that paper's causal tests. The tests act on the residual stream after the pole's layer, along three directions: the mass-mean probe, the logistic probe and the pole's signed `w_out`.
+
+**The measure.** The concept's measure is a readout downstream: the mass-mean direction of the last block's output, fitted on the clean Pile tokens. Its clean gap is the positive tokens' mean readout minus the negatives' on the FineWeb-Edu tokens. Each edit acts at every position of the window:
+
+- *Termination*: project the unit direction out. Report the readout's gap that is left, as a share of the clean gap (1: no effect, 0: gap erased), and the readout's AUROC.
+- *Manipulation*: add the direction at size *s*. *Raise* is how far the negatives' mean readout moves towards the positives, as a share of the clean gap. Subtract it: *lower* is how far the positives' mean moves towards the negatives. Every direction uses the same *s*: the norm of the clean class-mean difference at the layer. So the directions differ in their direction only, not in their size.
+- For each edit, the mean next-token KL from the clean model, in nats, in brackets. A large effect that comes with a large KL can be general damage rather than a change to the concept.
+
+| Pole | Readout AUROC | Direction | cos to mass-mean | Termination: gap left (KL) | AUROC after | Raise (KL) | Lower (KL) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ (feminine) | 0.88 | mass-mean | 1.00 | 0.72 (0.022) | 0.81 | 0.69 (0.47) | 0.46 (0.28) |
+|  |  | logistic | 0.45 | 0.97 (0.003) | 0.88 | 0.22 (0.22) | 0.11 (0.20) |
+|  |  | pole write | 0.36 | 0.99 (0.006) | 0.88 | 0.20 (0.30) | −0.02 (0.23) |
+| Qwen L13/N3326− (year) | 0.94 | mass-mean | 1.00 | 0.08 (0.579) | 0.62 | 0.19 (0.52) | 0.93 (0.90) |
+|  |  | logistic | 0.26 | 0.98 (0.001) | 0.94 | −0.01 (0.23) | 0.19 (0.24) |
+|  |  | pole write | 0.11 | 0.99 (0.008) | 0.94 | −0.11 (0.64) | 0.32 (0.39) |
+| Qwen L4/N3208+ (year) | 0.94 | mass-mean | 1.00 | 0.16 (0.809) | 0.71 | 0.29 (1.04) | 0.82 (0.84) |
+|  |  | logistic | 0.33 | 0.97 (0.001) | 0.94 | 0.03 (0.21) | 0.18 (0.18) |
+|  |  | pole write | 0.04 | 0.99 (0.011) | 0.94 | 0.01 (0.32) | 0.06 (0.52) |
+| Qwen L17/N1420+ (thousands) | 0.94 | mass-mean | 1.00 | 0.22 (0.214) | 0.72 | 0.39 (0.72) | 0.97 (0.66) |
+|  |  | logistic | 0.34 | 0.88 (0.001) | 0.94 | 0.08 (0.25) | 0.46 (0.22) |
+|  |  | pole write | −0.00 | 0.99 (0.007) | 0.94 | 0.02 (0.22) | 0.03 (0.22) |
+| GPT-2 L0/N1923+ (street) | 0.77 | mass-mean | 1.00 | 0.19 (0.006) | 0.59 | 2.05 (5.86) | 1.11 (0.58) |
+|  |  | logistic | 0.75 | 0.45 (0.001) | 0.68 | 1.47 (3.85) | 0.87 (0.64) |
+|  |  | pole write | 0.47 | 0.87 (0.001) | 0.74 | 0.38 (0.69) | 0.48 (0.29) |
+
+**Directions that correlate equally well differ causally.** RepE's result holds on all five rows. On the residual stream the logistic and mass-mean probes both separate the held-out tokens almost perfectly (AUROC about 0.99–1.00 on Qwen). But on every Qwen row, projecting the logistic direction out leaves 0.88–0.98 of the readout's gap. Its KL is at most 0.003. The mass-mean direction is the one that moves the readout. Projecting it out leaves 0.08–0.72 of the gap. Subtracting it moves the positives 0.46–0.97 of the way to the negatives. On GPT-2 the logistic direction is closer to the mass-mean one (cosine 0.75). It moves the readout about two thirds to three quarters as far. On Qwen the steering KLs are of the same order for all three directions (0.18–1.04). So the raise and lower shifts compare directions at similar damage to the output.
+
+**The pole's write is almost causally silent at this size.** Projecting the pole's write out leaves 0.87–0.99 of the gap on every row. Steering along it moves the readout by at most 0.48 of the gap. On Qwen it moves it by at most 0.32, and on L4/N3208+ and L17/N1420+ by at most 0.06. That fits the correlational result above: the pole's write is a small component of the concept's direction (cosine to the mass-mean direction −0.00 to 0.47). The verified pole is part of how the layer writes its concept, not the main route.
+
+**The mass-mean termination is not clean.** On three Qwen rows, the projection that erases most of the gap also has a KL of 0.21–0.81 nats. The logistic projection's KL is about 0.001. The mass-mean direction includes what every positive token shares, not only the concept, so removing it changes much else. A random direction of the same size is the control that would separate the two. No run here has it (#8687).
+
 ## Caveats
 
 - **The labels approximate the concepts.** The `thousands` rule marks every digit and comma of the numeral. L17/N1420+ claims only the non-final digits after a separator and stays silent on a group's last digit. The `year` rule marks any number from 1500 to 2029, some of which are counts. A pole that matches its explanation exactly can still lose BA to a rule that is broader than the explanation. Both effects lower the pole's score, not the probes'. Rank is less affected by this than BA, because every neuron is measured against the same labels.
 - **Thresholds transfer worse than rankings.** Every probe's AUROC is about 0.99–1.00, but the dense logistic probe's BA at its training threshold is 0.80–0.92 on two rows. Its scores shift between the Pile and FineWeb-Edu. That is why *neurons needed* is measured against the better of the two dense probes. It is also why the k-sparse curve of L17/N1420+ falls past k = 32.
+- **One random-init seed.** The floor comes from one draw of fresh weights (seed 0), with no interval. It is far below the trained arm on every Qwen row, so a second draw is unlikely to change the reading. It does not give the floor's spread.
 - **One seed, one rule per concept, five records.** These are point estimates with no intervals. The numbers support the qualitative reading above, not small differences between rows.
-- **Correlational only.** A probe finds information that is linearly present, whether or not the model uses it. The causal counterpart is issue #3229 (a DAS direction compared with the pole by interchange intervention).
+- **Correlational, except *Steering and projection*.** A probe finds information that is linearly present, whether or not the model uses it. *Steering and projection* tests three directions causally, but against a linear readout at the last block, not against what the model writes. A direction can move that readout without changing the next token, and the other way round. The other causal counterpart is issue #3229 (a DAS direction compared with the pole by interchange intervention).
+- **One size, and no control direction.** The steering size is the norm of the class-mean difference, the same for every direction. Raise and lower shifts above 1 (GPT-2) mean that this size overshoots on that row. No run steers a random direction of the same size (#8687).
 
 ## Reproduce
 
@@ -73,9 +143,15 @@ for c in thousands year feminine street; do
   uv run python scripts/probe_comparison.py labels --concept $c --corpus $E/fineweb-edu.jsonl --out $E/$c.fineweb.jsonl
 done
 uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2.5-0.5B/L6/N4837-positive/20261028T140732Z.json \
-  --train $E/feminine.pile.jsonl --test $E/feminine.fineweb.jsonl --concept "<the rule>" --out $E/qwen-L6-N4837.report.json
-# … likewise for the other four records (table above), then:
+  --train $E/feminine.pile.jsonl --test $E/feminine.fineweb.jsonl --concept "<the rule>" --intervene \
+  --out $E/qwen-L6-N4837.report.json
+# … likewise for the other four records (table above).
+# The random-init floor: the same command with fresh weights from seed 0, and no --intervene.
+uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2.5-0.5B/L6/N4837-positive/20261028T140732Z.json \
+  --train $E/feminine.pile.jsonl --test $E/feminine.fineweb.jsonl --concept "<the rule>" --random-init 0 \
+  --out $E/qwen-L6-N4837.random.report.json
+# … likewise for the other four records, then:
 uv run python scripts/probe_comparison.py report $E/*.report.json --out docs/analyses/probe-comparison.jsonl
 ```
 
-The records used are Qwen L17/N1420+ `20261023T061522Z`, L4/N3208+ `20261029T043016Z`, L13/N3326− `20261027T001745Z`, L6/N4837+ `20261028T140732Z` and GPT-2 L0/N1923+ `20261027T201500Z`. Each run takes a few minutes on Apple's GPU.
+The records used are Qwen L17/N1420+ `20261023T061522Z`, L4/N3208+ `20261029T043016Z`, L13/N3326− `20261027T001745Z`, L6/N4837+ `20261028T140732Z` and GPT-2 L0/N1923+ `20261027T201500Z`. Each run takes a few minutes on Apple's GPU, or about 12 minutes with `--intervene`.

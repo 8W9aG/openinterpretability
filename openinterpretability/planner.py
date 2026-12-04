@@ -113,6 +113,7 @@ class Candidate:
     layer: int | None = None
     record: str | None = None  # the record a follow-up builds on
     audit: str | None = None  # `open-interpretability audit` options, for kinds that scan
+    locked: bool = False  # the draw holds its unit's lock (planner_claims.take_lock, #8703)
 
 
 def claim_key(slug: str) -> str:
@@ -165,16 +166,6 @@ def configured_windows(pyproject: Path = Path("pyproject.toml")) -> dict[str, in
     reads 1,024 positions.
     """
     return dict(_config(pyproject).get("window_tokens", {}))
-
-
-def configured_reproduce_floors(pyproject: Path = Path("pyproject.toml")) -> dict[str, float]:
-    """Return ``[tool.openinterpretability.reproduce_floor]``: each model's absolute floor.
-
-    ``reproduce`` adds the floor, in activation units, to the tolerance of a neuron pole
-    of that model. It is the model's float32 move between machines, and it is set from
-    measurements (``docs/analyses/neuron-float32-floor.md``).
-    """
-    return {model: float(v) for model, v in _config(pyproject).get("reproduce_floor", {}).items()}
 
 
 def configured_licenses(pyproject: Path = Path("pyproject.toml")) -> dict[str, ModelLicense]:
@@ -238,12 +229,14 @@ def candidates_for(state: NeuronState, slugs: set[str], claims: Sequence[str], n
     kinds += _opposite_pole(state, slugs, commands)
 
     factor, notes = _decay(state, claims, now)
+    # The unit's own follow-ups say why it has no revise, for `next --top` (#8947).
+    own = [state.exhausted] if state.exhausted else []
     for kind, why, commands, slug in kinds:
         yield Candidate(
             kind=kind,
             model=ident.model_name,
             weight=BASE_WEIGHTS[kind] * factor,
-            rationale="; ".join([why, *notes]),
+            rationale="; ".join([why, *notes, *([] if slug else own)]),
             commands=commands,
             slug=slug or ident.slug,
             skills=SKILLS[kind],
@@ -323,7 +316,11 @@ Kind = tuple[str, str, list[str], str | None]  # kind, why, commands, slug (if a
 
 
 def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
-    """Follow-ups on the record's own verdict: re-evaluate, review, revise or replicate."""
+    """Follow-ups on the record's own verdict: re-evaluate, review, revise or replicate.
+
+    An exhausted unit (``NeuronState.exhausted``) gets no follow-up that writes a new
+    hypothesis, ``revise`` or ``new_hypothesis`` (#8947). Its other follow-ups stay.
+    """
     record, verdict = state.record, state.record.verdict
     kinds: list[Kind] = []
     if verdict.policy is None or verdict.policy.protocol_version != PROTOCOL_VERSION:
@@ -340,16 +337,17 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
         *c.revise,
         "open-interpretability verify --audit-file <new submission> --corpus <scan corpus>",
     ]
+    new: Kind | None = None  # a follow-up that writes a new hypothesis
     if state.contested_hypothesis:  # a newer hypothesis failed after a VERIFIED one (#4654)
-        kinds.append(("revise", "contested; submit one that addresses both", resubmit, None))
+        new = ("revise", "contested; submit one that addresses both", resubmit, None)
     elif state.contested:
         why = "its reviews split evenly between VERIFIED and not; one more settles it"
         kinds.append(("resolve", why, [c.review], None))
     elif verdict.status == "NEEDS_REVISION":
-        kinds.append(("revise", f"failed gates: {', '.join(failed) or 'unknown'}", resubmit, None))
+        new = ("revise", f"failed gates: {', '.join(failed) or 'unknown'}", resubmit, None)
     elif verdict.status == "REJECTED":
         why = "rejected; the null result stands, so try another idea"
-        kinds.append(("new_hypothesis", why, resubmit, None))
+        new = ("new_hypothesis", why, resubmit, None)
     elif len(state.reviewers) < 2:
         kinds.append(("replicate", "verified by only one reviewer model", [c.review], None))
     elif not state.independent_reviews:
@@ -357,6 +355,8 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
     else:
         why = "verified and replicated; look for counterexamples"
         kinds.append(("challenge", why, [c.review], None))
+    if new is not None and not state.exhausted:
+        kinds.append(new)
     return kinds
 
 
@@ -406,11 +406,13 @@ def plan_next(
     models: Sequence[str] = (),
     claims: Sequence[str] = (),
     now: datetime | None = None,
+    lock=None,
 ) -> Plan:
     """Draw the next experiment.
 
     Explore draws use ``models`` if given, else the models configured in the
     ``pyproject.toml`` next to ``wiki_dir``, else the registry's, else ``DEFAULT_MODELS``.
+    A draw from the priority list takes its unit's ``lock`` when one is given (#8703).
     """
     seed = random.SystemRandom().getrandbits(32) if seed is None else seed
     rng = random.Random(seed)
@@ -442,7 +444,7 @@ def plan_next(
     target = coverage_target(pyproject)
     explore = explore_weights(coverage, target, others_share(pyproject))
     focus = focus_model(coverage.values(), target)
-    if first := first_unit(wiki_dir, states, slugs, claims, now, models):  # every draw (#8491)
+    if first := first_unit(wiki_dir, states, slugs, claims, now, models, lock):  # #8491
         return Plan(seed, first, False, candidates, explore, coverage, focus)
     if not candidates or rng.random() < epsilon:  # pragma: no mutate, equivalent: P(tie) = 0
         choice = _explore(rng, pool, explore, pyproject, focus, slugs | set(claims))
@@ -467,9 +469,10 @@ def _explore(
     rng: random.Random, pool: list[str], explore: dict, pyproject: Path, focus: str | None,
     taken: set[str] = frozenset(),
 ) -> Candidate:  # fmt: skip
-    """A new unit of a model drawn by size and coverage: random, or weighted by effect."""
+    """A new unit of a model drawn by size and coverage: random, or weighted by effect or share."""
     from openinterpretability.planner_effects import effect_draw
     from openinterpretability.planner_heads import head_draw, neuron_draw
+    from openinterpretability.planner_shares import share_draw
 
     model = rng.choices(pool, weights=[explore[m] for m in pool])[0]  # k is 1 by default
     audit_seed = rng.getrandbits(32)
@@ -477,6 +480,8 @@ def _explore(
     if head := head_draw(model, audit_seed, pyproject, window):  # the unit kind, its own draw
         return head
     if weighted := effect_draw(rng, model, pyproject, taken, window):
+        return weighted
+    if weighted := share_draw(rng, model, pyproject, taken, window):  # #8948
         return weighted
     why = "the smallest model below its verified target" if model == focus else "coverage"
     return neuron_draw(model, audit_seed, window, explore[model] if len(pool) > 1 else None, why)

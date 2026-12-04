@@ -9,6 +9,7 @@ import click
 from openinterpretability.builder.pending import open_experiments
 from openinterpretability.cli import cli, wiki_dir_option
 from openinterpretability.core.schemas import COMMITTED_SOURCES
+from openinterpretability.head_sisters import DEFAULT_PATH as HEAD_SISTERS_PATH
 from openinterpretability.sisters import DEFAULT_PATH as SISTERS_PATH
 
 
@@ -94,6 +95,15 @@ def _load(wiki_dir: Path):
     "skipped if missing.",
 )
 @click.option(
+    "--head-sisters",
+    "head_sisters_path",
+    default=HEAD_SISTERS_PATH,
+    show_default=True,
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Each VERIFIED head's matches in other models (`open-interpretability head-sisters`); "
+    "skipped if missing.",
+)
+@click.option(
     "--coverage",
     "coverage_path",
     default=Path("docs/analyses/registry-coverage.jsonl"),
@@ -139,6 +149,7 @@ def build(  # noqa: PLR0913 (one option per input file)
     source_paths,
     alignment_path,
     sisters_path,
+    head_sisters_path,
     coverage_path,
     papers_dir,
     posts_dir,
@@ -151,11 +162,13 @@ def build(  # noqa: PLR0913 (one option per input file)
 
     from openinterpretability.builder.compiler import compile_site
     from openinterpretability.builder.coverage import load_rows as load_coverage
+    from openinterpretability.builder.head_sister_view import by_source
     from openinterpretability.builder.model_facts import load_model_facts
     from openinterpretability.builder.users import load_users
     from openinterpretability.core.project import project_links
     from openinterpretability.corpus import load_sources
     from openinterpretability.crossref import load_rows as load_alignment
+    from openinterpretability.head_sisters import load_rows as load_head_sisters
     from openinterpretability.planner import configured_models
     from openinterpretability.sisters import load_rows as load_sisters
     from openinterpretability.wiring_backfill import load_rows
@@ -169,6 +182,7 @@ def build(  # noqa: PLR0913 (one option per input file)
         corpus_sources=load_sources(source_paths),
         alignment_rows=load_alignment(alignment_path),
         sister_rows=load_sisters(sisters_path),
+        head_sister_rows=by_source(load_head_sisters(head_sisters_path)),
         papers_dir=papers_dir,
         posts_dir=posts_dir,
         model_facts=load_model_facts(configured_models()),  # config.json only, no weights

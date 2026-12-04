@@ -14,14 +14,16 @@ DEPLOY_PREPARE := project-deploy-prepare
 
 include labinacan.mk
 
-.PHONY: project-lint project-deploy-prepare perf check check-all stats maps sample-run loop
+.PHONY: project-lint project-deploy-prepare perf check check-all stats maps analyses sample-run loop
 
 # This project's checks inside `make lint`: the data files, the old package name, and the
-# record schema of the current protocol (schema/, #3291).
+# record schema of the current protocol (schema/, #3291), and the stamp line of each registry
+# analysis (scripts/analyses_refresh.py, #3256).
 project-lint:
 	uv run python scripts/check_data_files.py
 	python3 scripts/check_old_name.py
 	uv run python -m openinterpretability.record_schema --check
+	uv run python scripts/analyses_refresh.py --check
 
 # What the deploy runs before its build (deploy.yml, `make deploy-prepare`, #6992). First it
 # publishes the evidence blobs that main's slim records need and the dataset lacks, from the
@@ -54,6 +56,12 @@ stats:
 # Old poles keep their places. A refit (`open-interpretability map --refit`) is a separate PR.
 maps:
 	uv run --extra map open-interpretability map --wiki-dir $(WIKI_DIR)
+
+# Re-run the analyses that the registry alone gives, and print which of their numbers moved
+# since their write-ups (scripts/analyses_refresh.py, #3256). registry-stats reads the
+# built parquet, so this builds dist/ first. It writes nothing to docs/analyses/.
+analyses: build
+	uv run python scripts/analyses_refresh.py --site-dir $(DIST_DIR)
 
 # A few real experiments from the wiki covering each verdict, a neuron with several
 # experiments, and held-out explanation scores. Records are write-once, so paths are stable.

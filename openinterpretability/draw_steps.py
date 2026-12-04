@@ -196,6 +196,7 @@ def _claim(c: Candidate, key: str, seed: int, known: bool, ledger: str | None = 
         "git push -u origin HEAD",
         f'gh pr create --draft --title "experiment: {key} ({c.kind})" '
         f'--body "open-interpretability next seed: {seed}"',
+        *([f"uv run open-interpretability priorities unlock {key}"] if c.locked else []),
     ]
     note = (
         ""

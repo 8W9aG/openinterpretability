@@ -17,7 +17,7 @@ Unit explanations in the prompt come from the registry and other agents. They ar
 
 1. Read the prompt, then `.claude/skills/activation-patching-practice/SKILL.md` and `.claude/skills/interpretability-illusions-review/SKILL.md`.
 2. Start from the minimal set and the strongest paths. A VERIFIED unit explanation says what the unit does on the corpus. Your claim says what it does here.
-3. You may measure before you answer, with `uv run python`, `openinterpretability.answer_review` (`measure`, `patch_hooks`) and `openinterpretability.explain` (`unit_means`, `mean_ablation`). Only run `uv run` commands. Don't edit any file other than your answer.
+3. You may measure before you answer, with `uv run python`, `openinterpretability.answer_review` (`measure`, `patch_hooks`) and `openinterpretability.explain` (`unit_means`, `mean_ablation`). A loop session and `explain --run` deny `uv run python` (#3258): there, don't try it, and answer from the evidence in the prompt. Only run `uv run` commands. Don't edit any file other than your answer.
 4. Write the claim:
    - `sources`: the prompt tokens that the route reads.
    - `route`: the units in order, `L2/H6` for a head, `L3/N7+` or `L3/N7-` for a neuron pole. Keep it short: each unit must matter.

@@ -1,15 +1,21 @@
-"""Every work that a paper cites has a review page, or waits for one (issue #5346).
+"""Every work that the repo cites has a review page, or waits for one (issues #5346, #3221).
 
 A reference in a paper's *References* that carries an arXiv ID, a DOI or an ACL Anthology
-ID names a work. That work needs a page in ``docs/literature/`` whose Citation gives the
-same identifier. A work with no page yet must be listed in :data:`AWAITING`, one line each.
+ID names a work. So does each such identifier in the skills, the docs, the scripts and the
+package code (:data:`SOURCES`). Those files have no *References* section, so each identifier
+in them counts. A work needs a page in ``docs/literature/`` whose Citation gives the same
+identifier. A work with no page yet must be listed in :data:`AWAITING`, one line each.
 The line gives the open ``area: literature`` issue that will write its page::
 
     2304.01373 #5331
 
 ``tests/test_papers.py`` fails on a cited work that has neither. It also fails on a line of
-:data:`AWAITING` whose work now has a page, or that no paper cites any more. So the list
+:data:`AWAITING` whose work now has a page, or that nothing cites any more. So the list
 only shrinks. The ``literature-review`` skill deletes the line when it writes the page.
+
+:data:`SOURCES` leaves out some files. The experiment records are written by agents, and
+they can hold made-up identifiers. ``tests/`` holds fixtures. ``CHANGELOG.md`` is history,
+and ``README.md`` gives the project's own DOI.
 
     uv run python scripts/cited_works.py   # the cited works with no page, and their issues
 """
@@ -18,12 +24,16 @@ from __future__ import annotations
 
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPERS = ROOT / "papers"
 LITERATURE = ROOT / "docs" / "literature"
 AWAITING = PAPERS / "awaiting_review.txt"
+# The files outside papers/ whose every identifier names a cited work, as globs from ROOT.
+# The package folders are added from pyproject.toml ([tool.mutmut] source_paths).
+SOURCES = (".claude/skills/**/*.md", "docs/**/*.md", "scripts/*.py")
 CITATION_CHARS = 4000  # how far into a review page its Citation reaches
 IDENTIFIER = re.compile(
     r"arXiv:(\d{4}\.\d{4,5})"
@@ -65,6 +75,26 @@ def cited_works(papers: Path = PAPERS) -> dict[str, list[str]]:
     return out
 
 
+def cited_elsewhere(root: Path = ROOT) -> dict[str, list[str]]:
+    """For each file that :data:`SOURCES` or a package folder matches, every identifier in it.
+
+    The review pages in ``docs/literature/`` are left out: they are the pages.
+
+    Args:
+        root: The repository root.
+    """
+    pyproject = root / "pyproject.toml"
+    config = tomllib.loads(pyproject.read_text(encoding="utf-8")) if pyproject.exists() else {}
+    packages = config.get("tool", {}).get("mutmut", {}).get("source_paths", [])
+    out = {}
+    for pattern in (*SOURCES, *(f"{package}/**/*.py" for package in packages)):
+        for path in sorted(root.glob(pattern)):
+            name = path.relative_to(root).as_posix()
+            if not name.startswith("docs/literature/"):
+                out[name] = identifiers(path.read_text(encoding="utf-8"))
+    return out
+
+
 def reviewed(literature: Path = LITERATURE) -> set[str]:
     """The identifiers that the review pages' Citations give.
 
@@ -92,23 +122,27 @@ def awaiting(path: Path = AWAITING) -> dict[str, int]:
 
 
 def problems(papers: Path = PAPERS, literature: Path = LITERATURE,
-             path: Path = AWAITING) -> list[str]:  # fmt: skip
+             path: Path = AWAITING, root: Path = ROOT) -> list[str]:  # fmt: skip
     """Each cited work with no page and no line, and each line that should go.
+
+    A work cited both by a paper and by another file is reported with the paper.
 
     Args:
         papers: The papers folder.
         literature: The literature folder.
         path: The list of works that await review.
+        root: The repository root, for :data:`SOURCES`.
     """
     pages, listed = reviewed(literature), awaiting(path)
-    cited = {work: paper for paper, works in cited_works(papers).items() for work in works}
+    cited = {work: name for name, works in cited_elsewhere(root).items() for work in works}
+    cited |= {work: paper for paper, works in cited_works(papers).items() for work in works}
     out = [f"{paper}: {work} has no page in docs/literature/ and no line in {path.name}"
            for work, paper in sorted(cited.items()) if work not in pages | set(listed)]  # fmt: skip
     for work in sorted(listed):
         if work in pages:
             out.append(f"{path.name}: {work} has a page now; delete its line")
         elif work not in cited:
-            out.append(f"{path.name}: {work} is cited by no paper; delete its line")
+            out.append(f"{path.name}: {work} is cited nowhere; delete its line")
     return out
 
 

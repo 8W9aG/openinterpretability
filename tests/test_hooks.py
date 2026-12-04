@@ -143,3 +143,35 @@ def test_activation_histogram():
     assert sum(hist.counts) == 4
     assert len(hist.bin_edges) == 5
     assert activation_histogram([]).counts  # degenerate input still validates
+
+
+def test_random_init_runner_draws_fresh_weights_from_its_seed(monkeypatch):
+    """The same seed gives the same weights, another seed others; the config's revision is used."""
+    from types import SimpleNamespace
+
+    from transformers import AutoConfig, GPT2Config
+
+    from openinterpretability.harness.random_init import random_init_runner
+
+    asked = []
+
+    def config(name, revision=None):
+        asked.append((name, revision))
+        config = GPT2Config(n_layer=2, n_embd=16, n_head=2, n_positions=16, vocab_size=50)
+        config.dtype = torch.bfloat16  # as Qwen2.5's config says: the weights are float32 anyway
+        return config
+
+    monkeypatch.setattr(AutoConfig, "from_pretrained", config)
+    tok = SimpleNamespace(pad_token="<pad>")
+    default = torch.get_default_dtype()
+    torch.set_default_dtype(torch.float64)  # so that no dtype at all would give float64
+    try:
+        one, again, other = (random_init_runner("gpt2", tok, s, "cpu", "abc") for s in (0, 0, 1))
+    finally:
+        torch.set_default_dtype(default)
+    assert asked == [("gpt2", "abc")] * 3
+    weights = [r.mlp(0).c_fc.weight for r in (one, again, other)]
+    assert torch.equal(weights[0], weights[1]) and not torch.equal(weights[0], weights[2])
+    assert one.n_layers == 2 and not one.model.training and one.tokenizer is tok
+    assert weights[0].dtype == torch.float32
+    assert random_init_runner("gpt2", tok, 0, "meta").model.device.type == "meta"

@@ -19,6 +19,7 @@ from openinterpretability.core.profiles import OVLens
 from openinterpretability.core.schemas import ActivatingExample, HeadIdentifier, HeadProfile
 from openinterpretability.harness.annotations import Tagger
 from openinterpretability.harness.confounds import ConfoundAccumulator
+from openinterpretability.harness.head_clusters import head_clusters
 from openinterpretability.harness.hooks import Inputs, NeuronHookRunner
 from openinterpretability.harness.ov_lens import ov_lens
 from openinterpretability.harness.patcher import Effect, Positions
@@ -91,6 +92,8 @@ def scan_head(
 ) -> HeadScanResult:
     """Scan one head: its top examples, strengths, confounds and :class:`HeadProfile`.
 
+    The profile has the head's OV lens and the clusters of its top pairs (#8936).
+
     Each of ``taggers`` labels the counted tokens, and its confound joins the profile's.
 
     Needs eager attention (``attn_implementation="eager"``) for the attention patterns.
@@ -123,8 +126,7 @@ def scan_head(
     patterns = (pattern_sequences, pattern_length, pattern_seed)
     profile = _head_profile(runner, layer, head, mean, count, *patterns)
     examples = [peak_attention(runner, e, layer, head) for e in examples]
-    lens = _ov_lens(runner, layer, head, examples)
-    profile = profile.model_copy(update={"strength_floor": floor, "ov_lens": lens})
+    profile = profile.model_copy(update=_from_examples(runner, layer, head, examples, floor))
     return HeadScanResult(
         examples=examples,
         values=values,
@@ -134,6 +136,23 @@ def scan_head(
         first_token_floor=first_floor,
         profile=profile,
     )
+
+
+def _from_examples(runner, layer: int, head: int, examples, floor) -> dict:
+    """The profile's fields that the top examples give: the floor, OV lens and clusters.
+
+    Args:
+        runner: The model.
+        layer: The head's layer.
+        head: The head's index.
+        examples: The head's top examples, with their peak attention.
+        floor: The head's strength floor.
+    """
+    return {
+        "strength_floor": floor,
+        "ov_lens": _ov_lens(runner, layer, head, examples),
+        "clusters": head_clusters(runner, layer, head, examples),
+    }
 
 
 def _mean_output(runner, pieces, layer: int, head: int, batch_tokens: int):

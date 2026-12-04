@@ -160,12 +160,44 @@ def test_a_new_uncovered_reference_and_a_stale_line_both_fail(tmp_path):
     (literature / "covered.md").write_text("# Covered\n\n**Citation.** [arXiv:2001.00001](x).\n")
     awaiting = tmp_path / "awaiting.txt"
     awaiting.write_text("# comment\n2101.00002 #1\n2001.00001 #2\n9999.99999 #3\n")
-    found = works.problems(papers, literature, awaiting)
+    found = works.problems(papers, literature, awaiting, root=tmp_path)
     assert found == [
         "p: 10.1/abc has no page in docs/literature/ and no line in awaiting.txt",
         "awaiting.txt: 2001.00001 has a page now; delete its line",
-        "awaiting.txt: 9999.99999 is cited by no paper; delete its line",
+        "awaiting.txt: 9999.99999 is cited nowhere; delete its line",
     ]
+
+
+def test_a_skill_doc_or_code_citation_needs_a_page_or_a_line(tmp_path):
+    # #3221: a work cited outside papers/ needs a page too, and its line is not stale.
+    works = _cited_works()
+    papers, literature = tmp_path / "papers", tmp_path / "docs" / "literature"
+    papers.mkdir()
+    literature.mkdir(parents=True)
+    (literature / "covered.md").write_text("# Covered\n\n**Citation.** arXiv:2001.00001.\n")
+    skill = tmp_path / ".claude" / "skills" / "s"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("- A, 2020, *Covered*, arXiv:2001.00001.\n")
+    (tmp_path / "docs" / "d.md").write_text(
+        "[arXiv:2101.00002](https://arxiv.org/abs/2101.00002)\n"
+    )
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "s.py").write_text('"""Uses arXiv:2202.00003."""\n')
+    (tmp_path / "pyproject.toml").write_text('[tool.mutmut]\nsource_paths = ["pkg"]\n')
+    pkg = tmp_path / "pkg" / "sub"
+    pkg.mkdir(parents=True)
+    (pkg / "m.py").write_text("# See https://doi.org/10.2/xyz.\n")
+    (tmp_path / "records").mkdir()
+    (tmp_path / "records" / "r.md").write_text("arXiv:2303.00004\n")
+    awaiting = tmp_path / "awaiting.txt"
+    awaiting.write_text("2101.00002 #1\n")
+    found = works.problems(papers, literature, awaiting, root=tmp_path)
+    assert found == [
+        "pkg/sub/m.py: 10.2/xyz has no page in docs/literature/ and no line in awaiting.txt",
+        "scripts/s.py: 2202.00003 has no page in docs/literature/ and no line in awaiting.txt",
+    ]
+    assert works.cited_elsewhere(tmp_path)[".claude/skills/s/SKILL.md"] == ["2001.00001"]
+    assert "docs/literature/covered.md" not in works.cited_elsewhere(tmp_path)
 
 
 @pytest.mark.parametrize("paper", sorted(p.parent.name for p in PAPERS.glob("*/CITATION.cff")))

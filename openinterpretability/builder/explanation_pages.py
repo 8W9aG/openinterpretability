@@ -312,6 +312,7 @@ def render_explanations(
     """Write the index, each prompt's page, each explanation's page and the old pages' redirects.
 
     A record with figure data (#4479) gets its figures as SVG files in a folder beside its page.
+    Each prompt gets an illustration of its scene (#4932), that its pages show behind the header.
 
     Args:
         render: The site's renderer.
@@ -325,7 +326,8 @@ def render_explanations(
         return
     render(f"{EXPLANATIONS_WIKI}/index.html", "explanations.html", groups=by_model(prompts))
     for prompt in prompts:
-        render(prompt.href, "explanation_prompt.html", prompt=prompt)
+        illustration = write_illustration(render, prompt)
+        render(prompt.href, "explanation_prompt.html", prompt=prompt, illustration=illustration)
         old = render.output_dir / prompt.legacy_href
         write_redirect(old, f"../../{prompt.href}", render.report)
         for answer in prompt.answers:  # one page per answer experiment (#4909)
@@ -341,7 +343,30 @@ def render_explanations(
         for view in prompt.explanations:
             drawn = write_figures(render, view)
             render(view.href, "explanation.html", view=view, prompt=prompt,
-                   unit_href=partial(built_unit_href, pages=pages), figures=drawn)  # fmt: skip
+                   unit_href=partial(built_unit_href, pages=pages), figures=drawn,
+                   illustration=illustration)  # fmt: skip
+
+
+def write_illustration(render, prompt: PromptView) -> dict:
+    """Draw the prompt's scene into ``<prompt page>/illustration.svg`` (#4932).
+
+    The prompt's page and each explanation page of it show the same drawing.
+
+    Args:
+        render: The site's renderer.
+        prompt: The prompt, with its explanations.
+
+    Returns:
+        The drawing's path from the site root (``href``) and its alt text (``alt``).
+    """
+    from openinterpretability.builder.illustrations import illustrate
+
+    drawn = illustrate(prompt.record.prompt)
+    href = f"{prompt.href.removesuffix('.html')}/illustration.svg"
+    target = render.output_dir / href
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(drawn.svg.encode())
+    return {"href": href, "alt": drawn.alt}
 
 
 def write_space(render, model: str) -> str | None:

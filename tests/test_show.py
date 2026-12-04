@@ -1,3 +1,4 @@
+import json
 import os
 
 import pytest
@@ -202,3 +203,40 @@ def test_show_evidence_without_provenance_or_seed(submission):
     text = show_evidence(ev)
     assert "Corpus tiny: 4 snippets, 12,345 tokens\n" in text
     assert "Max activation 0.000\nTop examples (0 of 0)" in text
+
+
+def _draft(**changes) -> dict:
+    pair = {
+        "base_prompt": "He said hi",
+        "counterfactual_prompt": "He said no",
+        "expected_delta": 0.5,
+        "rationale": "r",
+    }
+    draft = {
+        "explanation": "Fires on greetings.",
+        "activating_tokens": [" hello"],
+        "mechanism": "retrospective",
+        "counterfactuals": [pair, pair, pair],
+    }
+    return {**draft, **changes}
+
+
+def test_show_checks_and_summarises_a_hypothesis_draft(tmp_path):
+
+    path = tmp_path / "ev.hypothesis.json"
+    path.write_text(json.dumps(_draft()))
+    text = _show(path)
+    assert text.startswith("Hypothesis draft:\n") and fence("Fires on greetings.") in text
+    assert "Tokens: ' hello' · mechanism retrospective\n" in text
+    assert "3 counterfactual pair(s), 0 rival(s), no output effect" in text
+
+    ahead = _draft(mechanism="lookahead", target_upcoming_tokens=[" world"], rivals=["a"],
+                   output_effect="It writes greetings.")  # fmt: skip
+    path.write_text(json.dumps(ahead))
+    text = _show(path)
+    assert "mechanism lookahead → ' world'\n" in text
+    assert "1 rival(s), an output effect" in text
+
+    path.write_text(json.dumps(_draft(counterfactuals=[])))
+    result = CliRunner().invoke(cli, ["show", str(path)])
+    assert result.exit_code == 2 and "counterfactuals" in result.output

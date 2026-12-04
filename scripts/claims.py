@@ -142,58 +142,13 @@ def claim_holder(key: str, remote: str = "origin", cwd: str | None = None) -> st
     return git(["log", "-1", "--format=%s", "FETCH_HEAD"], cwd).stdout.strip()
 
 
-def issue_claims(remote: str = "origin", cwd: str | None = None) -> dict[str, str]:
-    """The ``claim/issue-<N>`` branches on ``remote``, with no claim of a reply.
-
-    Args:
-        remote: The git remote that holds the claims.
-        cwd: A directory in the checkout.
-
-    Returns:
-        ``{ref: commit}`` for each branch, for example
-        ``{"refs/heads/claim/issue-7": "0618db7…"}``.
-    """
-    listed = git(["ls-remote", remote, f"refs/heads/{CLAIM_PREFIX}issue-*"], cwd).stdout.split()
-    return {ref: sha for sha, ref in zip(listed[::2], listed[1::2], strict=True)
-            if re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-\d+", ref)}  # fmt: skip
-
-
-def claimed_issues(remote: str = "origin", cwd: str | None = None) -> set[int]:
-    """The issues that any agent holds a claim on, this agent too (#8617).
-
-    A claim on one of these issues exits 3, whoever holds the branch. So the next issue
-    must not be one of them. This reads the branch names only, and fetches nothing.
-
-    Args:
-        remote: The git remote that holds the claims.
-        cwd: A directory in the checkout.
-
-    Returns:
-        The issue numbers.
-    """
-    return {int(ref.rsplit("-", 1)[1]) for ref in issue_claims(remote, cwd)}
-
-
-def unclaimed(issues: list[dict], remote: str = "origin", cwd: str | None = None) -> list[dict]:
-    """The issues that no claim branch on ``remote`` names (#8617).
-
-    Args:
-        issues: GitHub issues, each with its ``number``.
-        remote: The git remote that holds the claims.
-        cwd: A directory in the checkout.
-
-    Returns:
-        The issues that are not in :func:`claimed_issues`, in their order.
-    """
-    claimed = claimed_issues(remote, cwd)
-    return [i for i in issues if i["number"] not in claimed]
-
-
 def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
     """The issues whose claim on ``remote`` this agent holds, oldest number first (#7221).
 
-    It reads the ``claim/issue-<N>`` branches, not the claims of a reply, and keeps those
-    whose commit message names :func:`agent_id`.
+    An issue is this agent's when the message of its ``claim/issue-<N>`` branch names
+    :func:`agent_id`. An agent that resumes an issue after a reply pushes a newer
+    ``claim/issue-<N>-reply-<time>`` branch. The newest claim on the issue holds it, so
+    the issue is left out when that claim names another agent (#8783).
 
     Args:
         remote: The git remote that holds the claims.
@@ -202,14 +157,42 @@ def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
     Returns:
         The issue numbers.
     """
-    claims = issue_claims(remote, cwd)
-    if not claims:
+    listed = git(["ls-remote", remote, f"refs/heads/{CLAIM_PREFIX}issue-*"], cwd).stdout.split()
+    found = {}  # the claim ref of each issue, with its commit, by issue number
+    for sha, ref in zip(listed[::2], listed[1::2], strict=True):
+        if match := re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-(\d+)(-reply-\w+)?", ref):
+            found.setdefault(int(match[1]), {})[ref] = sha
+    if not found:
         return []
-    git(["fetch", "--quiet", remote, *claims], cwd)
+    git(["fetch", "--quiet", remote, *(r for refs in found.values() for r in refs)], cwd)
     me = f" by {agent_id(cwd)} at "
-    mine = [ref for ref, sha in claims.items()
-            if me in git(["log", "-1", "--format=%s", sha], cwd).stdout]  # fmt: skip
-    return sorted(int(ref.rsplit("-", 1)[1]) for ref in mine)
+    mine = []
+    for number, refs in found.items():
+        messages = {ref: git(["log", "-1", "--format=%s", sha], cwd).stdout
+                    for ref, sha in refs.items()}  # fmt: skip
+        base = messages.get(f"refs/heads/{CLAIM_PREFIX}issue-{number}", "")
+        if me in base and me in max(messages.values(), key=claim_time):
+            mine.append(number)
+    return sorted(mine)
+
+
+def claim_time(message: str) -> int:
+    """The time of a claim, in nanoseconds, from the end of its commit message.
+
+    Args:
+        message: The claim commit's message, as :func:`claim` writes it.
+
+    Returns:
+        The nanoseconds since the epoch. 0 when the message has no time.
+
+    Examples:
+        >>> claim_time("Claim issue-3 by agent-1 at 2026-12-03T05:25:00Z (1764739500000000001)")
+        1764739500000000001
+        >>> claim_time("something else")
+        0
+    """
+    match = re.search(r"\((\d+)\)\s*$", message)
+    return int(match[1]) if match else 0
 
 
 def unclaim(number: str, remote: str = "origin", cwd: str | None = None) -> list[str]:

@@ -47,9 +47,8 @@ DEFAULT_PLAN = cache_base() / "p3202" / "plan.json"
 @functools.cache
 def runner(arm: str, device: str = "auto"):
     """The model runner of ``arm``: GPT-2's trained weights, or fresh ones from INIT_SEED."""
-    from default_on_poles import random_init_runner
-
     from openinterpretability.cli import _load_runner
+    from openinterpretability.harness.random_init import random_init_runner
 
     trained = _load_runner(MODEL, device, "float32")
     if arm == "trained":

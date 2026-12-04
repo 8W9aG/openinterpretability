@@ -123,12 +123,15 @@ def models_view(configured: Iterable[str], nodes: Iterable, facts: dict, license
     return rows
 
 
-def render_models(render, models, facts: dict, render_model, draws=()) -> None:
+def render_models(render, models, facts: dict, render_model, draws=()) -> list[dict]:
     """Write the Models page, and a page for each configured model with no record yet.
 
     ``render`` is the compiler's renderer and ``render_model`` writes one model's pages.
     ``draws`` are the random draws and stops. From them ``explore_focus`` gives each model's
     verified count for its card, which shows its pieces bars as the home page does (#3287).
+
+    Returns:
+        The page's rows (:func:`models_view`), which ``llms.txt`` lists too (#6666).
     """
     from openinterpretability.planner import configured_models
 
@@ -145,6 +148,7 @@ def render_models(render, models, facts: dict, render_model, draws=()) -> None:
            atlas=atlas is not None)  # fmt: skip
     if atlas is not None:  # every model's poles in the shared concept map (#4586)
         render("models/atlas.html", "atlas.html", atlas=atlas)
+    return rows
 
 
 def model_page_extras(coverage_rows: dict, explanations, circuits: dict | None = None,

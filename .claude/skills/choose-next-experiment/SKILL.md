@@ -45,11 +45,12 @@ In Claude Code, use the `neuron-proposer`, `neuron-reviewer` and `explanation-ju
 Start the model worker once per session, before the first experiment (#8210). Each step below then loads its model once in the worker, not once per command:
 
 ```bash
-uv run open-interpretability worker &   # run it in the background; it stops after 60 idle minutes
-export OPENINTERPRETABILITY_WORKER=$XDG_RUNTIME_DIR/openinterpretability-worker.sock
+uv run open-interpretability worker   # with Bash's run_in_background; it stops after 60 idle minutes
 ```
 
-The worker prints the path to export. Without the worker, the commands run in their own process, as before. A GPU failure isn't retried in the worker: run that command again without the variable.
+Start it with the Bash tool's `run_in_background` option. Don't add `&`, a redirection or an `export`: a loop session refuses them (#3258). A loop session or `explain --run` already sets `OPENINTERPRETABILITY_WORKER` to the worker's default socket. In an interactive session, export the path that the worker prints. Without the worker, the commands run in their own process, as before. A GPU failure isn't retried in the worker: run that command again without the variable.
+
+Each subagent tells you when it finishes. Don't wait for one with `sleep`, which the harness blocks, or with `McpTaskCheck`, which checks only MCP tasks: both fail (#3258).
 
 Wherever this skill or the planner says `open-interpretability audit …` or `open-interpretability verify …`:
 

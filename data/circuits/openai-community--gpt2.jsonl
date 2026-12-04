@@ -20,3 +20,7 @@
 {"date": "2026-12-01", "event": "gone", "id": "C8"}
 {"date": "2026-12-02", "event": "new", "id": "C10", "members": ["models/openai-community--gpt2/L2/N2331.html", "models/openai-community--gpt2/L4/N1350.html", "models/openai-community--gpt2/L8/N689.html", "models/openai-community--gpt2/L9/H11.html", "models/openai-community--gpt2/L9/N340.html"]}
 {"date": "2026-12-02", "event": "gone", "id": "C3"}
+{"date": "2026-12-03", "event": "new", "id": "C11", "members": ["models/openai-community--gpt2/L10/N1318.html", "models/openai-community--gpt2/L11/N3051.html", "models/openai-community--gpt2/L7/N380.html"]}
+{"date": "2026-12-03", "event": "grow", "id": "C10", "members": ["models/openai-community--gpt2/L2/N2331.html", "models/openai-community--gpt2/L4/N1350.html", "models/openai-community--gpt2/L9/H11.html"]}
+{"date": "2026-12-03", "event": "new", "id": "C12", "members": ["models/openai-community--gpt2/L2/N676.html", "models/openai-community--gpt2/L8/N689.html", "models/openai-community--gpt2/L9/N340.html"]}
+{"date": "2026-12-03", "event": "split", "id": "C10", "into": ["C12"]}

@@ -1,0 +1,74 @@
+# Which models and records SDPA's fused CUDA gradients affect
+
+Run on 2026-12-03 for #8777, with `scripts/attention_grad_check.py`. #8774 found that SDPA's fused CUDA kernels give wrong gradients for pythia-70m, and 0.6.6 fixed it: gradient passes now use SDPA's math kernel on CUDA. This page finds out which other models have the problem, and which stored records have numbers from the wrong gradients.
+
+**Result.** The problem is in pythia-70m only. Its fused-kernel gradients differ from the math kernel's by 32% to 124% at every layer below the last. GPT-2's and the two Qwen models' differ by at most 0.06%, which is float32 rounding. 405 stored pythia-70m experiment records have fields made from the wrong gradients, but no verdict uses those fields. No stored explanation record of pythia-70m came from CUDA. #8790 measured both fields of the 405 records again on the CPU and wrote the new values into the records (*The records rewritten*).
+
+## Method
+
+- **Kernels** (`kernels`). On sackputer (RTX 4070 Ti, torch 2.15.0+cu132, transformers 5.23.0), each model loads in float32 with SDPA attention. For two batches of texts, the script computes the gradient of the summed next-token loss at each hidden state. These are the embeddings, then the output of each layer. It computes them once with SDPA's default kernel choice, and once with the math kernel only (`exact_attention_grads`). The gap is `‖g_default − g_math‖ / ‖g_math‖`. Batch 0 is one text with no padding. Batch 1 is three texts of different lengths, so it has padding and an attention mask. The results are in `cuda-attention-gradients.json`.
+- **Records** (`records`). An experiment record keeps a gradient result in two fields only: `submission.input_attribution` (integrated gradients, `harness/input_attribution.py`) and `verdict.wiring` (activation wiring, `harness/wiring_activations.py`). A field has the error when its side of the record ran on CUDA with a version before 0.6.6. The reviewer reports the wiring and does not gate on it. No verdict status, metric or gate uses either field. `reproduce` compares neither of them.
+- **Recomputation** (`recompute`). The script takes 10 affected pythia-70m records, evenly spaced in sorted order. It measures their `input_attribution` again on the CPU (Apple M1 Max), at each record's model revision and dtype. The results are in `cuda-attention-gradients-recompute.jsonl`.
+
+## Results
+
+### Gradient gaps between the kernels
+
+| Model | Layers | Largest gap, batch 0 | Largest gap, batch 1 | Gap at the last layer |
+| --- | --- | --- | --- | --- |
+| pythia-70m | 6 | 1.19 | 1.24 | 0.00017 |
+| GPT-2 | 12 | 0.000003 | 0.000004 | 0.000002 |
+| Qwen2.5-0.5B | 24 | 0.000050 | 0.00010 | 0.000002 |
+| Qwen2.5-1.5B | 28 | 0.00055 | 0.00056 | 0.000002 |
+
+Pythia-70m's gaps by hidden state, batch 1: embeddings 1.13, then layers 0–5: 1.16, 1.24, 1.21, 0.92, 0.32, 0.00018. The gap at the last layer is small because its gradient goes through no attention. Each layer below it passes the gradient back through attention, so its gap is large. This matches #8774: the attribution at L5 agreed, and each layer below it was wrong.
+
+[`pythia-float32-sensitivity.md`](pythia-float32-sensitivity.md) found that pythia-70m's attention scores reach 199,000 in layers 3–5, and GPT-2's stay below 281. That is one possible cause of the fused kernels' error. This page didn't test it. The gap is already 1.09 at the embeddings in batch 0, so the error is not only in the layers with the largest scores.
+
+### Affected records
+
+| Model | `input_attribution` | `wiring` | Records |
+| --- | --- | --- | --- |
+| pythia-70m | 269 | 326 | 405 |
+
+The list is in `cuda-attention-gradients-records.jsonl`. GPT-2 (193), Qwen2.5-0.5B (150) and Qwen2.5-1.5B (98) have the same fields from CUDA before 0.6.6. Their kernels agree to float32 rounding, so the error is not in their fields.
+
+The four explanation records made on CUDA before 0.6.6 are two GPT-2 and two Qwen2.5-0.5B records. #8770 reproduced them on the CPU.
+
+### `input_attribution` measured again on the CPU
+
+| Record | Mean distance, stored → CPU | Ablation agreement, stored → CPU | Converged examples | Same top token |
+| --- | --- | --- | --- | --- |
+| L0/N1021+ | 0.0 → 0.0 | 0.56 → 1.00 | 5 → 5 | 5 of 5 |
+| L0/N1791+ | 0.0 → 0.0 | 0.61 → 1.00 | 5 → 5 | 5 of 5 |
+| L1/N1013+ | 14.38 → 14.87 | 0.93 → 0.93 | 5 → 5 | 5 of 5 |
+| L1/N1965+ | 21.29 → 17.63 | 0.78 → 0.81 | 5 → 5 | 5 of 5 |
+| L2/N1405+ | 34.62 → 34.50 | 0.89 → 0.89 | 5 → 5 | 5 of 5 |
+| L2/N656+ | 39.72 → 41.46 | 0.72 → 0.61 | 5 → 4 | 4 of 5 |
+| L3/N168+ | 47.57 → 55.23 | 0.73 → 0.61 | 5 → 4 | 4 of 5 |
+| L4/N1499− | 0.0 → 0.0 | none → none | 1 → 1 | 2 of 5 |
+| L4/N812+ | 114.62 → none | 0.76 → none | 3 → 0 | 5 of 5 |
+| L5/N1524+ | 98.05 → 52.38 | 0.73 → 0.96 | 3 → 1 | 5 of 5 |
+
+8 of the 10 records change by more than float32 rounding can explain. In each, the ablation agreement moves by more than 0.05 or the mean distance by more than 10%. Or the converged examples or the top token change. The two layer-0 neurons show the error clearly. Their attributions agree with single-token ablation almost exactly on the CPU (ρ ≈ 1.0), but only at ρ ≈ 0.6 in the stored records. The CPU and CUDA forward passes also differ by float32 rounding. So a small change, such as L1/N1013's, doesn't prove the kernel error by itself.
+
+### The records rewritten
+
+The maintainer chose to fix the records in place (#8790). `scripts/attention_grad_check.py rewrite` measured each listed field again on an Apple M1 Max CPU, at each record's model revision and dtype, as the audit measures it:
+
+- `input_attribution`: integrated gradients at the first five top examples, with the record's first-token floor.
+- `wiring`: activation wiring over the counterfactuals' base prompts and the probes that the claim predicted active, at the policy's activation threshold times `max_activation`.
+
+Only these two fields changed in each record. The script signed the 343 signed records again. `open-interpretability check` allows this one exception to write-once (`openinterpretability/gradient_rewrite.py`).
+
+| Field | Records | Changed beyond rounding | Agreement moved > 0.05 | Mean distance moved > 10% | Converged examples changed | Top token changed |
+| --- | --- | --- | --- | --- | --- | --- |
+| `input_attribution` | 269 | 201 | 146 | 108 | 94 | 70 |
+
+`wiring` hardly changed. In all 326 records, the strongest upstream and downstream neuron stayed the same. Upstream weights moved by 1.6% at most. The upstream reading takes the gradient at the unit's own layer input. In pythia-70m, attention and the MLP read the same residual stream in parallel, so that gradient does not go back through attention. The downstream readings use no gradient.
+
+## Limits
+
+- Two batches of short texts, and one loss. The fused kernels choose by shape, so other lengths could use another kernel. The two Qwen models' and GPT-2's gaps are small with and without a mask.
+- One GPU and one torch version. A different GPU or torch version can choose other kernels.
+- The first recomputation covered `input_attribution` only, in 10 of 269 records. The rewrite (#8790) covers both fields in all 405 records. It shows that `wiring` takes no gradient through attention, so the kernel error hardly touched it.

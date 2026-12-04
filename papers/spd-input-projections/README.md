@@ -1,8 +1,8 @@
 # Where SPD can favour GPT-2's neurons
 
-A parameter decomposition keeps whichever basis it starts in on GPT-2 small's down projections, so it says little about neurons there. The input projection is a sharper test, because GELU acts on each neuron separately. We decomposed both MLP projections for 50,000 steps from each of two starts. At about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. Cut to one count per site, it fits better at all 24 sites, and 10,000 more steps of the random start at a constant learning rate do not close the gap. A random start does not turn towards the neurons: its closest-neuron cosine stays at 0.07–0.10, near a random direction's 0.07. So the losses favour the neurons, and training does not find them.
+A parameter decomposition keeps whichever basis it starts in on GPT-2 small's down projections, so it says little about neurons there. The input projection is a sharper test, because GELU acts on each neuron separately. We decomposed both MLP projections for 50,000 steps from each of two starts. At about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. Cut to one count per site, it fits better at all 24 sites, and 10,000 more steps of the random start at a constant learning rate do not close the gap. A random start does not turn towards the neurons: its closest-neuron cosine stays at 0.07–0.10, near a random direction's 0.07. So the losses favour the neurons, and training does not find them. With four copies of each neuron, the decomposition splits almost no input-projection neuron (0.6%) but 28% of down-projection neurons, and the split neurons are not the ones whose explanations failed review.
 
-**Status:** Preprint. Work left: #8453 (more seeds per start), #6048 (more subcomponents than neurons).
+**Status:** Preprint. Work left: #8453 (more seeds per start), #6048 (audits of the split subcomponents).
 
 ## Introduction
 
@@ -25,6 +25,7 @@ The paper's contributions are these:
 - A comparison at one count per site, which cuts both runs to the lower of their two active counts. The start from the neurons fits better at all 24 sites.
 - A continuation of the random start for 10,000 steps at a constant learning rate, which does not narrow its KL gap.
 - A second reading of the earlier runs on the down projections alone. The objective favoured the neurons there too, by less.
+- A run with four copies of each neuron, which lets SPD split a neuron. It splits 0.6% of input-projection neurons and 28% of down-projection neurons, mostly in the first six layers, and it splits neurons whose explanations failed review no more often than others.
 
 ## Related work
 
@@ -103,11 +104,11 @@ Above 1, SPD beats the baseline. The yardstick assumes the curve is a fair excha
 - **Model.** GPT-2 small, with 12 layers (Radford et al., 2019, Table 2). Its released weights have 3,072 GELU neurons (Hendrycks & Gimpel, 2016) per MLP. Each layer has an input projection `c_fc` and a down projection `c_proj`, so there are 24 sites.
 - **Decomposition.** SPD (Bushnaq et al., 2025), after APD (Braun et al., 2025). Each site has $C = 3{,}072$ subcomponents.
 - **Our changes.** One gate per site reads the centred input. The importance loss adds $\epsilon = 10^{-3}$, and gate gradients are clipped to norm 1. Each site also has a loss on its CI-masked output. [The baseline write-up](../../docs/analyses/spd-baseline.md) gives the failed pilots behind each change.
-- **Runs.** Run C draws each subcomponent at random, then runs a faithfulness warmup. Run D starts each one as a neuron. Runs A and B are the same pair on the down projections only. Run E continues run C for 10,000 steps at a constant learning rate.
+- **Runs.** Run C draws each subcomponent at random, then runs a faithfulness warmup. Run D starts each one as a neuron. Runs A and B are the same pair on the down projections only. Run E continues run C for 10,000 steps at a constant learning rate. Run F has $C = 12{,}288$ subcomponents per site, four noisy copies of each neuron (the section on splits defines it).
 - **Training.** 50,000 steps on a Colab A100, 3.6 hours each, with 8 pieces of 128 tokens per batch. The exponent $p$ falls from 2 to 0.4 by step 5,000, and the learning rate follows a cosine from $3 \times 10^{-4}$ to $3 \times 10^{-5}$. The seed is 0.
 - **Data.** Training uses [`NeelNanda/pile-10k`](https://huggingface.co/datasets/NeelNanda/pile-10k), the first 10,000 documents of the Pile (Gao et al., 2020), without the 518 documents of the scan corpus. That gives 113,546 pieces, with 1,096 held out. Its card gives the licence as `bigscience-bloom-rail-1.0`.
 - **Evaluation.** The per-site tables read 64 held-out pieces (8,128 tokens). The KL, the loss gap and the training figure read the run's own 8 held-out pieces. The objective is averaged over the run's last 11 evaluations.
-- **Code.** `scripts/train_spd_colab.ipynb` trains the runs, `scripts/spd_followups_colab.ipynb` gives the counts per site and trains run E, `scripts/spd_up_neurons.py` gives the neuron baseline of the input projections, and `scripts/spd_input_results.py` writes the results. The Appendices give the commands.
+- **Code.** `scripts/train_spd_colab.ipynb` trains the runs, `scripts/spd_followups_colab.ipynb` gives the counts per site and trains run E, `scripts/spd_up_neurons.py` gives the neuron baseline of the input projections, and `scripts/spd_input_results.py` writes the results. `scripts/spd_splits.py` measures run F's splits. The Appendices give the commands.
 - **Figures.** Figure 2 moves. Each input projection's dot follows its measured fit and active count from step 5,000 to the end of training, at every 2,000 steps.
 
 ## Does the start from the neurons fit better at equal sparsity?
@@ -271,9 +272,47 @@ The fits rise a little. Over the 10,000 steps each input projection's fit rises 
 
 So a falling learning rate did not hold the gap open, at least over 10,000 steps. At the peak rate the KL rose at first and did not return below run C's last value. Run E changes two things at once, the rate and the optimizer's state, and we did not separate them. A much longer run could still narrow the gap.
 
+## Does SPD split neurons when it has more subcomponents than neurons?
+
+With as many subcomponents as neurons, SPD cannot split a neuron, so the runs above cannot show whether a neuron that answers to two unrelated contexts is two units of the model. Run F gives SPD four times as many subcomponents as neurons at every site, $C = 12{,}288$, and starts each neuron as $k = 4$ copies. Copy $j$ of neuron $i$ is subcomponent $4i + j$. Each copy has the neuron's direction on the neuron side. On the weight side it has a quarter of the neuron's weights, plus noise of 1% of that norm, and the noise of the four copies sums to zero. The copies therefore sum to the matrix exactly at step 0. Every other setting is run D's. The run trained for 50,000 steps on a Colab H100, with seed 0.
+
+We say that a neuron *splits* when at least two of its copies stay alive and their weight sides point apart. For alive copies $a$ and $b$ of one neuron, with weight sides $\mathbf{w}_a$ and $\mathbf{w}_b$, the neuron splits when
+
+$$
+\min_{a \neq b} \cos(\mathbf{w}_a, \mathbf{w}_b) < 0.5 .
+$$
+
+The copies start at a cosine of about 1. Below 0.5 they are more than 60 degrees apart. A copy is *alive* when the run's export keeps it, because it is important on some held-out token. On the 64 held-out pieces of Table 2, we also read each alive copy's causal importance from the run's gate. For a neuron's two most different copies, we give the Jaccard overlap of the tokens on which each is important, that is, has an importance above 0.
+
+**Table 7.** The whole-model fit of runs C, D and F after 50,000 steps, on each run's 8 held-out pieces. *Active* is the total of active subcomponents per token over the 24 sites. Run F's objective is left out, because its importance term sums over four times as many subcomponents.
+
+| Run | Start | Subcomponents per site | Active | KL | Loss gap left |
+| --- | --- | --- | --- | --- | --- |
+| C | Random | 3,072 | 5,119 | 0.158 | 0.030 |
+| D | Neurons | 3,072 | 5,159 | 0.093 | 0.011 |
+| F | Four copies of each neuron | 12,288 | 4,359 | 0.100 | 0.010 |
+
+Run F fits the whole model about as well as run D with 16% fewer active subcomponents (Table 7), but the two projections fare differently. On the down projections it matches run D: a mean explained variance of 0.774 against 0.800, with 2,657 active subcomponents against 2,730. On the input projections it fits no better than the random start, with a mean of 0.557 against 0.548 for run C and 0.788 for run D, at about run C's active count (1,730 against 1,706). Cut to run C's and run D's one count per site, run F is below run D at all 12 input projections, by 0.07 to 0.21. On the input projections, 12,596 of the 36,864 neurons, 34%, keep no alive copy at all.
+
+![Share of each layer's neurons that run F splits. Down projections split often in the first six layers, and input projections almost never](media/splits.svg)
+
+**Figure 7.** Run F splits many early down-projection neurons, and almost no input-projection ones. The share of each layer's 3,072 neurons with two alive copies whose weight sides have a cosine below 0.5, after 50,000 steps. Filled dots are down projections and open rings are input projections.
+
+Run F splits almost no input-projection neuron. Only 213 of 36,864 split, 0.6%, and no layer has more than 2.0% (Figure 7). Half of the input-projection neurons keep two or more alive copies, but those copies stay together. On the down projections, 10,196 neurons split, 28%. The share is 47% in layer 0 and 64% in layer 1, and falls to under 1% from layer 9.
+
+![Share of neurons that split by latest verdict, with 95% intervals. Rejected neurons split no more often than verified ones](media/split-standing.svg)
+
+**Figure 8.** On the down projections, rejected neurons split no more often than verified ones. The share of GPT-2 neurons that run F splits, by the latest verdict on either of the neuron's poles, with 95% Wilson intervals. Filled dots are down projections and open rings are input projections. A neuron with a verified pole counts as verified, then rejected, then needing revision.
+
+The splits do not pick out the neurons whose explanations failed. If a failed explanation marked a neuron with two meanings, those neurons would split more often. On the down projections the order is the reverse: 22% of neurons with a rejected pole split, against 32% of neurons with a verified pole and 28% of neurons that were never studied (Figure 8). The intervals of rejected and verified neurons overlap only slightly. On the input projections, 3 of 249 rejected neurons split and none of 239 verified ones, too few to compare.
+
+The tokens give no sign of two meanings either. For split neurons, the median overlap of the two most different copies' tokens is 0.00 to 0.11 per site. But the copies that stay together also share almost no tokens, with medians of 0.00 to 0.04. So the copies take turns on tokens whether or not their weights differ, which suggests that the importance loss, not the neuron, sets the turns. A low overlap therefore does not show that a neuron has two meanings.
+
+So SPD with more subcomponents than neurons splits neurons only where the weights allow it at no cost. On the down projections, any set of copies that sums to a neuron's row reconstructs it exactly, and the copies divide its write among themselves. On the input projections, where GELU acts on each neuron, the copies stay together or die. Whether the split subcomponents explain better than their neurons is a question for audits, which this paper has not yet run.
+
 ## Discussion
 
-The five experiments fit one picture. SPD's losses favour GPT-2's neurons, and its training does not find them. At about the same total of active subcomponents, the start from the neurons has the lower KL, the lower loss gap and the lower objective. On the shared yardstick it is ahead at every site, and at one count per site it fits better at every site. Yet a random start, which moves well away from its own directions, ends no nearer the neurons than a random direction. The objective thus ranks the neuron basis above the random one, but gradient descent from random does not reach it in 50,000 steps.
+The first five experiments fit one picture. SPD's losses favour GPT-2's neurons, and its training does not find them. At about the same total of active subcomponents, the start from the neurons has the lower KL, the lower loss gap and the lower objective. On the shared yardstick it is ahead at every site, and at one count per site it fits better at every site. Yet a random start, which moves well away from its own directions, ends no nearer the neurons than a random direction. The objective thus ranks the neuron basis above the random one, but gradient descent from random does not reach it in 50,000 steps.
 
 The input projection was meant to be the place where a preference could appear, because GELU acts on each neuron separately. The result agrees with that argument only in part. The lead from the neurons is larger with the input projections, 27% against 13% in the objective. But a lead remains on the down projections alone, where any rotation of the neurons sums to the matrix. There, run B's lead is in sparsity, and its fit is lower. So part of the preference comes from something other than GELU, and we did not test what causes that part.
 
@@ -285,6 +324,8 @@ The result agrees with the idea of a privileged basis from Elhage et al. (2022).
 
 The result also adds a check that Arora et al. (2026) did not run. They find circuits sparse in the neuron basis, but do not compare the neurons with a random rotation. Our runs make that comparison in the weights, for one objective: the random basis reaches a worse objective at the same total sparsity. An audit-based comparison on Qwen2.5-0.5B reaches the same conclusion from the reader's side ([native neurons against learned dictionaries](../native-vs-learned/README.md)). Against the view of Marks et al. (2025) that neurons are difficult units, our result says only that the objective prefers them, not that they are easy to explain. In our earlier runs, SPD started from the neurons treated the neurons whose explanations passed the adversarial review no differently from other studied neurons ([the baseline write-up](../../docs/analyses/spd-baseline.md)).
 
+Run F extends this picture to a decomposition that could split a neuron. Where GELU acts on each neuron, it did not: the input projections kept their neurons whole or let them die, and fitted no better than the random start. Where any rotation sums to the matrix, it split freely, and the splits followed depth, not the verdicts on the neurons. This does not show that GPT-2's neurons have one meaning each. A split that the objective does not reward would not appear, and SPD's importance loss shares tokens out among copies whatever they mean. What it does show is that this objective, given the freedom to divide a neuron, does not single out the neurons whose explanations failed. For the question of whether to add SPD for every model, the result so far favours waiting. A decomposition whose units on the input projections are the neurons, or nothing, adds no new unit there. Its new units on the down projections are not yet shown to explain better than the neurons they come from.
+
 ## Limitations
 
 - **One seed per start.** The objective's SD is over evaluations of one run, not over seeds. It cannot give a confidence interval on the gap between starts.
@@ -292,12 +333,14 @@ The result also adds a check that Arora et al. (2026) did not run. They find cir
 - **The one-count comparison cuts a trained run.** Each token keeps its $k$ most important subcomponents, at the importances that training set for the run's own count. A run trained to that count could fit better than the cut run.
 - **Run D's subcomponents did move.** They end at 0.89–0.96 with their start on the input projections, so run D is near the neuron basis, not exactly on it.
 - **Dead subcomponents.** Between 2,232 and 3,013 of 3,072 stay alive on the input projections, depending on the site. The runs differ here too, and we did not test how much of the fit this explains.
-- **With C equal to the hidden width, SPD cannot split a neuron.** A polysemantic neuron would need more subcomponents than neurons.
+- **With C equal to the hidden width, SPD cannot split a neuron.** Run F lifts this limit with four copies of each neuron, but only for one $k$, one seed and one start.
+- **Run F's splits are not yet audited.** Whether a split subcomponent explains better than its neuron needs audits of the subcomponents. A seeded sample of 15 split subcomponents of rejected neurons and 15 random alive subcomponents is drawn, but not audited (#6048).
+- **The split threshold is ours.** A cosine of 0.5 is a choice. `docs/analyses/spd-splits.json` gives each site's full histogram of the lowest cosine between alive copies.
 - **Our changes matter.** The gate, the centring and the output loss are ours, and the method reached this fit only after them. Another setup could rank the starts differently.
 
 ## Conclusion
 
-SPD's losses favour GPT-2's neurons, and training does not find them from a random start. With both MLP projections decomposed, at about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. At one count per site it fits better at all 24 sites, and 10,000 more steps of the random start at its peak learning rate do not narrow the gap. A random start ends with a closest-neuron cosine of 0.07–0.10, near a random direction's 0.07, although its subcomponents moved. The objective favoured the neurons on the down projections alone too, by less, so GELU does not explain all of the lead. Two further studies would sharpen this answer. Repeating both starts with more seeds would give the gap an interval. Decomposing with more subcomponents than neurons would test the case that bears on polysemantic neurons.
+SPD's losses favour GPT-2's neurons, and training does not find them from a random start. With both MLP projections decomposed, at about the same total of active subcomponents, the start from the neurons ends with a KL of 0.093 against 0.158. At one count per site it fits better at all 24 sites, and 10,000 more steps of the random start at its peak learning rate do not narrow the gap. A random start ends with a closest-neuron cosine of 0.07–0.10, near a random direction's 0.07, although its subcomponents moved. The objective favoured the neurons on the down projections alone too, by less, so GELU does not explain all of the lead. Given four copies of each neuron, SPD splits 28% of down-projection neurons and only 0.6% of input-projection neurons, and the neurons it splits are not those whose explanations failed. So the input projections, where GELU acts, keep their neurons whole. Two further studies would sharpen this answer. Repeating both starts with more seeds would give the gap an interval. Audits of run F's split subcomponents would test whether a split unit explains better than its neuron.
 
 ## References
 
@@ -330,4 +373,15 @@ uv run python scripts/paper_figures.py
 
 For the one-count rows and run E, run `scripts/spd_followups_colab.ipynb` on the same Drive folders. It writes `compare-4104.json` beside runs C and D's checkpoints, and trains run E into `gpt2-spd-both-random-50k-constant-lr/` with its own `compare-4104.json` and `train.log`. Copy run C's and run D's files over `docs/analyses/spd-baseline-colab-both-random.json` and `docs/analyses/spd-baseline-colab-both-neurons.json`, which they extend with each site's `spd_curve`. Copy run E's file to `docs/analyses/spd-baseline-colab-both-random-constant-lr.json`, and its log to `exchange/spd-logs/C-constant.log`. The `fetch` command above downloads that log too.
 
-The checkpoints and subcomponents are in the owner's Google Drive, and are not published.
+Run F is `scripts/train_spd_colab.ipynb` with `RUN = "gpt2-spd-both-split4-50k"`, `MATRICES = "both"`, `INIT = "split"`, `STEPS = 50_000` and `EXTRA = ["--components", "12288"]`, on a Colab H100. Copy its `compare.json` to `docs/analyses/spd-baseline-colab-both-split4.json` and its `train.log` to `exchange/spd-logs/F.log`. With the run's `layer_*.json` and `layer_*.safetensors` files in `exchange/gpt2-spd-both-split4-50k/`, run these before `spd_input_results.py`:
+
+```bash
+uv run python scripts/spd_splits.py measure --run exchange/gpt2-spd-both-split4-50k \
+    --out docs/analyses/spd-splits.json
+uv run python scripts/spd_splits.py sample --run exchange/gpt2-spd-both-split4-50k \
+    --per-arm 15 --seed 0 --out docs/analyses/spd-split-audits.json
+```
+
+The first runs GPT-2 on the CPU. The second draws the audit sample, which the `gpt2-spd-split4` dictionary preset reads.
+
+The checkpoints and subcomponents are in the owner's Google Drive, and are not published. Run F's log is not published yet either.
