@@ -10,6 +10,11 @@ A neuron's activation has two poles: its positive part and its negative part. Ea
 replaced by its own mean over a separate sample of the corpus, unless that pole is
 VERIFIED. So a neuron whose positive pole is VERIFIED keeps its positive part only.
 
+Resample ablation (``ablation="resample"``) is the other choice. Each pole outside the kept
+set takes its value at a random token position of the fit windows. One whole row of the layer
+is drawn for each position, so the joint values of the neurons stay as in the data. The
+ablated, kept-VERIFIED and kept-random runs use the same draws.
+
 The same number of poles, drawn at random from the layer's other poles, gives a baseline.
 It is the mean over several draws.
 VERIFIED poles that recover no more than random ones explain no more of the loss than
@@ -81,18 +86,85 @@ def pole_means(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: i
     return pos / total, neg / total
 
 
-def keep_poles(means, keep: set, width: int):
-    """An intervention that mean-ablates every pole outside ``keep``."""
-    m_pos, m_neg = means
+def keep_masks(keep: set, width: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """Two boolean masks over the neurons: the kept positive poles, and the kept negative poles.
+
+    Args:
+        keep: The kept poles, as ``{(neuron_idx, "positive" | "negative")}``.
+        width: The number of neurons in the layer.
+
+    Returns:
+        ``(keep_pos, keep_neg)``, each a ``[width]`` boolean tensor.
+    """
     keep_pos = torch.zeros(width, dtype=torch.bool)
     keep_neg = torch.zeros(width, dtype=torch.bool)
     for idx, pole in keep:
         (keep_pos if pole == "positive" else keep_neg)[idx] = True
+    return keep_pos, keep_neg
+
+
+def keep_poles(means, keep: set, width: int):
+    """An intervention that mean-ablates every pole outside ``keep``."""
+    m_pos, m_neg = means
+    keep_pos, keep_neg = keep_masks(keep, width)
 
     def intervene(act: torch.Tensor) -> torch.Tensor:
         dev = act.device
         pos = torch.where(keep_pos.to(dev), act.clamp(min=0), m_pos.to(dev, act.dtype))
         neg = torch.where(keep_neg.to(dev), act.clamp(max=0), m_neg.to(dev, act.dtype))
+        return pos + neg
+
+    return intervene
+
+
+def fit_rows(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: int):
+    """Every token position's activation row of ``layer``, as ``[positions, width]`` on the CPU.
+
+    Args:
+        runner: The model's hook runner.
+        ids: The fit windows, as ``[windows, tokens]`` token IDs.
+        layer: The MLP layer to read.
+        batch: The number of windows in one forward pass.
+
+    Returns:
+        A float32 tensor with one row for each token position of ``ids``.
+    """
+    rows = [
+        runner.layer_activations(chunk, [layer])[layer].float().flatten(0, -2).cpu()
+        for chunk in ids.split(batch)
+    ]
+    return torch.cat(rows)
+
+
+def resample_poles(rows: torch.Tensor, keep: set, width: int, seed: int):
+    """An intervention that resample-ablates every pole outside ``keep``.
+
+    Each token position takes the row ``rows[i]`` for a random ``i``. The draws come from a
+    generator seeded with ``seed``, so two interventions with one seed draw the same rows.
+
+    Args:
+        rows: The fit rows of :func:`fit_rows`.
+        keep: The kept poles, as ``{(neuron_idx, "positive" | "negative")}``.
+        width: The number of neurons in the layer.
+        seed: The seed of the draws.
+
+    Returns:
+        An intervention for ``NeuronHookRunner.run_with_interventions``.
+    """
+    keep_pos, keep_neg = keep_masks(keep, width)
+    generator = torch.Generator().manual_seed(seed)
+
+    def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Replace the poles outside ``keep`` in ``act`` with the poles of drawn rows.
+
+        Args:
+            act: The layer's activations, with the neurons on the last axis.
+        """
+        dev = act.device
+        drawn = torch.randint(len(rows), (act.shape[:-1].numel(),), generator=generator)
+        donor = rows[drawn].view(act.shape).to(dev, act.dtype)
+        pos = torch.where(keep_pos.to(dev), act.clamp(min=0), donor.clamp(min=0))
+        neg = torch.where(keep_neg.to(dev), act.clamp(max=0), donor.clamp(max=0))
         return pos + neg
 
     return intervene
@@ -131,22 +203,34 @@ def recovered(clean: float, ablated: float, kept: float) -> float | None:
 
 
 def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch: int, seed: int,
-              draws: int = 5):  # fmt: skip
+              draws: int = 5, ablation: str = "mean"):  # fmt: skip
     """Measure one layer: ablated, kept-VERIFIED and kept-random losses, and shares.
 
-    The random baseline is the mean over ``draws`` random sets of poles.
+    The random baseline is the mean over ``draws`` random sets of poles. ``ablation`` is
+    ``"mean"`` or ``"resample"`` (module docstring).
     """
     width = runner.mlp_width(layer)
-    means = pole_means(runner, fit, layer, batch)
-    ablated = mean_loss(runner, test, batch, {layer: keep_poles(means, set(), width)})
+    if ablation == "mean":
+        means = pole_means(runner, fit, layer, batch)
+
+        def ablate(keep: set):
+            return keep_poles(means, keep, width)
+    elif ablation == "resample":
+        rows = fit_rows(runner, fit, layer, batch)
+
+        def ablate(keep: set):
+            return resample_poles(rows, keep, width, seed + layer)
+    else:
+        raise ValueError(f"unknown ablation {ablation!r}: use 'mean' or 'resample'")
+    ablated = mean_loss(runner, test, batch, {layer: ablate(set())})
     row = {"layer": layer, "width": width, "verified_poles": len(verified),
-           "loss_clean": clean, "loss_ablated": ablated}  # fmt: skip
+           "ablation": ablation, "loss_clean": clean, "loss_ablated": ablated}  # fmt: skip
     if verified:
-        kept = mean_loss(runner, test, batch, {layer: keep_poles(means, verified, width)})
+        kept = mean_loss(runner, test, batch, {layer: ablate(verified)})
         shares = []
         for d in range(draws):
             rand = random_poles(verified, width, seed + 1000 * layer + d)
-            loss = mean_loss(runner, test, batch, {layer: keep_poles(means, rand, width)})
+            loss = mean_loss(runner, test, batch, {layer: ablate(rand)})
             shares.append(recovered(clean, ablated, loss))
         valid = [x for x in shares if x is not None]
         row |= {"loss_kept_verified": kept, "recovered": recovered(clean, ablated, kept),
