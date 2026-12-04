@@ -14,11 +14,13 @@ from openinterpretability.cli import cli
 from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
 from openinterpretability.draw_steps import _STOPPED_CHOSEN, _post
 from openinterpretability.planner import SKILLS, Candidate, claim_key, plan_next
+from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
 from openinterpretability.priorities import PriorityUnit
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
 MODEL = "Qwen/Qwen2.5-0.5B"
 SLUG = "Qwen--Qwen2.5-0.5B"
+EXHAUSTED = exhaustion(["NEEDS_REVISION"] * EXHAUST_AFTER)
 
 
 @pytest.fixture(autouse=True)
@@ -66,11 +68,16 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
     wiki = tmp_path / "wiki"
     for status, idx in (("VERIFIED", 1), ("NEEDS_REVISION", 2)):
         write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+    for day in range(EXHAUST_AFTER):  # N4 is exhausted (#8947)
+        made = _record(record, status="NEEDS_REVISION", layer=2, idx=4)
+        stamp = made.verdict.timestamp + timedelta(days=day)
+        write_experiment_page(made.model_copy(update={"verdict": made.verdict.model_copy(
+            update={"timestamp": stamp})}), wiki)  # fmt: skip
     root = tmp_path / "priorities"
     assert priorities.prune(root, wiki) == []  # no list, nothing to read
     units = [_unit(index=1), _unit(index=2), _unit(index=3), _unit(index=4)]
     priorities.write(root, units)
-    state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1)
+    state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     assert priorities.finished(units[1].slug, {units[1].slug: state}, []) is None
 
     from openinterpretability import planner
@@ -81,8 +88,9 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
     assert removed == [
         (priorities.priority_path(root, units[0].slug), "VERIFIED"),
         (priorities.priority_path(root, units[2].slug), "stopped (dead or default-on)"),
+        (priorities.priority_path(root, units[3].slug), EXHAUSTED),
     ]
-    assert [u.slug for u in priorities.load(root)] == [units[1].slug, units[3].slug]
+    assert [u.slug for u in priorities.load(root)] == [units[1].slug]
 
 
 def test_from_plan_keeps_planned_poles_and_heads_in_order():
@@ -119,7 +127,7 @@ def test_priority_choice_order_and_skips(record):
     other = _unit(model="EleutherAI/pythia-70m", rank=1)
     stops = {a.slug}
     claims = [claim_key(b.slug)]
-    verified = {c.slug: SimpleNamespace(standing=("VERIFIED", None), experiments=1)}
+    verified = {c.slug: SimpleNamespace(standing=("VERIFIED", None), experiments=1, exhausted=None)}
     found = priorities.priority_choice([other, a, b, c, d], verified, set(), stops, claims, NOW,
                                        {}, models=[MODEL])  # fmt: skip
     assert found.slug == d.slug  # outside models, stopped, claimed and VERIFIED are skipped
@@ -148,7 +156,7 @@ def test_plan_next_draws_the_priority_unit_first(tmp_path, record):
 def test_a_studied_unit_with_no_follow_up_is_skipped(monkeypatch):
     from openinterpretability import planner
 
-    state = SimpleNamespace(standing=("REJECTED", None), experiments=1)
+    state = SimpleNamespace(standing=("REJECTED", None), experiments=1, exhausted=None)
     opposite = SimpleNamespace(slug="other", weight=9.0)
     monkeypatch.setattr(planner, "candidates_for", lambda *a: iter([opposite]))
     u, v = _unit(), _unit(index=8, rank=20)
@@ -161,8 +169,8 @@ def test_each_attempt_after_the_first_moves_a_unit_back(monkeypatch):
     from openinterpretability import planner
 
     a, b, c = _unit(index=1, rank=10), _unit(index=2, rank=20), _unit(index=3, rank=30)
-    tried = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=4)
-    once = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1)
+    tried = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=4, exhausted=None)
+    once = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     states = {a.slug: tried, c.slug: once}
     assert [priorities.draw_rank(u, states.get(u.slug)) for u in (a, b, c)] == [100, 20, 30]
     assert [u.slug for u in priorities.draw_order([a, b, c], states)] == [b.slug, c.slug, a.slug]
@@ -194,7 +202,7 @@ def test_cli_lists_attempts_from_the_records(tmp_path, record):
     assert out.exit_code == 0, out.output
     assert out.output.splitlines()[1:] == [
         f"    20      20      0  {SLUG}/L2/N2-positive",
-        f"    70      10      3  {SLUG}/L2/N1-positive",
+        f"    70      10      3  {SLUG}/L2/N1-positive  [{EXHAUSTED}]",
     ]  # fmt: skip
 
 
@@ -302,6 +310,6 @@ def test_a_studied_unit_gets_its_heaviest_follow_up_on_its_own_pole(monkeypatch)
         replace(light, kind="opposite_pole", weight=9.0, slug="other"),
     )
     monkeypatch.setattr(planner, "candidates_for", lambda *a: iter([light, heavy, other]))
-    state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1)
+    state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     found = priorities.priority_choice([u], {u.slug: state}, set(), set(), [], NOW, {})
     assert found == replace(heavy, rationale="priority rank 10 (#7005): heavy")

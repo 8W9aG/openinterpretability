@@ -1,5 +1,9 @@
 # Public functions that can't have a doctest that runs offline, each with the reason
 # (tests/test_doctests.py, #5356). One per line: path::Qualified.name  reason
+openinterpretability/coverage_simulation.py::verified_explanations  reads the registry's records; tests/test_coverage_simulation.py runs it on a temporary registry
+openinterpretability/coverage_simulation.py::emit_prompts  writes prompt files; tests/test_coverage_simulation.py runs it in a temporary folder
+openinterpretability/coverage_simulation.py::read_answer  reads an answer file; tests/test_coverage_simulation.py runs it on temporary files
+openinterpretability/coverage_simulation.py::simulated_layer  reads answer files; tests/test_coverage_simulation.py runs it on temporary files
 openinterpretability/explain_share.py::share  pushes a branch and opens a PR with gh
 openinterpretability/loop_local.py::local_iteration  runs a draw's audit and review, with a model and LLM agents
 openinterpretability/claude_sessions.py::Session.run  starts a claude session, which calls Anthropic's API
@@ -18,6 +22,9 @@ openinterpretability/interference/tuning.py::train_stage  needs a model and back
 openinterpretability/interference/tuning.py::heldout_loss  needs a model; tests/test_interference_tuning.py runs it on a toy model
 openinterpretability/interference/tuning.py::stage_kl  needs two models; tests/test_interference_tuning.py runs it on toy models
 openinterpretability/interference/tuning.py::arc_accuracy  needs a model; tests/test_interference_tuning.py runs it on a toy model
+openinterpretability/harness/head_clusters.py::head_clusters  needs a loaded model with eager attention
+openinterpretability/harness/head_clusters.py::head_projections  needs a loaded model's weights
+openinterpretability/harness/head_clusters.py::pair_vectors  needs a loaded model with eager attention
 openinterpretability/harness/ov_lens.py::mappings  needs a loaded model's weights
 openinterpretability/harness/ov_lens.py::ov_circuit  needs a loaded model's weights
 openinterpretability/harness/ov_lens.py::ov_lens  needs a loaded model's weights
@@ -75,3 +82,18 @@ openinterpretability/harness/probe_steering.py::residual_tests  runs a model's f
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
 openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
+openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
+openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
+openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
+openinterpretability/gradient_rewrite.py::listed_at  reads a file from a git ref with git show
+openinterpretability/gradient_rewrite.py::allowed_rewrite  reads the record from a git ref with git show
+openinterpretability/gradient_rewrite.py::without_rewrites  reads the records from a git ref with git show
+openinterpretability/gradient_rewrite.py::review_prompts  needs a whole AuditRecord, built in tests/test_gradient_rewrite.py
+openinterpretability/gradient_rewrite.py::recompute  runs a model
+openinterpretability/gradient_rewrite.py::rewrite_all  loads models and rewrites and signs record files
+openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
+openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
+openinterpretability/planner_shares.py::low_share_draws  reads pyproject.toml; tests/test_planner_shares.py writes one
+openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-cache entry on disk; tests/test_planner_shares.py builds one
+openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
+openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both

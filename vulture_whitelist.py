@@ -87,6 +87,7 @@ levels_command  # unused function (scripts/codebook_evidence.py, click command)
 sample_command  # unused function (scripts/codebook_probes.py, click command)
 parse_prompt_command  # unused function (scripts/codebook_probes.py, click command)
 label_prompt_command  # unused function (scripts/codebook_probes.py, click command)
+judge_prompts  # unused function (scripts/injection_recovery.py, click command)
 
 # Pydantic validators: the decorator registers them.
 _._not_fixed  # unused method (openinterpretability/core/errata.py:55)
@@ -118,6 +119,7 @@ coverage_caution  # unused variable (openinterpretability/core/explanation_recor
 coverage_detail  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_kept  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_only  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
+rotation_seed  # unused variable (openinterpretability/sisters.py: SisterRow field, read from JSON and set by scripts/sister_seed_rows.py, #9040)
 minimal_coverage  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 minimal_units  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 poles_only  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)

@@ -382,7 +382,11 @@ def _print_next_turn(
 
     plan = uv.next_turn(slug, Path(wiki_dir))
     if plan is None:
-        raise click.ClickException(f"{slug} has no superseding follow-up: the draw ends here.")
+        from openinterpretability.planner_states import load_states
+
+        state = load_states(Path(wiki_dir)).get(slug)
+        why = f" ({state.exhausted})" if state is not None and state.exhausted else ""
+        raise click.ClickException(f"{slug} has no superseding follow-up{why}: the draw ends here.")
     c = plan.choice
     click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
     next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus,

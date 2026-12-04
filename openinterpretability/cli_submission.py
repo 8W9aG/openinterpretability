@@ -181,6 +181,41 @@ def write_submission(
     click.echo(f"Wrote {out}")
 
 
+def refuse_repeat(explanation: str, slug: str, wiki_dir, superseded) -> None:
+    """Raise ``click.ClickException`` when ``explanation`` repeats a REJECTED one on the unit.
+
+    The check is :func:`openinterpretability.repeat_check.find_repeat` (#8912). It runs
+    before the submission is built, so a repeat costs no readouts and no review. When the
+    wiki is skipped, there are no records to compare. When the sentence encoder can't
+    load, the audit goes on with a warning: the check must not block an audit.
+
+    Args:
+        explanation: The draft's explanation.
+        slug: The unit's slug.
+        wiki_dir: The registry root, or ``''`` to skip the wiki.
+        superseded: The record that the draft revises, or ``None``.
+
+    Raises:
+        click.ClickException: The explanation repeats a REJECTED explanation on the unit.
+    """
+    from openinterpretability.cli import _skip_wiki
+    from openinterpretability.repeat_check import find_repeat
+
+    if _skip_wiki(wiki_dir):
+        return
+    try:
+        repeat = find_repeat(explanation, slug, Path(wiki_dir), superseded)
+    except OSError as exc:  # no network and no cached encoder
+        click.echo(f"Skipping the repeat check: {exc}", err=True)
+        return
+    if repeat is not None:
+        raise click.ClickException(
+            f"This hypothesis repeats the REJECTED experiment {repeat.experiment} on {slug} "
+            f"(cosine {repeat.cosine:.3f}). Write a hypothesis that addresses why that "
+            "one failed, not the same idea again."
+        )
+
+
 def refuse_without_effect(ident, draft, sister) -> None:
     """Raise ``click.UsageError`` for a new pole or latent draft with no output effect.
 

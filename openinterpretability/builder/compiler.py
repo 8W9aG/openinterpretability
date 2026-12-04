@@ -18,11 +18,12 @@ from labinacan.sensitive import is_offensive
 from labinacan.site.parallel import in_background, render_in_parallel
 from labinacan.site.pii import save_spans, scrub
 from labinacan.site.render import Renderer, clean_owned, number_filters, write_redirect
+from labinacan.site.structured_data import register as register_structured_data
 from pydantic import ValidationError
 
 from openinterpretability import __version__, record_schema
 from openinterpretability import sisters as sister_lib
-from openinterpretability.builder import charts, palette, pieces, statuses
+from openinterpretability.builder import charts, palette, pieces, statuses, structured_data
 from openinterpretability.builder.agents import (
     agent_href,
     agents_view,
@@ -35,6 +36,7 @@ from openinterpretability.builder.circuits import circuits_and_hubs, wiring_view
 from openinterpretability.builder.corpora import language_mix
 from openinterpretability.builder.dashboard import dashboard
 from openinterpretability.builder.feeds import write_feeds
+from openinterpretability.builder.head_sister_view import head_sister_view
 from openinterpretability.builder.heat import HeatToken, heat_html, token_heat, values_rows
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
@@ -108,6 +110,10 @@ def _base_environment() -> Environment:
         auto_reload=False,
     )
     number_filters(env)  # pct, pct_fine, num, thousands and pval
+    register_structured_data(env)  # json_ld, site_graph and the paper pages' tags (#6667)
+    env.globals["registry_dataset"] = structured_data.registry_dataset
+    env.globals["model_dataset"] = structured_data.model_dataset
+    env.globals["experiment_dataset"] = structured_data.experiment_dataset
     env.globals["roles"] = ROLES
     env.globals["charts"] = charts  # page-level charts: the layer map
     env.globals["pieces"] = pieces  # the pieces bars of a model and of a layer
@@ -280,6 +286,7 @@ def compile_site(
     corpus_sources: dict | None = None,
     alignment_rows: dict | None = None,
     sister_rows: dict | None = None,
+    head_sister_rows: dict | None = None,
     papers_dir: Path | None = None,
     posts_dir: Path | None = None,
     stops: Sequence[ChosenStop] = (),
@@ -300,10 +307,11 @@ def compile_site(
     Rows fill in what old records lack. ``wiring_rows`` and ``corpus_sources`` come from
     ``wiring_backfill.load_rows`` and ``corpus.load_sources``. ``alignment_rows``
     (``crossref.load_rows``) are each pole's aligned latents. ``sister_rows``
-    (``sisters.load_rows``) are its matches. ``papers_dir`` holds the Research section, and
-    ``posts_dir`` the Posts section (#4650). ``paper_pdfs`` adds each paper's PDF, and
-    ``pending`` (``builder/pending.py``) lists open experiment PRs on the pages. ``stops``
-    and ``draws`` (``core.draws``) go on their unit's page. ``model_facts``
+    (``sisters.load_rows``) are its matches. ``head_sister_rows``
+    (``head_sisters.by_source``) are each VERIFIED head's (#7683). ``papers_dir`` holds
+    the Research section, and ``posts_dir`` the Posts section (#4650). ``paper_pdfs`` adds
+    each paper's PDF, and ``pending`` (``builder/pending.py``) lists open experiment PRs on
+    the pages. ``stops`` and ``draws`` (``core.draws``) go on their unit's page. ``model_facts``
     (``builder.model_facts.load_model_facts``) fill the Models page.
     ``jobs`` is the unit pages' worker processes. ``circuits`` feed the circuit and hub pages.
     ``errata`` (``core.errata.load_errata``) alter the experiments they cover: each shows the
@@ -336,7 +344,7 @@ def compile_site(
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
     by_unit = stops_by_unit((*draws, *stops))
     stats = stats_for_pages(render, stats_result(), explanations)  # the model pages use it
-    sisters = (sister_rows or {}, sister_lib.sister_tests(experiments))  # once, for every model
+    sisters = (sister_rows or {}, sister_lib.sister_tests(experiments), head_sister_rows or {})
     for model in models:
         _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
     render_sister_pages(render, models, sister_rows or {}, experiments, studied)  # #6639
@@ -412,16 +420,16 @@ def _render_model(
     rows: dict,
     studied: set,
     alignment: dict | None = None,
-    sisters: tuple[dict, dict] = ({}, {}),
+    sisters: tuple[dict, dict, dict] = ({}, {}, {}),
     stops: dict | None = None,
 ) -> None:
     """A model's page, its circuits page (if any), and its layer and unit pages."""
     found, found_hubs = circuits_and_hubs(model, rows)
-    sister_rows, tests = sisters
+    sister_rows, tests, head_rows = sisters
     named_by = sister_lib.by_match_slug(sister_rows)
-    page = circuits_href(model.slug)
-    graphs = sister_graphs(model, sister_rows, studied)
-    shown = {"circuits": found, "hubs": found_hubs, "circuits_page": page, "sister_graphs": graphs}
+    graphs = (sister_graphs(model, sister_rows, studied), sister_graphs(model, head_rows, studied))
+    shown = {"circuits": found, "hubs": found_hubs, "circuits_page": circuits_href(model.slug),
+             "sister_graphs": graphs[0], "head_sister_graphs": graphs[1]}  # fmt: skip
     render(model.href, "model.html", model=model, recent=recent_experiments(model), **shown)
     circuit_of = render_circuits(render, model, found, found_hubs)
     for layer in model.layers:
@@ -448,6 +456,7 @@ def _render_model(
             sisters=sister_lib.sister_view(
                 model.slug, neuron, sister_rows, named_by, studied, tests
             ),
+            head_sisters=head_sister_view(model.slug, neuron, head_rows, studied),
             stops=(stops or {}).get(neuron.href, []),
         )
 

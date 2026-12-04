@@ -43,9 +43,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(
-    0, str(Path(__file__).resolve().parent)
-)  # paper_terms, paper_abstract, paper_captions, paper_threads
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the paper_* modules beside it
 
 import paper_captions  # noqa: E402
 import paper_terms  # noqa: E402
@@ -75,6 +73,7 @@ PUBLISHED = "1.0"
 DIST = ROOT / "dist"  # where make build writes the site, with each paper's PDF
 SUBMISSIONS = ROOT / "build" / "alphaxiv"  # the packages that submit writes
 LICENCE = "CC BY 4.0"  # the maintainer's choice on #5259 (decision 2)
+SPDX_LICENCE = "CC-BY-4.0"  # the same licence as an SPDX ID, for CITATION.cff (#9006)
 AI_TRACK = "https://www.alphaxiv.org/ai-track"
 MUSE_LABELS = ("muse", "area: housekeeping")  # Muse posts it; next_issue.py never takes it
 CATEGORIES = ("cs.LG", "cs.AI")
@@ -130,6 +129,7 @@ def citation(folder: Path, date: str, version: str, digest: str | None = None) -
         "version": version,
         "url": f"{SITE}{folder.name}/index.html",
         "repository-code": REPO,
+        "license": SPDX_LICENCE,
     }
     if digest:
         cff["identifiers"] = [{"type": "other", "value": digest,
@@ -163,9 +163,8 @@ def problems(folder: Path, date: str) -> list[str]:
         return ["no CITATION.cff (scripts/papers.py new)"]
     cff = yaml.safe_load(path.read_text(encoding="utf-8"))
     want = citation(folder, date, PREPRINT if status.preprint else PUBLISHED)
-    out = [f"CITATION.cff {key} is {cff.get(key)!r}, not {want[key]!r}"
-           for key in ("cff-version", "type", "title", "authors", "date-released", "version", "url")
-           if cff.get(key) != want[key]]  # fmt: skip
+    wrong = [key for key in want if cff.get(key) != want[key]]  # each key of the scaffold (#9006)
+    out = [f"CITATION.cff {key} is {cff.get(key)!r}, not {want[key]!r}" for key in wrong]
     if not status.preprint:
         stored = [i.get("value") for i in cff.get("identifiers", []) if i.get("type") == "other"]
         if stored != [frozen_hash(folder)]:
