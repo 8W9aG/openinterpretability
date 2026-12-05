@@ -9,6 +9,7 @@ Claude Code session under ``--provider`` (``provider exec``), in which the named
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import click
@@ -17,6 +18,7 @@ from openinterpretability.cli import cli
 from openinterpretability.core.agent_names import EXTERNAL_PREFIX, canonical_agent
 
 ASK_TURNS = 40  # a reviewer answers in a handful of turns; this bounds a runaway
+_SESSION_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def ask_prompt(agent: str, prompt: Path) -> str:
@@ -70,45 +72,76 @@ def _ask(provider, agent, max_turns, prompt):
     result = stem.with_name(stem.name + ".session.json")
     log = stem.with_name(stem.name + ".session.log")
     ledger = Path(os.environ.get(COSTS_ENV) or stem.with_name(stem.name + ".costs.jsonl"))
-    session = Session(profile.model, max_turns, provider)
+    tools = "ask" if agent.endswith("-proposer") else "ask-readonly"
+    session = Session(profile.model, max_turns, provider, tools=tools)
     code = session.run(ask_prompt(agent, prompt), Path.cwd(), result, log, ledger)
     click.echo(f"model: {EXTERNAL_PREFIX}{canonical_agent(profile.driver)}")
     if code == 0:
-        record_usage(result)
+        record_usage(result, agent=agent)
     raise SystemExit(code)
 
 
-def record_usage(result: Path) -> None:
-    """Write the answer's usage file from the session's subagent transcript (#9215).
-
-    A driving session ran ``open-interpretability usage`` after each subagent. With no
-    driving session, ``ask`` does it. The session's JSON result names its ``session_id``,
-    and its subagent's transcript is in that session's folder. The answer is the file
-    that the session's ``RESULT:`` line names. When either is missing, ``ask`` says so and
-    goes on: the answer is still valid, only without its tokens and cost.
+def _session_id(result: Path) -> str | None:
+    """Read a valid session identifier from ``result``, or None.
 
     Args:
         result: The session's JSON result.
+
+    Returns:
+        The session identifier when it matches ``[A-Za-z0-9_-]+``, else None.
     """
     import json
 
+    try:
+        raw = json.loads(result.read_text()).get("session_id")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return raw if isinstance(raw, str) and _SESSION_ID.fullmatch(raw) else None
+
+
+def record_usage(result: Path, agent: str | None = None) -> None:
+    """Write the answer's usage file from the session's subagent transcripts (#9215).
+
+    A driving session ran ``open-interpretability usage`` after each subagent. With no
+    driving session, ``ask`` does it. The session's JSON result names its ``session_id``,
+    and its subagent transcripts sit in that session's folder. The answer is confined to
+    ``result``'s folder. For reviewer sessions, probe files in that folder are still audited
+    when ``RESULT:`` is absent or points elsewhere.
+
+    Args:
+        result: The session's JSON result.
+        agent: The answering agent's name, when known.
+    """
     from openinterpretability.claude_sessions import result_line, session_text
     from openinterpretability.cli_costs import write_usage
+    from openinterpretability.core.paths import PROBES_SUFFIX
     from openinterpretability.core.transcripts import claude_dir
 
     named = result_line(session_text(result))
+    root = result.parent.resolve()
+    # Keep usage writes inside the session result's folder, and audit every sibling probe file
+    # when a reviewer session omits or redirects RESULT:.
     answer = Path(named) if named else None
-    try:
-        session_id = json.loads(result.read_text()).get("session_id")
-    except (OSError, ValueError, AttributeError):
-        session_id = None
+    if answer is not None and not answer.resolve().is_relative_to(root):
+        answer = None
+    sid = _session_id(result)
     found = (
-        sorted(claude_dir().glob(f"projects/*/{session_id}/subagents/agent-*.jsonl"),
-               key=lambda p: p.stat().st_mtime)
-        if session_id else []
-    )  # fmt: skip
-    if answer is None or not answer.is_file() or not found:
-        click.echo(f"No usage recorded: no answer file or subagent transcript in {result}",
-                   err=True)  # fmt: skip
+        sorted(
+            claude_dir().glob(f"projects/*/{sid}/subagents/agent-*.jsonl"),
+            key=lambda p: p.stat().st_mtime,
+        )
+        if sid is not None
+        else []
+    )
+    targets = [answer] if answer is not None and answer.is_file() else []
+    if agent == "neuron-reviewer" or not targets:
+        for probes in sorted(result.parent.glob(f"*{PROBES_SUFFIX}")):
+            if probes.is_file() and probes not in targets:
+                targets.append(probes)
+    if not targets or not found:
+        click.echo(
+            f"No usage recorded: no answer file or subagent transcript in {result}", err=True
+        )
         return
-    write_usage(found[-1], answer)
+    for target in targets:
+        write_usage(found[-1], target, extra_transcripts=found[:-1])
