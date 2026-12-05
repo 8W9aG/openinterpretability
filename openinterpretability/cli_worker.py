@@ -19,7 +19,11 @@ from openinterpretability.model_worker import IDLE_MINUTES, WORKER_ENV
 @click.option("--idle-minutes", default=IDLE_MINUTES, show_default=True,
               type=click.FloatRange(min=0, min_open=True),
               help="Stop after this long without a request.")  # fmt: skip
-def worker_command(socket_path: Path | None, idle_minutes: float) -> None:
+@click.option("--stop", "stop_worker", is_flag=True,
+              help=f"Stop the running worker on --socket, else ${WORKER_ENV}, else the "
+              "default socket, and exit. Run it after a session's last model step, so that "
+              "the session doesn't wait for the worker (#9223).")  # fmt: skip
+def worker_command(socket_path: Path | None, idle_minutes: float, stop_worker: bool) -> None:
     """Run a worker that keeps models loaded, so that each model step loads its model once.
 
     Start it in the background, then export the variable that it prints. Each later `audit`,
@@ -31,12 +35,22 @@ def worker_command(socket_path: Path | None, idle_minutes: float) -> None:
     Args:
         socket_path: The socket, or None for :func:`~.model_worker.default_socket`.
         idle_minutes: How long the worker waits for a request before it stops.
+        stop_worker: Stop the running worker instead of starting one.
 
     Raises:
         click.BadParameter: The socket's path is too long.
     """
-    from openinterpretability.model_worker import default_socket, serve, socket_problem
+    import os
 
+    from openinterpretability.model_worker import default_socket, serve, socket_problem, stop
+
+    if stop_worker:
+        target = str(socket_path or os.environ.get(WORKER_ENV) or default_socket())
+        if stop(target):
+            click.echo(f"worker: stopped the worker on {target}")
+        else:
+            click.echo(f"worker: no worker on {target}; nothing to stop")
+        return
     socket_path = socket_path or default_socket()
     if problem := socket_problem(socket_path):
         raise click.BadParameter(problem, param_hint="--socket")
