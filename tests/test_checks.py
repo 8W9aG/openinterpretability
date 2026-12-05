@@ -605,3 +605,16 @@ def test_changed_records_keep_a_listed_record(repo):
     _set_field(archived, "verdict.wiring", WIRING)
     _commit_all("change a listed field")
     assert changed_records(Path("wiki"), "main~1") == [archived.relative_to(repo)]
+
+
+def test_an_unexpected_file_in_experiments_is_reported(repo):
+    old = repo / "wiki" / "experiments" / "old.txt"
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.write_text("old\n")
+    _commit_all("pre-existing unexpected file")
+    extra = repo / "wiki" / "experiments" / "notes.txt"
+    extra.write_text("extra\n")
+    report = check_registry(base_ref="HEAD")
+    assert [(p.path, p.message) for p in report.problems] == [
+        (extra.relative_to(repo), "unexpected file in wiki/experiments/")
+    ]
