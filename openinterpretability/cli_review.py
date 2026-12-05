@@ -49,7 +49,8 @@ from openinterpretability.core.schemas import MAX_PROBES
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="ProbeSet JSON to show its reviewer as the model's tokens (and, for a head, the "
     "token runs each probe repeats): writes <name>.check.prompt.md, answered by "
-    "rewriting the same file, and exits. Loads only the tokenizer.",
+    "rewriting the same file, and exits. Loads only the tokenizer. When nothing in the "
+    "check asks for a change, it writes no prompt and prints 'Token check skipped'.",
 )
 @click.option(
     "--full-snippets",
@@ -255,7 +256,8 @@ def write_token_check(submission, check_probes: Path):
     """Write a prompt that shows the reviewer how its probes tokenize."""
     from transformers import AutoTokenizer
 
-    from openinterpretability.agents.label_flags import flag_probes
+    from openinterpretability.agents import token_check
+    from openinterpretability.agents.label_flags import flag_probes, record_skip
     from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
 
     probes = ProbeSet.model_validate_json(check_probes.read_text()).probes
@@ -265,9 +267,14 @@ def write_token_check(submission, check_probes: Path):
     flags = flag_probes(check_probes, explanation, probes, submission.identifier.noun)
     if flags is not None:
         click.echo(f"Jev flags {sum(flags)} of {len(probes)} labels for a full check", err=True)
+    prompt = token_check.prompt_path(check_probes)
+    if reason := token_check.skip_reason(submission, probes, tokenizer, flags):
+        # No prompt is left, so a runner sees that no reviewer round is due (#9225).
+        prompt.unlink(missing_ok=True)
+        record_skip(check_probes, reason)
+        click.echo(f"{token_check.SKIPPED}: {reason}. Send the reviewer nothing.")
+        return
     task = ReviewerAgent.token_check_prompt(submission, probes, tokenizer, flags)
-    stem = check_probes.name.removesuffix(".json").removesuffix(".probes")
-    prompt = check_probes.with_name(stem + ".check.prompt.md")
     prompt.write_text(ReviewerAgent.render_prompt(ProbeSet, task, check_probes))
     click.echo(f"Token check: {prompt} (answer by rewriting {check_probes})")
 

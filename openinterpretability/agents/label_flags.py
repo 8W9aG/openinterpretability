@@ -127,6 +127,36 @@ def close_round(probes_file: Path, probes: Sequence[Any]) -> dict[str, int] | No
     return counts
 
 
+def record_skip(probes_file: Path, reason: str) -> None:
+    """Record that the token check of the pending round was skipped, and why (#9225).
+
+    No reviewer reads a skipped round, so no probe changes. The pending snapshot becomes a
+    round with ``skipped`` and no change counts, and ``pending`` is cleared.
+
+    Args:
+        probes_file: The reviewer's probes.
+        reason: Why the check was skipped.
+
+    >>> import tempfile
+    >>> pending = [{"text": "a", "expected_active": True, "flagged": False}]
+    >>> with tempfile.TemporaryDirectory() as folder:
+    ...     probes_file = Path(folder) / "review.probes.json"
+    ...     _ = flags_path(probes_file).write_text(json.dumps({"rounds": [], "pending": pending}))
+    ...     record_skip(probes_file, "nothing flagged")
+    ...     record = json.loads(flags_path(probes_file).read_text())
+    >>> record["rounds"], record["pending"]
+    ([{'probes': 1, 'flagged': 0, 'skipped': 'nothing flagged'}], None)
+    """
+    path = flags_path(probes_file)
+    record = json.loads(path.read_text())
+    pending = record.get("pending") or []
+    skipped = {"probes": len(pending), "flagged": sum(p["flagged"] for p in pending),
+               "skipped": reason}  # fmt: skip
+    record["rounds"].append(skipped)  # flag_probes wrote the list before any skip
+    record["pending"] = None
+    path.write_text(json.dumps(record, indent=1) + "\n")
+
+
 def flag_probes(
     probes_file: Path,
     explanation: str,
