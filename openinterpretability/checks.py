@@ -312,6 +312,7 @@ def _check_pages(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = 
     root = experiments_dir(wiki_dir)
     if not root.is_dir():
         return
+    # Reject files that are not experiment records, pages, or detached signatures.
     for path in _chosen(sorted(p for p in root.rglob("*") if p.is_file()), scope):
         if not path.name.endswith(EXPERIMENT_SUFFIXES):
             report.add(path, "unexpected file in wiki/experiments/")
