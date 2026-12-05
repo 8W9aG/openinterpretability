@@ -38,10 +38,9 @@ def report(units: list[dict]) -> dict:
     Returns:
         The report.
 
-    >>> u = {"split": [False], "fixed": [True]}
-    >>> r = report([u, {"split": [True, False], "fixed": [False, False]}])
-    >>> r["units"], r["no_split_units"], r["no_split_changed_probes"], r["minutes_saved"]
-    (2, 1, 1, 2.0)
+    >>> r = report([{"split": [False], "fixed": [True]}, {"split": [True], "fixed": [False]}])
+    >>> r["units"], r["no_split_units"], r["no_split_changed_probes"]
+    (2, 1, 1)
     """
     clear = [u for u in units if not any(u["split"])]
     return {

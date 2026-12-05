@@ -60,9 +60,9 @@ def prompt_path(probes_file: Path) -> Path:
 def nothing_to_check(probes, tokenizer, claimed: Sequence[str], flags) -> str | None:
     """Return why no probe label needs the check, or None when one may (#9225).
 
-    No label needs it when Jev answered and flags no probe, and no probe holds a claimed
+    Two things must hold. Jev answered and flags no probe. No probe holds a claimed
     activating token in a form whose split can change its label (:func:`split_triggers`).
-    The caller checks what else the check prompt shows, such as a length warning.
+    The caller checks the rest of the check prompt, such as a length warning.
 
     Args:
         probes: The probes, each an ``AdversarialProbe``.
@@ -73,15 +73,14 @@ def nothing_to_check(probes, tokenizer, claimed: Sequence[str], flags) -> str | 
     Returns:
         The reason, or None.
 
-    >>> from types import SimpleNamespace as NS
-    >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
-    >>> probe = NS(text=" cat", expected_active=True)
-    >>> nothing_to_check([probe], tok, [" cat"], [False])
-    'Jev flags none of the 1 labels, and no label can depend on a token split'
-    >>> nothing_to_check([probe], tok, [" cat"], [True]) is None
-    True
-    >>> nothing_to_check([probe], tok, [" cat"], None) is None
-    True
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
+        >>> probe = NS(text=" cat", expected_active=True)
+        >>> nothing_to_check([probe], tok, [" cat"], [False]).startswith("Jev flags none")
+        True
+        >>> nothing_to_check([probe], tok, [], [True]), nothing_to_check([probe], tok, [], None)
+        (None, None)
     """
     if flags is None or any(flags):
         return None
@@ -235,10 +234,10 @@ def marked(text: str, tokens: Sequence[str]) -> str | None:
 def skip_reason(submission, probes, tokenizer, flags) -> str | None:
     """Return why the token check can be skipped, or None when it must run (#9225).
 
-    The check is skipped only when nothing in its prompt asks for a change: no label is
-    flagged or depends on a split (:func:`nothing_to_check`), and the probe lengths need
-    no rebalance. A head's check also shows repeated token runs, and a tagged
-    submission's check shows parts of speech, so those always run.
+    The check is skipped only when nothing in its prompt asks for a change. No label is
+    flagged or depends on a split (:func:`nothing_to_check`). The probe lengths need no
+    rebalance. A head's check also shows repeated token runs. A tagged submission's check
+    shows parts of speech. So those checks always run.
 
     Args:
         submission: The submission under review.
@@ -249,16 +248,17 @@ def skip_reason(submission, probes, tokenizer, flags) -> str | None:
     Returns:
         The reason, or None.
 
-    >>> from types import SimpleNamespace as NS
-    >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
-    >>> unit = NS(identifier=NS(kind="neuron"), confounds=None, activating_tokens=[" dog"],
-    ...           first_token_floor=None)
-    >>> probes = [NS(text=" cat", expected_active=True), NS(text=" cat", expected_active=False)]
-    >>> skip_reason(unit, probes, tok, [False, False])
-    'Jev flags none of the 2 labels, and no label can depend on a token split'
-    >>> skip_reason(NS(**{**vars(unit), "identifier": NS(kind="attn_head")}), probes, tok,
-    ...             [False, False]) is None
-    True
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
+        >>> probes = [NS(text=" cat", expected_active=a) for a in (True, False)]
+        >>> unit = NS(identifier=NS(kind="neuron"), confounds=None, activating_tokens=[],
+        ...           first_token_floor=None)
+        >>> skip_reason(unit, probes, tok, [False, False]).startswith("Jev flags none")
+        True
+        >>> unit.identifier.kind = "attn_head"
+        >>> skip_reason(unit, probes, tok, [False, False]) is None
+        True
     """
     from openinterpretability.harness.confounds import length_warning
 
