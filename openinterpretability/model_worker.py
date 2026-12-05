@@ -13,7 +13,8 @@ PyTorch until it has to, so a forwarded command starts fast.
 
 The protocol is one JSON line from the client: the arguments, the working directory and the
 environment. Then come JSON lines from the worker: ``{"out": text}``, ``{"err": text}``, and
-last ``{"exit": code}``.
+last ``{"exit": code}``. A request ``{"stop": true}`` stops the worker: it answers
+``{"exit": 0}`` and exits, so that a session ends soon after its last step (#9223).
 """
 
 from __future__ import annotations
@@ -224,15 +225,20 @@ def _read_line(conn) -> bytes:
     return data.rstrip(b"\n")
 
 
-def handle(conn) -> None:
+def handle(conn) -> bool:
     """Serve one client on ``conn``: read its request, run it, stream the output, send the code.
 
     Args:
         conn: The accepted connection.
+
+    Returns:
+        True when the request was a stop request, so the worker must stop.
     """
     request = json.loads(_read_line(conn))
-    code = run_request(request, _Stream(conn, "out"), _Stream(conn, "err"))
+    stopping = request.get("stop") is True
+    code = 0 if stopping else run_request(request, _Stream(conn, "out"), _Stream(conn, "err"))
     conn.sendall((json.dumps({"exit": code}) + "\n").encode())
+    return stopping
 
 
 def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
@@ -264,7 +270,9 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
                 print(f"worker: idle for {idle_minutes:g} min; stopping", flush=True)
                 return
             with conn:
-                handle(conn)
+                if handle(conn):
+                    print("worker: stop requested; stopping", flush=True)
+                    return
     finally:
         server.close()
         path.unlink(missing_ok=True)
@@ -294,6 +302,33 @@ def own_socket(path: str) -> bool:
     getuid = getattr(os, "getuid", None)
     owned = getuid is None or found.st_uid == getuid()
     return stat.S_ISSOCK(found.st_mode) and owned and not found.st_mode & 0o077
+
+
+def stop(path: str) -> bool:
+    """Ask the worker at ``path`` to stop, and wait for its answer.
+
+    Args:
+        path: The worker's socket.
+
+    Returns:
+        True when a worker answered and stops. False when no worker of this user listens.
+
+    Examples:
+        >>> stop("/no/such/socket")
+        False
+    """
+    if not own_socket(path):  # another user's socket, or none
+        return False
+    # Stream is the default type.
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
+    try:
+        client.connect(path)
+    except OSError:  # a stale socket file: its worker has gone
+        client.close()
+        return False
+    with client:
+        client.sendall(b'{"stop": true}\n')
+        return _read_line(client) == b'{"exit": 0}'
 
 
 def forward(path: str, argv: list[str]) -> int | None:

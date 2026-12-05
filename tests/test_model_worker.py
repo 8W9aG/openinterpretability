@@ -401,3 +401,90 @@ def test_the_worker_command_writes_no_ledger_entry_of_its_own(monkeypatch, short
     result = CliRunner().invoke(cli_mod.cli, ["worker"])
     assert result.exit_code == 0, result.output
     assert not ledger.exists() or ledger.read_text() == ""
+
+
+def test_a_stop_request_stops_the_worker_and_removes_its_socket(monkeypatch, short_dir):
+    """A session runs ``worker --stop`` after its last step, so it doesn't wait (#9223)."""
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    printed = []
+    monkeypatch.setattr(mw, "print", lambda *a, **k: printed.append((a, k)), raising=False)
+    ran = []
+    monkeypatch.setattr(mw, "run_request", lambda *a: ran.append(a) or 0)
+    path = short_dir / "w.sock"
+    thread = _serve(path, idle_minutes=5)  # the idle limit is far off
+    assert thread.is_alive()
+    # The socket file appears a moment before listen() (#8410): retry for up to 2 seconds.
+    assert any(mw.stop(str(path)) or threading.Event().wait(0.01) for _ in range(200))
+    thread.join(timeout=10)
+    assert not thread.is_alive() and not path.exists()
+    assert ran == []  # a stop request runs no command
+    assert printed[-1] == (("worker: stop requested; stopping",), {"flush": True})
+
+
+def test_handle_runs_a_request_that_is_not_exactly_a_stop(monkeypatch):
+    monkeypatch.setattr(mw, "run_request", lambda *a: 4)
+    left, right = socket.socketpair()
+    right.sendall(b'{"stop": 1, "argv": []}\n')
+    assert mw.handle(left) is False
+    assert mw._read_line(right) == b'{"exit": 4}'
+    right.sendall(b'{"stop": true}\n')
+    assert mw.handle(left) is True
+    assert mw._read_line(right) == b'{"exit": 0}'
+    left.close()
+    right.close()
+
+
+def test_stop_gives_false_with_no_worker(short_dir):
+    assert mw.stop(str(short_dir / "none.sock")) is False
+    path = short_dir / "w.sock"
+    stale = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    stale.bind(str(path))
+    os.chmod(path, 0o600)
+    stale.close()  # the file stays, with no listener
+    assert mw.stop(str(path)) is False
+
+
+def test_stop_sends_the_stop_request_and_reads_the_answer(short_dir):
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(path, [b'{"exit": 0}\n'])
+    assert mw.stop(str(path)) is True
+    thread.join(timeout=10)
+    server.close()
+    assert thread.got == [{"stop": True}]
+    path.unlink()
+    server, thread = _scripted_server(path, [b'{"exit": 1}\n'])
+    assert mw.stop(str(path)) is False  # any other answer is not a stop
+    thread.join(timeout=10)
+    server.close()
+
+
+@pytest.mark.parametrize(
+    ("option", "env", "expected"),
+    [(["--socket", "OPT"], "ENV", "OPT"), ([], "ENV", "ENV"), ([], None, "DEFAULT")],
+)
+def test_the_worker_command_stops_the_worker_it_names(
+    monkeypatch, short_dir, option, env, expected
+):
+    names = {"OPT": short_dir / "o.sock", "ENV": short_dir / "e.sock",
+             "DEFAULT": short_dir / "openinterpretability-worker.sock"}  # fmt: skip
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(short_dir))
+    if env:
+        monkeypatch.setenv(mw.WORKER_ENV, str(names[env]))
+    else:
+        monkeypatch.delenv(mw.WORKER_ENV, raising=False)
+    asked = []
+    monkeypatch.setattr(mw, "stop", lambda path: asked.append(path) or True)
+    monkeypatch.setattr(mw, "serve", lambda *a: pytest.fail("--stop must not start a worker"))
+    argv = ["worker", "--stop", *[str(names[o]) if o in names else o for o in option]]
+    result = CliRunner().invoke(cli_mod.cli, argv)
+    assert result.exit_code == 0, result.output
+    assert asked == [str(names[expected])]
+    assert result.output == f"worker: stopped the worker on {names[expected]}\n"
+
+
+def test_the_worker_command_says_when_no_worker_runs(monkeypatch, short_dir):
+    path = short_dir / "none.sock"
+    monkeypatch.setenv(mw.WORKER_ENV, str(path))
+    result = CliRunner().invoke(cli_mod.cli, ["worker", "--stop"])
+    assert result.exit_code == 0, result.output
+    assert result.output == f"worker: no worker on {path}; nothing to stop\n"
