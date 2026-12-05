@@ -208,22 +208,38 @@ class ReviewerAgent(LLMAgent):
 
     @staticmethod
     def token_check_prompt(
-        submission: NeuronAuditSubmission, probes: Sequence[AdversarialProbe], tokenizer
+        submission: NeuronAuditSubmission,
+        probes: Sequence[AdversarialProbe],
+        tokenizer,
+        flags: Sequence[bool] | None = None,
     ) -> str:
         """Return a second-pass prompt for the reviewer: its probes as the model's tokens.
 
         Then the reviewer can fix labels that it gave by reading words. It shows no
         activations: only the tokenizer runs. For a head, each probe also lists the token
         runs that repeat an earlier one.
+
+        ``flags`` marks the probes whose label Jev reads otherwise from the hypothesis
+        alone (:func:`openinterpretability.agents.jev.predict_labels`, #9222). With flags,
+        a probe is shown in full only when it is flagged or its label can depend on a
+        split. The other probes are in short form. With None, every probe is in full.
         """
         is_head = submission.identifier.kind == "attn_head"
         tagged = has_pos_labels(submission)
-        blocks = [
-            token_check.probe_block(
+        blocks = []
+        for n, probe in enumerate(probes):
+            split_flag, block = token_check.probe_block(
                 n, probe, tokenizer, submission.activating_tokens, is_head, tagged
-            )  # fmt: skip
-            for n, probe in enumerate(probes)
-        ]
+            )
+            # A split can change a label, so a split probe stays in full even when Jev
+            # agrees with its label (#3592).
+            flagged = flags is not None and flags[n]
+            if flagged:
+                block += "\n" + token_check.flag_line(probe.expected_active)
+            elif flags is not None and not split_flag:
+                block = token_check.short_line(n, probe.expected_active, probe.text)
+            blocks.append((split_flag or flagged, block))
+        short = flags is not None and not all(full for full, _ in blocks)
         repeats = (
             "Each 'repeated token runs' entry is a longest run of tokens that also occurs "
             "earlier in the probe, with its length in tokens.\n"
@@ -243,6 +259,7 @@ class ReviewerAgent(LLMAgent):
             "meant (preferred, to keep the share of hard negatives), or relabel it. Leave "
             "the other probes unchanged and write the whole probe set again.\n"
             + token_check.COMPACT_RULE
+            + (token_check.SHORT_RULE if short else "")
             + token_check.listing(blocks)
         )
 
