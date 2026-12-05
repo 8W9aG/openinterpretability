@@ -24,9 +24,17 @@ COMPACT_RULE = (
 )
 SPLIT_HEADING = (
     "\nCheck these probes first. Each holds a claimed activating token in a form whose "
-    "split can change the label, named in its 'check the split of' line:\n"
+    "split can change the label, named in its 'check the split of' line, or has a label "
+    "that a second reading of the hypothesis disagrees with:\n"
 )
 OTHER_HEADING = "\nThe other probes:\n"
+SHORT_CHARS = 40  # the characters of a probe's text that its short form shows (#9222)
+SHORT_RULE = (
+    "A probe that ends with '(short form)' shows only the start of its text: nothing "
+    "flags its label. Copy it unchanged from the probes file unless you see that its "
+    "label is wrong.\n"
+)
+FLAG_LINE = "   a second reading of the hypothesis alone predicts {label}: check this label"
 
 
 def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
@@ -75,6 +83,42 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
     if tagged:
         lines.append(pos_line(probe.text))
     return bool(triggers), "\n".join(lines)
+
+
+def short_line(n: int, expected_active: bool, text: str) -> str:
+    """Return probe ``n`` in short form: its label and the start of its text (#9222).
+
+    Args:
+        n: the probe's number in the probe set.
+        expected_active: the probe's label.
+        text: the probe's text.
+
+    Returns:
+        One line.
+
+    >>> short_line(4, False, "The cat sat on the mat.")
+    "4. expected inactive: 'The cat sat on the mat.' (short form)"
+    >>> short_line(5, True, "x" * 50).endswith("xx…' (short form)")
+    True
+    """
+    label = "active" if expected_active else "inactive"
+    head = text if len(text) <= SHORT_CHARS else text[:SHORT_CHARS] + "…"
+    return f"{n}. expected {label}: {head!r} (short form)"
+
+
+def flag_line(expected_active: bool) -> str:
+    """Return the line that marks a probe whose label Jev reads otherwise (#9222).
+
+    Args:
+        expected_active: the reviewer's label, which the second reading disagrees with.
+
+    Returns:
+        The line, without its newline.
+
+    >>> flag_line(True).strip()
+    'a second reading of the hypothesis alone predicts inactive: check this label'
+    """
+    return FLAG_LINE.format(label="inactive" if expected_active else "active")
 
 
 def listing(blocks: Sequence[tuple[bool, str]]) -> str:

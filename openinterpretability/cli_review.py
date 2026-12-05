@@ -255,12 +255,17 @@ def write_token_check(submission, check_probes: Path):
     """Write a prompt that shows the reviewer how its probes tokenize."""
     from transformers import AutoTokenizer
 
+    from openinterpretability.agents.label_flags import flag_probes
     from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
 
     probes = ProbeSet.model_validate_json(check_probes.read_text()).probes
     revision = submission.provenance and submission.provenance.model_revision
     tokenizer = AutoTokenizer.from_pretrained(submission.identifier.model_name, revision=revision)
-    task = ReviewerAgent.token_check_prompt(submission, probes, tokenizer)
+    explanation = submission.natural_language_explanation
+    flags = flag_probes(check_probes, explanation, probes, submission.identifier.noun)
+    if flags is not None:
+        click.echo(f"Jev flags {sum(flags)} of {len(probes)} labels for a full check", err=True)
+    task = ReviewerAgent.token_check_prompt(submission, probes, tokenizer, flags)
     stem = check_probes.name.removesuffix(".json").removesuffix(".probes")
     prompt = check_probes.with_name(stem + ".check.prompt.md")
     prompt.write_text(ReviewerAgent.render_prompt(ProbeSet, task, check_probes))
@@ -335,6 +340,7 @@ def review_probes(
     reviewer, submission, probes_file, n_probes: int, full_snippets: bool, latents: str = ""
 ):
     """The probes in ``probes_file`` (an external reviewer's), or the reviewer LLM's."""
+    from openinterpretability.agents.label_flags import close_round
     from openinterpretability.agents.reviewer import ProbeSet
     from openinterpretability.core import costs
     from openinterpretability.core.paths import PROBES_SUFFIX, PROMPT_SUFFIX
@@ -342,6 +348,12 @@ def review_probes(
     if probes_file is not None:
         probes = ProbeSet.model_validate_json(probes_file.read_text()).probes
         refuse_unisolated(probes_file)
+        if (counts := close_round(probes_file, probes)) is not None:
+            click.echo(
+                f"Token check: the reviewer changed {counts['changed']} probes, "
+                f"{counts['flagged_changed']} of the {counts['flagged']} that Jev flagged",
+                err=True,
+            )
         # --emit-prompt review.prompt.md is answered in review.probes.json.
         stem = probes_file.name.removesuffix(PROBES_SUFFIX)
         prompt_file = probes_file.with_name(stem + PROMPT_SUFFIX)

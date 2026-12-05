@@ -28,6 +28,8 @@ INPUT_USD_PER_MILLION = 0.042
 # 5-fold CV thresholds over 163 stored Haiku tasks (all 5 folds chose 0.35 / 0.20).
 DETECTION_THRESHOLD = 0.35
 FUZZING_THRESHOLD = 0.20
+# What the hypothesis predicts for a probe (#9222): calibrated in docs/analyses/label-flags.md.
+LABEL_THRESHOLD = 0.2
 TIMEOUT_SECONDS = 45.0
 
 
@@ -227,16 +229,44 @@ def judge_windows(
     default_cut = DETECTION_THRESHOLD if kind == "detection" else FUZZING_THRESHOLD
     cutoff = default_cut if threshold is None else threshold
     payload = build_payload(model, explanation, windows, kind, noun)
+    probs = ask(model, payload, "judge", transport)
+    return [i for i, p in enumerate(probs, 1) if p >= cutoff]
+
+
+def ask(
+    model: str,
+    payload: dict[str, Any],
+    agent: str,
+    transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
+) -> list[float]:
+    """Send ``payload`` in one call, record its time and cost, and return each answer.
+
+    Args:
+        model: TypeSafe model string starting with ``typesafe/``.
+        payload: A System One payload whose questions are ``t1``, ``t2`` and so on.
+        agent: The agent and the cost stage that the call counts against.
+        transport: Optional callable ``(payload, key) -> response`` for testing.
+
+    Returns:
+        The ``noul`` probability of each question, in the order ``t1``, ``t2`` and so on.
+
+    >>> from unittest import mock
+    >>> reply = {"answers": {"t1": {"noul": 0.75}, "t2": {"noul": 0.5}}}
+    >>> payload = {"state": "s", "questions": {"t1": {}, "t2": {}}}
+    >>> with mock.patch.dict("os.environ", {API_KEY_ENV: "k"}):
+    ...     ask(MODEL, payload, "reviewer", lambda p, k: reply)
+    [0.75, 0.5]
+    """
     send = _post_systemone if transport is None else transport
     key = api_key()
-    with costs.stage("judge"):
+    with costs.stage(agent):
         response = send(payload, key)
     usage = response.get("usage") or {}
     in_tokens = usage.get("input_tokens")
     out_tokens = usage.get("output_tokens")
     usd = round(in_tokens * INPUT_USD_PER_MILLION / 1e6, 8) if in_tokens is not None else None
     call = costs.LLMCall(
-        agent="judge",
+        agent=agent,
         model=model,
         prompt_chars=len(payload["state"]),
         prompt_tokens=in_tokens,
@@ -245,4 +275,68 @@ def judge_windows(
     )
     costs.add_call(call)
     answers = response["answers"]
-    return [i for i in range(1, len(windows) + 1) if float(answers[f"t{i}"]["noul"]) >= cutoff]
+    return [float(answers[f"t{i}"]["noul"]) for i in range(1, len(payload["questions"]) + 1)]
+
+
+def label_payload(model: str, explanation: str, texts: Sequence[str], noun: str) -> dict[str, Any]:
+    """Build one System One payload that asks what the hypothesis predicts for each text.
+
+    Args:
+        model: Full model string with ``typesafe/`` prefix.
+        explanation: The hypothesis under review.
+        texts: The probe texts, in probe order.
+        noun: Unit noun shown in the prompt (for example ``"neuron"``).
+
+    Returns:
+        System One request payload dictionary, with one question per text.
+
+    >>> out = label_payload("typesafe/jev-latest", "fires on a", ["a b", "c"], "neuron")
+    >>> list(out["questions"]), "2. 'c'" in out["state"]
+    (['t1', 't2'], True)
+    """
+    numbered = "\n".join(f"{i}. {text!r}" for i, text in enumerate(texts, 1))
+    state = (
+        f"Hypothesis about a {noun}:\n{explanation}\n\n"
+        f"Numbered texts, each shown as a quoted string:\n{numbered}"
+    )
+    ask_text = (
+        "Apply the hypothesis literally, as written. Do not count a related topic if the "
+        f"hypothesis's condition is not met. Does the hypothesis predict that the {noun} "
+        "fires on at least one token in text {i}?"
+    )
+    questions = {
+        f"t{i}": {"type": "noul", "instructions": ask_text.format(i=i)}
+        for i in range(1, len(texts) + 1)
+    }
+    return {"model": model.removeprefix(PREFIX), "state": state, "questions": questions}
+
+
+def predict_labels(
+    explanation: str,
+    texts: Sequence[str],
+    *,
+    noun: str,
+    model: str = MODEL,
+    transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
+) -> list[float]:
+    """Ask Jev, from the hypothesis alone, how likely each text is to make the unit fire.
+
+    No activation is read. The answers only rank the reviewer's labels for its token check
+    (#9222). They never enter a gate, a verdict or a record.
+
+    Args:
+        explanation: The hypothesis under review.
+        texts: The probe texts, in probe order.
+        noun: Unit noun shown in the prompt.
+        model: TypeSafe model string starting with ``typesafe/``.
+        transport: Optional callable ``(payload, key) -> response`` for testing.
+
+    Returns:
+        One probability for each text, in the order of ``texts``.
+
+    >>> predict_labels("fires on a", [], noun="neuron")
+    []
+    """
+    if not texts:
+        return []
+    return ask(model, label_payload(model, explanation, texts, noun), "reviewer", transport)
