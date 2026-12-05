@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -118,22 +119,41 @@ def test_child_args_leave_out_parallel_but_not_the_prompt():
     ]
 
 
+@contextmanager
+def _fake_worker(log, seen=None):
+    """A shared worker that runs nothing, and records its log path and its end."""
+    if seen is not None:
+        seen.append(("start", log))
+    try:
+        yield {"OI_TEST_SHARED": "yes"}
+    finally:
+        if seen is not None:
+            seen.append(("stop", log))
+
+
+PLENTY = lambda: 64 * 2**30  # noqa: E731 - free memory that never makes a slot wait
+
+
 def test_run_slots_starts_each_slot_and_returns_the_worst_code(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    started = []
+    started, seen = [], []
 
     def popen(args, env, stdout, stderr):
         started.append((args, env[explain_slots.SLOT_ENV], env[explain_slots.RUN_DIR_ENV],
-                        Path(stdout.name).name, Path(stderr.name).name))  # fmt: skip
+                        Path(stdout.name).name, Path(stderr.name).name,
+                        env["OI_TEST_SHARED"]))  # fmt: skip
         return SimpleNamespace(wait=lambda: len(started) % 2)
 
     when = datetime(2026, 11, 28, 20, 0, 0, tzinfo=UTC)
-    code = explain_slots.run_slots(2, ["oi", "explain", "--parallel", "2", "--run"], popen, when)
+    code = explain_slots.run_slots(2, ["oi", "explain", "--parallel", "2", "--run"], popen, when,
+                                   lambda log: _fake_worker(log, seen), PLENTY)  # fmt: skip
     root = str(tmp_path.resolve() / "logs" / "explain-run-20261128T200000Z")
     assert started == [
-        (["oi", "explain", "--run"], "1", root, "slot-1.out", "slot-1.err"),
-        (["oi", "explain", "--run"], "2", root, "slot-2.out", "slot-2.err"),
+        (["oi", "explain", "--run"], "1", root, "slot-1.out", "slot-1.err", "yes"),
+        (["oi", "explain", "--run"], "2", root, "slot-2.out", "slot-2.err", "yes"),
     ]
+    log = Path(root) / "worker.log"
+    assert seen == [("start", log), ("stop", log)]  # one worker for the run, stopped at its end
     assert code == 0  # each wait() reads len(started) == 2, so both exit 0
     out = capsys.readouterr().out
     assert f"slot 1: {root}/slot-1.out" in out and "slot 2 exited 0" in out
@@ -147,7 +167,7 @@ def test_run_slots_returns_a_failed_slots_code(tmp_path, monkeypatch, capsys):
         code = next(codes)
         return SimpleNamespace(wait=lambda: code)
 
-    assert explain_slots.run_slots(2, ["oi"], popen) == 3
+    assert explain_slots.run_slots(2, ["oi"], popen, worker=_fake_worker, free=PLENTY) == 3
     assert "slot 2 exited 3" in capsys.readouterr().out
 
 
@@ -292,8 +312,44 @@ def test_run_slots_cleans_up_worktrees_on_exit(tmp_path, monkeypatch):
         2,
         ["oi", "explain", "--parallel", "2", "--run"],
         popen=lambda *_a, **_kw: SimpleNamespace(wait=lambda: 0),
+        worker=_fake_worker,
+        free=PLENTY,
     )
     assert code == 0 and cleaned == [2]
+
+
+def test_run_slots_waits_for_memory_before_each_slot(tmp_path, monkeypatch, capsys):
+    """A slot starts only when SLOT_MIN_FREE_GIB is free (#9224)."""
+    monkeypatch.chdir(tmp_path)
+    limit = explain_slots.SLOT_MIN_FREE_GIB * 2**30
+    readings = iter([limit, limit - 1, limit - 1, limit])  # slot 1 starts; slot 2 waits twice
+    events = []
+
+    def popen(args, env, **kw):
+        events.append(("start", env[explain_slots.SLOT_ENV]))
+        return SimpleNamespace(wait=lambda: 0)
+
+    code = explain_slots.run_slots(2, ["oi"], popen, worker=_fake_worker,
+                                   free=lambda: next(readings),
+                                   sleep=lambda s: events.append(("sleep", s)))  # fmt: skip
+    wait = explain_slots.MEMORY_POLL_SECONDS
+    assert code == 0
+    assert events == [("start", "1"), ("sleep", wait), ("sleep", wait), ("start", "2")]
+    out = capsys.readouterr().out
+    assert out.count("slot 2: waits for 4 GiB of free memory (4.0 GiB free)") == 1
+
+
+def test_run_slots_stops_the_worker_when_a_slot_fails_to_start(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    def popen(*a, **kw):
+        raise OSError("no such program")
+
+    with pytest.raises(OSError):
+        explain_slots.run_slots(1, ["oi"], popen, worker=lambda log: _fake_worker(log, seen),
+                                free=PLENTY)  # fmt: skip
+    assert [step for step, _ in seen] == ["start", "stop"]
 
 
 def test_a_slots_progress_lines_name_it(monkeypatch, capsys):

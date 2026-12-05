@@ -7,6 +7,8 @@ import json
 import os
 import socket
 import stat
+import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -488,3 +490,140 @@ def test_the_worker_command_says_when_no_worker_runs(monkeypatch, short_dir):
     result = CliRunner().invoke(cli_mod.cli, ["worker", "--stop"])
     assert result.exit_code == 0, result.output
     assert result.output == f"worker: no worker on {path}; nothing to stop\n"
+
+
+def test_handle_answers_a_ping_and_ignores_a_client_that_sent_nothing(monkeypatch):
+    """A ping tells a client that a worker listens; it runs nothing (#9224)."""
+    monkeypatch.setattr(mw, "run_request", lambda *a: pytest.fail("a ping runs no command"))
+    left, right = socket.socketpair()
+    right.sendall(b'{"ping": true}\n')
+    assert mw.handle(left) is False
+    assert mw._read_line(right) == b'{"exit": 0}'
+    right.close()  # a client that connects and leaves: no request, and no reply to send
+    assert mw.handle(left) is False
+    left.close()
+
+
+def test_ping_sends_the_ping_request(short_dir):
+    path = short_dir / "w.sock"
+    assert mw.ping(str(path)) is False
+    server, thread = _scripted_server(path, [b'{"exit": 0}\n'])
+    assert mw.ping(str(path)) is True
+    thread.join(timeout=10)
+    server.close()
+    assert thread.got == [{"ping": True}]
+
+
+def test_a_running_worker_answers_a_ping_and_carries_on(monkeypatch, short_dir):
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    path = short_dir / "w.sock"
+    thread = _serve(path, idle_minutes=5)
+    assert any(mw.ping(str(path)) or threading.Event().wait(0.01) for _ in range(200))
+    assert thread.is_alive()  # a ping doesn't stop it
+    assert mw.stop(str(path))
+    thread.join(timeout=10)
+
+
+@pytest.mark.parametrize("argv", [["worker"], ["worker", "--stop"]])
+def test_the_worker_command_does_nothing_in_a_batch_that_shares_a_worker(
+    monkeypatch, short_dir, argv
+):
+    """The batch runner owns the shared worker: a session neither starts nor stops it (#9224)."""
+    monkeypatch.setenv(mw.SHARED_ENV, "1")
+    monkeypatch.setenv(mw.WORKER_ENV, str(short_dir / "b.sock"))
+    monkeypatch.setattr(mw, "serve", lambda *a: pytest.fail("a session must not start a worker"))
+    monkeypatch.setattr(mw, "stop", lambda *a: pytest.fail("a session must not stop it"))
+    result = CliRunner().invoke(cli_mod.cli, argv)
+    assert result.exit_code == 0, result.output
+    assert result.output == (
+        f"worker: the batch's shared worker on ${mw.WORKER_ENV} serves this session; "
+        "nothing to do\n"
+    )
+
+
+def test_the_worker_command_works_as_before_when_the_shared_flag_is_not_1(monkeypatch, short_dir):
+    monkeypatch.setenv(mw.SHARED_ENV, "0")
+    path = short_dir / "n.sock"
+    result = CliRunner().invoke(cli_mod.cli, ["worker", "--stop", "--socket", str(path)])
+    assert result.output == f"worker: no worker on {path}; nothing to stop\n"
+
+
+def test_the_worker_command_uses_a_worker_that_already_answers(monkeypatch, short_dir):
+    """A second worker on a live socket would remove the first one's socket (#9224)."""
+    monkeypatch.delenv(mw.SHARED_ENV, raising=False)
+    path = short_dir / "w.sock"
+    monkeypatch.setattr(mw, "ping", lambda p: p == str(path))
+    monkeypatch.setattr(mw, "serve", lambda *a: pytest.fail("must not start a second worker"))
+    result = CliRunner().invoke(cli_mod.cli, ["worker", "--socket", str(path)])
+    assert result.exit_code == 0, result.output
+    assert result.output == f"worker: a worker already answers on {path}; using it\n"
+
+
+class _FakeProc:
+    def __init__(self, exits_at=None):
+        self.exits_at, self.calls, self.terminated, self.waited = exits_at, 0, False, False
+
+    def poll(self):
+        self.calls += 1
+        return 1 if self.exits_at is not None and self.calls >= self.exits_at else None
+
+    def terminate(self):
+        self.terminated = True
+
+    def wait(self):
+        self.waited = True
+        return 0
+
+
+def test_shared_worker_starts_one_worker_and_stops_it(monkeypatch, short_dir, capsys):
+    """A batch's sessions get the socket and the shared flag; the worker stops at the end."""
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    monkeypatch.setenv(mw.WORKER_ENV, "/old.sock")
+    monkeypatch.setenv(mw.SHARED_ENV, "1")
+    path, log = short_dir / "b.sock", short_dir / "worker.log"
+    started, proc = [], _FakeProc()
+
+    def popen(argv, env, stdout, stderr):
+        started.append((argv, env, stdout.name, stderr))
+        started.append(_serve(path, idle_minutes=5))
+        return proc
+
+    with mw.shared_worker(log, path, popen, sleep=lambda s: None) as env:
+        assert env == {mw.WORKER_ENV: str(path), mw.SHARED_ENV: "1"}
+        assert mw.ping(str(path))
+    argv, child_env, out, err = started[0]
+    assert argv[:2] == [sys.executable, "-c"]
+    assert argv[3:] == ["worker", "--socket", str(path)]
+    # The worker itself must not see the session's flag, or it would refuse to start.
+    assert mw.WORKER_ENV not in child_env and mw.SHARED_ENV not in child_env
+    assert out == str(log) and err == subprocess.STDOUT
+    started[1].join(timeout=10)
+    assert not started[1].is_alive() and not path.exists()
+    assert proc.waited and not proc.terminated  # it stopped on request
+    assert f"worker: one shared worker on {path}; log in {log}" in capsys.readouterr().out
+
+
+def test_shared_worker_runs_the_real_worker_command(short_dir):
+    """The command that shared_worker runs is the worker's own entry point."""
+    path, log = short_dir / "r.sock", short_dir / "worker.log"
+    with mw.shared_worker(log, path) as env:
+        assert mw.ping(env[mw.WORKER_ENV])
+    assert not path.exists()
+    assert f"worker: listening on {path}" in log.read_text()
+
+
+@pytest.mark.parametrize("exits_at", [1, None])
+def test_shared_worker_fails_when_its_worker_exits_or_never_answers(short_dir, exits_at):
+    path, log = short_dir / "x.sock", short_dir / "worker.log"
+    proc, slept = _FakeProc(exits_at), []
+
+    def sleep(seconds):
+        slept.append(seconds)
+
+    with (
+        pytest.raises(RuntimeError, match=f"the shared worker didn't start on {path}: see {log}"),
+        mw.shared_worker(log, path, lambda *a, **k: proc, sleep, start_seconds=2),
+    ):
+        pytest.fail("the block must not run")
+    assert proc.terminated and proc.waited  # no worker answered the stop, so it is ended
+    assert slept == ([] if exits_at else [0.5] * 4)

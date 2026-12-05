@@ -7,7 +7,7 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli
-from openinterpretability.model_worker import IDLE_MINUTES, WORKER_ENV
+from openinterpretability.model_worker import IDLE_MINUTES, SHARED_ENV, WORKER_ENV
 
 
 @cli.command(name="worker")
@@ -29,7 +29,9 @@ def worker_command(socket_path: Path | None, idle_minutes: float, stop_worker: b
     Start it in the background, then export the variable that it prints. Each later `audit`,
     `verify`, `review`, `score` or `activations` in that shell runs in the worker, which keeps the
     models it loaded. Other commands, and any command when the worker isn't running, run in
-    their own process as before.
+    their own process as before. In a batch of sessions that share one worker, the
+    batch runner owns the worker, so this command and --stop do nothing. If a worker already
+    answers on the socket, this command uses it and starts no second one.
     \f
 
     Args:
@@ -42,8 +44,18 @@ def worker_command(socket_path: Path | None, idle_minutes: float, stop_worker: b
     """
     import os
 
-    from openinterpretability.model_worker import default_socket, serve, socket_problem, stop
+    from openinterpretability.model_worker import (
+        default_socket,
+        ping,
+        serve,
+        socket_problem,
+        stop,
+    )
 
+    if os.environ.get(SHARED_ENV) == "1":  # a batch runner started the worker and stops it
+        click.echo(f"worker: the batch's shared worker on ${WORKER_ENV} serves this session; "
+                   "nothing to do")  # fmt: skip
+        return
     if stop_worker:
         target = str(socket_path or os.environ.get(WORKER_ENV) or default_socket())
         if stop(target):
@@ -54,4 +66,7 @@ def worker_command(socket_path: Path | None, idle_minutes: float, stop_worker: b
     socket_path = socket_path or default_socket()
     if problem := socket_problem(socket_path):
         raise click.BadParameter(problem, param_hint="--socket")
+    if ping(str(socket_path)):  # serve would remove a live worker's socket (#9224)
+        click.echo(f"worker: a worker already answers on {socket_path}; using it")
+        return
     serve(socket_path, idle_minutes)
