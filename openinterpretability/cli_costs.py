@@ -262,9 +262,9 @@ def write_usage(
 ) -> None:
     """Write ``<answer>.usage.json`` from a subagent's transcript, and say what it holds.
 
-    For a reviewer's answer it also records the blocked paths that the reviewer read across
-    every provided transcript, preserving any earlier recorded reads, so that
-    ``review --probes`` can refuse the probes. ``usage`` and ``ask`` both call it.
+    For a reviewer's answer it also records blocked paths read across every provided
+    transcript. Earlier recorded reads are kept, so ``review --probes`` can refuse the
+    probes. ``usage`` and ``ask`` both call it.
 
     Args:
         transcript: The subagent's transcript.
