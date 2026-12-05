@@ -8,6 +8,7 @@ from openinterpretability.agents.reviewer import (
     confound_baseline,
     repeated_runs,
 )
+from openinterpretability.agents.token_check import COMPACT_RULE
 from openinterpretability.core.fence import fence
 from openinterpretability.core.identifiers import HeadIdentifier
 from openinterpretability.core.schemas import ReviewPolicy
@@ -54,7 +55,7 @@ CHECK = (
     "Check each label against what the hypothesis predicts for these tokens, not for the "
     "words. Where a label is wrong, rewrite the probe so it tests what you meant (preferred, "
     "to keep the share of hard negatives), or relabel it. Leave the other probes unchanged "
-    "and write the whole probe set again.\n\n"
+    "and write the whole probe set again.\n" + COMPACT_RULE + "\n"
 )
 INTRO = "\n\nYou wrote the probes below. Here they are as the model's tokens. "
 
@@ -78,7 +79,7 @@ def test_the_token_check_shows_each_probe_as_the_models_tokens(submission):
     prompt = ReviewerAgent.token_check_prompt(submission, UNEVEN, Vocab())
     blocks = (
         "0. expected active: 'he said a b a b'\n"
-        "   tokens: ' he' | ' said' | ' a' | ' b' | ' a' | ' b'\n\n"
+        "   tokens: ' he' | ' said' | ' a' | ' b' | ' a' | ' b'\n"
         "1. expected inactive: 'no quote'\n   tokens: ' no' | ' quote'"
     )
     assert prompt == (
@@ -96,7 +97,7 @@ def test_the_token_check_of_a_head_lists_repeated_runs_and_reads_the_floor(submi
     blocks = (
         "0. expected active: 'a b x a b y x'\n"
         "   tokens: ' a' | ' b' | ' x' | ' a' | ' b' | ' y' | ' x'\n"
-        "   repeated token runs: ' a b' (2), ' x' (1)\n\n"
+        "   repeated token runs: ' a b' (2), ' x' (1)\n"
         "1. expected inactive: 'no quote'\n   tokens: ' no' | ' quote'\n"
         "   repeated token runs: none"
     )
