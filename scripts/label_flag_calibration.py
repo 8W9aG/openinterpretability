@@ -5,8 +5,8 @@ shown in its last token-check round. The ``review.probes.json`` next to it is th
 set after that round. A shown probe whose text is gone, or whose label changed, is one
 that the reviewer fixed. This script asks Jev, from the hypothesis alone, what it
 predicts for each shown probe. It reports how many fixed probes Jev flags at each
-threshold, and how much the check prompt shrinks when only flagged probes are shown in
-full.
+threshold. It also reports how much the check prompt shrinks when only flagged probes are
+shown in full.
 
     uv run python scripts/label_flag_calibration.py ../openinterpretability*/exchange \\
         --cache logs/label-flags.jsonl --out docs/analyses/label-flags.json

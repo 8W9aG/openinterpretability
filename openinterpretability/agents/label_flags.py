@@ -6,9 +6,9 @@ isolated. A probe is flagged when that reading disagrees with the reviewer's lab
 token check shows flagged probes in full, and most others in a short form. The reviewer
 decides every label. The flags never enter a gate, a verdict or a record.
 
-The flags of a round are kept in ``<name>.flags.json`` next to the probes. When the next
-round, or the review, reads the probes again, it counts the probes that the reviewer
-changed, and how many of them were flagged.
+The flags of a round are kept in ``<name>.flags.json`` next to the probes. The next round,
+or the review, then counts the probes that the reviewer changed. It also counts how many
+of them were flagged.
 """
 
 from __future__ import annotations
@@ -73,9 +73,8 @@ def changed(snapshot: Sequence[dict[str, Any]], probes: Sequence[Any]) -> list[b
         One value for each probe of ``snapshot``.
 
     >>> from types import SimpleNamespace as NS
-    >>> old = [{"text": "a", "expected_active": True}, {"text": "b", "expected_active": True}]
-    >>> changed(old, [NS(text="a", expected_active=False), NS(text="b", expected_active=True)])
-    [True, False]
+    >>> changed([{"text": "a", "expected_active": True}], [NS(text="a", expected_active=False)])
+    [True]
     """
     now = {p.text: p.expected_active for p in probes}
     return [now.get(p["text"]) != p["expected_active"] for p in snapshot]

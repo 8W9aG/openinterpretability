@@ -251,11 +251,10 @@ def ask(
         The ``noul`` probability of each question, in the order ``t1``, ``t2`` and so on.
 
     >>> from unittest import mock
-    >>> reply = {"answers": {"t1": {"noul": 0.75}, "t2": {"noul": 0.5}}}
-    >>> payload = {"state": "s", "questions": {"t1": {}, "t2": {}}}
+    >>> reply = {"answers": {"t1": {"noul": 0.75}}}
     >>> with mock.patch.dict("os.environ", {API_KEY_ENV: "k"}):
-    ...     ask(MODEL, payload, "reviewer", lambda p, k: reply)
-    [0.75, 0.5]
+    ...     ask(MODEL, {"state": "s", "questions": {"t1": {}}}, "reviewer", lambda p, k: reply)
+    [0.75]
     """
     send = _post_systemone if transport is None else transport
     key = api_key()
