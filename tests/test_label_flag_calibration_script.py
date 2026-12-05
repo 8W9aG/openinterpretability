@@ -87,3 +87,22 @@ def test_the_report_uses_the_cache_and_leaves_out_new_sets(tmp_path, monkeypatch
     assert (report["units"], report["probes"], report["fixed"], report["split"]) == (1, 4, 1, 2)
     row = next(r for r in report["thresholds"] if r["threshold"] == 0.5)
     assert (row["flagged"], row["fixed_flagged"], row["fixed_in_full"]) == (1, 1, 1)
+
+
+def test_the_skip_report_bounds_the_skips_by_the_units_with_no_split_probe(tmp_path):
+    spec = importlib.util.spec_from_file_location(
+        "token_check_skips", Path(__file__).parents[1] / "scripts" / "token_check_skips.py"
+    )
+    skips = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(skips)
+    _unit(tmp_path / "ex" / "split", [("In May we", True), ("Mayday!", False)])
+    clear = PROMPT.split("1. expected")[0]  # one probe, with no split
+    _unit(tmp_path / "ex" / "clear", [("In May we", False)], clear)
+    out = tmp_path / "out.json"
+    result = CliRunner().invoke(skips.main, [str(tmp_path / "ex"), "--out", str(out)])
+    assert result.exit_code == 0, result.output
+    report = json.loads(out.read_text())
+    assert (report["units"], report["no_split_units"], report["no_split_changed_probes"]) == (
+        2, 1, 1,
+    )  # fmt: skip
+    assert report["minutes_saved"] == skips.CHECK_ROUND_MINUTES
