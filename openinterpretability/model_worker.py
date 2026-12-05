@@ -31,6 +31,7 @@ import json
 import os
 import socket
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -53,8 +54,36 @@ START_SECONDS = 120  # how long shared_worker waits for its worker to answer
 MAX_SOCKET_PATH = 104  # bytes: the smallest limit of a Unix socket's path (macOS); Linux allows 107
 
 
+def _private_temp_dir(base: str) -> Path:
+    """Create or verify a user-only subfolder in ``base`` for the worker's socket.
+
+    Args:
+        base: The system's temp folder.
+
+    Returns:
+        A real directory in ``base`` owned by this user with mode 0700.
+
+    Raises:
+        PermissionError: The path exists and is not a real 0700 directory owned by this user.
+    """
+    getuid = getattr(os, "getuid", None)
+    if getuid is None:
+        return Path(base)
+    uid = getuid()
+    folder = Path(base) / f"oi-{uid}"
+    old = os.umask(0o077)
+    try:
+        folder.mkdir(exist_ok=True)
+    finally:
+        os.umask(old)
+    found = os.lstat(folder)
+    if not stat.S_ISDIR(found.st_mode) or found.st_uid != uid or found.st_mode & 0o077:
+        raise PermissionError(f"{folder} is not a private directory of uid {uid}")
+    return folder
+
+
 def default_socket() -> Path:
-    """The worker's default socket: in the user's runtime folder, else the system's temp folder.
+    """The worker's default socket: in the user's runtime folder, else a private temp folder.
 
     Returns:
         The path, which is short enough for a Unix socket on Linux and macOS.
@@ -65,13 +94,14 @@ def default_socket() -> Path:
         >>> default_socket()
         PosixPath('/run/user/7/openinterpretability-worker.sock')
         >>> monkeypatch.delenv("XDG_RUNTIME_DIR")
-        >>> default_socket().parent == Path(__import__("tempfile").gettempdir())
+        >>> default_socket().parent.parent == Path(__import__("tempfile").gettempdir())
         True
     """
     import tempfile
 
-    folder = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-    return Path(folder) / "openinterpretability-worker.sock"
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    folder = Path(runtime) if runtime else _private_temp_dir(tempfile.gettempdir())
+    return folder / "openinterpretability-worker.sock"
 
 
 def socket_problem(path: Path) -> str | None:
@@ -324,6 +354,25 @@ def own_socket(path: str) -> bool:
     return stat.S_ISSOCK(found.st_mode) and owned and not found.st_mode & 0o077
 
 
+def _own_peer(conn: socket.socket) -> bool:
+    """Whether the connected Unix socket's peer belongs to this user.
+
+    Args:
+        conn: A connected ``AF_UNIX`` client socket.
+
+    Returns:
+        True when the peer has this user's uid, or when peer credentials aren't supported.
+    """
+    getuid = getattr(os, "getuid", None)
+    cred = getattr(socket, "SO_PEERCRED", None)
+    if getuid is None or cred is None:
+        return True
+    size = struct.calcsize("iII")  # pragma: no mutate, equivalent: i and I are both 4 bytes
+    raw = conn.getsockopt(socket.SOL_SOCKET, cred, size)
+    _, uid, _ = struct.unpack("iII", raw)  # pragma: no mutate, equivalent: pid/gid are discarded
+    return uid == getuid()
+
+
 def _ask(path: str, request: bytes) -> bool:
     """Send ``request`` to the worker at ``path``, and whether it answered ``{"exit": 0}``.
 
@@ -344,6 +393,8 @@ def _ask(path: str, request: bytes) -> bool:
         client.close()
         return False
     with client:
+        if not _own_peer(client):
+            return False
         client.sendall(request)
         return _read_line(client) == b'{"exit": 0}'
 
@@ -460,6 +511,8 @@ def forward(path: str, argv: list[str]) -> int | None:
         client.close()
         return None
     with client:
+        if not _own_peer(client):
+            return None
         request = {"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ)}
         client.sendall((json.dumps(request) + "\n").encode())
         # Python coerces a C locale to UTF-8 (PEP 538), so the default is UTF-8 here too.
