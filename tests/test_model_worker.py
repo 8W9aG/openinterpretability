@@ -403,9 +403,11 @@ def test_the_worker_command_writes_no_ledger_entry_of_its_own(monkeypatch, short
     assert not ledger.exists() or ledger.read_text() == ""
 
 
-def test_a_stop_request_stops_the_worker_and_removes_its_socket(monkeypatch, short_dir, capsys):
+def test_a_stop_request_stops_the_worker_and_removes_its_socket(monkeypatch, short_dir):
     """A session runs ``worker --stop`` after its last step, so it doesn't wait (#9223)."""
     monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    printed = []
+    monkeypatch.setattr(mw, "print", lambda *a, **k: printed.append((a, k)), raising=False)
     ran = []
     monkeypatch.setattr(mw, "run_request", lambda *a: ran.append(a) or 0)
     path = short_dir / "w.sock"
@@ -416,7 +418,7 @@ def test_a_stop_request_stops_the_worker_and_removes_its_socket(monkeypatch, sho
     thread.join(timeout=10)
     assert not thread.is_alive() and not path.exists()
     assert ran == []  # a stop request runs no command
-    assert "worker: stop requested; stopping" in capsys.readouterr().out
+    assert printed[-1] == (("worker: stop requested; stopping",), {"flush": True})
 
 
 def test_handle_runs_a_request_that_is_not_exactly_a_stop(monkeypatch):
