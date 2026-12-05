@@ -674,24 +674,32 @@ def _stopping_audit(fakes, monkeypatch):
             raise Unauditable("toy/model/L0/N1-positive is default-on", None)
 
     monkeypatch.setattr(el, "openinterpretability", audit)
-    monkeypatch.setattr(el, "verdict_of", lambda kind, key, new=None: ("STOPPED", f"Stop {key}"))
+    monkeypatch.setattr(
+        el, "verdict_of", lambda kind, key, new=None: ("STOPPED", f"Stop {kind} {key}")
+    )
 
 
 def test_a_session_draw_whose_scan_stops_posts_the_stop_with_no_session(
     repo, fakes, claude, monkeypatch, capsys
 ):
     _stopping_audit(fakes, monkeypatch)
+    landed = []
+    monkeypatch.setattr(el, "land", lambda url: landed.append(url) or True)
     loop = _session_loop(repo.tmp, max_experiments=1)
     assert loop.run() == 0
     assert not claude.exists()  # no claude process: the stop cost no tokens
-    assert [(r.slug, r.verdict, r.url) for r in loop.results] == [(SLUG, "STOPPED", URL)]
+    assert [(r.slug, r.verdict, r.url, r.merged) for r in loop.results] == [
+        (SLUG, "STOPPED", URL, True)]  # fmt: skip
+    assert landed == [URL]
     assert loop.failures == 0  # a stop is a result, so the loop never runs the unit again
     assert "pr ready" in repo.gh_log.read_text()
-    assert "no session starts" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"loop: claimed: {URL}" in out and "loop: before the session: Scan" in out
+    assert "no session starts" in out
     log = subprocess.run(
         ["git", "log", "--format=%s"], capture_output=True, text=True, cwd=repo.work
     ).stdout
-    assert log.split("\n")[0] == "Stop toy-model-L0-N1-positive"
+    assert log.split("\n")[0] == "Stop explore toy-model-L0-N1-positive"
 
 
 def test_a_session_draw_whose_scan_fails_closes_its_claim(repo, fakes, claude, monkeypatch):
@@ -700,9 +708,17 @@ def test_a_session_draw_whose_scan_fails_closes_its_claim(repo, fakes, claude, m
             raise el.LoopError("the scan broke")
 
     monkeypatch.setattr(el, "openinterpretability", broken)
+    real_sh, checks = el.sh, []
+
+    def sh(args, check=True, timeout=None):
+        if args[:3] == ["gh", "pr", "close"]:
+            checks.append(check)  # a PR that won't close must not hide the scan's error
+        return real_sh(args, check, timeout)
+
+    monkeypatch.setattr(el, "sh", sh)
     with pytest.raises(el.LoopError, match="the scan broke"):
         el.iteration(_session_loop(repo.tmp).options, lambda *a, **k: _plan(), lambda: [])
-    assert not claude.exists()
+    assert not claude.exists() and checks == [False]
     assert f"pr close {URL} --comment Abandoned" in repo.gh_log.read_text()
     branches = subprocess.run(["git", "branch", "--list", "experiment/*"],
                               capture_output=True, text=True, cwd=repo.origin).stdout  # fmt: skip
