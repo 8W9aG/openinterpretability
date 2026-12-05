@@ -1,0 +1,1 @@
+- **Put fallback worker sockets in a private temp folder and verify peer UID** (`openinterpretability/model_worker.py`, #9464). When `XDG_RUNTIME_DIR` is unset, `default_socket()` uses a verified `0700` per-user directory, and `_ask()` and `forward()` check peer credentials on the connected socket before sending requests.
