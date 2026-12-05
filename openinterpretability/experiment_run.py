@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from openinterpretability import experiment_loop as el
+from openinterpretability.agents import token_check
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 
 TOKEN_CHECK_ROUNDS = 3  # the token check's rounds at most (choose-next-experiment, step 7)
@@ -125,6 +126,10 @@ class Runner:
             before = _digest(probes)
             for command in step.commands:
                 self.run_command(command)
+                # `review --check-probes` writes no prompt when nothing needs a check (#9225).
+                if CHECK_PROBES in command and not token_check.prompt_path(probes).exists():
+                    el.say(f"{token_check.SKIPPED}: the reviewer is not asked again")
+                    return
             if _digest(probes) == before:
                 return
             el.say("the reviewer changed its probes: check them again")

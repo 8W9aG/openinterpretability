@@ -65,7 +65,14 @@ def log(*lines: str) -> str:
 
 
 def test_records_reads_status_lines_only():
-    text = log(f"FAILED: {A}", f"::error file={A}::x", f"REPRODUCED: {B}", f"NOT REACHED: {C}")
+    text = log(
+        f"FAILED: {A}",
+        f"::error file={A}::x",
+        f"REPRODUCED: {B}",
+        f"NOT REACHED: {C}",
+        "FAILED: other/file.txt",
+        "FAILED: wiki/experiments/../secret.json",
+    )
     assert nightly.records(text) == [("FAILED", A), ("REPRODUCED", B)]
 
 
@@ -85,11 +92,10 @@ def test_an_issue_that_names_no_record_is_not_resolved():
 
 def test_a_failed_run_opens_the_issue(gh):
     fake = gh()
-    nightly.failed(log(f"FAILED: {A}", f"::error file={A}::x", f"REPRODUCED: {B}"), URL)
+    nightly.failed(log(f"FAILED: {A}", f"::error file={A}::detail text", f"REPRODUCED: {B}"), URL)
     assert fake.did("issue", "create", "--title", "Nightly reproduction failed")
-    assert fake.posted == [
-        f"Run: {URL}\n\n{nightly.FAILED_INTRO}\n\n```text\nFAILED: {A}\n::error file={A}::x\n```\n"
-    ]
+    assert fake.posted == [f"Run: {URL}\n\n{nightly.FAILED_INTRO}\n\n```text\nFAILED: {A}\n```\n"]
+    assert "detail text" not in fake.posted[0]
 
 
 def test_a_failed_run_comments_with_the_named_records_that_reproduced(gh):

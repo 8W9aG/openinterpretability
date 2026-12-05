@@ -10,8 +10,9 @@ import re
 from collections.abc import Sequence
 from itertools import takewhile
 from operator import eq
+from pathlib import Path
 
-from openinterpretability.agents.probe_hints import pos_line
+from openinterpretability.agents.probe_hints import has_pos_labels, pos_line
 from openinterpretability.core.fence import fence
 
 MARK = "|"
@@ -24,9 +25,70 @@ COMPACT_RULE = (
 )
 SPLIT_HEADING = (
     "\nCheck these probes first. Each holds a claimed activating token in a form whose "
-    "split can change the label, named in its 'check the split of' line:\n"
+    "split can change the label, named in its 'check the split of' line, or has a label "
+    "that a second reading of the hypothesis disagrees with:\n"
 )
 OTHER_HEADING = "\nThe other probes:\n"
+SHORT_CHARS = 40  # the characters of a probe's text that its short form shows (#9222)
+SHORT_RULE = (
+    "A probe that ends with '(short form)' shows only the start of its text: nothing "
+    "flags its label. Copy it unchanged from the probes file unless you see that its "
+    "label is wrong.\n"
+)
+FLAG_LINE = "   a second reading of the hypothesis alone predicts {label}: check this label"
+PROMPT_SUFFIX = ".check.prompt.md"  # the check prompt, next to ``<name>.probes.json``
+# The line that `review --check-probes` prints when it writes no check prompt (#9225).
+SKIPPED = "Token check skipped"
+
+
+def prompt_path(probes_file: Path) -> Path:
+    """Return the token-check prompt of ``probes_file``.
+
+    Args:
+        probes_file: The reviewer's probes, ``<name>.probes.json``.
+
+    Returns:
+        ``<name>.check.prompt.md`` in the same folder.
+
+    >>> prompt_path(Path("ex/review.probes.json")).as_posix()
+    'ex/review.check.prompt.md'
+    """
+    stem = probes_file.name.removesuffix(".json").removesuffix(".probes")
+    return probes_file.with_name(stem + PROMPT_SUFFIX)
+
+
+def nothing_to_check(probes, tokenizer, claimed: Sequence[str], flags) -> str | None:
+    """Return why no probe label needs the check, or None when one may (#9225).
+
+    Two things must hold. Jev answered and flags no probe. No probe holds a claimed
+    activating token in a form whose split can change its label (:func:`split_triggers`).
+    The caller checks the rest of the check prompt, such as a length warning.
+
+    Args:
+        probes: The probes, each an ``AdversarialProbe``.
+        tokenizer: The model's tokenizer. Only ``encode`` and ``decode`` are used.
+        claimed: The submission's claimed activating tokens.
+        flags: Jev's flag for each probe, or None when Jev gave no answer.
+
+    Returns:
+        The reason, or None.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
+        >>> probe = NS(text=" cat", expected_active=True)
+        >>> nothing_to_check([probe], tok, [" cat"], [False]).startswith("Jev flags none")
+        True
+        >>> nothing_to_check([probe], tok, [], [True]), nothing_to_check([probe], tok, [], None)
+        (None, None)
+    """
+    if flags is None or any(flags):
+        return None
+    for probe in probes:
+        tokens = [tokenizer.decode([i]) for i in tokenizer.encode(probe.text)]
+        if split_triggers(probe.text, tokens, claimed):
+            return None
+    return f"Jev flags none of the {len(probes)} labels, and no label can depend on a token split"
 
 
 def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
@@ -75,6 +137,42 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
     if tagged:
         lines.append(pos_line(probe.text))
     return bool(triggers), "\n".join(lines)
+
+
+def short_line(n: int, expected_active: bool, text: str) -> str:
+    """Return probe ``n`` in short form: its label and the start of its text (#9222).
+
+    Args:
+        n: the probe's number in the probe set.
+        expected_active: the probe's label.
+        text: the probe's text.
+
+    Returns:
+        One line.
+
+    >>> short_line(4, False, "The cat sat on the mat.")
+    "4. expected inactive: 'The cat sat on the mat.' (short form)"
+    >>> short_line(5, True, "x" * 50).endswith("xx…' (short form)")
+    True
+    """
+    label = "active" if expected_active else "inactive"
+    head = text if len(text) <= SHORT_CHARS else text[:SHORT_CHARS] + "…"
+    return f"{n}. expected {label}: {head!r} (short form)"
+
+
+def flag_line(expected_active: bool) -> str:
+    """Return the line that marks a probe whose label Jev reads otherwise (#9222).
+
+    Args:
+        expected_active: the reviewer's label, which the second reading disagrees with.
+
+    Returns:
+        The line, without its newline.
+
+    >>> flag_line(True).strip()
+    'a second reading of the hypothesis alone predicts inactive: check this label'
+    """
+    return FLAG_LINE.format(label="inactive" if expected_active else "active")
 
 
 def listing(blocks: Sequence[tuple[bool, str]]) -> str:
@@ -131,6 +229,45 @@ def marked(text: str, tokens: Sequence[str]) -> str | None:
         shown = token[:1] == " " and token[1:2] not in ("", " ") and before[-1:] != " "
         out += token if shown else MARK + token
     return out
+
+
+def skip_reason(submission, probes, tokenizer, flags) -> str | None:
+    """Return why the token check can be skipped, or None when it must run (#9225).
+
+    The check is skipped only when nothing in its prompt asks for a change. No label is
+    flagged or depends on a split (:func:`nothing_to_check`). The probe lengths need no
+    rebalance. A head's check also shows repeated token runs. A tagged submission's check
+    shows parts of speech. So those checks always run.
+
+    Args:
+        submission: The submission under review.
+        probes: The probes, each an ``AdversarialProbe``.
+        tokenizer: The model's tokenizer.
+        flags: Jev's flag for each probe, or None when Jev gave no answer.
+
+    Returns:
+        The reason, or None.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
+        >>> probes = [NS(text=" cat", expected_active=a) for a in (True, False)]
+        >>> unit = NS(identifier=NS(kind="neuron"), confounds=None, activating_tokens=[],
+        ...           first_token_floor=None)
+        >>> skip_reason(unit, probes, tok, [False, False]).startswith("Jev flags none")
+        True
+        >>> unit.identifier.kind = "attn_head"
+        >>> skip_reason(unit, probes, tok, [False, False]) is None
+        True
+    """
+    from openinterpretability.harness.confounds import length_warning
+
+    if submission.identifier.kind == "attn_head" or has_pos_labels(submission):
+        return None
+    reason = nothing_to_check(probes, tokenizer, submission.activating_tokens, flags)
+    if reason is None or length_warning(probes, tokenizer, bool(submission.first_token_floor)):
+        return None
+    return reason
 
 
 def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> list[str]:

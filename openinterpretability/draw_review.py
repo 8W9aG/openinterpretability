@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from openinterpretability.agents import token_check
+
 
 @dataclass(frozen=True)
 class Step:
@@ -260,7 +262,9 @@ def _token_check(audit_file, out, provider: str | None = None) -> Step:
     why = (
         "Don't skip it: reviewers label by words, and a wrong guess about a token split "
         "fails correct hypotheses (issue #3592). If it changed any probe, run the check "
-        "again, so new probes are checked too, until it changes none (at most 3 rounds)."
+        "again, so new probes are checked too, until it changes none (at most 3 rounds). "
+        f"If the command prints '{token_check.SKIPPED}', nothing needs a check: send the "
+        "reviewer nothing and go on (#9225)."
     )
     if provider:
         ask = (f"uv run open-interpretability ask --provider {provider} "

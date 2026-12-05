@@ -48,7 +48,13 @@ Start the model worker once per session, before the first experiment (#8210). Ea
 uv run open-interpretability worker   # with Bash's run_in_background; it stops after 60 idle minutes
 ```
 
-Start it with the Bash tool's `run_in_background` option. Don't add `&`, a redirection or an `export`: a loop session refuses them (#3258). A loop session or `explain --run` already sets `OPENINTERPRETABILITY_WORKER` to the worker's default socket. In an interactive session, export the path that the worker prints. Without the worker, the commands run in their own process, as before. A GPU failure isn't retried in the worker: run that command again without the variable.
+Start it with the Bash tool's `run_in_background` option. Don't add `&`, a redirection or an `export`: a loop session refuses them (#3258). Stop it after the session's last experiment writes its record, before you post the result:
+
+```bash
+uv run open-interpretability worker --stop
+```
+
+A headless session waits for its background tasks before it exits. So a worker that runs on keeps the session open until the harness kills it, 10 minutes after its start (#9223). Don't stop it between experiments of one session: the next experiment's steps would load their models again. A loop session or `explain --run` already sets `OPENINTERPRETABILITY_WORKER` to the worker's default socket. In a batch of parallel sessions, such as `explain --run --parallel N`, the batch starts one shared worker for all its sessions. Then `worker` and `worker --stop` print one line and do nothing (#9224). Run them as above all the same. If a worker already answers on the socket, `worker` uses it and doesn't start a second one. In an interactive session, export the path that the worker prints. Without the worker, the commands run in their own process, as before. A GPU failure isn't retried in the worker: run that command again without the variable.
 
 Each subagent tells you when it finishes. Don't wait for one with `sleep`, which the harness blocks, or with `McpTaskCheck`, which checks only MCP tasks: both fail (#3258).
 

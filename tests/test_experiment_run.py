@@ -11,6 +11,7 @@ from click.testing import CliRunner
 from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_run as er
+from openinterpretability.agents.token_check import prompt_path
 from openinterpretability.cli import cli
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.planner import Candidate, Plan
@@ -63,8 +64,9 @@ def test_the_proposer_ask_step_says_which_model_to_record():
 class Fake:
     """``sh`` and the in-process commands, logged; ``ask`` prints a model per agent."""
 
-    def __init__(self, models=None, rewrite=0, probes=None):
+    def __init__(self, models=None, rewrite=0, probes=None, skip=False):
         self.ran: list[str] = []
+        self.skip = skip  # the check command writes no prompt, as on a skip (#9225)
         default = {"neuron-proposer": "external/p", "neuron-reviewer": "external/r"}
         self.models = default if models is None else models
         self.rewrite = rewrite  # how many `ask` runs on the check prompt change the probes
@@ -81,6 +83,8 @@ class Fake:
 
     def command(self, command):
         self.ran.append(command)
+        if "--check-probes" in command and self.probes and not self.skip:
+            prompt_path(self.probes).write_text("check")
 
 
 def _runner(fake):
@@ -145,12 +149,25 @@ def _check_step(probes: Path) -> Step:
 def test_the_token_check_repeats_while_the_reviewer_changes_its_probes(
     tmp_path, monkeypatch, rewrite, rounds
 ):
-    monkeypatch.setattr(el, "say", lambda text: None)
+    said = []
+    monkeypatch.setattr(el, "say", said.append)
     probes = tmp_path / "review.probes.json"
     probes.write_text("{}")
     fake = Fake(rewrite=rewrite, probes=probes)
     _runner(fake).run(_check_step(probes))
     assert len(fake.ran) == 2 * rounds == 2 * min(rewrite + 1, er.TOKEN_CHECK_ROUNDS)
+    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, 3)
+
+
+def test_a_skipped_token_check_asks_no_reviewer(tmp_path, monkeypatch):
+    said = []
+    monkeypatch.setattr(el, "say", said.append)
+    probes = tmp_path / "review.probes.json"
+    probes.write_text("{}")
+    fake = Fake(rewrite=1, probes=probes, skip=True)
+    _runner(fake).run(_check_step(probes))
+    assert fake.ran == [_check_step(probes).commands[0]]
+    assert said == ["Token check skipped: the reviewer is not asked again"]
 
 
 def test_a_check_with_no_ask_runs_once():
