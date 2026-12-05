@@ -134,6 +134,26 @@ def _fake_worker(log, seen=None):
 PLENTY = lambda: 64 * 2**30  # noqa: E731 - free memory that never makes a slot wait
 
 
+def _no_wait(seconds):
+    """A slot's sleep that ends the test: with PLENTY free, no slot may wait."""
+    pytest.fail("a slot waited for memory")
+
+
+def test_wait_for_memory_returns_at_once_with_enough_or_unknown_memory(monkeypatch):
+    explain_slots.wait_for_memory(PLENTY, _no_wait, 1)
+    explain_slots.wait_for_memory(lambda: None, _no_wait, 1)
+
+
+def test_wait_for_memory_flushes_its_one_message(monkeypatch):
+    printed = []
+    monkeypatch.setattr(explain_slots, "print", lambda *a, **k: printed.append((a, k)),
+                        raising=False)  # fmt: skip
+    readings = iter([0, 0, 64 * 2**30])
+    explain_slots.wait_for_memory(lambda: next(readings), lambda s: None, 2)
+    assert printed == [(("slot 2: waits for 4 GiB of free memory (0.0 GiB free)",),
+                        {"flush": True})]  # fmt: skip
+
+
 def test_run_slots_starts_each_slot_and_returns_the_worst_code(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     started, seen = [], []
@@ -146,7 +166,8 @@ def test_run_slots_starts_each_slot_and_returns_the_worst_code(tmp_path, monkeyp
 
     when = datetime(2026, 11, 28, 20, 0, 0, tzinfo=UTC)
     code = explain_slots.run_slots(2, ["oi", "explain", "--parallel", "2", "--run"], popen, when,
-                                   lambda log: _fake_worker(log, seen), PLENTY)  # fmt: skip
+                                   lambda log: _fake_worker(log, seen), PLENTY,
+                                   _no_wait)  # fmt: skip
     root = str(tmp_path.resolve() / "logs" / "explain-run-20261128T200000Z")
     assert started == [
         (["oi", "explain", "--run"], "1", root, "slot-1.out", "slot-1.err", "yes"),
@@ -167,7 +188,8 @@ def test_run_slots_returns_a_failed_slots_code(tmp_path, monkeypatch, capsys):
         code = next(codes)
         return SimpleNamespace(wait=lambda: code)
 
-    assert explain_slots.run_slots(2, ["oi"], popen, worker=_fake_worker, free=PLENTY) == 3
+    assert explain_slots.run_slots(2, ["oi"], popen, worker=_fake_worker, free=PLENTY,
+                                   sleep=_no_wait) == 3
     assert "slot 2 exited 3" in capsys.readouterr().out
 
 
@@ -314,6 +336,7 @@ def test_run_slots_cleans_up_worktrees_on_exit(tmp_path, monkeypatch):
         popen=lambda *_a, **_kw: SimpleNamespace(wait=lambda: 0),
         worker=_fake_worker,
         free=PLENTY,
+        sleep=_no_wait,
     )
     assert code == 0 and cleaned == [2]
 
@@ -348,7 +371,7 @@ def test_run_slots_stops_the_worker_when_a_slot_fails_to_start(tmp_path, monkeyp
 
     with pytest.raises(OSError):
         explain_slots.run_slots(1, ["oi"], popen, worker=lambda log: _fake_worker(log, seen),
-                                free=PLENTY)  # fmt: skip
+                                free=PLENTY, sleep=_no_wait)  # fmt: skip
     assert [step for step, _ in seen] == ["start", "stop"]
 
 

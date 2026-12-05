@@ -357,7 +357,7 @@ def wait_for_memory(free, sleep, slot: int) -> None:
         slot 3: waits for 4 GiB of free memory (1.0 GiB free)
         >>> wait_for_memory(lambda: None, lambda s: 1 / 0, 3)  # unknown: don't wait
     """
-    told = False
+    told = False  # pragma: no mutate, equivalent: None is falsy too
     while (left := free()) is not None and left < SLOT_MIN_FREE_GIB * 2**30:
         if not told:
             print(f"slot {slot}: waits for {SLOT_MIN_FREE_GIB} GiB of free memory "
