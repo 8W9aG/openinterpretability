@@ -715,6 +715,8 @@ def test_own_peer_unpacks_peercred_and_handles_missing_support(monkeypatch):
 
     other = os.getuid() + 1
     calls = []
+    cred = getattr(socket, "SO_PEERCRED", 17)
+    monkeypatch.setattr(mw.socket, "SO_PEERCRED", cred, raising=False)
 
     class FakeConn:
         def __init__(self, peer_uid):
@@ -725,11 +727,11 @@ def test_own_peer_unpacks_peercred_and_handles_missing_support(monkeypatch):
             return struct.pack("iII", 1, self.peer_uid, 1)
 
     assert mw._own_peer(FakeConn(other)) is False
-    assert calls == [(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("iII"))]
+    assert calls == [(socket.SOL_SOCKET, cred, struct.calcsize("iII"))]
     high_uid = 0x80000000
     monkeypatch.setattr(mw.os, "getuid", lambda: high_uid)
     assert mw._own_peer(FakeConn(high_uid)) is True
-    monkeypatch.delattr(mw.socket, "SO_PEERCRED")
+    monkeypatch.delattr(mw.socket, "SO_PEERCRED", raising=False)
     assert mw._own_peer(FakeConn(other)) is True
     monkeypatch.delattr(mw.os, "getuid")
     assert mw._own_peer(FakeConn(other)) is True
