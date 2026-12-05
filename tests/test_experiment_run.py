@@ -248,3 +248,35 @@ def test_an_asked_loops_later_turns_run_through_a_runner(monkeypatch):
     options = el.Options("external/p", "external/r", until_verified=True, max_turns=2, asks=ASKS)
     assert el.more_turns(options, "explore", "m/a/L0/N1-positive", "NEEDS_REVISION") == "VERIFIED"
     assert len(runs) == 1 and isinstance(runs[0], er.Runner)
+
+
+# #9218: a hook runs checks on the draft before the reviewer's prompt is written.
+
+EMIT = (
+    "uv run open-interpretability review --audit-file submissions/s.json "
+    "--emit-prompt exchange/s/review.prompt.md"
+)
+
+
+def test_the_checks_before_the_review_see_the_submission_and_pass():
+    ran, seen = [], []
+    run = er.Runner(command=ran.append, pre_review=(lambda path: seen.append(path),))
+    run.run(Step("Write the reviewer prompt", [EMIT]))
+    assert seen == [Path("submissions/s.json")] and ran == [EMIT]
+
+
+def test_a_check_that_fails_the_draft_stops_before_the_reviewer():
+    ran = []
+    checks = (lambda path: None, lambda path: "too broad", lambda path: "never asked")
+    run = er.Runner(command=ran.append, pre_review=checks)
+    with pytest.raises(er.DraftRejected, match="^too broad$"):
+        run.run(Step("Write the reviewer prompt", [EMIT]))
+    assert ran == []  # no prompt, so no reviewer and no judge
+
+
+def test_the_checks_run_only_before_the_reviewer_prompt():
+    seen = []
+    run = er.Runner(command=lambda c: None, pre_review=(seen.append,))
+    run.run(Step("Review", ["uv run open-interpretability review --audit-file s.json --probes p"]))
+    run.run(Step("Scan", ["uv run open-interpretability audit --emit-prompt x"]))
+    assert seen == [] and er.Runner().pre_review == ()

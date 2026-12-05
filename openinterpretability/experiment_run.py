@@ -28,6 +28,7 @@ MODEL_LINE = "model: "  # the line that `ask` prints
 PLACEHOLDERS = {"neuron-proposer": ASKED_PROPOSER, "neuron-reviewer": ASKED_REVIEWER}
 ASK = "ask"
 CHECK_PROBES = "--check-probes"
+EMIT_PROMPT = "--emit-prompt"  # the `review` option that writes the reviewer's prompt
 PLACEHOLDER = re.compile(r"<[^<>\s][^<>]*>")  # a value that a driving agent fills in
 # Draws that still need a driving session: an agent writes a circuit's task, and an
 # explanation's narrator answers while `explain` waits.
@@ -81,6 +82,10 @@ class Plain:
             el.run_command(command)
 
 
+class DraftRejected(el.LoopError):
+    """A check before the review rejected the draft, so no reviewer or judge ran (#9218)."""
+
+
 @dataclass
 class Runner:
     """Runs one draw's steps, and keeps the models that ``ask`` printed.
@@ -89,11 +94,15 @@ class Runner:
         models: Each placeholder that is known, and the model that fills it in.
         sh: Runs a subprocess and returns its stdout (tests replace it).
         command: Runs one command of a step (tests replace it).
+        pre_review: The checks of a submitted draft, before the reviewer's prompt is
+            written. Each gets the submission's path and returns None, or the reason that
+            the draft fails. The list is empty until #9209 and #9212 add checks (#9218).
     """
 
     models: dict[str, str] = field(default_factory=dict)
     sh: object = el.sh
     command: object = el.run_command
+    pre_review: tuple = ()
 
     def run(self, step: Step) -> None:
         """Run every command of ``step``. A token-check step repeats while the probes change.
@@ -151,7 +160,30 @@ class Runner:
         if sub == [ASK]:
             self._ask(args)
             return
+        if sub == ["review"] and EMIT_PROMPT in args:
+            self.check_draft(args)
         self.command(command)
+
+    def check_draft(self, args: list[str]) -> None:
+        """Run the checks before the review on the draft that ``args`` reviews (#9218).
+
+        Args:
+            args: The arguments of the ``review --emit-prompt`` command.
+
+        Raises:
+            DraftRejected: A check gave a reason.
+
+        Examples:
+            >>> run = Runner(pre_review=(lambda path: f"{path} is too broad",))
+            >>> run.check_draft(["review", "--audit-file", "s.json", "--emit-prompt", "p.md"])
+            Traceback (most recent call last):
+            ...
+            openinterpretability.experiment_run.DraftRejected: s.json is too broad
+        """
+        submission = Path(args[args.index("--audit-file") + 1])
+        for check in self.pre_review:
+            if (reason := check(submission)) is not None:
+                raise DraftRejected(reason)
 
     def _ask(self, args: list[str]) -> None:
         """Run one ``ask`` session and keep the model that it prints.

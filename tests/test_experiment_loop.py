@@ -608,7 +608,11 @@ def _session_loop(tmp, **kw):
                    sleep=lambda s: None, **kw)  # fmt: skip
 
 
-def test_each_draw_runs_in_its_own_headless_claude_session(repo, fakes, claude):
+def test_each_draw_runs_in_its_own_headless_claude_session(repo, fakes, claude, monkeypatch):
+    from openinterpretability import loop_sessions
+
+    # Both draws are the same unit, so the session claims, as it did before #9218.
+    monkeypatch.setattr(loop_sessions, "split_at_scan", lambda steps: ([], steps))
     loop = _session_loop(repo.tmp, max_experiments=2)
     assert loop.run() == 0
     assert [(r.slug, r.verdict, r.url, r.merged) for r in loop.results] == [
@@ -639,6 +643,98 @@ def test_a_session_draw_with_an_unknown_unit_is_a_loop_error(repo, fakes, monkey
     monkeypatch.setattr(el, "draw_slug", lambda choice: None)
     with pytest.raises(el.LoopError, match="is unknown"):
         el.iteration(_session_loop(repo.tmp).options, lambda *a, **k: _plan(), lambda: [])
+
+
+# #9218: the claim and the scan run before the session; a stopped scan starts no session.
+
+
+def test_a_session_draw_claims_and_scans_before_its_session(repo, fakes, claude):
+    loop = _session_loop(repo.tmp, max_experiments=1)
+    assert loop.run() == 0
+    scans = [a for a in fakes if a[0] == "audit" and "--evidence-out" in a]
+    assert len(scans) == 1  # the scan ran in this process, before the session
+    prompt = claude.read_text().splitlines()[1]
+    assert "ran before this session" in prompt and "claim's branch" in prompt
+    assert "git switch -c" not in prompt and "--evidence-out" not in prompt
+    assert "pr create --draft" in repo.gh_log.read_text()  # the claim's PR, made here
+
+
+def _stopping_audit(fakes, monkeypatch):
+    """Make the fake ``audit`` scan stop on its unit, as a default-on unit does."""
+    from openinterpretability.evidence import Unauditable
+
+    logged = el.openinterpretability
+
+    def audit(args):
+        logged(args)
+        if args[0] == "audit":
+            stop = Path("wiki/stops/toy--model/L0/N1-positive/stop.json")
+            stop.parent.mkdir(parents=True, exist_ok=True)
+            stop.write_text("{}")
+            raise Unauditable("toy/model/L0/N1-positive is default-on", None)
+
+    monkeypatch.setattr(el, "openinterpretability", audit)
+    monkeypatch.setattr(
+        el, "verdict_of", lambda kind, key, new=None: ("STOPPED", f"Stop {kind} {key}")
+    )
+
+
+def test_a_session_draw_whose_scan_stops_posts_the_stop_with_no_session(
+    repo, fakes, claude, monkeypatch, capsys
+):
+    _stopping_audit(fakes, monkeypatch)
+    landed = []
+    monkeypatch.setattr(el, "land", lambda url: landed.append(url) or True)
+    loop = _session_loop(repo.tmp, max_experiments=1)
+    assert loop.run() == 0
+    assert not claude.exists()  # no claude process: the stop cost no tokens
+    assert [(r.slug, r.verdict, r.url, r.merged) for r in loop.results] == [
+        (SLUG, "STOPPED", URL, True)]  # fmt: skip
+    assert landed == [URL]
+    assert loop.failures == 0  # a stop is a result, so the loop never runs the unit again
+    assert "pr ready" in repo.gh_log.read_text()
+    out = capsys.readouterr().out
+    assert f"loop: claimed: {URL}" in out and "loop: before the session: Scan" in out
+    assert "no session starts" in out
+    log = subprocess.run(
+        ["git", "log", "--format=%s"], capture_output=True, text=True, cwd=repo.work
+    ).stdout
+    assert log.split("\n")[0] == "Stop explore toy-model-L0-N1-positive"
+
+
+def test_a_session_draw_whose_scan_fails_closes_its_claim(repo, fakes, claude, monkeypatch):
+    def broken(args):
+        if args[0] == "audit":
+            raise el.LoopError("the scan broke")
+
+    monkeypatch.setattr(el, "openinterpretability", broken)
+    real_sh, checks = el.sh, []
+
+    def sh(args, check=True, timeout=None):
+        if args[:3] == ["gh", "pr", "close"]:
+            checks.append(check)  # a PR that won't close must not hide the scan's error
+        return real_sh(args, check, timeout)
+
+    monkeypatch.setattr(el, "sh", sh)
+    with pytest.raises(el.LoopError, match="the scan broke"):
+        el.iteration(_session_loop(repo.tmp).options, lambda *a, **k: _plan(), lambda: [])
+    assert not claude.exists() and checks == [False]
+    assert f"pr close {URL} --comment Abandoned" in repo.gh_log.read_text()
+    branches = subprocess.run(["git", "branch", "--list", "experiment/*"],
+                              capture_output=True, text=True, cwd=repo.origin).stdout  # fmt: skip
+    assert branches == ""
+
+
+def test_a_session_draw_with_no_scan_gives_the_session_every_step(repo, fakes, claude,
+                                                                   monkeypatch):  # fmt: skip
+    from openinterpretability.draw_review import Step
+
+    monkeypatch.setattr(el, "steps", lambda *a, **k: [Step("Claim it", ["git status"]),
+                                                       Step("Post", ["git log"])])  # fmt: skip
+    el.iteration(_session_loop(repo.tmp).options, lambda *a, **k: _plan(), lambda: [])
+    prompt = claude.read_text().splitlines()[1]
+    assert "1. Claim it" in prompt and "ran before this session" not in prompt
+    assert fakes == []
 
 
 def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):

@@ -230,7 +230,7 @@ def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ls, "datetime", Clock)
     ls.session_iteration(options, None, None)
-    assert said == ["drew revise m/L1/N2-positive on m in 42 s: a Claude Code session runs it"]
+    assert said == ["drew revise m/L1/N2-positive on m in 42 s", "a Claude Code session runs it"]
 
 
 def test_the_session_prompt_asks_for_one_plain_command_per_call():
