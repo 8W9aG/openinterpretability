@@ -51,9 +51,13 @@ def test_predict_labels_asks_one_question_per_text_and_counts_its_cost(monkeypat
     assert probs == [0.9, 0.1]
     payload, key = sent[0]
     assert key == "k" and payload["model"] == "jev-latest"
+    from openinterpretability.core.fence import FENCE_RULE, fence
+
+    fenced_texts = fence("1. 'a ship'\n2. 'a cat'")
     assert payload["state"] == (
-        "Hypothesis about a head:\nfires on ships\n\n"
-        "Numbered texts, each shown as a quoted string:\n1. 'a ship'\n2. 'a cat'"
+        f"{FENCE_RULE}\n\n"
+        f"Hypothesis about a head:\n{fence('fires on ships')}\n\n"
+        f"Numbered texts, each shown as a quoted string:\n{fenced_texts}"
     )
     assert payload["questions"]["t2"] == {
         "type": "noul",
@@ -85,7 +89,9 @@ def test_flags_are_stored_and_each_round_is_counted_once(tmp_path, monkeypatch):
     send, sent = _reply(0.912345, 0.0, 0.05)
     flags = label_flags.flag_probes(probes_file, "fires on ships", first, "neuron", send)
     assert flags == [True, False, True]
-    assert sent[0][0]["state"].startswith("Hypothesis about a neuron:\nfires on ships\n")
+    from openinterpretability.core.fence import fence
+
+    assert f"Hypothesis about a neuron:\n{fence('fires on ships')}\n" in sent[0][0]["state"]
     record = json.loads((tmp_path / "review.flags.json").read_text())
     assert (record["model"], record["threshold"], record["rounds"]) == (
         jev.MODEL, jev.LABEL_THRESHOLD, []
@@ -205,8 +211,10 @@ def test_the_check_command_flags_labels_and_the_review_reports_the_changes(
     assert out.exit_code == 0, out.output
     assert "Jev flags 1 of 10 labels for a full check" in out.stderr
     assert "Jev flags" not in out.stdout
+    from openinterpretability.core.fence import fence
+
     noun, explanation = submission.identifier.noun, submission.natural_language_explanation
-    assert sent[0][0]["state"].startswith(f"Hypothesis about a {noun}:\n{explanation}\n")
+    assert f"Hypothesis about a {noun}:\n{fence(explanation)}\n" in sent[0][0]["state"]
     prompt = (tmp_path / "review.check.prompt.md").read_text()
     assert prompt.count("check this label") == 1 and prompt.count("' (short form)") == 9
     # The reviewer relabels every probe; the review counts the changes.

@@ -1,0 +1,1 @@
+- **Require record suffixes in `record_kinds.reproducible` and `checks`** (`openinterpretability/core/record_kinds.py`, `openinterpretability/checks.py`, #9464). `reproducible()` accepts only experiment (`.json`, `.md`, `.json.sig`, excluding `README.md`) and explanation (`.json`) record files, and `open-interpretability check` reports unexpected files under `wiki/experiments/`.
