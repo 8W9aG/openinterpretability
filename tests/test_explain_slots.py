@@ -188,8 +188,10 @@ def test_run_slots_returns_a_failed_slots_code(tmp_path, monkeypatch, capsys):
         code = next(codes)
         return SimpleNamespace(wait=lambda: code)
 
-    assert explain_slots.run_slots(2, ["oi"], popen, worker=_fake_worker, free=PLENTY,
-                                   sleep=_no_wait) == 3
+    assert (
+        explain_slots.run_slots(2, ["oi"], popen, worker=_fake_worker, free=PLENTY, sleep=_no_wait)
+        == 3
+    )
     assert "slot 2 exited 3" in capsys.readouterr().out
 
 

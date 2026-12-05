@@ -627,3 +627,10 @@ def test_shared_worker_fails_when_its_worker_exits_or_never_answers(short_dir, e
         pytest.fail("the block must not run")
     assert proc.terminated and proc.waited  # no worker answered the stop, so it is ended
     assert slept == ([] if exits_at else [0.5] * 4)
+
+
+def test_a_batch_socket_is_named_for_its_runners_process(monkeypatch, short_dir):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(short_dir))
+    expected = short_dir / f"openinterpretability-worker-{os.getpid()}.sock"
+    assert mw.batch_socket() == expected
+    assert mw.socket_problem(expected) is None
