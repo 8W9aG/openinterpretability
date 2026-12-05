@@ -41,3 +41,25 @@ The size gain is small. The probe listing shrinks by 4.5%. The whole check promp
 - A fixed probe here is any probe that the reviewer changed after the check. Some changes were for length or for other reasons, not a wrong label.
 - Only the last check round of each unit is stored. A round that fixed labels and was followed by a round with no change leaves no trace, so most fixes are missing from this sample.
 - Jev's answers rank labels only. They never enter a gate, a verdict or a record. `review --check-probes` writes each round's flags and the counts of flagged and changed probes to `<name>.flags.json` next to the probes. That file is the place to measure the flags again on new runs.
+
+## Skipping the check (#9225)
+
+`review --check-probes` writes no check prompt when nothing in it asks for a change. Three things must hold. Jev answered and flags no label. No probe's label can depend on a token split. The probe lengths need no rebalance. A head's check (repeated token runs) and a tagged unit's check (parts of speech) always run. The command prints `Token check skipped`, removes a stale prompt, and records the skip and its reason as a round in `<name>.flags.json`. The no-driver runner (`experiment_run.py`) then asks the reviewer nothing. The check is a pipeline step, not a gate, so the decision rule is unchanged.
+
+`scripts/token_check_skips.py` measures how often that can happen on the stored check prompts. A unit with a split probe always gets the check, whatever Jev says. So the units with no split probe are an upper bound on the skips, with no Jev call. The numbers are in [`token-check-skips.json`](token-check-skips.json).
+
+```bash
+uv run python scripts/token_check_skips.py ../openinterpretability*/exchange \
+    --out docs/analyses/token-check-skips.json
+```
+
+| Measure | Value |
+| --- | ---: |
+| Stored check prompts (units) | 166 |
+| Units where the reviewer changed probes after the check | 43 (143 probes) |
+| Split probes per unit, median | 18 |
+| Units with no split probe (the most that can skip) | 1 (0.6%) |
+| Changed probes in those units | 0 |
+| Time saved, at about 2 minutes per reviewer round | about 2 minutes over 166 units |
+
+So the skip almost never fires. The split rule of #9217, not Jev, keeps the check. A median unit has 18 probes with a claimed token in a form whose split can change the label. The check changed a label in 26% of units (last round only, so this undercounts). A larger saving needs a narrower split rule, which is the #3592 safeguard. That is a separate change with its own measure.
