@@ -119,6 +119,8 @@ def record_usage(result: Path, agent: str | None = None) -> None:
 
     named = result_line(session_text(result))
     root = result.parent.resolve()
+    # Keep usage writes inside the session result's folder, and audit every sibling probe file
+    # when a reviewer session omits or redirects RESULT:.
     answer = Path(named) if named else None
     if answer is not None and not answer.resolve().is_relative_to(root):
         answer = None
