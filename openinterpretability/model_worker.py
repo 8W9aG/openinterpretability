@@ -14,7 +14,14 @@ PyTorch until it has to, so a forwarded command starts fast.
 The protocol is one JSON line from the client: the arguments, the working directory and the
 environment. Then come JSON lines from the worker: ``{"out": text}``, ``{"err": text}``, and
 last ``{"exit": code}``. A request ``{"stop": true}`` stops the worker: it answers
-``{"exit": 0}`` and exits, so that a session ends soon after its last step (#9223).
+``{"exit": 0}`` and exits, so that a session ends soon after its last step (#9223). A
+request ``{"ping": true}`` runs nothing and answers ``{"exit": 0}``, so that a client can
+tell that a worker listens.
+
+A batch of parallel sessions shares one worker (#9224). :func:`shared_worker` starts it and
+sets :data:`SHARED_ENV` for the sessions. Then a session's own ``worker`` and
+``worker --stop`` do nothing, so that no session starts a second worker or stops the
+batch's worker.
 """
 
 from __future__ import annotations
@@ -24,18 +31,25 @@ import json
 import os
 import socket
 import stat
+import subprocess
 import sys
+import time
 import traceback
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 WORKER_ENV = "OPENINTERPRETABILITY_WORKER"
 """The variable that names the worker's socket. When it is unset, nothing is forwarded."""
+
+SHARED_ENV = "OPENINTERPRETABILITY_WORKER_SHARED"
+"""Set to ``1`` by :func:`shared_worker`: a batch runner owns the worker, not the session."""
 
 FORWARDED = frozenset({"audit", "review", "score", "activations", "verify", "measure"})
 """The commands that load a model and finish, and so go to the worker. ``loop`` and other
 long-running commands would hold the worker, so they stay in their own process."""
 
 IDLE_MINUTES = 60  # the worker exits after this long without a request
+START_SECONDS = 120  # how long shared_worker waits for its worker to answer
 MAX_SOCKET_PATH = 104  # bytes: the smallest limit of a Unix socket's path (macOS); Linux allows 107
 
 
@@ -234,9 +248,15 @@ def handle(conn) -> bool:
     Returns:
         True when the request was a stop request, so the worker must stop.
     """
-    request = json.loads(_read_line(conn))
+    line = _read_line(conn)
+    if not line:  # the client closed the connection before it sent a request
+        return False
+    request = json.loads(line)
     stopping = request.get("stop") is True
-    code = 0 if stopping else run_request(request, _Stream(conn, "out"), _Stream(conn, "err"))
+    if stopping or request.get("ping") is True:
+        code = 0
+    else:
+        code = run_request(request, _Stream(conn, "out"), _Stream(conn, "err"))
     conn.sendall((json.dumps({"exit": code}) + "\n").encode())
     return stopping
 
@@ -304,6 +324,30 @@ def own_socket(path: str) -> bool:
     return stat.S_ISSOCK(found.st_mode) and owned and not found.st_mode & 0o077
 
 
+def _ask(path: str, request: bytes) -> bool:
+    """Send ``request`` to the worker at ``path``, and whether it answered ``{"exit": 0}``.
+
+    Args:
+        path: The worker's socket.
+        request: One JSON line that runs no command, such as a stop or a ping.
+
+    Returns:
+        False when no worker of this user listens, or when it gave another answer.
+    """
+    if not own_socket(path):  # another user's socket, or none
+        return False
+    # Stream is the default type.
+    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
+    try:
+        client.connect(path)
+    except OSError:  # a stale socket file: its worker has gone
+        client.close()
+        return False
+    with client:
+        client.sendall(request)
+        return _read_line(client) == b'{"exit": 0}'
+
+
 def stop(path: str) -> bool:
     """Ask the worker at ``path`` to stop, and wait for its answer.
 
@@ -317,18 +361,83 @@ def stop(path: str) -> bool:
         >>> stop("/no/such/socket")
         False
     """
-    if not own_socket(path):  # another user's socket, or none
-        return False
-    # Stream is the default type.
-    client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
+    return _ask(path, b'{"stop": true}\n')
+
+
+def ping(path: str) -> bool:
+    """Whether a worker of this user listens on ``path`` and answers.
+
+    Args:
+        path: The worker's socket.
+
+    Returns:
+        True when a worker answered the ping.
+
+    Examples:
+        >>> ping("/no/such/socket")
+        False
+    """
+    return _ask(path, b'{"ping": true}\n')
+
+
+def batch_socket() -> Path:
+    """The socket of a batch's shared worker: one for each batch runner's process.
+
+    Returns:
+        A path next to :func:`default_socket`, with this process's id in its name.
+
+    Examples:
+        >>> monkeypatch = getfixture("monkeypatch")
+        >>> monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
+        >>> monkeypatch.setattr(os, "getpid", lambda: 42)
+        >>> batch_socket()
+        PosixPath('/run/user/7/openinterpretability-worker-42.sock')
+    """
+    return default_socket().with_name(f"openinterpretability-worker-{os.getpid()}.sock")
+
+
+@contextlib.contextmanager
+def shared_worker(
+    log: Path,
+    path: Path | None = None,
+    popen: Callable = subprocess.Popen,
+    sleep: Callable[[float], None] = time.sleep,
+    start_seconds: float = START_SECONDS,
+) -> Iterator[dict[str, str]]:
+    """Run one worker for a batch of parallel sessions, and stop it when the block ends (#9224).
+
+    Args:
+        log: Where the worker's output goes.
+        path: The socket; :func:`batch_socket` by default.
+        popen: Starts the worker's process; a test passes its own.
+        sleep: Waits between pings.
+        start_seconds: How long to wait for the worker to answer.
+
+    Yields:
+        The variables to give each session: :data:`WORKER_ENV` and :data:`SHARED_ENV`.
+
+    Raises:
+        RuntimeError: The worker didn't answer in ``start_seconds``, or it exited.
+    """
+    path = path or batch_socket()
+    argv = [sys.executable, "-c", "from openinterpretability.model_worker import main; main()",
+            "worker", "--socket", str(path)]  # fmt: skip
+    env = {k: v for k, v in os.environ.items() if k not in (WORKER_ENV, SHARED_ENV)}
+    with open(log, "a") as out:
+        proc = popen(argv, env=env, stdout=out, stderr=subprocess.STDOUT)
     try:
-        client.connect(path)
-    except OSError:  # a stale socket file: its worker has gone
-        client.close()
-        return False
-    with client:
-        client.sendall(b'{"stop": true}\n')
-        return _read_line(client) == b'{"exit": 0}'
+        waited = 0.0
+        while not ping(str(path)):
+            if proc.poll() is not None or waited >= start_seconds:
+                raise RuntimeError(f"the shared worker didn't start on {path}: see {log}")
+            sleep(0.5)
+            waited += 0.5
+        print(f"worker: one shared worker on {path}; log in {log}", flush=True)
+        yield {WORKER_ENV: str(path), SHARED_ENV: "1"}
+    finally:
+        if not stop(str(path)):
+            proc.terminate()
+        proc.wait()
 
 
 def forward(path: str, argv: list[str]) -> int | None:
