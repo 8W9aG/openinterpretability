@@ -173,10 +173,14 @@ def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch
     payload, key = sent[0]
     assert key == "test-key"
     assert payload["model"] == "jev-latest"
+    from openinterpretability.core.fence import FENCE_RULE, fence
+
+    det_texts = fence("1. line1⏎line2\n2. plain")
     assert payload["state"] == (
-        "Explanation of the head:\nfires on newlines\n\n"
+        f"{FENCE_RULE}\n\n"
+        f"Explanation of the head:\n{fence('fires on newlines')}\n\n"
         "Texts are excerpts; line breaks appear as ⏎.\n\n"
-        "Numbered texts:\n1. line1⏎line2\n2. plain"
+        f"Numbered texts:\n{det_texts}"
     )
     assert set(payload["questions"]) == {"t1", "t2"}
     assert payload["questions"]["t1"] == {
@@ -220,10 +224,12 @@ def test_build_payload_and_judge_windows_detection_fuzzing_and_costs(monkeypatch
     assert correct == [1]
     fuz_payload = sent[-1][0]
     assert fuz_payload["model"] == "jev-1.14.0"
+    fuz_texts = fence("1. <<tok>>\n2. <<other>>")
     assert fuz_payload["state"] == (
-        "Explanation of the feature:\nfires on tok\n\n"
+        f"{FENCE_RULE}\n\n"
+        f"Explanation of the feature:\n{fence('fires on tok')}\n\n"
         "Tokens marked <<like this>> are candidate firing sites. Line breaks appear as ⏎.\n\n"
-        "Numbered texts:\n1. <<tok>>\n2. <<other>>"
+        f"Numbered texts:\n{fuz_texts}"
     )
     assert fuz_payload["questions"]["t1"] == {
         "type": "noul",
