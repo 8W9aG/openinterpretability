@@ -131,7 +131,10 @@ def test_no_text_is_a_usage_error(tmp_path, loaded):
     _, calls = loaded
     result = _invoke(_write(tmp_path, _evidence(1.0)))
     assert result.exit_code == 2
-    assert "Give at least one text with --text or --file." in result.output
+    assert (
+        "Give at least one text with --text or --file, a pair with --pair, or pass --hypothesis."
+        in result.output
+    )
     assert calls == []  # no model loaded
 
 
@@ -194,18 +197,21 @@ def test_text_report_lists_an_unmeasured_text_then_goes_on(tmp_path, loaded):
     assert lines[5] == "1 of 1 measured texts active."
 
 
-def _write_hypothesis(tmp_path, checks):
-    pair = CounterfactualDraft(
-        base_prompt="a b", counterfactual_prompt="a c", expected_delta=0.5, rationale="r"
-    )
+def _write_hypothesis(tmp_path, checks, pairs=None, name="ev.hypothesis.json"):
+    if pairs is None:
+        pairs = [
+            CounterfactualDraft(
+                base_prompt="a b", counterfactual_prompt="a c", expected_delta=0.5, rationale="r"
+            )
+        ] * 3
     draft = HypothesisDraft(
         explanation="fires on a",
         activating_tokens=["a"],
         mechanism="retrospective",
-        counterfactuals=[pair] * 3,
+        counterfactuals=pairs,
         self_checks=checks,
     )
-    path = tmp_path / "ev.hypothesis.json"
+    path = tmp_path / name
     path.write_text(draft.model_dump_json(), encoding="utf-8")
     return path
 
@@ -216,6 +222,18 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     line = ReviewPolicy().activation_threshold
     scale = (peak + quiet) / (2 * line)
     ev_path = _write(tmp_path, _evidence(scale, floor=True))
+    delta = round((peak - quiet) / scale, 4)
+    pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=delta, rationale="drops"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=-delta, rationale="rises"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
+        ),
+    ]
     hyp_path = _write_hypothesis(
         tmp_path,
         [
@@ -224,6 +242,7 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
             SelfCheckDraft(text=LOW, predicted_active=False),  # quiet near miss -> PASS
             SelfCheckDraft(text=HIGH, predicted_active=True),  # active -> PASS
         ],
+        pairs=pairs,
     )
     res_text = _invoke(ev_path, "--hypothesis", hyp_path)
     assert res_text.exit_code == 0, res_text.output
@@ -234,18 +253,127 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     assert "pred active    PASS" in res_text.stdout
     assert "Self-check: specificity 0.50 (1/2), sensitivity 1.00 (1/1)." in res_text.stdout
     assert "Warning: Self-check specificity 0.50 is below the review gate (0.8)." in res_text.stdout
+    assert "Counterfactuals (delta tolerance max(0.1, 0.5 × |expected|); need >= 0.75):" in (
+        res_text.stdout
+    )
+    assert "Counterfactuals: 3/3 agree (1.00; need >= 0.75, PASS)." in res_text.stdout
 
     res_json = _invoke(ev_path, "--hypothesis", hyp_path, "--json")
     assert res_json.exit_code == 0, res_json.output
     data = json.loads(res_json.stdout)
+    policy = ReviewPolicy()
     assert data["unit"] == str(IDENT)
     assert data["first_token_floor"] is True
-    assert data["min_specificity"] == ReviewPolicy().min_specificity
-    assert data["min_sensitivity"] == ReviewPolicy().min_sensitivity
+    assert data["min_specificity"] == policy.min_specificity
+    assert data["min_sensitivity"] == policy.min_sensitivity
+    assert data["min_counterfactual_reproduction"] == policy.min_counterfactual_reproduction
+    assert data["delta_abs_tolerance"] == policy.delta_abs_tolerance
+    assert data["delta_rel_tolerance"] == policy.delta_rel_tolerance
     assert data["specificity"] == 0.5
     assert data["sensitivity"] == 1.0
+    assert data["counterfactual_agreed"] == 3
+    assert data["counterfactual_measured"] == 3
+    assert data["counterfactual_reproduction"] == 1.0
+    assert data["counterfactual_passed"] is True
+    assert len(data["counterfactuals"]) == 3
+    assert all(row["agrees"] is True for row in data["counterfactuals"])
     assert data["warnings"] == ["Self-check specificity 0.50 is below the review gate (0.8)."]
     assert len(data["readings"]) == 4
+    assert calls == [("toy/model", "cpu", "float32", None, None)] * 2
+
+
+def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loaded):
+    runner, calls = loaded
+    peak, quiet = _peaks(runner)
+    scale = peak
+    delta = round((peak - quiet) / scale, 4)
+    ev_path = _write(tmp_path, _evidence(scale))
+    pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=delta, rationale="drops"
+        ),
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=-0.8, rationale="wrong sign"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
+        ),
+    ]
+    hyp_path = _write_hypothesis(tmp_path, [], pairs=pairs, name="no-checks.hypothesis.json")
+
+    res_text = _invoke(ev_path, "--hypothesis", hyp_path)
+    assert res_text.exit_code == 0, res_text.output
+    assert "Self-check: specificity n/a (0/0), sensitivity n/a (0/0)." in res_text.stdout
+    assert "Warning: Draft has no self_checks;" in res_text.stdout
+    assert "disagree" in res_text.stdout
+    assert "Counterfactuals: 2/3 agree (0.67; need >= 0.75, FAIL)." in res_text.stdout
+    assert (
+        "Warning: Counterfactual reproduction 0.67 is below the review gate (0.75)."
+        in res_text.stdout
+    )
+
+    res_json = _invoke(ev_path, "--hypothesis", hyp_path, "--json")
+    assert res_json.exit_code == 0, res_json.output
+    data = json.loads(res_json.stdout)
+    assert data["readings"] == []
+    assert data["specificity"] is None
+    assert data["sensitivity"] is None
+    assert data["counterfactual_agreed"] == 2
+    assert data["counterfactual_measured"] == 3
+    assert data["counterfactual_passed"] is False
+    assert data["warnings"] == [
+        "Draft has no self_checks; include the texts you measured, labelled by the final claim.",
+        "Counterfactual reproduction 0.67 is below the review gate (0.75).",
+    ]
+    assert len(calls) == 2
+
+
+def test_measure_pair_option_text_and_json(tmp_path, loaded):
+    runner, calls = loaded
+    peak, quiet = _peaks(runner, skip_first=True)
+    scale = peak
+    delta = round((peak - quiet) / scale, 4)
+    ev_path = _write(tmp_path, _evidence(scale, floor=True))
+
+    res_text = _invoke(
+        ev_path,
+        "--pair", HIGH, LOW, str(delta),
+        "--pair", LOW, HIGH, str(-delta),
+        "--pair", "a", LOW, "0.5",
+        "--pair", HIGH, LOW, "-0.5",
+    )  # fmt: skip
+    assert res_text.exit_code == 0, res_text.output
+    text_lines = res_text.stdout.splitlines()
+    assert text_lines[0] == (
+        f"{IDENT}: recorded max {scale:.4g}; delta tolerance max(0.1, 0.5 × |expected|)."
+    )
+    assert text_lines[1] == "The first token is not measured."
+    assert text_lines[2] == "The review needs counterfactual reproduction >= 0.75."
+    assert "agree" in res_text.stdout
+    assert "disagree" in res_text.stdout
+    assert "unmeasured" in res_text.stdout
+    assert "Counterfactuals: 2/3 agree (0.67; need >= 0.75, FAIL)." in text_lines
+    assert "Warning: 1 counterfactual pair was unmeasured." in text_lines
+    assert (
+        "Warning: Counterfactual reproduction 0.67 is below the review gate (0.75)." in text_lines
+    )
+
+    res_json = _invoke(
+        ev_path,
+        "--pair", HIGH, LOW, str(delta),
+        "--pair", LOW, LOW, "0.0",
+        "--json",
+    )  # fmt: skip
+    assert res_json.exit_code == 0, res_json.output
+    data = json.loads(res_json.stdout)
+    assert data["unit"] == str(IDENT)
+    assert data["first_token_floor"] is True
+    assert data["agreed"] == 2
+    assert data["measured"] == 2
+    assert data["reproduction"] == 1.0
+    assert data["passed"] is True
+    assert data["warnings"] == []
+    assert [row["agrees"] for row in data["pairs"]] == [True, True]
     assert len(calls) == 2
 
 
@@ -271,13 +399,20 @@ def test_echo_hypothesis_check_uses_given_policy(capsys):
         specificity=0.85,
         sensitivity=None,
     )
-    strict = ReviewPolicy(min_specificity=0.95, min_sensitivity=0.9)
+    strict = ReviewPolicy(
+        min_specificity=0.95,
+        min_sensitivity=0.9,
+        min_counterfactual_reproduction=0.9,
+        delta_abs_tolerance=0.05,
+        delta_rel_tolerance=0.25,
+    )
     cli_measure._echo_hypothesis_check(ev, check, strict, as_json=True)
     raw = capsys.readouterr().out
     assert "café" in raw  # ensure_ascii=False preserves UTF-8
     data = json.loads(raw)
     assert data["min_specificity"] == 0.95
     assert data["min_sensitivity"] == 0.9
+    assert "counterfactuals" not in data
     assert data["warnings"] == ["Self-check specificity 0.85 is below the review gate (0.95)."]
 
     cli_measure._echo_hypothesis_check(ev, check, strict, as_json=False)
@@ -285,26 +420,116 @@ def test_echo_hypothesis_check_uses_given_policy(capsys):
     assert "The review needs specificity >= 0.95 and sensitivity >= 0.9." in text_out
     assert "Warning: Self-check specificity 0.85 is below the review gate (0.95)." in text_out
 
+    pair_report = {
+        "unit": str(IDENT),
+        "max_activation": 4.0,
+        "first_token_floor": False,
+        "delta_abs_tolerance": 0.05,
+        "delta_rel_tolerance": 0.25,
+        "min_counterfactual_reproduction": 0.9,
+        "pairs": [
+            {
+                "base_prompt": "café",
+                "counterfactual_prompt": "tea",
+                "expected_delta": 0.5,
+                "measured": True,
+                "base_fraction": 0.6,
+                "base_peak_token": "caf",
+                "base_peak_position": 0,
+                "counterfactual_fraction": 0.1,
+                "counterfactual_peak_token": "tea",
+                "counterfactual_peak_position": 0,
+                "observed_delta": 0.5,
+                "agrees": True,
+            },
+            {
+                "base_prompt": "a",
+                "counterfactual_prompt": "b",
+                "expected_delta": 0.5,
+                "measured": True,
+                "base_fraction": 0.2,
+                "base_peak_token": "a",
+                "base_peak_position": 0,
+                "counterfactual_fraction": 0.2,
+                "counterfactual_peak_token": "b",
+                "counterfactual_peak_position": 0,
+                "observed_delta": 0.0,
+                "agrees": False,
+            },
+        ],
+        "agreed": 1,
+        "measured": 2,
+        "reproduction": 0.5,
+        "passed": False,
+        "warnings": ["Counterfactual reproduction 0.50 is below the review gate (0.9)."],
+    }
+    cli_measure._echo_hypothesis_check(ev, check, strict, as_json=True, pairs=pair_report)
+    with_pairs = json.loads(capsys.readouterr().out)
+    assert with_pairs["min_counterfactual_reproduction"] == 0.9
+    assert with_pairs["delta_abs_tolerance"] == 0.05
+    assert with_pairs["delta_rel_tolerance"] == 0.25
+    assert with_pairs["counterfactual_reproduction"] == 0.5
+    assert with_pairs["counterfactual_passed"] is False
+    assert with_pairs["warnings"] == [
+        "Self-check specificity 0.85 is below the review gate (0.95).",
+        "Counterfactual reproduction 0.50 is below the review gate (0.9).",
+    ]
 
-def test_measure_hypothesis_errors(tmp_path, loaded):
+    cli_measure._echo_hypothesis_check(ev, check, strict, as_json=False, pairs=pair_report)
+    text_pairs_lines = capsys.readouterr().out.splitlines()
+    assert (
+        "Counterfactuals (delta tolerance max(0.05, 0.25 × |expected|); need >= 0.9):"
+        in text_pairs_lines
+    )
+    assert "Counterfactuals: 1/2 agree (0.50; need >= 0.9, FAIL)." in text_pairs_lines
+
+
+def test_measure_mode_and_input_errors(tmp_path, loaded):
     _, calls = loaded
     ev_path = _write(tmp_path, _evidence(1.0))
     empty_hyp = _write_hypothesis(tmp_path, [])
 
-    both = _invoke(ev_path, "--hypothesis", empty_hyp, "--text", HIGH)
-    assert both.exit_code == 2
-    assert "Use --hypothesis alone, or --text / --file, not both." in both.output
+    mix_msg = "Use --hypothesis alone, --pair alone, or --text / --file, not together."
+    for bad_args in (
+        (ev_path, "--hypothesis", empty_hyp, "--text", HIGH),
+        (ev_path, "--hypothesis", empty_hyp, "--pair", HIGH, LOW, "0.5"),
+        (ev_path, "--pair", HIGH, LOW, "0.5", "--text", HIGH),
+        (ev_path, "--pair", HIGH, LOW, "0.5", "--file", "-"),
+    ):
+        res = _invoke(*bad_args, stdin=f"{HIGH}\n")
+        assert res.exit_code == 2
+        assert mix_msg in res.output
 
-    no_checks = _invoke(ev_path, "--hypothesis", empty_hyp)
-    assert no_checks.exit_code == 1
-    assert "The hypothesis draft has no self_checks." in no_checks.output
-    assert calls == []  # neither error loads the model
+    for bad_delta in ("nan", "inf", "-inf"):
+        res = _invoke(ev_path, "--pair", HIGH, LOW, bad_delta)
+        assert res.exit_code == 2
+        assert "Expected delta must be finite, got" in res.output
+    assert calls == []  # none of those errors load the model
+
+    zero_ev = _write(tmp_path, _evidence(0.0))
+    no_max_pair = _invoke(zero_ev, "--pair", HIGH, LOW, "0.5")
+    assert no_max_pair.exit_code == 1
+    assert "The evidence has no positive max activation." in no_max_pair.output
 
     hyp = _write_hypothesis(tmp_path, [SelfCheckDraft(text=HIGH, predicted_active=True)])
-    zero_ev = _write(tmp_path, _evidence(0.0))
-    no_max = _invoke(zero_ev, "--hypothesis", hyp)
-    assert no_max.exit_code == 1
-    assert "The evidence has no positive max activation." in no_max.output
+    no_max_hyp = _invoke(zero_ev, "--hypothesis", hyp)
+    assert no_max_hyp.exit_code == 1
+    assert "The evidence has no positive max activation." in no_max_hyp.output
+
+    with pytest.raises(click.ClickException, match=r"^The hypothesis draft has no self_checks\.$"):
+        cli_measure.measure_hypothesis(
+            None,
+            _evidence(1.0),
+            SimpleNamespace(self_checks=[]),
+            ReviewPolicy(),
+        )
+    with pytest.raises(click.ClickException, match=r"^The evidence has no positive max"):
+        cli_measure.measure_hypothesis(
+            None,
+            _evidence(0.0),
+            SimpleNamespace(self_checks=[SelfCheckDraft(text=HIGH, predicted_active=True)]),
+            ReviewPolicy(),
+        )
 
     small_ev = _write(tmp_path, _evidence(0.5))
     small = _invoke(small_ev, "--hypothesis", hyp, "--json")

@@ -9,6 +9,7 @@ its peak reading.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import click
@@ -181,39 +182,185 @@ def format_report(report: dict) -> str:
     return "\n".join(lines)
 
 
-def _echo_hypothesis_check(evidence, check, policy, as_json: bool) -> None:
-    """Print ``check`` as JSON or as a human-readable report.
+def _echo_json(payload: dict) -> None:
+    """Print ``payload`` as one UTF-8 JSON line.
+
+    Args:
+        payload: JSON-serializable mapping to print.
+    """
+    # json.dumps treats ensure_ascii=False and None alike, so skip mutating the keyword.
+    line = json.dumps(payload, ensure_ascii=False)  # pragma: no mutate, equivalent: above
+    click.echo(line)
+
+
+def _load_evidence_runner(evidence_file: Path, device: str, dtype: str):
+    """Load scan evidence and a hook runner for its model.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+
+    Returns:
+        ``(evidence, runner)`` loaded from ``evidence_file``.
+    """
+    from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
+    from openinterpretability.core.schemas import ScanEvidence
+    from openinterpretability.harness.units import attn_implementation
+
+    evidence = ScanEvidence.model_validate_json(evidence_file.read_text(encoding="utf-8"))
+    attn = attn_implementation(evidence.identifier)
+    runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
+    return evidence, runner
+
+
+def _hypothesis_payload(evidence, check, policy, pairs: dict | None) -> dict:
+    """Build the JSON payload for ``measure --hypothesis``.
+
+    Args:
+        evidence: Scan evidence naming the unit and floor flag.
+        check: Measured :class:`~openinterpretability.core.self_check.SelfCheck`.
+        policy: Review policy supplying gate thresholds.
+        pairs: Measured counterfactual pair report, or ``None``.
+
+    Returns:
+        JSON-serializable dictionary combining self-check and optional pair results.
+    """
+    from openinterpretability.core.self_check import self_check_warnings
+    from openinterpretability.measure_pairs import pair_check_warnings
+
+    warnings = list(self_check_warnings(check, policy))
+    # Match measure_texts's top-level context keys so agents can parse every mode alike.
+    payload = {
+        "unit": str(evidence.identifier),
+        "first_token_floor": bool(evidence.first_token_floor),
+        "min_specificity": policy.min_specificity,
+        "min_sensitivity": policy.min_sensitivity,
+        "warnings": warnings,
+        **check.model_dump(),
+    }
+    if pairs is not None:
+        warnings.extend(pair_check_warnings(pairs, policy))
+        payload |= {
+            "min_counterfactual_reproduction": policy.min_counterfactual_reproduction,
+            "delta_abs_tolerance": policy.delta_abs_tolerance,
+            "delta_rel_tolerance": policy.delta_rel_tolerance,
+            "counterfactuals": pairs["pairs"],
+            "counterfactual_agreed": pairs["agreed"],
+            "counterfactual_measured": pairs["measured"],
+            "counterfactual_reproduction": pairs["reproduction"],
+            "counterfactual_passed": pairs["passed"],
+        }
+    return payload
+
+
+def _echo_hypothesis_check(
+    evidence, check, policy, as_json: bool, pairs: dict | None = None
+) -> None:
+    """Print ``check`` and optional ``pairs`` as JSON or as a human-readable report.
 
     Args:
         evidence: Scan evidence naming the unit and floor flag.
         check: Measured :class:`~openinterpretability.core.self_check.SelfCheck`.
         policy: Review policy supplying gate thresholds.
         as_json: Print one JSON object when ``True``, otherwise text lines.
+        pairs: Measured counterfactual pair report from
+            :func:`~openinterpretability.measure_pairs.measure_pairs`, or ``None``.
     """
-    from openinterpretability.core.self_check import (
-        format_self_check_report,
-        self_check_warnings,
-    )
+    from openinterpretability.core.self_check import format_self_check_report
+    from openinterpretability.measure_pairs import format_pair_lines
 
     if as_json:
-        # Match measure_texts's top-level context keys so agents can parse both modes alike.
-        payload = {
-            "unit": str(evidence.identifier),
-            "first_token_floor": bool(evidence.first_token_floor),
-            "min_specificity": policy.min_specificity,
-            "min_sensitivity": policy.min_sensitivity,
-            "warnings": self_check_warnings(check, policy),
-            **check.model_dump(),
-        }
-        # json.dumps treats ensure_ascii=False and None alike, so skip mutating the keyword.
-        line = json.dumps(payload, ensure_ascii=False)  # pragma: no mutate, equivalent: above
-        click.echo(line)
+        _echo_json(_hypothesis_payload(evidence, check, policy, pairs))
         return
-    click.echo(
+    lines = [
         format_self_check_report(
             str(evidence.identifier), bool(evidence.first_token_floor), check, policy
         )
+    ]
+    if pairs is not None:
+        abs_tol, rel_tol = policy.delta_abs_tolerance, policy.delta_rel_tolerance
+        lines.append(
+            f"Counterfactuals (delta tolerance max({abs_tol:g}, {rel_tol:g} × |expected|); "
+            f"need >= {policy.min_counterfactual_reproduction:g}):"
+        )
+        lines.extend(format_pair_lines(pairs))
+    click.echo("\n".join(lines))
+
+
+def _run_hypothesis_mode(
+    evidence_file: Path,
+    hypothesis_file: Path,
+    policy,
+    as_json: bool,
+    device: str,
+    dtype: str,
+) -> None:
+    """Validate ``hypothesis_file``, measure its checks and pairs, and print the report.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        hypothesis_file: Path to the hypothesis draft JSON file.
+        policy: Review policy supplying gate thresholds.
+        as_json: Print JSON, not lines of text.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+    """
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.harness.units import submission_unit
+    from openinterpretability.measure_pairs import measure_pairs
+
+    draft = HypothesisDraft.model_validate_json(hypothesis_file.read_text(encoding="utf-8"))
+    # Load the model only after the draft passes schema validation.
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+    draft_pairs = [
+        (cf.base_prompt, cf.counterfactual_prompt, cf.expected_delta)
+        for cf in draft.counterfactuals
+    ]
+    pair_report = measure_pairs(runner, evidence, draft_pairs, policy)
+    check = (
+        measure_hypothesis(runner, evidence, draft, policy)
+        if draft.self_checks
+        else measure_self_checks(
+            runner, submission_unit(evidence), pair_report["max_activation"], (), policy
+        )
     )
+    _echo_hypothesis_check(evidence, check, policy, as_json, pair_report)
+
+
+def _run_pairs_mode(
+    evidence_file: Path,
+    pairs: tuple[tuple[str, str, float], ...],
+    policy,
+    as_json: bool,
+    device: str,
+    dtype: str,
+) -> None:
+    """Validate ``pairs``, measure each pair on the unit, and print the report.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        pairs: The ``--pair`` triples ``(base, counterfactual, expected_delta)``.
+        policy: Review policy supplying delta tolerances and reproduction gate.
+        as_json: Print JSON, not lines of text.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+
+    Raises:
+        click.UsageError: When any ``expected_delta`` is not finite.
+    """
+    from openinterpretability.measure_pairs import format_pairs_report, measure_pairs
+
+    for _base, _cf, expected in pairs:
+        if not math.isfinite(expected):
+            raise click.UsageError(f"Expected delta must be finite, got {expected!r}.")
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+    report = measure_pairs(runner, evidence, pairs, policy)
+    if as_json:
+        _echo_json(report)
+    else:
+        click.echo(format_pairs_report(report))
 
 
 @cli.command()
@@ -226,10 +373,22 @@ def _echo_hypothesis_check(evidence, check, policy, as_json: bool) -> None:
     help="A file with one text on each line ('-' for stdin). Blank lines are skipped.",
 )
 @click.option(
+    "--pair",
+    "pairs",
+    nargs=3,
+    type=(str, str, float),
+    multiple=True,
+    metavar="BASE COUNTERFACTUAL EXPECTED_DELTA",
+    help=(
+        "A counterfactual pair to check: base prompt, counterfactual prompt and expected delta "
+        "(repeat)."
+    ),
+)
+@click.option(
     "--hypothesis",
     "hypothesis_file",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="A hypothesis draft JSON: measure its self_checks with their labels.",
+    help="A hypothesis draft JSON: measure its self_checks and counterfactual pairs.",
 )
 @click.option("--json", "as_json", is_flag=True, help="Print one JSON object, for agents.")
 @memory_option
@@ -240,58 +399,57 @@ def _echo_hypothesis_check(evidence, check, policy, as_json: bool) -> None:
     help="cpu, cuda, cuda:N, mps or auto. The default is the CPU, so it doesn't wait for a GPU.",
 )
 @dtype_option
-def measure(evidence_file, texts, text_file, hypothesis_file, as_json, device, dtype):
-    """Measure the peak strength of texts on the unit of a scan evidence file.
+def measure(evidence_file, texts, text_file, pairs, hypothesis_file, as_json, device, dtype):
+    """Measure texts or counterfactual pairs on the unit of a scan evidence file.
 
     EVIDENCE_FILE is the JSON that `audit --evidence-out` writes beside the proposer
-    prompt. For each text, the command prints its peak strength as a fraction of the
-    unit's recorded max. It also prints the peak token, its position and if the text is
-    active. A text is active at or above the protocol's line (ReviewPolicy.activation_threshold).
-    For a unit with a first-token floor, the first token is not measured. A proposer uses
-    this to test its own near-miss and holdout texts, or to score its draft's ``self_checks``
-    with ``--hypothesis``. The reviewer never sees them.
+    prompt. With ``--text`` or ``--file``, each text prints its peak fraction of the unit's
+    recorded max, peak token, position and active state. A text is active at or above the
+    protocol's line (ReviewPolicy.activation_threshold). With ``--pair``, each pair prints
+    its observed delta, expected delta and agree or disagree under the review's tolerances.
+    It also prints the agreeing share against ``min_counterfactual_reproduction``. With
+    ``--hypothesis``, the command checks both ``self_checks`` and ``counterfactuals`` in one
+    run. For a unit with a first-token floor, the first token is not measured. The reviewer
+    never sees these runs.
 
     \f
     Args:
         evidence_file: The scan evidence file.
         texts: The ``--text`` values.
         text_file: The ``--file`` file, or ``None``.
-        hypothesis_file: A hypothesis draft JSON whose ``self_checks`` to score, or ``None``.
+        pairs: The ``--pair`` triples ``(base, counterfactual, expected_delta)``.
+        hypothesis_file: A hypothesis draft JSON to score, or ``None``.
         as_json: Print JSON, not lines of text.
         device: The device to run the model on.
         dtype: The dtype to load the model in.
 
     Raises:
-        click.UsageError: No text or hypothesis was given, or both were given together.
-        click.ClickException: The draft has no ``self_checks``.
+        click.UsageError: Inputs are missing, mixed across modes, or carry a non-finite delta.
     """
-    from openinterpretability.agents.proposer import HypothesisDraft
-    from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
-    from openinterpretability.core.schemas import ReviewPolicy, ScanEvidence
-    from openinterpretability.harness.units import attn_implementation
+    from openinterpretability.core.schemas import ReviewPolicy
 
     policy = ReviewPolicy()
-    if hypothesis_file is not None:
-        if texts or text_file is not None:
-            raise click.UsageError("Use --hypothesis alone, or --text / --file, not both.")
-        draft = HypothesisDraft.model_validate_json(hypothesis_file.read_text(encoding="utf-8"))
-        if not draft.self_checks:
-            raise click.ClickException("The hypothesis draft has no self_checks.")
-        evidence = ScanEvidence.model_validate_json(evidence_file.read_text(encoding="utf-8"))
-        # Load the model only after the draft passes schema and non-empty self-check checks.
-        attn = attn_implementation(evidence.identifier)
-        runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
-        _echo_hypothesis_check(
-            evidence, measure_hypothesis(runner, evidence, draft, policy), policy, as_json
+    # Keep the three modes separate so each one prints one unambiguous report shape.
+    has_texts = bool(texts) or text_file is not None
+    if sum((hypothesis_file is not None, bool(pairs), has_texts)) > 1:
+        raise click.UsageError(
+            "Use --hypothesis alone, --pair alone, or --text / --file, not together."
         )
+    if hypothesis_file is not None:
+        _run_hypothesis_mode(evidence_file, hypothesis_file, policy, as_json, device, dtype)
+        return
+    if pairs:
+        _run_pairs_mode(evidence_file, pairs, policy, as_json, device, dtype)
         return
     wanted = read_texts(texts, text_file)
     if not wanted:
         raise click.UsageError(
-            "Give at least one text with --text or --file. Or pass --hypothesis."
+            "Give at least one text with --text or --file, a pair with --pair, "
+            "or pass --hypothesis."
         )
-    evidence = ScanEvidence.model_validate_json(evidence_file.read_text(encoding="utf-8"))
-    attn = attn_implementation(evidence.identifier)
-    runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
     report = measure_texts(runner, evidence, wanted, policy)
-    click.echo(json.dumps(report, ensure_ascii=False) if as_json else format_report(report))
+    if as_json:
+        _echo_json(report)
+    else:
+        click.echo(format_report(report))
