@@ -49,6 +49,38 @@ def test_a_file_not_on_disk_is_downloaded_from_the_hub(tmp_path, monkeypatch):
     assert calls == [("org/sae", "layer_3/sae.safetensors", "abc123")]
 
 
+def test_a_missing_local_dictionary_raises_without_calling_the_hub(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", lambda *a, **k: calls.append((a, k)))
+    missing_dir = tmp_path / "exchange" / "run"
+    expected = missing_dir / "layer_8.safetensors"
+    with pytest.raises(
+        FileNotFoundError,
+        match=f"^local dictionary weights {expected} are not present here$",
+    ):
+        dictionaries._fetch(str(missing_dir), dictionaries.LOCAL_REVISION, "layer_8.safetensors")
+    assert calls == []
+
+
+def test_missing_local_weights_checks_only_local_revisions(tmp_path):
+    assert dictionaries.missing_local_weights(None) is None
+    hub = _profile("org/sae", "layer_0.safetensors", "relu").model_copy(update={"revision": "abc"})
+    assert dictionaries.missing_local_weights(hub) is None
+    unpinned = _profile("org/sae", "layer_0.safetensors", "relu")
+    assert dictionaries.missing_local_weights(unpinned) is None
+
+    present_file = _save(tmp_path)
+    present = _profile(tmp_path, present_file, "relu").model_copy(
+        update={"revision": dictionaries.LOCAL_REVISION}
+    )
+    assert dictionaries.missing_local_weights(present) is None
+
+    absent = _profile(tmp_path, "missing.safetensors", "relu").model_copy(
+        update={"revision": dictionaries.LOCAL_REVISION}
+    )
+    assert dictionaries.missing_local_weights(absent) == tmp_path / "missing.safetensors"
+
+
 def test_a_jumprelu_dictionary_needs_a_threshold(tmp_path):
     path = _save(tmp_path)
     with pytest.raises(ValueError, match="JumpReLU dictionary without a threshold tensor"):
