@@ -131,12 +131,32 @@ def test_the_generated_agents_match_their_claude_code_sources():
                           "--check"], capture_output=True, text=True)  # fmt: skip
     assert out.returncode == 0, out.stdout
     reviewer = (CHECKOUT / ".agents" / "agents" / "neuron-reviewer.md").read_text()
-    assert "no hook enforces the isolation rule" in reviewer
-    assert "tools: [view_file, write_to_file, find_by_name, list_dir, grep_search]" in reviewer
+    assert "no hook" not in reviewer
+    assert "tools: [read_file, write_file]" in reviewer
     assert "run_command" not in reviewer.split("---")[1]  # a reviewer can't run the model
     proposer = (CHECKOUT / ".agents" / "agents" / "neuron-proposer.md").read_text()
     assert "model: pro" in proposer and "commandExecutionPolicy: auto" in proposer
+    assert "tools: [read_file, write_file, run_command]" in proposer
     assert "no hook" not in proposer
+
+
+def test_antigravity_hooks_config_enforces_reviewer_isolation():
+    from openinterpretability.core.isolation import REVIEWER_AGENTS
+
+    hooks = json.loads((CHECKOUT / ".agents" / "hooks.json").read_text())
+    groups = hooks["reviewer-isolation"]["PreToolUse"]
+    assert len(groups) == 1 and groups[0]["matcher"] == "*"
+    handler = groups[0]["hooks"][0]
+    assert handler["type"] == "command"
+    assert "openinterpretability.core.isolation --antigravity" in handler["command"]
+    assert '"decision":"deny"' in handler["command"]
+    # Keep REVIEWER_AGENTS aligned with the Claude Code agents that carry an isolation hook.
+    hooked = {
+        path.stem
+        for path in (CHECKOUT / ".claude" / "agents").glob("*.md")
+        if "\nhooks:\n" in path.read_text()
+    }
+    assert hooked == REVIEWER_AGENTS
 
 
 def test_the_check_reports_a_stale_or_extra_agent(tmp_path, monkeypatch):

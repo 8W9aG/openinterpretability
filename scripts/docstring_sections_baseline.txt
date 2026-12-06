@@ -463,7 +463,6 @@ openinterpretability/core/identifiers.py::model_slug
 openinterpretability/core/isolation.py::blocked_file
 openinterpretability/core/isolation.py::blocked_search
 openinterpretability/core/isolation.py::forbidden
-openinterpretability/core/isolation.py::main
 openinterpretability/core/ledger.py::ledger_path
 openinterpretability/core/ledger.py::write_entry
 openinterpretability/core/ledger.py::ledger_files
