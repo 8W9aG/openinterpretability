@@ -55,7 +55,11 @@ EXPERIMENT_SUFFIXES = next(k.suffixes for k in RECORD_KINDS if k.name == "experi
 
 
 def reproducible(path: str) -> bool:
-    """True when ``path`` is a record file that CI checks and re-runs."""
+    """True when ``path`` is a record file that CI checks and re-runs.
+
+    Args:
+        path: Repository-relative POSIX path to test against reproducible record prefixes.
+    """
     if path.endswith("/README.md"):
         return False
     return any(path.startswith(k.prefix) and path.endswith(k.suffixes) for k in REPRODUCIBLE_KINDS)
