@@ -116,3 +116,157 @@ def test_in_github_actions_without_a_step_summary_the_result_is_only_echoed(tmp_
     assert result.exit_code == 1
     assert f"::error file={path}::" in result.output
     assert "0/1 record(s) reproduced." in result.output
+
+
+def _local_dictionary_record(record, repo: Path, filename: str):
+    from openinterpretability.core.identifiers import FeatureIdentifier
+    from openinterpretability.core.profiles import DictionaryProfile
+    from openinterpretability.harness.dictionaries import LOCAL_REVISION
+
+    ident = FeatureIdentifier(
+        model_name=record.submission.identifier.model_name,
+        layer=0,
+        dictionary="gpt2-spd-split4",
+        feature_idx=0,
+    )
+    profile = DictionaryProfile(
+        kind="spd", repo=str(repo), revision=LOCAL_REVISION, path=filename,
+        input_site="mlp_hidden", activation="causal_importance", n_features=2, density=0.5,
+        tokens=1,
+    )  # fmt: skip
+    sub = record.submission.model_copy(update={"identifier": ident, "dictionary_profile": profile})
+    return record.model_copy(update={"submission": sub})
+
+
+def test_signed_local_dictionary_record_skips_when_weights_are_absent(
+    tmp_path, record, monkeypatch
+):
+    from openinterpretability.core.errata import Edit
+    from openinterpretability.reproduce import ReproductionReport
+    from openinterpretability.signing import sign_record
+    from tests.test_signing import keypair, signer_line
+
+    rec = _local_dictionary_record(record, tmp_path / "missing", "layer_0.safetensors")
+    path = tmp_path / "r.json"
+    path.write_text(rec.model_dump_json())
+    key = keypair(tmp_path, "maintainer")
+    sign_record(path, key)
+    signers = signer_line("will", key)
+    missing = tmp_path / "missing" / "layer_0.safetensors"
+    expected = f"local dictionary weights {missing} are not present here"
+
+    # Signed with missing weights and include_signed=True: skip with warning, keep prior notes.
+    erratum = Erratum(
+        id="note-edit", date=date(2026, 12, 1), title="t", bug="b", fixed_in="abcdef1",
+        rule=ErratumRule(models=[rec.submission.identifier.model_name]),
+        edits=[Edit(path="verdict.notes", value="edited")],
+    )  # fmt: skip
+    reproducer = _reproducer(signers=signers, include_signed=True, errata=[erratum])
+    status, problems, warnings = reproducer.check(path)
+    assert status == "SIGNED by will (reproduction skipped)"
+    assert problems == []
+    assert warnings == ["checked with the edits of erratum note-edit", expected]
+
+    # Revoked key (outside window): signer is None, so missing local weights fail cleanly.
+    revoked = signer_line("will", key, 'valid-before="20200101Z"')
+    status, problems, warnings = _reproducer(signers=revoked, include_signed=True).check(path)
+    assert status == "FAILED" and problems == [expected]
+    assert any("not valid now" in w for w in warnings)
+
+    # Unsigned record: fails cleanly with the missing-weights refusal.
+    unsigned = tmp_path / "unsigned.json"
+    unsigned.write_text(rec.model_dump_json())
+    assert _reproducer(include_signed=True, measurements_only=True).check(unsigned) == (
+        "FAILED",
+        [expected],
+        [],
+    )
+
+    # Earlier refusal (unallowed model or non-preset dictionary) takes precedence.
+    ci = _reproducer(allowed_models=("other/model",))
+    assert "allow-list" in ci.refusal(rec)
+
+    # When local weights ARE on disk, include_signed reproduces instead of skipping.
+    (tmp_path / "missing").mkdir()
+    (tmp_path / "missing" / "layer_0.safetensors").write_bytes(b"")
+    called = []
+    monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: "runner")
+    monkeypatch.setattr(
+        "openinterpretability.reproduce.reproduce_record",
+        lambda rec, *a, **k: called.append(rec) or ReproductionReport(path=path, record=rec),
+    )
+    status, problems, warnings = _reproducer(
+        signers=signers, include_signed=True, measurements_only=True
+    ).check(path)
+    assert (status, problems, warnings) == ("REPRODUCED", [], [])
+    assert len(called) == 1
+
+    # Tampered signed record still fails signature verification even when weights are absent.
+    (tmp_path / "missing" / "layer_0.safetensors").unlink()
+    path.write_text(path.read_text() + "\n")
+    status, problems, warnings = _reproducer(signers=signers, include_signed=True).check(path)
+    assert status == "FAILED" and any("not a valid signature" in p for p in problems)
+
+
+def test_check_uses_landing_time_scan_corpus_and_reports_mismatches(tmp_path, record, monkeypatch):
+    from datetime import UTC, datetime
+
+    from openinterpretability.core.schemas import CorpusSample
+    from openinterpretability.reproduce import ReproductionReport
+    from openinterpretability.signing import sign_record
+    from tests.test_signing import keypair, signer_line
+
+    # Landing time validates a signature whose key was revoked later.
+    path = tmp_path / "signed.json"
+    path.write_text(record.model_dump_json())
+    key = keypair(tmp_path, "maintainer")
+    sign_record(path, key)
+    revoked_later = signer_line("will", key, 'valid-before="20260101Z"')
+    landed = {path.resolve(): datetime(2025, 6, 1, tzinfo=UTC)}
+    assert _reproducer(signers=revoked_later, landed=landed).check(path) == (
+        "SIGNED by will (reproduction skipped)",
+        [],
+        [],
+    )
+
+    # refusal checks protocol version directly when measurements_only is False.
+    assert "protocol" in (_reproducer(measurements_only=False).refusal(record) or "")
+
+    # check passes path and scan_corpus to reproduce_record, records corpus notes, and fails on
+    # mismatches.
+    from openinterpretability.corpus_rebuild import COMMITTED_SIDECARS, load_sources
+
+    known_sha, known_source = next(iter(load_sources(COMMITTED_SIDECARS).items()))
+    sample = CorpusSample(
+        seed=0, max_tokens=10, documents=2, corpus_documents=2, tokens=4, sha256="0" * 64
+    )
+    prov = PROVENANCE.model_copy(
+        update={
+            "corpus_sha256": known_sha,
+            "corpus_source": known_source,
+            "corpus_sample": sample,
+        }
+    )
+    rec = record.model_copy(
+        update={"submission": record.submission.model_copy(update={"provenance": prov})}
+    )
+    rec_path = tmp_path / "rec.json"
+    rec_path.write_text(rec.model_dump_json())
+    seen = []
+    monkeypatch.setattr("openinterpretability.cli._load_runner", lambda *a, **k: "runner")
+    monkeypatch.setattr(
+        "openinterpretability.reproduce.reproduce_record",
+        lambda r, _run, _tol, p=None, corpus=None, **k: (
+            seen.append((p, corpus)) or ReproductionReport(path=p, record=r, mismatches=["bad"])
+        ),
+    )
+    known = _reproducer(
+        scan_corpora={known_sha: ["doc"]}, corpus_given=True, measurements_only=True
+    )
+    assert known.check(rec_path) == ("FAILED", ["bad"], [])
+    assert seen == [(rec_path, (["doc"], known_sha))]
+
+    unknown = _reproducer(scan_corpora={}, corpus_given=True, measurements_only=True)
+    status, problems, warnings = unknown.check(rec_path)
+    assert status == "FAILED" and problems == ["bad"]
+    assert any(f"--same-as {rec_path}" in w for w in warnings)
