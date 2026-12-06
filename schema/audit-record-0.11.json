@@ -4094,6 +4094,34 @@
      "title": "Activation Threshold",
      "type": "number"
     },
+    "balanced_accuracy": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Balanced Accuracy"
+    },
+    "drafts_considered": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Number of distinct drafts the proposer wrote and scored before submitting.",
+     "title": "Drafts Considered"
+    },
     "readings": {
      "items": {
       "$ref": "#/$defs/SelfCheckReading"

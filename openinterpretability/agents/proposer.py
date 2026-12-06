@@ -41,6 +41,7 @@ from openinterpretability.core.schemas import (
     VocabularyLens,
 )
 from openinterpretability.core.self_check import (
+    DRAFTS_CONSIDERED_HELP,
     MAX_SELF_CHECKS,
     SELF_CHECKS_HELP,
     SelfCheckDraft,
@@ -101,10 +102,9 @@ class HypothesisDraft(BaseModel):  # noqa: D101 (a docstring would join the JSON
         "measured live before finalizing.",
     )
     self_checks: list[SelfCheckDraft] = Field(
-        default_factory=list,
-        max_length=MAX_SELF_CHECKS,
-        description=SELF_CHECKS_HELP,
+        default_factory=list, max_length=MAX_SELF_CHECKS, description=SELF_CHECKS_HELP
     )
+    drafts_considered: int | None = Field(default=None, ge=1, description=DRAFTS_CONSIDERED_HELP)
 
 
 # Agents see a window of tokens around each example's peak, not the whole scanned

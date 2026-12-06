@@ -140,7 +140,13 @@ def read_self_check(runner, submission, draft):
     click.echo("Re-measuring the proposer's self-check texts…", err=True)
     with costs.stage("self_check"):
         unit = submission_unit(submission)
-        return measure_self_checks(runner, unit, submission.max_activation, draft.self_checks)
+        return measure_self_checks(
+            runner,
+            unit,
+            submission.max_activation,
+            draft.self_checks,
+            drafts_considered=draft.drafts_considered,
+        )
 
 
 def readouts(runner, submission, draft) -> dict:

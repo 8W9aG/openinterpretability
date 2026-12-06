@@ -26,11 +26,12 @@ from tests.test_heads import PROFILE
 TOY = NeuronIdentifier(model_name="toy", layer=1, neuron_idx=2, pole="positive")
 
 
-def _draft(base="a b", counterfactual="a c", self_checks=()):
+def _draft(base="a b", counterfactual="a c", self_checks=(), drafts_considered=None):
     pair = {"base_prompt": base, "counterfactual_prompt": counterfactual,
             "expected_delta": 0.5, "rationale": "r"}  # fmt: skip
     return HypothesisDraft(explanation="x", activating_tokens=[], mechanism="retrospective",
-                           counterfactuals=[pair] * 3, self_checks=list(self_checks))  # fmt: skip
+                           counterfactuals=[pair] * 3, self_checks=list(self_checks),
+                           drafts_considered=drafts_considered)  # fmt: skip
 
 
 @pytest.fixture
@@ -121,10 +122,12 @@ def test_read_self_check_measures_and_logs(toy_runner, submission, capsys):
         SelfCheckDraft(text="aaaa", predicted_active=True),
         SelfCheckDraft(text="mmm", predicted_active=False),
     ]
-    result = read_self_check(toy_runner, sub, _draft(self_checks=checks))
+    result = read_self_check(toy_runner, sub, _draft(self_checks=checks, drafts_considered=4))
     assert result is not None
     assert len(result.readings) == 2
     assert all(r.measured for r in result.readings)
+    assert result.drafts_considered == 4
+    assert result.balanced_accuracy is not None
     assert "Re-measuring the proposer's self-check texts" in capsys.readouterr().err
     assert [s.stage for s in costs.measured().stages] == ["self_check"]
 
@@ -152,6 +155,8 @@ def test_write_submission_reports_self_check_and_warnings(
         ],
         specificity=0.0,
         sensitivity=None,
+        balanced_accuracy=0.0,
+        drafts_considered=3,
     )
     sub = submission.model_copy(update={"identifier": TOY, "output_effect": "drifts"})
     draft = _draft(self_checks=[SelfCheckDraft(text="fired near miss", predicted_active=False)])
@@ -165,7 +170,10 @@ def test_write_submission_reports_self_check_and_warnings(
     out = tmp_path / "sub.json"
     write_submission(None, draft, None, ev, None, out)
     captured = capsys.readouterr()
-    assert "Self-check: specificity 0.00 (0/1), sensitivity n/a (0/0)." in captured.out
+    assert (
+        "Self-check: balanced accuracy 0.00, specificity 0.00 (0/1), sensitivity n/a (0/0) "
+        "(best of 3 drafts)." in captured.out
+    )
     assert "Warning: Self-check specificity 0.00 is below the review gate (0.8)." in captured.err
     saved = type(sub).model_validate_json(out.read_text())
     assert saved.self_check == failing_check
