@@ -112,7 +112,6 @@ openinterpretability/harness/steering.py::_continue
 openinterpretability/harness/wiring.py::_top
 openinterpretability/harness/wiring_activations.py::_head_strength
 openinterpretability/harness/wiring_activations.py::_z_without
-openinterpretability/interference/report.py::_keep
 openinterpretability/loop_bugs.py::Report.body
 openinterpretability/neuronpedia_baseline.py::report
 openinterpretability/neuronpedia_review.py::report
