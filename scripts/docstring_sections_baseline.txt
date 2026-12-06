@@ -806,12 +806,6 @@ openinterpretability/harness/heads.py::peak_attention
 openinterpretability/harness/heads.py::scan_head
 openinterpretability/harness/heads.py::head_write_norms
 openinterpretability/harness/heads.py::patch_heads
-openinterpretability/harness/hooks.py::ablate_head
-openinterpretability/harness/hooks.py::ablate_pole
-openinterpretability/harness/hooks.py::isolate_pole
-openinterpretability/harness/hooks.py::pole_strength
-openinterpretability/harness/hooks.py::replace_pole
-openinterpretability/harness/hooks.py::logits_of
 openinterpretability/harness/hooks.py::NeuronHookRunner.down_proj
 openinterpretability/harness/hooks.py::NeuronHookRunner.attn_out
 openinterpretability/harness/hooks.py::NeuronHookRunner.n_heads
@@ -834,9 +828,6 @@ openinterpretability/harness/hooks.py::NeuronHookRunner.head_write_norm
 openinterpretability/harness/hooks.py::NeuronHookRunner.attention_patterns
 openinterpretability/harness/hooks.py::NeuronHookRunner.neuron_activations
 openinterpretability/harness/hooks.py::NeuronHookRunner.max_pole_strength
-openinterpretability/harness/hooks.py::activation_histogram
-openinterpretability/harness/input_attribution.py::baseline_token_id
-openinterpretability/harness/input_attribution.py::reference
 openinterpretability/harness/input_attribution.py::integrated_gradients
 openinterpretability/harness/input_attribution.py::ablate_positions
 openinterpretability/harness/input_attribution.py::input_attribution
