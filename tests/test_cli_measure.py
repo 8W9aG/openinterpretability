@@ -197,7 +197,14 @@ def test_text_report_lists_an_unmeasured_text_then_goes_on(tmp_path, loaded):
     assert lines[5] == "1 of 1 measured texts active."
 
 
-def _write_hypothesis(tmp_path, checks, pairs=None, name="ev.hypothesis.json"):
+def _write_hypothesis(
+    tmp_path,
+    checks,
+    pairs=None,
+    name="ev.hypothesis.json",
+    explanation="fires on a",
+    drafts_considered=None,
+):
     if pairs is None:
         pairs = [
             CounterfactualDraft(
@@ -205,11 +212,12 @@ def _write_hypothesis(tmp_path, checks, pairs=None, name="ev.hypothesis.json"):
             )
         ] * 3
     draft = HypothesisDraft(
-        explanation="fires on a",
+        explanation=explanation,
         activating_tokens=["a"],
         mechanism="retrospective",
         counterfactuals=pairs,
         self_checks=checks,
+        drafts_considered=drafts_considered,
     )
     path = tmp_path / name
     path.write_text(draft.model_dump_json(), encoding="utf-8")
@@ -243,6 +251,7 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
             SelfCheckDraft(text=HIGH, predicted_active=True),  # active -> PASS
         ],
         pairs=pairs,
+        drafts_considered=4,
     )
     res_text = _invoke(ev_path, "--hypothesis", hyp_path)
     assert res_text.exit_code == 0, res_text.output
@@ -251,7 +260,10 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     assert "  -    unmeasured  pred inactive        'a'" in res_text.stdout
     assert "pred inactive  FAIL" in res_text.stdout
     assert "pred active    PASS" in res_text.stdout
-    assert "Self-check: specificity 0.50 (1/2), sensitivity 1.00 (1/1)." in res_text.stdout
+    assert (
+        "Self-check: balanced accuracy 0.75, specificity 0.50 (1/2), sensitivity 1.00 (1/1) "
+        "(best of 4 drafts)." in res_text.stdout
+    )
     assert "Warning: Self-check specificity 0.50 is below the review gate (0.8)." in res_text.stdout
     assert "Counterfactuals (delta tolerance max(0.1, 0.5 × |expected|); need >= 0.75):" in (
         res_text.stdout
@@ -271,6 +283,8 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     assert data["delta_rel_tolerance"] == policy.delta_rel_tolerance
     assert data["specificity"] == 0.5
     assert data["sensitivity"] == 1.0
+    assert data["balanced_accuracy"] == 0.75
+    assert data["drafts_considered"] == 4
     assert data["counterfactual_agreed"] == 3
     assert data["counterfactual_measured"] == 3
     assert data["counterfactual_reproduction"] == 1.0
@@ -299,11 +313,16 @@ def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loa
             base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
         ),
     ]
-    hyp_path = _write_hypothesis(tmp_path, [], pairs=pairs, name="no-checks.hypothesis.json")
+    hyp_path = _write_hypothesis(
+        tmp_path, [], pairs=pairs, name="no-checks.hypothesis.json", drafts_considered=3
+    )
 
     res_text = _invoke(ev_path, "--hypothesis", hyp_path)
     assert res_text.exit_code == 0, res_text.output
-    assert "Self-check: specificity n/a (0/0), sensitivity n/a (0/0)." in res_text.stdout
+    assert (
+        "Self-check: balanced accuracy n/a, specificity n/a (0/0), sensitivity n/a (0/0) "
+        "(best of 3 drafts)." in res_text.stdout
+    )
     assert "Warning: Draft has no self_checks;" in res_text.stdout
     assert "disagree" in res_text.stdout
     assert "Counterfactuals: 2/3 agree (0.67; need >= 0.75, FAIL)." in res_text.stdout
@@ -318,6 +337,8 @@ def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loa
     assert data["readings"] == []
     assert data["specificity"] is None
     assert data["sensitivity"] is None
+    assert data["balanced_accuracy"] is None
+    assert data["drafts_considered"] == 3
     assert data["counterfactual_agreed"] == 2
     assert data["counterfactual_measured"] == 3
     assert data["counterfactual_passed"] is False
@@ -535,3 +556,96 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
     small = _invoke(small_ev, "--hypothesis", hyp, "--json")
     assert small.exit_code == 0, small.output
     assert json.loads(small.stdout)["scale"] == 0.5
+
+
+def test_measure_multiple_hypotheses_cli_text_json_and_validation(tmp_path, loaded):
+    runner, calls = loaded
+    peak, quiet = _peaks(runner)
+    line = ReviewPolicy().activation_threshold
+    scale = (peak + quiet) / (2 * line)
+    delta = round((peak - quiet) / scale, 4)
+    ev_path = _write(tmp_path, _evidence(scale))
+
+    good_pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=delta, rationale="drops"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=-delta, rationale="rises"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
+        ),
+    ]
+    bad_pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=-0.9, rationale="wrong"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=0.9, rationale="wrong"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
+        ),
+    ]
+    d1 = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text=HIGH, predicted_active=False),
+            SelfCheckDraft(text=LOW, predicted_active=False),
+        ],
+        pairs=good_pairs,
+        name="d1.json",
+        explanation="narrow draft",
+    )
+    d2 = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text=HIGH, predicted_active=True),
+            SelfCheckDraft(text=LOW, predicted_active=False),
+        ],
+        pairs=good_pairs,
+        name="d2.json",
+        explanation="winning draft",
+    )
+    d3 = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text=HIGH, predicted_active=True),
+            SelfCheckDraft(text=LOW, predicted_active=False),
+        ],
+        pairs=bad_pairs,
+        name="d3.json",
+        explanation="broken counterfactuals draft",
+    )
+
+    res_text = _invoke(ev_path, "--hypothesis", d1, "--hypothesis", d2, "--hypothesis", d3)
+    assert res_text.exit_code == 0, res_text.output
+    assert f"2. {d2}  BA 1.00  spec 1.00  sens 1.00  cf 3/3 (1.00, PASS)  <- WINNER" in (
+        res_text.stdout
+    )
+    assert f"Winner: draft 2 ({d2}), balanced accuracy 1.00 across 3 drafts." in res_text.stdout
+    assert (
+        "Submit it with up to 3 other drafts' explanations in rivals and drafts_considered=3."
+        in res_text.stdout
+    )
+    assert calls == [("toy/model", "cpu", "float32", None, None)]  # one model load for all 3 drafts
+
+    res_json = _invoke(
+        ev_path, "--hypothesis", d1, "--hypothesis", d2, "--hypothesis", d3, "--json"
+    )
+    assert res_json.exit_code == 0, res_json.output
+    data = json.loads(res_json.stdout)
+    assert data["drafts_considered"] == 3
+    assert data["same_test_set"] is True
+    assert data["winner_index"] == 1
+    assert data["winner_path"] == str(d2)
+    assert data["warnings"] == []
+    assert [row["eligible"] for row in data["drafts"]] == [True, True, False]
+    assert calls == [("toy/model", "cpu", "float32", None, None)] * 2
+
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text('{"explanation": "incomplete"}', encoding="utf-8")
+    res_bad = _invoke(ev_path, "--hypothesis", d1, "--hypothesis", bad_json)
+    assert res_bad.exit_code != 0
+    assert len(calls) == 2  # failed schema validation before loading the model

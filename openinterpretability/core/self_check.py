@@ -8,7 +8,7 @@ reviewer never sees these texts.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, Field
@@ -21,6 +21,12 @@ if TYPE_CHECKING:
 MAX_SELF_CHECKS = 30
 """The most self-check texts that one hypothesis draft may carry (#9205)."""
 
+MIN_DRAFTS = 3
+"""The fewest distinct drafts a proposer writes for best-of-several selection (#9211)."""
+
+MAX_DRAFTS = 5
+"""The most distinct drafts a proposer writes for best-of-several selection (#9211)."""
+
 SELF_CHECKS_HELP = (
     f"Up to {MAX_SELF_CHECKS} texts that you measured while drafting, each labelled by your "
     "final claim (predicted_active: true if the claim predicts active at or above the "
@@ -29,6 +35,13 @@ SELF_CHECKS_HELP = (
     "records your specificity and sensitivity on them (reported, not gated). The reviewer "
     "never sees them."
 )
+
+DRAFTS_CONSIDERED_HELP = (
+    f"How many distinct drafts ({MIN_DRAFTS}–{MAX_DRAFTS}) you wrote and scored on the "
+    "shared test set before choosing this one. Leave null when only one draft was written."
+)
+
+PeakReader = Callable[[str], tuple[float, str, int] | None]
 
 
 class SelfCheckDraft(BaseModel):  # noqa: D101 (a docstring would join the JSON schema that the agent reads)
@@ -73,6 +86,12 @@ class SelfCheck(StrictModel):
     readings: list[SelfCheckReading]
     specificity: UnitFloat | None = None
     sensitivity: UnitFloat | None = None
+    balanced_accuracy: UnitFloat | None = None
+    drafts_considered: int | None = Field(
+        default=None,
+        ge=1,
+        description="Number of distinct drafts the proposer wrote and scored before submitting.",
+    )
 
 
 SelfCheckField = Annotated[
@@ -113,18 +132,38 @@ def _share(readings: Sequence[SelfCheckReading], predicted_active: bool) -> floa
     return round(passed / total, 6) if total else None
 
 
+def _balanced_accuracy(readings: Sequence[SelfCheckReading]) -> float | None:
+    """Return balanced accuracy over measured ``readings``, or ``None`` with none.
+
+    Reuses :func:`openinterpretability.core.rivals.balanced_accuracy` (mean recall over
+    actual active and inactive classes) so competing drafts on one test set share one rule.
+
+    Args:
+        readings: The re-measured self-check readings.
+
+    Returns:
+        Balanced accuracy rounded to 6 decimals, or ``None`` when no reading is measured.
+    """
+    from openinterpretability.core.rivals import balanced_accuracy
+
+    measured = [r for r in readings if r.measured]
+    score = balanced_accuracy(
+        [r.predicted_active for r in measured],
+        [bool(r.active) for r in measured],
+    )
+    return None if score is None else round(score, 6)
+
+
 def _measure_one(
-    runner: Any,
-    unit: Any,
+    read_peak: PeakReader,
     scale: float,
     threshold: float,
     item: SelfCheckDraft,
 ) -> SelfCheckReading:
-    """Measure one self-check text on ``unit`` and compare it with its predicted label.
+    """Measure one self-check text with ``read_peak`` and compare it with its label.
 
     Args:
-        runner: Loaded model hook runner with a tokenizer.
-        unit: Resolved unit handle.
+        read_peak: Callable returning ``(strength, token, position)`` or ``None`` for a text.
         scale: Positive max activation of the unit from the scan.
         threshold: Active threshold fraction of ``scale``.
         item: One proposer self-check text and label.
@@ -132,9 +171,7 @@ def _measure_one(
     Returns:
         The reading, with ``measured=False`` when ``item.text`` has no measured token.
     """
-    from openinterpretability.agents.proposer_refine import peak_reading
-
-    reading = peak_reading(runner, unit, item.text)
+    reading = read_peak(item.text)
     if reading is None:
         return SelfCheckReading(
             text=item.text, predicted_active=item.predicted_active, measured=False
@@ -161,11 +198,14 @@ def measure_self_checks(
     scale: float,
     checks: Sequence[SelfCheckDraft],
     policy: ReviewPolicy | None = None,
+    *,
+    drafts_considered: int | None = None,
+    read_peak: PeakReader | None = None,
 ) -> SelfCheck:
-    """Measure ``checks`` on ``unit`` and return the proposer's specificity and sensitivity.
+    """Measure ``checks`` on ``unit`` and return the proposer's self-check scores.
 
     Reuses :func:`openinterpretability.agents.proposer_refine.peak_reading`, as ``measure``
-    does. A text with no measured token has ``measured=False`` and counts in neither share.
+    does. A text with no measured token has ``measured=False`` and counts in no score.
     One example is a one-token text on a unit with a first-token floor.
 
     Args:
@@ -175,9 +215,11 @@ def measure_self_checks(
         checks: The proposer's labelled self-check texts.
         policy: Review policy supplying ``activation_threshold``. Uses the default when
             ``None``.
+        drafts_considered: Number of distinct drafts the proposer scored, or ``None``.
+        read_peak: Optional peak reader override (for example a cached reader across drafts).
 
     Returns:
-        The re-measured readings and their specificity and sensitivity shares.
+        The re-measured readings and their specificity, sensitivity and balanced accuracy.
 
     Raises:
         ValueError: When ``scale`` is not positive.
@@ -185,33 +227,37 @@ def measure_self_checks(
     Examples:
         >>> from openinterpretability.core.schemas import ReviewPolicy
         >>> check = measure_self_checks(None, None, 4.0, [], ReviewPolicy())
-        >>> (check.readings, check.specificity, check.sensitivity)
-        ([], None, None)
+        >>> (check.readings, check.specificity, check.sensitivity, check.balanced_accuracy)
+        ([], None, None, None)
     """
+    from openinterpretability.agents.proposer_refine import peak_reading
     from openinterpretability.core.schemas import ReviewPolicy
 
     if scale <= 0.0:
         raise ValueError("scale must be positive")
     active_policy = policy or ReviewPolicy()
     threshold = active_policy.activation_threshold
-    readings = [_measure_one(runner, unit, scale, threshold, item) for item in checks]
+    reader = read_peak or (lambda text: peak_reading(runner, unit, text))
+    readings = [_measure_one(reader, scale, threshold, item) for item in checks]
     return SelfCheck(
         scale=scale,
         activation_threshold=threshold,
         readings=readings,
         specificity=_share(readings, False),
         sensitivity=_share(readings, True),
+        balanced_accuracy=_balanced_accuracy(readings),
+        drafts_considered=drafts_considered,
     )
 
 
 def format_self_check_summary(check: SelfCheck) -> str:
-    """Return one summary line with ``check``'s specificity and sensitivity shares.
+    """Return one summary line with ``check``'s balanced accuracy, specificity and sensitivity.
 
     Args:
         check: The measured self-check result.
 
     Returns:
-        One line naming both shares and their measured counts.
+        One line naming balanced accuracy, both shares, measured counts and draft count.
 
     Examples:
         >>> r = SelfCheckReading(
@@ -220,17 +266,23 @@ def format_self_check_summary(check: SelfCheck) -> str:
         ... )
         >>> c = SelfCheck(
         ...     scale=4.0, activation_threshold=0.25, readings=[r],
-        ...     specificity=1.0, sensitivity=None,
+        ...     specificity=1.0, sensitivity=None, balanced_accuracy=1.0,
         ... )
         >>> format_self_check_summary(c)
-        'Self-check: specificity 1.00 (1/1), sensitivity n/a (0/0).'
+        'Self-check: balanced accuracy 1.00, specificity 1.00 (1/1), sensitivity n/a (0/0).'
     """
     neg_ok, neg_n = _counts(check.readings, False)
     pos_ok, pos_n = _counts(check.readings, True)
+    ba = "n/a" if check.balanced_accuracy is None else f"{check.balanced_accuracy:.2f}"
     spec = "n/a" if check.specificity is None else f"{check.specificity:.2f}"
     sens = "n/a" if check.sensitivity is None else f"{check.sensitivity:.2f}"
+    drafts = ""
+    if check.drafts_considered is not None:
+        noun = "draft" if check.drafts_considered == 1 else "drafts"
+        drafts = f" (best of {check.drafts_considered} {noun})"
     return (
-        f"Self-check: specificity {spec} ({neg_ok}/{neg_n}), sensitivity {sens} ({pos_ok}/{pos_n})."
+        f"Self-check: balanced accuracy {ba}, specificity {spec} ({neg_ok}/{neg_n}), "
+        f"sensitivity {sens} ({pos_ok}/{pos_n}){drafts}."
     )
 
 
@@ -297,13 +349,13 @@ def format_self_check_report(
         ... )
         >>> c = SelfCheck(
         ...     scale=4.0, activation_threshold=0.25, readings=[r],
-        ...     specificity=None, sensitivity=1.0,
+        ...     specificity=None, sensitivity=1.0, balanced_accuracy=1.0,
         ... )
         >>> print(format_self_check_report("m L1/N2+", False, c))
         m L1/N2+: recorded max 4; active at or above 0.25 × max (1).
         The review needs specificity >= 0.8 and sensitivity >= 0.6.
         0.500  active      pred active    PASS  ' cat'@1  'the cat'
-        Self-check: specificity n/a (0/0), sensitivity 1.00 (1/1).
+        Self-check: balanced accuracy 1.00, specificity n/a (0/0), sensitivity 1.00 (1/1).
     """
     from openinterpretability.core.schemas import ReviewPolicy
 

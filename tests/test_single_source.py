@@ -14,13 +14,14 @@ import pytest
 
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
+from openinterpretability.core.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     PROTOCOL_VERSION,
     ReviewPolicy,
     VerdictStatus,
 )
-from openinterpretability.core.self_check import MAX_SELF_CHECKS
+from openinterpretability.core.self_check import MAX_DRAFTS, MAX_SELF_CHECKS, MIN_DRAFTS
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.layer_cache import DEFAULT_GB
 from openinterpretability.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
@@ -121,6 +122,14 @@ def _quotes() -> list[tuple[str, str]]:
         (
             ".claude/agents/neuron-proposer.md",
             f"up to {MAX_SELF_CHECKS} `{{text, predicted_active}}` items",
+        ),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"Draft {MIN_DRAFTS}–{MAX_DRAFTS} distinct candidate hypotheses",
+        ),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"up to {MAX_RIVALS} other drafts' `explanation` strings",
         ),
         (f"{skills}/choose-next-experiment/SKILL.md", f"ε (default {DEFAULT_EPSILON:g})"),
         (

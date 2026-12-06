@@ -8,7 +8,7 @@ and the policy tolerances so pre-submission checks match the review rule.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
 import click
@@ -16,19 +16,19 @@ import click
 if TYPE_CHECKING:
     from openinterpretability.core.schemas import ReviewPolicy
 
+PeakReader = Callable[[str], tuple[float, str, int] | None]
+
 
 def _measure_one_pair(
-    runner: Any,
-    unit: Any,
+    read_peak: PeakReader,
     scale: float,
     pair: tuple[str, str, float],
     policy: ReviewPolicy,
 ) -> dict[str, Any]:
-    """Measure one counterfactual pair on ``unit`` and check delta agreement.
+    """Measure one counterfactual pair with ``read_peak`` and check delta agreement.
 
     Args:
-        runner: Loaded model hook runner with a tokenizer.
-        unit: Resolved unit handle.
+        read_peak: Callable returning ``(strength, token, position)`` or ``None`` for a text.
         scale: Positive max activation of the unit from the scan.
         pair: ``(base_prompt, counterfactual_prompt, expected_delta)``.
         policy: Review policy supplying delta agreement tolerances.
@@ -37,12 +37,11 @@ def _measure_one_pair(
         One pair reading dictionary with ``measured``, peak details, ``observed_delta``
         and ``agrees`` when both prompts have at least one measured token.
     """
-    from openinterpretability.agents.proposer_refine import peak_reading
     from openinterpretability.agents.review_measurements import _delta_agrees
 
     base_prompt, cf_prompt, expected_delta = pair
-    base_reading = peak_reading(runner, unit, base_prompt)
-    cf_reading = peak_reading(runner, unit, cf_prompt)
+    base_reading = read_peak(base_prompt)
+    cf_reading = read_peak(cf_prompt)
     row: dict[str, Any] = {
         "base_prompt": base_prompt,
         "counterfactual_prompt": cf_prompt,
@@ -119,6 +118,8 @@ def measure_pairs(
     evidence: Any,
     pairs: Sequence[tuple[str, str, float]],
     policy: ReviewPolicy,
+    *,
+    read_peak: PeakReader | None = None,
 ) -> dict[str, Any]:
     """Measure each counterfactual pair on ``evidence``'s unit and check delta agreement.
 
@@ -131,6 +132,7 @@ def measure_pairs(
         evidence: Scan evidence that names the unit and holds its top examples.
         pairs: Counterfactual pairs as ``(base_prompt, counterfactual_prompt, expected_delta)``.
         policy: Review policy supplying delta tolerances and the reproduction gate.
+        read_peak: Optional peak reader override (for example a cached reader across drafts).
 
     Returns:
         The unit, recorded max, tolerances, gate, per-pair readings, agreeing share and
@@ -147,13 +149,15 @@ def measure_pairs(
         ...
         click.exceptions.ClickException: The evidence has no positive max activation.
     """
+    from openinterpretability.agents.proposer_refine import peak_reading
     from openinterpretability.harness.units import submission_unit
 
     scale = max((e.max_activation for e in evidence.top_examples), default=0.0)
     if scale <= 0.0:
         raise click.ClickException("The evidence has no positive max activation.")
     unit = submission_unit(evidence)
-    rows = [_measure_one_pair(runner, unit, scale, pair, policy) for pair in pairs]
+    reader = read_peak or (lambda text: peak_reading(runner, unit, text))
+    rows = [_measure_one_pair(reader, scale, pair, policy) for pair in pairs]
     # Unmeasured pairs count in neither side of the share, matching reviewer._pass_rate.
     measured_rows = [row for row in rows if row["measured"]]
     agreed = sum(1 for row in measured_rows if row["agrees"])
