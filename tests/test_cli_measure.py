@@ -133,7 +133,7 @@ def test_no_text_is_a_usage_error(tmp_path, loaded):
     assert result.exit_code == 2
     assert (
         "Give at least one text with --text or --file, a pair with --pair, "
-        "pass --hypothesis, or pass --probes." in result.output
+        "pass --hypothesis, pass --probes, or pass --simulate." in result.output
     )
     assert calls == []  # no model loaded
 
@@ -515,16 +515,32 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
     ev_path = _write(tmp_path, _evidence(1.0))
     empty_hyp = _write_hypothesis(tmp_path, [])
 
-    mix_msg = "Use --hypothesis, --probes, --pair, or --text / --file alone, not together."
+    mix_msg = (
+        "Use --simulate, --hypothesis, --probes, --pair, or --text / --file alone, not together."
+    )
     for bad_args in (
         (ev_path, "--hypothesis", empty_hyp, "--text", HIGH),
         (ev_path, "--hypothesis", empty_hyp, "--pair", HIGH, LOW, "0.5"),
         (ev_path, "--pair", HIGH, LOW, "0.5", "--text", HIGH),
         (ev_path, "--pair", HIGH, LOW, "0.5", "--file", "-"),
+        (ev_path, "--simulate", "fires on x", "--text", HIGH),
+        (ev_path, "--simulate", "fires on x", "--hypothesis", empty_hyp),
     ):
         res = _invoke(*bad_args, stdin=f"{HIGH}\n")
         assert res.exit_code == 2
         assert mix_msg in res.output
+
+    for bad_jev in (
+        (ev_path, "--jev", "--text", HIGH),
+        (ev_path, "--jev", "--hypothesis", empty_hyp),
+    ):
+        res = _invoke(*bad_jev)
+        assert res.exit_code == 2
+        assert "--jev requires two or more --hypothesis files." in res.output
+
+    blank_sim = _invoke(ev_path, "--simulate", "   ")
+    assert blank_sim.exit_code == 2
+    assert "--simulate requires a non-empty explanation." in blank_sim.output
 
     for bad_delta in ("nan", "inf", "-inf"):
         res = _invoke(ev_path, "--pair", HIGH, LOW, bad_delta)
@@ -654,3 +670,156 @@ def test_measure_multiple_hypotheses_cli_text_json_and_validation(tmp_path, load
     res_bad = _invoke(ev_path, "--hypothesis", d1, "--hypothesis", bad_json)
     assert res_bad.exit_code != 0
     assert len(calls) == 2  # failed schema validation before loading the model
+
+
+def test_measure_simulate_and_drafts_jev_cli(tmp_path, loaded, monkeypatch):
+    from openinterpretability.agents import jev
+    from openinterpretability.core.exceptions import AgentError
+
+    runner, calls = loaded
+    peak, quiet = _peaks(runner)
+    line = ReviewPolicy().activation_threshold
+    scale = (peak + quiet) / (2 * line)
+    delta = round((peak - quiet) / scale, 4)
+    ev_path = _write(tmp_path, _evidence(scale))
+    corpus_file = tmp_path / "corpus.txt"
+    corpus_file.write_text(
+        "\n".join([HIGH, LOW, f"{HIGH} one", f"{LOW} one", f"{HIGH} two", f"{LOW} two"]) + "\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv(jev.API_KEY_ENV, "test-key")
+    monkeypatch.setattr(
+        "openinterpretability.agents.jev._post_systemone",
+        lambda payload, _k: {
+            "answers": {
+                f"t{i}": {
+                    "noul": 0.8 if HIGH in payload["state"].splitlines()[-1] or i == 1 else 0.1
+                }
+                for i in range(1, len(payload["questions"]) + 1)
+            }
+        },
+    )
+
+    sim_text = _invoke(
+        ev_path,
+        "--simulate",
+        "fires on high",
+        "--corpus",
+        corpus_file,
+        "--windows",
+        "4",
+        "--seed",
+        "1",
+    )
+    assert sim_text.exit_code == 0, sim_text.output
+    assert "Jev draft simulation (typesafe/jev-latest, threshold 0.45)." in sim_text.stdout
+    assert "corpus corpus.txt" in sim_text.stdout
+
+    sim_json = _invoke(
+        ev_path, "--simulate", "fires on high", "--corpus", corpus_file, "--windows", "4", "--json"
+    )
+    assert sim_json.exit_code == 0, sim_json.output
+    sim_data = json.loads(sim_json.stdout)
+    assert sim_data["unit"] == str(IDENT)
+    assert sim_data["model"] == jev.MODEL
+    assert sim_data["threshold"] == jev.SIMULATION_THRESHOLD
+    assert sim_data["n_windows"] == 4
+
+    good_pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=delta, rationale="r"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=-delta, rationale="r"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="r"
+        ),
+    ]
+    d1 = _write_hypothesis(
+        tmp_path,
+        [SelfCheckDraft(text=HIGH, predicted_active=True)],
+        pairs=good_pairs,
+        name="j1.json",
+        explanation="draft one",
+    )
+    d2 = _write_hypothesis(
+        tmp_path,
+        [SelfCheckDraft(text=HIGH, predicted_active=True)],
+        pairs=good_pairs,
+        name="j2.json",
+        explanation="draft two",
+    )
+
+    drafts_jev = _invoke(
+        ev_path,
+        "--hypothesis",
+        d1,
+        "--hypothesis",
+        d2,
+        "--jev",
+        "--corpus",
+        corpus_file,
+        "--windows",
+        "4",
+        "--json",
+    )
+    assert drafts_jev.exit_code == 0, drafts_jev.output
+    dj = json.loads(drafts_jev.stdout)
+    assert dj["jev_simulation"]["threshold"] == jev.SIMULATION_THRESHOLD
+    assert all("jev_auroc" in row for row in dj["drafts"])
+
+    # AgentError from Jev is turned into a clean ClickException (exit code 1).
+    def fail_post(_p, _k):
+        raise AgentError("jev unreachable")
+
+    monkeypatch.setattr("openinterpretability.agents.jev._post_systemone", fail_post)
+    sim_err = _invoke(
+        ev_path, "--simulate", "fires on high", "--corpus", corpus_file, "--windows", "4"
+    )
+    assert sim_err.exit_code == 1
+    assert "jev unreachable" in sim_err.output
+
+    drafts_err = _invoke(
+        ev_path,
+        "--hypothesis",
+        d1,
+        "--hypothesis",
+        d2,
+        "--jev",
+        "--corpus",
+        corpus_file,
+        "--windows",
+        "4",
+    )
+    assert drafts_err.exit_code == 1
+    assert "jev unreachable" in drafts_err.output
+
+    # --probes routes through _run_probes_mode with device, dtype and policy.
+    from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet
+
+    probes_file = tmp_path / "mock.probes.json"
+    probes = ProbeSet(
+        probes=[
+            *[
+                AdversarialProbe(
+                    kind="hard_negative", text=f"{LOW} {i}", expected_active=False, rationale="n"
+                )
+                for i in range(6)
+            ],
+            *[
+                AdversarialProbe(
+                    kind="positive_holdout", text=f"{HIGH} {i}", expected_active=True, rationale="p"
+                )
+                for i in range(4)
+            ],
+        ]
+    )
+    probes_file.write_text(probes.model_dump_json(), encoding="utf-8")
+    probes_res = _invoke(ev_path, "--probes", probes_file, "--dtype", "float16", "--json")
+    assert probes_res.exit_code == 0, probes_res.output
+    probes_data = json.loads(probes_res.stdout)
+    assert probes_data["unit"] == str(IDENT)
+    assert len(calls) == 6
+    assert calls[-1][2] == "float16"

@@ -12,6 +12,7 @@ from typing import get_args
 
 import pytest
 
+from openinterpretability.agents.jev import SIMULATION_THRESHOLD
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
 from openinterpretability.core.rivals import MAX_RIVALS
@@ -151,6 +152,10 @@ def _quotes() -> list[tuple[str, str]]:
             f"`{ACTIVATION_THRESHOLD:g} × max_activation`",
         ),
         (f"{skills}/native-neuron-audit/SKILL.md", f"scanned in {gpt2}-token windows"),
+        (
+            "docs/analyses/draft-simulator.md",
+            f"`SIMULATION_THRESHOLD = {SIMULATION_THRESHOLD:g}`",
+        ),
     ]
 
 
