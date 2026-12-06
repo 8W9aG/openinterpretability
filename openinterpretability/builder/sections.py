@@ -26,6 +26,10 @@ def with_explanations(stats: dict, explanations) -> dict:
     The count reads the same prompt views that :func:`render_explanations` writes, so the
     tile and the Explanations index agree. A second run on a prompt updates its page, so it
     doesn't count again.
+
+    Args:
+        stats: The registry stats mapping whose ``totals`` dict receives the count.
+        explanations: The prompt views written to the Explanations index, or None.
     """
     stats["totals"]["explanations"] = len(list(explanations or ()))
     return stats
