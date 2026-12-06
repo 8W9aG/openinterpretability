@@ -94,6 +94,44 @@ def measure_texts(runner, evidence, texts: list[str], policy) -> dict:
     }
 
 
+def measure_hypothesis(runner, evidence, draft, policy):
+    """Measure ``draft.self_checks`` on ``evidence``'s unit and return the self-check.
+
+    Args:
+        runner: Loaded model hook runner with a tokenizer.
+        evidence: Scan evidence that names the unit and holds its top examples.
+        draft: Hypothesis draft carrying ``self_checks``.
+        policy: Review policy giving the active line and gate thresholds.
+
+    Returns:
+        The measured :class:`~openinterpretability.core.self_check.SelfCheck`.
+
+    Raises:
+        click.ClickException: ``draft`` has no ``self_checks`` or ``evidence`` has no
+            positive max activation.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> from openinterpretability.core.schemas import ReviewPolicy
+        >>> measure_hypothesis(
+        ...     None, SimpleNamespace(top_examples=[]),
+        ...     SimpleNamespace(self_checks=[]), ReviewPolicy(),
+        ... )
+        Traceback (most recent call last):
+        ...
+        click.exceptions.ClickException: The hypothesis draft has no self_checks.
+    """
+    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.harness.units import submission_unit
+
+    if not draft.self_checks:
+        raise click.ClickException("The hypothesis draft has no self_checks.")
+    scale = max((e.max_activation for e in evidence.top_examples), default=0.0)
+    if scale <= 0.0:
+        raise click.ClickException("The evidence has no positive max activation.")
+    return measure_self_checks(runner, submission_unit(evidence), scale, draft.self_checks, policy)
+
+
 def format_report(report: dict) -> str:
     """Return ``report`` from :func:`measure_texts` as lines of text, one for each text.
 
@@ -143,6 +181,41 @@ def format_report(report: dict) -> str:
     return "\n".join(lines)
 
 
+def _echo_hypothesis_check(evidence, check, policy, as_json: bool) -> None:
+    """Print ``check`` as JSON or as a human-readable report.
+
+    Args:
+        evidence: Scan evidence naming the unit and floor flag.
+        check: Measured :class:`~openinterpretability.core.self_check.SelfCheck`.
+        policy: Review policy supplying gate thresholds.
+        as_json: Print one JSON object when ``True``, otherwise text lines.
+    """
+    from openinterpretability.core.self_check import (
+        format_self_check_report,
+        self_check_warnings,
+    )
+
+    if as_json:
+        # Match measure_texts's top-level context keys so agents can parse both modes alike.
+        payload = {
+            "unit": str(evidence.identifier),
+            "first_token_floor": bool(evidence.first_token_floor),
+            "min_specificity": policy.min_specificity,
+            "min_sensitivity": policy.min_sensitivity,
+            "warnings": self_check_warnings(check, policy),
+            **check.model_dump(),
+        }
+        # json.dumps treats ensure_ascii=False and None alike, so skip mutating the keyword.
+        line = json.dumps(payload, ensure_ascii=False)  # pragma: no mutate, equivalent: above
+        click.echo(line)
+        return
+    click.echo(
+        format_self_check_report(
+            str(evidence.identifier), bool(evidence.first_token_floor), check, policy
+        )
+    )
+
+
 @cli.command()
 @click.argument("evidence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--text", "texts", multiple=True, help="A text to measure (repeat).")
@@ -151,6 +224,12 @@ def format_report(report: dict) -> str:
     "text_file",
     type=click.File("r", encoding="utf-8"),
     help="A file with one text on each line ('-' for stdin). Blank lines are skipped.",
+)
+@click.option(
+    "--hypothesis",
+    "hypothesis_file",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="A hypothesis draft JSON: measure its self_checks with their labels.",
 )
 @click.option("--json", "as_json", is_flag=True, help="Print one JSON object, for agents.")
 @memory_option
@@ -161,7 +240,7 @@ def format_report(report: dict) -> str:
     help="cpu, cuda, cuda:N, mps or auto. The default is the CPU, so it doesn't wait for a GPU.",
 )
 @dtype_option
-def measure(evidence_file, texts, text_file, as_json, device, dtype):
+def measure(evidence_file, texts, text_file, hypothesis_file, as_json, device, dtype):
     """Measure the peak strength of texts on the unit of a scan evidence file.
 
     EVIDENCE_FILE is the JSON that `audit --evidence-out` writes beside the proposer
@@ -169,29 +248,50 @@ def measure(evidence_file, texts, text_file, as_json, device, dtype):
     unit's recorded max. It also prints the peak token, its position and if the text is
     active. A text is active at or above the protocol's line (ReviewPolicy.activation_threshold).
     For a unit with a first-token floor, the first token is not measured. A proposer uses
-    this to test its own near-miss and holdout texts. The reviewer never sees them.
+    this to test its own near-miss and holdout texts, or to score its draft's ``self_checks``
+    with ``--hypothesis``. The reviewer never sees them.
 
     \f
     Args:
         evidence_file: The scan evidence file.
         texts: The ``--text`` values.
         text_file: The ``--file`` file, or ``None``.
+        hypothesis_file: A hypothesis draft JSON whose ``self_checks`` to score, or ``None``.
         as_json: Print JSON, not lines of text.
         device: The device to run the model on.
         dtype: The dtype to load the model in.
 
     Raises:
-        click.UsageError: No text was given.
+        click.UsageError: No text or hypothesis was given, or both were given together.
+        click.ClickException: The draft has no ``self_checks``.
     """
+    from openinterpretability.agents.proposer import HypothesisDraft
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
     from openinterpretability.core.schemas import ReviewPolicy, ScanEvidence
     from openinterpretability.harness.units import attn_implementation
 
+    policy = ReviewPolicy()
+    if hypothesis_file is not None:
+        if texts or text_file is not None:
+            raise click.UsageError("Use --hypothesis alone, or --text / --file, not both.")
+        draft = HypothesisDraft.model_validate_json(hypothesis_file.read_text(encoding="utf-8"))
+        if not draft.self_checks:
+            raise click.ClickException("The hypothesis draft has no self_checks.")
+        evidence = ScanEvidence.model_validate_json(evidence_file.read_text(encoding="utf-8"))
+        # Load the model only after the draft passes schema and non-empty self-check checks.
+        attn = attn_implementation(evidence.identifier)
+        runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
+        _echo_hypothesis_check(
+            evidence, measure_hypothesis(runner, evidence, draft, policy), policy, as_json
+        )
+        return
     wanted = read_texts(texts, text_file)
     if not wanted:
-        raise click.UsageError("Give at least one text with --text or --file.")
-    evidence = ScanEvidence.model_validate_json(evidence_file.read_text())
+        raise click.UsageError(
+            "Give at least one text with --text or --file. Or pass --hypothesis."
+        )
+    evidence = ScanEvidence.model_validate_json(evidence_file.read_text(encoding="utf-8"))
     attn = attn_implementation(evidence.identifier)
     runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
-    report = measure_texts(runner, evidence, wanted, ReviewPolicy())
+    report = measure_texts(runner, evidence, wanted, policy)
     click.echo(json.dumps(report, ensure_ascii=False) if as_json else format_report(report))

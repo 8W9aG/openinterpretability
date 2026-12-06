@@ -31,8 +31,8 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
      uv run open-interpretability measure <name>.json --text "first text" --text "second text"
      ```
      `<name>.json` is the evidence file next to the prompt. For each text, the command prints its peak as a fraction of the unit's recorded max, the peak token, and `active` or `inactive` at the protocol's line. It also prints the specificity and sensitivity that the review needs. For a unit with a first-token floor, a text's first token is not measured.
-   - Specificity is the share of your near misses that are inactive. Sensitivity is the share of your new active texts that are active. If a near miss fires, narrow the claim so that it excludes that text, or widen it to cover the peak token. If an active text stays quiet, narrow the claim to what fires. Measure again after each change, until your own texts pass both gates. Two or three rounds are usually enough.
-   - These texts are your own checks. They never go to the reviewer, and they don't go in your answer. You may use a measured text as a counterfactual prompt.
+   - Specificity is the share of your near misses that are inactive. Sensitivity is the share of your new active texts that are active. If a near miss measures at or above the activation line, either widen the claim to cover it or name its exception class (#9205). Never drop a fired near miss or treat it as noise. For a broad unit, "weakly active on X" must name X concretely enough that a reader can label any text active or inactive at the line. If an active text stays quiet, narrow the claim to what fires. Measure again after each change, until your own texts pass both gates. Two or three rounds are usually enough.
+   - Put the texts you measured in `self_checks` in your answer, each labelled (`predicted_active`) by your final claim (#9205). Include every near miss that fired. Before review, `audit` measures them again and records your self-check specificity and sensitivity (reported, not gated). The reviewer never sees them. You may also use a measured text as a counterfactual prompt.
    - Only run `uv run` commands. Don't run `uv run python`: a loop session and `explain --run` deny it (#3258). Don't edit any file other than your answer.
 5. Write the hypothesis:
    - `explanation`: one or two sentences precise enough that a third party can label new text "predicted active" or "predicted inactive". It must predict activity better than "fires on the trigger tokens" in the confound profile.
@@ -40,15 +40,17 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
    - `counterfactuals`: 3–10 minimal pairs that change as little text as possible, with `expected_delta` = (base − counterfactual) peak strength / max activation. Include at least one control pair with `expected_delta` near 0. Keep each pair's two prompts the same token length where you can, so causal patching can use every position. If the prompt says the unit has a first-token floor, a prompt's first token is not measured, so each prompt needs at least two tokens and its trigger must not come first.
    - `rivals`: two rival readings, one sentence each, that fit the same top examples but predict differently on new text, for example a broader or a narrower trigger class. The review scores each one beside your hypothesis on its probes (reported, not gated, #3197). Make them honest alternatives, not straw men.
    - `output_effect`: for a neuron pole or a dictionary latent, one or two sentences on what the model writes when the unit is clamped high on neutral text: the tokens, topic or style that the continuation drifts to. Base it on the promoted tokens and on what follows the peaks. If you expect no visible effect, say so. The submission is refused without it (#3211). For an attention head, leave it null. It is scored by steering, reported and not gated.
+   - `self_checks`: up to 30 `{text, predicted_active}` items for the texts you measured in step 4, labelled strictly by your final `explanation` (#9205). Never leave out a near miss that measured above the line.
 
 ## Output
 
-Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check it against the schema:
+Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check it against the schema and score its `self_checks` in one command:
 
 ```bash
 uv run open-interpretability show <name>.hypothesis.json
+uv run open-interpretability measure <name>.json --hypothesis <name>.hypothesis.json
 ```
 
-It prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again.
+`show` prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again. `measure --hypothesis` measures `self_checks` against the unit and prints your specificity and sensitivity. If either share is below the review's gate, revise the explanation or labels so that every fired near miss is covered or named as an exception, then check again.
 
 Reply with the answer's path, a one-line summary of the hypothesis, and your exact model ID (for example `claude-opus-5-5`). The caller records that ID as the proposer, so it must be the model that actually answered.

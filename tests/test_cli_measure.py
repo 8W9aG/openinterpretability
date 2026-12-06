@@ -10,6 +10,11 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability import claude_sessions, cli_measure, model_worker
+from openinterpretability.agents.proposer import (
+    CounterfactualDraft,
+    HypothesisDraft,
+    SelfCheckDraft,
+)
 from openinterpretability.cli import cli
 from openinterpretability.core.schemas import (
     ActivatingExample,
@@ -187,3 +192,121 @@ def test_text_report_lists_an_unmeasured_text_then_goes_on(tmp_path, loaded):
     token = runner.tokenizer.decode(runner.tokenizer.encode("a"))  # every token of HIGH is "a"
     assert lines[4] == f"{reading / peak:.3f}  active      {token!r}@1  {HIGH!r}"
     assert lines[5] == "1 of 1 measured texts active."
+
+
+def _write_hypothesis(tmp_path, checks):
+    pair = CounterfactualDraft(
+        base_prompt="a b", counterfactual_prompt="a c", expected_delta=0.5, rationale="r"
+    )
+    draft = HypothesisDraft(
+        explanation="fires on a",
+        activating_tokens=["a"],
+        mechanism="retrospective",
+        counterfactuals=[pair] * 3,
+        self_checks=checks,
+    )
+    path = tmp_path / "ev.hypothesis.json"
+    path.write_text(draft.model_dump_json(), encoding="utf-8")
+    return path
+
+
+def test_measure_hypothesis_text_and_json(tmp_path, loaded):
+    runner, calls = loaded
+    peak, quiet = _peaks(runner, skip_first=True)
+    line = ReviewPolicy().activation_threshold
+    scale = (peak + quiet) / (2 * line)
+    ev_path = _write(tmp_path, _evidence(scale, floor=True))
+    hyp_path = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text="a", predicted_active=False),  # unmeasured on floor unit
+            SelfCheckDraft(text=HIGH, predicted_active=False),  # fired near miss -> FAIL
+            SelfCheckDraft(text=LOW, predicted_active=False),  # quiet near miss -> PASS
+            SelfCheckDraft(text=HIGH, predicted_active=True),  # active -> PASS
+        ],
+    )
+    res_text = _invoke(ev_path, "--hypothesis", hyp_path)
+    assert res_text.exit_code == 0, res_text.output
+    assert res_text.stdout.startswith(f"{IDENT}: recorded max ")
+    assert "The first token is not measured." in res_text.stdout
+    assert "  -    unmeasured  pred inactive        'a'" in res_text.stdout
+    assert "pred inactive  FAIL" in res_text.stdout
+    assert "pred active    PASS" in res_text.stdout
+    assert "Self-check: specificity 0.50 (1/2), sensitivity 1.00 (1/1)." in res_text.stdout
+    assert "Warning: Self-check specificity 0.50 is below the review gate (0.8)." in res_text.stdout
+
+    res_json = _invoke(ev_path, "--hypothesis", hyp_path, "--json")
+    assert res_json.exit_code == 0, res_json.output
+    data = json.loads(res_json.stdout)
+    assert data["unit"] == str(IDENT)
+    assert data["first_token_floor"] is True
+    assert data["min_specificity"] == ReviewPolicy().min_specificity
+    assert data["min_sensitivity"] == ReviewPolicy().min_sensitivity
+    assert data["specificity"] == 0.5
+    assert data["sensitivity"] == 1.0
+    assert data["warnings"] == ["Self-check specificity 0.50 is below the review gate (0.8)."]
+    assert len(data["readings"]) == 4
+    assert len(calls) == 2
+
+
+def test_echo_hypothesis_check_uses_given_policy(capsys):
+    from openinterpretability.core.self_check import SelfCheck, SelfCheckReading
+
+    ev = _evidence(4.0, floor=False)
+    check = SelfCheck(
+        scale=4.0,
+        activation_threshold=0.25,
+        readings=[
+            SelfCheckReading(
+                text="café",
+                predicted_active=False,
+                fraction=0.1,
+                strength=0.4,
+                peak_token="caf",
+                peak_position=0,
+                active=False,
+                passed=True,
+            )
+        ],
+        specificity=0.85,
+        sensitivity=None,
+    )
+    strict = ReviewPolicy(min_specificity=0.95, min_sensitivity=0.9)
+    cli_measure._echo_hypothesis_check(ev, check, strict, as_json=True)
+    raw = capsys.readouterr().out
+    assert "café" in raw  # ensure_ascii=False preserves UTF-8
+    data = json.loads(raw)
+    assert data["min_specificity"] == 0.95
+    assert data["min_sensitivity"] == 0.9
+    assert data["warnings"] == ["Self-check specificity 0.85 is below the review gate (0.95)."]
+
+    cli_measure._echo_hypothesis_check(ev, check, strict, as_json=False)
+    text_out = capsys.readouterr().out
+    assert "The review needs specificity >= 0.95 and sensitivity >= 0.9." in text_out
+    assert "Warning: Self-check specificity 0.85 is below the review gate (0.95)." in text_out
+
+
+def test_measure_hypothesis_errors(tmp_path, loaded):
+    _, calls = loaded
+    ev_path = _write(tmp_path, _evidence(1.0))
+    empty_hyp = _write_hypothesis(tmp_path, [])
+
+    both = _invoke(ev_path, "--hypothesis", empty_hyp, "--text", HIGH)
+    assert both.exit_code == 2
+    assert "Use --hypothesis alone, or --text / --file, not both." in both.output
+
+    no_checks = _invoke(ev_path, "--hypothesis", empty_hyp)
+    assert no_checks.exit_code == 1
+    assert "The hypothesis draft has no self_checks." in no_checks.output
+    assert calls == []  # neither error loads the model
+
+    hyp = _write_hypothesis(tmp_path, [SelfCheckDraft(text=HIGH, predicted_active=True)])
+    zero_ev = _write(tmp_path, _evidence(0.0))
+    no_max = _invoke(zero_ev, "--hypothesis", hyp)
+    assert no_max.exit_code == 1
+    assert "The evidence has no positive max activation." in no_max.output
+
+    small_ev = _write(tmp_path, _evidence(0.5))
+    small = _invoke(small_ev, "--hypothesis", hyp, "--json")
+    assert small.exit_code == 0, small.output
+    assert json.loads(small.stdout)["scale"] == 0.5

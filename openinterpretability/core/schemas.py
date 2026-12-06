@@ -61,6 +61,11 @@ from openinterpretability.core.profiles import (  # noqa: F401  (re-exported)
 )
 from openinterpretability.core.rivals import MAX_RIVALS, RivalComparison
 from openinterpretability.core.run_environment import RunEnvironment  # noqa: F401  (re-exported)
+from openinterpretability.core.self_check import (  # noqa: F401  (re-exported)
+    SelfCheck,
+    SelfCheckField,
+    SelfCheckReading,
+)
 from openinterpretability.core.specificity import WordnetSpecificity, WordStrength  # noqa: F401
 from openinterpretability.core.steering import OutputEffect, SteeringSamples
 from openinterpretability.core.strict import StrictModel, UnitFloat
@@ -324,6 +329,7 @@ class NeuronAuditSubmission(StrictModel):
         "ordered word families, and whether they trace a circle or a line (reported, not "
         "gated).",
     )
+    self_check: SelfCheckField = None
 
     @model_validator(mode="after")
     def _head_profile(self) -> NeuronAuditSubmission:
