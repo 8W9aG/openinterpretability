@@ -54,23 +54,39 @@ POS_FLAG_R2, POS_FLAG_SHARE = 0.2, 0.5
 
 
 def has_syntax_labels(submission: NeuronAuditSubmission) -> bool:
-    """Does a top example say what syntax its peak token has?"""
+    """Does a top example say what syntax its peak token has?
+
+    Args:
+        submission: Audit submission whose top examples are checked for syntax labels.
+    """
     return any(SYNTAX_NODE in (e.peak_labels or {}) for e in submission.top_examples)
 
 
 def has_language_labels(submission: NeuronAuditSubmission) -> bool:
-    """Do the submission's top examples say which language each is in?"""
+    """Do the submission's top examples say which language each is in?
+
+    Args:
+        submission: Audit submission whose top examples are checked for language labels.
+    """
     return any(LANGUAGE in (e.peak_labels or {}) for e in submission.top_examples)
 
 
 def has_pos_labels(submission: NeuronAuditSubmission) -> bool:
-    """Did the submission's scan tag its corpus by part of speech?"""
+    """Did the submission's scan tag its corpus by part of speech?
+
+    Args:
+        submission: Audit submission whose confound profile is checked for POS labels.
+    """
     labels = submission.confounds.labels if submission.confounds else None
     return bool(labels) and PART_OF_SPEECH in labels
 
 
 def pos_line(text: str) -> str:
-    """The token check's line for one probe: each word as ``word/TAG``."""
+    """The token check's line for one probe: each word as ``word/TAG``.
+
+    Args:
+        text: Probe text to tag by part of speech.
+    """
     from openinterpretability.names import pos_matches
 
     tags = " ".join(f"{text[a:b]}/{tag}" for a, b, tag in pos_matches(text))
@@ -78,7 +94,11 @@ def pos_line(text: str) -> str:
 
 
 def pos_flag(confounds: ConfoundProfile) -> str:
-    """The proposer's note when part of speech alone explains most of the pole, else ''."""
+    """The proposer's note when part of speech alone explains most of the pole, else ''.
+
+    Args:
+        confounds: Confound profile from the scan, holding token and label R-squared stats.
+    """
     found = (confounds.labels or {}).get(PART_OF_SPEECH)
     if found is None or found.r2 < max(POS_FLAG_R2, POS_FLAG_SHARE * confounds.token_r2):
         return ""

@@ -13,18 +13,9 @@ openinterpretability/agents/probe_hints.py::has_language_labels
 openinterpretability/agents/probe_hints.py::has_pos_labels
 openinterpretability/agents/probe_hints.py::pos_line
 openinterpretability/agents/probe_hints.py::pos_flag
-openinterpretability/agents/proposer.py::snippet_window
-openinterpretability/agents/proposer.py::snippet
-openinterpretability/agents/proposer.py::label_note
-openinterpretability/agents/proposer.py::distinct_examples
-openinterpretability/agents/proposer.py::dropped_note
-openinterpretability/agents/proposer.py::format_review_examples
-openinterpretability/agents/proposer.py::format_examples
-openinterpretability/agents/proposer.py::format_input_attribution
 openinterpretability/agents/proposer.py::ProposerAgent.propose
 openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt
 openinterpretability/agents/proposer.py::ProposerAgent.build_submission
-openinterpretability/agents/proposer.py::format_confounds
 openinterpretability/agents/proposer.py::draft_claims
 openinterpretability/agents/proposer.py::measure_claims
 openinterpretability/agents/proposer.py::observed_delta
@@ -36,7 +27,6 @@ openinterpretability/agents/review_measurements.py::measure_probes
 openinterpretability/agents/review_measurements.py::measure_counterfactuals
 openinterpretability/agents/review_measurements.py::lookahead_result
 openinterpretability/agents/review_measurements.py::causal_readouts
-openinterpretability/agents/reviewer.py::split
 openinterpretability/agents/reviewer.py::ReviewerAgent.generate_probes
 openinterpretability/agents/reviewer.py::ReviewerAgent.probe_prompt
 openinterpretability/agents/reviewer.py::ReviewerAgent.token_check_prompt
