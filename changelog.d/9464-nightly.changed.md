@@ -1,1 +1,0 @@
-- **Keep nightly reproduction issues to record paths** (`scripts/nightly_issue.py`, #9464). Failure reports list only `FAILED` and `REPRODUCED` record paths and match the issue title exactly, leaving mismatch detail lines in the workflow log.
