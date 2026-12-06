@@ -368,6 +368,7 @@ def routing_costs(rows: Sequence[prs.RecordRow], primary_table: dict[str, Any]) 
     }
     by_band = primary_table["by_band"]
     policies = _routing_policies()
+    # Weight bands by the primary window's empirical mix to compare policies on one distribution.
     scenarios = {
         label: {
             pol: _policy_eval(weights, by_band, mapping, overhead)
