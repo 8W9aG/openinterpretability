@@ -365,13 +365,9 @@ def _run_drafts_mode(
 
 
 def _run_pairs_mode(
-    evidence_file: Path,
-    pairs: tuple[tuple[str, str, float], ...],
-    policy,
-    as_json: bool,
-    device: str,
-    dtype: str,
-) -> None:
+    evidence_file: Path, pairs: tuple[tuple[str, str, float], ...], policy,
+    as_json: bool, device: str, dtype: str,
+) -> None:  # fmt: skip
     """Validate ``pairs``, measure each pair on the unit, and print the report.
 
     Args:
@@ -392,65 +388,51 @@ def _run_pairs_mode(
             raise click.UsageError(f"Expected delta must be finite, got {expected!r}.")
     evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
     report = measure_pairs(runner, evidence, pairs, policy)
-    if as_json:
-        _echo_json(report)
-    else:
-        click.echo(format_pairs_report(report))
+    _echo_json(report) if as_json else click.echo(format_pairs_report(report))
 
 
 @cli.command()
 @click.argument("evidence_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--text", "texts", multiple=True, help="A text to measure (repeat).")
 @click.option(
-    "--file",
-    "text_file",
-    type=click.File("r", encoding="utf-8"),
+    "--file", "text_file", type=click.File("r", encoding="utf-8"),
     help="A file with one text on each line ('-' for stdin). Blank lines are skipped.",
-)
+)  # fmt: skip
 @click.option(
-    "--pair",
-    "pairs",
-    nargs=3,
-    type=(str, str, float),
-    multiple=True,
+    "--pair", "pairs", nargs=3, type=(str, str, float), multiple=True,
     metavar="BASE COUNTERFACTUAL EXPECTED_DELTA",
-    help=(
-        "A counterfactual pair to check: base prompt, counterfactual prompt and expected delta "
-        "(repeat)."
-    ),
-)
+    help="A counterfactual pair to check: base, counterfactual and expected delta (repeat).",
+)  # fmt: skip
 @click.option(
-    "--hypothesis",
-    "hypothesis_files",
+    "--hypothesis", "hypothesis_files", multiple=True,
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    multiple=True,
-    help=(
-        "A hypothesis draft JSON: measure its self_checks and counterfactual pairs. "
-        "Repeat to compare several drafts on the same test set and pick the winner."
-    ),
-)
+    help="Draft JSON: measure self_checks and counterfactuals; repeat to compare drafts.",
+)  # fmt: skip
+@click.option(
+    "--probes", "probes_file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Mock-reviewer ProbeSet JSON: measure probes against specificity and sensitivity gates.",
+)  # fmt: skip
 @click.option("--json", "as_json", is_flag=True, help="Print one JSON object, for agents.")
 @memory_option
 @click.option(
-    "--device",
-    default="cpu",
-    show_default=True,
+    "--device", default="cpu", show_default=True,
     help="cpu, cuda, cuda:N, mps or auto. The default is the CPU, so it doesn't wait for a GPU.",
-)
+)  # fmt: skip
 @dtype_option
-def measure(evidence_file, texts, text_file, pairs, hypothesis_files, as_json, device, dtype):
-    """Measure texts or counterfactual pairs on the unit of a scan evidence file.
+def measure(
+    evidence_file, texts, text_file, pairs, hypothesis_files, probes_file, as_json, device, dtype
+):
+    """Measure texts, pairs, drafts or mock-reviewer probes on the unit of a scan evidence file.
 
     EVIDENCE_FILE is the JSON that `audit --evidence-out` writes beside the proposer
     prompt. With ``--text`` or ``--file``, each text prints its peak fraction of the unit's
-    recorded max, peak token, position and active state. A text is active at or above the
-    protocol's line (ReviewPolicy.activation_threshold). With ``--pair``, each pair prints
+    recorded max, peak token, position and active state. With ``--pair``, each pair prints
     its observed delta, expected delta and agree or disagree under the review's tolerances.
-    It also prints the agreeing share against ``min_counterfactual_reproduction``. With one
-    ``--hypothesis``, the command checks both ``self_checks`` and ``counterfactuals`` in one
-    run. Repeat ``--hypothesis`` to score several drafts together on the same test set and
-    pick the highest-balanced-accuracy draft that passes counterfactuals. For a unit with a
-    first-token floor, the first token is not measured. The reviewer never sees these runs.
+    With one ``--hypothesis``, the command checks ``self_checks`` and ``counterfactuals``.
+    Repeat ``--hypothesis`` to score several drafts together on the same test set. With
+    ``--probes``, the command scores mock-reviewer probes against the review's specificity
+    and sensitivity gates. For a unit with a first-token floor, the first token is not
+    measured. The real reviewer never sees these runs.
 
     \f
     Args:
@@ -459,6 +441,7 @@ def measure(evidence_file, texts, text_file, pairs, hypothesis_files, as_json, d
         text_file: The ``--file`` file, or ``None``.
         pairs: The ``--pair`` triples ``(base, counterfactual, expected_delta)``.
         hypothesis_files: One or more hypothesis draft JSON files to score.
+        probes_file: Mock-reviewer ProbeSet JSON file, or ``None``.
         as_json: Print JSON, not lines of text.
         device: The device to run the model on.
         dtype: The dtype to load the model in.
@@ -467,14 +450,25 @@ def measure(evidence_file, texts, text_file, pairs, hypothesis_files, as_json, d
         click.UsageError: Inputs are missing, mixed across modes, or carry a non-finite delta.
     """
     from openinterpretability.core.schemas import ReviewPolicy
+    from openinterpretability.mock_review import (
+        format_mock_review_report,
+        load_mock_probes,
+        measure_probes_report,
+    )
 
     policy = ReviewPolicy()
-    # Keep the three modes separate so each one prints one unambiguous report shape.
+    # Keep the four modes separate so each one prints one unambiguous report shape.
     has_texts = bool(texts) or text_file is not None
-    if sum((bool(hypothesis_files), bool(pairs), has_texts)) > 1:
+    if sum((bool(hypothesis_files), bool(pairs), probes_file is not None, has_texts)) > 1:
         raise click.UsageError(
-            "Use --hypothesis alone, --pair alone, or --text / --file, not together."
+            "Use --hypothesis, --probes, --pair, or --text / --file alone, not together."
         )
+    if probes_file is not None:
+        probes = load_mock_probes(probes_file)
+        evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+        report = measure_probes_report(runner, evidence, probes, policy)
+        _echo_json(report) if as_json else click.echo(format_mock_review_report(report))
+        return
     if len(hypothesis_files) == 1:
         _run_hypothesis_mode(evidence_file, hypothesis_files[0], policy, as_json, device, dtype)
         return
@@ -488,11 +482,8 @@ def measure(evidence_file, texts, text_file, pairs, hypothesis_files, as_json, d
     if not wanted:
         raise click.UsageError(
             "Give at least one text with --text or --file, a pair with --pair, "
-            "or pass --hypothesis."
+            "pass --hypothesis, or pass --probes."
         )
     evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
     report = measure_texts(runner, evidence, wanted, policy)
-    if as_json:
-        _echo_json(report)
-    else:
-        click.echo(format_report(report))
+    _echo_json(report) if as_json else click.echo(format_report(report))
