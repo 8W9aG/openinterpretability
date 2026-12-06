@@ -132,8 +132,8 @@ def test_no_text_is_a_usage_error(tmp_path, loaded):
     result = _invoke(_write(tmp_path, _evidence(1.0)))
     assert result.exit_code == 2
     assert (
-        "Give at least one text with --text or --file, a pair with --pair, or pass --hypothesis."
-        in result.output
+        "Give at least one text with --text or --file, a pair with --pair, "
+        "pass --hypothesis, or pass --probes." in result.output
     )
     assert calls == []  # no model loaded
 
@@ -396,6 +396,11 @@ def test_measure_pair_option_text_and_json(tmp_path, loaded):
     assert data["warnings"] == []
     assert [row["agrees"] for row in data["pairs"]] == [True, True]
     assert len(calls) == 2
+    assert calls[0][2] == "float32"
+
+    res_fp16 = _invoke(ev_path, "--pair", HIGH, LOW, str(delta), "--dtype", "float16", "--json")
+    assert res_fp16.exit_code == 0, res_fp16.output
+    assert calls[2][2] == "float16"
 
 
 def test_echo_hypothesis_check_uses_given_policy(capsys):
@@ -510,7 +515,7 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
     ev_path = _write(tmp_path, _evidence(1.0))
     empty_hyp = _write_hypothesis(tmp_path, [])
 
-    mix_msg = "Use --hypothesis alone, --pair alone, or --text / --file, not together."
+    mix_msg = "Use --hypothesis, --probes, --pair, or --text / --file alone, not together."
     for bad_args in (
         (ev_path, "--hypothesis", empty_hyp, "--text", HIGH),
         (ev_path, "--hypothesis", empty_hyp, "--pair", HIGH, LOW, "0.5"),

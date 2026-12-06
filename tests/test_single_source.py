@@ -24,6 +24,7 @@ from openinterpretability.core.schemas import (
 from openinterpretability.core.self_check import MAX_DRAFTS, MAX_SELF_CHECKS, MIN_DRAFTS
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.layer_cache import DEFAULT_GB
+from openinterpretability.mock_review import MAX_MOCK_REVIEW_ROUNDS, MOCK_REVIEWER_MODEL
 from openinterpretability.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
 from openinterpretability.reproduce import Tolerance
 
@@ -130,6 +131,19 @@ def _quotes() -> list[tuple[str, str]]:
         (
             ".claude/agents/neuron-proposer.md",
             f"up to {MAX_RIVALS} other drafts' `explanation` strings",
+        ),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"from a mock reviewer (`model: {MOCK_REVIEWER_MODEL}`, "
+            f"at most {MAX_MOCK_REVIEW_ROUNDS} rounds",
+        ),
+        (
+            f"{skills}/choose-next-experiment/SKILL.md",
+            f"Start `neuron-reviewer` with `model: {MOCK_REVIEWER_MODEL}`",
+        ),
+        (
+            f"{skills}/choose-next-experiment/SKILL.md",
+            f"Run at most {MAX_MOCK_REVIEW_ROUNDS} mock-review rounds",
         ),
         (f"{skills}/choose-next-experiment/SKILL.md", f"ε (default {DEFAULT_EPSILON:g})"),
         (
