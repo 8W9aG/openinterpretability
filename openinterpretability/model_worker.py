@@ -39,6 +39,7 @@ from pathlib import Path
 
 from openinterpretability.worker_socket import (
     MAX_SOCKET_PATH,
+    _ensure_socket_dir,
     _own_peer,
     _private_temp_dir,
     batch_socket,
@@ -259,6 +260,7 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
     from openinterpretability import runner_cache
 
     runner_cache.keep()
+    _ensure_socket_dir(path)
     path.unlink(missing_ok=True)
     # AF_UNIX and SOCK_STREAM are both 1 on Linux, and stream is the default type.
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent

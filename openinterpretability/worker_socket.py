@@ -12,6 +12,19 @@ from pathlib import Path
 MAX_SOCKET_PATH = 104  # bytes: the smallest limit of a Unix socket's path (macOS); Linux allows 107
 
 
+def _temp_dir_path(base: str) -> Path:
+    """Return the user-only subfolder path under ``base`` without creating it.
+
+    Args:
+        base: The system's temp folder.
+
+    Returns:
+        ``base / oi-<uid>`` on POSIX, or ``base`` when ``os.getuid`` is absent.
+    """
+    getuid = getattr(os, "getuid", None)
+    return Path(base) if getuid is None else Path(base) / f"oi-{getuid()}"
+
+
 def _private_temp_dir(base: str) -> Path:
     """Create or verify a user-only subfolder in ``base`` for the worker's socket.
 
@@ -40,6 +53,17 @@ def _private_temp_dir(base: str) -> Path:
     return folder
 
 
+def _ensure_socket_dir(path: Path) -> None:
+    """Create and verify the private temp folder when ``path`` lives inside it.
+
+    Args:
+        path: The socket path that :func:`openinterpretability.model_worker.serve` binds.
+    """
+    base = tempfile.gettempdir()
+    if path.parent == _temp_dir_path(base):
+        _private_temp_dir(base)
+
+
 def default_socket() -> Path:
     """The worker's default socket: in the user's runtime folder, else a private temp folder.
 
@@ -56,7 +80,7 @@ def default_socket() -> Path:
         True
     """
     runtime = os.environ.get("XDG_RUNTIME_DIR")
-    folder = Path(runtime) if runtime else _private_temp_dir(tempfile.gettempdir())
+    folder = Path(runtime) if runtime else _temp_dir_path(tempfile.gettempdir())
     return folder / "openinterpretability-worker.sock"
 
 
