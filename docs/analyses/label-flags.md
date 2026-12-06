@@ -63,3 +63,33 @@ uv run python scripts/token_check_skips.py ../openinterpretability*/exchange \
 | Time saved, at about 2 minutes per reviewer round | about 2 minutes over 166 units |
 
 So the skip almost never fires. The split rule of #9217, not Jev, keeps the check. A median unit has 18 probes with a claimed token in a form whose split can change the label. The check changed a label in 26% of units (last round only, so this undercounts). A larger saving needs a narrower split rule, which is the #3592 safeguard. That is a separate change with its own measure.
+
+## Narrowing the split rule (#9270)
+
+We classified each occurrence that `token_check.split_triggers` marked on the 155 stored check prompts available on disk. Those prompts hold 4,648 probes and 149 changed probes across 46 units (96 changed probes across the 152 non-rewrite units).
+
+| Split form | Probes | Units | Changed (152 non-rewrite) | Change rate |
+| --- | ---: | ---: | ---: | ---: |
+| Word trigger inside one longer word token (`' in'` in `' sinking'`) | 2,283 | 143 | 52 | 2.3% |
+| Leading-space or case mismatch only, no split | 885 | 131 | 15 | 1.8% |
+| Exact token before separate punctuation (`' May'` before `'.'`) | 176 | 71 | 2 | 1.1% |
+| Exact punctuation before letters (`'-'` in `'well-known'`) | 156 | 41 | 4 | 2.6% |
+| Word split right after trigger (`'May'` + `'day'`, `' March'` + `'ing'`) | 204 | 68 | 7 | 3.4% |
+| Trigger split across tokens (`'R'` + `'y'` + `'zen'`) | 137 | 57 | 3 | 2.2% |
+| Merged with punctuation in one token (`'],'` for `']'`, `').'` for `')'`) | 72 | 27 | 3 | 4.2% |
+| Unaligned tokens (tokens do not join to text) | 13 | 13 | 0 | 0.0% |
+
+Nearly half of all probes (49.1%) triggered only because a short word appeared inside one longer word token. Its change rate (2.3%) matches the 2.1% baseline. Separate punctuation after an exact token had zero sole changes (0 of 51 probes).
+
+`split_triggers` now flags only true token-boundary splits and merges. Four cases count. Tokens do not join to the text, or a trigger splits across tokens (at word boundaries for word triggers). A trigger merges with punctuation in one token, or letters follow a word trigger directly. It still flags every #3592 planted case (`arr[2] before`, `Mayday`, `Marching`).
+
+| Measure (155 stored check prompts) | Before (#9217) | After (#9270) |
+| --- | ---: | ---: |
+| Probes marked split | 2,860 (61.5%) | 327 (7.0%) |
+| Split probes per unit, median | 20 | 1 |
+| Changed probes shown in full by the split rule alone | 98 of 149 (65.8%) | 13 of 149 (8.7%) |
+| Units with no split probe (skip upper bound) | 1 (0.6%) | 59 (38.1%) |
+| Changed probes in no-split units (upper bound, before Jev) | 0 (0 units) | 35 (13 units) |
+| Time saved, at about 2 minutes per reviewer round | 2 minutes | 118 minutes |
+
+The split-only share of changed probes falls by 57.1 percentage points (85 probes), because the old rule marked 61.5% of probes mostly at random. Twelve of the 13 no-split units with changes are non-rewrite units (18 changed probes), and none of those 18 changes came from a token split. Jev's label flags still guard against non-split label errors before a check can skip. The updated numbers are in [`token-check-skips.json`](token-check-skips.json).

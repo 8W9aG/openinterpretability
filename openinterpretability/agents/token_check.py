@@ -111,14 +111,14 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
         ``(flagged, block)``. ``flagged`` is True when the label can depend on a split.
 
     >>> from types import SimpleNamespace as NS
-    >>> pieces = ["In", " Mayday", "!"]
-    >>> tok = NS(encode=lambda text: [0, 1, 2], decode=lambda i: pieces[i[0]])
+    >>> pieces = ["In", " May", "day", "!"]
+    >>> tok = NS(encode=lambda text: [0, 1, 2, 3], decode=lambda i: pieces[i[0]])
     >>> out = probe_block(3, NS(text="In Mayday!", expected_active=False), tok, [" May"],
     ...                   False, False)
     >>> out[0]
     True
     >>> print(out[1])
-    3. expected inactive: 'In Mayday|!'
+    3. expected inactive: 'In May|day|!'
        check the split of: ' May'
     """
     ids = tokenizer.encode(probe.text)
@@ -271,13 +271,14 @@ def skip_reason(submission, probes, tokenizer, flags) -> str | None:
 
 
 def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> list[str]:
-    """Return the claimed activating tokens whose letters occur in ``text`` with another split.
+    """Return the claimed activating tokens whose letters occur in ``text`` with a split or merge.
 
-    An occurrence is case-insensitive and ignores the claimed token's spaces. It is clean
-    only when one token covers it and that token is exactly a claimed token. Also, the
-    next token must start with a space, or the text must end there. Each other occurrence
-    can change the label: the trigger touches punctuation, has another case or no leading
-    space, or starts a longer word. When the tokens do not join to ``text``, any occurrence counts.
+    An occurrence is case-insensitive and ignores the claimed token's spaces. It counts
+    only when tokenization changes the boundaries around it (#9270). Four cases count.
+    Tokens do not join to ``text``, or a trigger splits across tokens. A trigger merges
+    with punctuation in one token, or letters follow a word trigger directly. A whole
+    token before separate punctuation, a case or space variant, or a trigger inside one
+    longer word token does not count.
 
     Args:
         text: the probe's text.
@@ -287,12 +288,11 @@ def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> 
     Returns:
         The claimed tokens to check, each once, in the order of ``claimed``.
 
-    >>> split_triggers("In May we", ["In", " May", " we"], [" May"])
-    []
     >>> split_triggers("In May.", ["In", " May", "."], [" May"])
+    []
+    >>> split_triggers("In Mayday", ["In", " May", "day"], [" May"])
     [' May']
     """
-    exact = set(claimed)
     ends, n = [], 0
     for token in tokens:
         n += len(token)
@@ -302,36 +302,54 @@ def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> 
     for trigger in dict.fromkeys(claimed):
         key = trigger.strip().lower()
         if key and any(
-            not (aligned and _clean(m.start(), m.end(), tokens, ends, exact))
+            not aligned or _is_split(text, m.start(), m.end(), tokens, ends, key.isalnum())
             for m in re.finditer(re.escape(key), text.lower())
         ):
             found.append(trigger)
     return found
 
 
-def _clean(start: int, end: int, tokens: Sequence[str], ends: Sequence[int], exact) -> bool:
-    """Return True when one claimed token covers ``text[start:end]`` with only spaces added.
+def _is_split(
+    text: str,
+    start: int,
+    end: int,
+    tokens: Sequence[str],
+    ends: Sequence[int],
+    alnum: bool,
+) -> bool:
+    """Return True when ``text[start:end]`` has a token-boundary split or merge (#9270).
 
     Args:
-        start: the first character of the occurrence in the text.
-        end: the character after the occurrence.
-        tokens: the probe's tokens, which join to the text.
-        ends: the character after each token in the text.
-        exact: the claimed activating tokens.
+        text: the probe's text.
+        start: the first character of the occurrence in ``text``.
+        end: the character after the occurrence in ``text``.
+        tokens: the probe's tokens, which join to ``text``.
+        ends: the character after each token in ``text``.
+        alnum: True when the trigger's stripped text is only letters or digits.
 
     Returns:
-        True when the occurrence is clean: the token is claimed, covers the occurrence and
-        adds only spaces, and the next token starts with a space or the text ends.
+        True when the occurrence spans tokens, merges with punctuation in one token, or
+        starts a word that continues in the next token.
     """
     i = next(i for i, e in enumerate(ends) if e > start)
     token, first = tokens[i], ends[i] - len(tokens[i])
-    after = tokens[i + 1] if i + 1 < len(tokens) else " "
-    return (
-        token in exact
-        and end <= ends[i]
-        and token.strip() == token[start - first : end - first]
-        and after[:1] == " "
-    )
+    if end > ends[i]:
+        # Split across two or more tokens. A word trigger needs word boundaries so a
+        # short piece inside another word does not fire (#9270).
+        if not alnum:
+            return True
+        return (start == 0 or not text[start - 1].isalnum()) and (
+            end == len(text) or not text[end].isalnum()
+        )
+    stripped = token.strip()
+    if stripped != token[start - first : end - first]:
+        # One token holds extra characters. Flag a punctuation merge, not a word trigger
+        # inside one longer word token (#9270).
+        extra = token[: start - first] + token[end - first :]
+        return not alnum or not any(c.isalnum() for c in extra)
+    # One token holds the match cleanly. Flag when a word continues in the next token.
+    after = tokens[i + 1] if i + 1 < len(tokens) else ""
+    return stripped[-1].isalnum() and after[:1].isalnum()
 
 
 def repeated_runs(ids: Sequence[int]) -> list[tuple[int, int]]:
