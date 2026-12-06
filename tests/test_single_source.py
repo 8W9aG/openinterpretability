@@ -20,6 +20,7 @@ from openinterpretability.core.schemas import (
     ReviewPolicy,
     VerdictStatus,
 )
+from openinterpretability.core.self_check import MAX_SELF_CHECKS
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.layer_cache import DEFAULT_GB
 from openinterpretability.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
@@ -117,6 +118,10 @@ def _quotes() -> list[tuple[str, str]]:
         ("docs/PROTOCOL.md", f"writes {lo}–{hi} probes"),
         (".claude/agents/neuron-reviewer.md", f"writes {lo}–{hi} probes"),
         (".claude/agents/neuron-reviewer.md", f"the prompt asks for ({lo}–{hi})"),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"up to {MAX_SELF_CHECKS} `{{text, predicted_active}}` items",
+        ),
         (f"{skills}/choose-next-experiment/SKILL.md", f"ε (default {DEFAULT_EPSILON:g})"),
         (
             f"{skills}/explanation-simulation-scoring/SKILL.md",

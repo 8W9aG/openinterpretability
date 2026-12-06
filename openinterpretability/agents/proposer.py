@@ -10,7 +10,11 @@ from pydantic import BaseModel, Field
 from openinterpretability import wordnet
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import pos_flag
-from openinterpretability.agents.proposer_line import format_activation_line, format_correlated
+from openinterpretability.agents.proposer_line import (
+    format_activation_line,
+    format_correlated,
+    format_lens,
+)
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-exported)
     format_dictionary_profile,
@@ -35,6 +39,11 @@ from openinterpretability.core.schemas import (
     LookaheadProfile,
     NeuronAuditSubmission,
     VocabularyLens,
+)
+from openinterpretability.core.self_check import (
+    MAX_SELF_CHECKS,
+    SELF_CHECKS_HELP,
+    SelfCheckDraft,
 )
 from openinterpretability.core.steering import OUTPUT_EFFECT_HELP
 from openinterpretability.harness.hooks import NeuronHookRunner
@@ -90,6 +99,11 @@ class HypothesisDraft(BaseModel):  # noqa: D101 (a docstring would join the JSON
         description="4-8 short hard-negative probes sharing surface tokens or structure with "
         "the top examples that your hypothesis predicts stay inactive (< 0.25 * max); "
         "measured live before finalizing.",
+    )
+    self_checks: list[SelfCheckDraft] = Field(
+        default_factory=list,
+        max_length=MAX_SELF_CHECKS,
+        description=SELF_CHECKS_HELP,
     )
 
 
@@ -424,20 +438,6 @@ class ProposerAgent(LLMAgent):
             superposition_profile=superposition_profile,
             manifold=manifold,
         )
-
-
-def format_lens(lens: VocabularyLens, identifier: ComponentIdentifier) -> str:
-    """The proposer's note on the tokens that the unit promotes and suppresses."""
-    return (
-        f"Tokens this {'pole' if identifier.pole else identifier.noun} promotes via the "
-        f"Jacobian lens (its output direction "
-        f"transported to the final layer; reliable in middle layers): "
-        f"{', '.join(map(repr, lens.jacobian_promoted))}; suppresses: "
-        f"{', '.join(map(repr, lens.jacobian_suppressed))}. "
-        f"Logit lens (no transport): {', '.join(map(repr, lens.logit_promoted))}. "
-        f"Lens agreement {lens.overlap:.0%}; peakedness (kurtosis) "
-        f"{lens.jacobian_kurtosis:.1f}, where ~3 means no specific token set.\n"
-    )
 
 
 def format_confounds(confounds: ConfoundProfile) -> str:

@@ -24,7 +24,6 @@ openinterpretability/agents/proposer.py::format_input_attribution
 openinterpretability/agents/proposer.py::ProposerAgent.propose
 openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt
 openinterpretability/agents/proposer.py::ProposerAgent.build_submission
-openinterpretability/agents/proposer.py::format_lens
 openinterpretability/agents/proposer.py::format_confounds
 openinterpretability/agents/proposer.py::draft_claims
 openinterpretability/agents/proposer.py::measure_claims
