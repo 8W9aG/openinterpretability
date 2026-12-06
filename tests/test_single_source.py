@@ -14,6 +14,7 @@ import pytest
 
 from openinterpretability.agents.jev import SIMULATION_THRESHOLD
 from openinterpretability.agents.reviewer import ProbeSet
+from openinterpretability.agents.token_check import SKIPPED
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
 from openinterpretability.core.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
@@ -147,6 +148,7 @@ def _quotes() -> list[tuple[str, str]]:
             f"Run at most {MAX_MOCK_REVIEW_ROUNDS} mock-review rounds",
         ),
         (f"{skills}/choose-next-experiment/SKILL.md", f"ε (default {DEFAULT_EPSILON:g})"),
+        (f"{skills}/choose-next-experiment/SKILL.md", f"`{SKIPPED}`"),
         (
             f"{skills}/explanation-simulation-scoring/SKILL.md",
             f"`{ACTIVATION_THRESHOLD:g} × max_activation`",
