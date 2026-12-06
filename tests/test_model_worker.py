@@ -636,14 +636,26 @@ def test_a_batch_socket_is_named_for_its_runners_process(monkeypatch, short_dir)
     assert mw.socket_problem(expected) is None
 
 
-def test_private_temp_dir_creates_0700_folder_and_rejects_unsafe_ones(monkeypatch, tmp_path):
+def test_private_temp_dir_creates_0700_folder_and_rejects_unsafe_ones(
+    monkeypatch, tmp_path, short_dir
+):
     uid = os.getuid()
     monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
     monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     sock = mw.default_socket()
     assert sock == tmp_path / f"oi-{uid}" / "openinterpretability-worker.sock"
     folder = sock.parent
+    assert not folder.exists()  # default_socket computes the path without creating a folder
+    mw._ensure_socket_dir(sock)
     assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+    # serve() creates the private folder before binding when given the fallback socket.
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(short_dir))
+    fresh_sock = mw.default_socket()
+    assert not fresh_sock.parent.exists()
+    mw.serve(fresh_sock, idle_minutes=0.001)
+    assert stat.S_IMODE(fresh_sock.parent.stat().st_mode) == 0o700
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
     # Rejects group/other permissions.
     os.chmod(folder, 0o755)  # noqa: S103 (group/other access that _private_temp_dir must refuse)
     with pytest.raises(PermissionError, match=f"not a private directory of uid {uid}"):
@@ -667,6 +679,7 @@ def test_private_temp_dir_creates_0700_folder_and_rejects_unsafe_ones(monkeypatc
     # Without getuid (Windows), returns the base folder unchanged.
     monkeypatch.delattr(mw.os, "getuid")
     assert mw._private_temp_dir(str(tmp_path)) == tmp_path
+    assert mw.default_socket() == tmp_path / "openinterpretability-worker.sock"
 
 
 def _quiet_server(path: Path) -> tuple[socket.socket, threading.Thread, list[bytes]]:
