@@ -212,6 +212,7 @@ def test_a_model_status_grid(tmp_path, record, records):
     assert n9["y"] + n9["height"] == n117["y"] + n117["height"] == bottom
     both = StoppedNeuron(1, 2, ["negative default-on", "positive dead"])
     assert studied_poles(both) == 2 and studied_poles(StoppedNeuron(1, 2, ["negative dead"])) == 1
+    assert studied_poles(type("Empty", (), {"standings": {}})()) == 1
 
     compile_site(records, tmp_path)
     page = (tmp_path / "models" / MODEL / "index.html").read_text()
