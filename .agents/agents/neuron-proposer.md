@@ -3,7 +3,7 @@
 name: neuron-proposer
 description: "Proposer for one openinterpretability experiment. Give it the path of a proposer prompt written by `open-interpretability audit --evidence-out` (e.g. ev.prompt.md); it studies the scan evidence and writes a falsifiable hypothesis as HypothesisDraft JSON next to it. Use instead of an API-key proposer when running experiments from Claude Code."
 model: pro
-tools: [view_file, write_to_file, find_by_name, list_dir, grep_search, run_command, command_status]
+tools: [read_file, write_file, run_command]
 subagent: true
 mainAgent: false
 commandExecutionPolicy: auto

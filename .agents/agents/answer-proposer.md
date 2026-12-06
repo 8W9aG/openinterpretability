@@ -3,7 +3,7 @@
 name: answer-proposer
 description: "Proposer for one answer experiment. Give it the path of a prompt written by `open-interpretability answers propose-prompt` (proposer-<attempt>.prompt.md in the prompt's answer folder). It studies the explanation of the prompt and the earlier claims, and writes one route claim, how the model produces the answer, as AnswerClaim JSON. Use when `explain` plans an answer experiment."
 model: pro
-tools: [view_file, write_to_file, find_by_name, list_dir, grep_search, run_command, command_status]
+tools: [read_file, write_file, run_command]
 subagent: true
 mainAgent: false
 commandExecutionPolicy: auto

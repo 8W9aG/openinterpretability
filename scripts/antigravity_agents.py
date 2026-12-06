@@ -5,10 +5,10 @@ from ``.agents/agents/<name>.md`` (https://antigravity.google/docs/subagents), w
 frontmatter: a model tier, and its own tool names. This script writes those files, and
 ``--check`` fails when one is out of date, so a test keeps the two in step.
 
-Claude Code enforces a reviewer's blindness with a ``PreToolUse`` hook
-(``openinterpretability/core/isolation.py``). Antigravity has no hooks, so a ported
-reviewer is told that nothing enforces the rule. An Antigravity loop records its runs as
-``agent_product: antigravity-loop``, which marks those reviews (docs/providers.md).
+Both Claude Code and Antigravity enforce reviewer isolation through
+``openinterpretability/core/isolation.py``. Claude Code runs it from the agent's
+``PreToolUse`` hook. Antigravity runs it from ``.agents/hooks.json`` with
+``--antigravity`` (#8431).
 
 Usage: uv run python scripts/antigravity_agents.py [--check]
 """
@@ -23,22 +23,16 @@ SOURCE = ROOT / ".claude" / "agents"
 TARGET = ROOT / ".agents" / "agents"
 # Claude Code's model aliases, as Antigravity's tiers.
 TIERS = {"opus": "pro", "sonnet": "pro", "haiku": "flash"}
-# Claude Code's tools, as the tool names `agy` 1.5.22 lists in a headless session's init
-# event. They differ from the docs' example (read_file, write_file), and an unknown name can
-# hang a subagent, so they come from the CLI itself.
+# Claude Code's tools, as the canonical tool names `agy` 1.5.25 declares (#8431).
+# Glob/Grep equivalents (`find_by_name`, `list_dir`, `grep_search`) are deprecated no-ops.
 TOOLS = {
-    "Read": ["view_file"],
-    "Write": ["write_to_file"],
-    "Edit": ["replace_file_content", "multi_replace_file_content"],
-    "Bash": ["run_command", "command_status"],
-    "Glob": ["find_by_name", "list_dir"],
-    "Grep": ["grep_search"],
+    "Read": ["read_file"],
+    "Write": ["write_file"],
+    "Edit": ["edit_file"],
+    "Bash": ["run_command"],
+    "Glob": [],
+    "Grep": [],
 }
-NO_HOOK = (
-    "**In Antigravity, no hook enforces the isolation rule below.** Follow it yourself: "
-    "read only the prompt file you were given and the skills it names. Records of this "
-    "review are marked as run without enforced isolation (`agent_product: antigravity-loop`)."
-)
 
 
 def split(text: str) -> tuple[dict[str, str], str]:
@@ -83,13 +77,11 @@ def port(text: str, source: str) -> str:
         name: r
         description: "d"
         model: pro
-        tools: [view_file, grep_search]
+        tools: [read_file]
         subagent: true
         mainAgent: false
         commandExecutionPolicy: sandbox
         ---
-        <BLANKLINE>
-        **In Antigravity, no hook enforces ...
         <BLANKLINE>
         Rules.
     """
@@ -111,8 +103,7 @@ def port(text: str, source: str) -> str:
         "---",
         "",
     ]
-    note = [NO_HOOK, ""] if "hooks" in keys else []  # the hook is Claude Code's alone
-    return "\n".join(head + note) + "\n" + body
+    return "\n".join(head) + "\n" + body
 
 
 def ported() -> dict[Path, str]:
