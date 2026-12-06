@@ -902,15 +902,9 @@ openinterpretability/harness/probing.py::compare
 openinterpretability/harness/scan.py::first_position_share
 openinterpretability/harness/scan.py::has_first_token_floor
 openinterpretability/harness/scan.py::settle
-openinterpretability/harness/scan.py::Piece.overlaps
-openinterpretability/harness/scan.py::default_stride
-openinterpretability/harness/scan.py::cut_pieces
-openinterpretability/harness/scan.py::plan_batches
 openinterpretability/harness/scan.py::batches
-openinterpretability/harness/scan.py::Chunk.rows
 openinterpretability/harness/scan.py::layer_chunks
 openinterpretability/harness/scan.py::scan_chunks
-openinterpretability/harness/scan.py::TopExamples.top
 openinterpretability/harness/scan.py::scan_neuron
 openinterpretability/harness/scan.py::top_activating_examples
 openinterpretability/harness/scan_backend.py::ane_scan
@@ -920,10 +914,6 @@ openinterpretability/harness/scan_backend.py::forward_chunks
 openinterpretability/harness/scan_backend.py::rescore
 openinterpretability/harness/scan_backend.py::chosen
 openinterpretability/harness/scan_backend.py::kept
-openinterpretability/harness/sisters.py::pole_columns
-openinterpretability/harness/sisters.py::Correlations.pearson
-openinterpretability/harness/sisters.py::rotation
-openinterpretability/harness/sisters.py::rotation_cache
 openinterpretability/harness/sisters.py::tokenize
 openinterpretability/harness/sisters.py::shared_boundaries
 openinterpretability/harness/sisters.py::paired_rows
