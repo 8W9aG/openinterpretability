@@ -19,9 +19,9 @@ usage() {
 Usage: scripts/experiment-loop.sh [options]
 
   --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
-                       Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills and
-                       .agents/agents, approves every tool call, and marks its records
-                       agent_product=antigravity-loop (its reviewers have no isolation hook)
+                       Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
+                       .agents/agents and .agents/hooks.json, approves every tool call,
+                       and marks its records agent_product=antigravity-loop
   --skill NAME         land-experiment (default) or next-issue: what each session does.
                        scripts/issue-loop.sh is this script with --skill next-issue.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
