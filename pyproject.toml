@@ -318,7 +318,7 @@ implicit_reexport = true
 # Docstring coverage of openinterpretability/ and scripts/, private functions included (#3938).
 # Raise fail-under as coverage rises, to 100, never lower it. Magic methods and __init__ are
 # skipped: a class's docstring describes its constructor's arguments.
-fail-under = 86
+fail-under = 91
 ignore-magic = true
 ignore-init-method = true
 ignore-private = false
