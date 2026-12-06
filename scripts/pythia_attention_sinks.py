@@ -94,7 +94,15 @@ class HeadMixedAttention(nn.Module):
         z64 = z64_holder[0]
 
         def _mix(_m, a):
-            """Replace selected head slices before the float32 output projection."""
+            """Replace selected head slices before the float32 output projection.
+
+            Args:
+                _m: Output projection module (unused).
+                a: Input tuple whose first element holds concatenated head vectors.
+
+            Returns:
+                Input tuple with selected head slices replaced by float64 values.
+            """
             z = a[0].clone()
             zv = z.view(*z.shape[:-1], self.n_heads, self.head_size)
             z64v = z64.view(*z.shape[:-1], self.n_heads, self.head_size).float()
@@ -249,7 +257,19 @@ def _run_score_pass(
     state: dict[str, object] = {"toks": [], "calls": 0}
 
     def wrapped(q, k, v, *args, scale=None, **kwargs):
-        """Record per-head scores in float64 and forward to the real SDPA function."""
+        """Record per-head scores in float64 and forward to the real SDPA function.
+
+        Args:
+            q: Query tensor.
+            k: Key tensor.
+            v: Value tensor.
+            args: Extra positional arguments forwarded to SDPA.
+            scale: Attention score scale, or None for ``1 / sqrt(d)``.
+            kwargs: Extra keyword arguments forwarded to SDPA.
+
+        Returns:
+            Output tensor from the real SDPA function.
+        """
         s = scale if scale is not None else q.shape[-1] ** -0.5
         layer = int(state["calls"]) % n_layers
         state["calls"] = int(state["calls"]) + 1
@@ -393,10 +413,15 @@ def main() -> None:
     args = parser.parse_args()
     all_texts = record_texts(args.model)
     texts = every_nth(all_texts, args.texts)
+    # Flush each row as it finishes so long CPU runs keep completed rows on disk.
     with args.out.open("w", encoding="utf-8") as out:
 
         def emit(row: dict) -> None:
-            """Write one JSON row and echo its start to stdout."""
+            """Write one JSON row and echo its start to stdout.
+
+            Args:
+                row: JSON-serializable result row.
+            """
             out.write(json.dumps(row) + "\n")
             out.flush()
             print(json.dumps(row)[:160], flush=True)
