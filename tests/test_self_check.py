@@ -125,8 +125,8 @@ def test_measure_self_checks_computes_exact_shares_and_boundary(monkeypatch):
         text="unmeasured", predicted_active=False, measured=False
     )
 
-    # Actual-class balanced accuracy differs from (specificity + sensitivity) / 2 when
-    # predictions are skewed: 1/3 actual active caught (TPR=1/3), 2/2 actual inactive (TNR=1).
+    # Skewed predictions separate actual-class balanced accuracy from (spec + sens) / 2.
+    # Here TPR is 1/3 and TNR is 1.
     skewed_readings = {
         "a1": (4.0, "a", 0),
         "a2": (4.0, "a", 0),

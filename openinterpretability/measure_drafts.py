@@ -1,9 +1,9 @@
 """Score several candidate hypothesis drafts on one shared test set (#9211).
 
 A proposer writes 3–5 distinct drafts in working files and scores them together with
-``open-interpretability measure <ev.json> --hypothesis d1.json --hypothesis d2.json ...``.
-Each unique text is measured once on the unit. The winning draft has the highest balanced
-accuracy among those that pass the counterfactual reproduction gate.
+repeatable ``--hypothesis`` on ``open-interpretability measure``. Each unique text is
+measured once on the unit. The winner has the highest balanced accuracy among drafts
+passing counterfactual reproduction.
 """
 
 from __future__ import annotations
