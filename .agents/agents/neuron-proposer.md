@@ -52,7 +52,7 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
      --hypothesis <name>.draft-3.json \
      --jev
    ```
-   For each pair, `--pair` prints the observed delta, the expected delta and `agree` or `disagree` under the review's tolerances. Fix or replace each disagreeing or unmeasured pair. Adjust `expected_delta` to match the measured change, or replace a broken pair. Passing multiple `--hypothesis` files measures each unique text once and names the winner. Add `--jev` to score drafts on held-in scan windows and rank eligible drafts by Jev AUROC. Without `TYPESAFE_API_KEY`, omit `--jev` to rank by `self_checks` balanced accuracy. The winner must pass the counterfactual check. If no draft passes, revise the drafts and measure again until one passes.
+   For each pair, `--pair` prints the observed delta, the expected delta and `agree` or `disagree` under the review's tolerances. Fix or replace each pair that disagrees or is unmeasured. Adjust `expected_delta` to match the measured change, or replace a broken pair. Passing multiple `--hypothesis` files measures each unique text once and names the winner. Add `--jev` to score drafts on held-in scan windows and rank eligible drafts by Jev AUROC. Without `TYPESAFE_API_KEY`, omit `--jev` to rank by `self_checks` balanced accuracy. The winner must pass the counterfactual check. If no draft passes, revise the drafts and measure again until one passes.
 
 ## Output
 
