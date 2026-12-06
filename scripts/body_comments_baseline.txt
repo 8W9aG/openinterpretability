@@ -112,7 +112,6 @@ openinterpretability/harness/wiring_activations.py::_z_without
 openinterpretability/loop_bugs.py::Report.body
 openinterpretability/neuronpedia_baseline.py::report
 openinterpretability/neuronpedia_review.py::report
-openinterpretability/patches/apply.py::applied
 openinterpretability/planner_claims.py::open_pr_claims
 openinterpretability/planner_effects.py::effect_draw
 openinterpretability/planner_sisters.py::_unmatched
