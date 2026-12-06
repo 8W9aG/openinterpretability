@@ -98,7 +98,12 @@ AGY_SEARCH_KEYS = ("SearchPath", "Path", "path")
 
 
 def _resolve(path: str | Path, cwd: str | Path) -> Path:
-    """Return ``path`` as an absolute path with symbolic links resolved."""
+    """Return ``path`` as an absolute path with symbolic links resolved.
+
+    Args:
+        path: File or directory path to resolve.
+        cwd: Working directory used when ``path`` is relative.
+    """
     return Path(os.path.realpath(Path(cwd) / Path(path).expanduser()))
 
 
@@ -109,17 +114,30 @@ def _fold(path: Path) -> Path:
     ``wiki/experiments``. The checks compare folded paths, so that a change of case
     cannot get past them. On a file system that keeps case, this can block more, never
     less.
+
+    Args:
+        path: Resolved path to case-fold before comparison.
     """
     return Path(str(path).casefold())
 
 
 def _inside(path: Path, parent: Path) -> bool:
+    """Return True when ``path`` equals ``parent`` or sits beneath it, ignoring case.
+
+    Args:
+        path: Candidate path to test.
+        parent: Enclosing directory path.
+    """
     path, parent = _fold(path), _fold(parent)
     return path == parent or parent in path.parents
 
 
 def _reviewer_file(path: Path) -> bool:
-    """Return True if the name of ``path`` ends as a reviewer's exchange file does."""
+    """Return True if the name of ``path`` ends as a reviewer's exchange file does.
+
+    Args:
+        path: Candidate exchange file path to check by suffix.
+    """
     return path.name.casefold().endswith(tuple(s.casefold() for s in REVIEWER_EXCHANGE_FILES))
 
 
@@ -127,6 +145,10 @@ def blocked_file(path: Path, root: Path) -> bool:
     """Return True if the reviewer must not read or write the file ``path``.
 
     ``path`` and ``root`` (the project root) must be resolved.
+
+    Args:
+        path: Resolved file path targeted by the reviewer tool call.
+        root: Resolved repository root that :data:`BLOCKED_DIRS` sit under.
     """
     for rel in BLOCKED_DIRS:
         blocked = _resolve(rel, root)
@@ -143,6 +165,10 @@ def blocked_search(path: Path, root: Path) -> bool:
     A search is blocked if it starts in a blocked directory, or in a directory that
     contains one. A search of one allowed file is not blocked. That file can be gone,
     for example when an old transcript is checked, so its name decides.
+
+    Args:
+        path: Resolved file or directory where the search starts.
+        root: Resolved repository root that :data:`BLOCKED_DIRS` sit under.
     """
     if path.is_file() or (_reviewer_file(path) and not path.is_dir()):
         return blocked_file(path, root)
@@ -157,9 +183,11 @@ def forbidden(
 ) -> str | None:
     """Return the blocked path that a tool call reads or searches, or None.
 
-    ``tool_input`` is the call's input as Claude Code gives it. Relative paths are
-    relative to ``cwd``. ``root`` is the project root that :data:`BLOCKED_DIRS` are
-    relative to.
+    Args:
+        tool: Claude Code tool name such as ``Read`` or ``Grep``.
+        tool_input: Tool call arguments as Claude Code passes them.
+        cwd: Working directory used to resolve relative paths.
+        root: Repository root that :data:`BLOCKED_DIRS` sit under.
     """
     root = _resolve(root, cwd)
     if tool in ("Read", "Write", "Edit"):
@@ -191,6 +219,11 @@ def _blocked_reason(hit: str) -> str:
 
 
 def _deny(reason: str) -> None:
+    """Print a Claude Code ``PreToolUse`` JSON denial response to stdout.
+
+    Args:
+        reason: Explanation shown to the blocked reviewer agent.
+    """
     decision = {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
