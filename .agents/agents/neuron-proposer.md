@@ -41,16 +41,21 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
    - `rivals`: two rival readings, one sentence each, that fit the same top examples but predict differently on new text, for example a broader or a narrower trigger class. The review scores each one beside your hypothesis on its probes (reported, not gated, #3197). Make them honest alternatives, not straw men.
    - `output_effect`: for a neuron pole or a dictionary latent, one or two sentences on what the model writes when the unit is clamped high on neutral text: the tokens, topic or style that the continuation drifts to. Base it on the promoted tokens and on what follows the peaks. If you expect no visible effect, say so. The submission is refused without it (#3211). For an attention head, leave it null. It is scored by steering, reported and not gated.
    - `self_checks`: up to 30 `{text, predicted_active}` items for the texts you measured in step 4, labelled strictly by your final `explanation` (#9205). Never leave out a near miss that measured above the line.
+6. Measure every counterfactual pair before you submit (#9210). Never guess `expected_delta`. Test candidate pairs with `--pair` (repeat for each pair), or check the whole draft file in Output with `--hypothesis`:
+   ```bash
+   uv run open-interpretability measure <name>.json --pair "<base>" "<counterfactual>" <expected_delta>
+   ```
+   For each pair, the command prints the observed delta, the expected delta and `agree` or `disagree` under the review's tolerances. It also prints the agreeing share against the review's counterfactual reproduction gate. Fix or replace each pair that disagrees or is unmeasured: adjust `expected_delta` to match the measured change, or replace a broken pair. Measure again until the agreeing share passes the gate.
 
 ## Output
 
-Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check it against the schema and score its `self_checks` in one command:
+Write exactly one JSON object matching the schema in the prompt to the path the prompt names (`<name>.hypothesis.json`). No comments and no trailing text. Then check it against the schema and score its `self_checks` and counterfactual pairs in one command:
 
 ```bash
 uv run open-interpretability show <name>.hypothesis.json
 uv run open-interpretability measure <name>.json --hypothesis <name>.hypothesis.json
 ```
 
-`show` prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again. `measure --hypothesis` measures `self_checks` against the unit and prints your specificity and sensitivity. If either share is below the review's gate, revise the explanation or labels so that every fired near miss is covered or named as an exception, then check again.
+`show` prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again. `measure --hypothesis` measures both `self_checks` and every counterfactual pair against the unit. It prints your specificity, sensitivity, each pair's observed and expected delta (`agree` or `disagree`) and the counterfactual agreeing share against the review's gates. If specificity or sensitivity misses its gate, revise the explanation or labels so that every fired near miss is covered or named as an exception. If counterfactual reproduction is below its gate, fix or replace each disagreeing or unmeasured pair. Then check again until every gate passes.
 
 Reply with the answer's path, a one-line summary of the hypothesis, and your exact model ID (for example `claude-opus-5-5`). The caller records that ID as the proposer, so it must be the model that actually answered.
