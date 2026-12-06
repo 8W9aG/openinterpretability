@@ -36,7 +36,7 @@ IDENT = NeuronIdentifier(model_name="toy/model", layer=1, neuron_idx=5, pole="po
 NEG_IDENT = NeuronIdentifier(model_name="toy/model", layer=1, neuron_idx=5, pole="negative")
 
 
-def _draft(self_checks=()):
+def _draft(self_checks=(), drafts_considered=None):
     pair = CounterfactualDraft(
         base_prompt="a b", counterfactual_prompt="a c", expected_delta=0.5, rationale="r"
     )
@@ -46,14 +46,23 @@ def _draft(self_checks=()):
         mechanism="retrospective",
         counterfactuals=[pair] * 3,
         self_checks=list(self_checks),
+        drafts_considered=drafts_considered,
     )
 
 
 def test_hypothesis_draft_self_checks_defaults_empty_and_enforces_limit():
     raw = json.loads(_draft().model_dump_json())
     del raw["self_checks"]
+    del raw["drafts_considered"]
     loaded = HypothesisDraft.model_validate(raw)
     assert loaded.self_checks == []
+    assert loaded.drafts_considered is None
+
+    assert _draft(drafts_considered=4).drafts_considered == 4
+    with pytest.raises(ValidationError):
+        _draft(drafts_considered=0)
+    with pytest.raises(ValidationError):
+        SelfCheck(scale=4.0, activation_threshold=0.25, readings=[], drafts_considered=0)
 
     items = [
         SelfCheckDraft(text=f"text {i}", predicted_active=bool(i % 2))
@@ -86,11 +95,13 @@ def test_measure_self_checks_computes_exact_shares_and_boundary(monkeypatch):
         SelfCheckDraft(text="fired_neg", predicted_active=False),
         SelfCheckDraft(text="unmeasured", predicted_active=False),
     ]
-    result = measure_self_checks(None, None, 8.0, checks, policy)
+    result = measure_self_checks(None, None, 8.0, checks, policy, drafts_considered=4)
     assert result.scale == 8.0
     assert result.activation_threshold == 0.25
     assert result.specificity == 0.5
     assert result.sensitivity == 0.5
+    assert result.balanced_accuracy == 0.5
+    assert result.drafts_considered == 4
     assert [r.passed for r in result.readings] == [True, False, True, False, None]
     assert [r.active for r in result.readings] == [True, False, False, True, None]
     assert result.readings[0] == SelfCheckReading(
@@ -114,6 +125,40 @@ def test_measure_self_checks_computes_exact_shares_and_boundary(monkeypatch):
         text="unmeasured", predicted_active=False, measured=False
     )
 
+    # Actual-class balanced accuracy differs from (specificity + sensitivity) / 2 when
+    # predictions are skewed: 1/3 actual active caught (TPR=1/3), 2/2 actual inactive (TNR=1).
+    skewed_readings = {
+        "a1": (4.0, "a", 0),
+        "a2": (4.0, "a", 0),
+        "a3": (4.0, "a", 0),
+        "q1": (0.4, "q", 0),
+        "q2": (0.4, "q", 0),
+    }
+    calls: list[str] = []
+
+    def custom_reader(text: str):
+        calls.append(text)
+        return skewed_readings[text]
+
+    skewed = measure_self_checks(
+        None,
+        None,
+        8.0,
+        [
+            SelfCheckDraft(text="a1", predicted_active=True),
+            SelfCheckDraft(text="a2", predicted_active=False),
+            SelfCheckDraft(text="a3", predicted_active=False),
+            SelfCheckDraft(text="q1", predicted_active=False),
+            SelfCheckDraft(text="q2", predicted_active=False),
+        ],
+        policy,
+        read_peak=custom_reader,
+    )
+    assert calls == ["a1", "a2", "a3", "q1", "q2"]
+    assert skewed.specificity == 0.5
+    assert skewed.sensitivity == 1.0
+    assert skewed.balanced_accuracy == round((1 / 3 + 1.0) / 2, 6)
+
 
 def test_measure_self_checks_edge_cases(monkeypatch):
     with pytest.raises(ValueError, match=r"^scale must be positive$"):
@@ -125,6 +170,8 @@ def test_measure_self_checks_edge_cases(monkeypatch):
     assert empty.readings == []
     assert empty.specificity is None
     assert empty.sensitivity is None
+    assert empty.balanced_accuracy is None
+    assert empty.drafts_considered is None
     assert empty.activation_threshold == ReviewPolicy().activation_threshold
 
     monkeypatch.setattr(
@@ -136,6 +183,7 @@ def test_measure_self_checks_edge_cases(monkeypatch):
     )
     assert unmeasured.specificity is None
     assert unmeasured.sensitivity is None
+    assert unmeasured.balanced_accuracy is None
     assert unmeasured.readings[0].measured is False
 
 
@@ -200,10 +248,18 @@ def test_self_check_warnings_and_formatting():
         ],
         specificity=0.8,
         sensitivity=0.6,
+        balanced_accuracy=0.7,
+        drafts_considered=4,
     )
     assert self_check_warnings(passing, policy) == []
     assert format_self_check_summary(passing) == (
-        "Self-check: specificity 0.80 (1/1), sensitivity 0.60 (1/1)."
+        "Self-check: balanced accuracy 0.70, specificity 0.80 (1/1), sensitivity 0.60 (1/1) "
+        "(best of 4 drafts)."
+    )
+    one_draft = passing.model_copy(update={"drafts_considered": 1})
+    assert format_self_check_summary(one_draft) == (
+        "Self-check: balanced accuracy 0.70, specificity 0.80 (1/1), sensitivity 0.60 (1/1) "
+        "(best of 1 draft)."
     )
     passing_report = format_self_check_report("m L1/N2+", False, passing, policy).splitlines()
     assert passing_report[2] == "0.100  inactive    pred inactive  PASS  'good'@0  'good neg'"
@@ -215,9 +271,10 @@ def test_self_check_warnings_and_formatting():
         readings=[passing.readings[1]],
         specificity=None,
         sensitivity=1.0,
+        balanced_accuracy=None,
     )
     assert format_self_check_summary(pos_only) == (
-        "Self-check: specificity n/a (0/0), sensitivity 1.00 (1/1)."
+        "Self-check: balanced accuracy n/a, specificity n/a (0/0), sensitivity 1.00 (1/1)."
     )
 
     failing = SelfCheck(
@@ -248,6 +305,7 @@ def test_self_check_warnings_and_formatting():
         ],
         specificity=0.0,
         sensitivity=0.0,
+        balanced_accuracy=0.0,
     )
     warnings = self_check_warnings(failing, policy)
     assert warnings == [
@@ -262,7 +320,9 @@ def test_self_check_warnings_and_formatting():
     assert lines[3] == "0.500  active      pred inactive  FAIL  'neg'@1  'fired neg'"
     assert lines[4] == "0.100  inactive    pred active    FAIL  'pos'@1  'quiet pos'"
     assert lines[5] == "  -    unmeasured  pred inactive        'x'"
-    assert lines[6] == "Self-check: specificity 0.00 (0/1), sensitivity 0.00 (0/1)."
+    assert lines[6] == (
+        "Self-check: balanced accuracy 0.00, specificity 0.00 (0/1), sensitivity 0.00 (0/1)."
+    )
     assert lines[7] == "Warning: Self-check specificity 0.00 is below the review gate (0.8)."
     assert lines[8] == "Warning: Self-check sensitivity 0.00 is below the review gate (0.6)."
 
@@ -291,12 +351,22 @@ def test_submission_self_check_round_trips_and_never_reaches_reviewer(record):
         ],
         specificity=1.0,
         sensitivity=None,
+        balanced_accuracy=1.0,
+        drafts_considered=3,
     )
     sub = record.submission.model_copy(update={"self_check": check})
     round_tripped = AuditRecord.model_validate_json(
         record.model_copy(update={"submission": sub}).model_dump_json()
     )
     assert round_tripped.submission.self_check == check
+
+    # A legacy self_check without balanced_accuracy or drafts_considered still validates.
+    legacy = json.loads(round_tripped.model_dump_json())
+    legacy["submission"]["self_check"].pop("balanced_accuracy")
+    legacy["submission"]["self_check"].pop("drafts_considered")
+    loaded_legacy = AuditRecord.model_validate_json(json.dumps(legacy))
+    assert loaded_legacy.submission.self_check.balanced_accuracy is None
+    assert loaded_legacy.submission.self_check.drafts_considered is None
 
     prompt = ReviewerAgent.probe_prompt(sub)
     assert secret_text not in prompt

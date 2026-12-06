@@ -130,7 +130,10 @@ def measure_hypothesis(runner, evidence, draft, policy):
     scale = max((e.max_activation for e in evidence.top_examples), default=0.0)
     if scale <= 0.0:
         raise click.ClickException("The evidence has no positive max activation.")
-    return measure_self_checks(runner, submission_unit(evidence), scale, draft.self_checks, policy)
+    return measure_self_checks(
+        runner, submission_unit(evidence), scale, draft.self_checks, policy,
+        drafts_considered=draft.drafts_considered,
+    )  # fmt: skip
 
 
 def format_report(report: dict) -> str:
@@ -323,10 +326,42 @@ def _run_hypothesis_mode(
         measure_hypothesis(runner, evidence, draft, policy)
         if draft.self_checks
         else measure_self_checks(
-            runner, submission_unit(evidence), pair_report["max_activation"], (), policy
-        )
+            runner,
+            submission_unit(evidence),
+            pair_report["max_activation"],
+            (),
+            policy,
+            drafts_considered=draft.drafts_considered,
+        )  # fmt: skip
     )
     _echo_hypothesis_check(evidence, check, policy, as_json, pair_report)
+
+
+def _run_drafts_mode(
+    evidence_file: Path, hypothesis_files: tuple[Path, ...], policy,
+    as_json: bool, device: str, dtype: str,
+) -> None:  # fmt: skip
+    """Validate ``hypothesis_files``, score them with one cache, and print the ranking.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        hypothesis_files: Two or more hypothesis draft JSON files.
+        policy: Review policy supplying gate thresholds.
+        as_json: Print JSON, not lines of text.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+    """
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.measure_drafts import format_drafts_report, measure_drafts
+
+    # Validate every draft file before loading the model so schema errors fail fast.
+    loaded = [
+        (str(p), HypothesisDraft.model_validate_json(p.read_text(encoding="utf-8")))
+        for p in hypothesis_files
+    ]
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+    report = measure_drafts(runner, evidence, loaded, policy)
+    _echo_json(report) if as_json else click.echo(format_drafts_report(report))
 
 
 def _run_pairs_mode(
@@ -386,9 +421,13 @@ def _run_pairs_mode(
 )
 @click.option(
     "--hypothesis",
-    "hypothesis_file",
+    "hypothesis_files",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="A hypothesis draft JSON: measure its self_checks and counterfactual pairs.",
+    multiple=True,
+    help=(
+        "A hypothesis draft JSON: measure its self_checks and counterfactual pairs. "
+        "Repeat to compare several drafts on the same test set and pick the winner."
+    ),
 )
 @click.option("--json", "as_json", is_flag=True, help="Print one JSON object, for agents.")
 @memory_option
@@ -399,7 +438,7 @@ def _run_pairs_mode(
     help="cpu, cuda, cuda:N, mps or auto. The default is the CPU, so it doesn't wait for a GPU.",
 )
 @dtype_option
-def measure(evidence_file, texts, text_file, pairs, hypothesis_file, as_json, device, dtype):
+def measure(evidence_file, texts, text_file, pairs, hypothesis_files, as_json, device, dtype):
     """Measure texts or counterfactual pairs on the unit of a scan evidence file.
 
     EVIDENCE_FILE is the JSON that `audit --evidence-out` writes beside the proposer
@@ -407,10 +446,11 @@ def measure(evidence_file, texts, text_file, pairs, hypothesis_file, as_json, de
     recorded max, peak token, position and active state. A text is active at or above the
     protocol's line (ReviewPolicy.activation_threshold). With ``--pair``, each pair prints
     its observed delta, expected delta and agree or disagree under the review's tolerances.
-    It also prints the agreeing share against ``min_counterfactual_reproduction``. With
+    It also prints the agreeing share against ``min_counterfactual_reproduction``. With one
     ``--hypothesis``, the command checks both ``self_checks`` and ``counterfactuals`` in one
-    run. For a unit with a first-token floor, the first token is not measured. The reviewer
-    never sees these runs.
+    run. Repeat ``--hypothesis`` to score several drafts together on the same test set and
+    pick the highest-balanced-accuracy draft that passes counterfactuals. For a unit with a
+    first-token floor, the first token is not measured. The reviewer never sees these runs.
 
     \f
     Args:
@@ -418,7 +458,7 @@ def measure(evidence_file, texts, text_file, pairs, hypothesis_file, as_json, de
         texts: The ``--text`` values.
         text_file: The ``--file`` file, or ``None``.
         pairs: The ``--pair`` triples ``(base, counterfactual, expected_delta)``.
-        hypothesis_file: A hypothesis draft JSON to score, or ``None``.
+        hypothesis_files: One or more hypothesis draft JSON files to score.
         as_json: Print JSON, not lines of text.
         device: The device to run the model on.
         dtype: The dtype to load the model in.
@@ -431,12 +471,15 @@ def measure(evidence_file, texts, text_file, pairs, hypothesis_file, as_json, de
     policy = ReviewPolicy()
     # Keep the three modes separate so each one prints one unambiguous report shape.
     has_texts = bool(texts) or text_file is not None
-    if sum((hypothesis_file is not None, bool(pairs), has_texts)) > 1:
+    if sum((bool(hypothesis_files), bool(pairs), has_texts)) > 1:
         raise click.UsageError(
             "Use --hypothesis alone, --pair alone, or --text / --file, not together."
         )
-    if hypothesis_file is not None:
-        _run_hypothesis_mode(evidence_file, hypothesis_file, policy, as_json, device, dtype)
+    if len(hypothesis_files) == 1:
+        _run_hypothesis_mode(evidence_file, hypothesis_files[0], policy, as_json, device, dtype)
+        return
+    if len(hypothesis_files) > 1:
+        _run_drafts_mode(evidence_file, hypothesis_files, policy, as_json, device, dtype)
         return
     if pairs:
         _run_pairs_mode(evidence_file, pairs, policy, as_json, device, dtype)
