@@ -60,8 +60,6 @@ openinterpretability/explain_print.py::print_result
 openinterpretability/explanation_registry.py::registry_mismatches
 openinterpretability/half_precision.py::recorded_pass
 openinterpretability/half_precision.py::rederived
-openinterpretability/harness/ane/chunks.py::_from_checkpoint
-openinterpretability/harness/ane/convert.py::compile_to
 openinterpretability/harness/annotations.py::LabelAccumulator.finalize
 openinterpretability/harness/causal.py::_unit_patching
 openinterpretability/harness/confounds.py::ConfoundAccumulator.finalize
