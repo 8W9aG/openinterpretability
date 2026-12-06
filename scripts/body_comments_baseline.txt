@@ -2,14 +2,7 @@ openinterpretability/baseline.py::rescored
 openinterpretability/baseline.py::report
 openinterpretability/benchmark.py::freeze
 openinterpretability/blends.py::build_blend
-openinterpretability/builder/agents.py::agents_view
-openinterpretability/builder/aligned.py::aligned_latents
-openinterpretability/builder/charts.py::probe_chart
-openinterpretability/builder/charts.py::vocab_chart
-openinterpretability/builder/charts.py::causal_chart
-openinterpretability/builder/compiler.py::explanation_view
-openinterpretability/builder/compiler.py::explanation_view.window
-openinterpretability/builder/compiler.py::pole_scans
+openinterpretability/builder/circuits.py::circuits_and_hubs
 openinterpretability/builder/dashboard.py::model_bars
 openinterpretability/builder/draws_export.py::export_draws
 openinterpretability/builder/explanation_figures.py::graph
@@ -179,10 +172,10 @@ scripts/figures_why_rest.py::loss
 scripts/figures_why_rest_equal.py::equal_rest
 scripts/figures_why_rest_push.py::_push_depth_panel
 scripts/figures_why_rest_push.py::push
-scripts/ground_truth_rules.py::label
 scripts/ground_truth.py::plant
 scripts/ground_truth.py::scan
 scripts/ground_truth.py::summary
+scripts/ground_truth_rules.py::label
 scripts/head_tolerance.py::measure
 scripts/issue_state.py::milestone_issues
 scripts/linear_sync.py::roadmap
