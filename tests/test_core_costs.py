@@ -110,3 +110,14 @@ def test_a_response_that_is_not_litellms_has_no_cost(response, monkeypatch):
 
     monkeypatch.setattr(litellm, "completion_cost", unpriced)  # no pricing request
     assert costs._cost(response) is None
+
+
+def test_append_ledger_rounds_seconds_to_three_decimal_places(tmp_path, monkeypatch):
+    import json
+
+    ledger = tmp_path / "ledger.jsonl"
+    monkeypatch.setenv(costs.LEDGER_ENV, str(ledger))
+    costs.reset()
+    costs.append_ledger("audit", 1.23456)
+    entry = json.loads(ledger.read_text().strip())
+    assert entry["command"] == "audit" and entry["seconds"] == 1.235

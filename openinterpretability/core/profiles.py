@@ -174,6 +174,9 @@ def output_site_of(input_site: DictionarySite) -> DictionaryOutputSite:
 
     A residual-stream SAE reconstructs the residual stream it reads. Every other
     dictionary reconstructs the MLP's output.
+
+    Args:
+        input_site: Activation site where the dictionary reads its input tensor.
     """
     return "resid_post" if input_site == "resid_post" else "mlp_out"
 
@@ -246,6 +249,7 @@ class DictionaryProfile(StrictModel):
 
     @model_validator(mode="after")
     def _sites_agree(self) -> DictionaryProfile:
+        """Require ``output_site`` to match the write site of ``input_site``."""
         if self.output_site != output_site_of(self.input_site):
             raise ValueError(
                 f"a dictionary reading {self.input_site} writes to "
@@ -262,6 +266,7 @@ class SuperpositionMember(StrictModel):
 
     @model_validator(mode="after")
     def _nonzero(self) -> SuperpositionMember:
+        """Reject a zero weight because a zero-weight neuron is not part of the direction."""
         if self.weight == 0:
             raise ValueError("a member's weight must not be zero")
         return self
@@ -286,6 +291,7 @@ class SuperpositionProfile(StrictModel):
 
     @model_validator(mode="after")
     def _sorted_and_distinct(self) -> SuperpositionProfile:
+        """Require member neurons to be distinct and sorted by ``neuron_idx``."""
         indices = [m.neuron_idx for m in self.members]
         if indices != sorted(set(indices)):
             raise ValueError("members must be distinct neurons, sorted by neuron_idx")
@@ -308,6 +314,9 @@ def superposition_id(members: list[SuperpositionMember]) -> str:
     The members are read in neuron order, and each weight is scaled by the largest
     magnitude and rounded to 6 digits. So the same direction always gets the same id,
     whatever the order or scale of its weights.
+
+    Args:
+        members: Member neurons and their weights defining the superposition direction.
     """
     ordered = sorted(members, key=lambda m: m.neuron_idx)
     top = max(abs(m.weight) for m in ordered)
@@ -319,14 +328,16 @@ class _KindOf(Protocol):
     """An identifier, which names the kind of its unit."""
 
     @property
-    def kind(self) -> str: ...
+    def kind(self) -> str:
+        """Unit kind string, such as ``attn_head`` or ``dictionary_feature``."""
 
 
 class _Identified(Protocol):
     """A model with an identifier. Its profile fields are read by name."""
 
     @property
-    def identifier(self) -> _KindOf: ...
+    def identifier(self) -> _KindOf:
+        """Unit identifier whose ``kind`` selects the required profile field."""
 
 
 _Model = TypeVar("_Model", bound=_Identified)
@@ -338,6 +349,9 @@ def require_unit_profile(model: _Model) -> _Model:
     A head's strength is undefined without its mean output. A dictionary feature's is
     undefined without its dictionary's weights, and a superposition's without its members.
     A neuron needs none of them.
+
+    Args:
+        model: Scan evidence or submission whose unit kind must match its profile fields.
     """
     kind = model.identifier.kind
     for field, owner, unit, why in (

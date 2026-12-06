@@ -63,8 +63,6 @@ openinterpretability/cli_score.py::_summary
 openinterpretability/cli_submission.py::read_specificity
 openinterpretability/concepts.py::_documents
 openinterpretability/concepts.py::build_concept
-openinterpretability/core/answer_records.py::check_answers
-openinterpretability/core/costs.py::by_agent
 openinterpretability/corpus.py::_sample_hub
 openinterpretability/corpus_rebuild.py::_build
 openinterpretability/crossref.py::crossref

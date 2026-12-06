@@ -84,6 +84,9 @@ def shown_families(check: ManifoldCheck) -> list[FamilyManifold]:
     """The families with a shape (p below :data:`SIGNIFICANT`) on which the pole is active.
 
     A circle must also be round (:data:`MIN_ROUNDNESS`).
+
+    Args:
+        check: Multi-dimensional feature check holding the families to filter.
     """
     return [
         f
@@ -95,7 +98,11 @@ def shown_families(check: ManifoldCheck) -> list[FamilyManifold]:
 
 
 def format_for_proposer(check: ManifoldCheck) -> str:
-    """The proposer's note on the check, with the allowed hypothesis form when a shape shows."""
+    """The proposer's note on the check, with the allowed hypothesis form when a shape shows.
+
+    Args:
+        check: Multi-dimensional feature check to summarize for the proposer prompt.
+    """
     axes = ", ".join(f"N{p.neuron_idx}{'+' if p.pole == 'positive' else '-'}" for p in check.poles)
     note = (
         f"\nJoint strengths of this pole and its partners ({axes}) on the activating set: "
