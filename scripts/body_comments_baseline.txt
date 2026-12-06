@@ -60,11 +60,6 @@ openinterpretability/explain_print.py::print_result
 openinterpretability/explanation_registry.py::registry_mismatches
 openinterpretability/half_precision.py::recorded_pass
 openinterpretability/half_precision.py::rederived
-openinterpretability/harness/heads.py::scan_head
-openinterpretability/harness/hooks.py::NeuronHookRunner.hooks
-openinterpretability/harness/jlens.py::direction_lens
-openinterpretability/harness/layer_major.py::LayerScheduler.installed
-openinterpretability/harness/layer_major.py::_hooks_per_thread
 openinterpretability/harness/memory.py::recompute_below
 openinterpretability/harness/patcher.py::ActivationPatcher.patch
 openinterpretability/harness/patchscope.py::_continue
