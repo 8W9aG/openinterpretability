@@ -43,6 +43,7 @@ from openinterpretability.core.profiles import output_site_of
 from openinterpretability.core.schemas import DictionaryProfile
 from openinterpretability.harness.dictionary_presets import (  # noqa: F401 - re-exported
     DICTIONARIES,
+    LOCAL_REVISION,
     DictionarySpec,
     dictionary_spec,
 )
@@ -167,10 +168,31 @@ def _read(local: Path) -> dict[str, torch.Tensor]:
     return load_file(str(local))
 
 
+def missing_local_weights(profile: DictionaryProfile | None) -> Path | None:
+    """Return the missing file path when ``profile`` names local-only weights not on disk.
+
+    Args:
+        profile: The submission's dictionary profile, or ``None``.
+
+    Returns:
+        The missing local path, or ``None`` when the weights are on the Hub or present.
+
+    Examples:
+        >>> missing_local_weights(None) is None
+        True
+    """
+    if profile is None or profile.revision != LOCAL_REVISION:
+        return None
+    local = Path(profile.repo) / profile.path
+    return None if local.exists() else local
+
+
 def _fetch(repo: str, revision: str | None, path: str) -> Path:
     local = Path(repo) / path
-    if local.exists():  # a local directory in tests
+    if local.exists():  # a local directory in tests or a local-only export
         return local
+    if revision == LOCAL_REVISION:
+        raise FileNotFoundError(f"local dictionary weights {local} are not present here")
     from huggingface_hub import hf_hub_download
 
     return Path(hf_hub_download(repo, path, revision=revision))

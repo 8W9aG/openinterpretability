@@ -213,45 +213,41 @@ class _Reproducer:
         """(status, mismatches, warnings) for the record at ``path``."""
         from pydantic import ValidationError
 
+        from openinterpretability import reproduce_policy as policy
+        from openinterpretability import signing
         from openinterpretability.core.schemas import AuditRecord
         from openinterpretability.reproduce import reproduce_record
         from openinterpretability.reproduce_explanation import check_path, is_explanation
-        from openinterpretability.signing import (
-            SignatureError,
-            SignatureOutsideWindow,
-            verify_record,
-        )
 
         if is_explanation(path):  # #4793
             return check_path(self, path)
         notes = []
         try:
-            signer = verify_record(path, self.signers, self.landed.get(path.resolve()))
-        except SignatureOutsideWindow as exc:
+            signer = signing.verify_record(path, self.signers, self.landed.get(path.resolve()))
+        except signing.SignatureOutsideWindow as exc:
             signer, notes = None, [f"{exc}, so it is reproduced"]
-        except SignatureError as exc:
+        except signing.SignatureError as exc:
             return "FAILED", [str(exc)], []
         if signer and not self.include_signed:
             return f"SIGNED by {signer} (reproduction skipped)", [], []
         try:
-            record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: codec case
+            record = AuditRecord.model_validate_json(text)
         except ValidationError:
             return "FAILED", ["invalid experiment record"], []
         record, aside = self.corrected(record, notes)
         if aside:
             return self.set_aside(path, aside, notes)
+        if signer and (missing := policy.missing_local_weights_note(record)):
+            return f"SIGNED by {signer} (reproduction skipped)", [], [*notes, missing]
         reason = self.refusal(record)
         if reason:
             return "FAILED", [reason], notes
         report = reproduce_record(
-            record,
-            self.runner(record),
-            self.tolerance,
-            path,
+            record, self.runner(record), self.tolerance, path,
             self.scan_corpus(record, path, notes),
-            measurements_only=self.measurements_only,
-            scan_runner=self.runner(record, scan=True),
-        )
+            measurements_only=self.measurements_only, scan_runner=self.runner(record, scan=True),
+        )  # fmt: skip
         status = "FAILED" if report.mismatches else "REPRODUCED"
         return status, report.mismatches, notes + report.warnings
 
@@ -320,13 +316,15 @@ class _Reproducer:
 
     def refusal(self, record) -> str | None:
         """Why ``record`` can't be reproduced here, or ``None``."""
+        from openinterpretability import reproduce_policy as policy
         from openinterpretability.reproduce import check_protocol, pinned_environment
-        from openinterpretability.reproduce_policy import preset_dictionary
 
         model = record.submission.identifier.model_name
         reason = self.model_refusal(model, pinned_environment(record)[0])
-        if reason is None and self.allowed_models and not preset_dictionary(record):
+        if reason is None and self.allowed_models and not policy.preset_dictionary(record):
             reason = f"its dictionary is not a preset's ({DICTIONARIES})"
+        if reason is None:
+            reason = policy.missing_local_weights_note(record)
         if reason is None and not self.measurements_only:
             reason = check_protocol(record)
         return reason
