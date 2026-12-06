@@ -1,9 +1,8 @@
 """What an experiment cost to run: wall time per stage and usage per LLM call.
 
-Reported, never gated. Each command measures its own stages in a per-process collector
-(:func:`stage`, :func:`add_call`). The files that it writes carry the costs forward:
-evidence → submission → record, and score task → scores → record. So a record holds the
-cost of every step of the experiment that produced it.
+Reported, never gated. Each command measures stages in a per-process collector (:func:`stage`,
+:func:`add_call`). Written files carry costs forward (evidence → submission → record; score task
+→ scores → record), so each record holds the cost of every step that produced it.
 
 When ``OPENINTERPRETABILITY_COSTS_LOG`` is set, every command also appends its measurements to
 that JSON-lines ledger. ``open-interpretability costs`` summarises the ledger.
@@ -117,13 +116,22 @@ class ExternalUsage(RequestUsage):
 
     @classmethod
     def of(cls, requests: list[RequestUsage], **kw: Any) -> ExternalUsage:
-        """Totals over ``requests``, keeping each one."""
+        """Totals over ``requests``, keeping each one.
+
+        Args:
+            requests: Per-request token records to sum.
+            kw: Extra :class:`ExternalUsage` fields such as ``model`` or ``source``.
+        """
         keys = [k for k in RequestUsage.model_fields if k != "at"]
         totals = {k: sum(getattr(r, k) for r in requests) for k in keys}
         return cls(requests=len(requests), per_request=requests, **totals, **kw)
 
     def call_fields(self, model: str) -> dict[str, Any]:
-        """Token, cost and price-table fields of an :class:`LLMCall` answered by ``model``."""
+        """Token, cost and price-table fields of an :class:`LLMCall` answered by ``model``.
+
+        Args:
+            model: Recorded model name used to look up list prices when cost is unset.
+        """
         writes = self.cache_write_5m_tokens + self.cache_write_1h_tokens
         fields = {
             "prompt_tokens": self.input_tokens + self.cache_read_tokens + writes,
@@ -194,7 +202,11 @@ class ExperimentCosts(StrictModel):
 
 
 def merge(*parts: ExperimentCosts | None) -> ExperimentCosts | None:
-    """Join the costs of several commands of one experiment, or ``None`` when all are ``None``."""
+    """Join the costs of several commands of one experiment, or ``None`` when all are ``None``.
+
+    Args:
+        parts: Cost records from separate experiment commands, with None skipped.
+    """
     present = [p for p in parts if p is not None]
     if not present:
         return None
@@ -222,6 +234,10 @@ def add_stage(name: str, seconds: float) -> None:
     """Record that stage ``name`` took ``seconds``, rounded to the millisecond, and its memory.
 
     The CUDA peak is reset for the next stage, and MPS's cache is released.
+
+    Args:
+        name: Stage label such as ``scan`` or ``gates``.
+        seconds: Elapsed wall-clock time for the stage.
     """
     rss, cuda = _peak_memory_mb()
     timing = StageTiming(
@@ -247,6 +263,7 @@ def _peak_memory_mb() -> tuple[int | None, int | None]:
 
 
 def _cuda_peak_mb() -> int | None:
+    """Return peak PyTorch CUDA allocation in MiB since the last reset, or None."""
     torch = sys.modules.get("torch")  # never import torch just to ask
     if torch is None or not torch.cuda.is_available() or not torch.cuda.is_initialized():
         return None
@@ -257,9 +274,8 @@ def _cuda_peak_mb() -> int | None:
 def _release_mps_cache() -> None:
     """Give memory that PyTorch's MPS allocator keeps for reuse back to the system.
 
-    On Apple silicon the GPU uses the same memory as the CPU. The allocator keeps every
-    freed block, so over an audit's stages it held 2.8 GB above the weights for
-    Qwen2.5-0.5B. Each stage needs different blocks, so the next stage loses little.
+    On Apple silicon the GPU shares CPU memory, and the allocator keeps freed blocks (2.8 GB
+    above Qwen2.5-0.5B weights across stages). Later stages use new blocks, so little is lost.
     """
     torch = sys.modules.get("torch")
     if torch is None or not torch.backends.mps.is_available():
@@ -269,20 +285,29 @@ def _release_mps_cache() -> None:
 
 
 def _reset_cuda_peak() -> None:
+    """Reset PyTorch's CUDA peak memory counter when CUDA is already initialised."""
     torch = sys.modules.get("torch")
     if torch is not None and torch.cuda.is_available() and torch.cuda.is_initialized():
         torch.cuda.reset_peak_memory_stats()
 
 
 def add_call(call: LLMCall) -> None:
-    """Record one LLM request of this process."""
+    """Record one LLM request of this process.
+
+    Args:
+        call: Completed LLM call measurement to append to the process collector.
+    """
     with _LOCK:
         _calls.append(call)
 
 
 @contextmanager
 def stage(name: str) -> Iterator[None]:
-    """Time the ``with`` block as stage ``name``, also when it raises."""
+    """Time the ``with`` block as stage ``name``, also when it raises.
+
+    Args:
+        name: Stage label recorded when the block exits.
+    """
     _reset_cuda_peak()
     start = time.perf_counter()
     try:
@@ -297,6 +322,11 @@ def laps() -> Callable[[str], None]:
     last = time.perf_counter()
 
     def lap(name: str) -> None:
+        """Record the elapsed time since the previous lap as stage ``name``.
+
+        Args:
+            name: Stage label for the finished interval.
+        """
         nonlocal last
         now = time.perf_counter()
         add_stage(name, now - last)
@@ -312,16 +342,24 @@ def measured() -> ExperimentCosts:
 
 
 def usage_path(answer: Path) -> Path:
-    """Where an answer's usage goes: ``ev.hypothesis.json`` → ``ev.hypothesis.usage.json``."""
+    """Where an answer's usage goes: ``ev.hypothesis.json`` → ``ev.hypothesis.usage.json``.
+
+    Args:
+        answer: Path to an external agent's JSON answer file.
+    """
     return answer.with_name(answer.name.removesuffix(".json") + ".usage.json")
 
 
 def add_external(agent: str, model: str, prompt: Path, answer: Path) -> None:
     """Record a prompt answered from a file.
 
-    Records the prompt's size and the time between the prompt and the answer being
-    written (no stage when the prompt file is gone). Also records the answerer's tokens
-    and cost when ``usage_path(answer)`` exists.
+    Records prompt size, elapsed time and usage from ``usage_path(answer)`` when present.
+
+    Args:
+        agent: Agent role name such as ``proposer`` or ``reviewer``.
+        model: Recorded model name for pricing and logging.
+        prompt: Prompt file written for the external agent.
+        answer: Answer file written by the external agent.
     """
     if prompt.exists() and answer.exists():
         add_stage(agent, answer.stat().st_mtime - prompt.stat().st_mtime)
@@ -337,8 +375,12 @@ def add_external(agent: str, model: str, prompt: Path, answer: Path) -> None:
 def _check_model(usage: ExternalUsage, model: str, usage_file: Path) -> None:
     """Warn when the transcript names a different model from the recorded one.
 
-    No warning when ``$OPENINTERPRETABILITY_MODEL_ALIASES`` says a proxy renamed the model. The
-    recorded model is the one priced.
+    Skips warning when ``$OPENINTERPRETABILITY_MODEL_ALIASES`` is set; prices ``model``.
+
+    Args:
+        usage: Parsed external usage data from the answerer transcript.
+        model: Recorded model name that will be stored and priced.
+        usage_file: Path to the usage file, named in the warning message.
     """
     from openinterpretability.agents.base import MODEL_ALIASES_ENV
 
@@ -356,7 +398,11 @@ def _check_model(usage: ExternalUsage, model: str, usage_file: Path) -> None:
 
 
 def usage_of(responses: Iterable[object]) -> dict[str, int | float]:
-    """Token counts and cost summed over raw LiteLLM responses (one per attempt)."""
+    """Token counts and cost summed over raw LiteLLM responses (one per attempt).
+
+    Args:
+        responses: Raw LiteLLM response objects collected across retries.
+    """
     totals: dict[str, int | float] = {"attempts": 0}
     for response in responses:
         totals["attempts"] += 1
@@ -376,6 +422,11 @@ def usage_of(responses: Iterable[object]) -> dict[str, int | float]:
 
 
 def _cost(response: object) -> float | None:
+    """Return USD cost reported by or computed for one LiteLLM response, or None.
+
+    Args:
+        response: Raw LiteLLM response object from one completion attempt.
+    """
     hidden = getattr(response, "_hidden_params", None) or {}
     if hidden.get("response_cost") is not None:
         return float(hidden["response_cost"])
@@ -388,7 +439,12 @@ def _cost(response: object) -> float | None:
 
 
 def append_ledger(command: str, seconds: float) -> None:
-    """Append this process's measurements to ``$OPENINTERPRETABILITY_COSTS_LOG``, if set."""
+    """Append this process's measurements to ``$OPENINTERPRETABILITY_COSTS_LOG``, if set.
+
+    Args:
+        command: CLI command name written to the ledger entry.
+        seconds: Total wall-clock seconds for the command.
+    """
     path = os.environ.get(LEDGER_ENV)
     if not path:
         return
@@ -407,10 +463,12 @@ def by_agent(
 ) -> list[dict[str, Any]]:
     """LLM cost per experiment for each (role, model), from (verdict status, costs) pairs.
 
-    An experiment counts as priced for a role and model when every one of its calls there
-    has a cost. ``mean_usd`` averages over priced experiments, and ``usd_per_verified``
-    divides their total by how many of them were VERIFIED. ``name`` maps a call's model to
-    the name it is grouped under (e.g., ``openinterpretability.core.agent_names.canonical_agent``).
+    An experiment counts as priced when every call for that role and model has a cost.
+    ``mean_usd`` averages priced runs; ``usd_per_verified`` divides by VERIFIED runs.
+
+    Args:
+        experiments: Pairs of ``(verdict_status, costs)`` across experiments.
+        name: Normaliser mapping a call's model name to its display group name.
     """
     groups: dict[tuple[str, str], dict[str, float]] = {}
     for status, run in experiments:
@@ -421,6 +479,7 @@ def by_agent(
             g = groups.setdefault(key, {"experiments": 0, "priced": 0, "usd": 0.0, "verified": 0})
             g["experiments"] += 1
             priced = [c.cost_usd for c in cs if c.cost_usd is not None]
+            # Count an experiment as priced only when every call in the group has a cost.
             if len(priced) == len(cs):
                 g["priced"] += 1
                 g["usd"] += sum(priced)
