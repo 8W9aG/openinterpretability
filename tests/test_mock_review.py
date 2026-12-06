@@ -621,4 +621,7 @@ def test_measure_cli_probes_text_json_and_conflicts(tmp_path, monkeypatch, toy_r
         cli, ["measure", str(ev_path), "--probes", str(probes_path), "--text", "hi"]
     )
     assert conflict.exit_code == 2
-    assert "Use --hypothesis, --probes, --pair, or --text / --file alone" in conflict.output
+    assert (
+        "Use --simulate, --hypothesis, --probes, --pair, or --text / --file alone"
+        in conflict.output
+    )

@@ -42,15 +42,17 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
    - `output_effect`: for a neuron pole or a dictionary latent, one or two sentences on what the model writes when the unit is clamped high on neutral text: the tokens, topic or style that the continuation drifts to. Base it on the promoted tokens and on what follows the peaks. If you expect no visible effect, say so. The submission is refused without it (#3211). For an attention head, leave it null. It is scored by steering, reported and not gated.
    - `self_checks`: up to 30 `{text, predicted_active}` items for the shared test set from step 4, labelled strictly by that draft's `explanation` (#9205). Never leave out a near miss that measured above the line.
    - `drafts_considered`: in your final answer, set this to the number of candidate drafts you wrote and scored (for example `3`–`5`, #9211).
-6. Score every draft's test set and counterfactual pairs before you submit (#9210, #9211). Never guess `expected_delta`. Test candidate pairs with `--pair` (repeat for each pair), or score all candidate draft files together in one command:
+6. Score every draft's test set and counterfactual pairs before you submit (#9210, #9211, #9220). Never guess `expected_delta`. Check pairs with `--pair`, simulate one draft with `--simulate`, or score all draft files together:
    ```bash
    uv run open-interpretability measure <name>.json --pair "<base>" "<counterfactual>" <expected_delta>
+   uv run open-interpretability measure <name>.json --simulate "<explanation>"
    uv run open-interpretability measure <name>.json \
      --hypothesis <name>.draft-1.json \
      --hypothesis <name>.draft-2.json \
-     --hypothesis <name>.draft-3.json
+     --hypothesis <name>.draft-3.json \
+     --jev
    ```
-   For each pair, `--pair` prints the observed delta, the expected delta and `agree` or `disagree` under the review's tolerances. Fix or replace each pair that disagrees or is unmeasured: adjust `expected_delta` to match the measured change, or replace a broken pair. Passing multiple `--hypothesis` files measures each unique text once, prints every draft's balanced accuracy, specificity, sensitivity and counterfactual agreeing share, and names the winner: the draft with the highest balanced accuracy that also passes the counterfactual check. If no draft passes, revise the drafts and measure again until the winner passes.
+   For each pair, `--pair` prints the observed delta, the expected delta and `agree` or `disagree` under the review's tolerances. Fix or replace each pair that disagrees or is unmeasured. Adjust `expected_delta` to match the measured change, or replace a broken pair. Passing multiple `--hypothesis` files measures each unique text once and names the winner. Add `--jev` to score drafts on held-in scan windows and rank eligible drafts by Jev AUROC. Without `TYPESAFE_API_KEY`, omit `--jev` to rank by `self_checks` balanced accuracy. The winner must pass the counterfactual check. If no draft passes, revise the drafts and measure again until one passes.
 
 ## Output
 

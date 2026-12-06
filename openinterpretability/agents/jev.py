@@ -31,6 +31,8 @@ DETECTION_THRESHOLD = 0.35
 FUZZING_THRESHOLD = 0.20
 # What the hypothesis predicts for a probe (#9222): calibrated in docs/analyses/label-flags.md.
 LABEL_THRESHOLD = 0.2
+# Held-in scan draft simulator cutoff (#9220): calibrated in docs/analyses/draft-simulator.md.
+SIMULATION_THRESHOLD = 0.45
 TIMEOUT_SECONDS = 45.0
 
 

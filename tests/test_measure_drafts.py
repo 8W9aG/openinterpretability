@@ -235,6 +235,136 @@ def test_measure_drafts_warns_on_mismatched_sets_no_winner_and_non_positive_scal
     )
 
 
+def test_measure_drafts_with_jev_ranks_by_auroc_and_reuses_sample(monkeypatch):
+    from openinterpretability.agents import jev
+
+    readings = {"pos1": (0.4, "p", 1), "neg1": (0.025, "n", 1)}
+    monkeypatch.setattr(
+        "openinterpretability.agents.proposer_refine.peak_reading",
+        lambda _r, _u, text: readings[text],
+    )
+    sample_calls: list[tuple] = []
+
+    def fake_sample(_r, _ev, _pol, *, corpus_path=None, n_windows=100, seed=0):
+        sample_calls.append((corpus_path, n_windows, seed))
+        return {
+            "unit": str(IDENT),
+            "corpus": "demo",
+            "scale": 4.0,
+            "threshold": 1.0,
+            "n_top": 1,
+            "n_weak": 1,
+            "n_inactive": 2,
+            "windows": [
+                {"text": "t", "tokens": ["t"], "peak": 3.5, "active": True, "bucket": "top"},
+                {"text": "w", "tokens": ["w"], "peak": 1.4, "active": True, "bucket": "weak_band"},
+                {
+                    "text": "i1",
+                    "tokens": ["i1"],
+                    "peak": 0.1,
+                    "active": False,
+                    "bucket": "inactive",
+                },
+                {
+                    "text": "i2",
+                    "tokens": ["i2"],
+                    "peak": 0.0,
+                    "active": False,
+                    "bucket": "inactive",
+                },
+            ],
+        }
+
+    monkeypatch.setattr("openinterpretability.measure_drafts.sample_scan_windows", fake_sample)
+    monkeypatch.setenv(jev.API_KEY_ENV, "test-key")
+
+    # Draft 1 has higher self_check BA (1.0), draft 2 has empty self_checks but better Jev AUROC.
+    # Draft 3 has perfect Jev AUROC but fails counterfactuals -> ineligible.
+    probs_by_expl = {
+        "d1_expl": [0.6, 0.4, 0.5, 0.2],  # AUROC 0.75
+        "d2_expl": [0.9, 0.7, 0.2, 0.1],  # AUROC 1.00
+        "d3_expl": [0.95, 0.8, 0.1, 0.05],  # AUROC 1.00 (fails cf)
+    }
+
+    def transport(payload: dict, _key: str) -> dict:
+        for expl, probs in probs_by_expl.items():
+            if expl in payload["state"]:
+                return {"answers": {f"t{i}": {"noul": p} for i, p in enumerate(probs, 1)}}
+        raise AssertionError("unexpected explanation")
+
+    good_pairs = [("pos1", "neg1", 0.75), ("neg1", "pos1", -0.75), ("neg1", "neg1", 0.0)]
+    bad_pairs = [("pos1", "neg1", -0.75), ("neg1", "pos1", 0.75), ("neg1", "neg1", 0.0)]
+    d1 = _draft("d1_expl", [("pos1", True), ("neg1", False)], good_pairs)
+    d2 = _draft("d2_expl", [], good_pairs)
+    d3 = _draft("d3_expl", [("pos1", True), ("neg1", False)], bad_pairs)
+
+    from openinterpretability.core import self_check as sc_mod
+
+    seen_counts: list[int | None] = []
+    real_measure_sc = sc_mod.measure_self_checks
+
+    def spy_measure_sc(*args, **kwargs):
+        seen_counts.append(kwargs.get("drafts_considered"))
+        return real_measure_sc(*args, **kwargs)
+
+    monkeypatch.setattr("openinterpretability.core.self_check.measure_self_checks", spy_measure_sc)
+    report = measure_drafts(
+        None,
+        _evidence(0.5, floor=False),
+        [("d1.json", d1), ("d2.json", d2), ("d3.json", d3)],
+        ReviewPolicy(),
+        use_jev=True,
+        n_windows=4,
+        seed=9,
+        jev_transport=transport,
+    )
+    assert seen_counts == [3, 3, 3]
+    assert sample_calls == [(None, 4, 9)]  # sampled once for all drafts
+    assert report["jev_simulation"] == {
+        "model": jev.MODEL,
+        "threshold": jev.SIMULATION_THRESHOLD,
+        "corpus": "demo",
+        "n_windows": 4,
+        "n_top": 1,
+        "n_weak": 1,
+        "n_inactive": 2,
+    }
+    assert report["winner_index"] == 1
+    assert report["winner_path"] == "d2.json"
+    assert [r["eligible"] for r in report["drafts"]] == [True, True, False]
+    assert [r["jev_auroc"] for r in report["drafts"]] == [0.75, 1.0, 1.0]
+
+    text = format_drafts_report(report)
+    assert "2. d2.json  jev AUROC 1.00 BA 1.00  BA n/a" in text
+    assert "Winner: draft 2 (d2.json), Jev AUROC 1.00 (BA 1.00) across 3 drafts." in text
+
+    # Tie-breaker with use_jev=True: Jev AUROC > None, then BA > spec > sens > order.
+    tie_rows = [
+        {
+            "eligible": True,
+            "jev_auroc": None,
+            "balanced_accuracy": 1.0,
+            "specificity": 1.0,
+            "sensitivity": 1.0,
+        },
+        {
+            "eligible": True,
+            "jev_auroc": 0.8,
+            "balanced_accuracy": 0.5,
+            "specificity": 0.5,
+            "sensitivity": 0.5,
+        },
+        {
+            "eligible": True,
+            "jev_auroc": 0.8,
+            "balanced_accuracy": 0.9,
+            "specificity": 0.8,
+            "sensitivity": 0.9,
+        },
+    ]
+    assert _pick_winner(tie_rows, use_jev=True) == 2
+
+
 def test_neuron_proposer_describes_best_of_several_drafts():
     claude_doc = (ROOT / ".claude" / "agents" / "neuron-proposer.md").read_text(encoding="utf-8")
     agy_doc = (ROOT / ".agents" / "agents" / "neuron-proposer.md").read_text(encoding="utf-8")
@@ -245,3 +375,5 @@ def test_neuron_proposer_describes_best_of_several_drafts():
         assert "drafts_considered" in doc
         assert "rivals" in doc
         assert "--hypothesis <name>.draft-1.json" in doc
+        assert "--simulate" in doc
+        assert "--jev" in doc

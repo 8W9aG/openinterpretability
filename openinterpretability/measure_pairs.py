@@ -8,7 +8,9 @@ and the policy tolerances so pre-submission checks match the review rule.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import click
@@ -301,3 +303,34 @@ def format_pairs_report(report: dict[str, Any]) -> str:
     lines.append(f"The review needs counterfactual reproduction >= {min_repro:g}.")
     lines.extend(format_pair_lines(report))
     return "\n".join(lines)
+
+
+def _run_pairs_mode(
+    evidence_file: Path,
+    pairs: tuple[tuple[str, str, float], ...],
+    policy: ReviewPolicy,
+    as_json: bool,
+    device: str,
+    dtype: str,
+) -> None:
+    """Validate ``pairs``, measure each pair on the unit, and print the report.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        pairs: The ``--pair`` triples ``(base, counterfactual, expected_delta)``.
+        policy: Review policy supplying delta tolerances and reproduction gate.
+        as_json: Print JSON, not lines of text.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+
+    Raises:
+        click.UsageError: When any ``expected_delta`` is not finite.
+    """
+    from openinterpretability.cli_measure import _echo_json, _load_evidence_runner
+
+    for _base, _cf, expected in pairs:
+        if not math.isfinite(expected):
+            raise click.UsageError(f"Expected delta must be finite, got {expected!r}.")
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+    report = measure_pairs(runner, evidence, pairs, policy)
+    _echo_json(report) if as_json else click.echo(format_pairs_report(report))

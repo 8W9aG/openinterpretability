@@ -8,12 +8,18 @@ passing counterfactual reproduction.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import click
 
 from openinterpretability.core.rivals import MAX_RIVALS
+from openinterpretability.measure_simulate import (
+    DEFAULT_SIMULATE_WINDOWS,
+    sample_scan_windows,
+    simulate_windows,
+)
 
 if TYPE_CHECKING:
     from openinterpretability.agents.proposer import HypothesisDraft
@@ -32,14 +38,16 @@ def _fmt_rate(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.2f}"
 
 
-def _pick_winner(rows: Sequence[dict[str, Any]]) -> int | None:
+def _pick_winner(rows: Sequence[dict[str, Any]], use_jev: bool = False) -> int | None:
     """Return the index of the best eligible draft in ``rows``, or ``None``.
 
-    An eligible draft passes the counterfactual check and has a measured balanced accuracy.
-    Ties go to higher specificity, then higher sensitivity, then the earlier draft.
+    An eligible draft passes the counterfactual check and has a score.
+    When ``use_jev`` is true, Jev AUROC ranks drafts first, then self-check BA,
+    specificity, sensitivity and earlier order.
 
     Args:
         rows: Per-draft score dictionaries from :func:`measure_drafts`.
+        use_jev: Rank by Jev simulation AUROC before self-check balanced accuracy.
 
     Returns:
         Zero-based winner index, or ``None`` when no draft is eligible.
@@ -48,19 +56,22 @@ def _pick_winner(rows: Sequence[dict[str, Any]]) -> int | None:
     if not eligible:
         return None
 
-    def rank_key(index: int) -> tuple[float, float, float, int]:
-        """Return the sort key for draft ``index``: BA, specificity, sensitivity, order.
+    # Use Jev AUROC first when enabled, because calibration showed AUROC beats cutoffs within-unit.
+    def rank_key(index: int) -> tuple[float, float, float, float, int]:
+        """Return the sort key for draft ``index``.
 
         Args:
             index: Zero-based draft index in ``rows``.
 
         Returns:
-            Sort tuple favouring higher BA, specificity, sensitivity and earlier order.
+            Sort tuple favouring higher Jev AUROC, BA, specificity, sensitivity and order.
         """
         row = rows[index]
+        jev_roc = -1.0 if not use_jev or row.get("jev_auroc") is None else row["jev_auroc"]
+        ba = -1.0 if row["balanced_accuracy"] is None else row["balanced_accuracy"]
         spec = -1.0 if row["specificity"] is None else row["specificity"]
         sens = -1.0 if row["sensitivity"] is None else row["sensitivity"]
-        return (row["balanced_accuracy"], spec, sens, -index)
+        return (jev_roc, ba, spec, sens, -index)
 
     return max(eligible, key=rank_key)
 
@@ -92,8 +103,10 @@ def _score_one_draft(
     n_drafts: int,
     policy: ReviewPolicy,
     read_peak: Any,
+    sim_sample: dict[str, Any] | None = None,
+    jev_transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Score one candidate draft's self-checks and counterfactual pairs using ``read_peak``.
+    """Score one candidate draft's self-checks, counterfactual pairs and optional Jev AUROC.
 
     Args:
         runner: Loaded model hook runner with a tokenizer.
@@ -105,6 +118,8 @@ def _score_one_draft(
         n_drafts: Total number of candidate drafts being compared.
         policy: Review policy supplying active line, gates and delta tolerances.
         read_peak: Cached peak reader for ``unit``.
+        sim_sample: Pre-sampled held-in scan windows for Jev scoring, or ``None``.
+        jev_transport: Optional Jev transport callable for tests.
 
     Returns:
         Per-draft score dictionary with eligibility and warnings.
@@ -118,30 +133,32 @@ def _score_one_draft(
     ]
     pair_report = measure_pairs(runner, evidence, draft_pairs, policy, read_peak=read_peak)
     check = measure_self_checks(
-        runner,
-        unit,
-        scale,
-        draft.self_checks,
-        policy,
-        drafts_considered=n_drafts,
-        read_peak=read_peak,
+        runner, unit, scale, draft.self_checks, policy,
+        drafts_considered=n_drafts, read_peak=read_peak,
+    )  # fmt: skip
+    sim = (
+        simulate_windows(evidence, draft.explanation, sim_sample, transport=jev_transport)
+        if sim_sample is not None
+        else None
     )
-    # Eligibility requires passing counterfactuals and at least one measured self-check text.
-    eligible = bool(pair_report["passed"]) and check.balanced_accuracy is not None
-    warnings = [*self_check_warnings(check, policy), *pair_check_warnings(pair_report, policy)]
-    return {
-        "path": path_label,
-        "explanation": draft.explanation,
-        "balanced_accuracy": check.balanced_accuracy,
-        "specificity": check.specificity,
-        "sensitivity": check.sensitivity,
-        "counterfactual_agreed": pair_report["agreed"],
+    has_score = check.balanced_accuracy is not None or (
+        sim is not None and sim["auroc"] is not None
+    )
+    warns = [*self_check_warnings(check, policy), *pair_check_warnings(pair_report, policy)]
+    # Eligibility requires passing counterfactuals and at least one measured score.
+    row: dict[str, Any] = {
+        "path": path_label, "explanation": draft.explanation,
+        "balanced_accuracy": check.balanced_accuracy, "specificity": check.specificity,
+        "sensitivity": check.sensitivity, "counterfactual_agreed": pair_report["agreed"],
         "counterfactual_measured": pair_report["measured"],
         "counterfactual_reproduction": pair_report["reproduction"],
         "counterfactual_passed": pair_report["passed"],
-        "eligible": eligible,
-        "warnings": warnings,
-    }
+        "eligible": bool(pair_report["passed"]) and has_score, "warnings": warns,
+    }  # fmt: skip
+    if sim is not None:
+        row["jev_auroc"] = sim["auroc"]
+        row["jev_balanced_accuracy"] = sim["balanced_accuracy"]
+    return row
 
 
 def _top_warnings(same_set: bool, winner_index: int | None) -> list[str]:
@@ -198,23 +215,53 @@ def _cached_peak_reader(runner: Any, unit: Any):
     return read_peak
 
 
+def _jev_meta(sim_sample: dict[str, Any]) -> dict[str, Any]:
+    """Return Jev simulation sample metadata for the multi-draft report.
+
+    Args:
+        sim_sample: Held-in scan window sample from :func:`sample_scan_windows`.
+
+    Returns:
+        Summary dictionary with model, threshold, corpus and window counts.
+    """
+    from openinterpretability.agents import jev
+
+    return {
+        "model": jev.MODEL, "threshold": jev.SIMULATION_THRESHOLD,
+        "corpus": sim_sample["corpus"], "n_windows": len(sim_sample["windows"]),
+        "n_top": sim_sample["n_top"], "n_weak": sim_sample["n_weak"],
+        "n_inactive": sim_sample["n_inactive"],
+    }  # fmt: skip
+
+
 def measure_drafts(
     runner: Any,
     evidence: Any,
     drafts: Sequence[tuple[str, HypothesisDraft]],
     policy: ReviewPolicy,
+    *,
+    use_jev: bool = False,
+    corpus_path: Path | None = None,
+    n_windows: int = DEFAULT_SIMULATE_WINDOWS,
+    seed: int = 0,
+    jev_transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Score candidate ``drafts`` on ``evidence``'s unit and pick the best eligible draft.
 
     Each unique text across all drafts' ``self_checks`` and ``counterfactuals`` is measured
-    once through a shared cache. The winner has the highest balanced accuracy among drafts
-    that pass ``policy.min_counterfactual_reproduction``.
+    once through a shared cache. With ``use_jev``, one shared held-in scan window sample
+    scores every draft with Jev and ranks eligible drafts by Jev AUROC (#9220).
 
     Args:
         runner: Loaded model hook runner with a tokenizer.
         evidence: Scan evidence naming the unit and holding its top examples.
         drafts: Candidate ``(path_or_label, draft)`` pairs to score together.
         policy: Review policy supplying active line, gates and delta tolerances.
+        use_jev: Score each draft with Jev on shared held-in scan windows.
+        corpus_path: Optional corpus path for Jev scan window sampling.
+        n_windows: Target held-in window count when ``use_jev`` is true.
+        seed: Deterministic RNG seed for Jev window sampling.
+        jev_transport: Optional Jev transport callable for tests.
 
     Returns:
         Unit metadata, shared-test-set flag, winner index and path, per-draft scores and
@@ -238,29 +285,38 @@ def measure_drafts(
         raise click.ClickException("The evidence has no positive max activation.")
     unit = submission_unit(evidence)
     read_peak = _cached_peak_reader(runner, unit)
+    sim_sample = (
+        sample_scan_windows(
+            runner, evidence, policy, corpus_path=corpus_path, n_windows=n_windows, seed=seed
+        )
+        if use_jev
+        else None
+    )
+    from functools import partial
+
     # Score every draft with the same cached readings so shared texts run once.
     n_drafts = len(drafts)
-    rows = [
-        _score_one_draft(runner, evidence, unit, scale, label, draft, n_drafts, policy, read_peak)
-        for label, draft in drafts
-    ]
-    same_set = _same_test_set(drafts)
-    winner_index = _pick_winner(rows)
-    return {
-        "unit": str(evidence.identifier),
-        "max_activation": scale,
+    score = partial(
+        _score_one_draft, runner, evidence, unit, scale,
+        n_drafts=n_drafts, policy=policy, read_peak=read_peak,
+        sim_sample=sim_sample, jev_transport=jev_transport,
+    )  # fmt: skip
+    rows = [score(path_label=label, draft=draft) for label, draft in drafts]
+    same_set, winner_index = _same_test_set(drafts), _pick_winner(rows, use_jev=use_jev)
+    report: dict[str, Any] = {
+        "unit": str(evidence.identifier), "max_activation": scale,
         "activation_threshold": policy.activation_threshold,
         "first_token_floor": bool(evidence.first_token_floor),
-        "min_specificity": policy.min_specificity,
-        "min_sensitivity": policy.min_sensitivity,
+        "min_specificity": policy.min_specificity, "min_sensitivity": policy.min_sensitivity,
         "min_counterfactual_reproduction": policy.min_counterfactual_reproduction,
-        "drafts_considered": n_drafts,
-        "same_test_set": same_set,
+        "drafts_considered": n_drafts, "same_test_set": same_set,
         "winner_index": winner_index,
         "winner_path": None if winner_index is None else rows[winner_index]["path"],
-        "drafts": rows,
-        "warnings": _top_warnings(same_set, winner_index),
-    }
+        "drafts": rows, "warnings": _top_warnings(same_set, winner_index),
+    }  # fmt: skip
+    if sim_sample is not None:
+        report["jev_simulation"] = _jev_meta(sim_sample)
+    return report
 
 
 def _draft_lines(row: dict[str, Any], index: int, is_winner: bool) -> list[str]:
@@ -280,8 +336,13 @@ def _draft_lines(row: dict[str, Any], index: int, is_winner: bool) -> list[str]:
     cf_rate = _fmt_rate(row["counterfactual_reproduction"])
     cf_status = "PASS" if row["counterfactual_passed"] else "FAIL"
     mark = "  <- WINNER" if is_winner else ""
+    jev_part = (
+        f"  jev AUROC {_fmt_rate(row['jev_auroc'])} BA {_fmt_rate(row['jev_balanced_accuracy'])}"
+        if "jev_auroc" in row
+        else ""
+    )
     lines = [
-        f"{index}. {row['path']}  BA {ba}  spec {spec}  sens {sens}  "
+        f"{index}. {row['path']}{jev_part}  BA {ba}  spec {spec}  sens {sens}  "
         f"cf {row['counterfactual_agreed']}/{row['counterfactual_measured']} "
         f"({cf_rate}, {cf_status}){mark}"
     ]
@@ -343,9 +404,14 @@ def format_drafts_report(report: dict[str, Any]) -> str:
     n_drafts = report["drafts_considered"]
     if winner is not None:
         win = report["drafts"][winner]
+        if report.get("jev_simulation") and win.get("jev_auroc") is not None:
+            metric = (
+                f"Jev AUROC {win['jev_auroc']:.2f} (BA {_fmt_rate(win['jev_balanced_accuracy'])})"
+            )
+        else:
+            metric = f"balanced accuracy {win['balanced_accuracy']:.2f}"
         lines.append(
-            f"Winner: draft {winner + 1} ({win['path']}), "
-            f"balanced accuracy {win['balanced_accuracy']:.2f} across {n_drafts} drafts."
+            f"Winner: draft {winner + 1} ({win['path']}), {metric} across {n_drafts} drafts."
         )
         lines.append(
             f"Submit it with up to {MAX_RIVALS} other drafts' explanations in rivals "
@@ -355,3 +421,53 @@ def format_drafts_report(report: dict[str, Any]) -> str:
         lines.append(f"Winner: none (0 of {n_drafts} drafts eligible).")
     lines.extend(f"Warning: {warning}" for warning in report["warnings"])
     return "\n".join(lines)
+
+
+def _run_drafts_mode(
+    evidence_file: Path,
+    hypothesis_files: tuple[Path, ...],
+    policy: ReviewPolicy,
+    as_json: bool,
+    device: str,
+    dtype: str,
+    *,
+    use_jev: bool = False,
+    corpus: Path | None = None,
+    windows: int = DEFAULT_SIMULATE_WINDOWS,
+    seed: int = 0,
+) -> None:
+    """Validate ``hypothesis_files``, score them with one cache, and print the ranking.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        hypothesis_files: Two or more hypothesis draft JSON files.
+        policy: Review policy supplying gate thresholds.
+        as_json: Print JSON, not lines of text.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+        use_jev: Also score each draft with Jev on shared held-in scan windows.
+        corpus: Optional scan corpus path for Jev simulation.
+        windows: Target held-in window count for Jev simulation.
+        seed: Deterministic RNG seed for Jev sampling.
+
+    Raises:
+        click.ClickException: When Jev fails or the evidence has no positive max activation.
+    """
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.cli_measure import _echo_json, _load_evidence_runner
+    from openinterpretability.core.exceptions import AgentError
+
+    # Validate every draft file before loading the model so schema errors fail fast.
+    loaded = [
+        (str(p), HypothesisDraft.model_validate_json(p.read_text(encoding="utf-8")))
+        for p in hypothesis_files
+    ]
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+    try:
+        report = measure_drafts(
+            runner, evidence, loaded, policy,
+            use_jev=use_jev, corpus_path=corpus, n_windows=windows, seed=seed,
+        )  # fmt: skip
+    except AgentError as exc:
+        raise click.ClickException(str(exc)) from exc
+    _echo_json(report) if as_json else click.echo(format_drafts_report(report))
