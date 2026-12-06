@@ -3,16 +3,16 @@
  "prompt": "The sun rises in the",
  "position": -1,
  "answer": " east",
- "explained_share": 0.0022870384914053547,
+ "explained_share": 0.0022857716967811127,
  "blocked_share": 0.0001290875780532688,
- "prompt_coverage": 0.001748676800609528,
- "raw_coverage": 0.001748676800609528,
- "random_coverage": 0.006092754089752768,
+ "prompt_coverage": 0.0016179620623382434,
+ "raw_coverage": 0.0016179620623382434,
+ "random_coverage": -0.001122687223614427,
  "coverage_detail": {
   "random_matched": true,
-  "random_spread": 0.008626702511131958,
+  "random_spread": 0.005286238971660286,
   "heads_only": 0.0009441324822328538,
-  "poles_only": 0.00011676204148951808,
+  "poles_only": -0.000036228054801779196,
   "heads_kept": {
    "6": 1,
    "14": 1
@@ -326,7 +326,7 @@
   }
  ],
  "narration": null,
- "planned_experiments": 197129,
+ "planned_experiments": 197130,
  "run": null,
  "figures": {
   "tokens": [
@@ -837,12 +837,12 @@
     "weight": -0.0015
    }
   ],
-  "coverage": 0.001748676800609528,
+  "coverage": 0.0016179620623382434,
   "random_draws": [
-   -0.0054,
-   0.0033,
-   0.0185,
-   0.008
+   -0.0031,
+   -0.0088,
+   0.0045,
+   0.003
   ],
   "reading": {
    "L23/N3644−": [
@@ -906,12 +906,12 @@
    {
     "token": " east",
     "before": 0.6897,
-    "after": 0.6776
+    "after": 0.6774
    },
    {
     "token": " west",
     "before": 0.1109,
-    "after": 0.122
+    "after": 0.1222
    },
    {
     "token": " East",
@@ -921,12 +921,12 @@
    {
     "token": " southeast",
     "before": 0.0216,
-    "after": 0.0201
+    "after": 0.0202
    },
    {
     "token": " south",
     "before": 0.0163,
-    "after": 0.0166
+    "after": 0.0167
    }
   ],
   "groups": []
@@ -939,7 +939,7 @@
    "device": "cpu",
    "dtype": "float32",
    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
-   "openinterp_version": "0.7.0",
+   "openinterp_version": "0.7.1",
    "torch_version": "2.15.0+cu132",
    "transformers_version": "5.23.0",
    "streamed": null,
@@ -1228,7 +1228,6 @@
    "L7/N727−",
    "L21/N756+",
    "L12/N3339−",
-   "L8/N3308−",
    "L8/N139+",
    "L18/N66+",
    "L0/N689−",
@@ -1436,6 +1435,6 @@
   "random_seed": 0,
   "random_draws": 4
  },
- "package_version": "0.7.0",
- "written": "2026-12-06T00:20:55.343261Z"
+ "package_version": "0.7.1",
+ "written": "2026-12-06T02:27:06.117836Z"
 }

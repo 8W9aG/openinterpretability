@@ -3,16 +3,16 @@
  "prompt": "A week has seven days and a year has twelve",
  "position": -1,
  "answer": " days",
- "explained_share": 0.002133158979009375,
+ "explained_share": 0.0021276814255109145,
  "blocked_share": 0.000176789140500121,
- "prompt_coverage": 0.0037482970481200525,
- "raw_coverage": 0.0037482970481200525,
- "random_coverage": 0.009099700646552834,
+ "prompt_coverage": 0.0034827963413834573,
+ "raw_coverage": 0.0034827963413834573,
+ "random_coverage": 0.005277886788814262,
  "coverage_detail": {
   "random_matched": true,
-  "random_spread": 0.012367870083273015,
+  "random_spread": 0.012840034760721483,
   "heads_only": 0.002460002479566953,
-  "poles_only": 0.0017035095074488782,
+  "poles_only": 0.0013507888578723525,
   "heads_kept": {
    "6": 1,
    "14": 1
@@ -327,7 +327,7 @@
   }
  ],
  "narration": null,
- "planned_experiments": 220742,
+ "planned_experiments": 220743,
  "run": null,
  "figures": {
   "tokens": [
@@ -1023,12 +1023,12 @@
     "weight": -0.0007
    }
   ],
-  "coverage": 0.0037482970481200525,
+  "coverage": 0.0034827963413834573,
   "random_draws": [
-   0.0121,
-   0.0273,
-   -0.0064,
-   0.0035
+   0.0146,
+   0.0013,
+   -0.0139,
+   0.019
   ],
   "reading": {
    "L12/H0": [
@@ -1132,27 +1132,27 @@
    {
     "token": " days",
     "before": 0.4834,
-    "after": 0.358
+    "after": 0.3575
    },
    {
     "token": ".",
     "before": 0.3857,
-    "after": 0.5006
+    "after": 0.5007
    },
    {
     "token": ",",
     "before": 0.0303,
-    "after": 0.0476
+    "after": 0.0475
    },
    {
     "token": " months",
     "before": 0.0242,
-    "after": 0.0173
+    "after": 0.0176
    },
    {
     "token": " weeks",
     "before": 0.0182,
-    "after": 0.0108
+    "after": 0.0109
    }
   ],
   "groups": []
@@ -1165,7 +1165,7 @@
    "device": "cpu",
    "dtype": "float32",
    "model_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
-   "openinterp_version": "0.7.0",
+   "openinterp_version": "0.7.1",
    "torch_version": "2.15.0+cu132",
    "transformers_version": "5.23.0",
    "streamed": null,
@@ -1308,7 +1308,6 @@
    "L4/N1861+",
    "L11/N4284−",
    "L15/N61−",
-   "L8/N3308−",
    "L10/N2445+",
    "L15/N3370+",
    "L19/N428−",
@@ -1722,6 +1721,6 @@
   "random_seed": 0,
   "random_draws": 4
  },
- "package_version": "0.7.0",
- "written": "2026-12-06T00:22:21.389113Z"
+ "package_version": "0.7.1",
+ "written": "2026-12-06T02:28:43.944210Z"
 }
