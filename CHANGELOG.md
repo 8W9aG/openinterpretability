@@ -47,7 +47,7 @@ Ships with protocol version **0.11**.
 ### Fixed
 
 - **No dead deploy job in the auto-merge workflow** (`.github/workflows/auto-merge.yml`, #3532). Its *Deploy after auto-merge* job could never run, because a merge with the workflow token starts no workflow. The workflow no longer listens for closed PRs. `deploy.yml`'s 30-minute schedule deploys an auto-merged PR, as before (#3989).
-
+- **Create the fallback worker socket folder in `serve()` instead of `default_socket()`** (`openinterpretability/worker_socket.py`, `openinterpretability/model_worker.py`, #9464). Keeps `default_socket()` free of filesystem side effects.
 
 ## [0.7.0] - 2026-12-04
 
