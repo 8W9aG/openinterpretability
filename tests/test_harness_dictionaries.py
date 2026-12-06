@@ -137,3 +137,13 @@ def test_run_f_preset_reads_the_down_projections_of_a_local_export():
     assert spec.file(11) == "layer_11.safetensors"
     profile = dictionaries.spec_profile(spec, 3, n_features=2, density=0.5, tokens=1)
     assert profile.output_site == "mlp_out" and profile.path == "layer_3.safetensors"
+
+
+def test_layer_gate_logits_adds_output_bias():
+    x = torch.tensor([[1.0, -0.5, 0.25]])
+    w_in = torch.tensor([[0.5, -0.2], [0.3, 0.4], [-0.1, 0.6]])
+    b_in = torch.tensor([0.2, -0.3])
+    w_out = torch.tensor([[1.5, -0.5], [0.25, 0.75]])
+    b_out = torch.tensor([0.8, -0.6])
+    want = torch.nn.functional.gelu(x @ w_in + b_in) @ w_out + b_out
+    torch.testing.assert_close(dictionaries.layer_gate_logits(x, w_in, b_in, w_out, b_out), want)

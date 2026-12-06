@@ -107,3 +107,14 @@ def test_a_latent_scan_keeps_its_weak_band_sample(runner, spec, monkeypatch):
     scan = scan_feature(runner, ["abcde", "hello"], _ident(), spec, k=2)
     assert scan.weak_examples == ["weak"]
     assert seen == [(scan.examples, scan.first_token_floor)]
+
+
+def test_scan_latent_forwards_window_tokens_and_min_count(runner, spec):
+    long_text = "abcdefghij"
+    cut = scan_feature(runner, [long_text], _ident(), spec, window_tokens=4)
+    assert cut.windows == 4
+
+    low = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=1)
+    high = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=100)
+    assert low.confounds.min_count == 1 and high.confounds.min_count == 100
+    assert len(low.confounds.trigger_tokens) > len(high.confounds.trigger_tokens)
