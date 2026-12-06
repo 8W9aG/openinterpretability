@@ -60,9 +60,6 @@ openinterpretability/explain_print.py::print_result
 openinterpretability/explanation_registry.py::registry_mismatches
 openinterpretability/half_precision.py::recorded_pass
 openinterpretability/half_precision.py::rederived
-openinterpretability/harness/wiring.py::_top
-openinterpretability/harness/wiring_activations.py::_head_strength
-openinterpretability/harness/wiring_activations.py::_z_without
 openinterpretability/loop_bugs.py::Report.body
 openinterpretability/neuronpedia_baseline.py::report
 openinterpretability/neuronpedia_review.py::report
