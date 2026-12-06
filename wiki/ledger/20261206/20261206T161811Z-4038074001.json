@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-06T16:18:11Z","seed":4038074001,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L3/N1084-negative","record":null,"audit":"--model EleutherAI/pythia-70m --layer 3 --neuron 1084 --pole negative --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}
