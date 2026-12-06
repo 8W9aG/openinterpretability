@@ -3,9 +3,6 @@ openinterpretability/baseline.py::report
 openinterpretability/benchmark.py::freeze
 openinterpretability/blends.py::build_blend
 openinterpretability/builder/circuits.py::circuits_and_hubs
-openinterpretability/builder/tree.py::_add_experiment
-openinterpretability/builder/wiki.py::_page_meta
-openinterpretability/builder/wiki.py::_page_body
 openinterpretability/checks.py::check_registry
 openinterpretability/checks.py::_check_records
 openinterpretability/circuit_ids.py::update
