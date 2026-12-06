@@ -1,0 +1,1 @@
+- **Create the fallback worker socket folder in `serve()` instead of `default_socket()`** (`openinterpretability/worker_socket.py`, `openinterpretability/model_worker.py`, #9464). Keeps `default_socket()` free of filesystem side effects.
