@@ -186,6 +186,9 @@ class ExplanationInputs(StrictModel):
     blocked: list[str] = Field(default_factory=list)  # every blocked unit's label
     random_seed: int = 0  # the random baseline's seed (explain_coverage.prompt_coverage)
     random_draws: int = 4  # and its number of draws
+    # Dtype of the attribution graph (explain.Graph). None in records before #9162, which ran
+    # in the runner's dtype.
+    attribution_dtype: str | None = None
 
 
 def prompt_id(model: str, position: int, prompt: str) -> str:
