@@ -54,11 +54,6 @@ openinterpretability/half_precision.py::rederived
 openinterpretability/loop_bugs.py::Report.body
 openinterpretability/neuronpedia_baseline.py::report
 openinterpretability/neuronpedia_review.py::report
-openinterpretability/planner_claims.py::open_pr_claims
-openinterpretability/planner_effects.py::effect_draw
-openinterpretability/planner_sisters.py::_unmatched
-openinterpretability/planner_sisters.py::_sister
-openinterpretability/planner_superpositions.py::_candidate
 openinterpretability/reproduce.py::_check_example
 openinterpretability/reproduce.py::_compare_verdicts
 openinterpretability/reproduce.py::_compare_result

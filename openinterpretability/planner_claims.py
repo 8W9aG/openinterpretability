@@ -41,6 +41,10 @@ def claimed(key: str, claims: Sequence[str]) -> bool:
 
     A PR from this repository claims each key that its text contains. A
     :class:`ForkClaim` claims only the key that is equal to it.
+
+    Args:
+        key: The branch-safe claim key or unit slug to check.
+        claims: Claim texts and :class:`ForkClaim` entries from open PRs or branches.
     """
     return any(key == c if isinstance(c, ForkClaim) else key in c for c in claims)
 
@@ -50,6 +54,9 @@ def _fork_claim(branch: str) -> ForkClaim | None:
 
     The key must name one unit, so it holds exactly one layer part (``-L3-``). A follow-up's
     branch ends in the draw's time (``draw_steps.claim_branch``, #6066), which goes first.
+
+    Args:
+        branch: The head branch name of a cross-repository pull request.
     """
     from openinterpretability.planner import SKILLS  # here, because the planner imports this module
 
@@ -97,6 +104,7 @@ def open_pr_claims() -> list[str]:
     except (subprocess.SubprocessError, OSError):
         return []
     claims = []
+    # Restrict fork PRs to one validated branch key so untrusted PR text cannot bias draws.
     for pr in json.loads(out):
         if not pr.get("isCrossRepository", True):
             body = pr.get("body", "") if pr["headRefName"].startswith(BATCH_PREFIX) else ""

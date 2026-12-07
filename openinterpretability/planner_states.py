@@ -113,6 +113,10 @@ def load_states(wiki_dir: Path, model: str | None = None) -> dict[str, NeuronSta
     In full, the records of 4,619 experiments took 6.8 GB, and the draw was killed (#7537).
     No state's reader uses the evidence that a slim record lacks. When ``model`` is given,
     only that model's experiment directory is read (#7005).
+
+    Args:
+        wiki_dir: Registry directory that holds archived experiment records and errata.
+        model: Optional model identifier to restrict loading to one model directory.
     """
     from openinterpretability.builder.slim import SlimArchive
     from openinterpretability.builder.wiki import (
@@ -180,6 +184,11 @@ def states_of(pairs, errata, claims=None) -> dict[str, NeuronState]:
     them. The site build uses this function, so that it does not load the archive again. A
     second copy of every record made the deploy runner run out of memory. ``claims`` gives
     each record's claim by ``id()``, when the caller knows them (``build_tree``).
+
+    Args:
+        pairs: Sequence of ``(path, record)`` tuples ordered from oldest to newest.
+        errata: Loaded errata mapping applied to each archived record.
+        claims: Optional mapping from ``id(record)`` to its precomputed claim key.
     """
     from openinterpretability.core.errata import corrected
 
@@ -219,6 +228,11 @@ def standings(records, errata, claims=None) -> dict:
     """Map the slug of each native pole and head to its standing (``builder.standing``).
 
     ``claims`` gives each record's claim by ``id()``, when the caller knows them.
+
+    Args:
+        records: Archived audit records from which to build standings.
+        errata: Loaded errata mapping applied when building the experiment tree.
+        claims: Optional mapping from ``id(record)`` to its precomputed claim key.
     """
     from openinterpretability.builder.standing import native_standings
     from openinterpretability.builder.tree import build_tree
