@@ -38,11 +38,9 @@ openinterpretability/cli_score.py::_score_task
 openinterpretability/cli_score.py::_summary
 openinterpretability/cli_submission.py::read_specificity
 openinterpretability/corpus.py::_sample_hub
-openinterpretability/corpus_rebuild.py::_build
 openinterpretability/crossref.py::crossref
 openinterpretability/crossref.py::describe
 openinterpretability/crossref.py::format_for_reviewer
-openinterpretability/errata_checks.py::check_errata
 openinterpretability/evidence.py::_Texts.taggers
 openinterpretability/evidence.py::scan_evidence
 openinterpretability/evidence.py::load_texts
