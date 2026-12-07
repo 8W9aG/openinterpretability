@@ -1,0 +1,328 @@
+{
+  "since": "2026-11-20",
+  "broad_share": 0.03,
+  "total_records": 5919,
+  "recent_records": 2547,
+  "primary_recent_records": 2395,
+  "primary_window": {
+    "overall": {
+      "external/claude-opus-5-5": {"n": 688, "verified": 230, "rate": 0.334302, "ci_low": 0.300058, "ci_high": 0.370387, "mean_specificity": 0.6518, "mean_sensitivity": 0.917, "priced_proposer": 666, "priced_proposer_verified": 212, "mean_proposer_usd": 0.55474, "proposer_usd_per_verified": 1.7427, "priced_total": 646, "priced_total_verified": 203, "mean_total_usd": 0.72403, "total_usd_per_verified": 2.304},
+      "external/deepseek-flash": {"n": 911, "verified": 240, "rate": 0.263447, "ci_low": 0.235878, "ci_high": 0.293002, "mean_specificity": 0.6711, "mean_sensitivity": 0.7878, "priced_proposer": 810, "priced_proposer_verified": 206, "mean_proposer_usd": 0.06976, "proposer_usd_per_verified": 0.2743, "priced_total": 731, "priced_total_verified": 205, "mean_total_usd": 0.26869, "total_usd_per_verified": 0.9581},
+      "external/muse-spark-1.3": {"n": 796, "verified": 132, "rate": 0.165829, "ci_low": 0.141609, "ci_high": 0.193259, "mean_specificity": 0.6175, "mean_sensitivity": 0.7646, "priced_proposer": 575, "priced_proposer_verified": 79, "mean_proposer_usd": 0.01169, "proposer_usd_per_verified": 0.0851, "priced_total": 559, "priced_total_verified": 79, "mean_total_usd": 0.23806, "total_usd_per_verified": 1.6845}
+    },
+    "by_band": {
+      "<1%": {
+        "external/claude-opus-5-5": {"n": 158, "verified": 92, "rate": 0.582278, "ci_low": 0.504318, "ci_high": 0.656333, "mean_specificity": 0.8231, "mean_sensitivity": 0.8249, "priced_proposer": 144, "priced_proposer_verified": 80, "mean_proposer_usd": 0.42418, "proposer_usd_per_verified": 0.7635, "priced_total": 138, "priced_total_verified": 77, "mean_total_usd": 0.59109, "total_usd_per_verified": 1.0594},
+        "external/deepseek-flash": {"n": 358, "verified": 130, "rate": 0.363128, "ci_low": 0.31501, "ci_high": 0.414153, "mean_specificity": 0.8317, "mean_sensitivity": 0.6663, "priced_proposer": 305, "priced_proposer_verified": 105, "mean_proposer_usd": 0.06736, "proposer_usd_per_verified": 0.1957, "priced_total": 312, "priced_total_verified": 114, "mean_total_usd": 0.2173, "total_usd_per_verified": 0.5947},
+        "external/muse-spark-1.3": {"n": 279, "verified": 65, "rate": 0.232975, "ci_low": 0.187204, "ci_high": 0.286, "mean_specificity": 0.8014, "mean_sensitivity": 0.6218, "priced_proposer": 180, "priced_proposer_verified": 35, "mean_proposer_usd": 0.00998, "proposer_usd_per_verified": 0.0513, "priced_total": 191, "priced_total_verified": 38, "mean_total_usd": 0.10944, "total_usd_per_verified": 0.5501}
+      },
+      "1-3%": {
+        "external/claude-opus-5-5": {"n": 213, "verified": 72, "rate": 0.338028, "ci_low": 0.277871, "ci_high": 0.403924, "mean_specificity": 0.6799, "mean_sensitivity": 0.9481, "priced_proposer": 208, "priced_proposer_verified": 69, "mean_proposer_usd": 0.52763, "proposer_usd_per_verified": 1.5905, "priced_total": 200, "priced_total_verified": 67, "mean_total_usd": 0.69631, "total_usd_per_verified": 2.0785},
+        "external/deepseek-flash": {"n": 249, "verified": 59, "rate": 0.236948, "ci_low": 0.188381, "ci_high": 0.293508, "mean_specificity": 0.6599, "mean_sensitivity": 0.8247, "priced_proposer": 229, "priced_proposer_verified": 54, "mean_proposer_usd": 0.06828, "proposer_usd_per_verified": 0.2895, "priced_total": 194, "priced_total_verified": 47, "mean_total_usd": 0.33472, "total_usd_per_verified": 1.3816},
+        "external/muse-spark-1.3": {"n": 215, "verified": 34, "rate": 0.15814, "ci_low": 0.115428, "ci_high": 0.212853, "mean_specificity": 0.6394, "mean_sensitivity": 0.7968, "priced_proposer": 163, "priced_proposer_verified": 19, "mean_proposer_usd": 0.01201, "proposer_usd_per_verified": 0.1031, "priced_total": 162, "priced_total_verified": 19, "mean_total_usd": 0.18212, "total_usd_per_verified": 1.5528}
+      },
+      "3-10%": {
+        "external/claude-opus-5-5": {"n": 189, "verified": 40, "rate": 0.21164, "ci_low": 0.159448, "ci_high": 0.275321, "mean_specificity": 0.5593, "mean_sensitivity": 0.945, "priced_proposer": 187, "priced_proposer_verified": 38, "mean_proposer_usd": 0.60574, "proposer_usd_per_verified": 2.9809, "priced_total": 182, "priced_total_verified": 35, "mean_total_usd": 0.78186, "total_usd_per_verified": 4.0657},
+        "external/deepseek-flash": {"n": 156, "verified": 25, "rate": 0.160256, "ci_low": 0.110968, "ci_high": 0.225875, "mean_specificity": 0.547, "mean_sensitivity": 0.8602, "priced_proposer": 145, "priced_proposer_verified": 23, "mean_proposer_usd": 0.06823, "proposer_usd_per_verified": 0.4301, "priced_total": 115, "priced_total_verified": 21, "mean_total_usd": 0.27265, "total_usd_per_verified": 1.4931},
+        "external/muse-spark-1.3": {"n": 156, "verified": 17, "rate": 0.108974, "ci_low": 0.069159, "ci_high": 0.167585, "mean_specificity": 0.541, "mean_sensitivity": 0.8098, "priced_proposer": 120, "priced_proposer_verified": 14, "mean_proposer_usd": 0.01227, "proposer_usd_per_verified": 0.1052, "priced_total": 100, "priced_total_verified": 13, "mean_total_usd": 0.51562, "total_usd_per_verified": 3.9663}
+      },
+      ">=10%": {
+        "external/claude-opus-5-5": {"n": 128, "verified": 26, "rate": 0.203125, "ci_low": 0.142557, "ci_high": 0.280993, "mean_specificity": 0.5303, "mean_sensitivity": 0.9375, "priced_proposer": 127, "priced_proposer_verified": 25, "mean_proposer_usd": 0.67209, "proposer_usd_per_verified": 3.4142, "priced_total": 126, "priced_total_verified": 24, "mean_total_usd": 0.83008, "total_usd_per_verified": 4.3579},
+        "external/deepseek-flash": {"n": 148, "verified": 26, "rate": 0.175676, "ci_low": 0.122799, "ci_high": 0.244963, "mean_specificity": 0.4313, "mean_sensitivity": 0.9429, "priced_proposer": 131, "priced_proposer_verified": 24, "mean_proposer_usd": 0.07965, "proposer_usd_per_verified": 0.4347, "priced_total": 110, "priced_total_verified": 23, "mean_total_usd": 0.29381, "total_usd_per_verified": 1.4052},
+        "external/muse-spark-1.3": {"n": 146, "verified": 16, "rate": 0.109589, "ci_low": 0.06859, "ci_high": 0.170606, "mean_specificity": 0.3137, "mean_sensitivity": 0.9419, "priced_proposer": 112, "priced_proposer_verified": 11, "mean_proposer_usd": 0.01332, "proposer_usd_per_verified": 0.1356, "priced_total": 106, "priced_total_verified": 9, "mean_total_usd": 0.29344, "total_usd_per_verified": 3.4561}
+      }
+    }
+  },
+  "recent_canonical": {
+    "overall": {
+      "claude-opus-5-5": {"n": 688, "verified": 230, "rate": 0.334302, "ci_low": 0.300058, "ci_high": 0.370387, "mean_specificity": 0.6518, "mean_sensitivity": 0.917, "priced_proposer": 666, "priced_proposer_verified": 212, "mean_proposer_usd": 0.55474, "proposer_usd_per_verified": 1.7427, "priced_total": 646, "priced_total_verified": 203, "mean_total_usd": 0.72403, "total_usd_per_verified": 2.304},
+      "deepseek-flash": {"n": 1027, "verified": 257, "rate": 0.250243, "ci_low": 0.224716, "ci_high": 0.277632, "mean_specificity": 0.6562, "mean_sensitivity": 0.7842, "priced_proposer": 871, "priced_proposer_verified": 207, "mean_proposer_usd": 0.0652, "proposer_usd_per_verified": 0.2743, "priced_total": 806, "priced_total_verified": 212, "mean_total_usd": 0.24934, "total_usd_per_verified": 0.948},
+      "muse-spark-1.3": {"n": 801, "verified": 133, "rate": 0.166042, "ci_low": 0.141879, "ci_high": 0.193394, "mean_specificity": 0.6188, "mean_sensitivity": 0.763, "priced_proposer": 575, "priced_proposer_verified": 79, "mean_proposer_usd": 0.01169, "proposer_usd_per_verified": 0.0851, "priced_total": 562, "priced_total_verified": 80, "mean_total_usd": 0.23715, "total_usd_per_verified": 1.666}
+    },
+    "by_band": {
+      "<1%": {
+        "claude-opus-5-5": {"n": 158, "verified": 92, "rate": 0.582278, "ci_low": 0.504318, "ci_high": 0.656333, "mean_specificity": 0.8231, "mean_sensitivity": 0.8249, "priced_proposer": 144, "priced_proposer_verified": 80, "mean_proposer_usd": 0.42418, "proposer_usd_per_verified": 0.7635, "priced_total": 138, "priced_total_verified": 77, "mean_total_usd": 0.59109, "total_usd_per_verified": 1.0594},
+        "deepseek-flash": {"n": 403, "verified": 146, "rate": 0.362283, "ci_low": 0.316859, "ci_high": 0.410307, "mean_specificity": 0.8328, "mean_sensitivity": 0.6637, "priced_proposer": 313, "priced_proposer_verified": 106, "mean_proposer_usd": 0.06574, "proposer_usd_per_verified": 0.1941, "priced_total": 332, "priced_total_verified": 121, "mean_total_usd": 0.2099, "total_usd_per_verified": 0.5759},
+        "muse-spark-1.3": {"n": 283, "verified": 66, "rate": 0.233216, "ci_low": 0.187721, "ci_high": 0.285856, "mean_specificity": 0.8039, "mean_sensitivity": 0.6185, "priced_proposer": 180, "priced_proposer_verified": 35, "mean_proposer_usd": 0.00998, "proposer_usd_per_verified": 0.0513, "priced_total": 193, "priced_total_verified": 39, "mean_total_usd": 0.10933, "total_usd_per_verified": 0.5411}
+      },
+      "1-3%": {
+        "claude-opus-5-5": {"n": 213, "verified": 72, "rate": 0.338028, "ci_low": 0.277871, "ci_high": 0.403924, "mean_specificity": 0.6799, "mean_sensitivity": 0.9481, "priced_proposer": 208, "priced_proposer_verified": 69, "mean_proposer_usd": 0.52763, "proposer_usd_per_verified": 1.5905, "priced_total": 200, "priced_total_verified": 67, "mean_total_usd": 0.69631, "total_usd_per_verified": 2.0785},
+        "deepseek-flash": {"n": 280, "verified": 60, "rate": 0.214286, "ci_low": 0.170261, "ci_high": 0.266044, "mean_specificity": 0.6355, "mean_sensitivity": 0.8204, "priced_proposer": 251, "priced_proposer_verified": 54, "mean_proposer_usd": 0.06268, "proposer_usd_per_verified": 0.2913, "priced_total": 217, "priced_total_verified": 47, "mean_total_usd": 0.30017, "total_usd_per_verified": 1.3859},
+        "muse-spark-1.3": {"n": 215, "verified": 34, "rate": 0.15814, "ci_low": 0.115428, "ci_high": 0.212853, "mean_specificity": 0.6394, "mean_sensitivity": 0.7968, "priced_proposer": 163, "priced_proposer_verified": 19, "mean_proposer_usd": 0.01201, "proposer_usd_per_verified": 0.1031, "priced_total": 162, "priced_total_verified": 19, "mean_total_usd": 0.18212, "total_usd_per_verified": 1.5528}
+      },
+      "3-10%": {
+        "claude-opus-5-5": {"n": 189, "verified": 40, "rate": 0.21164, "ci_low": 0.159448, "ci_high": 0.275321, "mean_specificity": 0.5593, "mean_sensitivity": 0.945, "priced_proposer": 187, "priced_proposer_verified": 38, "mean_proposer_usd": 0.60574, "proposer_usd_per_verified": 2.9809, "priced_total": 182, "priced_total_verified": 35, "mean_total_usd": 0.78186, "total_usd_per_verified": 4.0657},
+        "deepseek-flash": {"n": 178, "verified": 25, "rate": 0.140449, "ci_low": 0.096976, "ci_high": 0.199114, "mean_specificity": 0.5264, "mean_sensitivity": 0.8518, "priced_proposer": 162, "priced_proposer_verified": 23, "mean_proposer_usd": 0.06159, "proposer_usd_per_verified": 0.4338, "priced_total": 133, "priced_total_verified": 21, "mean_total_usd": 0.2534, "total_usd_per_verified": 1.6049},
+        "muse-spark-1.3": {"n": 156, "verified": 17, "rate": 0.108974, "ci_low": 0.069159, "ci_high": 0.167585, "mean_specificity": 0.541, "mean_sensitivity": 0.8098, "priced_proposer": 120, "priced_proposer_verified": 14, "mean_proposer_usd": 0.01227, "proposer_usd_per_verified": 0.1052, "priced_total": 100, "priced_total_verified": 13, "mean_total_usd": 0.51562, "total_usd_per_verified": 3.9663}
+      },
+      ">=10%": {
+        "claude-opus-5-5": {"n": 128, "verified": 26, "rate": 0.203125, "ci_low": 0.142557, "ci_high": 0.280993, "mean_specificity": 0.5303, "mean_sensitivity": 0.9375, "priced_proposer": 127, "priced_proposer_verified": 25, "mean_proposer_usd": 0.67209, "proposer_usd_per_verified": 3.4142, "priced_total": 126, "priced_total_verified": 24, "mean_total_usd": 0.83008, "total_usd_per_verified": 4.3579},
+        "deepseek-flash": {"n": 166, "verified": 26, "rate": 0.156627, "ci_low": 0.109184, "ci_high": 0.219602, "mean_specificity": 0.4008, "mean_sensitivity": 0.9437, "priced_proposer": 145, "priced_proposer_verified": 24, "mean_proposer_usd": 0.07241, "proposer_usd_per_verified": 0.4375, "priced_total": 124, "priced_total_verified": 23, "mean_total_usd": 0.26164, "total_usd_per_verified": 1.4106},
+        "muse-spark-1.3": {"n": 147, "verified": 16, "rate": 0.108844, "ci_low": 0.068116, "ci_high": 0.169495, "mean_specificity": 0.3129, "mean_sensitivity": 0.9423, "priced_proposer": 112, "priced_proposer_verified": 11, "mean_proposer_usd": 0.01332, "proposer_usd_per_verified": 0.1356, "priced_total": 107, "priced_total_verified": 9, "mean_total_usd": 0.29078, "total_usd_per_verified": 3.457}
+      }
+    }
+  },
+  "all_time_canonical": {
+    "overall": {
+      "claude-opus-5-5": {"n": 1138, "verified": 533, "rate": 0.468366, "ci_low": 0.439529, "ci_high": 0.497415, "mean_specificity": 0.7321, "mean_sensitivity": 0.9114, "priced_proposer": 827, "priced_proposer_verified": 313, "mean_proposer_usd": 0.54052, "proposer_usd_per_verified": 1.4281, "priced_total": 824, "priced_total_verified": 314, "mean_total_usd": 0.69446, "total_usd_per_verified": 1.8224},
+      "deepseek-flash": {"n": 2563, "verified": 770, "rate": 0.300429, "ci_low": 0.28299, "ci_high": 0.318466, "mean_specificity": 0.7308, "mean_sensitivity": 0.726, "priced_proposer": 1675, "priced_proposer_verified": 448, "mean_proposer_usd": 0.08268, "proposer_usd_per_verified": 0.3091, "priced_total": 1687, "priced_total_verified": 481, "mean_total_usd": 0.21721, "total_usd_per_verified": 0.7618},
+      "muse-spark-1.3": {"n": 2134, "verified": 302, "rate": 0.141518, "ci_low": 0.127373, "ci_high": 0.156952, "mean_specificity": 0.6471, "mean_sensitivity": 0.6877, "priced_proposer": 1371, "priced_proposer_verified": 181, "mean_proposer_usd": 0.0117, "proposer_usd_per_verified": 0.0886, "priced_total": 1432, "priced_total_verified": 196, "mean_total_usd": 0.11052, "total_usd_per_verified": 0.8075}
+    },
+    "by_band": {
+      "<1%": {
+        "claude-opus-5-5": {"n": 422, "verified": 290, "rate": 0.687204, "ci_low": 0.641448, "ci_high": 0.729582, "mean_specificity": 0.8767, "mean_sensitivity": 0.8488, "priced_proposer": 186, "priced_proposer_verified": 107, "mean_proposer_usd": 0.4186, "proposer_usd_per_verified": 0.7277, "priced_total": 192, "priced_total_verified": 111, "mean_total_usd": 0.55207, "total_usd_per_verified": 0.9549},
+        "deepseek-flash": {"n": 1455, "verified": 570, "rate": 0.391753, "ci_low": 0.366987, "ci_high": 0.417088, "mean_specificity": 0.8681, "mean_sensitivity": 0.6258, "priced_proposer": 792, "priced_proposer_verified": 288, "mean_proposer_usd": 0.08545, "proposer_usd_per_verified": 0.235, "priced_total": 873, "priced_total_verified": 329, "mean_total_usd": 0.18642, "total_usd_per_verified": 0.4947},
+        "muse-spark-1.3": {"n": 885, "verified": 170, "rate": 0.19209, "ci_low": 0.167489, "ci_high": 0.219354, "mean_specificity": 0.8204, "mean_sensitivity": 0.5831, "priced_proposer": 621, "priced_proposer_verified": 101, "mean_proposer_usd": 0.01033, "proposer_usd_per_verified": 0.0635, "priced_total": 675, "priced_total_verified": 112, "mean_total_usd": 0.05008, "total_usd_per_verified": 0.3018}
+      },
+      "1-3%": {
+        "claude-opus-5-5": {"n": 287, "verified": 118, "rate": 0.41115, "ci_low": 0.355763, "ci_high": 0.468884, "mean_specificity": 0.7204, "mean_sensitivity": 0.9495, "priced_proposer": 253, "priced_proposer_verified": 99, "mean_proposer_usd": 0.51157, "proposer_usd_per_verified": 1.3073, "priced_total": 247, "priced_total_verified": 97, "mean_total_usd": 0.67577, "total_usd_per_verified": 1.7208},
+        "deepseek-flash": {"n": 521, "verified": 122, "rate": 0.234165, "ci_low": 0.199829, "ci_high": 0.272393, "mean_specificity": 0.6538, "mean_sensitivity": 0.8061, "priced_proposer": 424, "priced_proposer_verified": 94, "mean_proposer_usd": 0.07971, "proposer_usd_per_verified": 0.3595, "priced_total": 400, "priced_total_verified": 89, "mean_total_usd": 0.25633, "total_usd_per_verified": 1.152},
+        "muse-spark-1.3": {"n": 542, "verified": 81, "rate": 0.149446, "ci_low": 0.121903, "ci_high": 0.181925, "mean_specificity": 0.6783, "mean_sensitivity": 0.684, "priced_proposer": 342, "priced_proposer_verified": 47, "mean_proposer_usd": 0.01211, "proposer_usd_per_verified": 0.0881, "priced_total": 365, "priced_total_verified": 52, "mean_total_usd": 0.09973, "total_usd_per_verified": 0.7}
+      },
+      "3-10%": {
+        "claude-opus-5-5": {"n": 243, "verified": 71, "rate": 0.292181, "ci_low": 0.238591, "ci_high": 0.352239, "mean_specificity": 0.6052, "mean_sensitivity": 0.9506, "priced_proposer": 221, "priced_proposer_verified": 58, "mean_proposer_usd": 0.58321, "proposer_usd_per_verified": 2.2222, "priced_total": 218, "priced_total_verified": 57, "mean_total_usd": 0.74483, "total_usd_per_verified": 2.8486},
+        "deepseek-flash": {"n": 292, "verified": 41, "rate": 0.140411, "ci_low": 0.105218, "ci_high": 0.184943, "mean_specificity": 0.5296, "mean_sensitivity": 0.855, "priced_proposer": 243, "priced_proposer_verified": 37, "mean_proposer_usd": 0.07712, "proposer_usd_per_verified": 0.5065, "priced_total": 217, "priced_total_verified": 35, "mean_total_usd": 0.23696, "total_usd_per_verified": 1.4692},
+        "muse-spark-1.3": {"n": 374, "verified": 33, "rate": 0.088235, "ci_low": 0.063518, "ci_high": 0.121326, "mean_specificity": 0.5528, "mean_sensitivity": 0.7292, "priced_proposer": 217, "priced_proposer_verified": 21, "mean_proposer_usd": 0.01255, "proposer_usd_per_verified": 0.1297, "priced_total": 201, "priced_total_verified": 22, "mean_total_usd": 0.27, "total_usd_per_verified": 2.4668}
+      },
+      ">=10%": {
+        "claude-opus-5-5": {"n": 186, "verified": 54, "rate": 0.290323, "ci_low": 0.229857, "ci_high": 0.359274, "mean_specificity": 0.5832, "mean_sensitivity": 0.9435, "priced_proposer": 167, "priced_proposer_verified": 49, "mean_proposer_usd": 0.66366, "proposer_usd_per_verified": 2.2619, "priced_total": 167, "priced_total_verified": 49, "mean_total_usd": 0.82004, "total_usd_per_verified": 2.7948},
+        "deepseek-flash": {"n": 295, "verified": 37, "rate": 0.125424, "ci_low": 0.092381, "ci_high": 0.168097, "mean_specificity": 0.3839, "mean_sensitivity": 0.9517, "priced_proposer": 216, "priced_proposer_verified": 29, "mean_proposer_usd": 0.08463, "proposer_usd_per_verified": 0.6304, "priced_total": 197, "priced_total_verified": 28, "mean_total_usd": 0.25245, "total_usd_per_verified": 1.7762},
+        "muse-spark-1.3": {"n": 333, "verified": 18, "rate": 0.054054, "ci_low": 0.034462, "ci_high": 0.083818, "mean_specificity": 0.2402, "mean_sensitivity": 0.9254, "priced_proposer": 191, "priced_proposer_verified": 12, "mean_proposer_usd": 0.01443, "proposer_usd_per_verified": 0.2298, "priced_total": 191, "priced_total_verified": 10, "mean_total_usd": 0.17691, "total_usd_per_verified": 3.3789}
+      }
+    }
+  },
+  "gaps": {
+    "external/claude-opus-5-5 vs external/deepseek-flash": {
+      "by_band": {
+        "<1%": {"n_a": 158, "n_b": 358, "rate_a": 0.582278, "rate_b": 0.363128, "diff": 0.21915, "ci_low": 0.128167, "ci_high": 0.316209, "risk_ratio": 1.6035, "odds_ratio": 2.4448},
+        "1-3%": {"n_a": 213, "n_b": 249, "rate_a": 0.338028, "rate_b": 0.236948, "diff": 0.10108, "ci_low": 0.022833, "ci_high": 0.186538, "risk_ratio": 1.4266, "odds_ratio": 1.6444},
+        "3-10%": {"n_a": 189, "n_b": 156, "rate_a": 0.21164, "rate_b": 0.160256, "diff": 0.051384, "ci_low": -0.027071, "ci_high": 0.129546, "risk_ratio": 1.3206, "odds_ratio": 1.4067},
+        ">=10%": {"n_a": 128, "n_b": 148, "rate_a": 0.203125, "rate_b": 0.175676, "diff": 0.027449, "ci_low": -0.062947, "ci_high": 0.11634, "risk_ratio": 1.1562, "odds_ratio": 1.1961}
+      },
+      "did_broad_3pct_vs_under_1pct": {"gap_broad": 0.040439, "gap_narrow": 0.21915, "did": -0.178711, "ci_low": -0.295381, "ci_high": -0.064337, "p_value": 0.002},
+      "did_broad_10pct_vs_under_1pct": {"gap_broad": 0.027449, "gap_narrow": 0.21915, "did": -0.191701, "ci_low": -0.316906, "ci_high": -0.059906, "p_value": 0.006},
+      "logistic_unadjusted": {"n": 1599, "beta_stronger_at_1pct": 0.6196, "beta_log10_share": -0.4826, "beta_interaction": -0.4796, "se": 0.1528, "z": -3.138, "p_value": 0.0017},
+      "logistic_adjusted": {"n": 1599, "beta_stronger_at_1pct": 0.7734, "beta_log10_share": -0.6612, "beta_interaction": -0.3749, "se": 0.1634, "z": -2.295, "p_value": 0.02174}
+    },
+    "external/claude-opus-5-5 vs external/muse-spark-1.3": {
+      "by_band": {
+        "<1%": {"n_a": 158, "n_b": 279, "rate_a": 0.582278, "rate_b": 0.232975, "diff": 0.349304, "ci_low": 0.257944, "ci_high": 0.445639, "risk_ratio": 2.4993, "odds_ratio": 4.5893},
+        "1-3%": {"n_a": 213, "n_b": 215, "rate_a": 0.338028, "rate_b": 0.15814, "diff": 0.179889, "ci_low": 0.101418, "ci_high": 0.260428, "risk_ratio": 2.1375, "odds_ratio": 2.7184},
+        "3-10%": {"n_a": 189, "n_b": 156, "rate_a": 0.21164, "rate_b": 0.108974, "diff": 0.102666, "ci_low": 0.034126, "ci_high": 0.173151, "risk_ratio": 1.9421, "odds_ratio": 2.195},
+        ">=10%": {"n_a": 128, "n_b": 146, "rate_a": 0.203125, "rate_b": 0.109589, "diff": 0.093536, "ci_low": 0.009143, "ci_high": 0.180909, "risk_ratio": 1.8535, "odds_ratio": 2.0711}
+      },
+      "did_broad_3pct_vs_under_1pct": {"gap_broad": 0.09893, "gap_narrow": 0.349304, "did": -0.250373, "ci_low": -0.353385, "ci_high": -0.14474, "p_value": 0.0},
+      "did_broad_10pct_vs_under_1pct": {"gap_broad": 0.093536, "gap_narrow": 0.349304, "did": -0.255768, "ci_low": -0.37941, "ci_high": -0.134619, "p_value": 0.0},
+      "logistic_unadjusted": {"n": 1484, "beta_stronger_at_1pct": 1.1658, "beta_log10_share": -0.3607, "beta_interaction": -0.6015, "se": 0.1705, "z": -3.528, "p_value": 0.00042},
+      "logistic_adjusted": {"n": 1484, "beta_stronger_at_1pct": 1.4153, "beta_log10_share": -0.5438, "beta_interaction": -0.599, "se": 0.1811, "z": -3.309, "p_value": 0.00094}
+    },
+    "external/deepseek-flash vs external/muse-spark-1.3": {
+      "by_band": {
+        "<1%": {"n_a": 358, "n_b": 279, "rate_a": 0.363128, "rate_b": 0.232975, "diff": 0.130154, "ci_low": 0.050791, "ci_high": 0.213803, "risk_ratio": 1.5587, "odds_ratio": 1.8772},
+        "1-3%": {"n_a": 249, "n_b": 215, "rate_a": 0.236948, "rate_b": 0.15814, "diff": 0.078808, "ci_low": 0.002976, "ci_high": 0.155851, "risk_ratio": 1.4983, "odds_ratio": 1.6531},
+        "3-10%": {"n_a": 156, "n_b": 156, "rate_a": 0.160256, "rate_b": 0.108974, "diff": 0.051282, "ci_low": -0.026497, "ci_high": 0.131728, "risk_ratio": 1.4706, "odds_ratio": 1.5604},
+        ">=10%": {"n_a": 148, "n_b": 146, "rate_a": 0.175676, "rate_b": 0.109589, "diff": 0.066087, "ci_low": -0.018641, "ci_high": 0.14966, "risk_ratio": 1.603, "odds_ratio": 1.7316}
+      },
+      "did_broad_3pct_vs_under_1pct": {"gap_broad": 0.058492, "gap_narrow": 0.130154, "did": -0.071662, "ci_low": -0.168132, "ci_high": 0.02393, "p_value": 0.159},
+      "did_broad_10pct_vs_under_1pct": {"gap_broad": 0.066087, "gap_narrow": 0.130154, "did": -0.064067, "ci_low": -0.178864, "ci_high": 0.048241, "p_value": 0.256},
+      "logistic_unadjusted": {"n": 1707, "beta_stronger_at_1pct": 0.5461, "beta_log10_share": -0.3607, "beta_interaction": -0.1219, "se": 0.1404, "z": -0.868, "p_value": 0.38514},
+      "logistic_adjusted": {"n": 1707, "beta_stronger_at_1pct": 0.5532, "beta_log10_share": -0.519, "beta_interaction": -0.1625, "se": 0.1454, "z": -1.118, "p_value": 0.26363}
+    }
+  },
+  "stratified": {
+    "pythia_70m": {
+      "overall": {
+        "external/claude-opus-5-5": {"n": 573, "verified": 169, "rate": 0.294939, "ci_low": 0.259066, "ci_high": 0.333543, "mean_specificity": 0.6236, "mean_sensitivity": 0.941, "priced_proposer": 568, "priced_proposer_verified": 165, "mean_proposer_usd": 0.58323, "proposer_usd_per_verified": 2.0077, "priced_total": 556, "priced_total_verified": 159, "mean_total_usd": 0.74721, "total_usd_per_verified": 2.6129},
+        "external/deepseek-flash": {"n": 591, "verified": 125, "rate": 0.211506, "ci_low": 0.180498, "ci_high": 0.24624, "mean_specificity": 0.5912, "mean_sensitivity": 0.8636, "priced_proposer": 555, "priced_proposer_verified": 119, "mean_proposer_usd": 0.06964, "proposer_usd_per_verified": 0.3248, "priced_total": 456, "priced_total_verified": 105, "mean_total_usd": 0.31731, "total_usd_per_verified": 1.378},
+        "external/muse-spark-1.3": {"n": 494, "verified": 62, "rate": 0.125506, "ci_low": 0.099151, "ci_high": 0.15764, "mean_specificity": 0.5337, "mean_sensitivity": 0.8347, "priced_proposer": 419, "priced_proposer_verified": 51, "mean_proposer_usd": 0.012, "proposer_usd_per_verified": 0.0985, "priced_total": 373, "priced_total_verified": 46, "mean_total_usd": 0.33629, "total_usd_per_verified": 2.7269}
+      },
+      "by_band": {
+        "<1%": {
+          "external/claude-opus-5-5": {"n": 84, "verified": 43, "rate": 0.511905, "ci_low": 0.406852, "ci_high": 0.615916, "mean_specificity": 0.751, "mean_sensitivity": 0.9147, "priced_proposer": 82, "priced_proposer_verified": 41, "mean_proposer_usd": 0.46177, "proposer_usd_per_verified": 0.9235, "priced_total": 82, "priced_total_verified": 41, "mean_total_usd": 0.60985, "total_usd_per_verified": 1.2197},
+          "external/deepseek-flash": {"n": 104, "verified": 31, "rate": 0.298077, "ci_low": 0.21864, "ci_high": 0.391899, "mean_specificity": 0.7286, "mean_sensitivity": 0.8021, "priced_proposer": 100, "priced_proposer_verified": 30, "mean_proposer_usd": 0.06459, "proposer_usd_per_verified": 0.2153, "priced_total": 91, "priced_total_verified": 29, "mean_total_usd": 0.29406, "total_usd_per_verified": 0.9227},
+          "external/muse-spark-1.3": {"n": 77, "verified": 14, "rate": 0.181818, "ci_low": 0.111513, "ci_high": 0.282363, "mean_specificity": 0.6417, "mean_sensitivity": 0.7592, "priced_proposer": 61, "priced_proposer_verified": 10, "mean_proposer_usd": 0.00943, "proposer_usd_per_verified": 0.0575, "priced_total": 54, "priced_total_verified": 9, "mean_total_usd": 0.29526, "total_usd_per_verified": 1.7716}
+        },
+        "1-3%": {
+          "external/claude-opus-5-5": {"n": 197, "verified": 66, "rate": 0.335025, "ci_low": 0.272827, "ci_high": 0.403534, "mean_specificity": 0.6764, "mean_sensitivity": 0.9515, "priced_proposer": 195, "priced_proposer_verified": 65, "mean_proposer_usd": 0.53562, "proposer_usd_per_verified": 1.6069, "priced_total": 189, "priced_total_verified": 63, "mean_total_usd": 0.70494, "total_usd_per_verified": 2.1148},
+          "external/deepseek-flash": {"n": 222, "verified": 51, "rate": 0.22973, "ci_low": 0.179272, "ci_high": 0.289382, "mean_specificity": 0.6565, "mean_sensitivity": 0.8371, "priced_proposer": 207, "priced_proposer_verified": 48, "mean_proposer_usd": 0.06814, "proposer_usd_per_verified": 0.2939, "priced_total": 171, "priced_total_verified": 40, "mean_total_usd": 0.35976, "total_usd_per_verified": 1.538},
+          "external/muse-spark-1.3": {"n": 184, "verified": 24, "rate": 0.130435, "ci_low": 0.089242, "ci_high": 0.186744, "mean_specificity": 0.6354, "mean_sensitivity": 0.7922, "priced_proposer": 152, "priced_proposer_verified": 18, "mean_proposer_usd": 0.01232, "proposer_usd_per_verified": 0.104, "priced_total": 149, "priced_total_verified": 16, "mean_total_usd": 0.19578, "total_usd_per_verified": 1.8232}
+        },
+        "3-10%": {
+          "external/claude-opus-5-5": {"n": 167, "verified": 35, "rate": 0.209581, "ci_low": 0.154731, "ci_high": 0.277491, "mean_specificity": 0.5645, "mean_sensitivity": 0.9455, "priced_proposer": 167, "priced_proposer_verified": 35, "mean_proposer_usd": 0.6293, "proposer_usd_per_verified": 3.0027, "priced_total": 162, "priced_total_verified": 32, "mean_total_usd": 0.80192, "total_usd_per_verified": 4.0597},
+          "external/deepseek-flash": {"n": 133, "verified": 21, "rate": 0.157895, "ci_low": 0.105653, "ci_high": 0.229344, "mean_specificity": 0.5341, "mean_sensitivity": 0.8731, "priced_proposer": 128, "priced_proposer_verified": 20, "mean_proposer_usd": 0.06913, "proposer_usd_per_verified": 0.4424, "priced_total": 97, "priced_total_verified": 17, "mean_total_usd": 0.28607, "total_usd_per_verified": 1.6323},
+          "external/muse-spark-1.3": {"n": 120, "verified": 12, "rate": 0.1, "ci_low": 0.058134, "ci_high": 0.166682, "mean_specificity": 0.5034, "mean_sensitivity": 0.8441, "priced_proposer": 108, "priced_proposer_verified": 12, "mean_proposer_usd": 0.01175, "proposer_usd_per_verified": 0.1057, "priced_total": 85, "priced_total_verified": 12, "mean_total_usd": 0.59402, "total_usd_per_verified": 4.2076}
+        },
+        ">=10%": {
+          "external/claude-opus-5-5": {"n": 125, "verified": 25, "rate": 0.2, "ci_low": 0.139299, "ci_high": 0.27859, "mean_specificity": 0.5338, "mean_sensitivity": 0.936, "priced_proposer": 124, "priced_proposer_verified": 24, "mean_proposer_usd": 0.67639, "proposer_usd_per_verified": 3.4947, "priced_total": 123, "priced_total_verified": 23, "mean_total_usd": 0.83169, "total_usd_per_verified": 4.4477},
+          "external/deepseek-flash": {"n": 132, "verified": 22, "rate": 0.166667, "ci_low": 0.112717, "ci_high": 0.239469, "mean_specificity": 0.4308, "mean_sensitivity": 0.9468, "priced_proposer": 120, "priced_proposer_verified": 21, "mean_proposer_usd": 0.07699, "proposer_usd_per_verified": 0.4399, "priced_total": 97, "priced_total_verified": 19, "mean_total_usd": 0.29553, "total_usd_per_verified": 1.5088},
+          "external/muse-spark-1.3": {"n": 113, "verified": 12, "rate": 0.106195, "ci_low": 0.061798, "ci_high": 0.176486, "mean_specificity": 0.3267, "mean_sensitivity": 0.9452, "priced_proposer": 98, "priced_proposer_verified": 11, "mean_proposer_usd": 0.01337, "proposer_usd_per_verified": 0.1191, "priced_total": 85, "priced_total_verified": 9, "mean_total_usd": 0.35092, "total_usd_per_verified": 3.3143}
+        }
+      }
+    },
+    "non_pythia": {
+      "overall": {
+        "external/claude-opus-5-5": {"n": 115, "verified": 61, "rate": 0.530435, "ci_low": 0.439718, "ci_high": 0.619184, "mean_specificity": 0.7922, "mean_sensitivity": 0.7973, "priced_proposer": 98, "priced_proposer_verified": 47, "mean_proposer_usd": 0.38959, "proposer_usd_per_verified": 0.8123, "priced_total": 90, "priced_total_verified": 44, "mean_total_usd": 0.58078, "total_usd_per_verified": 1.188},
+        "external/deepseek-flash": {"n": 320, "verified": 115, "rate": 0.359375, "ci_low": 0.308758, "ci_high": 0.413328, "mean_specificity": 0.8189, "mean_sensitivity": 0.6478, "priced_proposer": 255, "priced_proposer_verified": 87, "mean_proposer_usd": 0.07003, "proposer_usd_per_verified": 0.2052, "priced_total": 275, "priced_total_verified": 100, "mean_total_usd": 0.18805, "total_usd_per_verified": 0.5171},
+        "external/muse-spark-1.3": {"n": 302, "verified": 70, "rate": 0.231788, "ci_low": 0.187745, "ci_high": 0.282569, "mean_specificity": 0.7551, "mean_sensitivity": 0.65, "priced_proposer": 156, "priced_proposer_verified": 28, "mean_proposer_usd": 0.01086, "proposer_usd_per_verified": 0.0605, "priced_total": 186, "priced_total_verified": 33, "mean_total_usd": 0.04106, "total_usd_per_verified": 0.2314}
+      },
+      "by_band": {
+        "<1%": {
+          "external/claude-opus-5-5": {"n": 74, "verified": 49, "rate": 0.662162, "ci_low": 0.548785, "ci_high": 0.759534, "mean_specificity": 0.9049, "mean_sensitivity": 0.7229, "priced_proposer": 62, "priced_proposer_verified": 39, "mean_proposer_usd": 0.37446, "proposer_usd_per_verified": 0.5953, "priced_total": 56, "priced_total_verified": 36, "mean_total_usd": 0.56362, "total_usd_per_verified": 0.8767},
+          "external/deepseek-flash": {"n": 254, "verified": 99, "rate": 0.389764, "ci_low": 0.331855, "ci_high": 0.450957, "mean_specificity": 0.8739, "mean_sensitivity": 0.6107, "priced_proposer": 205, "priced_proposer_verified": 75, "mean_proposer_usd": 0.06872, "proposer_usd_per_verified": 0.1878, "priced_total": 221, "priced_total_verified": 85, "mean_total_usd": 0.1857, "total_usd_per_verified": 0.4828},
+          "external/muse-spark-1.3": {"n": 202, "verified": 51, "rate": 0.252475, "ci_low": 0.197567, "ci_high": 0.316622, "mean_specificity": 0.8623, "mean_sensitivity": 0.5694, "priced_proposer": 119, "priced_proposer_verified": 25, "mean_proposer_usd": 0.01026, "proposer_usd_per_verified": 0.0488, "priced_total": 137, "priced_total_verified": 29, "mean_total_usd": 0.0362, "total_usd_per_verified": 0.171}
+        },
+        "1-3%": {
+          "external/claude-opus-5-5": {"n": 16, "verified": 6, "rate": 0.375, "ci_low": 0.184812, "ci_high": 0.61359, "mean_specificity": 0.7227, "mean_sensitivity": 0.9062, "priced_proposer": 13, "priced_proposer_verified": 4, "mean_proposer_usd": 0.40777, "proposer_usd_per_verified": 1.3253, "priced_total": 11, "priced_total_verified": 4, "mean_total_usd": 0.54805, "total_usd_per_verified": 1.5071},
+          "external/deepseek-flash": {"n": 27, "verified": 8, "rate": 0.296296, "ci_low": 0.15853, "ci_high": 0.484807, "mean_specificity": 0.6876, "mean_sensitivity": 0.723, "priced_proposer": 22, "priced_proposer_verified": 6, "mean_proposer_usd": 0.06954, "proposer_usd_per_verified": 0.255, "priced_total": 23, "priced_total_verified": 7, "mean_total_usd": 0.14855, "total_usd_per_verified": 0.4881},
+          "external/muse-spark-1.3": {"n": 31, "verified": 10, "rate": 0.322581, "ci_low": 0.185694, "ci_high": 0.49859, "mean_specificity": 0.6631, "mean_sensitivity": 0.8244, "priced_proposer": 11, "priced_proposer_verified": 1, "mean_proposer_usd": 0.00786, "proposer_usd_per_verified": 0.0864, "priced_total": 13, "priced_total_verified": 3, "mean_total_usd": 0.02548, "total_usd_per_verified": 0.1104}
+        },
+        "3-10%": {
+          "external/claude-opus-5-5": {"n": 22, "verified": 5, "rate": 0.227273, "ci_low": 0.10123, "ci_high": 0.4344, "mean_specificity": 0.5191, "mean_sensitivity": 0.9409, "priced_proposer": 20, "priced_proposer_verified": 3, "mean_proposer_usd": 0.40899, "proposer_usd_per_verified": 2.7266, "priced_total": 20, "priced_total_verified": 3, "mean_total_usd": 0.61936, "total_usd_per_verified": 4.1291},
+          "external/deepseek-flash": {"n": 23, "verified": 4, "rate": 0.173913, "ci_low": 0.069787, "ci_high": 0.371376, "mean_specificity": 0.6245, "mean_sensitivity": 0.7857, "priced_proposer": 17, "priced_proposer_verified": 3, "mean_proposer_usd": 0.06143, "proposer_usd_per_verified": 0.3481, "priced_total": 18, "priced_total_verified": 4, "mean_total_usd": 0.20033, "total_usd_per_verified": 0.9015},
+          "external/muse-spark-1.3": {"n": 36, "verified": 5, "rate": 0.138889, "ci_low": 0.060818, "ci_high": 0.286595, "mean_specificity": 0.6664, "mean_sensitivity": 0.6955, "priced_proposer": 12, "priced_proposer_verified": 2, "mean_proposer_usd": 0.017, "proposer_usd_per_verified": 0.102, "priced_total": 15, "priced_total_verified": 1, "mean_total_usd": 0.07138, "total_usd_per_verified": 1.0707}
+        },
+        ">=10%": {
+          "external/claude-opus-5-5": {"n": 3, "verified": 1, "rate": 0.333333, "ci_low": 0.061492, "ci_high": 0.79234, "mean_specificity": 0.3833, "mean_sensitivity": 1.0, "priced_proposer": 3, "priced_proposer_verified": 1, "mean_proposer_usd": 0.49428, "proposer_usd_per_verified": 1.4829, "priced_total": 3, "priced_total_verified": 1, "mean_total_usd": 0.76396, "total_usd_per_verified": 2.2919},
+          "external/deepseek-flash": {"n": 16, "verified": 4, "rate": 0.25, "ci_low": 0.101821, "ci_high": 0.494983, "mean_specificity": 0.4357, "mean_sensitivity": 0.9109, "priced_proposer": 11, "priced_proposer_verified": 3, "mean_proposer_usd": 0.10864, "proposer_usd_per_verified": 0.3983, "priced_total": 13, "priced_total_verified": 4, "mean_total_usd": 0.28095, "total_usd_per_verified": 0.9131},
+          "external/muse-spark-1.3": {"n": 33, "verified": 4, "rate": 0.121212, "ci_low": 0.048162, "ci_high": 0.273255, "mean_specificity": 0.2679, "mean_sensitivity": 0.9303, "priced_proposer": 14, "priced_proposer_verified": 0, "mean_proposer_usd": 0.01301, "proposer_usd_per_verified": null, "priced_total": 21, "priced_total_verified": 0, "mean_total_usd": 0.06078, "total_usd_per_verified": null}
+        }
+      }
+    },
+    "random_first_attempt": {
+      "overall": {
+        "external/claude-opus-5-5": {"n": 127, "verified": 57, "rate": 0.448819, "ci_low": 0.365085, "ci_high": 0.535558, "mean_specificity": 0.7244, "mean_sensitivity": 0.859, "priced_proposer": 114, "priced_proposer_verified": 46, "mean_proposer_usd": 0.38711, "proposer_usd_per_verified": 0.9594, "priced_total": 97, "priced_total_verified": 37, "mean_total_usd": 0.62383, "total_usd_per_verified": 1.6355},
+        "external/deepseek-flash": {"n": 445, "verified": 126, "rate": 0.283146, "ci_low": 0.243281, "ci_high": 0.326723, "mean_specificity": 0.6744, "mean_sensitivity": 0.786, "priced_proposer": 374, "priced_proposer_verified": 100, "mean_proposer_usd": 0.07874, "proposer_usd_per_verified": 0.2945, "priced_total": 399, "priced_total_verified": 113, "mean_total_usd": 0.2167, "total_usd_per_verified": 0.7651},
+        "external/muse-spark-1.3": {"n": 355, "verified": 61, "rate": 0.171831, "ci_low": 0.136156, "ci_high": 0.214533, "mean_specificity": 0.632, "mean_sensitivity": 0.7403, "priced_proposer": 234, "priced_proposer_verified": 27, "mean_proposer_usd": 0.01127, "proposer_usd_per_verified": 0.0977, "priced_total": 262, "priced_total_verified": 33, "mean_total_usd": 0.05905, "total_usd_per_verified": 0.4688}
+      },
+      "by_band": {
+        "<1%": {
+          "external/claude-opus-5-5": {"n": 60, "verified": 41, "rate": 0.683333, "ci_low": 0.557662, "ci_high": 0.786941, "mean_specificity": 0.8905, "mean_sensitivity": 0.7899, "priced_proposer": 50, "priced_proposer_verified": 32, "mean_proposer_usd": 0.36727, "proposer_usd_per_verified": 0.5739, "priced_total": 42, "priced_total_verified": 27, "mean_total_usd": 0.58803, "total_usd_per_verified": 0.9147},
+          "external/deepseek-flash": {"n": 164, "verified": 63, "rate": 0.384146, "ci_low": 0.313166, "ci_high": 0.46043, "mean_specificity": 0.8529, "mean_sensitivity": 0.6524, "priced_proposer": 127, "priced_proposer_verified": 45, "mean_proposer_usd": 0.0726, "proposer_usd_per_verified": 0.2049, "priced_total": 139, "priced_total_verified": 53, "mean_total_usd": 0.21534, "total_usd_per_verified": 0.5648},
+          "external/muse-spark-1.3": {"n": 130, "verified": 28, "rate": 0.215385, "ci_low": 0.153431, "ci_high": 0.293676, "mean_specificity": 0.8134, "mean_sensitivity": 0.5917, "priced_proposer": 68, "priced_proposer_verified": 9, "mean_proposer_usd": 0.00925, "proposer_usd_per_verified": 0.0699, "priced_total": 84, "priced_total_verified": 14, "mean_total_usd": 0.04233, "total_usd_per_verified": 0.254}
+        },
+        "1-3%": {
+          "external/claude-opus-5-5": {"n": 29, "verified": 7, "rate": 0.241379, "ci_low": 0.122184, "ci_high": 0.421076, "mean_specificity": 0.6453, "mean_sensitivity": 0.8948, "priced_proposer": 26, "priced_proposer_verified": 5, "mean_proposer_usd": 0.35426, "proposer_usd_per_verified": 1.8422, "priced_total": 21, "priced_total_verified": 4, "mean_total_usd": 0.57165, "total_usd_per_verified": 3.0012},
+          "external/deepseek-flash": {"n": 134, "verified": 33, "rate": 0.246269, "ci_low": 0.18107, "ci_high": 0.32561, "mean_specificity": 0.6545, "mean_sensitivity": 0.8211, "priced_proposer": 117, "priced_proposer_verified": 28, "mean_proposer_usd": 0.08077, "proposer_usd_per_verified": 0.3375, "priced_total": 122, "priced_total_verified": 31, "mean_total_usd": 0.21652, "total_usd_per_verified": 0.8521},
+          "external/muse-spark-1.3": {"n": 95, "verified": 14, "rate": 0.147368, "ci_low": 0.089861, "ci_high": 0.232286, "mean_specificity": 0.6304, "mean_sensitivity": 0.7757, "priced_proposer": 76, "priced_proposer_verified": 7, "mean_proposer_usd": 0.0122, "proposer_usd_per_verified": 0.1324, "priced_total": 80, "priced_total_verified": 9, "mean_total_usd": 0.07379, "total_usd_per_verified": 0.6559}
+        },
+        "3-10%": {
+          "external/claude-opus-5-5": {"n": 25, "verified": 7, "rate": 0.28, "ci_low": 0.142839, "ci_high": 0.475766, "mean_specificity": 0.5738, "mean_sensitivity": 0.9594, "priced_proposer": 25, "priced_proposer_verified": 7, "mean_proposer_usd": 0.43308, "proposer_usd_per_verified": 1.5467, "priced_total": 22, "priced_total_verified": 5, "mean_total_usd": 0.71149, "total_usd_per_verified": 3.1305},
+          "external/deepseek-flash": {"n": 71, "verified": 13, "rate": 0.183099, "ci_low": 0.110247, "ci_high": 0.288482, "mean_specificity": 0.5578, "mean_sensitivity": 0.8563, "priced_proposer": 64, "priced_proposer_verified": 12, "mean_proposer_usd": 0.07471, "proposer_usd_per_verified": 0.3984, "priced_total": 67, "priced_total_verified": 13, "mean_total_usd": 0.17777, "total_usd_per_verified": 0.9162},
+          "external/muse-spark-1.3": {"n": 66, "verified": 10, "rate": 0.151515, "ci_low": 0.084436, "ci_high": 0.256929, "mean_specificity": 0.579, "mean_sensitivity": 0.7943, "priced_proposer": 46, "priced_proposer_verified": 7, "mean_proposer_usd": 0.0114, "proposer_usd_per_verified": 0.0749, "priced_total": 49, "priced_total_verified": 6, "mean_total_usd": 0.03933, "total_usd_per_verified": 0.3212}
+        },
+        ">=10%": {
+          "external/claude-opus-5-5": {"n": 13, "verified": 2, "rate": 0.153846, "ci_low": 0.043258, "ci_high": 0.422346, "mean_specificity": 0.4241, "mean_sensitivity": 0.9043, "priced_proposer": 13, "priced_proposer_verified": 2, "mean_proposer_usd": 0.44073, "proposer_usd_per_verified": 2.8647, "priced_total": 12, "priced_total_verified": 1, "mean_total_usd": 0.67978, "total_usd_per_verified": 8.1574},
+          "external/deepseek-flash": {"n": 76, "verified": 17, "rate": 0.223684, "ci_low": 0.144612, "ci_high": 0.329346, "mean_specificity": 0.4332, "mean_sensitivity": 0.947, "priced_proposer": 66, "priced_proposer_verified": 15, "mean_proposer_usd": 0.09087, "proposer_usd_per_verified": 0.3998, "priced_total": 71, "priced_total_verified": 16, "mean_total_usd": 0.25641, "total_usd_per_verified": 1.1378},
+          "external/muse-spark-1.3": {"n": 64, "verified": 9, "rate": 0.140625, "ci_low": 0.075786, "ci_high": 0.246163, "mean_specificity": 0.3158, "mean_sensitivity": 0.934, "priced_proposer": 44, "priced_proposer_verified": 4, "mean_proposer_usd": 0.01267, "proposer_usd_per_verified": 0.1394, "priced_total": 49, "priced_total_verified": 4, "mean_total_usd": 0.08335, "total_usd_per_verified": 1.0211}
+        }
+      }
+    },
+    "same_reviewer_muse": {
+      "overall": {
+        "external/deepseek-flash": {"n": 373, "verified": 98, "rate": 0.262735, "ci_low": 0.220651, "ci_high": 0.309655, "mean_specificity": 0.6514, "mean_sensitivity": 0.8271, "priced_proposer": 333, "priced_proposer_verified": 82, "mean_proposer_usd": 0.04516, "proposer_usd_per_verified": 0.1834, "priced_total": 236, "priced_total_verified": 76, "mean_total_usd": 0.34386, "total_usd_per_verified": 1.0678},
+        "external/muse-spark-1.3": {"n": 588, "verified": 110, "rate": 0.187075, "ci_low": 0.157622, "ci_high": 0.22059, "mean_specificity": 0.6527, "mean_sensitivity": 0.7336, "priced_proposer": 439, "priced_proposer_verified": 65, "mean_proposer_usd": 0.01223, "proposer_usd_per_verified": 0.0826, "priced_total": 450, "priced_total_verified": 65, "mean_total_usd": 0.03888, "total_usd_per_verified": 0.2692}
+      },
+      "by_band": {
+        "<1%": {
+          "external/deepseek-flash": {"n": 114, "verified": 44, "rate": 0.385965, "ci_low": 0.301708, "ci_high": 0.477657, "mean_specificity": 0.8108, "mean_sensitivity": 0.7151, "priced_proposer": 93, "priced_proposer_verified": 33, "mean_proposer_usd": 0.03637, "proposer_usd_per_verified": 0.1025, "priced_total": 92, "priced_total_verified": 38, "mean_total_usd": 0.25572, "total_usd_per_verified": 0.6191},
+          "external/muse-spark-1.3": {"n": 234, "verified": 57, "rate": 0.24359, "ci_low": 0.193022, "ci_high": 0.30244, "mean_specificity": 0.837, "mean_sensitivity": 0.5952, "priced_proposer": 160, "priced_proposer_verified": 32, "mean_proposer_usd": 0.01013, "proposer_usd_per_verified": 0.0507, "priced_total": 164, "priced_total_verified": 32, "mean_total_usd": 0.02304, "total_usd_per_verified": 0.1181}
+        },
+        "1-3%": {
+          "external/deepseek-flash": {"n": 114, "verified": 33, "rate": 0.289474, "ci_low": 0.214166, "ci_high": 0.378507, "mean_specificity": 0.6789, "mean_sensitivity": 0.8456, "priced_proposer": 104, "priced_proposer_verified": 31, "mean_proposer_usd": 0.04295, "proposer_usd_per_verified": 0.1441, "priced_total": 67, "priced_total_verified": 23, "mean_total_usd": 0.50842, "total_usd_per_verified": 1.4811},
+          "external/muse-spark-1.3": {"n": 160, "verified": 25, "rate": 0.15625, "ci_low": 0.108131, "ci_high": 0.220488, "mean_specificity": 0.629, "mean_sensitivity": 0.7798, "priced_proposer": 128, "priced_proposer_verified": 13, "mean_proposer_usd": 0.0123, "proposer_usd_per_verified": 0.1211, "priced_total": 131, "priced_total_verified": 13, "mean_total_usd": 0.02703, "total_usd_per_verified": 0.2724}
+        },
+        "3-10%": {
+          "external/deepseek-flash": {"n": 87, "verified": 13, "rate": 0.149425, "ci_low": 0.089454, "ci_high": 0.239046, "mean_specificity": 0.5313, "mean_sensitivity": 0.8728, "priced_proposer": 82, "priced_proposer_verified": 11, "mean_proposer_usd": 0.05169, "proposer_usd_per_verified": 0.3853, "priced_total": 50, "priced_total_verified": 9, "mean_total_usd": 0.30275, "total_usd_per_verified": 1.6819},
+          "external/muse-spark-1.3": {"n": 94, "verified": 15, "rate": 0.159574, "ci_low": 0.099156, "ci_high": 0.246724, "mean_specificity": 0.565, "mean_sensitivity": 0.792, "priced_proposer": 72, "priced_proposer_verified": 12, "mean_proposer_usd": 0.01378, "proposer_usd_per_verified": 0.0827, "priced_total": 73, "priced_total_verified": 12, "mean_total_usd": 0.1025, "total_usd_per_verified": 0.6235}
+        },
+        ">=10%": {
+          "external/deepseek-flash": {"n": 58, "verified": 8, "rate": 0.137931, "ci_low": 0.071585, "ci_high": 0.249259, "mean_specificity": 0.4639, "mean_sensitivity": 0.9426, "priced_proposer": 54, "priced_proposer_verified": 7, "mean_proposer_usd": 0.05468, "proposer_usd_per_verified": 0.4218, "priced_total": 27, "priced_total_verified": 6, "mean_total_usd": 0.31193, "total_usd_per_verified": 1.4037},
+          "external/muse-spark-1.3": {"n": 100, "verified": 13, "rate": 0.13, "ci_low": 0.077572, "ci_high": 0.209804, "mean_specificity": 0.3386, "mean_sensitivity": 0.9285, "priced_proposer": 79, "priced_proposer_verified": 8, "mean_proposer_usd": 0.01496, "proposer_usd_per_verified": 0.1477, "priced_total": 82, "priced_total_verified": 8, "mean_total_usd": 0.03284, "total_usd_per_verified": 0.3366}
+        }
+      }
+    },
+    "same_reviewer_deepseek": {
+      "overall": {
+        "external/deepseek-flash": {"n": 519, "verified": 134, "rate": 0.258189, "ci_low": 0.222411, "ci_high": 0.29752, "mean_specificity": 0.6855, "mean_sensitivity": 0.7583, "priced_proposer": 477, "priced_proposer_verified": 124, "mean_proposer_usd": 0.08694, "proposer_usd_per_verified": 0.3344, "priced_total": 479, "priced_total_verified": 124, "mean_total_usd": 0.23426, "total_usd_per_verified": 0.9049},
+        "external/muse-spark-1.3": {"n": 197, "verified": 19, "rate": 0.096447, "ci_low": 0.062616, "ci_high": 0.145715, "mean_specificity": 0.5083, "mean_sensitivity": 0.8528, "priced_proposer": 136, "priced_proposer_verified": 14, "mean_proposer_usd": 0.00993, "proposer_usd_per_verified": 0.0964, "priced_total": 98, "priced_total_verified": 11, "mean_total_usd": 1.15097, "total_usd_per_verified": 10.2541}
+      },
+      "by_band": {
+        "<1%": {
+          "external/deepseek-flash": {"n": 235, "verified": 80, "rate": 0.340426, "ci_low": 0.282843, "ci_high": 0.403142, "mean_specificity": 0.8395, "mean_sensitivity": 0.6414, "priced_proposer": 212, "priced_proposer_verified": 72, "mean_proposer_usd": 0.08096, "proposer_usd_per_verified": 0.2384, "priced_total": 213, "priced_total_verified": 72, "mean_total_usd": 0.20117, "total_usd_per_verified": 0.5951},
+          "external/muse-spark-1.3": {"n": 40, "verified": 6, "rate": 0.15, "ci_low": 0.070612, "ci_high": 0.290723, "mean_specificity": 0.5893, "mean_sensitivity": 0.7575, "priced_proposer": 20, "priced_proposer_verified": 3, "mean_proposer_usd": 0.00875, "proposer_usd_per_verified": 0.0583, "priced_total": 22, "priced_total_verified": 4, "mean_total_usd": 0.71939, "total_usd_per_verified": 3.9566}
+        },
+        "1-3%": {
+          "external/deepseek-flash": {"n": 133, "verified": 25, "rate": 0.18797, "ci_low": 0.130687, "ci_high": 0.262772, "mean_specificity": 0.6437, "mean_sensitivity": 0.8065, "priced_proposer": 125, "priced_proposer_verified": 23, "mean_proposer_usd": 0.08935, "proposer_usd_per_verified": 0.4856, "priced_total": 125, "priced_total_verified": 23, "mean_total_usd": 0.24277, "total_usd_per_verified": 1.3194},
+          "external/muse-spark-1.3": {"n": 53, "verified": 8, "rate": 0.150943, "ci_low": 0.078524, "ci_high": 0.270542, "mean_specificity": 0.671, "mean_sensitivity": 0.8465, "priced_proposer": 35, "priced_proposer_verified": 6, "mean_proposer_usd": 0.01097, "proposer_usd_per_verified": 0.064, "priced_total": 29, "priced_total_verified": 5, "mean_total_usd": 0.87221, "total_usd_per_verified": 5.0588}
+        },
+        "3-10%": {
+          "external/deepseek-flash": {"n": 67, "verified": 12, "rate": 0.179104, "ci_low": 0.105536, "ci_high": 0.287475, "mean_specificity": 0.5736, "mean_sensitivity": 0.846, "priced_proposer": 63, "priced_proposer_verified": 12, "mean_proposer_usd": 0.08975, "proposer_usd_per_verified": 0.4712, "priced_total": 63, "priced_total_verified": 12, "mean_total_usd": 0.25551, "total_usd_per_verified": 1.3414},
+          "external/muse-spark-1.3": {"n": 58, "verified": 2, "rate": 0.034483, "ci_low": 0.009508, "ci_high": 0.117291, "mean_specificity": 0.5007, "mean_sensitivity": 0.8306, "priced_proposer": 48, "priced_proposer_verified": 2, "mean_proposer_usd": 0.01001, "proposer_usd_per_verified": 0.2403, "priced_total": 23, "priced_total_verified": 1, "mean_total_usd": 1.88099, "total_usd_per_verified": 43.2627}
+        },
+        ">=10%": {
+          "external/deepseek-flash": {"n": 84, "verified": 17, "rate": 0.202381, "ci_low": 0.130375, "ci_high": 0.300418, "mean_specificity": 0.409, "mean_sensitivity": 0.939, "priced_proposer": 77, "priced_proposer_verified": 17, "mean_proposer_usd": 0.09716, "proposer_usd_per_verified": 0.4401, "priced_total": 78, "priced_total_verified": 17, "mean_total_usd": 0.29381, "total_usd_per_verified": 1.3481},
+          "external/muse-spark-1.3": {"n": 46, "verified": 3, "rate": 0.065217, "ci_low": 0.022428, "ci_high": 0.175027, "mean_specificity": 0.2601, "mean_sensitivity": 0.9708, "priced_proposer": 33, "priced_proposer_verified": 3, "mean_proposer_usd": 0.00941, "proposer_usd_per_verified": 0.1035, "priced_total": 24, "priced_total_verified": 1, "mean_total_usd": 1.18383, "total_usd_per_verified": 28.412}
+        }
+      }
+    },
+    "paired_units": {
+      "external/claude-opus-5-5 vs external/deepseek-flash": {
+        "<1%": {"units": 4, "stronger_verified": 3, "cheaper_verified": 1, "stronger_rate": 0.75, "cheaper_rate": 0.25},
+        "1-3%": {"units": 3, "stronger_verified": 2, "cheaper_verified": 1, "stronger_rate": 0.6667, "cheaper_rate": 0.3333},
+        "3-10%": {"units": 8, "stronger_verified": 4, "cheaper_verified": 4, "stronger_rate": 0.5, "cheaper_rate": 0.5},
+        ">=10%": {"units": 7, "stronger_verified": 6, "cheaper_verified": 2, "stronger_rate": 0.8571, "cheaper_rate": 0.2857}
+      },
+      "external/claude-opus-5-5 vs external/muse-spark-1.3": {
+        "<1%": {"units": 3, "stronger_verified": 2, "cheaper_verified": 0, "stronger_rate": 0.6667, "cheaper_rate": 0.0},
+        "1-3%": {"units": 3, "stronger_verified": 2, "cheaper_verified": 0, "stronger_rate": 0.6667, "cheaper_rate": 0.0},
+        "3-10%": {"units": 10, "stronger_verified": 5, "cheaper_verified": 1, "stronger_rate": 0.5, "cheaper_rate": 0.1},
+        ">=10%": {"units": 8, "stronger_verified": 3, "cheaper_verified": 2, "stronger_rate": 0.375, "cheaper_rate": 0.25}
+      },
+      "external/deepseek-flash vs external/muse-spark-1.3": {
+        "<1%": {"units": 12, "stronger_verified": 4, "cheaper_verified": 0, "stronger_rate": 0.3333, "cheaper_rate": 0.0},
+        "1-3%": {"units": 22, "stronger_verified": 5, "cheaper_verified": 4, "stronger_rate": 0.2273, "cheaper_rate": 0.1818},
+        "3-10%": {"units": 20, "stronger_verified": 5, "cheaper_verified": 1, "stronger_rate": 0.25, "cheaper_rate": 0.05},
+        ">=10%": {"units": 23, "stronger_verified": 8, "cheaper_verified": 5, "stronger_rate": 0.3478, "cheaper_rate": 0.2174}
+      }
+    }
+  },
+  "routing_costs": {
+    "band_weights": {"<1%": 0.33194, "1-3%": 0.28267, "3-10%": 0.20919, ">=10%": 0.1762},
+    "scenarios": {
+      "proposer_only": {
+        "uniform_opus": {"verified_rate": 0.368896, "mean_usd": 0.53508, "usd_per_verified": 1.4505},
+        "uniform_deepseek": {"verified_rate": 0.251993, "mean_usd": 0.06997, "usd_per_verified": 0.2777},
+        "uniform_muse": {"verified_rate": 0.164141, "mean_usd": 0.01162, "usd_per_verified": 0.0708},
+        "broad_ge_1pct_deepseek_to_opus": {"verified_rate": 0.296151, "mean_usd": 0.41664, "usd_per_verified": 1.4069},
+        "broad_ge_3pct_deepseek_to_opus": {"verified_rate": 0.267579, "mean_usd": 0.2868, "usd_per_verified": 1.0718},
+        "broad_ge_10pct_deepseek_to_opus": {"verified_rate": 0.25683, "mean_usd": 0.17436, "usd_per_verified": 0.6789},
+        "broad_ge_3pct_muse_to_opus": {"verified_rate": 0.202099, "mean_usd": 0.25184, "usd_per_verified": 1.2461},
+        "broad_ge_3pct_muse_to_deepseek": {"verified_rate": 0.186513, "mean_usd": 0.03501, "usd_per_verified": 0.1877},
+        "reverse_lt_1pct_opus_else_deepseek": {"verified_rate": 0.324738, "mean_usd": 0.18841, "usd_per_verified": 0.5802}
+      },
+      "muse_reviewer_plus_jev": {
+        "uniform_opus": {"verified_rate": 0.368896, "mean_usd": 0.59508, "usd_per_verified": 1.6131},
+        "uniform_deepseek": {"verified_rate": 0.251993, "mean_usd": 0.12997, "usd_per_verified": 0.5158},
+        "uniform_muse": {"verified_rate": 0.164141, "mean_usd": 0.07162, "usd_per_verified": 0.4363},
+        "broad_ge_1pct_deepseek_to_opus": {"verified_rate": 0.296151, "mean_usd": 0.47664, "usd_per_verified": 1.6095},
+        "broad_ge_3pct_deepseek_to_opus": {"verified_rate": 0.267579, "mean_usd": 0.3468, "usd_per_verified": 1.296},
+        "broad_ge_10pct_deepseek_to_opus": {"verified_rate": 0.25683, "mean_usd": 0.23436, "usd_per_verified": 0.9125},
+        "broad_ge_3pct_muse_to_opus": {"verified_rate": 0.202099, "mean_usd": 0.31184, "usd_per_verified": 1.543},
+        "broad_ge_3pct_muse_to_deepseek": {"verified_rate": 0.186513, "mean_usd": 0.09501, "usd_per_verified": 0.5094},
+        "reverse_lt_1pct_opus_else_deepseek": {"verified_rate": 0.324738, "mean_usd": 0.24841, "usd_per_verified": 0.765}
+      },
+      "sonnet_reviewer_plus_jev": {
+        "uniform_opus": {"verified_rate": 0.368896, "mean_usd": 0.70008, "usd_per_verified": 1.8978},
+        "uniform_deepseek": {"verified_rate": 0.251993, "mean_usd": 0.23497, "usd_per_verified": 0.9324},
+        "uniform_muse": {"verified_rate": 0.164141, "mean_usd": 0.17662, "usd_per_verified": 1.076},
+        "broad_ge_1pct_deepseek_to_opus": {"verified_rate": 0.296151, "mean_usd": 0.58164, "usd_per_verified": 1.964},
+        "broad_ge_3pct_deepseek_to_opus": {"verified_rate": 0.267579, "mean_usd": 0.4518, "usd_per_verified": 1.6885},
+        "broad_ge_10pct_deepseek_to_opus": {"verified_rate": 0.25683, "mean_usd": 0.33936, "usd_per_verified": 1.3213},
+        "broad_ge_3pct_muse_to_opus": {"verified_rate": 0.202099, "mean_usd": 0.41684, "usd_per_verified": 2.0626},
+        "broad_ge_3pct_muse_to_deepseek": {"verified_rate": 0.186513, "mean_usd": 0.20001, "usd_per_verified": 1.0724},
+        "reverse_lt_1pct_opus_else_deepseek": {"verified_rate": 0.324738, "mean_usd": 0.35341, "usd_per_verified": 1.0883}
+      }
+    },
+    "breakeven_overhead_under_1pct_opus_vs_deepseek": 0.5239
+  }
+}
