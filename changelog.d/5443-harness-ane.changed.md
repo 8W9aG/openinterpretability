@@ -1,0 +1,1 @@
+- **Harness ANE docstrings:** Described every argument across `openinterpretability/harness/ane/` and removed all 63 baseline entries. Wrote 16 missing private docstrings (100% `interrogate` coverage across `ane/`) and resolved 2 body-comment baseline entries (`openinterpretability/harness/ane/`, `scripts/docstring_args_baseline.txt`, `scripts/body_comments_baseline.txt`, #5443).

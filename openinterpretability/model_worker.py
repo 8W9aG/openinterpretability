@@ -30,13 +30,23 @@ import contextlib
 import json
 import os
 import socket
-import stat
 import subprocess
 import sys
 import time
 import traceback
 from collections.abc import Callable, Iterator
 from pathlib import Path
+
+from openinterpretability.worker_socket import (
+    MAX_SOCKET_PATH,
+    _ensure_socket_dir,
+    _own_peer,
+    _private_temp_dir,
+    batch_socket,
+    default_socket,
+    own_socket,
+    socket_problem,
+)
 
 WORKER_ENV = "OPENINTERPRETABILITY_WORKER"
 """The variable that names the worker's socket. When it is unset, nothing is forwarded."""
@@ -50,50 +60,29 @@ long-running commands would hold the worker, so they stay in their own process."
 
 IDLE_MINUTES = 60  # the worker exits after this long without a request
 START_SECONDS = 120  # how long shared_worker waits for its worker to answer
-MAX_SOCKET_PATH = 104  # bytes: the smallest limit of a Unix socket's path (macOS); Linux allows 107
-
-
-def default_socket() -> Path:
-    """The worker's default socket: in the user's runtime folder, else the system's temp folder.
-
-    Returns:
-        The path, which is short enough for a Unix socket on Linux and macOS.
-
-    Examples:
-        >>> monkeypatch = getfixture("monkeypatch")
-        >>> monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
-        >>> default_socket()
-        PosixPath('/run/user/7/openinterpretability-worker.sock')
-        >>> monkeypatch.delenv("XDG_RUNTIME_DIR")
-        >>> default_socket().parent == Path(__import__("tempfile").gettempdir())
-        True
-    """
-    import tempfile
-
-    folder = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-    return Path(folder) / "openinterpretability-worker.sock"
-
-
-def socket_problem(path: Path) -> str | None:
-    """Why ``path`` can't be the worker's socket, or None.
-
-    Args:
-        path: The socket's path.
-
-    Returns:
-        The reason, or None if the path fits.
-
-    Examples:
-        >>> socket_problem(Path("/run/user/7/w.sock")) is None
-        True
-        >>> socket_problem(Path("/" + "x" * 120)).startswith("the socket path is 121 bytes")
-        True
-    """
-    size = len(os.fsencode(path))
-    if size > MAX_SOCKET_PATH:
-        return (f"the socket path is {size} bytes, and a Unix socket's path may have at most "
-                f"{MAX_SOCKET_PATH}: choose a shorter one")  # fmt: skip
-    return None
+__all__ = [
+    "FORWARDED",
+    "IDLE_MINUTES",
+    "MAX_SOCKET_PATH",
+    "SHARED_ENV",
+    "START_SECONDS",
+    "WORKER_ENV",
+    "_own_peer",
+    "_private_temp_dir",
+    "batch_socket",
+    "command_of",
+    "default_socket",
+    "forward",
+    "handle",
+    "main",
+    "own_socket",
+    "ping",
+    "run_request",
+    "serve",
+    "shared_worker",
+    "socket_problem",
+    "stop",
+]
 
 
 def command_of(argv: list[str]) -> str | None:
@@ -271,6 +260,7 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
     from openinterpretability import runner_cache
 
     runner_cache.keep()
+    _ensure_socket_dir(path)
     path.unlink(missing_ok=True)
     # AF_UNIX and SOCK_STREAM are both 1 on Linux, and stream is the default type.
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)  # pragma: no mutate, equivalent
@@ -298,32 +288,6 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
         path.unlink(missing_ok=True)
 
 
-def own_socket(path: str) -> bool:
-    """Whether ``path`` is a socket that this user owns, with no group or other access.
-
-    The client sends its whole environment to the worker, so it must reach only this
-    user's own worker. The worker binds its socket with mode 0600 (:func:`serve`).
-
-    Args:
-        path: The worker's socket.
-
-    Returns:
-        True when the socket is this user's alone. Where there are no user ids (Windows),
-        any socket passes.
-
-    Examples:
-        >>> own_socket("/no/such/socket")
-        False
-    """
-    try:
-        found = os.lstat(path)
-    except OSError:
-        return False
-    getuid = getattr(os, "getuid", None)
-    owned = getuid is None or found.st_uid == getuid()
-    return stat.S_ISSOCK(found.st_mode) and owned and not found.st_mode & 0o077
-
-
 def _ask(path: str, request: bytes) -> bool:
     """Send ``request`` to the worker at ``path``, and whether it answered ``{"exit": 0}``.
 
@@ -344,6 +308,8 @@ def _ask(path: str, request: bytes) -> bool:
         client.close()
         return False
     with client:
+        if not _own_peer(client):
+            return False
         client.sendall(request)
         return _read_line(client) == b'{"exit": 0}'
 
@@ -378,22 +344,6 @@ def ping(path: str) -> bool:
         False
     """
     return _ask(path, b'{"ping": true}\n')
-
-
-def batch_socket() -> Path:
-    """The socket of a batch's shared worker: one for each batch runner's process.
-
-    Returns:
-        A path next to :func:`default_socket`, with this process's id in its name.
-
-    Examples:
-        >>> monkeypatch = getfixture("monkeypatch")
-        >>> monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
-        >>> monkeypatch.setattr(os, "getpid", lambda: 42)
-        >>> batch_socket()
-        PosixPath('/run/user/7/openinterpretability-worker-42.sock')
-    """
-    return default_socket().with_name(f"openinterpretability-worker-{os.getpid()}.sock")
 
 
 @contextlib.contextmanager
@@ -460,6 +410,8 @@ def forward(path: str, argv: list[str]) -> int | None:
         client.close()
         return None
     with client:
+        if not _own_peer(client):
+            return None
         request = {"argv": argv, "cwd": os.getcwd(), "env": dict(os.environ)}
         client.sendall((json.dumps(request) + "\n").encode())
         # Python coerces a C locale to UTF-8 (PEP 538), so the default is UTF-8 here too.

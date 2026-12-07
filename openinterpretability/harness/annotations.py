@@ -62,7 +62,12 @@ class Tagger(Protocol):
     name: str  # the label set's name in the record (``"language"``)
 
     def spans(self, doc: int, text: str) -> list[Span]:
-        """The labelled spans of document ``doc``, whose text is ``text``."""
+        """The labelled spans of document ``doc``, whose text is ``text``.
+
+        Args:
+            doc: Document index in the scan corpus.
+            text: Full text of the document.
+        """
         ...
 
 
@@ -74,7 +79,12 @@ class DocumentLabels:
     labels: Sequence[str | None]
 
     def spans(self, doc: int, text: str) -> list[Span]:
-        """One span over the whole text, or none when the document has no label."""
+        """One span over the whole text, or none when the document has no label.
+
+        Args:
+            doc: Document index in the scan corpus.
+            text: Full text of the document.
+        """
         label = self.labels[doc]
         return [] if label is None else [Span(0, len(text), label)]
 
@@ -88,7 +98,12 @@ class MatchTagger:
 
     def spans(self, doc: int, text: str) -> list[Span]:  # noqa: ARG002
         # ``doc`` is in every tagger's signature: the document taggers read it.
-        """The matches, then the gaps, so a token half in a match takes the match's label."""
+        """The matches, then the gaps, so a token half in a match takes the match's label.
+
+        Args:
+            doc: Document index in the scan corpus (unused by pattern taggers).
+            text: Full text of the document to scan for matches.
+        """
         matches = self.find(text)
         spans = [Span(start, end, label) for start, end, label in matches]
         position = 0
@@ -106,6 +121,10 @@ def align(offsets: Sequence[tuple[int, int]], spans: Sequence[Span]) -> list[str
 
     The first span wins a tie. ``None`` when no span covers the token. Tokens with no
     characters (special tokens) are unlabelled.
+
+    Args:
+        offsets: ``(start, end)`` character offsets for each token in the document.
+        spans: Labelled character spans of the document.
     """
     # A document has about as many syntax spans as tokens, so reading every span for every
     # token is too slow. The spans are sorted by start. A walk back from the token's end
@@ -131,7 +150,13 @@ def align(offsets: Sequence[tuple[int, int]], spans: Sequence[Span]) -> list[str
 
 
 class TokenLabels:
-    """The labels of every piece's tokens for each tagger, aligned once per piece."""
+    """The labels of every piece's tokens for each tagger, aligned once per piece.
+
+    Args:
+        tokenizer: Tokenizer that encodes corpus pieces and returns character offsets.
+        texts: Full texts of the corpus documents, indexed by document number.
+        taggers: Taggers whose character spans are aligned to tokens.
+    """
 
     def __init__(self, tokenizer, texts: Sequence[str], taggers: Sequence[Tagger]) -> None:
         self.tokenizer, self.texts, self.taggers = tokenizer, texts, list(taggers)
@@ -141,7 +166,12 @@ class TokenLabels:
         self._pieces: dict = {}
 
     def of(self, piece, ids: torch.Tensor) -> dict[str, torch.Tensor]:
-        """``{tagger: [n] label index or UNLABELLED}`` for the piece's real tokens ``ids``."""
+        """``{tagger: [n] label index or UNLABELLED}`` for the piece's real tokens ``ids``.
+
+        Args:
+            piece: Scan piece whose token labels are requested.
+            ids: Real (non-padding) token IDs of ``piece``.
+        """
         if piece not in self._pieces:
             self._pieces[piece] = {t.name: self._align(t, piece, ids) for t in self.taggers}
         return self._pieces[piece]
@@ -150,6 +180,11 @@ class TokenLabels:
         """Return each tagger's label of token ``index`` of the piece's real tokens ``ids``.
 
         Only the taggers that label it are included. ``None`` if none does.
+
+        Args:
+            piece: Scan piece containing the token.
+            ids: Real (non-padding) token IDs of ``piece``.
+            index: Position of the target token within ``ids``.
         """
         row = self.of(piece, torch.as_tensor(ids, dtype=torch.long))
         found = {name: int(labels[index]) for name, labels in row.items()}
@@ -157,6 +192,13 @@ class TokenLabels:
         return out or None
 
     def _align(self, tagger: Tagger, piece, ids: torch.Tensor) -> torch.Tensor:
+        """Align one tagger's spans to a piece and return integer label indices.
+
+        Args:
+            tagger: Tagger that produces character spans for the piece's document.
+            piece: Scan piece whose tokens are labelled.
+            ids: Real token IDs of ``piece``.
+        """
         key = (tagger.name, piece.doc)
         if key not in self._spans:
             self._spans[key] = tagger.spans(piece.doc, self.texts[piece.doc])
@@ -170,6 +212,13 @@ class TokenLabels:
         return torch.tensor(ids, dtype=torch.long)
 
     def _piece_labels(self, spans: list[Span], piece, ids: torch.Tensor) -> list[str | None]:
+        """Map character ``spans`` to one label or ``None`` per token in ``piece``.
+
+        Args:
+            spans: Character spans covering ``piece``'s document.
+            piece: Scan piece whose tokens are aligned.
+            ids: Real token IDs of ``piece``.
+        """
         if not spans:  # no tokenising for a document with no labels (code with no grammar)
             return [None] * len(ids)
         special = set(getattr(self.tokenizer, "all_special_ids", None) or [])
@@ -188,6 +237,10 @@ class TokenLabels:
 
         ``None`` if it isn't there. A window's decoded text need not match the document's
         characters.
+
+        Args:
+            piece: Scan piece whose start offset is sought.
+            text: Full text of the piece's document.
         """
         if piece.start == 0:
             return 0 if text.startswith(piece.text) else None
@@ -201,6 +254,10 @@ class TokenLabels:
         """Return the character offsets of ``text``'s tokens as the scan encodes them.
 
         ``None`` if the tokenizer can't give them. Only fast tokenizers can.
+
+        Args:
+            text: Text to tokenize with offset mapping.
+            special: Whether to include special tokens when tokenizing.
         """
         try:
             enc = self.tokenizer(text, return_offsets_mapping=True, add_special_tokens=special)
@@ -217,12 +274,22 @@ class LabelAccumulator:
         self.values: list[torch.Tensor] = []
 
     def update(self, labels: torch.Tensor, strengths: torch.Tensor) -> None:
-        """Add a batch of label indices and strengths."""
+        """Add a batch of label indices and strengths.
+
+        Args:
+            labels: Integer label indices for each token, or ``UNLABELLED``.
+            strengths: Pole strengths aligned with ``labels``.
+        """
         self.labels.append(labels.long())
         self.values.append(strengths.double())
 
     def finalize(self, names: Sequence[str], line: float) -> LabelConfound:
-        """The confound, counting a token active at or above ``line``."""
+        """The confound, counting a token active at or above ``line``.
+
+        Args:
+            names: Label names indexed by the integer IDs stored in ``labels``.
+            line: Activation threshold at or above which a token counts as active.
+        """
         labels = torch.cat(self.labels) if self.labels else torch.zeros(0, dtype=torch.long)
         values = torch.cat(self.values) if self.values else torch.zeros(0)
         seen = labels != UNLABELLED
@@ -230,6 +297,7 @@ class LabelAccumulator:
         size = len(names)
         n = torch.bincount(labels).double()
         s = torch.bincount(labels, weights=values)
+        # A non-positive line means the pole never fired, so no token counts as active.
         active = torch.bincount(labels[values >= line], minlength=size) if line > 0 else n * 0
         order = n.argsort(descending=True)[:MAX_LEVELS]
         return LabelConfound(
@@ -251,7 +319,13 @@ class LabelAccumulator:
 
 
 def _r2(values: torch.Tensor, n: torch.Tensor, s: torch.Tensor) -> float:
-    """Between-label sum of squares over total sum of squares."""
+    """Between-label sum of squares over total sum of squares.
+
+    Args:
+        values: Pole strengths over all labelled tokens.
+        n: Token count per label index.
+        s: Summed pole strength per label index.
+    """
     count = values.numel()
     if count == 0:
         return 0.0
@@ -266,6 +340,10 @@ def activation_bins(values: torch.Tensor, bins: int = ACTIVATION_BINS) -> torch.
 
     There are ``bins`` bins of the positive strengths, or fewer where ties make edges
     coincide.
+
+    Args:
+        values: Non-negative pole strengths to discretize.
+        bins: Number of equal-count bins for positive strengths.
     """
     out = torch.zeros(values.numel(), dtype=torch.long)
     positive = values > 0
@@ -277,7 +355,13 @@ def activation_bins(values: torch.Tensor, bins: int = ACTIVATION_BINS) -> torch.
 
 
 def mutual_information(values: torch.Tensor, labels: torch.Tensor, n_labels: int) -> float:
-    """I(binned strength; label) in bits, each entropy Miller–Madow corrected; at least 0."""
+    """I(binned strength; label) in bits, each entropy Miller–Madow corrected; at least 0.
+
+    Args:
+        values: Pole strengths of the labelled tokens.
+        labels: Integer label index for each token.
+        n_labels: Total number of distinct label indices.
+    """
     count = values.numel()
     if count == 0 or n_labels < 2:
         return 0.0
@@ -289,7 +373,12 @@ def mutual_information(values: torch.Tensor, labels: torch.Tensor, n_labels: int
 
 
 def _entropy(counts: torch.Tensor, total: int) -> float:
-    """Miller–Madow entropy in nats."""
+    """Miller–Madow entropy in nats.
+
+    Args:
+        counts: Observation count in each bin or joint category.
+        total: Total number of observations across all bins.
+    """
     counts = counts[counts > 0]
     p = counts / total
     return float(-(p * p.log()).sum()) + (counts.numel() - 1) / (2 * total)
@@ -300,6 +389,11 @@ class LabelPass:
 
     They are gathered pass by pass. They give the label confounds (see
     ``harness/annotations.py``).
+
+    Args:
+        tokenizer: Tokenizer that encodes corpus pieces and returns character offsets.
+        texts: Full texts of the corpus documents, indexed by document number.
+        taggers: Taggers whose spans are accumulated during the scan.
     """
 
     def __init__(self, tokenizer, texts: Sequence[str], taggers: Sequence[Tagger]) -> None:
@@ -307,19 +401,36 @@ class LabelPass:
         self.accumulators = {t.name: LabelAccumulator() for t in self.tokens.taggers}
 
     def update_chunk(self, chunk: Chunk, strengths: torch.Tensor) -> None:
-        """Add a chunk's counted tokens; ``strengths`` is ``[n]``, one per real token."""
+        """Add a chunk's counted tokens; ``strengths`` is ``[n]``, one per real token.
+
+        Args:
+            chunk: Pre-tokenized scan chunk with piece rows and counted mask.
+            strengths: Pole strengths of shape ``[n]``, one per real token in ``chunk``.
+        """
         if self.accumulators:
             rows = [self.tokens.of(piece, chunk.ids[r]) for piece, r in chunk.rows()]
             self._add(rows, chunk.counted, strengths)
 
     def update(self, batch: Batch, strengths: torch.Tensor) -> None:
-        """Add a batch's counted tokens; ``strengths`` is ``[b, seq]``, padding included."""
+        """Add a batch's counted tokens; ``strengths`` is ``[b, seq]``, padding included.
+
+        Args:
+            batch: Padded scan batch with pieces, mask, and counted mask.
+            strengths: Pole strengths of shape ``[b, seq]``, padding included.
+        """
         if self.accumulators:
             mask = batch.mask
             rows = [self.tokens.of(p, batch.ids[i][mask[i]]) for i, p in enumerate(batch.pieces)]
             self._add(rows, batch.counted[mask], strengths.cpu()[mask])
 
     def _add(self, rows, counted: torch.Tensor, strengths: torch.Tensor) -> None:
+        """Append counted token labels and strengths to every tagger's accumulator.
+
+        Args:
+            rows: Per-piece label-index mappings from :meth:`TokenLabels.of`.
+            counted: Boolean mask selecting tokens included in scan statistics.
+            strengths: Pole strengths aligned with the concatenated ``rows``.
+        """
         for name, accumulator in self.accumulators.items():
             every = torch.cat([row[name] for row in rows])
             accumulator.update(every[counted], strengths[counted])
@@ -329,6 +440,10 @@ class LabelPass:
 
         A token counts as active at or above the protocol's line for the scan's settled
         ``values``.
+
+        Args:
+            confounds: Confound profile to update with label-set results.
+            values: Settled scan strengths used to set the activation line.
         """
         if not self.accumulators:
             return confounds

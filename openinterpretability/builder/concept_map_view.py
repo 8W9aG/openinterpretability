@@ -63,7 +63,11 @@ class MapPoint:
 
 
 def load_maps(folder: Path) -> dict | None:
-    """The shared map in ``folder``, or None when there is none."""
+    """The shared map in ``folder``, or None when there is none.
+
+    Args:
+        folder: Directory that holds ``shared.json``.
+    """
     import json
 
     path = Path(folder) / SHARED_FILE
@@ -71,7 +75,11 @@ def load_maps(folder: Path) -> dict | None:
 
 
 def _regions(found: dict) -> tuple[list[dict], dict, dict, dict]:
-    """The regions by size, each one's number, colour slot and name."""
+    """The regions by size, each one's number, colour slot and name.
+
+    Args:
+        found: Parsed ``shared.json`` concept map dictionary.
+    """
     order = sorted(found["clusters"], key=lambda c: (-c["size"], c["id"]))
     number = {c["id"]: n for n, c in enumerate(order, 1)}
     slot = colour_slots([number[c["id"]] for c in order if c["verified"]])
@@ -80,11 +88,22 @@ def _regions(found: dict) -> tuple[list[dict], dict, dict, dict]:
 
 
 def _xy(p: dict) -> tuple[float, float]:
+    """Convert normalized map coordinates into SVG viewport pixel coordinates.
+
+    Args:
+        p: One point record with normalized ``x`` and ``y`` coordinates in ``[0, 1]``.
+    """
     return PAD + p["x"] * (WIDTH - 2 * PAD), PAD + (1 - p["y"]) * (HEIGHT - 2 * PAD)
 
 
 def _points(found: dict, standings, own_model: str | None) -> list[MapPoint]:
-    """Every point of the map, with its page, status, region and rank by first study."""
+    """Every point of the map, with its page, status, region and rank by first study.
+
+    Args:
+        found: Parsed ``shared.json`` concept map dictionary.
+        standings: Neuron standings keyed by ``(model_name, layer, neuron_idx)``.
+        own_model: Model name to mark as ``own`` on a model page, or None for the atlas.
+    """
     from openinterpretability.builder.tree import neuron_href
     from openinterpretability.core.identifiers import model_slug
 
@@ -112,6 +131,9 @@ def _why(standing) -> str:
     """The first sentence of the standing's lead explanation, cut to :data:`WHY_CHARS`.
 
     The build has scrubbed the record already, as every page shows it.
+
+    Args:
+        standing: A pole's standing object, or None when the pole is unstudied.
     """
     import re
 
@@ -124,7 +146,14 @@ def _why(standing) -> str:
 
 
 def _outlines(points: list[MapPoint], order: list[dict], number: dict, slot: dict) -> list:
-    """Each region's outline: (number, colour slot, SVG path), biggest region first."""
+    """Each region's outline: (number, colour slot, SVG path), biggest region first.
+
+    Args:
+        points: Positioned map points across all clusters.
+        order: Cluster dictionaries sorted by descending size.
+        number: Map from cluster id to 1-based display number.
+        slot: Map from display number to colour slot index.
+    """
     out = []
     for c in order:
         n = number[c["id"]]
@@ -135,13 +164,22 @@ def _outlines(points: list[MapPoint], order: list[dict], number: dict, slot: dic
 
 
 def _standings(models) -> dict:
-    """Each studied neuron's standings, keyed by (model name, layer, neuron)."""
+    """Each studied neuron's standings, keyed by (model name, layer, neuron).
+
+    Args:
+        models: Built model nodes whose neurons supply current pole standings.
+    """
     return {(m.name, u.layer, u.idx): u.standings
             for m in models for layer in m.layers for u in layer.neurons}  # fmt: skip
 
 
 def map_view(model, found: dict | None) -> dict | None:
-    """The shared map as ``model``'s page draws it, or None when there is none."""
+    """The shared map as ``model``'s page draws it, or None when there is none.
+
+    Args:
+        model: The model node whose page renders the map.
+        found: Parsed ``shared.json`` concept map dictionary, or None.
+    """
     if not found or not found.get("points"):
         return None
     points = _points(found, _standings([model]), model.name)
@@ -159,7 +197,12 @@ def map_view(model, found: dict | None) -> dict | None:
 
 
 def atlas_view(models, found: dict | None) -> dict | None:
-    """The shared map with every model's poles, for the atlas page, or None."""
+    """The shared map with every model's poles, for the atlas page, or None.
+
+    Args:
+        models: All built model nodes shown on the shared atlas.
+        found: Parsed ``shared.json`` concept map dictionary, or None.
+    """
     if not found or not found.get("points"):
         return None
     points = sorted(_points(found, _standings(models), None), key=lambda p: p.order)
@@ -179,12 +222,23 @@ def atlas_view(models, found: dict | None) -> dict | None:
 
 
 def _name(cluster: dict) -> str:
-    """A region's name, or a note that it has none: no VERIFIED member names it."""
+    """A region's name, or a note that it has none: no VERIFIED member names it.
+
+    Args:
+        cluster: Cluster metadata dictionary with ``name`` and ``verified`` keys.
+    """
     return cluster["name"] if cluster["verified"] else "no VERIFIED member, so no name"
 
 
 def _badges(points, order: list[dict], number: dict, slot: dict) -> list[Badge]:
-    """Each region's numbered badge at the centre of its points, kept apart."""
+    """Each region's numbered badge at the centre of its points, kept apart.
+
+    Args:
+        points: Positioned map points used to compute each cluster centroid.
+        order: Cluster dictionaries sorted by descending size.
+        number: Map from cluster id to 1-based display number.
+        slot: Map from display number to colour slot index.
+    """
     centres = []
     for c in order:
         inside = [p for p in points if p.cluster == c["id"]]
@@ -197,7 +251,11 @@ def _badges(points, order: list[dict], number: dict, slot: dict) -> list[Badge]:
 
 
 def _lines(points: list[MapPoint]) -> list[tuple[MapPoint, MapPoint]]:
-    """The pairs of points that are the two poles of one neuron."""
+    """The pairs of points that are the two poles of one neuron.
+
+    Args:
+        points: Map points for one model, grouped by unit page href.
+    """
     by_page: dict[str, list[MapPoint]] = {}
     for p in points:
         by_page.setdefault(p.href, []).append(p)

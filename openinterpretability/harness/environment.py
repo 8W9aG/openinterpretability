@@ -47,7 +47,11 @@ def agent_product() -> str | None:
 
 
 def run_environment(runner: NeuronHookRunner) -> RunEnvironment:
-    """Where ``runner`` measures: its device and hardware, versions, and how it was chosen."""
+    """Return where ``runner`` measures: hardware, versions, and device choice.
+
+    Args:
+        runner: Hook runner holding the loaded model and device.
+    """
     from openinterpretability import __version__
 
     try:
@@ -56,6 +60,7 @@ def run_environment(runner: NeuronHookRunner) -> RunEnvironment:
         transformers_version = transformers.__version__
     except ImportError:
         transformers_version = None
+    # Read the Hub commit hash from model config when the runner does not pin a revision.
     config = getattr(runner.model, "config", None)
     return RunEnvironment(
         device=str(runner.device),
@@ -77,7 +82,11 @@ def run_environment(runner: NeuronHookRunner) -> RunEnvironment:
 
 
 def device_name(device: torch.device) -> str | None:
-    """The hardware behind ``device``: a CUDA GPU's name, else the chip or CPU's name."""
+    """Return the hardware behind ``device``: CUDA GPU name, else chip or CPU name.
+
+    Args:
+        device: PyTorch device whose underlying hardware name to read.
+    """
     if device.type == "cuda":
         with suppress(Exception):
             return torch.cuda.get_device_name(device)

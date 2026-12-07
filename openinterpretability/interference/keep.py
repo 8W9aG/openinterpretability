@@ -26,7 +26,12 @@ GATES = ("specificity", "sensitivity")
 
 
 def verified_records(wiki_dir: Path, model: str) -> list:
-    """The standing record of each neuron pole of ``model`` that stands VERIFIED."""
+    """The standing record of each neuron pole of ``model`` that stands VERIFIED.
+
+    Args:
+        wiki_dir: The registry wiki root that holds experiment records and errata.
+        model: The model name whose VERIFIED neuron poles are collected.
+    """
     from openinterpretability.builder.tree import build_tree
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
@@ -49,6 +54,11 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
 
     A corpus shorter than ``tokens`` gives the whole windows that it holds (#5909).
 
+    Args:
+        tokenizer: Tokenizer that encodes each corpus document into token ids.
+        tokens: Target number of tokens to collect before slicing into windows.
+        corpus: Path to the JSONL corpus file with one ``text`` field per line.
+
     Raises:
         ValueError: The corpus holds less than one window.
     """
@@ -69,6 +79,12 @@ def layer_columns(runner, batches, layer: int, neurons: list[int]) -> torch.Tens
     """``[tokens, len(neurons)]``: the neurons' activations over every window.
 
     Each window's first token is left out.
+
+    Args:
+        runner: The model runner to read layer activations from.
+        batches: Token-id tensors of shape ``[batch, tokens]`` from :func:`sample_windows`.
+        layer: Zero-based transformer layer index to collect activations from.
+        neurons: Sorted neuron indices within ``layer`` to select.
     """
     parts = []
     for batch in batches:
@@ -78,19 +94,36 @@ def layer_columns(runner, batches, layer: int, neurons: list[int]) -> torch.Tens
 
 
 def pole_max(acts: torch.Tensor, pole: str) -> float:
-    """The pole's largest strength in ``acts``."""
+    """The pole's largest strength in ``acts``.
+
+    Args:
+        acts: One-dimensional tensor of raw neuron activations across tokens.
+        pole: Which pole to measure, ``"positive"`` or ``"negative"``.
+    """
     return float((acts.clamp(min=0) if pole == "positive" else (-acts).clamp(min=0)).max())
 
 
 def pearson(a: torch.Tensor, b: torch.Tensor) -> float | None:
-    """Pearson's r of two equal-length vectors, or ``None`` when one is constant."""
+    """Pearson's r of two equal-length vectors, or ``None`` when one is constant.
+
+    Args:
+        a: First activation vector across sample tokens.
+        b: Second activation vector across the same sample tokens.
+    """
     a, b = a.double() - a.double().mean(), b.double() - b.double().mean()
     denom = float(a.norm() * b.norm())
     return round(float((a * b).sum()) / denom, 4) if denom > 0 else None
 
 
 def sample_stats(base, instruct, batches, records) -> dict[str, dict]:
-    """``{slug: {"ratio", "pearson"}}`` from one pass of each model per layer."""
+    """``{slug: {"ratio", "pearson"}}`` from one pass of each model per layer.
+
+    Args:
+        base: The base model runner used as the reference side.
+        instruct: The compared model runner to measure scale ratio and correlation on.
+        batches: Token-id batches from :func:`sample_windows`.
+        records: Standing VERIFIED records whose neuron poles are measured.
+    """
     by_layer: dict[int, list] = defaultdict(list)
     for r in records:
         by_layer[r.submission.identifier.layer].append(r.submission.identifier)
@@ -115,6 +148,12 @@ def chat_strength(runner, unit, text: str, template=None) -> float | None:
     runner's own. A base model and its instruct model can then read one rendered text,
     since their templates' default system prompts differ (#5126). ``None`` when no token
     overlaps the text.
+
+    Args:
+        runner: The model runner that computes token strengths.
+        unit: The neuron pole unit whose peak strength is read.
+        text: The probe text placed inside the user turn.
+        template: Optional tokenizer whose chat template renders ``text``.
     """
     tokenizer = runner.tokenizer
     turn = [{"role": "user", "content": text}]
@@ -136,6 +175,14 @@ def chat_probes(runner, unit, probes, scale: float, threshold: float, template=N
     """:func:`measure_probes`'s results, with each probe read by :func:`chat_strength`.
 
     ``template`` renders the chat turn, as in :func:`chat_strength`.
+
+    Args:
+        runner: The model runner that scores each probe.
+        unit: The neuron pole unit under test.
+        probes: Adversarial probes (hard negatives and positive holdouts) to evaluate.
+        scale: Positive activation scale that must be above zero for a probe to fire.
+        threshold: Minimum strength for a probe to count as active.
+        template: Optional tokenizer whose chat template renders each probe.
     """
     from openinterpretability.core.schemas import AdversarialTestResult
 
@@ -161,6 +208,13 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
 
     With ``chat``, each probe is read inside the chat template (:func:`chat_strength`),
     rendered by ``template`` when it is given.
+
+    Args:
+        runner: The model runner to measure the record's probes on.
+        record: The standing VERIFIED experiment record that supplies probes and policy.
+        scale_factor: Multiplier applied to the settled scale, usually the pole max ratio.
+        chat: Whether to wrap each probe in a chat user turn before scoring.
+        template: Optional tokenizer whose chat template renders probes when ``chat`` is true.
     """
     from openinterpretability.agents.review_measurements import (
         measure_probes,
@@ -192,7 +246,12 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
 
 
 def wilson(k: int, n: int) -> list[float]:
-    """The 95% Wilson interval of ``k`` successes in ``n``."""
+    """The 95% Wilson interval of ``k`` successes in ``n``.
+
+    Args:
+        k: Number of observed successes.
+        n: Total number of trials. Zero returns ``[0.0, 1.0]``.
+    """
     if n == 0:
         return [0.0, 1.0]
     z, p = 1.96, k / n
