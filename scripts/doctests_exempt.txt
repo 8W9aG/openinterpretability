@@ -60,7 +60,7 @@ openinterpretability/cli_worker.py::worker_command  a click command that runs th
 openinterpretability/model_worker.py::forward  connects to a worker's Unix socket
 openinterpretability/model_worker.py::handle  serves one client on a socket connection
 openinterpretability/model_worker.py::main  the console entry point: forwards to a worker or runs the CLI
-openinterpretability/model_worker.py::run_request  runs a whole CLI command in this process
+openinterpretability/worker_exec.py::run_request  runs a whole CLI command in this process
 openinterpretability/model_worker.py::serve  listens on a Unix socket until it is idle
 openinterpretability/model_worker.py::shared_worker  starts a worker process on a Unix socket; tests/test_model_worker.py runs it
 openinterpretability/builder/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch

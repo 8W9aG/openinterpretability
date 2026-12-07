@@ -255,23 +255,22 @@ echo "To stop after the current session: press Ctrl+C, or run $STOP_HINT"
 prompt() {
   if [[ $SKILL == next-issue ]]; then issue_prompt; return; fi
   cat <<EOF
-Run exactly one experiment end to end and land it, following the land-experiment skill
-(which builds on choose-next-experiment), then stop. You are in an unattended loop: don't ask questions; make the call the skill
-describes and note it in the PR description.
+Run exactly one experiment end to end and post it, then stop. You are in an unattended
+loop: don't ask questions; make the call that the steps describe and note it in the PR
+description.
 
 - Plan with: uv run open-interpretability next --top 5 --epsilon $EPSILON --steps$CORPUS_OPTION$STEP_MODELS
-  and follow the steps it prints.
+  and follow the steps it prints. Accept the draw: draw again only when it can't run.
 - Proposer: pass --agent-model $PROPOSER to every \`open-interpretability audit\`.
 - Reviewer: pass --agent-model $REVIEWER to every \`open-interpretability verify\`, replacing any
   <model …> placeholder in the planner's commands. If the draw needs a reviewer
   different from the record's proposer and $REVIEWER is the same model, re-draw once
-  as the skill allows and say why in the PR.
+  and say why in the PR.
 - Corpus: use the corpus that each printed step names. Don't replace it. A review of an
   existing record must read the corpus that the record scanned.
-- If a model is external/<name>, use the two-step flow in the skill's "Proposer and
-  reviewer without API keys" section, with the neuron-proposer, neuron-reviewer and
-  explanation-judge subagents answering the prompts. Every review needs explanation
-  scores. Record the model IDs they report.
+- If a model is external/<name>, the printed steps name the neuron-proposer,
+  neuron-reviewer and explanation-judge subagents that answer the prompts. Every review
+  needs explanation scores. Record the model IDs they report.
 - Post the result whatever the verdict. Build, then mark the PR ready and stop. Don't wait
   for CI and don't merge: auto-merge.yml merges it once CI passes (#5826). If you have to
   abandon it, say why in the PR and land it with only its ledger entry (wiki/ledger/).

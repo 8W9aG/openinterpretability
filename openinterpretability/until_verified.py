@@ -67,6 +67,46 @@ def next_turn(slug: str, wiki_dir: Path):
     return Plan(seed=0, choice=choice, explored=False, candidates=found)
 
 
+def known_unit(slug: str, wiki_dir: Path):
+    """The unit's slug and state, matched by slug or by claim key (#9216), or ``(slug, None)``.
+
+    Args:
+        slug: The unit's slug, or its claim key, which has ``-`` for each ``/``.
+        wiki_dir: The records' folder.
+
+    Returns:
+        The unit's slug and its state, or ``slug`` and None when no records name the unit.
+    """
+    from openinterpretability.planner import claim_key
+    from openinterpretability.planner_states import load_states
+
+    states = load_states(wiki_dir)
+    if slug not in states:
+        slug = next((known for known in states if claim_key(known) == claim_key(slug)), slug)
+    return slug, states.get(slug)
+
+
+def draw_end(slug: str, state) -> str:
+    """What ``next --continue`` says when the unit has no next turn: the draw's normal end.
+
+    Args:
+        slug: The unit's slug.
+        state: The unit's state, whose ``exhausted`` says why it has no follow-up, if known.
+
+    Returns:
+        One line that says the draw ends here.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> draw_end("m/L0/N1-positive", SimpleNamespace(exhausted="3 rejects"))
+        'm/L0/N1-positive has no superseding follow-up (3 rejects): the draw ends here.'
+        >>> draw_end("m/L0/N1-positive", SimpleNamespace(exhausted=""))
+        'm/L0/N1-positive has no superseding follow-up: the draw ends here.'
+    """
+    why = f" ({state.exhausted})" if state.exhausted else ""
+    return f"{slug} has no superseding follow-up{why}: the draw ends here."
+
+
 RULE = (
     "Until verified: after the post step, read the verdict. If it is VERIFIED or STOPPED, "
     "or this was turn {max_turns}, land the PR. Otherwise run "

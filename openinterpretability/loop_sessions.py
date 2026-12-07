@@ -3,10 +3,10 @@
 With no LiteLLM model and ``claude`` on ``PATH`` (:func:`.explain_backend.backend`), each
 draw of the run is done by one ``claude -p`` session. The loop still draws, by coverage
 gain, and still measures the coverage in-process between sessions. The session gets the
-draw's steps, with the proposer and reviewer as Claude Code subagents, and the
-land-experiment rules. It ends its reply with a ``RESULT:`` line, which becomes the
-iteration's :class:`~openinterpretability.experiment_loop.Result`. As for any landing, it
-never waits for CI (#5826).
+draw's steps, with the proposer and reviewer as Claude Code subagents, and the session's
+rules (:data:`.claude_sessions.SESSION_RULES`). It ends its reply with a ``RESULT:`` line,
+which becomes the iteration's :class:`~openinterpretability.experiment_loop.Result`. As
+for any landing, it never waits for CI (#5826).
 
 The claim and the scan run in this process before the session starts (#9218). They need
 no LLM. A scan that stops on its unit (default-on or dead) is posted here, and no session
@@ -27,11 +27,6 @@ from openinterpretability.claude_sessions import Session, result_line, session_t
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 SUBAGENTS = "external/claude-code"  # the proposer and reviewer: the session's subagents
-# A prefix rule in ALLOWED_TOOLS matches only a command that starts with it, and an
-# unattended session denies the rest (#6145).
-COMMANDS = """- Run each step's command as given, one command per Bash call. Don't add `cd`,
-  `&&`, `;`, pipes or `env` prefixes: you already run in the worktree. An unattended run
-  denies a command of any other shape, and the run stops (#6145)."""
 
 
 @dataclass(frozen=True)
@@ -68,10 +63,9 @@ def session_prompt(slug: str, kind: str, steps_text: str, done: int = 0) -> str:
         else ""
     )
     # The claim and the scan ran in the loop (#9218), so the session must not claim again.
-    return f"""Run exactly one experiment end to end and post it, following the land-experiment
-skill (which builds on choose-next-experiment), then stop. You are in an unattended run of
-`open-interpretability explain --run`: don't ask questions, and note any call you make in
-the PR description.
+    return f"""Run exactly one experiment end to end and post it, then stop. You are in an
+unattended run of `open-interpretability explain --run`: don't ask questions, and note any
+call you make in the PR description.
 
 - The draw is fixed: a {kind} draw on {slug}. Don't run `open-interpretability next`. Run
   these steps, in order:
@@ -82,7 +76,6 @@ the PR description.
 - The proposer and the reviewer are Claude Code subagents: use the neuron-proposer,
   neuron-reviewer and explanation-judge subagents, as the steps say. Record the model IDs
   that they report.
-{COMMANDS}
 - Post the result whatever the verdict. Then mark the PR ready and stop. Don't wait for CI
   and don't merge: auto-merge.yml merges it once CI passes (#5826).
 - Finish on a clean working tree. End your reply with one line:

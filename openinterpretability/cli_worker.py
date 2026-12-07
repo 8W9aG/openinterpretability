@@ -26,12 +26,13 @@ from openinterpretability.model_worker import IDLE_MINUTES, SHARED_ENV, WORKER_E
 def worker_command(socket_path: Path | None, idle_minutes: float, stop_worker: bool) -> None:
     """Run a worker that keeps models loaded, so that each model step loads its model once.
 
-    Start it in the background, then export the variable that it prints. Each later `audit`,
-    `verify`, `review`, `score` or `activations` in that shell runs in the worker, which keeps the
-    models it loaded. Other commands, and any command when the worker isn't running, run in
-    their own process as before. In a batch of sessions that share one worker, the
-    batch runner owns the worker, so this command and --stop do nothing. If a worker already
-    answers on the socket, this command uses it and starts no second one.
+    You don't have to start it. When the variable names a socket with no worker, the first
+    model step starts one there. That worker stops after 15 idle minutes. Each `audit`,
+    `verify`, `review`, `score`, `measure` or `activations` runs in the worker. Other
+    commands, and any command without the variable, run in their own process as before. In
+    a batch of sessions that share one worker, the batch runner owns the worker, so this
+    command and --stop do nothing. If a worker already answers on the socket, this command
+    uses it and starts no second one.
     \f
 
     Args:

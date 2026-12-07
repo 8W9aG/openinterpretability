@@ -80,7 +80,8 @@ def test_the_issue_prompt_asks_for_one_issue_one_blocking_ci_wait_and_a_result_l
     issue, experiment = out.split("---\n")
     assert "Work exactly one issue with the next-issue skill" in issue
     assert "gh pr checks <number> --watch" in issue and "RESULT: #<number>" in issue
-    assert "land-experiment skill" in experiment and "next-issue" not in experiment
+    assert "Run exactly one experiment" in experiment and "next-issue" not in experiment
+    assert "skill" not in experiment  # the printed steps are complete (#9216)
 
 
 def test_the_loop_waits_on_a_pause_only_for_experiments_and_passes_the_tools():

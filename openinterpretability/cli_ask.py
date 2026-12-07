@@ -73,7 +73,7 @@ def _ask(provider, agent, max_turns, prompt):
     log = stem.with_name(stem.name + ".session.log")
     ledger = Path(os.environ.get(COSTS_ENV) or stem.with_name(stem.name + ".costs.jsonl"))
     tools = "ask" if agent.endswith("-proposer") else "ask-readonly"
-    session = Session(profile.model, max_turns, provider, tools=tools)
+    session = Session(profile.model, max_turns, provider, rules=False, tools=tools)
     code = session.run(ask_prompt(agent, prompt), Path.cwd(), result, log, ledger)
     click.echo(f"model: {EXTERNAL_PREFIX}{canonical_agent(profile.driver)}")
     if code == 0:

@@ -244,6 +244,7 @@ def test_main_forwards_only_model_steps_to_a_running_worker(
     else:
         monkeypatch.delenv(mw.WORKER_ENV, raising=False)
     monkeypatch.setattr(mw, "forward", lambda path, args: calls.append((path, args)) or forwarded)
+    monkeypatch.setattr(mw, "start", lambda path: calls.append(("start", path)) and False)
     monkeypatch.setattr(cli_mod, "main", lambda: calls.append("here"))
     if runs_here:
         mw.main()
@@ -254,6 +255,7 @@ def test_main_forwards_only_model_steps_to_a_running_worker(
     assert ("here" in calls) == runs_here
     if env and argv != ["loop"]:
         assert calls[0] == (env, argv)
+    assert (("start", Path(env or ".")) in calls) == note  # no worker: try to start one
     assert (f"note: no worker at {env}; running here." in capsys.readouterr().err) == note
 
 
@@ -405,6 +407,193 @@ def test_the_worker_command_writes_no_ledger_entry_of_its_own(monkeypatch, short
     assert not ledger.exists() or ledger.read_text() == ""
 
 
+def test_main_starts_a_worker_when_none_answers_and_then_forwards(monkeypatch):
+    """With no worker, or one that runs other code, the command starts one (#9216)."""
+    replies, calls = [None, 7], []
+    monkeypatch.setattr("sys.argv", ["open-interpretability", "audit"])
+    monkeypatch.setenv(mw.WORKER_ENV, "/w.sock")
+    monkeypatch.setattr(mw, "forward", lambda *sent: calls.append(sent) or replies.pop(0))
+    monkeypatch.setattr(mw, "start", lambda path: calls.append(path) or True)
+    with pytest.raises(SystemExit) as stopped:
+        mw.main()
+    assert stopped.value.code == 7
+    assert calls == [("/w.sock", ["audit"]), Path("/w.sock"), ("/w.sock", ["audit"])]
+
+
+def test_an_empty_request_runs_nothing_and_gets_no_reply():
+    left, right = socket.socketpair()
+    right.close()  # start's probe connects and closes at once
+    sent = []
+    conn = type("C", (), {"recv": left.recv, "sendall": lambda self, b: sent.append(b)})()
+    assert mw.handle(conn, "stamp") == "ok"
+    assert sent == []
+    left.close()
+
+
+def test_the_worker_runs_a_request_with_its_own_stamp(monkeypatch, short_dir):
+    monkeypatch.setattr(cli_mod.cli, "main", lambda args, prog_name, standalone_mode: None)
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    path = short_dir / "w.sock"
+    thread = _serve(path, idle_minutes=0.02)
+    with _connect(path) as client:
+        request = dict(_request(["audit"], short_dir), stamp=mw.code_stamp())
+        client.sendall((json.dumps(request) + "\n").encode())
+        messages = [json.loads(line) for line in client.makefile("r")]
+    assert messages == [{"exit": 0}]
+    thread.join(timeout=10)
+
+
+def test_the_worker_stops_on_a_request_from_other_code(monkeypatch, short_dir, capsys):
+    """A worker never runs old code: it frees its socket, says so and stops (#9216)."""
+    ran = []
+    monkeypatch.setattr(cli_mod.cli, "main", lambda **kw: ran.append(kw))
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    monkeypatch.setenv(mw.WORKER_ENV, str(short_dir / "w.sock"))
+    path = short_dir / "w.sock"
+    thread = _serve(path, idle_minutes=5)
+    with _connect(path) as client:
+        request = dict(_request(["audit"], short_dir), stamp="other:1")
+        client.sendall((json.dumps(request) + "\n").encode())
+        reply = client.makefile("rb").read()
+        assert not path.exists()  # freed before the reply
+    assert reply == mw.STALE
+    thread.join(timeout=10)
+    assert not thread.is_alive() and ran == []
+    out = capsys.readouterr().out
+    # The variable names this socket already, so the worker doesn't say "export" (#9216).
+    assert out == (f"worker: listening on {path}\n"
+                   "worker: a request came from other code; stopping\n")  # fmt: skip
+
+
+def test_a_worker_whose_socket_was_removed_still_replies_stale(monkeypatch, short_dir):
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    path = short_dir / "w.sock"
+    thread = _serve(path, idle_minutes=5)
+    with _connect(path) as client:
+        path.unlink()  # for example, a cleanup of the runtime folder
+        request = dict(_request(["audit"], short_dir), stamp="other:1")
+        client.sendall((json.dumps(request) + "\n").encode())
+        assert client.makefile("rb").readline() == mw.STALE
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+
+
+def test_a_stopping_worker_leaves_a_new_workers_socket_alone(monkeypatch, short_dir):
+    """After a stale reply, the path may hold a new worker's socket: the old one keeps off it."""
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    replaced = threading.Event()  # the worker's last line waits for the new worker's socket
+    monkeypatch.setattr(mw, "print", lambda text, **kw: "other code" in text and replaced.wait(5),
+                        raising=False)  # fmt: skip
+    path = short_dir / "w.sock"
+    thread = _serve(path, idle_minutes=5)
+    with _connect(path) as client:
+        request = dict(_request(["audit"], short_dir), stamp="other:1")
+        client.sendall((json.dumps(request) + "\n").encode())
+        assert client.makefile("rb").readline() == mw.STALE
+    path.write_text("new")  # stands for the socket of the worker that replaces it
+    replaced.set()
+    thread.join(timeout=10)
+    assert not thread.is_alive() and path.read_text() == "new"
+
+
+def test_forward_gives_none_for_a_stale_reply(short_dir, capsys):
+    path = short_dir / "w.sock"
+    server, thread = _scripted_server(path, [mw.STALE])
+    assert mw.forward(str(path), ["audit"]) is None
+    thread.join(timeout=10)
+    server.close()
+    assert thread.got[0]["stamp"] == mw.code_stamp()
+    assert capsys.readouterr() == ("", "")
+
+
+def test_code_stamp_names_the_package_and_its_newest_python_file(monkeypatch, tmp_path):
+    package = tmp_path / "pkg"
+    (package / "sub").mkdir(parents=True)
+    for name, ns in [("a.py", 5_000_000_000), ("sub/b.py", 9_000_000_000), ("c.txt", 12 * 10**9)]:
+        (package / name).write_text("")
+        os.utime(package / name, ns=(ns, ns))
+    monkeypatch.setattr(mw, "__file__", str(package / "a.py"))
+    assert mw.code_stamp() == f"{package}:9000000000"
+
+
+def test_start_starts_a_worker_that_answers_and_stops_on_other_code(short_dir):
+    """A real worker, in its own process and session, on the socket that the command names."""
+    path = short_dir / "w.sock"
+    assert mw.start(path) is True
+    assert mw._answers(path)
+    assert mw.start(path) is True  # one answers already: no second worker
+    with _connect(path) as client:  # stop it, as a client of other code would
+        client.sendall((json.dumps({"stamp": "other:1"}) + "\n").encode())
+        assert client.makefile("rb").read() == mw.STALE
+    assert any(p.name == "w.sock.log" for p in short_dir.iterdir())
+    log = path.with_name("w.sock.log").read_text()
+    assert f"worker: listening on {path}; export {mw.WORKER_ENV}={path}" in log
+
+
+def test_start_doesnt_start_a_second_worker_when_one_answers(monkeypatch, short_dir):
+    monkeypatch.setattr(mw, "_answers", lambda path: True)
+    monkeypatch.setattr("subprocess.Popen", lambda *a, **k: pytest.fail("started a worker"))
+    assert mw.start(short_dir / "w.sock") is True
+
+
+class _Worker:
+    def __init__(self, code):
+        self.code = code
+
+    def poll(self):
+        return self.code
+
+
+def test_start_waits_until_the_new_worker_answers_on_its_socket(monkeypatch, short_dir):
+    probes, answers = [], [False, False, True]
+    monkeypatch.setattr(mw, "_answers", lambda path: probes.append(path) or answers.pop(0))
+    monkeypatch.setattr("subprocess.Popen", lambda argv, **kwargs: _Worker(None))
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    path = short_dir / "w.sock"
+    assert mw.start(path) is True
+    assert probes == [path, path, path]
+
+
+@pytest.mark.parametrize(("code", "seconds"), [(1, 60), (None, 0)])
+def test_start_gives_false_for_a_worker_that_stops_or_never_listens(
+    monkeypatch, short_dir, code, seconds
+):
+    started, options = [], []
+
+    def popen(argv, **kwargs):
+        started.append(argv)
+        options.append(kwargs)
+        return _Worker(code)
+
+    monkeypatch.setattr(mw, "START_SECONDS", seconds)
+    monkeypatch.setattr("subprocess.Popen", popen)
+    monkeypatch.setattr("time.sleep", lambda s: pytest.fail("waited for a worker that stopped"))
+    path = short_dir / "w.sock"
+    assert mw.start(path) is False
+    assert path.with_name("w.sock.lock").exists()
+    assert options[0]["stdin"] is subprocess.DEVNULL
+    assert options[0]["start_new_session"] is True  # the caller's session doesn't own it
+    assert started == [[__import__("sys").executable, "-m", "openinterpretability.model_worker",
+                        str(path)]]  # fmt: skip
+
+
+def test_each_checkout_gets_its_own_socket_name(monkeypatch):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
+    assert mw.default_socket(Path("/a")).name == "openinterpretability-worker-6a50dc85.sock"
+    assert mw.default_socket(Path("/b")) != mw.default_socket(Path("/a"))
+
+
+def test_start_gives_false_for_a_path_that_cant_be_a_socket(tmp_path):
+    assert mw.start(Path("/" + "x" * 120)) is False
+
+
+def test_a_started_worker_serves_its_socket_with_the_shorter_idle_limit(monkeypatch):
+    served = []
+    monkeypatch.setattr(mw, "serve", lambda path, idle: served.append((path, idle)))
+    mw._serve_started(["/w.sock"])
+    assert served == [(Path("/w.sock"), mw.AUTO_IDLE_MINUTES)]
+
+
 def test_a_stop_request_stops_the_worker_and_removes_its_socket(monkeypatch, short_dir):
     """A session runs ``worker --stop`` after its last step, so it doesn't wait (#9223)."""
     monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
@@ -427,10 +616,10 @@ def test_handle_runs_a_request_that_is_not_exactly_a_stop(monkeypatch):
     monkeypatch.setattr(mw, "run_request", lambda *a: 4)
     left, right = socket.socketpair()
     right.sendall(b'{"stop": 1, "argv": []}\n')
-    assert mw.handle(left) is False
+    assert mw.handle(left) == "ok"
     assert mw._read_line(right) == b'{"exit": 4}'
     right.sendall(b'{"stop": true}\n')
-    assert mw.handle(left) is True
+    assert mw.handle(left) == "stop"
     assert mw._read_line(right) == b'{"exit": 0}'
     left.close()
     right.close()
@@ -497,10 +686,10 @@ def test_handle_answers_a_ping_and_ignores_a_client_that_sent_nothing(monkeypatc
     monkeypatch.setattr(mw, "run_request", lambda *a: pytest.fail("a ping runs no command"))
     left, right = socket.socketpair()
     right.sendall(b'{"ping": true}\n')
-    assert mw.handle(left) is False
+    assert mw.handle(left) == "ok"
     assert mw._read_line(right) == b'{"exit": 0}'
     right.close()  # a client that connects and leaves: no request, and no reply to send
-    assert mw.handle(left) is False
+    assert mw.handle(left) == "ok"
     left.close()
 
 

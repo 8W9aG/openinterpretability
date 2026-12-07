@@ -11,7 +11,6 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-import click
 import pytest
 
 from openinterpretability import benchmark, cli_registry, crossref, draw_steps
@@ -200,13 +199,20 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
         ),
     ]
 
-    # _print_next_turn: None raises ClickException; non-None prints rendered steps[1:].
+    # _print_next_turn: None prints the draw's end; non-None prints rendered steps[1:].
+    import types
+
+    import openinterpretability.planner_states as states_mod
+
+    known = types.SimpleNamespace(exhausted="")
+    states = {"m/L0/N0-positive": known, "m/a/L0/N0-positive": known}
+    monkeypatch.setattr(states_mod, "load_states", lambda wd: states)
     nt_calls = []
     monkeypatch.setattr(uv_mod, "next_turn", lambda sl, wd: nt_calls.append((sl, wd)) or None)
-    with pytest.raises(click.ClickException) as exc_nt:
-        cli_registry._print_next_turn("m/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
+    cli_registry._print_next_turn("m/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
     assert (
-        exc_nt.value.message == "m/L0/N0-positive has no superseding follow-up: the draw ends here."
+        capsys.readouterr().out
+        == "m/L0/N0-positive has no superseding follow-up: the draw ends here.\n"
     )
     assert nt_calls[-1] == ("m/L0/N0-positive", tmp_path)
 

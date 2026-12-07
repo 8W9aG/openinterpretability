@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import socket
 import stat
@@ -64,8 +65,12 @@ def _ensure_socket_dir(path: Path) -> None:
         _private_temp_dir(base)
 
 
-def default_socket() -> Path:
+def default_socket(checkout: Path | None = None) -> Path:
     """The worker's default socket: in the user's runtime folder, else a private temp folder.
+
+    Args:
+        checkout: A checkout of the repository, for a socket of its own. Two loops in two
+            worktrees then don't share one worker. None for an interactive user's socket.
 
     Returns:
         The path, which is short enough for a Unix socket on Linux and macOS.
@@ -75,13 +80,18 @@ def default_socket() -> Path:
         >>> monkeypatch.setenv("XDG_RUNTIME_DIR", "/run/user/7")
         >>> default_socket()
         PosixPath('/run/user/7/openinterpretability-worker.sock')
+        >>> default_socket(Path("/a")).name
+        'openinterpretability-worker-6a50dc85.sock'
         >>> monkeypatch.delenv("XDG_RUNTIME_DIR")
         >>> default_socket().parent.parent == Path(__import__("tempfile").gettempdir())
         True
     """
     runtime = os.environ.get("XDG_RUNTIME_DIR")
     folder = Path(runtime) if runtime else _temp_dir_path(tempfile.gettempdir())
-    return folder / "openinterpretability-worker.sock"
+    if checkout is None:
+        return folder / "openinterpretability-worker.sock"
+    digest = hashlib.sha256(str(checkout.resolve()).encode()).hexdigest()[:8]
+    return folder / f"openinterpretability-worker-{digest}.sock"
 
 
 def batch_socket() -> Path:
