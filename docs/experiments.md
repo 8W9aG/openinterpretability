@@ -259,7 +259,11 @@ It has no `--budget` yet. Use `scripts/experiment-loop.sh` for spending caps and
 
 ```bash
 uv run open-interpretability loop --ask muse --ask-reviewer deepseek --max 1
+scripts/experiment-loop.sh --ask muse --reviewer-provider deepseek --max 1
+uv run open-interpretability loop --resume exchange/<key>
 ```
+
+`scripts/experiment-loop.sh --ask <provider>` runs the same no-driver loop while keeping the script's worktree lock (#9215). Pass `--proposer-provider <provider>` to `open-interpretability next --steps` to print those `ask` steps. Each `--ask` run writes its steps and discovered models to `exchange/<key>/run.json`. If a run stops, `open-interpretability loop --resume exchange/<key>` replays the remaining steps and skips finished artifacts.
 
 **Several sessions at once.** Give every session that runs experiments its own working directory, whether it's a loop or an interactive one. Git keeps one current branch per directory, so sessions that share a checkout switch branches under each other. One session's commits end up on another's claim branch and PR. A `git worktree` per session is enough. Worktrees share the git objects and the Hugging Face model cache, but `corpus.jsonl` is untracked, so copy it in (its sidecar is tracked):
 
