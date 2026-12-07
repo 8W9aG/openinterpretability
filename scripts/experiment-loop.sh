@@ -430,6 +430,9 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   git -C "$WORKTREE" switch --quiet --detach origin/main
   # Build the venv now, so its output doesn't bury the session's first `open-interpretability next`.
   (cd "$WORKTREE" && uv sync --quiet) || true
+  # Configure worktree-scoped SSH commit and tag signing when a signing key exists (#3174).
+  (cd "$WORKTREE" && uv run --quiet python -c \
+    'from pathlib import Path; from openinterpretability.signing import configure_git_signing; configure_git_signing(Path.cwd())') || true
   if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
   check_limits "$i"
 
