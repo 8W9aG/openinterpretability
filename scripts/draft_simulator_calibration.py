@@ -58,11 +58,12 @@ def _load_local_top_examples(raw_submission: dict[str, Any]) -> list[ActivatingE
         Validated list of activating examples, or empty when missing locally.
     """
     top = raw_submission.get("top_examples")
-    if isinstance(top, dict) and ev_store.REF_KEY in top:
-        blob = ev_store.store_dir() / ev_store.blob_name(top[ev_store.REF_KEY])
-        if not blob.exists():
+    if ev_store.is_ref(top):
+        try:
+            data = ev_store.get(top[ev_store.REF_KEY], fetch=lambda _: None)
+        except (ev_store.EvidenceMissing, ValueError):
             return []
-        top = json.loads(blob.read_text(encoding="utf-8"))
+        top = json.loads(data)
     return [ActivatingExample.model_validate(x) for x in top] if isinstance(top, list) else []
 
 

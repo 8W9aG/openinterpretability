@@ -21,6 +21,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,9 @@ from typing import Any
 FIELDS = (("submission", "top_examples"), ("verdict", "explanation_scores"))
 """The record fields that :func:`split` moves to the store: (parent key, field)."""
 REF_KEY = "evidence_sha256"
+SHA256_PATTERN = r"^[0-9a-f]{64}$"
+"""Regular expression for a canonical lowercase hex SHA-256 evidence digest."""
+_SHA256_RE = re.compile(SHA256_PATTERN)
 # LINT.IfChange
 EVIDENCE_REPO = "sackfield/open-interpretability-evidence"
 """The public Hugging Face dataset that holds the blobs, by path ``<sha[:2]>/<sha>.json``."""
@@ -58,12 +62,29 @@ def store_dir() -> Path:
     return Path(os.environ.get(DIR_ENV) or cache_base() / "evidence")
 
 
+def valid_sha256(value: Any) -> bool:
+    """Return True when ``value`` is a 64-character lowercase hex SHA-256 digest.
+
+    Args:
+        value: Candidate hash value to validate.
+
+    Returns:
+        True when ``value`` is a lowercase 64-character hexadecimal string.
+    """
+    return isinstance(value, str) and bool(_SHA256_RE.fullmatch(value))
+
+
 def blob_name(sha: str) -> str:
     """A blob's path in the store and in the dataset.
 
     Args:
-        sha: Hex SHA-256 hash of the blob.
+        sha: 64-character lowercase hex SHA-256 hash of the blob.
+
+    Raises:
+        ValueError: When ``sha`` is not a 64-character lowercase hex SHA-256 digest.
     """
+    if not valid_sha256(sha):
+        raise ValueError(f"invalid {REF_KEY}: {sha!r}")
     return f"{sha[:2]}/{sha}.json"
 
 
