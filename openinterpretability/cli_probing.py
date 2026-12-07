@@ -11,7 +11,11 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, with_model_options
-from openinterpretability.core.probing import RANDOM_DIRECTIONS
+from openinterpretability.core.probing import (
+    BOOTSTRAP_RESAMPLES,
+    RANDOM_DIRECTIONS,
+    THIN_POSITIVES,
+)
 
 
 @cli.command("probe-compare")
@@ -36,6 +40,13 @@ from openinterpretability.core.probing import RANDOM_DIRECTIONS
 @click.option("--max-positive", default=2000, show_default=True, type=click.IntRange(1))
 @click.option("--max-negative", default=8000, show_default=True, type=click.IntRange(1))
 @click.option("--seed", default=0, show_default=True, type=int)
+@click.option(
+    "--resamples",
+    default=BOOTSTRAP_RESAMPLES,
+    show_default=True,
+    type=click.IntRange(1),
+    help="Bootstrap resamples of the held-out documents, for each score's interval.",
+)
 @click.option(
     "--intervene",
     is_flag=True,
@@ -72,6 +83,7 @@ def probe_compare(
     max_positive,
     max_negative,
     seed,
+    resamples,
     intervene,
     n_random,
     random_init,
@@ -108,6 +120,7 @@ def probe_compare(
             max_negative=max_negative,
             seed=seed,
             intervene=intervene,
+            resamples=resamples,
             n_random=n_random,
         )
     except ValueError as exc:
@@ -160,14 +173,21 @@ def _split(runner, train_path: Path, test_path, test_share: float, window_tokens
 
 def _echo_summary(report, out: Path) -> None:
     n, dense = report.neuron, report.sites[0].logistic
+    ci = n.balanced_accuracy_interval
     arm = "" if report.random_init_seed is None else f" (random init {report.random_init_seed})"
     click.echo(
-        f"{report.slug}{arm}: neuron BA {n.balanced_accuracy:.3f}"
+        f"{report.slug}{arm}: neuron BA {n.balanced_accuracy:.3f} [{ci.low:.3f}, {ci.high:.3f}]"
         f" (line {n.balanced_accuracy_at_line:.3f}, rank {n.rank})"
         f" vs hidden probe {dense.balanced_accuracy:.3f},"
         f" residual {report.sites[1].logistic.balanced_accuracy:.3f};"
         f" cos {report.sites[0].logistic_cosine:+.2f}; k needed {report.neurons_needed} → {out}"
     )
+    # Below THIN_POSITIVES held-out positives one miss moves recall a lot (#3537).
+    if report.thin:
+        click.echo(
+            f"  thin: {report.test_positive} held-out positives, fewer than {THIN_POSITIVES};"
+            " read the intervals, not the points"
+        )
     for d in report.causal.directions if report.causal else []:
         name = d.direction if d.seed is None else f"{d.direction} {d.seed}"
         click.echo(

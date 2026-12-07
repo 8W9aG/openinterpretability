@@ -8,6 +8,7 @@ import torch
 
 from openinterpretability.core.probing import ProbeScore, SiteProbes, SparsePoint
 from openinterpretability.core.stats import rank_columns
+from openinterpretability.harness.probe_scores import Draws, recall_at_fpr, with_intervals
 
 SPARSE_KS = (1, 2, 4, 8, 16, 32, 64, 128, 256)
 NEEDED_MARGIN = 0.02  # a sparse probe "matches" the dense one within this balanced accuracy
@@ -75,7 +76,11 @@ def fit_threshold(scores: torch.Tensor, labels: torch.Tensor) -> float:
 
 
 def held_out_score(
-    train: torch.Tensor, train_y: torch.Tensor, test: torch.Tensor, test_y: torch.Tensor
+    train: torch.Tensor,
+    train_y: torch.Tensor,
+    test: torch.Tensor,
+    test_y: torch.Tensor,
+    draws: Draws = (),
 ) -> ProbeScore:
     """Fit a threshold on the training scores, and score the test scores with it.
 
@@ -84,9 +89,12 @@ def held_out_score(
         train_y: Training boolean labels ``[n_train]``.
         test: Held-out scalar scores ``[n_test]``.
         test_y: Held-out boolean labels ``[n_test]``.
+        draws: Bootstrap resamples of the held-out tokens. The threshold stays the same
+            in every resample. Empty for no intervals.
 
     Returns:
-        :class:`ProbeScore` with held-out balanced accuracy and AUROC.
+        :class:`ProbeScore` with held-out balanced accuracy, AUROC and recall at
+        ``LOW_FPR``, with intervals.
 
     Examples:
         >>> y = torch.tensor([False, True])
@@ -95,9 +103,18 @@ def held_out_score(
         1.0
     """
     t = fit_threshold(train, train_y)
-    return ProbeScore(
-        balanced_accuracy=balanced_accuracy(test >= t, test_y), auroc=auroc(test, test_y)
-    )
+
+    def measure(s: torch.Tensor, y: torch.Tensor) -> tuple[float, float, float]:
+        """The three scores of ``s`` against labels ``y``.
+
+        Args:
+            s: The scores.
+            y: The labels.
+        """
+        return balanced_accuracy(s >= t, y), auroc(s, y), recall_at_fpr(s, y)
+
+    names = ("balanced_accuracy", "auroc", "recall_at_low_fpr")
+    return ProbeScore(**with_intervals(measure, names, test, test_y, draws))
 
 
 def standardiser(x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -232,6 +249,7 @@ def site_probes(
     test_y: torch.Tensor,
     pole_direction: torch.Tensor,
     fitted: tuple[torch.Tensor, torch.Tensor, torch.Tensor],
+    draws: Draws = (),
 ) -> SiteProbes:
     """Score one site's fitted probes, and compare them with the pole.
 
@@ -245,6 +263,7 @@ def site_probes(
         test_y: Held-out boolean labels ``[n_test]``.
         pole_direction: Reference vector ``[d]`` representing the audited pole.
         fitted: Fitted ``(weights, bias, mass_mean_dir)`` tuple from :func:`fit_probes`.
+        draws: Bootstrap resamples of the held-out tokens; empty for no intervals.
 
     Returns:
         :class:`SiteProbes` summarizing held-out scores and pole alignment cosines.
@@ -260,8 +279,8 @@ def site_probes(
     return SiteProbes(
         site=site,
         width=train.shape[1],
-        logistic=held_out_score(train @ w + b, train_y, test @ w + b, test_y),
-        mass_mean=held_out_score(train @ d, train_y, test @ d, test_y),
+        logistic=held_out_score(train @ w + b, train_y, test @ w + b, test_y, draws),
+        mass_mean=held_out_score(train @ d, train_y, test @ d, test_y, draws),
         logistic_cosine=cosine(w, pole_direction),
         mass_mean_cosine=cosine(d, pole_direction),
     )
@@ -296,6 +315,7 @@ def sparse_curve(
     neuron: int,
     l2: float,
     ks: Iterable[int] = SPARSE_KS,
+    draws: Draws = (),
 ) -> tuple[list[SparsePoint], int]:
     """k-sparse probes, and the audited neuron's rank by separation (1 = best).
 
@@ -307,6 +327,7 @@ def sparse_curve(
         neuron: Index of the audited neuron in ``train``.
         l2: L2 penalty weight for each k-sparse logistic probe.
         ks: Increasing neuron counts ``k`` evaluated along the sparsity curve.
+        draws: Bootstrap resamples of the held-out tokens; empty for no intervals.
 
     Returns:
         Tuple ``(points, rank)`` with one :class:`SparsePoint` per valid ``k`` and the
@@ -331,7 +352,7 @@ def sparse_curve(
             SparsePoint(
                 k=k,
                 score=held_out_score(
-                    train[:, cols] @ w + b, train_y, test[:, cols] @ w + b, test_y
+                    train[:, cols] @ w + b, train_y, test[:, cols] @ w + b, test_y, draws
                 ),
                 includes_neuron=rank <= k,
             )
