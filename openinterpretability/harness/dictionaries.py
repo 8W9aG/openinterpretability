@@ -43,6 +43,7 @@ from openinterpretability.core.profiles import output_site_of
 from openinterpretability.core.schemas import DictionaryProfile
 from openinterpretability.harness.dictionary_presets import (  # noqa: F401 - re-exported
     DICTIONARIES,
+    LOCAL_REVISION,
     DictionarySpec,
     dictionary_spec,
 )
@@ -51,11 +52,16 @@ from openinterpretability.harness.dictionary_presets import (  # noqa: F401 - re
 def gate_logits(
     pre: torch.Tensor, w1: torch.Tensor, b1: torch.Tensor, w2: torch.Tensor, b2: torch.Tensor
 ) -> torch.Tensor:
-    """Each latent's causal importance before it is clamped to [0, 1].
+    """Return each latent's causal importance before clamping to ``[0, 1]``.
 
-    ``pre`` is ``[..., k]`` with gate weights ``[k, d_gate]`` and ``b2`` ``[k]``, or
-    ``[...]`` for one latent's weights ``[d_gate]`` and a scalar ``b2``. Each latent's
-    gate reads only that latent's ``pre``.
+    Each latent's gate reads only that latent's ``pre``.
+
+    Args:
+        pre: Pre-activations ``[..., k]``, or ``[...]`` for one latent.
+        w1: First-layer gate weights ``[k, d_gate]`` or ``[d_gate]``.
+        b1: First-layer gate biases ``[k, d_gate]`` or ``[d_gate]``.
+        w2: Second-layer gate weights ``[k, d_gate]`` or ``[d_gate]``.
+        b2: Second-layer gate biases ``[k]`` or scalar for one latent.
     """
     return (torch.nn.functional.gelu(pre.unsqueeze(-1) * w1 + b1) * w2).sum(-1) + b2
 
@@ -67,9 +73,14 @@ def layer_gate_logits(
     w_out: torch.Tensor,
     b_out: torch.Tensor,
 ) -> torch.Tensor:
-    """Every latent's causal importance before it is clamped, from the whole input ``x``.
+    """Return every latent's unclamped causal importance from the whole input ``x``.
 
-    ``w_out`` is ``[d_gate, k]`` and ``b_out`` ``[k]`` for k latents.
+    Args:
+        x: Layer input activations ``[..., d_in]``.
+        w_in: Gate input projection weights ``[d_in, d_gate]``.
+        b_in: Gate hidden biases ``[d_gate]``.
+        w_out: Gate output projection weights ``[d_gate, k]`` for ``k`` latents.
+        b_out: Gate output biases ``[k]`` for ``k`` latents.
     """
     return torch.nn.functional.gelu(x @ w_in + b_in) @ w_out + b_out
 
@@ -95,11 +106,22 @@ class Dictionary:
         return self.w_enc.shape[1]
 
     def _input(self, x: torch.Tensor) -> torch.Tensor:
+        """Cast ``x`` to float32 on the encoder's device and subtract ``b_dec`` if configured.
+
+        Args:
+            x: Raw input activations at the dictionary's input site.
+        """
         x = x.float().to(self.w_enc.device)
         return x - self.b_dec if self.subtract_decoder_bias else x
 
     def _importance(self, x: torch.Tensor, pre: torch.Tensor, f) -> torch.Tensor:
-        """The gate logits of latents ``f`` (``None``: all), from the input and ``pre``."""
+        """Return the gate logits of latents ``f`` from the input and ``pre``.
+
+        Args:
+            x: Prepared input activations after optional decoder-bias subtraction.
+            pre: Encoder pre-activations for latents ``f``.
+            f: Latent index or index tensor, or ``None`` for all latents.
+        """
         if self.layer_gate is not None:
             w_in, b_in, w_out, b_out = self.layer_gate
             if f is not None:
@@ -109,6 +131,13 @@ class Dictionary:
         return gate_logits(pre, *gates)
 
     def _activate(self, x: torch.Tensor, pre: torch.Tensor, f) -> torch.Tensor:
+        """Apply the dictionary's nonlinearity to ``pre``.
+
+        Args:
+            x: Prepared input activations used by layer-wide causal-importance gates.
+            pre: Encoder pre-activations for latents ``f``.
+            f: Latent index or index tensor, or ``None`` for all latents.
+        """
         if self.activation == "jumprelu":
             return pre * (pre > (self.threshold if f is None else self.threshold[f]))
         if self.activation == "causal_importance":
@@ -116,7 +145,11 @@ class Dictionary:
         return torch.relu(pre)
 
     def encode(self, x: torch.Tensor) -> torch.Tensor:
-        """Every latent's activation ``[..., n]``."""
+        """Return every latent's activation ``[..., n]``.
+
+        Args:
+            x: Input activations at the dictionary's input site.
+        """
         x = self._input(x)
         return self._activate(x, x @ self.w_enc + self.b_enc, None)
 
@@ -124,19 +157,30 @@ class Dictionary:
         """Return latent ``f``'s activation ``[...]``, without encoding the rest.
 
         For a tensor of k indices, it is ``[..., k]``.
+
+        Args:
+            x: Input activations at the dictionary's input site.
+            f: Single latent index or tensor of latent indices to encode.
         """
         x = self._input(x)
         return self._activate(x, x @ self.w_enc[:, f] + self.b_enc[f], f)
 
     def decode(self, acts: torch.Tensor) -> torch.Tensor:
-        """The decoder's output for latent activations ``acts``, without the skip path."""
+        """Return the decoder's output for ``acts``, without the skip path.
+
+        Args:
+            acts: Latent activations ``[..., n]``.
+        """
         return acts @ self.w_dec + self.b_dec
 
     def reconstruct(self, x: torch.Tensor, acts: torch.Tensor | None = None) -> torch.Tensor:
         """Return the dictionary's estimate of its output from its input ``x``.
 
-        ``acts`` are the latent activations of ``x``, if already encoded. Any skip
-        connection is included.
+        Any skip connection is included.
+
+        Args:
+            x: Input activations at the dictionary's input site.
+            acts: Precomputed latent activations of ``x``, or ``None`` to encode ``x``.
         """
         out = self.decode(self.encode(x) if acts is None else acts)
         if self.w_skip is not None:
@@ -145,18 +189,34 @@ class Dictionary:
 
 
 def load_dictionary(profile: DictionaryProfile, device: torch.device | str = "cpu") -> Dictionary:
-    """The weights ``profile`` pins, on ``device``."""
+    """Return the dictionary weights that ``profile`` pins, on ``device``.
+
+    Args:
+        profile: Submission dictionary profile pinning the repository, revision, and file.
+        device: Target PyTorch device for the loaded tensors.
+    """
     reading = (profile.activation, profile.subtract_decoder_bias)
     return _load(profile.repo, profile.revision, profile.path, str(device), *reading)
 
 
 def load_spec(spec: DictionarySpec, layer: int, device: torch.device | str = "cpu") -> Dictionary:
-    """``spec``'s dictionary for ``layer``, on ``device``."""
+    """Return ``spec``'s dictionary for ``layer``, on ``device``.
+
+    Args:
+        spec: Dictionary family specification naming the weights layout.
+        layer: Zero-based transformer layer index.
+        device: Target PyTorch device for the loaded tensors.
+    """
     reading = (spec.activation, spec.subtract_decoder_bias)
     return _load(spec.repo, spec.revision, spec.file(layer), str(device), *reading)
 
 
 def _read(local: Path) -> dict[str, torch.Tensor]:
+    """Read a ``.npz`` or safetensors dictionary file into a tensor mapping.
+
+    Args:
+        local: Local filesystem path to the weight file.
+    """
     if local.suffix == ".npz":
         import numpy as np
 
@@ -167,17 +227,45 @@ def _read(local: Path) -> dict[str, torch.Tensor]:
     return load_file(str(local))
 
 
+def missing_local_weights(profile: DictionaryProfile | None) -> Path | None:
+    """Return the missing file path when ``profile`` names local-only weights not on disk.
+
+    Args:
+        profile: The submission's dictionary profile, or ``None``.
+
+    Returns:
+        The missing local path, or ``None`` when the weights are on the Hub or present.
+
+    Examples:
+        >>> missing_local_weights(None) is None
+        True
+    """
+    if profile is None or profile.revision != LOCAL_REVISION:
+        return None
+    local = Path(profile.repo) / profile.path
+    return None if local.exists() else local
+
+
 def _fetch(repo: str, revision: str | None, path: str) -> Path:
+    """Return the local path for a dictionary file, downloading from the Hub if needed.
+
+    Args:
+        repo: Local directory path or Hugging Face repository id.
+        revision: Pinned Hub revision, ``LOCAL_REVISION``, or ``None``.
+        path: Relative file path inside ``repo``.
+    """
     local = Path(repo) / path
-    if local.exists():  # a local directory in tests
+    if local.exists():  # a local directory in tests or a local-only export
         return local
+    if revision == LOCAL_REVISION:
+        raise FileNotFoundError(f"local dictionary weights {local} are not present here")
     from huggingface_hub import hf_hub_download
 
     return Path(hf_hub_download(repo, path, revision=revision))
 
 
 def _from_lm_sae(w: dict[str, torch.Tensor], hyperparams: dict) -> dict[str, torch.Tensor]:
-    """An OpenMOSS ``lm_sae`` checkpoint (Llama Scope's format) as plain JumpReLU weights.
+    """Convert an OpenMOSS ``lm_sae`` checkpoint into plain JumpReLU weights.
 
     lm_sae scales its input by ``s_in = sqrt(d) / dataset_average_activation_norm["in"]``
     and its reconstruction back by ``s_out``, and has one ``jump_relu_threshold`` θ.
@@ -186,6 +274,10 @@ def _from_lm_sae(w: dict[str, torch.Tensor], hyperparams: dict) -> dict[str, tor
     ``h·‖W_dec[f]‖ / s_in``.
     Folding those into the weights gives the same activations, so a latent here reads as
     it does there.
+
+    Args:
+        w: Raw tensor mapping from an ``lm_sae`` checkpoint.
+        hyperparams: Parsed ``hyperparams.json`` dictionary beside ``checkpoints/``.
     """
     d = w["decoder.bias"].shape[0]
     norms = hyperparams["dataset_average_activation_norm"]
@@ -205,6 +297,16 @@ def _from_lm_sae(w: dict[str, torch.Tensor], hyperparams: dict) -> dict[str, tor
 
 @lru_cache(maxsize=2)  # one layer's weights can be hundreds of MB
 def _load(repo, revision, path, device, activation, subtract_decoder_bias) -> Dictionary:
+    """Load and cache one layer's dictionary tensors on ``device``.
+
+    Args:
+        repo: Local directory path or Hugging Face repository id.
+        revision: Pinned Hub revision, ``LOCAL_REVISION``, or ``None``.
+        path: Relative weight file path inside ``repo``.
+        device: Target PyTorch device string for the tensors.
+        activation: Dictionary nonlinearity name (such as ``relu`` or ``jumprelu``).
+        subtract_decoder_bias: Whether to subtract ``b_dec`` before encoding.
+    """
     local = _fetch(repo, revision, path)
     # Copied: a tensor left on the file's memory map can be misaligned (see cli._load).
     w = {k: v.to(device, torch.float32, copy=True) for k, v in _read(local).items()}
@@ -242,7 +344,13 @@ def _load(repo, revision, path, device, activation, subtract_decoder_bias) -> Di
 
 
 def spec_profile(spec: DictionarySpec, layer: int, **measured) -> DictionaryProfile:
-    """A profile pinning ``spec``'s file for ``layer``, with the scan's fit statistics."""
+    """Return a profile pinning ``spec``'s file for ``layer``, with scan fit statistics.
+
+    Args:
+        spec: Dictionary family specification naming the weights layout.
+        layer: Zero-based transformer layer index.
+        **measured: Fit statistics measured during the scan (such as density and L0).
+    """
     return DictionaryProfile(
         kind=spec.kind,
         repo=spec.repo,

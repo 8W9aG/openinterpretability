@@ -37,7 +37,11 @@ _CACHE_KWARGS = ("past_key_values", "past_key_value", "layer_past")
 
 
 def _final_residual_module(runner: NeuronHookRunner) -> nn.Module:
-    """The module whose input is the final residual stream (pre final norm)."""
+    """The module whose input is the final residual stream (pre final norm).
+
+    Args:
+        runner: Active model hook runner.
+    """
     return runner.final_norm() or runner.model.get_output_embeddings()
 
 
@@ -47,10 +51,23 @@ def _final_residual(
     """Final residual stream [b, seq, d] with ``shift`` added after ``layer``'s MLP.
 
     The pass stops at the final norm, so it skips the logits, which nothing here reads.
+
+    Args:
+        runner: Active model hook runner.
+        module: Final norm or unembedding module whose input holds the final residual stream.
+        encoded: Tokenized input batch mapping passed to the model.
+        layer: Zero-based transformer layer whose MLP output receives ``shift``.
+        shift: Perturbation vector added to every token position after ``layer``'s MLP.
     """
     captured: list[torch.Tensor] = []
 
     def capture(_module, args) -> None:
+        """Clone the incoming final residual stream and abort before logits.
+
+        Args:
+            _module: Hooked final norm or output embedding module.
+            args: Positional inputs whose first element is the final residual stream.
+        """
         captured.append(args[0].detach().float())
         raise _StopForward
 
@@ -61,6 +78,7 @@ def _final_residual(
                 encoded, output_interventions={layer: lambda out: out + shift.to(out.dtype)}
             )
     finally:
+        # Remove the pre-hook even when _StopForward aborts before the logits layer.
         handle.remove()
     return captured[-1]
 
@@ -195,7 +213,16 @@ def transported_direction(
     eps: float = 1e-2,
     batch_size: int = 8,
 ) -> torch.Tensor:
-    """Estimate J_ℓ · direction, where ℓ is the residual stream just after ``layer``'s MLP."""
+    """Estimate J_ℓ · direction, where ℓ is the residual stream just after ``layer``'s MLP.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Text prompts or token-id tensor used to average the Jacobian transport.
+        layer: Zero-based transformer layer after whose MLP ``direction`` is injected.
+        direction: Residual-stream vector written at ``layer`` to transport forward.
+        eps: Perturbation norm used for central-difference estimation.
+        batch_size: Maximum prompts evaluated per batch when ``prompts`` are strings.
+    """
     module = _final_residual_module(runner)
     direction = direction.to(runner.device, torch.float32)
     step = eps / max(float(direction.norm()), 1e-12)
@@ -236,6 +263,10 @@ def _through_final_norm(runner: NeuronHookRunner, vector: torch.Tensor) -> torch
 
     That is centring for LayerNorm, and the gain. The bias is a constant offset,
     unrelated to the direction, so it is dropped.
+
+    Args:
+        runner: Active model hook runner providing the final normalisation layer.
+        vector: Residual-stream direction vector to project through the final norm.
     """
     norm = runner.final_norm()
     v = vector.float()
@@ -246,6 +277,13 @@ def _through_final_norm(runner: NeuronHookRunner, vector: torch.Tensor) -> torch
 
 
 def _decode(runner: NeuronHookRunner, vector: torch.Tensor, k: int):
+    """Project ``vector`` into vocabulary logits and return top/bottom ``k`` stats.
+
+    Args:
+        runner: Active model hook runner providing the unembedding weights.
+        vector: Residual-stream direction vector to decode.
+        k: Number of promoted and suppressed token ids to return.
+    """
     unembed = runner.model.get_output_embeddings().weight.detach().float()
     scores = unembed @ _through_final_norm(runner, vector).to(unembed.device)
     z = (scores - scores.mean()) / scores.std().clamp(min=1e-12)
@@ -255,6 +293,11 @@ def _decode(runner: NeuronHookRunner, vector: torch.Tensor, k: int):
 
 
 def _rounded(values: torch.Tensor) -> list[float]:
+    """Round each scalar value in ``values`` to 4 decimal places.
+
+    Args:
+        values: 1-D tensor of z-scores to serialize.
+    """
     return [round(float(v), 4) for v in values]
 
 
@@ -267,7 +310,16 @@ def vocabulary_lens(
     *,
     k: int = 10,
 ) -> VocabularyLens:
-    """Read the pole's output direction through both the logit lens and the Jacobian lens."""
+    """Read the pole's output direction through both the logit lens and the Jacobian lens.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Corpus prompts used to average the Jacobian transport.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) setting the direction sign.
+        k: Number of top promoted and suppressed vocabulary tokens per lens.
+    """
     direction = runner.neuron_output_direction(layer, neuron_idx).float()
     if pole == "negative":
         direction = -direction
@@ -285,14 +337,27 @@ def direction_lens(
     """Read any vector written after ``layer``'s MLP through both lenses.
 
     The vector is a pole's output direction, or a dictionary latent's decoder row.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Corpus prompts used to average the Jacobian transport.
+        layer: Zero-based transformer layer after whose MLP ``direction`` is written.
+        direction: Residual-stream direction vector to decode with both lenses.
+        k: Number of top promoted and suppressed vocabulary tokens per lens.
     """
     direction = direction.float()
     transported = transported_direction(runner, prompts, layer, direction)
 
     def words(ids: list[int]) -> list[str]:
+        """Decode vocabulary token ids into strings, falling back to stringified ids.
+
+        Args:
+            ids: Vocabulary token indices to format.
+        """
         tok = runner.tokenizer
         return [tok.decode([i]) if tok is not None else str(i) for i in ids]
 
+    # Decode both raw and transported vectors identically so overlap and kurtosis compare directly.
     logit_top, logit_bottom, logit_kurt, logit_top_z, logit_bottom_z = _decode(runner, direction, k)
     jac_top, jac_bottom, jac_kurt, jac_top_z, jac_bottom_z = _decode(runner, transported, k)
     cosine = torch.nn.functional.cosine_similarity(

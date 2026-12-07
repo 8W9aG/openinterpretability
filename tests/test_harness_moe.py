@@ -139,3 +139,6 @@ def test_use_openinterpretability_experts_and_register(monkeypatch):
     model._hf_hook = SimpleNamespace(offload=True)
     assert moe.use_openinterpretability_experts(model) is True
     assert model._hf_hook.offload is False
+
+    model.config = SimpleNamespace()
+    assert moe.experts_implementation(model) is None

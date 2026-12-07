@@ -122,6 +122,7 @@ class KLSteeredTexts(StrictModel):
 
     @model_validator(mode="after")
     def _one_text_per_prompt(self) -> KLSteeredTexts:
+        """Require baseline and every steered set to hold one text per prompt."""
         for texts in [self.baseline, *(s.texts for s in self.sets)]:
             if len(texts) != len(self.prompts):
                 raise ValueError(f"{len(texts)} texts for {len(self.prompts)} prompts")
@@ -146,6 +147,7 @@ class SteeringSamples(StrictModel):
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:
+        """Require every steering sample to hold one clamped text per multiple."""
         for s in self.samples:
             if len(s.clamped) != len(self.multiples):
                 raise ValueError(

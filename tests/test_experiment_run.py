@@ -46,8 +46,9 @@ def test_an_explore_draws_steps_ask_both_agents_and_use_the_judge_model():
 
 
 def test_a_proposer_without_a_provider_is_still_a_subagent():
-    scan, agent, _ = draw_steps._scan(_plan().choice, "x", "c", None, "s.json")
+    scan, agent, mock, _ = draw_steps._scan(_plan().choice, "x", "c", None, "s.json")
     assert agent.title.startswith("Ask `neuron-proposer`")
+    assert mock.title.startswith("Mock-review the draft")
 
 
 def test_the_proposer_ask_step_says_which_model_to_record():

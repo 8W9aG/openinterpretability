@@ -1,0 +1,1 @@
+- Describe every argument and missing private docstring across `openinterpretability/harness/` H–L (`heads.py`, `hooks.py`, `input_attribution.py`, `jlens.py`, `kl_steering.py`, `layer_cache.py`, `layer_major.py`, `lookahead.py`, plus extracted helpers `hook_helpers.py` and `input_attribution_helpers.py`) (#5443).

@@ -26,6 +26,10 @@ def inline(text: str, repo_url: str) -> Markup:
     """``text`` as HTML: backticked spans as code, and ``#N`` as a link to issue N.
 
     Every piece of ``text`` is escaped, so no part of it can add markup of its own.
+
+    Args:
+        text: Plain taxonomy text that may contain inline code spans and ``#N`` references.
+        repo_url: The repository URL, with no trailing slash, for issue links.
     """
     code = Markup("<code>{}</code>")
     link = Markup('<a class="underline underline-offset-2" href="{}/issues/{}">#{}</a>')
@@ -41,5 +45,9 @@ def inline(text: str, repo_url: str) -> Markup:
 
 
 def taxonomy_rows(repo_url: str) -> list[ConceptView]:
-    """Each concept of the taxonomy, in its order, for the About page."""
+    """Each concept of the taxonomy, in its order, for the About page.
+
+    Args:
+        repo_url: The repository URL, with no trailing slash, for sister issue links.
+    """
     return [ConceptView(c, inline(c.sister, repo_url)) for c in TAXONOMY]

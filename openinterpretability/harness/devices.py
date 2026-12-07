@@ -37,29 +37,32 @@ import os
 import platform
 import re
 import subprocess
-import threading
+import threading  # noqa: F401 - re-exported for tests that patch devices.threading
 import time
 from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.harness.device_helpers import (  # noqa: F401 - re-exported
+    BATCH_SCALE_ENV,
+    DEFAULT_START_SECONDS,
+    FORCE_ENV,
+    SMALLER_BATCHES,
+    START_ENV,
+    _drop,
+    _exec_rerun_on_cpu,
+    _exec_smaller_batches,
+    _probe_mps,
+    _running,
+)
 
 LEASES_ENV = "OPENINTERPRETABILITY_DEVICE_LEASES"  # lease directory, or "off"
-# Set by the retry after an MPS failure: every model of the command loads on this device.
-FORCE_ENV = "OPENINTERPRETABILITY_DEVICE_FORCE"
-BATCH_SCALE_ENV = "OPENINTERPRETABILITY_BATCH_SCALE"
-"""Divides the scan's and the attribution's batch sizes: set by a retry after a GPU ran
-out of memory (issue #3971)."""
-SMALLER_BATCHES = 4
 GPU_BUSY_ENV = "OPENINTERPRETABILITY_GPU_BUSY_PERCENT"
 # Idle reads 1%, one job 93-97% (docs/analyses/device-contention.md).
 DEFAULT_GPU_BUSY_PERCENT = 50.0
 CPU_BUSY_ENV = "OPENINTERPRETABILITY_CPU_BUSY_PERCENT"
 DEFAULT_CPU_BUSY_PERCENT = 50.0  # the 1-minute load average, as a share of the cores
-# The longest the first operation on MPS may take before the process uses the CPU.
-START_ENV = "OPENINTERPRETABILITY_MPS_START_SECONDS"
-DEFAULT_START_SECONDS = 120.0
 GPU_SAMPLES = 5
 GPU_SAMPLE_SECONDS = 0.4
 
@@ -88,10 +91,15 @@ class DevicePlan:
 def choose(
     load: Load, mps_available: bool, busy_percent: float, ane_ok: bool = False
 ) -> DevicePlan:
-    """The device for ``load``: MPS if it is free, else the ANE for scans, else the CPU.
+    """Return the device plan for ``load``: MPS if free, else ANE for scans, else CPU.
 
     With the ANE, the scans' forward passes run there, and the rest runs on the CPU.
-    ``ane_ok`` says that this machine can run Core ML on the ANE.
+
+    Args:
+        load: Active device leases and GPU utilization snapshot.
+        mps_available: Whether this machine has an Apple GPU available to PyTorch.
+        busy_percent: GPU utilization percentage threshold above which the GPU counts as busy.
+        ane_ok: Whether this machine can run Core ML models on the ANE.
     """
     if not mps_available:
         return DevicePlan("cpu", "this machine has no Apple GPU")
@@ -108,7 +116,14 @@ def choose(
 def _busy(
     others: list[int] | None, name: str, percent: float | None = None, limit: float | None = None
 ) -> str | None:
-    """Why ``name`` is busy, or None if it is free."""
+    """Return why ``name`` is busy, or ``None`` when it is free.
+
+    Args:
+        others: Process ids of other jobs holding a lease on ``name``.
+        name: Human-readable device label used in the reason text.
+        percent: Measured device utilization percentage, or ``None`` when unknown.
+        limit: Utilization percentage above which the device counts as busy.
+    """
     if others:
         ids = ", ".join(str(pid) for pid in others)
         noun = "job uses" if len(others) == 1 else "jobs use"
@@ -130,7 +145,12 @@ def read_load() -> Load:
 
 
 def gpu_utilization(samples: int = GPU_SAMPLES, seconds: float = GPU_SAMPLE_SECONDS):
-    """The mean of ``samples`` readings of the GPU's utilization, or None if ``ioreg`` fails."""
+    """Return the mean of ``samples`` GPU utilization readings, or ``None`` if ``ioreg`` fails.
+
+    Args:
+        samples: Number of utilization readings to average.
+        seconds: Delay in seconds between consecutive readings.
+    """
     readings = []
     for i in range(samples):
         if i:
@@ -143,6 +163,7 @@ def gpu_utilization(samples: int = GPU_SAMPLES, seconds: float = GPU_SAMPLE_SECO
 
 
 def _read_utilization() -> float | None:
+    """Query ``ioreg`` once and parse the Apple GPU utilization percentage."""
     try:
         out = subprocess.run(
             ["ioreg", "-r", "-d", "1", "-c", "IOAccelerator"],
@@ -157,7 +178,11 @@ def _read_utilization() -> float | None:
 
 
 def parse_utilization(ioreg_output: str) -> float | None:
-    """The largest ``Device Utilization %`` in ``ioreg`` output, or None if there is none."""
+    """Return the largest ``Device Utilization %`` in ``ioreg`` output, or ``None``.
+
+    Args:
+        ioreg_output: Raw stdout text from ``ioreg -r -d 1 -c IOAccelerator``.
+    """
     values = [float(v) for v in _UTILIZATION.findall(ioreg_output)]
     return max(values) if values else None
 
@@ -168,9 +193,12 @@ def lease_root() -> Path | None:
 
 
 def holders(device: str) -> list[int]:
-    """Process ids of the other running processes with a lease on ``device``.
+    """Return process ids of other running processes with a lease on ``device``.
 
     It removes the leases of processes that have stopped.
+
+    Args:
+        device: Lease folder name for the device (such as ``mps``, ``ane``, or ``cuda0``).
     """
     root = lease_root()
     folder = root / device if root else None
@@ -192,7 +220,11 @@ _used: set[str] = set()  # devices that this process ran models on
 
 
 def lease_name(device: str) -> str | None:
-    """The lease folder of a GPU device (``mps``, ``cuda0``, ``cuda1``, …), or None."""
+    """Return the lease folder name of a GPU device, or ``None`` for non-GPU devices.
+
+    Args:
+        device: PyTorch device string such as ``mps``, ``cuda``, ``cuda:1``, or ``cpu``.
+    """
     if device == "mps":
         return "mps"
     if device.startswith("cuda"):
@@ -201,7 +233,11 @@ def lease_name(device: str) -> str | None:
 
 
 def take_lease(device: str) -> None:
-    """Record that this process uses the GPU ``device``, until it stops."""
+    """Record that this process uses the GPU ``device``, until it stops.
+
+    Args:
+        device: PyTorch device string to lease when it refers to a GPU.
+    """
     name = lease_name(device)
     if name is None:
         return
@@ -218,27 +254,15 @@ def take_lease(device: str) -> None:
         atexit.register(_drop, lease)
 
 
-def _drop(lease: Path) -> None:
-    with suppress(OSError):
-        lease.unlink()
-
-
-def _running(pid: int) -> bool:
-    try:
-        # Signal 0 only tests the pid. A mutant's real signal would hit a live process.
-        os.kill(pid, 0)  # pragma: no mutate
-    except ProcessLookupError:
-        return False
-    except PermissionError:  # it runs, as another user
-        return True
-    return True
-
-
 _choice: str | None = None  # how this process chose its device, for the record
 
 
 def note_choice(text: str) -> None:
-    """Record how this process chose its device (``RunEnvironment.device_choice``)."""
+    """Record how this process chose its device (``RunEnvironment.device_choice``).
+
+    Args:
+        text: Human-readable summary of the device selection decision.
+    """
     global _choice
     _choice = text
 
@@ -347,10 +371,13 @@ def forced() -> str | None:
 
 
 def gpu_failed(exc: BaseException) -> str | None:
-    """``MPS`` or ``CUDA`` if ``exc`` is a GPU failure that a retry on the CPU can get past.
+    """Return ``MPS`` or ``CUDA`` if ``exc`` is a retryable GPU failure, else ``None``.
 
-    It is one if this process ran a model on that GPU and an exception in the chain
-    names it. A command that is a retry already is not retried. Else None.
+    It matches when this process ran a model on that GPU and an exception in the chain
+    names it. A command that is a retry already is not retried.
+
+    Args:
+        exc: Top-level exception raised by the command.
     """
     if forced():
         return None
@@ -375,7 +402,11 @@ def batch_scale() -> int:
 
 
 def out_of_memory(exc: BaseException) -> bool:
-    """True if an exception in ``exc``'s chain says that a device ran out of memory."""
+    """Return whether an exception in ``exc``'s chain reports an out-of-memory error.
+
+    Args:
+        exc: Top-level exception whose cause and context chain to inspect.
+    """
     seen: set[int] = set()
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
@@ -386,24 +417,18 @@ def out_of_memory(exc: BaseException) -> bool:
 
 
 def retry(exc: BaseException, gpu: str) -> None:
-    """Run this command again after a GPU failure: on the GPU with smaller batches, else on the CPU.
+    """Run this command again after a GPU failure: smaller GPU batches first, else CPU.
 
     A CUDA out-of-memory error first gets one more run on the GPU, with batches
     :data:`SMALLER_BATCHES` times smaller. A large model is far faster there than on the
     CPU. Any other failure, or a second one, goes to the CPU (:func:`rerun_on_cpu`).
-    """
-    import sys
 
+    Args:
+        exc: Failure raised by the GPU run.
+        gpu: GPU label (``CUDA`` or ``MPS``) that failed.
+    """
     if gpu == "CUDA" and out_of_memory(exc) and batch_scale() == 1:
-        print(
-            f"The GPU ({gpu}) ran out of memory. Running the command again on the GPU, "
-            f"with batches {SMALLER_BATCHES} times smaller.",
-            file=sys.stderr,
-        )
-        sys.stderr.flush()
-        sys.stdout.flush()
-        env = {**os.environ, BATCH_SCALE_ENV: str(SMALLER_BATCHES)}
-        os.execve(sys.executable, sys.orig_argv, env)  # noqa: S606
+        _exec_smaller_batches(gpu)
     rerun_on_cpu(exc, gpu)
 
 
@@ -412,20 +437,12 @@ def rerun_on_cpu(exc: BaseException, gpu: str = "MPS") -> None:
 
     The new process has none of the GPU's state. Files that the first run wrote are
     written again.
-    """
-    import sys
 
-    first = str(exc).strip().splitlines()[0][:200] if str(exc).strip() else type(exc).__name__
-    print(
-        f"The GPU ({gpu}) failed ({first}). Running the command again on the CPU. For a "
-        "model above about 1B parameters that can take hours. Progress lines follow.",
-        file=sys.stderr,
-    )
-    sys.stderr.flush()
-    sys.stdout.flush()
-    # The same command line that started this process, so nothing new runs.
-    env = {k: v for k, v in os.environ.items() if k != BATCH_SCALE_ENV}
-    os.execve(sys.executable, sys.orig_argv, {**env, FORCE_ENV: "cpu"})  # noqa: S606
+    Args:
+        exc: Failure that triggered the CPU fallback.
+        gpu: GPU label (``MPS`` or ``CUDA``) shown in the notice.
+    """
+    _exec_rerun_on_cpu(exc, gpu)
 
 
 _start_checked: str | None | bool = False  # False: not checked yet
@@ -444,25 +461,3 @@ def mps_stuck() -> str | None:
     if _start_checked is False:
         _start_checked = _probe_mps(float(os.environ.get(START_ENV) or DEFAULT_START_SECONDS))
     return _start_checked
-
-
-def _probe_mps(seconds: float) -> str | None:
-    done, failed = threading.Event(), []
-
-    def probe() -> None:
-        try:
-            import torch
-
-            torch.ones(1024, device="mps").mul(2).cpu()
-            torch.mps.synchronize()
-        except Exception as exc:  # a GPU that fails at once can't be used
-            failed.append(exc)
-        finally:
-            done.set()
-
-    threading.Thread(target=probe, daemon=True, name="mps-start").start()
-    if not done.wait(timeout=seconds):
-        return f"the GPU (MPS) didn't start in {seconds:g} s (${START_ENV})"
-    if failed:
-        return f"the GPU (MPS) failed at once ({type(failed[0]).__name__}: {failed[0]})"
-    return None

@@ -15,7 +15,11 @@ CONTRIBUTOR_ENV = "OPENINTERPRETABILITY_CONTRIBUTOR"
 
 
 def contributor_problem(handle: str) -> str | None:
-    """Why ``handle`` can't be recorded as a contributor, or None if it can."""
+    """Why ``handle`` can't be recorded as a contributor, or None if it can.
+
+    Args:
+        handle: Public contributor handle to check before recording.
+    """
     if "@" in handle:
         return "a contributor is a public handle (e.g. a GitHub username), never an email"
     if not re.fullmatch(CONTRIBUTOR_PATTERN, handle):

@@ -86,6 +86,9 @@ class Narrator(LLMAgent):
 
         An ``external/`` narrator also reports its model ID. ``self.model`` then becomes
         ``external/<that ID>``, so the record names the model that wrote the text.
+
+        Args:
+            evidence: JSON-serializable level-1 explanation evidence for one prompt answer.
         """
         task = (
             "Explain why the model gives this answer, from this evidence only.\n\n"

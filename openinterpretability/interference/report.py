@@ -29,7 +29,11 @@ TOL = 1e-6  # how far above a floor a measure must be to count
 
 
 def say(message: str) -> None:
-    """One progress line on stderr, with the time, so a long report can be followed."""
+    """One progress line on stderr, with the time, so a long report can be followed.
+
+    Args:
+        message: The status text to print after the timestamp prefix.
+    """
     import sys
     import time
 
@@ -37,7 +41,12 @@ def say(message: str) -> None:
 
 
 def studied(wiki_dir: Path, model: str) -> set[tuple[int, int]]:
-    """Each (layer, neuron) with an experiment in the registry."""
+    """Each (layer, neuron) with an experiment in the registry.
+
+    Args:
+        wiki_dir: The registry wiki root that holds experiment folders.
+        model: The model name whose studied neurons are listed.
+    """
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.core.paths import experiments_dir
 
@@ -50,7 +59,11 @@ def studied(wiki_dir: Path, model: str) -> set[tuple[int, int]]:
 
 
 def edited(ops) -> set[tuple[int, int | None]]:
-    """The neurons a patch edits directly: (layer, neuron), or (layer, None) for all of them."""
+    """The neurons a patch edits directly: (layer, neuron), or (layer, None) for all of them.
+
+    Args:
+        ops: Replayed ``(ref, op)`` pairs from a patch chain.
+    """
     from openinterpretability.patches.graph import parse
 
     out: set[tuple[int, int | None]] = set()
@@ -73,7 +86,13 @@ def edited(ops) -> set[tuple[int, int | None]]:
 
 
 def _keep(sides: dict, records: list, batches) -> dict[str, dict]:
-    """Each VERIFIED pole's keep readings on every side, with its scale ratio there."""
+    """Each VERIFIED pole's keep readings on every side, with its scale ratio there.
+
+    Args:
+        sides: Mapping from side name to side object, including ``base``.
+        records: Standing VERIFIED records to re-measure across sides.
+        batches: Corpus sample batches used to compute each side's pole scale ratio.
+    """
     by_layer: dict[int, list] = {}
     for r in records:
         by_layer.setdefault(r.submission.identifier.layer, []).append(r)
@@ -91,6 +110,7 @@ def _keep(sides: dict, records: list, batches) -> dict[str, dict]:
             say(f"keep test {len(out) + 1}/{len(records)}: {ident.slug}")
             row = {}
             for name, side in sides.items():
+                # Keep scale factor 1.0 when the pole never activates on base or on this side.
                 ratio = keep.pole_max(cols[name][:, j], ident.pole) / top if top > 0 else 1.0
                 with side.entered() as runner:
                     row[name] = keep.readings(runner, record, ratio or 1.0)
@@ -99,7 +119,11 @@ def _keep(sides: dict, records: list, batches) -> dict[str, dict]:
 
 
 def _flips(readings: dict[str, dict]) -> dict:
-    """Whether the pole flips on each side, and whether the changed side's flip counts."""
+    """Whether the pole flips on each side, and whether the changed side's flip counts.
+
+    Args:
+        readings: Per-side keep-test result dicts from :func:`_keep`, keyed by side name.
+    """
     base = readings["base"]["passes"]
     flips = {k: base and not v["passes"] for k, v in readings.items() if k != "base"}
     floors = [v for k, v in flips.items() if k.startswith("floor")]
@@ -107,11 +131,22 @@ def _flips(readings: dict[str, dict]) -> dict:
 
 
 def _moved(stats: dict, columns: dict, layer: int) -> tuple[torch.Tensor, torch.Tensor]:
-    """Which neurons of ``layer`` move above both floors, and above the self floor alone."""
+    """Which neurons of ``layer`` move above both floors, and above the self floor alone.
+
+    Args:
+        stats: Per-side :class:`.units.Stats` objects, keyed by non-base side name.
+        columns: Per-side per-layer output-column change tensors, keyed by non-base side name.
+        layer: Zero-based transformer layer index to evaluate.
+    """
     drift = {k: (1 - s.pearson(layer)).nan_to_num(0.0) for k, s in stats.items()}
     change = {k: c[layer] for k, c in columns.items()}
 
     def above(names: list[str]) -> torch.Tensor:
+        """Boolean mask of neurons that exceed the maximum of ``names`` on drift or output.
+
+        Args:
+            names: Floor side names whose maximum drift and output change set the threshold.
+        """
         floor_drift = torch.stack([drift[k] for k in names]).max(0).values
         floor_change = torch.stack([change[k] for k in names]).max(0).values
         return (drift["changed"] > floor_drift + TOL) | (change["changed"] > floor_change + TOL)
@@ -125,6 +160,13 @@ def footprint(stats: dict, columns: dict, n_layers: int, direct: set, known: set
 
     A neuron that the patch edits directly needs only to move above the self floor. The
     random floor edits the same weights by the same amount.
+
+    Args:
+        stats: Per-side :class:`.units.Stats` objects, keyed by non-base side name.
+        columns: Per-side per-layer output-column change tensors, keyed by non-base side name.
+        n_layers: Total number of transformer layers in the model.
+        direct: Directly edited ``(layer, neuron)`` or ``(layer, None)`` pairs from :func:`edited`.
+        known: Studied ``(layer, neuron)`` pairs from :func:`studied`.
     """
     rows = []
     for layer in range(n_layers):
@@ -143,14 +185,25 @@ def footprint(stats: dict, columns: dict, n_layers: int, direct: set, known: set
 
 
 def verdict(flipped: list[str], unstudied: list[dict]) -> str:
-    """The report's verdict (module docstring)."""
+    """The report's verdict (module docstring).
+
+    Args:
+        flipped: Identifiers of VERIFIED poles and routes with counted flips or drops.
+        unstudied: Footprint rows whose neurons have no experiment in the registry.
+    """
     if flipped:
         return "interference"
     return "footprint not yet studied" if unstudied else "no known interference"
 
 
 def coverage(base_stats, records: list, n_layers: int) -> dict:
-    """The share of poles that stand VERIFIED, and the share of activation mass they carry."""
+    """The share of poles that stand VERIFIED, and the share of activation mass they carry.
+
+    Args:
+        base_stats: :class:`.units.Stats` holding per-layer positive and negative base sums.
+        records: Standing VERIFIED records counted towards pole and mass coverage.
+        n_layers: Total number of transformer layers in the model.
+    """
     total = sum(float(base_stats.sums[la]["pos"].sum() + base_stats.sums[la]["neg"].sum())
                 for la in range(n_layers))  # fmt: skip
     poles = sum(2 * base_stats.sums[la]["pos"].shape[0] for la in range(n_layers))

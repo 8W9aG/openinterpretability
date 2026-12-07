@@ -68,7 +68,11 @@ class Pole:
 
 
 def window(example) -> str:
-    """The example's text within :data:`WINDOW` tokens of its peak, with the peak marked."""
+    """The example's text within :data:`WINDOW` tokens of its peak, with the peak marked.
+
+    Args:
+        example: Top-activating example with tokens and a peak index.
+    """
     tokens, peak = example.tokens, example.max_token_index
     left, right = max(0, peak - WINDOW), min(len(tokens), peak + WINDOW + 1)
     parts = [f"«{t}»" if i == peak else t for i, t in enumerate(tokens[left:right], left)]
@@ -83,20 +87,34 @@ def _sample_lines() -> frozenset[str]:
 
 
 def _texts(sub, sample: frozenset[str]) -> tuple[str, ...]:
-    """The record's top examples as texts, without the sample corpus's lines."""
+    """The record's top examples as texts, without the sample corpus's lines.
+
+    Args:
+        sub: Submission whose top examples supply text windows.
+        sample: Lines of the package sample corpus to exclude.
+    """
     kept = [e for e in sub.top_examples if e.tokens and "".join(e.tokens).strip() not in sample]
     return tuple(window(e) for e in kept)[:TEXTS_PER_POLE]
 
 
 def corpus_family(provenance) -> str:
-    """The scan corpus's family: ``mixed`` for every version of the mixed blend, else its name."""
+    """The scan corpus's family: ``mixed`` for every version of the mixed blend, else its name.
+
+    Args:
+        provenance: Submission provenance that names the scan corpus.
+    """
     src = provenance.corpus_source
     name = (src.blend or src.dataset) if src is not None else (provenance.corpus or "")
     return "mixed" if name.startswith("mixed-") else name.split(":")[0]
 
 
 def studied_poles(models, wiki_dir: Path) -> list[Pole]:
-    """Each studied neuron pole of ``models``, from its newest record with texts, in slug order."""
+    """Each studied neuron pole of ``models``, from its newest record with texts, in slug order.
+
+    Args:
+        models: Collection of model names to include in the map.
+        wiki_dir: Root wiki directory that holds archived records.
+    """
     from openinterpretability.builder.wiki import load_archive
 
     sample = _sample_lines()
@@ -124,14 +142,24 @@ def studied_poles(models, wiki_dir: Path) -> list[Pole]:
 
 
 def means(poles: list[Pole], encode: Callable):
-    """Each pole's mean embedding, before centring."""
+    """Each pole's mean embedding, before centring.
+
+    Args:
+        poles: Studied poles whose top texts to embed.
+        encode: Callable that embeds a list of texts into vectors.
+    """
     import numpy as np
 
     return np.array([np.asarray(encode(list(p.texts))).mean(0) for p in poles])
 
 
 def centred(raw, centre):
-    """``raw`` minus ``centre``, L2-normalised, and each row's norm before normalising."""
+    """``raw`` minus ``centre``, L2-normalised, and each row's norm before normalising.
+
+    Args:
+        raw: Array of per-pole mean embeddings before centring.
+        centre: Pooled mean vector to subtract from each row.
+    """
     import numpy as np
 
     moved = raw - np.asarray(centre)
@@ -147,6 +175,11 @@ def clusters(vectors, k: int = NEIGHBOURS, target: int = TARGET) -> list[int]:
 
     Each of :data:`RESOLUTIONS` is tried in order, and the first with the count nearest
     ``target`` wins. A fixed resolution would let one added pole change the region count.
+
+    Args:
+        vectors: Unit-norm pole embeddings to cluster.
+        k: Number of nearest neighbours per pole in the graph.
+        target: Target number of regions when choosing the Leiden resolution.
     """
     import igraph as ig
     import leidenalg
@@ -173,6 +206,10 @@ def layout(vectors, init=None) -> list[tuple[float, float]]:
     """A 2-D UMAP of ``vectors`` (cosine, ``random_state=0``), scaled to [0, 1] on each axis.
 
     ``init``, when given, is the starting position of each row, as a refit uses.
+
+    Args:
+        vectors: Unit-norm pole embeddings to project into two dimensions.
+        init: Optional starting coordinates for each row during a refit.
     """
     import numpy as np
     import umap
@@ -193,6 +230,12 @@ def place_new(old_vectors, old_points: list[dict], new_vectors, k: int = NEIGHBO
 
     The position is the mean of their positions, weighted by cosine similarity (a negative
     similarity weighs 0). The region is the one that most of them are in, by weight.
+
+    Args:
+        old_vectors: Unit-norm embeddings of existing mapped poles.
+        old_points: Existing point dicts holding coordinates and cluster ids.
+        new_vectors: Unit-norm embeddings of new poles to place.
+        k: Number of nearest old poles to average over.
     """
     import numpy as np
 
@@ -213,6 +256,15 @@ def place_new(old_vectors, old_points: list[dict], new_vectors, k: int = NEIGHBO
 
 
 def _point(p: Pole, x: float, y: float, cluster: int, norm: float) -> dict:
+    """Build the serialised map point dict for one pole.
+
+    Args:
+        p: Studied pole metadata.
+        x: Horizontal map coordinate in [0, 1].
+        y: Vertical map coordinate in [0, 1].
+        cluster: Assigned region id.
+        norm: Centred vector norm before L2 normalisation.
+    """
     return {"model": p.model, "slug": p.slug, "layer": p.layer, "neuron": p.neuron,
             "pole": p.pole, "x": x, "y": y, "cluster": int(cluster),
             "norm": round(float(norm), 4), "first": p.first, "corpus": p.corpus}  # fmt: skip
@@ -220,7 +272,16 @@ def _point(p: Pole, x: float, y: float, cluster: int, norm: float) -> dict:
 
 def build(poles: list[Pole], encode: Callable, old: dict | None = None, *, refit: bool = False,
           place=layout, group=clusters) -> dict:  # fmt: skip
-    """The shared map of ``poles``, keeping ``old``'s points unless ``refit`` (module docstring)."""
+    """The shared map of ``poles``, keeping ``old``'s points unless ``refit`` (module docstring).
+
+    Args:
+        poles: Studied poles to place on the map.
+        encode: Callable that embeds a list of texts into vectors.
+        old: Previous map dict to extend or initialise from, or ``None``.
+        refit: When ``True``, recompute the centre, layout, and regions from scratch.
+        place: Callable that computes 2-D coordinates from centred vectors.
+        group: Callable that assigns region ids from centred vectors.
+    """
     raw = means(poles, encode)
     if old is None or refit:
         centre, points = _fit(poles, raw, old, place, group)
@@ -232,7 +293,15 @@ def build(poles: list[Pole], encode: Callable, old: dict | None = None, *, refit
 
 
 def _fit(poles: list[Pole], raw, old: dict | None, place, group):
-    """A new fit: a pooled centre, a layout (from ``old``'s positions, if any) and regions."""
+    """A new fit: a pooled centre, a layout (from ``old``'s positions, if any) and regions.
+
+    Args:
+        poles: Studied poles to fit.
+        raw: Uncentred mean embeddings for ``poles``.
+        old: Previous map dict that seeds starting positions, or ``None``.
+        place: Callable that computes 2-D coordinates from centred vectors.
+        group: Callable that assigns region ids from centred vectors.
+    """
     centre = raw.mean(0)
     vectors, norms = centred(raw, centre)
     init = _start(poles, vectors, old) if old else None
@@ -242,7 +311,13 @@ def _fit(poles: list[Pole], raw, old: dict | None, place, group):
 
 
 def _extend(poles: list[Pole], raw, old: dict):
-    """``old``'s centre and points, with each new pole placed among its nearest old ones."""
+    """``old``'s centre and points, with each new pole placed among its nearest old ones.
+
+    Args:
+        poles: All studied poles, both old and new.
+        raw: Uncentred mean embeddings for ``poles``.
+        old: Previous map dict whose centre and points stay fixed.
+    """
     import numpy as np
 
     centre = np.asarray(old["centre"])
@@ -260,7 +335,13 @@ def _extend(poles: list[Pole], raw, old: dict):
 
 
 def _start(poles: list[Pole], vectors, old: dict):
-    """A refit's starting positions: old poles where they were, new ones placed among them."""
+    """A refit's starting positions: old poles where they were, new ones placed among them.
+
+    Args:
+        poles: Studied poles for the refit.
+        vectors: Centred unit-norm embeddings for ``poles``.
+        old: Previous map dict holding prior coordinates.
+    """
     import numpy as np
 
     kept = {p["slug"]: p for p in old["points"]}
@@ -277,7 +358,15 @@ def _start(poles: list[Pole], vectors, old: dict):
 
 
 def _shared(poles: list[Pole], points: list[dict], centre, version: int, old: dict | None) -> dict:
-    """The file's fields: the fit, the points, the named regions and each model's reach."""
+    """The file's fields: the fit, the points, the named regions and each model's reach.
+
+    Args:
+        poles: Studied poles in the map.
+        points: Serialised point dicts in the same order as ``poles``.
+        centre: Pooled mean vector of the fit.
+        version: Map fit version number.
+        old: Previous map dict to keep its ``fitted`` date, or ``None`` on a fit.
+    """
     from openinterpretability.concept_regions import coverage, name_clusters
 
     member = [p["cluster"] for p in points]
@@ -292,7 +381,12 @@ def _shared(poles: list[Pole], points: list[dict], centre, version: int, old: di
 
 
 def write(found: dict, path: Path = SHARED) -> None:
-    """Write a map as JSON, one point to a line, so that a diff shows each moved or new pole."""
+    """Write a map as JSON, one point to a line, so that a diff shows each moved or new pole.
+
+    Args:
+        found: Shared map dict to serialise.
+        path: Destination JSON file path.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     rest = {k: v for k, v in found.items() if k not in ("points", "centre")}
     head = json.dumps(rest, indent=1, ensure_ascii=False)[:-2]
@@ -303,5 +397,9 @@ def write(found: dict, path: Path = SHARED) -> None:
 
 
 def load(path: Path = SHARED) -> dict | None:
-    """A written map, or None when there is none."""
+    """A written map, or None when there is none.
+
+    Args:
+        path: Map JSON file path to read.
+    """
     return json.loads(path.read_bytes()) if path.exists() else None

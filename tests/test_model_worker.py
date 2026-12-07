@@ -634,3 +634,117 @@ def test_a_batch_socket_is_named_for_its_runners_process(monkeypatch, short_dir)
     expected = short_dir / f"openinterpretability-worker-{os.getpid()}.sock"
     assert mw.batch_socket() == expected
     assert mw.socket_problem(expected) is None
+
+
+def test_private_temp_dir_creates_0700_folder_and_rejects_unsafe_ones(
+    monkeypatch, tmp_path, short_dir
+):
+    uid = os.getuid()
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    sock = mw.default_socket()
+    assert sock == tmp_path / f"oi-{uid}" / "openinterpretability-worker.sock"
+    folder = sock.parent
+    assert not folder.exists()  # default_socket computes the path without creating a folder
+    mw._ensure_socket_dir(sock)
+    assert stat.S_IMODE(folder.stat().st_mode) == 0o700
+    # serve() creates the private folder before binding when given the fallback socket.
+    monkeypatch.setattr("openinterpretability.runner_cache.keep", lambda: None)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(short_dir))
+    fresh_sock = mw.default_socket()
+    assert not fresh_sock.parent.exists()
+    mw.serve(fresh_sock, idle_minutes=0.001)
+    assert stat.S_IMODE(fresh_sock.parent.stat().st_mode) == 0o700
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+    # Rejects group/other permissions.
+    os.chmod(folder, 0o755)  # noqa: S103 (group/other access that _private_temp_dir must refuse)
+    with pytest.raises(PermissionError, match=f"not a private directory of uid {uid}"):
+        mw._private_temp_dir(str(tmp_path))
+    os.chmod(folder, 0o700)
+    # Rejects a different owner.
+    monkeypatch.setattr(mw.os, "getuid", lambda: uid + 1)
+    other = tmp_path / f"oi-{uid + 1}"
+    other.mkdir(mode=0o700)
+    with pytest.raises(PermissionError, match=f"not a private directory of uid {uid + 1}"):
+        mw._private_temp_dir(str(tmp_path))
+    # Rejects a symlink.
+    monkeypatch.setattr(mw.os, "getuid", lambda: uid)
+    link_base = tmp_path / "links"
+    link_base.mkdir()
+    target = tmp_path / "target"
+    target.mkdir(mode=0o700)
+    (link_base / f"oi-{uid}").symlink_to(target)
+    with pytest.raises(PermissionError, match=f"not a private directory of uid {uid}"):
+        mw._private_temp_dir(str(link_base))
+    # Without getuid (Windows), returns the base folder unchanged.
+    monkeypatch.delattr(mw.os, "getuid")
+    assert mw._private_temp_dir(str(tmp_path)) == tmp_path
+    assert mw.default_socket() == tmp_path / "openinterpretability-worker.sock"
+
+
+def _quiet_server(path: Path) -> tuple[socket.socket, threading.Thread, list[bytes]]:
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(str(path))
+    os.chmod(path, 0o600)
+    server.listen()
+    seen: list[bytes] = []
+
+    def accept_once():
+        conn, _ = server.accept()
+        with conn:
+            seen.append(conn.recv(64))
+
+    thread = threading.Thread(target=accept_once, daemon=True)
+    thread.start()
+    return server, thread, seen
+
+
+def test_own_peer_checks_connected_socket_uid_and_blocks_forward_and_ask(short_dir, monkeypatch):
+    path = short_dir / "w.sock"
+    server, thread, seen = _quiet_server(path)
+    monkeypatch.setattr(mw, "_own_peer", lambda conn: False)
+    assert mw.forward(str(path), ["audit"]) is None
+    thread.join(timeout=5)
+    server.close()
+    assert seen == [b""]
+
+    path2 = short_dir / "w2.sock"
+    server2, thread2, seen2 = _quiet_server(path2)
+    assert mw.ping(str(path2)) is False
+    thread2.join(timeout=5)
+    server2.close()
+    assert seen2 == [b""]
+
+
+def test_own_peer_unpacks_peercred_and_handles_missing_support(monkeypatch):
+    import struct
+
+    left, right = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        assert mw._own_peer(left) is True
+    finally:
+        left.close()
+        right.close()
+
+    other = os.getuid() + 1
+    calls = []
+    cred = getattr(socket, "SO_PEERCRED", 17)
+    monkeypatch.setattr(mw.socket, "SO_PEERCRED", cred, raising=False)
+
+    class FakeConn:
+        def __init__(self, peer_uid):
+            self.peer_uid = peer_uid
+
+        def getsockopt(self, level, opt, buflen):
+            calls.append((level, opt, buflen))
+            return struct.pack("iII", 1, self.peer_uid, 1)
+
+    assert mw._own_peer(FakeConn(other)) is False
+    assert calls == [(socket.SOL_SOCKET, cred, struct.calcsize("iII"))]
+    high_uid = 0x80000000
+    monkeypatch.setattr(mw.os, "getuid", lambda: high_uid)
+    assert mw._own_peer(FakeConn(high_uid)) is True
+    monkeypatch.delattr(mw.socket, "SO_PEERCRED", raising=False)
+    assert mw._own_peer(FakeConn(other)) is True
+    monkeypatch.delattr(mw.os, "getuid")
+    assert mw._own_peer(FakeConn(other)) is True

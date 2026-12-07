@@ -124,15 +124,18 @@ def reproduce_explanation(record: ExplanationRecord, runner, texts: list[str], t
     from openinterpretability import explain_groups
     from openinterpretability.explain import explain, unit_means
     from openinterpretability.explain_coverage import prompt_coverage
+    from openinterpretability.half_precision import reproduction_dtype
 
     inputs, model = record.inputs, record.model_name
     report = ExplanationReport(path, record, tolerance)
     if groups is None:
         groups = explain_groups.superpositions(model) + explain_groups.circuits(model)
     means = unit_means(runner, model, texts, inputs.means_tokens)
+    # Older records lack attribution_dtype and ran Graph in their environment dtype (#9162).
+    attr_dtype = reproduction_dtype(inputs.attribution_dtype or inputs.environment.dtype)
     result = explain(runner, model, record.prompt, means, {}, token=inputs.token_id,
                      position=record.position, top=inputs.top, edges=inputs.edges,
-                     groups=groups)  # fmt: skip
+                     groups=groups, attribution_dtype=attr_dtype)  # fmt: skip
     order = _with_explained(report, result, inputs.explained)
     report.same("answer", record.answer, result.token)
     _shares(report, record, result, order, inputs.blocked)
@@ -378,5 +381,5 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         means_corpus_sha256=corpus[0], means_corpus_source=corpus[1], means_tokens=mean_tokens,
         means_window=WINDOW, means_version=MEANS_VERSION, top=ask.top, edges=ask.edges,
         explained=explained, blocked=[b["target"] for b in planned.blocked_units],
-        random_seed=SEED, random_draws=DRAWS,
+        random_seed=SEED, random_draws=DRAWS, attribution_dtype=result.attribution_dtype,
     )  # fmt: skip

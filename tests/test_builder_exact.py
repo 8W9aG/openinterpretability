@@ -8,7 +8,12 @@ from labinacan.site.palette import badge_text
 
 from openinterpretability.builder import corpora, statuses, users
 from openinterpretability.builder.palette import STATUS_HEX, token
-from openinterpretability.builder.stopped import StoppedNeuron, stopped_unit
+from openinterpretability.builder.stopped import (
+    StoppedNeuron,
+    add_stopped,
+    explore_focus,
+    stopped_unit,
+)
 from openinterpretability.builder.superpositions import Member, _neuron
 from openinterpretability.builder.tree import LayerNode, ModelNode, UnitNode
 
@@ -19,6 +24,25 @@ def test_a_stopped_neuron_is_a_unit_of_its_model_layer_and_index():
     assert stopped_unit(MODEL, StoppedNeuron(layer=1, idx=7)) == UnitNode("org/model", 1, 7, "")
     neuron = StoppedNeuron(layer=1, idx=7, href="/n/7/")
     assert stopped_unit(MODEL, neuron) == UnitNode("org/model", 1, 7, "/n/7/")
+
+
+def test_add_stopped_sets_the_model_name_on_a_created_layer():
+    model = ModelNode(name="org/model", slug="org--model", n_layers=1, href="/m/")
+    ident = SimpleNamespace(
+        kind="mlp_neuron_pole", model_name="org/model", layer=2, neuron_idx=5, pole="positive"
+    )
+    stop = SimpleNamespace(identifier=ident, proven_dead=False, outcome="dead")
+    add_stopped([model], [stop])
+    assert len(model.layers) == 1
+    assert model.layers[0].model == "org/model" and model.layers[0].layer == 2
+    assert model.n_layers == 3 and model.layers[0].stopped[0].outcomes == ["positive dead"]
+
+
+def test_explore_focus_uses_each_models_total_neurons():
+    model = ModelNode(name="org/model", slug="org--model", n_layers=2, mlp_width=10, href="/m/")
+    focus = explore_focus([model])
+    assert focus["model"] == "org/model"
+    assert focus["models"] == {"org/model": {"verified": 0, "dead": 0}}
 
 
 def test_a_member_with_no_experiment_gets_a_unit_on_its_layer():

@@ -28,13 +28,18 @@ class RecordKind:
     prefix: str  # its path under the repository root, with a trailing slash
     check: str  # one of the constants above
     note: str = ""
+    suffixes: tuple[str, ...] = ()  # allowed file suffixes for reproducible records
 
 
 RECORD_KINDS = (
-    RecordKind("experiment", "wiki/experiments/", REMEASURED),
+    RecordKind(
+        "experiment", "wiki/experiments/", REMEASURED, suffixes=(".json", ".md", ".json.sig")
+    ),
     RecordKind("circuit", "wiki/circuits/", DERIVED, "the stored measures give the status"),
     RecordKind("answer", "wiki/answers/", DERIVED, "the stored measures give the status"),
-    RecordKind("explanation", "wiki/explanations/", REMEASURED, "records since #4793"),
+    RecordKind(
+        "explanation", "wiki/explanations/", REMEASURED, "records since #4793", suffixes=(".json",)
+    ),
     RecordKind("draw", "wiki/draws/", UNCHECKED),
     RecordKind("stop", "wiki/stops/", UNCHECKED),
     RecordKind("ledger entry", "wiki/ledger/", UNCHECKED),
@@ -44,12 +49,20 @@ RECORD_KINDS = (
 
 # The prefixes whose records CI re-runs. A contributor's PR auto-merges only when every file
 # it adds is under one of them, so that CI has reproduced each record.
-REPRODUCIBLE = tuple(k.prefix for k in RECORD_KINDS if k.check == REMEASURED)
+REPRODUCIBLE_KINDS = tuple(k for k in RECORD_KINDS if k.check == REMEASURED)
+REPRODUCIBLE = tuple(k.prefix for k in REPRODUCIBLE_KINDS)
+EXPERIMENT_SUFFIXES = next(k.suffixes for k in RECORD_KINDS if k.name == "experiment")
 
 
 def reproducible(path: str) -> bool:
-    """True when ``path`` is a record that CI re-runs."""
-    return path.startswith(REPRODUCIBLE)
+    """True when ``path`` is a record file that CI checks and re-runs.
+
+    Args:
+        path: Repository-relative POSIX path to test against reproducible record prefixes.
+    """
+    if path.endswith("/README.md"):
+        return False
+    return any(path.startswith(k.prefix) and path.endswith(k.suffixes) for k in REPRODUCIBLE_KINDS)
 
 
 if __name__ == "__main__":
