@@ -332,3 +332,166 @@ def test_antigravity_main_cli_allows_denies_and_fails_closed(repo, monkeypatch, 
     )
     sub_out = json.loads(proc.stdout)
     assert sub_out["decision"] == "deny" and "submissions/s.json is blocked" in sub_out["reason"]
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_blocked"),
+    [
+        ("ev.prompt.md", True),
+        ("EV.PROMPT.MD", True),
+        ("ProposerAgent.prompt.md", True),
+        ("Narrator.prompt.md", True),
+        ("JudgeAgent.prompt.md", True),
+        ("proposer-1.prompt.md", True),
+        ("score.detection.prompt.md", True),
+        ("score.fuzzing.prompt.md", True),
+        ("score.control-null.prompt.md", True),
+        ("unit.detection.prompt.md", True),
+        ("unit.fuzzing.prompt.md", True),
+        ("review.prompt.md", False),
+        ("review.check.prompt.md", False),
+        ("reviewer-1.prompt.md", False),
+        ("round-1.prompt.md", False),
+        ("review.probes.json", False),
+    ],
+)
+def test_non_reviewer_prompts_in_exchange_are_blocked(repo, name, expected_blocked):
+    target = f"exchange/k/{name}"
+    assert (isolation.forbidden("Read", {"file_path": target}, repo, repo) is not None) is (
+        expected_blocked
+    )
+    ev = _agy_event(repo, tool_name="read_file", tool_args={"Path": target}, cwd=str(repo))
+    assert isolation.antigravity_decision(ev, repo)["decision"] == (
+        "deny" if expected_blocked else "allow"
+    )
+
+
+def test_write_tools_only_allow_probe_sets_in_exchange(repo):
+    for target in (
+        "openinterpretability/core/isolation.py",
+        ".agents/hooks.json",
+        "README.md",
+        "outside.probes.json",
+        "exchange/k/review.prompt.md",
+        "submissions/a.probes.json",
+    ):
+        assert isolation.forbidden("Write", {"file_path": target}, repo, repo) == target
+        assert isolation.forbidden("Edit", {"file_path": target}, repo, repo) == target
+        ev = _agy_event(repo, tool_name="write_file", tool_args={"Path": target}, cwd=str(repo))
+        out = isolation.antigravity_decision(ev, repo)
+        assert out["decision"] == "deny" and f"{target} is blocked" in out["reason"]
+
+    # Missing or non-string path on Write/Edit fails closed.
+    assert isolation.forbidden("Write", {}, repo, repo) == "Write"
+    assert isolation.forbidden("Edit", {"file_path": ""}, repo, repo) == "Edit"
+    assert isolation.forbidden("Write", {"file_path": 123}, repo, repo) == "Write"
+    no_path = _agy_event(repo, tool_name="write_file", tool_args={}, cwd=str(repo))
+    assert isolation.antigravity_decision(no_path, repo)["decision"] == "deny"
+    assert "write_file had no path." in isolation.antigravity_decision(no_path, repo)["reason"]
+
+    # Allowed write: probe set under exchange/.
+    ok_ev = _agy_event(
+        repo,
+        tool_name="write_file",
+        tool_args={"Path": "exchange/k/review.probes.json"},
+        cwd=str(repo),
+    )
+    assert isolation.antigravity_decision(ok_ev, repo) == {"decision": "allow"}
+
+    # An exchange dir symlinked to a folder ending in .probes.json cannot be overwritten directly.
+    probes_dir = repo / "dir.probes.json"
+    probes_dir.mkdir()
+    ex_env_target = isolation._resolve(probes_dir, repo)
+    assert isolation.allowed_write(ex_env_target, isolation._resolve(repo, repo)) is False
+
+
+def test_exchange_dir_env_is_enforced_for_reads_writes_and_searches(repo, tmp_path, monkeypatch):
+    custom = tmp_path / "custom-exchange"
+    (custom / "k").mkdir(parents=True)
+    monkeypatch.setenv("OPENINTERPRETABILITY_EXCHANGE_DIR", str(custom))
+
+    ev_json = str(custom / "k" / "ev.json")
+    ev_prompt = str(custom / "k" / "ev.prompt.md")
+    rev_prompt = str(custom / "k" / "review.prompt.md")
+    rev_probes = str(custom / "k" / "review.probes.json")
+
+    assert isolation.forbidden("Read", {"file_path": ev_json}, repo, repo) == ev_json
+    assert isolation.forbidden("Read", {"file_path": ev_prompt}, repo, repo) == ev_prompt
+    assert isolation.forbidden("Read", {"file_path": rev_prompt}, repo, repo) is None
+    assert isolation.forbidden("Write", {"file_path": rev_probes}, repo, repo) is None
+    assert isolation.forbidden("Write", {"file_path": rev_prompt}, repo, repo) == rev_prompt
+    assert isolation.forbidden("Grep", {"path": str(custom)}, repo, repo) is not None
+    assert isolation.forbidden("Grep", {"path": ev_prompt}, repo, repo) is not None
+
+    # Setting OPENINTERPRETABILITY_EXCHANGE_DIR to the default path does not duplicate it.
+    monkeypatch.setenv("OPENINTERPRETABILITY_EXCHANGE_DIR", str(repo / "exchange"))
+    assert len(isolation._exchange_dirs(isolation._resolve(repo, repo))) == 1
+
+    # Pointing OPENINTERPRETABILITY_EXCHANGE_DIR inside submissions still denies writes there.
+    monkeypatch.setenv("OPENINTERPRETABILITY_EXCHANGE_DIR", str(repo / "submissions"))
+    sub_probes = str(repo / "submissions" / "review.probes.json")
+    assert isolation.forbidden("Write", {"file_path": sub_probes}, repo, repo) == sub_probes
+
+
+def test_antigravity_checks_all_present_path_keys_and_cross_root_blocks(repo, tmp_path):
+    # Higher-priority benign key cannot shadow a blocked lower-priority key.
+    read_ev = _agy_event(
+        repo,
+        tool_name="view_file",
+        tool_args={"Path": "README.md", "AbsolutePath": "submissions/s.json"},
+        cwd=str(repo),
+    )
+    out = isolation.antigravity_decision(read_ev, repo)
+    assert out["decision"] == "deny" and "submissions/s.json is blocked" in out["reason"]
+
+    write_ev = _agy_event(
+        repo,
+        tool_name="write_to_file",
+        tool_args={"Path": "exchange/k/review.probes.json", "TargetFile": "README.md"},
+        cwd=str(repo),
+    )
+    out = isolation.antigravity_decision(write_ev, repo)
+    assert out["decision"] == "deny" and "README.md is blocked" in out["reason"]
+
+    search_ev = _agy_event(
+        repo,
+        tool_name="Grep",
+        tool_args={"SearchPath": ".claude/skills", "path": "submissions"},
+        cwd=str(repo),
+    )
+    out = isolation.antigravity_decision(search_ev, repo)
+    assert out["decision"] == "deny" and "submissions is blocked" in out["reason"]
+
+    # Any empty or non-string path key denies the call.
+    for tool_name, tool_args in (
+        ("view_file", {"Path": "README.md", "AbsolutePath": ""}),
+        ("Read", {"Path": "README.md", "file_path": 123}),
+        ("Grep", {"SearchPath": ".claude/skills", "path": ""}),
+        ("grep_search", {"SearchPath": 42}),
+    ):
+        bad = _agy_event(repo, tool_name=tool_name, tool_args=tool_args, cwd=str(repo))
+        res = isolation.antigravity_decision(bad, repo)
+        assert res["decision"] == "deny" and f"{tool_name} had no path." in res["reason"]
+
+    # A write symlinked from one root's exchange into another workspace's blocked dir is denied.
+    other_ws = tmp_path / "other_ws"
+    (other_ws / "submissions").mkdir(parents=True)
+    link = repo / "exchange" / "k" / "escape.probes.json"
+    link.symlink_to(other_ws / "submissions" / "leak.probes.json")
+    sym_ev = _agy_event(
+        repo,
+        tool_name="write_file",
+        tool_args={"Path": str(link)},
+        cwd=str(repo),
+        workspace_paths=[str(other_ws)],
+    )
+    sym_out = isolation.antigravity_decision(sym_ev, repo)
+    assert sym_out["decision"] == "deny"
+
+
+@pytest.mark.parametrize("bad_id", ["..", ".", "sub*", "sub?", "sub[1]", "a/b", "a b"])
+def test_safe_id_rejects_dots_globs_and_punctuation(repo, bad_id):
+    ev = _agy_event(repo, tool_args={"Path": "exchange/k/review.prompt.md"}, cwd=str(repo))
+    ev["conversationId"] = bad_id
+    with pytest.raises(ValueError, match="^invalid conversationId$"):
+        isolation.antigravity_decision(ev, repo)
