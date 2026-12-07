@@ -381,6 +381,8 @@ def run_steps(work, run=None) -> None:
     from openinterpretability.experiment_run import Plain
 
     run = run or Plain()
+    if hasattr(run, "start"):
+        run.start(work)
     try:
         for i, step in enumerate(work, 1):
             say(f"step {i}/{len(work)}: {step.title}")

@@ -64,6 +64,12 @@ def _api_model(_ctx, param, value: str) -> str:
     help="With --ask: another provider for the reviewer's sessions. Default: --ask's.",
 )
 @click.option(
+    "--resume",
+    "resume_dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="Resume a stopped --ask run from its exchange folder, skipping finished steps (#9215).",
+)
+@click.option(
     "--max",
     "max_experiments",
     default=0,
@@ -120,6 +126,7 @@ def loop_command(
     judge_model,
     ask_provider,
     ask_reviewer,
+    resume_dir,
     max_experiments,
     epsilon,
     corpus,
@@ -139,6 +146,10 @@ def loop_command(
     """
     from openinterpretability.planner import plan_next
 
+    if resume_dir is not None:
+        _resume_command(resume_dir, proposer, reviewer, provider, ask_provider, ask_reviewer,
+                        batch_size)  # fmt: skip
+        return
     asks = None
     if ask_provider:
         if proposer or reviewer or provider or batch_size:
@@ -164,6 +175,35 @@ def loop_command(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
                  **extra)
     )  # fmt: skip
+
+
+def _resume_command(
+    resume_dir: Path, proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size
+) -> None:
+    """Resume a stopped ``--ask`` run in ``resume_dir``, rejecting incompatible options (#9215).
+
+    Args:
+        resume_dir: The exchange directory holding ``run.json``.
+        proposer: ``--proposer`` option value.
+        reviewer: ``--reviewer`` option value.
+        provider: ``--provider`` option value.
+        ask_provider: ``--ask`` option value.
+        ask_reviewer: ``--ask-reviewer`` option value.
+        batch_size: ``--batch`` option value.
+    """
+    from openinterpretability.experiment_loop import LoopError
+    from openinterpretability.experiment_run import resume_run
+
+    if any((proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size)):
+        raise click.UsageError(
+            "--resume replays the saved run: drop --proposer, --reviewer, --provider, "
+            "--ask, --ask-reviewer and --batch"
+        )
+    try:
+        resume_run(resume_dir)
+    except LoopError as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(f"Resumed {resume_dir}.")
 
 
 def _asks(proposer: str, reviewer: str, judge: str):
@@ -307,6 +347,10 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
         # -f: git may still list a worktree whose folder was deleted, and then refuses the
         # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
         _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
+    if (worktree / ".git").exists():
+        from openinterpretability.signing import configure_git_signing
+
+        configure_git_signing(worktree)
     return repo, worktree
 
 

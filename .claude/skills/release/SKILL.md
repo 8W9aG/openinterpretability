@@ -97,13 +97,15 @@ Do these steps first, in order. Each fix goes in its own PR, which merges before
    The body says what the release bumps, and what each refresh added or why it was skipped (`project.md`). The version bump changes `$PACKAGE/__init__.py`, so run `make mutation BASE=origin/main` and put its result line in the body, as `work-an-issue` step 6 says (#5857). Open it ready, not as a draft. You merge it yourself, as `next-issue` step 6 merges an issue's PR:
    1. Merge `origin/main` into the release branch first. Collect any changelog fragments that arrived since step 4 into the version's section, under their types. Then run `make lint test` and push.
    2. Wait for every check on the head commit. Then merge with `gh pr merge <number> --squash --match-head-commit <sha>`. Never use `--admin`.
-7. **Tag the merged commit.** Do this after the PR merges, not before. A squash merge makes a new commit on `main`, so a tag on the release branch's commit is not on `main`:
+7. **Tag the merged commit.** Do this after the PR merges, not before. A squash merge makes a new commit on `main`, so a tag on the release branch's commit is not on `main`. Sign the tag with `git tag -s` and check it against `.github/allowed_tag_signers` before you push:
    ```bash
    git fetch origin
-   git tag -a v<version> "$(gh pr view <number> --json mergeCommit --jq .mergeCommit.oid)" -m "$PACKAGE <version><suffix>"
+   git tag -s v<version> "$(gh pr view <number> --json mergeCommit --jq .mergeCommit.oid)" -m "$PACKAGE <version><suffix>"
+   git -c gpg.ssh.allowedSignersFile=.github/allowed_tag_signers tag -v v<version>
    git push origin v<version>
    git merge-base --is-ancestor v<version> origin/main && echo on-main
    ```
+   Loop worktrees set up SSH signing automatically. When you release by hand, set `gpg.format`, `user.signingkey` and `tag.gpgsign` first (`docs/development.md`).
 8. **Publish the GitHub release** from the tag. Zenodo archives each GitHub release (not each tag) and gives it its own DOI, so a citation can name this exact version (`CITATION.cff`). Use the version's CHANGELOG section as the notes:
    ```bash
    notes=$(mktemp)
@@ -123,6 +125,7 @@ Do these steps first, in order. Each fix goes in its own PR, which merges before
     ```bash
     gh pr view <number> --json state --jq .state                       # MERGED
     git merge-base --is-ancestor v<version> origin/main && echo on-main
+    git -c gpg.ssh.allowedSignersFile=.github/allowed_tag_signers tag -v v<version>
     gh release view v<version> --json tagName,publishedAt,isDraft      # published, not a draft
     gh run list --workflow publish.yml --limit 1                       # PyPI: passed
     gh run list --workflow deploy.yml --event release --limit 1        # the site: passed

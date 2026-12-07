@@ -46,7 +46,11 @@ UNIT_PAGE_ONLY = {
 
 
 def slim(record: AuditRecord) -> AuditRecord:
-    """Return a copy of ``record`` without the evidence that only its unit's pages read."""
+    """Return a copy of ``record`` without the evidence that only its unit's pages read.
+
+    Args:
+        record: The full audit record to strip down for in-memory holding.
+    """
     sub = record.submission.model_copy(update=UNIT_PAGE_ONLY)
     verdict = record.verdict
     scores = verdict.explanation_scores if verdict else None
@@ -62,6 +66,9 @@ class SlimArchive:
     It keeps, by ``id()`` of each slim record, the record's file and its claim: the hash
     of its full submission (:func:`.tree.claim_of`). A record that an erratum edits stays
     in full, since an edit may name a field that a slim record lacks.
+
+    Args:
+        errata: The loaded errata used to check whether a record must stay in full.
     """
 
     def __init__(self, errata: Sequence[Erratum]):
@@ -70,7 +77,12 @@ class SlimArchive:
         self.claims: dict[int, str] = {}
 
     def __call__(self, path: Path, record: AuditRecord) -> AuditRecord:
-        """Return what to hold of ``record``, loaded from ``path``: a slim copy, if it can."""
+        """Return what to hold of ``record``, loaded from ``path``: a slim copy, if it can.
+
+        Args:
+            path: The archive JSON path that ``record`` came from.
+            record: The loaded audit record to hold in full or in slim form.
+        """
         from openinterpretability.builder.tree import claim_of
 
         if record.verdict is None or any(e.edits for e in covering(self.errata, record)):
@@ -85,6 +97,11 @@ def hand_over(records: list, experiments: Sequence[Experiment], paths: dict | No
 
     The caller hands over ``records``, and the list is emptied. Without ``paths`` (tests),
     nothing changes.
+
+    Args:
+        records: The caller's loaded record list, cleared after handing over paths.
+        experiments: The built experiments whose ``source`` field receives each path.
+        paths: Mapping from loaded record ``id()`` to archive file path, or None.
     """
     if not paths:
         return
@@ -94,7 +111,11 @@ def hand_over(records: list, experiments: Sequence[Experiment], paths: dict | No
 
 
 def full_record(e: Experiment) -> AuditRecord:
-    """Return ``e``'s record in full, as the build holds it, or the record itself if not slim."""
+    """Return ``e``'s record in full, as the build holds it, or the record itself if not slim.
+
+    Args:
+        e: The experiment whose full audit record to load.
+    """
     if e.source is None:
         return e.record
     from openinterpretability.builder.registry_pii import scrub_record
@@ -105,7 +126,11 @@ def full_record(e: Experiment) -> AuditRecord:
 
 @contextmanager
 def full_records(experiments: Sequence[Experiment]) -> Iterator[None]:
-    """Give ``experiments`` their full records while the block runs, then the slim ones."""
+    """Give ``experiments`` their full records while the block runs, then the slim ones.
+
+    Args:
+        experiments: The experiments whose records to load in full for the context block.
+    """
     held = [(e, e.record) for e in experiments if e.source is not None]
     for e, _ in held:
         e.record = full_record(e)

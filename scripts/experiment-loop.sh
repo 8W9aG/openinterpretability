@@ -19,9 +19,9 @@ usage() {
 Usage: scripts/experiment-loop.sh [options]
 
   --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
-                       Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills and
-                       .agents/agents, approves every tool call, and marks its records
-                       agent_product=antigravity-loop (its reviewers have no isolation hook)
+                       Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
+                       .agents/agents and .agents/hooks.json, approves every tool call,
+                       and marks its records agent_product=antigravity-loop
   --skill NAME         land-experiment (default) or next-issue: what each session does.
                        scripts/issue-loop.sh is this script with --skill next-issue.
   --proposer MODEL     LiteLLM model or external/<name> for `open-interpretability audit`
@@ -51,6 +51,10 @@ Usage: scripts/experiment-loop.sh [options]
   --reviewer-provider NAME
                        Review in a Claude Code session under this provider (`open-interpretability
                        ask`), so another model reviews; the reviewer is then external/<its model>
+  --ask PROVIDER       Run experiments with no driving session (`open-interpretability loop --ask`),
+                       with each agent answering in its own `ask` session under PROVIDER (#9215).
+                       Combine with --reviewer-provider, --judge, --max, --epsilon, --corpus,
+                       --worktree and --one-heavy-job (land-experiment only)
   --judge MODEL        The judge that scores each explanation: auto (default) is Jev
                        (typesafe/jev-latest) when a TypeSafe key is found, else the subagent
                        judges; 'none' keeps the subagents; or any judge model
@@ -130,6 +134,7 @@ CLAUDE_BIN=${CLAUDE_BIN:-claude}
 PROVIDER=""
 DRIVER_GIVEN=""
 REVIEWER_PROVIDER=""
+ASK_PROVIDER=""
 JUDGE=auto
 STOP=""
 
@@ -150,6 +155,7 @@ while [[ $# -gt 0 ]]; do
     --daily-budget) DAILY_BUDGET=$2; shift 2 ;;
     --one-heavy-job) export OPENINTERPRETABILITY_HEAVY_LOCK=1; shift ;;
     --reviewer-provider) REVIEWER_PROVIDER=$2; shift 2 ;;
+    --ask) ASK_PROVIDER=$2; shift 2 ;;
     --judge) JUDGE=$2; shift 2 ;;
     --stop) STOP=1; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -225,6 +231,17 @@ LOCK=$(lock_file "$WORKTREE")
 echo "$$" >"$LOCK"
 trap '[[ $(cat "$LOCK" 2>/dev/null) == "$$" ]] && rm -f "$LOCK"' EXIT
 echo "Worktree: $WORKTREE"
+
+if [[ -n $ASK_PROVIDER ]]; then
+  [[ $SKILL == land-experiment ]] || { echo "--ask is only for --skill land-experiment" >&2; exit 2; }
+  loop_args=(--ask "$ASK_PROVIDER" --max "$MAX" --epsilon "$EPSILON" --worktree "$WORKTREE")
+  [[ -n $REVIEWER_PROVIDER ]] && loop_args+=(--ask-reviewer "$REVIEWER_PROVIDER")
+  [[ -n $CORPUS ]] && loop_args+=(--corpus "$CORPUS")
+  [[ $JUDGE != auto && $JUDGE != none ]] && loop_args+=(--judge-model "$JUDGE")
+  [[ -n ${OPENINTERPRETABILITY_HEAVY_LOCK:-} ]] && loop_args+=(--one-heavy-job)
+  uv run open-interpretability loop "${loop_args[@]}"
+  exit $?
+fi
 
 LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"
@@ -429,6 +446,9 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   git -C "$WORKTREE" switch --quiet --detach origin/main
   # Build the venv now, so its output doesn't bury the session's first `open-interpretability next`.
   (cd "$WORKTREE" && uv sync --quiet) || true
+  # Configure worktree-scoped SSH commit and tag signing when a signing key exists (#3174).
+  (cd "$WORKTREE" && uv run --quiet python -c \
+    'from pathlib import Path; from openinterpretability.signing import configure_git_signing; configure_git_signing(Path.cwd())') || true
   if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
   check_limits "$i"
 

@@ -7,6 +7,7 @@ from openinterpretability.agents.token_check import (
     SPLIT_HEADING,
     listing,
     marked,
+    probe_block,
     split_triggers,
 )
 from openinterpretability.core.fence import fence
@@ -63,26 +64,51 @@ def test_the_planted_bracket_and_mayday_probes_are_flagged():
     assert split_triggers(MAYDAY, MAYDAY_TOKENS, [" May"]) == [" May"]
 
 
-def test_a_trigger_as_exactly_its_claimed_token_before_a_space_is_clean():
+def test_a_trigger_without_a_token_boundary_split_or_merge_is_clean():
     tokens = ["In", " May", " we", " left", "."]
     assert split_triggers("In May we left.", tokens, [" May"]) == []
     assert split_triggers("In May", ["In", " May"], [" May"]) == []  # at the end
-    # A trigger with no leading space that starts where the token before it ends.
+    assert split_triggers("In May.", ["In", " May", "."], [" May"]) == []  # separate punctuation
+    assert split_triggers("in may we", ["in", " may", " we"], [" May"]) == []  # another case
+    assert split_triggers("May we", ["May", " we"], [" May"]) == []  # no leading space
+    assert split_triggers("a Maybe", ["a", " Maybe"], [" May"]) == []  # one longer word token
+    assert split_triggers("a xMay", ["a", " xMay"], [" May"]) == []  # letters before in same token
+    assert split_triggers("a Mayday", ["a", " Ma", "yday"], [" May"]) == []  # split inside a word
+    assert split_triggers("xMay", ["x", "Ma", "y"], [" May"]) == []  # split after word letters
+    # A trigger with no leading space that stays its own token, even before letters.
     assert split_triggers("a[2] b", ["a", "[", "2", "]", " b"], ["]"]) == []
+    assert split_triggers("well-known", ["well", "-", "known"], ["-"]) == []
     assert split_triggers("no trigger", ["no", " trigger"], [" May", " "]) == []
 
 
-def test_each_unclean_form_of_a_trigger_is_flagged():
+def test_each_split_or_merge_form_of_a_trigger_is_flagged():
     may = [" May"]
-    assert split_triggers("In May.", ["In", " May", "."], may) == may  # punctuation after
-    assert split_triggers("in may we", ["in", " may", " we"], may) == may  # another case
-    assert split_triggers("May we", ["May", " we"], may) == may  # no leading space
-    assert split_triggers("a Maybe", ["a", " Maybe"], may) == may  # a longer word
-    assert split_triggers("a Mayday", ["a", " May", "day"], may) == may  # the start of one
-    assert split_triggers("a May", ["a", " Ma", "y"], may) == may  # across two tokens
+    assert split_triggers("a Mayday", ["a", " May", "day"], may) == may  # start of a split word
+    assert split_triggers("In Marching", ["In", " March", "ing"], [" March"]) == [" March"]
+    assert split_triggers("a May", ["a", " Ma", "y"], may) == may  # across two tokens at end
+    assert split_triggers("May is", ["Ma", "y", " is"], may) == may  # across two tokens at start
+    assert split_triggers("a May.", ["a", " Ma", "y", "."], may) == may  # across tokens before .
+    assert split_triggers("In May.", ["In", " May."], may) == may  # merged with punctuation after
+    assert split_triggers("(May", ["(May"], may) == may  # merged with punctuation before
+    assert split_triggers("a]", ["a]"], ["]"]) == ["]"]  # punctuation merged with letters
+    assert split_triggers("x],", ["x", "]", ","], ["],"]) == ["],"]  # non-alnum across tokens
     assert split_triggers("a May", ["a", "May"], may) == may  # tokens that don't join
+    assert split_triggers("İ May", ["İ", " May"], may) == may  # lower() changes text length
     both = [" May", "May"]
     assert split_triggers("Mayday", ["May", "day"], both + [" May"]) == both  # each once
+    # Only the first character of the next token decides a word continuation.
+    assert split_triggers("Mayd!", ["May", "d!"], may) == may
+
+
+def test_probe_block_joins_multiple_triggers_and_includes_pos_line(monkeypatch):
+    monkeypatch.setattr("openinterpretability.names.pos_matches", lambda s: ((0, len(s), "NOUN"),))
+    text = "Mayday"
+    tok = Pieces({text: ["May", "day"]})
+    probe = AdversarialProbe(text=text, expected_active=False, rationale="")
+    flagged, block = probe_block(0, probe, tok, [" May", "May"], is_head=False, tagged=True)
+    assert flagged is True
+    assert "   check the split of: ' May', 'May'" in block
+    assert "   parts of speech: Mayday/NOUN" in block
 
 
 def test_the_listing_puts_flagged_probes_first_with_headings_outside_the_fences():

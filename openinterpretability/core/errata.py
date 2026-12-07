@@ -54,6 +54,7 @@ class Edit(StrictModel):
 
     @model_validator(mode="after")
     def _not_fixed(self) -> Edit:
+        """Reject edits to fields that give the record's unit or archive path."""
         if any(self.path == p or self.path.startswith(p + ".") for p in FIXED_PATHS):
             raise ValueError(f"an edit can't change {self.path}: it places the record")
         return self
@@ -91,12 +92,17 @@ class ErratumRule(StrictModel):
 
     @model_validator(mode="after")
     def _selects_something(self) -> ErratumRule:
+        """Reject a rule that leaves every filter field unset."""
         if all(value is None for value in self.model_dump().values()):
             raise ValueError("a rule needs at least one field; list the records instead")
         return self
 
     def matches(self, record: AuditRecord) -> bool:
-        """Return whether ``record`` matches every field of the rule."""
+        """Return whether ``record`` matches every field of the rule.
+
+        Args:
+            record: Audit record to test against this rule's filters.
+        """
         ident, verdict = record.submission.identifier, record.verdict
         provenance = record.submission.provenance
         policy = verdict.policy if verdict is not None else None
@@ -132,6 +138,7 @@ class Erratum(StrictModel):
 
     @model_validator(mode="after")
     def _covers_something(self) -> Erratum:
+        """Require at least one target and choose either edits or set-aside."""
         if not self.records and self.rule is None:
             raise ValueError("an erratum needs records, a rule, or both")
         if bool(self.edits) == self.set_aside:
@@ -139,19 +146,31 @@ class Erratum(StrictModel):
         return self
 
     def covers(self, record: AuditRecord) -> bool:
-        """Return whether the erratum covers ``record``: it is listed or matches the rule."""
+        """Return whether the erratum covers ``record``: it is listed or matches the rule.
+
+        Args:
+            record: Audit record to check against the listed paths and rule.
+        """
         return record_ref(record) in self.records or (
             self.rule is not None and self.rule.matches(record)
         )
 
 
 def errata_path(wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> Path:
-    """Where the errata file is: ``<wiki_dir>/errata.jsonl``."""
+    """Where the errata file is: ``<wiki_dir>/errata.jsonl``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds the errata file.
+    """
     return Path(wiki_dir) / ERRATA_FILE
 
 
 def record_ref(record: AuditRecord) -> str:
-    """How an erratum names ``record``: its path relative to ``wiki/experiments/``."""
+    """How an erratum names ``record``: its path relative to ``wiki/experiments/``.
+
+    Args:
+        record: Audit record whose relative archive path to compute.
+    """
     from openinterpretability.builder.wiki import archive_path
     from openinterpretability.core.paths import experiments_dir
 
@@ -159,7 +178,11 @@ def record_ref(record: AuditRecord) -> str:
 
 
 def parse_errata(text: str) -> list[Erratum]:
-    """Parse the content of an errata file. Raises ``ValueError`` naming the bad line."""
+    """Parse the content of an errata file. Raises ``ValueError`` naming the bad line.
+
+    Args:
+        text: JSON-lines text read from ``errata.jsonl``.
+    """
     errata = []
     for number, line in enumerate(text.splitlines(), start=1):
         try:
@@ -170,7 +193,11 @@ def parse_errata(text: str) -> list[Erratum]:
 
 
 def load_errata(wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> list[Erratum]:
-    """Every erratum in ``wiki_dir``, in file order; none if there is no errata file."""
+    """Every erratum in ``wiki_dir``, in file order; none if there is no errata file.
+
+    Args:
+        wiki_dir: Root wiki directory to load ``errata.jsonl`` from.
+    """
     path = errata_path(wiki_dir)
     if not path.exists():
         return []
@@ -181,7 +208,12 @@ def load_errata(wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> list[Erratum]:
 
 
 def covering(errata: Sequence[Erratum], record: AuditRecord) -> list[Erratum]:
-    """The errata in ``errata`` that cover ``record``, in file order."""
+    """The errata in ``errata`` that cover ``record``, in file order.
+
+    Args:
+        errata: Ordered sequence of errata to check.
+        record: Audit record to match against each erratum.
+    """
     return [erratum for erratum in errata if erratum.covers(record)]
 
 
@@ -192,6 +224,10 @@ def apply_errata(
 
     Returns ``record`` itself when no erratum edits it. Raises ``ValueError`` when an edit's
     path is not in the record, or the edited record is not valid.
+
+    Args:
+        record: Signed audit record to copy and patch in memory.
+        errata: Covering errata whose edits to apply in order.
     """
     from openinterpretability.core.schemas import AuditRecord
 
@@ -210,7 +246,13 @@ def apply_errata(
 
 
 def _replace(data: Any, path: str, value: Any) -> Any:
-    """Set the field at dotted ``path`` in ``data`` to ``value``; return its old value."""
+    """Set the field at dotted ``path`` in ``data`` to ``value``; return its old value.
+
+    Args:
+        data: Mutable JSON-shaped record tree to update in place.
+        path: Dotted field and list-index path inside ``data``.
+        value: Replacement value to store at ``path``.
+    """
     *parents, last = path.split(".")
     node = data
     try:
@@ -225,7 +267,12 @@ def _replace(data: Any, path: str, value: Any) -> Any:
 
 
 def corrected(record: AuditRecord, errata: Sequence[Erratum]) -> tuple[AuditRecord, bool]:
-    """``record`` with the edits of the errata that cover it, and whether one sets it aside."""
+    """``record`` with the edits of the errata that cover it, and whether one sets it aside.
+
+    Args:
+        record: Audit record to correct in memory.
+        errata: All errata loaded from the wiki.
+    """
     found = covering(errata, record)
     return apply_errata(record, found)[0], any(erratum.set_aside for erratum in found)
 
@@ -239,6 +286,10 @@ def standing_records(
     readers that don't build the site's tree. A record that an erratum sets aside is left out. The
     exception is a unit whose records are all set aside: then its status rests on them, so
     they stay. The order of ``records`` is kept.
+
+    Args:
+        records: Audit records to filter and correct.
+        errata: Errata to apply before filtering set-aside records.
     """
     fixed = [(record, *corrected(record, errata)) for record in records]
     counted = {r.submission.identifier.slug for r, _, aside in fixed if not aside}

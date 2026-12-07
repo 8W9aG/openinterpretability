@@ -19,9 +19,15 @@ def render_circuits(
     """Render ``model``'s circuit pages, and return each unit's circuit or hub page by href.
 
     The registry circuits (:mod:`openinterpretability.builder.circuit_units`) come from the
-    site context's ``circuit_data``, keyed by model slug. ``studied`` is the unit pages that
-    the build writes. A circuit's sister rows link only to these units. They link only to
-    the circuits of models with such pages.
+    site context's ``circuit_data``, keyed by model slug. A circuit's sister rows link only
+    to studied units and only to the circuits of models with such pages.
+
+    Args:
+        render: The site renderer callable.
+        model: The model node whose circuit and hub pages to render.
+        found: Wiring circuits found for ``model``.
+        found_hubs: Hub units found for ``model``.
+        studied: Unit page hrefs that the build writes.
     """
     slug = model.slug
     pages = unit_pages(slug, found, found_hubs)
@@ -70,7 +76,15 @@ def _render_registry(render, model, registry) -> None:
 
 
 def _render_hubs(render, model, hubs, registry, norms) -> None:
-    """Each hub's page: its center's standing, its artefact facts and its circuits."""
+    """Each hub's page: its center's standing, its artefact facts and its circuits.
+
+    Args:
+        render: The site renderer callable.
+        model: The model node that owns the hubs.
+        hubs: ``(hub, href)`` pairs for the hub pages to render.
+        registry: The model's registry circuits (``circuit_units.CircuitView``).
+        norms: Weight-norm measurements for the model's units, keyed by unit label.
+    """
     from openinterpretability.hubs import hub_entities
 
     entities = hub_entities([hub for hub, _ in hubs], norms)

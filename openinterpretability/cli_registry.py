@@ -226,6 +226,11 @@ def _refuse_while_paused() -> None:
     "(`open-interpretability ask`), so the reviewer differs from the driver (#8425).",
 )
 @click.option(
+    "--proposer-provider",
+    help="For --steps: a provider whose own Claude Code session proposes "
+    "(`open-interpretability ask`), for runs with no driving session (#9215).",
+)
+@click.option(
     "--until-verified/--no-until-verified", "until_verified", default=None,
     help="Force the draw to keep going on its unit until VERIFIED, or not. Default: a "
     "seeded chance (until_verified.UNTIL_VERIFIED_SHARE).",
@@ -254,6 +259,7 @@ def next_experiment(
     reviewer,
     judge,
     reviewer_provider,
+    proposer_provider,
     until_verified,
     max_turns,
     continue_slug,
@@ -270,8 +276,10 @@ def next_experiment(
     max_turns = max_turns or uv.MAX_TURNS
     source = click.get_current_context().get_parameter_source("corpus")
     weekly_corpus = not fresh_corpus and source == ParameterSource.DEFAULT
+    from openinterpretability.experiment_run import step_providers
+
     if continue_slug:
-        others = _others(judge, reviewer_provider)
+        others = step_providers(judge, reviewer_provider, proposer_provider)
         _print_next_turn(continue_slug, wiki_dir, corpus, proposer, reviewer, weekly_corpus, others)
         return
     if fresh_corpus and source != ParameterSource.DEFAULT:
@@ -289,7 +297,7 @@ def next_experiment(
         click.echo(f"Until verified: yes, at most {max_turns} turns (#4485).")
     if steps:
         turns = max_turns if keep else None
-        others = _others(judge, reviewer_provider)
+        others = step_providers(judge, reviewer_provider, proposer_provider)
         _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns,
                      weekly_corpus=weekly_corpus, others=others)  # fmt: skip
 
@@ -314,30 +322,6 @@ def _describe(plan, top: int) -> None:
     _list_candidates(plan, top)
 
 
-def _others(judge: str, reviewer_provider: str | None) -> dict:
-    """The judge and the reviewing provider for a draw's steps, and say which judge (#8425).
-
-    Args:
-        judge: ``--judge``: ``auto``, ``none`` or a model.
-        reviewer_provider: ``--reviewer-provider``, or None.
-
-    Returns:
-        Keyword arguments for :func:`openinterpretability.draw_steps.steps`.
-    """
-    from openinterpretability.agents.jev import resolve_judge
-
-    if reviewer_provider:
-        from openinterpretability import providers
-
-        try:
-            providers.load(reviewer_provider)
-        except ValueError as exc:
-            raise click.BadParameter(str(exc), param_hint="--reviewer-provider") from exc
-    chosen = resolve_judge(judge)
-    click.echo("Judge: " + (chosen or "the subagent judges"))
-    return {"judge": chosen, "reviewer_provider": reviewer_provider}
-
-
 def _print_steps(
     plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns=None, *, weekly_corpus,
     others: dict | None = None,
@@ -352,6 +336,11 @@ def _print_steps(
 
     ledger = record_draw_entry(plan, wiki_dir, turns)
     click.echo(f"\nDraw recorded in the ledger: {ledger}")
+    if others and others.get("proposer_provider"):
+        rev = others.get("reviewer_provider")
+        rev_opt = f" --ask-reviewer {rev}" if rev else ""
+        click.echo(f"No-driver loop: uv run open-interpretability loop --ask "
+                   f"{others['proposer_provider']}{rev_opt}")  # fmt: skip
     click.echo("\nSteps:")
     click.echo(
         render(

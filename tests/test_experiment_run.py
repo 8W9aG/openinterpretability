@@ -11,6 +11,7 @@ from click.testing import CliRunner
 from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_run as er
+from openinterpretability.agents.token_check import prompt_path
 from openinterpretability.cli import cli
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.planner import Candidate, Plan
@@ -45,8 +46,9 @@ def test_an_explore_draws_steps_ask_both_agents_and_use_the_judge_model():
 
 
 def test_a_proposer_without_a_provider_is_still_a_subagent():
-    scan, agent, _ = draw_steps._scan(_plan().choice, "x", "c", None, "s.json")
+    scan, agent, mock, _ = draw_steps._scan(_plan().choice, "x", "c", None, "s.json")
     assert agent.title.startswith("Ask `neuron-proposer`")
+    assert mock.title.startswith("Mock-review the draft")
 
 
 def test_the_proposer_ask_step_says_which_model_to_record():
@@ -63,8 +65,9 @@ def test_the_proposer_ask_step_says_which_model_to_record():
 class Fake:
     """``sh`` and the in-process commands, logged; ``ask`` prints a model per agent."""
 
-    def __init__(self, models=None, rewrite=0, probes=None):
+    def __init__(self, models=None, rewrite=0, probes=None, skip=False):
         self.ran: list[str] = []
+        self.skip = skip  # the check command writes no prompt, as on a skip (#9225)
         default = {"neuron-proposer": "external/p", "neuron-reviewer": "external/r"}
         self.models = default if models is None else models
         self.rewrite = rewrite  # how many `ask` runs on the check prompt change the probes
@@ -81,6 +84,8 @@ class Fake:
 
     def command(self, command):
         self.ran.append(command)
+        if "--check-probes" in command and self.probes and not self.skip:
+            prompt_path(self.probes).write_text("check")
 
 
 def _runner(fake):
@@ -145,12 +150,25 @@ def _check_step(probes: Path) -> Step:
 def test_the_token_check_repeats_while_the_reviewer_changes_its_probes(
     tmp_path, monkeypatch, rewrite, rounds
 ):
-    monkeypatch.setattr(el, "say", lambda text: None)
+    said = []
+    monkeypatch.setattr(el, "say", said.append)
     probes = tmp_path / "review.probes.json"
     probes.write_text("{}")
     fake = Fake(rewrite=rewrite, probes=probes)
     _runner(fake).run(_check_step(probes))
     assert len(fake.ran) == 2 * rounds == 2 * min(rewrite + 1, er.TOKEN_CHECK_ROUNDS)
+    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, 3)
+
+
+def test_a_skipped_token_check_asks_no_reviewer(tmp_path, monkeypatch):
+    said = []
+    monkeypatch.setattr(el, "say", said.append)
+    probes = tmp_path / "review.probes.json"
+    probes.write_text("{}")
+    fake = Fake(rewrite=1, probes=probes, skip=True)
+    _runner(fake).run(_check_step(probes))
+    assert fake.ran == [_check_step(probes).commands[0]]
+    assert said == ["Token check skipped: the reviewer is not asked again"]
 
 
 def test_a_check_with_no_ask_runs_once():
@@ -248,3 +266,246 @@ def test_an_asked_loops_later_turns_run_through_a_runner(monkeypatch):
     options = el.Options("external/p", "external/r", until_verified=True, max_turns=2, asks=ASKS)
     assert el.more_turns(options, "explore", "m/a/L0/N1-positive", "NEEDS_REVISION") == "VERIFIED"
     assert len(runs) == 1 and isinstance(runs[0], er.Runner)
+
+
+# #9218: a hook runs checks on the draft before the reviewer's prompt is written.
+
+EMIT = (
+    "uv run open-interpretability review --audit-file submissions/s.json "
+    "--emit-prompt exchange/s/review.prompt.md"
+)
+
+
+def test_the_checks_before_the_review_see_the_submission_and_pass():
+    ran, seen = [], []
+    run = er.Runner(command=ran.append, pre_review=(lambda path: seen.append(path),))
+    run.run(Step("Write the reviewer prompt", [EMIT]))
+    assert seen == [Path("submissions/s.json")] and ran == [EMIT]
+
+
+def test_a_check_that_fails_the_draft_stops_before_the_reviewer():
+    ran = []
+    checks = (lambda path: None, lambda path: "too broad", lambda path: "never asked")
+    run = er.Runner(command=ran.append, pre_review=checks)
+    with pytest.raises(er.DraftRejected, match="^too broad$"):
+        run.run(Step("Write the reviewer prompt", [EMIT]))
+    assert ran == []  # no prompt, so no reviewer and no judge
+
+
+def test_the_checks_run_only_before_the_reviewer_prompt():
+    seen = []
+    run = er.Runner(command=lambda c: None, pre_review=(seen.append,))
+    run.run(Step("Review", ["uv run open-interpretability review --audit-file s.json --probes p"]))
+    run.run(Step("Scan", ["uv run open-interpretability audit --emit-prompt x"]))
+    assert seen == [] and er.Runner().pre_review == ()
+
+
+# #9215: --resume skips finished steps and recovers models from run.json or the provider.
+
+
+def test_save_and_load_run_round_trip(tmp_path):
+    nested = tmp_path / "a" / "b"
+    steps = [Step("Scan", ["uv run open-interpretability audit --evidence-out ev.json"], "note")]
+    saved = er.save_run(nested, steps, {ASKED_PROPOSER: "external/p"})
+    assert saved == nested / er.RUN_STATE
+    raw = saved.read_text()
+    assert raw.endswith("\n") and "\n  " in raw
+    # Saving again into the same directory succeeds (exist_ok=True).
+    er.save_run(nested, steps, {ASKED_PROPOSER: "external/p"})
+    loaded_steps, loaded_models = er.load_run(nested)
+    assert loaded_steps == steps
+    assert loaded_models == {ASKED_PROPOSER: "external/p"}
+    # Omitted optional keys default to empty note and empty models.
+    saved.write_text('{"steps": [{"title": "T", "commands": ["git status"]}]}\n')
+    bare_steps, bare_models = er.load_run(nested)
+    assert bare_steps == [Step("T", ["git status"], "")] and bare_models == {}
+
+
+def test_load_run_errors_when_missing_or_invalid(tmp_path):
+    with pytest.raises(el.LoopError, match="nothing to resume"):
+        er.load_run(tmp_path)
+    (tmp_path / er.RUN_STATE).write_text("{not json")
+    with pytest.raises(el.LoopError, match="cannot read"):
+        er.load_run(tmp_path)
+
+
+def test_runner_start_and_ask_persist_run_state(tmp_path):
+    fake = Fake()
+    oi = "uv run open-interpretability"
+    steps = [Step("p", [f"{oi} ask --provider muse --agent neuron-proposer ev.prompt.md"])]
+    run = er.Runner(sh=fake.sh, command=fake.command, exchange_dir=tmp_path)
+    el.run_steps(steps, run)
+    loaded_steps, loaded_models = er.load_run(tmp_path)
+    assert loaded_steps == steps
+    assert loaded_models == {ASKED_PROPOSER: "external/p"}
+    # With no exchange_dir, start() leaves nothing on disk.
+    el.run_steps([Step("t", ["git status"])], er.Runner(command=lambda c: None))
+
+
+def test_resume_skips_finished_outputs_and_recovers_asked_models(tmp_path, monkeypatch):
+    said = []
+    monkeypatch.setattr(el, "say", said.append)
+    ev = tmp_path / "ev.json"
+    ev.write_text("{}")
+    hyp = tmp_path / "ev.hypothesis.json"
+    hyp.write_text("{}")
+    sub = tmp_path / "sub.json"
+    sub.write_text("{}")
+    rev_prompt = tmp_path / "review.prompt.md"
+    rev_prompt.write_text("prompt")
+    probes = tmp_path / "review.probes.json"
+    probes.write_text("{}")
+    scores = tmp_path / "score.scores.json"
+    scores.write_text("{}")
+    oi = "uv run open-interpretability"
+    ev_prompt = tmp_path / "ev.prompt.md"
+    steps = [
+        Step("Scan", [f"{oi} audit --evidence-out {ev}"]),
+        Step("Propose", [f"{oi} ask --provider muse --agent neuron-proposer {ev_prompt}"]),
+        Step("Submit", [f"{oi} audit --agent-model {ASKED_PROPOSER} --out {sub}"]),
+        Step("Emit", [f"{oi} review --audit-file {sub} --emit-prompt {rev_prompt}"]),
+        Step("Review ask", [f"{oi} ask --provider deepseek --agent neuron-reviewer {rev_prompt}"]),
+        Step("Score", [f"{oi} score --audit-file {sub} --out {scores}"]),
+        Step(
+            "Final",
+            [f"{oi} review --audit-file {sub} --probes {probes} --agent-model {ASKED_REVIEWER}"],
+        ),
+    ]
+    er.save_run(tmp_path, steps, {})
+    fake = Fake()
+    injected = er.Runner(sh=fake.sh, command=fake.command)
+    er.resume_run(tmp_path, runner_obj=injected)
+    assert injected.exchange_dir == tmp_path
+    # Only the final review ran; all finished steps were skipped and models recovered.
+    assert len(fake.ran) == 1
+    assert "--agent-model external/deepseek" in fake.ran[0]
+    assert any("skipping finished step" in msg for msg in said)
+    assert any("keeping existing" in msg for msg in said)
+
+
+def test_resume_runs_missing_outputs_and_uses_saved_model(tmp_path, monkeypatch):
+    monkeypatch.setattr(el, "say", lambda text: None)
+    (tmp_path / "ev.hypothesis.json").write_text("{}")
+    oi = "uv run open-interpretability"
+    ev_prompt = tmp_path / "ev.prompt.md"
+    steps = [
+        Step("Propose", [f"{oi} ask --provider muse --agent neuron-proposer {ev_prompt}"]),
+        Step("Submit", [f"{oi} audit --agent-model {ASKED_PROPOSER} --out {tmp_path}/sub.json"]),
+    ]
+    er.save_run(tmp_path, steps, {ASKED_PROPOSER: "external/saved-p"})
+    fake = Fake()
+    er.resume_run(tmp_path, runner_obj=er.Runner(sh=fake.sh, command=fake.command))
+    assert fake.ran == [f"{oi} audit --agent-model external/saved-p --out {tmp_path}/sub.json"]
+
+
+def test_resume_default_runner_and_unknown_agent_ask(tmp_path, monkeypatch):
+    monkeypatch.setattr(el, "say", lambda text: None)
+    ran = []
+    monkeypatch.setattr(el, "sh", lambda args: ran.append(args) or "")
+    done_out = tmp_path / "done.json"
+    done_out.write_text("{}")
+    oi = "uv run open-interpretability"
+    steps = [
+        Step("Done", [f"{oi} audit --out {done_out}"]),
+        Step("Push", [f"echo {ASKED_PROPOSER}"]),
+    ]
+    er.save_run(tmp_path, steps, {ASKED_PROPOSER: "external/p"})
+    saved_dirs = []
+    orig_save = er.save_run
+    monkeypatch.setattr(er, "save_run", lambda d, s, m: saved_dirs.append(d) or orig_save(d, s, m))
+    er.resume_run(tmp_path)
+    assert ran == [["echo", "external/p"]]
+    assert saved_dirs == [tmp_path]
+    # An unknown prompt name or non-placeholder agent is not skipped or recovered.
+    assert er._ask_answer(["ask", "--agent", "x", "other.prompt.md"]) is None
+    run = er.Runner(resume=True)
+    args = ["ask", "--provider", "muse", "--agent", "explanation-judge", "d.md"]
+    run._recover_model("explanation-judge", args)
+    assert run.models == {}
+
+
+def test_draw_work_sets_exchange_dir_for_known_and_unknown_slug():
+    options = el.Options("external/p", "external/r", asks=ASKS)
+    _, run = er.draw_work(options, _plan())
+    assert run is not None and run.exchange_dir == Path("exchange/m-a-L0-N1-positive")
+    unknown = Candidate(
+        "explore", "m/unknown", 1.0, "r", [], slug=None, audit="--model m/unknown --random"
+    )
+    plan_unknown = Plan(seed=1, choice=unknown, explored=True, candidates=[])
+    _, run_unknown = er.draw_work(options, plan_unknown)
+    assert run_unknown is not None and run_unknown.exchange_dir is None
+
+
+def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr("openinterpretability.experiment_run.resume_run", seen.append)
+    out = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path)])
+    assert out.exit_code == 0 and f"Resumed {tmp_path}." in out.output
+    assert seen == [tmp_path]
+    bad = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path), "--ask", "muse"])
+    assert bad.exit_code == 2 and "--resume replays the saved run" in bad.output
+
+    def fail(_path):
+        raise el.LoopError("broken run")
+
+    monkeypatch.setattr("openinterpretability.experiment_run.resume_run", fail)
+    err = CliRunner().invoke(cli, ["loop", "--resume", str(tmp_path)])
+    assert err.exit_code == 1 and "broken run" in err.output
+
+
+def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch):
+    monkeypatch.setenv("TYPESAFE_API_KEY", "k")
+    monkeypatch.setattr("openinterpretability.planner.plan_next", lambda *a, **k: _plan())
+    monkeypatch.setattr(
+        "openinterpretability.cli_registry.record_draw_entry",
+        lambda *a, **k: "wiki/ledger/x.json",
+    )
+    monkeypatch.setattr("openinterpretability.cli_registry._refuse_while_paused", lambda: None)
+    cmd = [
+        "next",
+        "--wiki-dir",
+        str(tmp_path),
+        "--steps",
+        "--proposer-provider",
+        "muse",
+        "--reviewer-provider",
+        "deepseek",
+    ]
+    out = CliRunner().invoke(cli, cmd)
+    assert out.exit_code == 0, out.output
+    assert "Judge: typesafe/jev-latest\n" in out.output
+    hint = "No-driver loop: uv run open-interpretability loop --ask muse --ask-reviewer deepseek"
+    assert hint in out.output
+    assert "ask --provider muse --agent neuron-proposer" in out.output
+    single = CliRunner().invoke(
+        cli,
+        [
+            "next",
+            "--wiki-dir",
+            str(tmp_path),
+            "--steps",
+            "--proposer-provider",
+            "muse",
+            "--judge",
+            "none",
+        ],
+    )
+    assert single.exit_code == 0
+    assert "Judge: the subagent judges\n" in single.output
+    assert "No-driver loop: uv run open-interpretability loop --ask muse\n" in single.output
+    bad = CliRunner().invoke(
+        cli, ["next", "--wiki-dir", str(tmp_path), "--steps", "--proposer-provider", "nope"]
+    )
+    assert (
+        bad.exit_code == 2
+        and "--proposer-provider" in bad.output
+        and "unknown provider" in bad.output
+    )
+    bad_rev = CliRunner().invoke(
+        cli, ["next", "--wiki-dir", str(tmp_path), "--steps", "--reviewer-provider", "nope"]
+    )
+    assert (
+        bad_rev.exit_code == 2
+        and "--reviewer-provider" in bad_rev.output
+        and "unknown provider" in bad_rev.output
+    )

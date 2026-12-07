@@ -36,6 +36,10 @@ def link_affinity(row, match) -> float:
 
     1 for the pole's sister, else :data:`LINK_WEIGHT` × its correlation. Never zero, as
     for every weight here.
+
+    Args:
+        row: Sister-search row holding the reference pole and its sister match.
+        match: Candidate match from ``row`` whose relative draw weight to compute.
     """
     return 1.0 if row.sister is match else LINK_WEIGHT * max(match.pearson, 0.01)
 
@@ -50,6 +54,14 @@ def sister_candidates(
     (read from ``root``), weighted by :func:`link_affinity`. Each model also gets a
     random pole (:data:`UNMATCHED_WEIGHT`, seeded from ``seed``). Only models in the pool
     are drawn, so CI can reproduce the record.
+
+    Args:
+        states: Registry unit states keyed by slug.
+        claims: Texts and claim keys of open PRs and claim branches.
+        now: Current UTC timestamp used to decay candidate weights.
+        pool: Model identifiers eligible to receive sister draws.
+        root: Repository root holding the sisters data file and ``pyproject.toml``.
+        seed: Planner seed used to derive deterministic unmatched control seeds.
     """
     from openinterpretability.sisters import DEFAULT_PATH, load_rows
 
@@ -70,9 +82,19 @@ def sister_candidates(
 
 
 def _unmatched(state, other: str, window: int | None, seed: int, claims, now) -> Candidate:
-    """The draw that audits a random pole of ``other`` with ``state``'s explanation."""
+    """The draw that audits a random pole of ``other`` with ``state``'s explanation.
+
+    Args:
+        state: Verified source pole state whose explanation is tested.
+        other: Target Hugging Face model identifier for the random control pole.
+        window: Optional scan window length in tokens, or None for the model default.
+        seed: Planner seed hashed with the source slug and target model for the audit seed.
+        claims: Texts and claim keys of open PRs and claim branches.
+        now: Current UTC timestamp used to decay the source pole's weight.
+    """
     import hashlib
 
+    # Hash seed, source slug, and target model so each control draw gets a reproducible seed.
     digest = hashlib.sha256(f"{seed} {state.slug} {other}".encode()).digest()
     audit = f"--model {other} --random --seed {int.from_bytes(digest[:4])}"
     if window:
@@ -97,9 +119,19 @@ def _unmatched(state, other: str, window: int | None, seed: int, claims, now) ->
 
 
 def _sister(state, row, m, window: int | None, claims, now) -> Candidate:
-    """The draw that audits ``m`` with ``state``'s explanation."""
+    """The draw that audits ``m`` with ``state``'s explanation.
+
+    Args:
+        state: Verified source pole state whose explanation is transferred.
+        row: Sister-search row linking the source pole to the target model.
+        m: Matched pole in ``row.other`` to audit.
+        window: Optional scan window length in tokens, or None for the model default.
+        claims: Texts and claim keys of open PRs and claim branches.
+        now: Current UTC timestamp used to decay the source pole's weight.
+    """
     target = m.slug(row.other)
     factor, notes = _decay(state, claims, now)
+    # Apply the same 0.05 penalty as _decay when an open PR already claims the target match.
     if claimed(claim_key(target), claims):
         factor, notes = factor * 0.05, [*notes, "an open PR already claims the match"]
     audit = f"--model {row.other} --layer {m.layer} --neuron {m.neuron_idx} --pole {m.pole}"

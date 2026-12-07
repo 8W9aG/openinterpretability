@@ -59,9 +59,21 @@ ISSUE_DENIED_TOOLS = (
     "Bash(git config:*)", "Bash(git push --force:*)", "Bash(git push -f:*)",
     "Bash(git push --delete:*)", "Bash(git push -d:*)",
 )  # fmt: skip
+ASK_ALLOWED_TOOLS = (
+    "Agent", "Read", "Write", "Glob", "Grep", "Bash(uv run open-interpretability:*)",
+)  # fmt: skip
+ASK_DENIED_TOOLS = (
+    *DENIED_TOOLS, "Edit", "Skill", "WebFetch", "WebSearch", "Bash(git:*)", "Bash(gh:*)",
+    "Bash(make:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)",
+    "Bash(jq:*)", "Bash(uv run open-interpretability evidence push:*)",
+)  # fmt: skip
+ASK_READONLY_ALLOWED_TOOLS = ("Agent", "Read", "Write", "Glob", "Grep")
+ASK_READONLY_DENIED_TOOLS = ("Bash", "Edit", "Skill", "WebFetch", "WebSearch")
 TOOLS = {
     "experiment": (ALLOWED_TOOLS, DENIED_TOOLS),
     "issue": (ISSUE_ALLOWED_TOOLS, ISSUE_DENIED_TOOLS),
+    "ask": (ASK_ALLOWED_TOOLS, ASK_DENIED_TOOLS),
+    "ask-readonly": (ASK_READONLY_ALLOWED_TOOLS, ASK_READONLY_DENIED_TOOLS),
 }
 # The rules that end the prompt of every experiment session, from the script or from
 # `explain --run`. The printed steps hold every command and path, so the driver needs no

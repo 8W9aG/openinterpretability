@@ -721,7 +721,8 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
         "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
         "guess about a token split fails correct hypotheses (issue #3592). If it changed "
         "any probe, run the check again, so new probes are checked too, until it "
-        "changes none (at most 3 rounds)."
+        "changes none (at most 3 rounds). If the command prints 'Token check skipped', "
+        "nothing needs a check: send the reviewer nothing and go on (#9225)."
     )
     assert rev_ext[4].title == "Score"
     assert rev_ext[4].commands == [

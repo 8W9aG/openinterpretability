@@ -10,8 +10,9 @@ import re
 from collections.abc import Sequence
 from itertools import takewhile
 from operator import eq
+from pathlib import Path
 
-from openinterpretability.agents.probe_hints import pos_line
+from openinterpretability.agents.probe_hints import has_pos_labels, pos_line
 from openinterpretability.core.fence import fence
 
 MARK = "|"
@@ -24,9 +25,70 @@ COMPACT_RULE = (
 )
 SPLIT_HEADING = (
     "\nCheck these probes first. Each holds a claimed activating token in a form whose "
-    "split can change the label, named in its 'check the split of' line:\n"
+    "split can change the label, named in its 'check the split of' line, or has a label "
+    "that a second reading of the hypothesis disagrees with:\n"
 )
 OTHER_HEADING = "\nThe other probes:\n"
+SHORT_CHARS = 40  # the characters of a probe's text that its short form shows (#9222)
+SHORT_RULE = (
+    "A probe that ends with '(short form)' shows only the start of its text: nothing "
+    "flags its label. Copy it unchanged from the probes file unless you see that its "
+    "label is wrong.\n"
+)
+FLAG_LINE = "   a second reading of the hypothesis alone predicts {label}: check this label"
+PROMPT_SUFFIX = ".check.prompt.md"  # the check prompt, next to ``<name>.probes.json``
+# The line that `review --check-probes` prints when it writes no check prompt (#9225).
+SKIPPED = "Token check skipped"
+
+
+def prompt_path(probes_file: Path) -> Path:
+    """Return the token-check prompt of ``probes_file``.
+
+    Args:
+        probes_file: The reviewer's probes, ``<name>.probes.json``.
+
+    Returns:
+        ``<name>.check.prompt.md`` in the same folder.
+
+    >>> prompt_path(Path("ex/review.probes.json")).as_posix()
+    'ex/review.check.prompt.md'
+    """
+    stem = probes_file.name.removesuffix(".json").removesuffix(".probes")
+    return probes_file.with_name(stem + PROMPT_SUFFIX)
+
+
+def nothing_to_check(probes, tokenizer, claimed: Sequence[str], flags) -> str | None:
+    """Return why no probe label needs the check, or None when one may (#9225).
+
+    Two things must hold. Jev answered and flags no probe. No probe holds a claimed
+    activating token in a form whose split can change its label (:func:`split_triggers`).
+    The caller checks the rest of the check prompt, such as a length warning.
+
+    Args:
+        probes: The probes, each an ``AdversarialProbe``.
+        tokenizer: The model's tokenizer. Only ``encode`` and ``decode`` are used.
+        claimed: The submission's claimed activating tokens.
+        flags: Jev's flag for each probe, or None when Jev gave no answer.
+
+    Returns:
+        The reason, or None.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
+        >>> probe = NS(text=" cat", expected_active=True)
+        >>> nothing_to_check([probe], tok, [" cat"], [False]).startswith("Jev flags none")
+        True
+        >>> nothing_to_check([probe], tok, [], [True]), nothing_to_check([probe], tok, [], None)
+        (None, None)
+    """
+    if flags is None or any(flags):
+        return None
+    for probe in probes:
+        tokens = [tokenizer.decode([i]) for i in tokenizer.encode(probe.text)]
+        if split_triggers(probe.text, tokens, claimed):
+            return None
+    return f"Jev flags none of the {len(probes)} labels, and no label can depend on a token split"
 
 
 def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
@@ -48,16 +110,17 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
     Returns:
         ``(flagged, block)``. ``flagged`` is True when the label can depend on a split.
 
-    >>> from types import SimpleNamespace as NS
-    >>> pieces = ["In", " Mayday", "!"]
-    >>> tok = NS(encode=lambda text: [0, 1, 2], decode=lambda i: pieces[i[0]])
-    >>> out = probe_block(3, NS(text="In Mayday!", expected_active=False), tok, [" May"],
-    ...                   False, False)
-    >>> out[0]
-    True
-    >>> print(out[1])
-    3. expected inactive: 'In Mayday|!'
-       check the split of: ' May'
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> pieces = ["In", " May", "day", "!"]
+        >>> tok = NS(encode=lambda text: [0, 1, 2, 3], decode=lambda i: pieces[i[0]])
+        >>> out = probe_block(3, NS(text="In Mayday!", expected_active=False), tok, [" May"],
+        ...                   False, False)
+        >>> out[0]
+        True
+        >>> print(out[1])
+        3. expected inactive: 'In May|day|!'
+           check the split of: ' May'
     """
     ids = tokenizer.encode(probe.text)
     tokens = [tokenizer.decode([i]) for i in ids]
@@ -75,6 +138,42 @@ def probe_block(n: int, probe, tokenizer, claimed: Sequence[str], is_head: bool,
     if tagged:
         lines.append(pos_line(probe.text))
     return bool(triggers), "\n".join(lines)
+
+
+def short_line(n: int, expected_active: bool, text: str) -> str:
+    """Return probe ``n`` in short form: its label and the start of its text (#9222).
+
+    Args:
+        n: the probe's number in the probe set.
+        expected_active: the probe's label.
+        text: the probe's text.
+
+    Returns:
+        One line.
+
+    >>> short_line(4, False, "The cat sat on the mat.")
+    "4. expected inactive: 'The cat sat on the mat.' (short form)"
+    >>> short_line(5, True, "x" * 50).endswith("xx…' (short form)")
+    True
+    """
+    label = "active" if expected_active else "inactive"
+    head = text if len(text) <= SHORT_CHARS else text[:SHORT_CHARS] + "…"
+    return f"{n}. expected {label}: {head!r} (short form)"
+
+
+def flag_line(expected_active: bool) -> str:
+    """Return the line that marks a probe whose label Jev reads otherwise (#9222).
+
+    Args:
+        expected_active: the reviewer's label, which the second reading disagrees with.
+
+    Returns:
+        The line, without its newline.
+
+    >>> flag_line(True).strip()
+    'a second reading of the hypothesis alone predicts inactive: check this label'
+    """
+    return FLAG_LINE.format(label="inactive" if expected_active else "active")
 
 
 def listing(blocks: Sequence[tuple[bool, str]]) -> str:
@@ -133,14 +232,54 @@ def marked(text: str, tokens: Sequence[str]) -> str | None:
     return out
 
 
-def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> list[str]:
-    """Return the claimed activating tokens whose letters occur in ``text`` with another split.
+def skip_reason(submission, probes, tokenizer, flags) -> str | None:
+    """Return why the token check can be skipped, or None when it must run (#9225).
 
-    An occurrence is case-insensitive and ignores the claimed token's spaces. It is clean
-    only when one token covers it and that token is exactly a claimed token. Also, the
-    next token must start with a space, or the text must end there. Each other occurrence
-    can change the label: the trigger touches punctuation, has another case or no leading
-    space, or starts a longer word. When the tokens do not join to ``text``, any occurrence counts.
+    The check is skipped only when nothing in its prompt asks for a change. No label is
+    flagged or depends on a split (:func:`nothing_to_check`). The probe lengths need no
+    rebalance. A head's check also shows repeated token runs. A tagged submission's check
+    shows parts of speech. So those checks always run.
+
+    Args:
+        submission: The submission under review.
+        probes: The probes, each an ``AdversarialProbe``.
+        tokenizer: The model's tokenizer.
+        flags: Jev's flag for each probe, or None when Jev gave no answer.
+
+    Returns:
+        The reason, or None.
+
+    Examples:
+        >>> from types import SimpleNamespace as NS
+        >>> tok = NS(encode=lambda text: [0], decode=lambda ids: " cat")
+        >>> probes = [NS(text=" cat", expected_active=a) for a in (True, False)]
+        >>> unit = NS(identifier=NS(kind="neuron"), confounds=None, activating_tokens=[],
+        ...           first_token_floor=None)
+        >>> skip_reason(unit, probes, tok, [False, False]).startswith("Jev flags none")
+        True
+        >>> unit.identifier.kind = "attn_head"
+        >>> skip_reason(unit, probes, tok, [False, False]) is None
+        True
+    """
+    from openinterpretability.harness.confounds import length_warning
+
+    if submission.identifier.kind == "attn_head" or has_pos_labels(submission):
+        return None
+    reason = nothing_to_check(probes, tokenizer, submission.activating_tokens, flags)
+    if reason is None or length_warning(probes, tokenizer, bool(submission.first_token_floor)):
+        return None
+    return reason
+
+
+def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> list[str]:
+    """Return the claimed activating tokens whose letters occur in ``text`` with a split or merge.
+
+    An occurrence is case-insensitive and ignores the claimed token's spaces. It counts
+    only when tokenization changes the boundaries around it (#9270). Four cases count.
+    Tokens do not join to ``text``, or a trigger splits across tokens. A trigger merges
+    with punctuation in one token, or letters follow a word trigger directly. A whole
+    token before separate punctuation, a case or space variant, or a trigger inside one
+    longer word token does not count.
 
     Args:
         text: the probe's text.
@@ -150,12 +289,11 @@ def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> 
     Returns:
         The claimed tokens to check, each once, in the order of ``claimed``.
 
-    >>> split_triggers("In May we", ["In", " May", " we"], [" May"])
-    []
     >>> split_triggers("In May.", ["In", " May", "."], [" May"])
+    []
+    >>> split_triggers("In Mayday", ["In", " May", "day"], [" May"])
     [' May']
     """
-    exact = set(claimed)
     ends, n = [], 0
     for token in tokens:
         n += len(token)
@@ -165,36 +303,54 @@ def split_triggers(text: str, tokens: Sequence[str], claimed: Sequence[str]) -> 
     for trigger in dict.fromkeys(claimed):
         key = trigger.strip().lower()
         if key and any(
-            not (aligned and _clean(m.start(), m.end(), tokens, ends, exact))
+            not aligned or _is_split(text, m.start(), m.end(), tokens, ends, key.isalnum())
             for m in re.finditer(re.escape(key), text.lower())
         ):
             found.append(trigger)
     return found
 
 
-def _clean(start: int, end: int, tokens: Sequence[str], ends: Sequence[int], exact) -> bool:
-    """Return True when one claimed token covers ``text[start:end]`` with only spaces added.
+def _is_split(
+    text: str,
+    start: int,
+    end: int,
+    tokens: Sequence[str],
+    ends: Sequence[int],
+    alnum: bool,
+) -> bool:
+    """Return True when ``text[start:end]`` has a token-boundary split or merge (#9270).
 
     Args:
-        start: the first character of the occurrence in the text.
-        end: the character after the occurrence.
-        tokens: the probe's tokens, which join to the text.
-        ends: the character after each token in the text.
-        exact: the claimed activating tokens.
+        text: the probe's text.
+        start: the first character of the occurrence in ``text``.
+        end: the character after the occurrence in ``text``.
+        tokens: the probe's tokens, which join to ``text``.
+        ends: the character after each token in ``text``.
+        alnum: True when the trigger's stripped text is only letters or digits.
 
     Returns:
-        True when the occurrence is clean: the token is claimed, covers the occurrence and
-        adds only spaces, and the next token starts with a space or the text ends.
+        True when the occurrence spans tokens, merges with punctuation in one token, or
+        starts a word that continues in the next token.
     """
     i = next(i for i, e in enumerate(ends) if e > start)
     token, first = tokens[i], ends[i] - len(tokens[i])
-    after = tokens[i + 1] if i + 1 < len(tokens) else " "
-    return (
-        token in exact
-        and end <= ends[i]
-        and token.strip() == token[start - first : end - first]
-        and after[:1] == " "
-    )
+    if end > ends[i]:
+        # Split across two or more tokens. A word trigger needs word boundaries so a
+        # short piece inside another word does not fire (#9270).
+        if not alnum:
+            return True
+        return (start == 0 or not text[start - 1].isalnum()) and (
+            end == len(text) or not text[end].isalnum()
+        )
+    stripped = token.strip()
+    if stripped != token[start - first : end - first]:
+        # One token holds extra characters. Flag a punctuation merge, not a word trigger
+        # inside one longer word token (#9270).
+        extra = token[: start - first] + token[end - first :]
+        return not alnum or not any(c.isalnum() for c in extra)
+    # One token holds the match cleanly. Flag when a word continues in the next token.
+    after = tokens[i + 1] if i + 1 < len(tokens) else ""
+    return stripped[-1].isalnum() and after[:1].isalnum()
 
 
 def repeated_runs(ids: Sequence[int]) -> list[tuple[int, int]]:

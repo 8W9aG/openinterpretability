@@ -22,14 +22,47 @@ from openinterpretability.core.strict import StrictModel, UnitFloat
 
 ProbeSite = Literal["mlp_hidden", "residual"]
 
+LOW_FPR = 0.01
+"""The false-positive rate at which recall is read.
+
+It is the metric of docs/literature/activation-probes-few-positives.md.
+"""
+
+THIN_POSITIVES = 50
+"""Below this many held-out positive tokens, a comparison's scores are too thin to read."""
+
+BOOTSTRAP_LEVEL = 0.95
+"""The coverage of each bootstrap interval."""
+
+BOOTSTRAP_RESAMPLES = 1000
+"""The default number of bootstrap resamples of the held-out documents."""
+
+
+class Interval(StrictModel):
+    """A percentile bootstrap interval over the held-out documents."""
+
+    low: UnitFloat
+    high: UnitFloat
+
 
 class ProbeScore(StrictModel):
-    """How well a score separates the held-out tokens' labels."""
+    """How well a score separates the held-out tokens' labels.
+
+    The intervals and the recall are ``None`` in reports written before #3537.
+    """
 
     balanced_accuracy: UnitFloat = Field(
         description="At the threshold that maximises balanced accuracy on the training tokens."
     )
     auroc: UnitFloat
+    recall_at_low_fpr: UnitFloat | None = Field(
+        default=None,
+        description="The share of held-out positives that score above the cut that at most "
+        "LOW_FPR (1%) of the held-out negatives pass. Nothing is fitted.",
+    )
+    balanced_accuracy_interval: Interval | None = None
+    auroc_interval: Interval | None = None
+    recall_at_low_fpr_interval: Interval | None = None
 
 
 class NeuronScore(ProbeScore):
@@ -42,6 +75,14 @@ class NeuronScore(ProbeScore):
         description="Counting a token as the concept when the pole is active at the line, "
         "as a review reads a probe: nothing is fitted."
     )
+    recall_at_line: UnitFloat | None = Field(
+        default=None, description="The share of held-out positives active at the line."
+    )
+    false_positive_rate_at_line: UnitFloat | None = Field(
+        default=None, description="The share of held-out negatives active at the line."
+    )
+    balanced_accuracy_at_line_interval: Interval | None = None
+    recall_at_line_interval: Interval | None = None
     rank: int = Field(
         ge=1,
         description="The neuron's rank among the layer's by standardised class-mean "
@@ -172,6 +213,12 @@ class ProbeComparison(StrictModel):
     train_negative: int = Field(ge=0)
     test_positive: int = Field(ge=0)
     test_negative: int = Field(ge=0)
+    bootstrap_resamples: int | None = Field(
+        default=None,
+        ge=1,
+        description="Resamples of the held-out documents behind each interval; None in "
+        "reports written before #3537.",
+    )
     neuron: NeuronScore
     sites: list[SiteProbes]
     sparse: list[SparsePoint]
@@ -183,6 +230,16 @@ class ProbeComparison(StrictModel):
     causal: CausalTests | None = Field(
         default=None, description="The steering and projection tests; None if not run."
     )
+
+    @property
+    def thin(self) -> bool:
+        """True when the held-out set has fewer than THIN_POSITIVES positive tokens.
+
+        >>> row = ProbeComparison.model_construct(test_positive=15)
+        >>> row.thin
+        True
+        """
+        return self.test_positive < THIN_POSITIVES
 
 
 class ConceptSource(StrictModel):

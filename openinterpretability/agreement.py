@@ -23,12 +23,24 @@ TEMPLATES = ("simple", "across_pp", "across_rc", "within_rc")
 
 
 def plural(noun: str) -> str:
-    """The plural of ``noun``."""
+    """The plural of ``noun``.
+
+    Args:
+        noun: Singular noun to inflect into its plural form.
+    """
     return IRREGULAR.get(noun, noun + "s")
 
 
 def prompt(template: str, a: str, b: str, prep: str, verb: str) -> str:
-    """The prompt. ``a`` is the head noun and ``b`` the second noun, both inflected."""
+    """The prompt. ``a`` is the head noun and ``b`` the second noun, both inflected.
+
+    Args:
+        template: Name of the sentence template from :data:`TEMPLATES`.
+        a: Inflected head noun placed first in the prompt.
+        b: Inflected second noun placed after the preposition or relative clause.
+        prep: Preposition connecting ``a`` and ``b`` in ``across_pp``.
+        verb: Past-tense verb completing the relative clause in ``across_rc``.
+    """
     return {
         "simple": f"The {a}",
         "across_pp": f"The {a} {prep} the {b}",
@@ -37,12 +49,31 @@ def prompt(template: str, a: str, b: str, prep: str, verb: str) -> str:
     }[template]
 
 
+def _pair_text(template: str, form: str, other: str, prep: str, verb: str) -> str:
+    """Format one side of an agreement pair for ``template``.
+
+    Args:
+        template: Name of the sentence template from :data:`TEMPLATES`.
+        form: Inflected form of the noun that agrees with the verb.
+        other: Inflected form of the distractor noun.
+        prep: Preposition connecting the nouns in ``across_pp``.
+        verb: Past-tense verb inside the relative clause in ``across_rc``.
+    """
+    head, second = (other, form) if template == "within_rc" else (form, other)
+    return prompt(template, head, second, prep, verb)
+
+
 def pairs(template: str, n: int, rng: random.Random) -> list[dict]:
     """``n`` (clean, corrupted, sign) pairs. Half of them have a singular clean noun.
 
     The verb agrees with the head noun, except within a relative clause, where it agrees
     with the clause's subject. Only that noun's number differs between the two prompts.
     The other noun's number is drawn at random, and is the same in both.
+
+    Args:
+        template: Name of the sentence template from :data:`TEMPLATES`.
+        n: Number of clean-and-corrupted prompt pairs to build.
+        rng: Random number generator for noun, preposition, verb, and distractor choices.
     """
     nouns = [*NOUNS, *IRREGULAR]
     out = []
@@ -53,11 +84,11 @@ def pairs(template: str, n: int, rng: random.Random) -> list[dict]:
         agree, other = (b, a) if template == "within_rc" else (a, b)
         other = other if rng.random() < 0.5 else plural(other)
         clean, corrupted = (agree, plural(agree)) if singular else (plural(agree), agree)
-
-        def text(form, other=other, prep=prep, verb=verb):
-            head, second = (other, form) if template == "within_rc" else (form, other)
-            return prompt(template, head, second, prep, verb)
-
-        out.append({"clean": text(clean), "corrupted": text(corrupted),
-                    "sign": 1.0 if singular else -1.0})  # fmt: skip
+        out.append(
+            {
+                "clean": _pair_text(template, clean, other, prep, verb),
+                "corrupted": _pair_text(template, corrupted, other, prep, verb),
+                "sign": 1.0 if singular else -1.0,
+            }
+        )
     return out
