@@ -50,6 +50,9 @@ def canonical_agent(model: str) -> str:
     Drops the route (``external/``, a LiteLLM provider such as ``anthropic/``), a context
     suffix (``[1m]``), a parenthesised remark and case. Then applies :data:`FAMILY_ALIASES`
     and :data:`ALIASES`.
+
+    Args:
+        model: Raw agent model string recorded by a session or submission.
     """
     name = re.sub(r"\s*\(.*\)\s*$", "", model.strip()).removeprefix(EXTERNAL_PREFIX)
     name = re.sub(r"\[[^\]]*\]$", "", name.rsplit("/", 1)[-1]).strip().lower()
@@ -60,7 +63,12 @@ def canonical_agent(model: str) -> str:
 
 
 def same_agent(a: str | None, b: str | None) -> bool:
-    """True when both names are set and name one model after ``ALIASES`` and spelling fixes."""
+    """True when both names are set and name one model after ``ALIASES`` and spelling fixes.
+
+    Args:
+        a: First recorded agent model name, or None.
+        b: Second recorded agent model name, or None.
+    """
     return a is not None and b is not None and canonical_agent(a) == canonical_agent(b)
 
 
@@ -69,6 +77,9 @@ def spelling_problem(model: str) -> str | None:
 
     An external answerer must be ``external/<name>`` with ``<name>`` already canonical. A
     LiteLLM string is what gets called, so it already names the model and passes.
+
+    Args:
+        model: Agent model name to check before recording.
     """
     if not model.startswith(EXTERNAL_PREFIX):
         return None

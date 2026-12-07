@@ -2959,6 +2959,18 @@
      "title": "Rival Explanations",
      "type": "array"
     },
+    "self_check": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SelfCheck"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The proposer's own measured texts, labelled by its final claim and re-measured before review; never shown to the reviewer (reported, not gated)."
+    },
     "sister_of": {
      "anyOf": [
       {
@@ -4069,6 +4081,195 @@
     "label"
    ],
    "title": "ScoredWindow",
+   "type": "object"
+  },
+  "SelfCheck": {
+   "additionalProperties": false,
+   "description": "The proposer's measured texts, re-measured on the model before review (#9205).\n\nReported, not gated. The reviewer never sees these texts. ``specificity`` is the share\nof measured predicted-inactive texts that stayed below the line. ``sensitivity`` is the\nshare of measured predicted-active texts that reached the line. Either share is ``None``\nwhen no measured text has that label.",
+   "properties": {
+    "activation_threshold": {
+     "description": "The activation line, as a fraction of scale.",
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Activation Threshold",
+     "type": "number"
+    },
+    "balanced_accuracy": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Balanced Accuracy"
+    },
+    "drafts_considered": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Number of distinct drafts the proposer wrote and scored before submitting.",
+     "title": "Drafts Considered"
+    },
+    "readings": {
+     "items": {
+      "$ref": "#/$defs/SelfCheckReading"
+     },
+     "title": "Readings",
+     "type": "array"
+    },
+    "scale": {
+     "description": "The unit's max activation in the scan.",
+     "exclusiveMinimum": 0.0,
+     "title": "Scale",
+     "type": "number"
+    },
+    "sensitivity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sensitivity"
+    },
+    "specificity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Specificity"
+    }
+   },
+   "required": [
+    "scale",
+    "activation_threshold",
+    "readings"
+   ],
+   "title": "SelfCheck",
+   "type": "object"
+  },
+  "SelfCheckReading": {
+   "additionalProperties": false,
+   "description": "One measured self-check text, its label from the final claim and whether it agreed.\n\n``measured`` is ``False`` when the text has no measured token (a one-token text on a\nunit with a first-token floor). An unmeasured text has no fraction, no peak token and\nno outcome, and counts in neither share.",
+   "properties": {
+    "active": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Active"
+    },
+    "fraction": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fraction"
+    },
+    "measured": {
+     "default": true,
+     "title": "Measured",
+     "type": "boolean"
+    },
+    "passed": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Passed"
+    },
+    "peak_position": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Peak Position"
+    },
+    "peak_token": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Peak Token"
+    },
+    "predicted_active": {
+     "title": "Predicted Active",
+     "type": "boolean"
+    },
+    "strength": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Strength"
+    },
+    "text": {
+     "title": "Text",
+     "type": "string"
+    }
+   },
+   "required": [
+    "text",
+    "predicted_active"
+   ],
+   "title": "SelfCheckReading",
    "type": "object"
   },
   "StageTiming": {

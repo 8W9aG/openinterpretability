@@ -3,7 +3,7 @@
 name: explanation-judge
 description: "Judge for one `open-interpretability score` task or one benchmark unit. Give it the path of one judge prompt, written by `open-interpretability score --emit-task` (score.detection.prompt.md or score.fuzzing.prompt.md), or by `open-interpretability benchmark score --prompts-dir` (UNIT.prompt.md), or one simulation prompt written by `open-interpretability coverage --emit-simulation` (L<layer>-N<idx>-<pole>.prompt.md). It applies the explanation literally to the texts and writes the answer JSON to the path the prompt names. Never give one judge both prompts. Use instead of an API-key judge when scoring explanations from Claude Code."
 model: flash
-tools: [view_file, write_to_file]
+tools: [read_file, write_file]
 subagent: true
 mainAgent: false
 commandExecutionPolicy: sandbox

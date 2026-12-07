@@ -30,7 +30,13 @@ class Stats:
     sums: dict[int, dict[str, torch.Tensor]] = field(default_factory=dict)
 
     def add(self, layer: int, a: torch.Tensor, b: torch.Tensor) -> None:
-        """Add one batch's activations, ``[tokens, d_mlp]`` on each side."""
+        """Add one batch's activations, ``[tokens, d_mlp]`` on each side.
+
+        Args:
+            layer: Zero-based transformer layer index for these activations.
+            a: First side's neuron activations of shape ``[tokens, d_mlp]``.
+            b: Second side's neuron activations of shape ``[tokens, d_mlp]``.
+        """
         a, b = a.double(), b.double()
         parts = {"a": a.sum(0), "b": b.sum(0), "aa": (a * a).sum(0), "bb": (b * b).sum(0),
                  "ab": (a * b).sum(0), "pos": a.clamp(min=0).sum(0),
@@ -40,7 +46,11 @@ class Stats:
             old[key] += value
 
     def pearson(self, layer: int) -> torch.Tensor:
-        """Each neuron's correlation between the sides; NaN where one side is constant."""
+        """Each neuron's correlation between the sides; NaN where one side is constant.
+
+        Args:
+            layer: Zero-based transformer layer index to compute correlations for.
+        """
         s, n = self.sums[layer], self.n
         cov = s["ab"] - s["a"] * s["b"] / n
         var = (s["aa"] - s["a"] ** 2 / n) * (s["bb"] - s["b"] ** 2 / n)
@@ -48,14 +58,27 @@ class Stats:
 
 
 def _acts(side, batch: torch.Tensor, layers: list[int]) -> dict[int, torch.Tensor]:
-    """Each layer's activations on ``side``, first tokens left out, as ``[tokens, d_mlp]``."""
+    """Each layer's activations on ``side``, first tokens left out, as ``[tokens, d_mlp]``.
+
+    Args:
+        side: The model state (:mod:`.floors`) to run the batch through.
+        batch: Token ids of shape ``[batch, tokens]`` from the corpus sample.
+        layers: Zero-based transformer layer indices to read in one forward pass.
+    """
     with side.entered() as runner:
         acts = runner.layer_activations({"input_ids": batch.to(runner.device)}, layers)
     return {la: a[:, 1:].float().cpu().reshape(-1, a.shape[-1]) for la, a in acts.items()}
 
 
 def activation_stats(first, second, batches: list[torch.Tensor], n_layers: int) -> Stats:
-    """The per-neuron sums of every layer over ``batches``, on two sides."""
+    """The per-neuron sums of every layer over ``batches``, on two sides.
+
+    Args:
+        first: The reference side (:mod:`.floors`) that also supplies activation mass.
+        second: The compared side (:mod:`.floors`) to correlate against ``first``.
+        batches: Token-id tensors of shape ``[batch, tokens]`` from the corpus sample.
+        n_layers: Total number of transformer layers in the model.
+    """
     stats = Stats()
     for start in range(0, n_layers, LAYERS_AT_ONCE):
         layers = list(range(start, min(start + LAYERS_AT_ONCE, n_layers)))
@@ -74,7 +97,12 @@ def activation_stats(first, second, batches: list[torch.Tensor], n_layers: int) 
 
 @torch.no_grad()
 def output_columns(side, layer: int) -> torch.Tensor:
-    """``[d_model, d_mlp]``: what layer ``layer``'s down projection writes per neuron."""
+    """``[d_model, d_mlp]``: what layer ``layer``'s down projection writes per neuron.
+
+    Args:
+        side: The model state (:mod:`.floors`) whose down projection is probed.
+        layer: Zero-based transformer layer index to read.
+    """
     from openinterpretability.patches.graph import Graph
 
     with side.entered() as runner:
@@ -91,5 +119,10 @@ def output_columns(side, layer: int) -> torch.Tensor:
 
 
 def column_change(base: torch.Tensor, changed: torch.Tensor) -> torch.Tensor:
-    """Each neuron's output change: ``|changed − base| / |base|``, per column."""
+    """Each neuron's output change: ``|changed − base| / |base|``, per column.
+
+    Args:
+        base: Reference output columns of shape ``[d_model, d_mlp]``.
+        changed: Compared output columns of shape ``[d_model, d_mlp]``.
+    """
     return (changed - base).norm(dim=0) / base.norm(dim=0).clamp(min=1e-12)

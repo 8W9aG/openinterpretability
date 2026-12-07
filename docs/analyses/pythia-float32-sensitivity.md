@@ -74,5 +74,5 @@ When this page was written, `[tool.openinterpretability.reproduce_floor]` set Py
 
 - 60 texts, one CPU, and one run of each configuration. The largest move varies by up to 2 times between configurations that should not change it. The conclusions use only changes of 10 times or more.
 - The move is over every neuron. A record follows one neuron, and moves 5 to 50 times less.
-- The page says where the rounding enters, not why Pythia-70m's scores are so large. A few heads in layers 3–5 that put very large scores on one key are likely, as with attention sinks. This run did not look at which heads they are.
+- The page says where the rounding enters, not why Pythia-70m's scores are so large. [`pythia-attention-sinks.md`](pythia-attention-sinks.md) checks every head in layers 3–5 (#8707). Twenty of 24 heads carry giant scores from unrotated key biases, not position-0 sinks.
 - GPT-2 ran without the per-component sweep, as a control for the size of the scores and of the residual stream.

@@ -41,7 +41,12 @@ from openinterpretability.explain_groups import HEAD
 
 
 def answer_token(runner, answer: str) -> int:
-    """The answer's token id. The answer must be one token."""
+    """The answer's token id. The answer must be one token.
+
+    Args:
+        runner: Model runner providing the tokenizer.
+        answer: Target answer text that must encode to one token.
+    """
     ids = runner.tokenizer.encode(answer, add_special_tokens=False)
     if len(ids) != 1:
         raise ValueError(f"the answer {answer!r} is {len(ids)} tokens, not one")
@@ -50,7 +55,14 @@ def answer_token(runner, answer: str) -> int:
 
 def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
                  policy: AnswerPolicy) -> list[str]:  # fmt: skip
-    """What is wrong with the reviewer's corrupted prompts under rule 1.1 (#4892)."""
+    """What is wrong with the reviewer's corrupted prompts under rule 1.1 (#4892).
+
+    Args:
+        tokenizer: Model tokenizer used to compare prompt token counts.
+        claim: Proposer's answer claim supplying the original and corrupted prompts.
+        probes: Reviewer's probe set whose corrupted prompts are checked.
+        policy: Review policy setting the protocol version and minimum corrupted count.
+    """
     if policy.protocol_version == "1.0":
         return []
     problems = []
@@ -67,7 +79,12 @@ def check_probes(tokenizer, claim: AnswerClaim, probes: AnswerProbes,
 
 
 def check_claim(tokenizer, claim: AnswerClaim) -> list[str]:
-    """What is wrong with ``claim`` before any measure: token counts and unit labels."""
+    """What is wrong with ``claim`` before any measure: token counts and unit labels.
+
+    Args:
+        tokenizer: Model tokenizer used to check answer and prompt token counts.
+        claim: Proposer's answer claim to check before running measurements.
+    """
     problems = []
     if len(tokenizer.encode(claim.answer, add_special_tokens=False)) != 1:
         problems.append(f"the answer {claim.answer!r} is not one token")
@@ -83,7 +100,12 @@ def check_claim(tokenizer, claim: AnswerClaim) -> list[str]:
 
 
 def every_unit(runner, means) -> list[tuple[int, int, str]]:
-    """Every neuron pole and every head of the model, for the matched random draws."""
+    """Every neuron pole and every head of the model, for the matched random draws.
+
+    Args:
+        runner: Model runner supplying the attention head count.
+        means: Corpus mean activations naming every layer and neuron width.
+    """
     units = []
     for layer, mean in sorted(means.neurons.items()):
         poles = ("positive", "negative")
@@ -94,7 +116,11 @@ def every_unit(runner, means) -> list[tuple[int, int, str]]:
 
 
 def _sites(units) -> tuple[dict[int, list[int]], dict[int, list[int]]]:
-    """The neurons and the heads of ``units``, by layer. A pole patches its whole neuron."""
+    """The neurons and the heads of ``units``, by layer. A pole patches its whole neuron.
+
+    Args:
+        units: Parsed ``(layer, index, pole)`` tuples to group by kind and layer.
+    """
     neurons: dict[int, list[int]] = {}
     heads: dict[int, list[int]] = {}
     for layer, index, pole in units:
@@ -102,53 +128,114 @@ def _sites(units) -> tuple[dict[int, list[int]], dict[int, list[int]]]:
     return neurons, heads
 
 
+def _capture_hook(store: dict[int, torch.Tensor], layer: int):
+    """Build a hook that copies ``layer``'s activations into ``store``.
+
+    Args:
+        store: Mapping from layer index to cloned activation tensors.
+        layer: Layer index under which the captured tensor is stored.
+    """
+
+    def hook(act):
+        """Save a detached copy of ``act`` for ``layer``.
+
+        Args:
+            act: Layer activation tensor from the forward pass.
+        """
+        store[layer] = act.detach().clone()
+
+    return hook
+
+
+def _patch_neurons_hook(seen: dict[int, torch.Tensor], indices: list[int], layer: int):
+    """Build a hook that overwrites selected neurons past the first token.
+
+    Args:
+        seen: Captured corrupted neuron activations keyed by layer index.
+        indices: Neuron indices in ``layer`` to overwrite.
+        layer: Layer index whose captured activations are patched in.
+    """
+
+    def hook(act):
+        """Patch the selected neurons in ``act`` past position 0.
+
+        Args:
+            act: Clean neuron activation tensor for ``layer``.
+        """
+        act = act.clone()
+        for n in indices:
+            act[..., 1:, n] = seen[layer][..., 1:, n].to(act)
+        return act
+
+    return hook
+
+
+def _patch_heads_hook(runner, seen: dict[int, torch.Tensor], indices: list[int], layer: int):
+    """Build a hook that overwrites selected attention heads past the first token.
+
+    Args:
+        runner: Model runner providing the per-head width of ``layer``.
+        seen: Captured corrupted head activations keyed by layer index.
+        indices: Attention head indices in ``layer`` to overwrite.
+        layer: Layer index whose captured activations are patched in.
+    """
+
+    def hook(z):
+        """Patch the selected head slices in ``z`` past position 0.
+
+        Args:
+            z: Clean attention-head activation tensor for ``layer``.
+        """
+        z, d = z.clone(), runner.head_dim(layer)
+        for h in indices:
+            cols = slice(h * d, (h + 1) * d)
+            z[..., 1:, cols] = seen[layer][..., 1:, cols].to(z)
+        return z
+
+    return hook
+
+
 @torch.no_grad()
 def patch_hooks(runner, corrupted: str, units):
-    """Hooks that set ``units`` to their values on ``corrupted``, past the first token."""
+    """Hooks that set ``units`` to their values on ``corrupted``, past the first token.
+
+    Args:
+        runner: Model runner used to record activations on ``corrupted``.
+        corrupted: Corrupted prompt whose route activations are transplanted.
+        units: Parsed ``(layer, index, pole)`` units to capture and patch.
+    """
     neurons, heads = _sites(units)
     seen_n: dict[int, torch.Tensor] = {}
     seen_h: dict[int, torch.Tensor] = {}
-
-    def keep(store, layer):
-        def hook(act):
-            store[layer] = act.detach().clone()
-
-        return hook
-
-    with runner.hooks({la: keep(seen_n, la) for la in neurons}, None,
-                      {la: keep(seen_h, la) for la in heads}):  # fmt: skip
+    with runner.hooks({la: _capture_hook(seen_n, la) for la in neurons}, None,
+                      {la: _capture_hook(seen_h, la) for la in heads}):  # fmt: skip
         runner.forward(runner.encode(corrupted))
-
-    def set_neurons(layer):
-        def hook(act):
-            act = act.clone()
-            for n in neurons[layer]:
-                act[..., 1:, n] = seen_n[layer][..., 1:, n].to(act)
-            return act
-
-        return hook
-
-    def set_heads(layer):
-        def hook(z):
-            z, d = z.clone(), runner.head_dim(layer)
-            for h in heads[layer]:
-                cols = slice(h * d, (h + 1) * d)
-                z[..., 1:, cols] = seen_h[layer][..., 1:, cols].to(z)
-            return z
-
-        return hook
-
-    return {la: set_neurons(la) for la in neurons}, {la: set_heads(la) for la in heads}
+    return (
+        {la: _patch_neurons_hook(seen_n, neurons[la], la) for la in neurons},
+        {la: _patch_heads_hook(runner, seen_h, heads[la], la) for la in heads},
+    )
 
 
 @torch.no_grad()
 def top_token(runner, prompt: str) -> int:
-    """The model's top token after ``prompt``."""
+    """The model's top token after ``prompt``.
+
+    Args:
+        runner: Model runner used to score next-token logits.
+        prompt: Prompt text whose top next token is returned.
+    """
     return int(runner.forward(runner.encode(prompt))[0, -1].argmax())
 
 
 def _came_out(runner, token: int, prompts, tops: dict[str, str]) -> dict[str, bool]:
-    """Each prompt → whether the answer stayed or changed as it predicts."""
+    """Each prompt → whether the answer stayed or changed as it predicts.
+
+    Args:
+        runner: Model runner used to predict and decode top tokens.
+        token: Token id of the claim's answer.
+        prompts: Counterfactual or probe items specifying ``prompt`` and ``expect``.
+        tops: Output mapping populated with each prompt's decoded top token.
+    """
     out = {}
     for c in prompts:
         top = top_token(runner, c.prompt)
@@ -216,39 +303,92 @@ def measurable(all_cut: float, null_cuts: list[float]) -> bool:
     return all_cut > max((abs(c) for c in null_cuts), default=0.0)
 
 
-def measure(runner, means, claim: AnswerClaim, probes: AnswerProbes, policy: AnswerPolicy,
-            seed: int = 0) -> AnswerMeasures:  # fmt: skip
-    """Every measure of the module docstring, for ``claim`` on ``probes``."""
-    token, position = answer_token(runner, claim.answer), claim.position
-    route = [parse_unit(u) for u in claim.route]
+def _measure_lp(runner, default_prompt: str, token: int, position: int):
+    """Build a callable that scores ``token`` at ``position``.
 
-    def lp(prompt=claim.prompt, hooks=None) -> float:
+    Args:
+        runner: Model runner used to evaluate log-probabilities.
+        default_prompt: Prompt scored when the callable receives no prompt.
+        token: Token id of the answer to score.
+        position: Token position where the answer is predicted.
+    """
+
+    def lp(prompt: str = default_prompt, hooks=None) -> float:
+        """Return the log-probability of ``token`` on ``prompt`` under ``hooks``.
+
+        Args:
+            prompt: Prompt text to score; defaults to ``default_prompt``.
+            hooks: Optional ablation or patching hooks for the forward pass.
+        """
         return _log_prob(runner, prompt, token, position, hooks)
 
+    return lp
+
+
+def _patched_share(lp, runner, clean: float, corrupted: str, gap: float, units) -> float | None:
+    """Fraction of ``gap`` moved by patching ``units`` from ``corrupted``.
+
+    Args:
+        lp: Callable scoring the answer log-probability under optional hooks.
+        runner: Model runner used to build activation patching hooks.
+        clean: Clean answer log-probability on the original prompt.
+        corrupted: Corrupted prompt supplying patched activations.
+        gap: Difference between clean and corrupted answer log-probabilities.
+        units: Parsed ``(layer, index, pole)`` units to patch.
+    """
+    moved = clean - lp(hooks=patch_hooks(runner, corrupted, units))
+    return moved / gap if abs(gap) > 1e-9 else None
+
+
+def _reviewer_patching(
+    lp, runner, clean: float, route, nulls, corrupted: str
+) -> tuple[float | None, list[float | None]]:
+    """Patching share of ``route`` and every random set from one reviewer prompt.
+
+    Args:
+        lp: Callable scoring the answer log-probability under optional hooks.
+        runner: Model runner used to build activation patching hooks.
+        clean: Clean answer log-probability on the original prompt.
+        route: Parsed ``(layer, index, pole)`` units in the claim's route.
+        nulls: Matched random unit sets drawn for the null baseline.
+        corrupted: Reviewer-written corrupted prompt to patch from.
+    """
+    their_gap = clean - lp(corrupted)
+    return (
+        _patched_share(lp, runner, clean, corrupted, their_gap, route),
+        [_patched_share(lp, runner, clean, corrupted, their_gap, n) for n in nulls],
+    )
+
+
+def measure(runner, means, claim: AnswerClaim, probes: AnswerProbes, policy: AnswerPolicy,
+            seed: int = 0) -> AnswerMeasures:  # fmt: skip
+    """Every measure of the module docstring, for ``claim`` on ``probes``.
+
+    Args:
+        runner: Model runner used for clean, ablated, patched, and probe passes.
+        means: Corpus mean activations for mean ablation and random-set draws.
+        claim: Proposer's answer claim supplying the prompt, route, and counterfactuals.
+        probes: Reviewer's probes supplying more prompts and corrupted prompts.
+        policy: Review policy setting the number of matched random sets to draw.
+        seed: Seed for drawing matched random sets.
+    """
+    token, position = answer_token(runner, claim.answer), claim.position
+    route = [parse_unit(u) for u in claim.route]
+    lp = _measure_lp(runner, claim.prompt, token, position)
     clean, ablated = lp(), lp(hooks=keep_hooks(runner, means, []))
-    corrupt = lp(claim.corrupted)
-    gap = clean - corrupt
-
-    def cut(units) -> float:
-        return clean - lp(hooks=mean_ablation(units, means, runner))
-
-    def patched(units, corrupted=claim.corrupted, gap=gap) -> float | None:
-        moved = clean - lp(hooks=patch_hooks(runner, corrupted, units))
-        return moved / gap if abs(gap) > 1e-9 else None
-
-    def from_reviewer(c: str) -> tuple[float | None, list[float | None]]:
-        their_gap = clean - lp(c)
-        return patched(route, c, their_gap), [patched(n, c, their_gap) for n in nulls]
-
+    gap = clean - lp(claim.corrupted)
     rng, units = random.Random(seed), every_unit(runner, means)
     nulls = [matched_draw(rng, units, route) for _ in range(policy.null_sets)]
     tops: dict[str, str] = {}
-    theirs = {c: from_reviewer(c) for c in probes.corrupted}
+    theirs = {c: _reviewer_patching(lp, runner, clean, route, nulls, c) for c in probes.corrupted}
     return AnswerMeasures(
-        clean=clean, all_cut=clean - ablated, route_cut=cut(route),
-        null_cuts=[cut(n) for n in nulls],
+        clean=clean, all_cut=clean - ablated,
+        route_cut=clean - lp(hooks=mean_ablation(route, means, runner)),
+        null_cuts=[clean - lp(hooks=mean_ablation(n, means, runner)) for n in nulls],
         sufficiency=_share(clean, ablated, lp(hooks=keep_hooks(runner, means, route))),
-        corrupted_gap=gap, patching=patched(route), null_patching=[patched(n) for n in nulls],
+        corrupted_gap=gap,
+        patching=_patched_share(lp, runner, clean, claim.corrupted, gap, route),
+        null_patching=[_patched_share(lp, runner, clean, claim.corrupted, gap, n) for n in nulls],
         reviewer_patching={c: v[0] for c, v in theirs.items()},
         reviewer_null_patching={c: v[1] for c, v in theirs.items()}, null_seed=seed,
         controls=_came_out(runner, token, claim.counterfactuals, tops),
@@ -264,6 +404,16 @@ def review(runner, means, claim: AnswerClaim, probes: AnswerProbes,
     The record holds the route's reading on every prompt too (#4917). ``remeasures`` names
     an earlier record of the same claim and probes that this one measures again. With no
     ``seed``, the review draws one, and the record keeps it (#4892).
+
+    Args:
+        runner: Model runner used to check, measure, and read the claim.
+        means: Corpus mean activations for ablation, random draws, and route readings.
+        claim: Proposer's answer claim to evaluate.
+        probes: Reviewer's probes and corrupted prompts to test ``claim`` against.
+        policy: Review policy thresholds; defaults to :class:`AnswerPolicy`.
+        seed: Optional seed for matched random sets; drawn at review time when ``None``.
+        remeasures: Optional id of an earlier record that this run remeasures.
+        texts: Optional corpus texts used to fit the route space.
     """
     from openinterpretability.answer_readings import read_all
 

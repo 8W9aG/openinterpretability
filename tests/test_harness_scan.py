@@ -75,3 +75,19 @@ def test_default_stride_top_examples_update_and_top_activating_examples(monkeypa
         ("r", ["t"], 1, 2, "negative", 20, scan.BATCH_TOKENS),
         ("r", ["t"], 1, 2, "positive", 7, 128),
     ]
+
+
+def test_chunk_rows_rejects_mismatched_pieces_and_lengths():
+    import pytest
+
+    z = torch.zeros(2, dtype=torch.long)
+    bad = scan.Chunk([Piece(0, 0, 2, "ab")], [1, 1], z, z, z.bool(), torch.zeros(2, 1))
+    with pytest.raises(ValueError):
+        list(bad.rows())
+
+
+def test_adjacent_pieces_do_not_overlap():
+    left = Piece(0, 0, 4, "abcd")
+    right = Piece(0, 4, 8, "efgh")
+    assert not left.overlaps(right)
+    assert not right.overlaps(left)

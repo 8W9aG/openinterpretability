@@ -118,6 +118,7 @@ def superposition_score(graph, group: GroupDef) -> float:
     """The direction's attribution (module docstring), from an ``explain.Graph``."""
     layer, index, weights = _direction(group)
     act, offset = graph.offset("N", layer)
+    weights = weights.to(act.dtype)
     unit = weights / weights.norm()
     active = act[:, index] @ weights > 0
     along = (offset[:, index] @ unit) * (graph.grads[("N", layer)][:, index] @ unit)

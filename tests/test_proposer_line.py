@@ -185,3 +185,31 @@ def test_the_proposal_prompt_and_propose_pass_the_sample_on(monkeypatch):
     with pytest.raises(RuntimeError, match="stop"):
         agent.propose(ident, examples, weak_sample=sample)
     assert "[[ dog]]" in seen["prompt"]
+
+
+def test_format_lens_and_confounds_include_unit_kind_and_top_tokens():
+    from types import SimpleNamespace
+
+    from openinterpretability.agents.proposer import format_confounds
+    from openinterpretability.agents.proposer_line import format_lens
+
+    lens = SimpleNamespace(
+        jacobian_promoted=["cat"],
+        jacobian_suppressed=["dog"],
+        logit_promoted=["cat"],
+        overlap=0.5,
+        jacobian_kurtosis=8.2,
+    )
+    pole_text = format_lens(lens, SimpleNamespace(pole="positive", noun="neuron pole"))
+    assert pole_text.startswith("Tokens this pole promotes via the Jacobian lens")
+    head_text = format_lens(lens, SimpleNamespace(pole=None, noun="attention head"))
+    assert head_text.startswith("Tokens this attention head promotes via the Jacobian lens")
+
+    confounds = SimpleNamespace(
+        token_r2=0.4,
+        position_r2=0.1,
+        trigger_tokens=[SimpleNamespace(token="foo"), SimpleNamespace(token="bar")],
+        labels=None,
+    )
+    confound_text = format_confounds(confounds)
+    assert "Highest mean-activation tokens: 'foo', 'bar'." in confound_text

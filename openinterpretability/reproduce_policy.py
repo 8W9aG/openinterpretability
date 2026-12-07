@@ -34,3 +34,24 @@ def preset_dictionary(record) -> bool:
         return True
     spec = DICTIONARIES.get(ident.dictionary)
     return spec is not None and (spec.repo, spec.revision) == (profile.repo, profile.revision)
+
+
+def missing_local_weights_note(record) -> str | None:
+    """Return why a local-only dictionary's weights cannot be read here, or ``None``.
+
+    Args:
+        record: The experiment record to check.
+
+    Returns:
+        A message naming the missing local file, or ``None`` when weights are available.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> rec = SimpleNamespace(submission=SimpleNamespace(dictionary_profile=None))
+        >>> missing_local_weights_note(rec) is None
+        True
+    """
+    from openinterpretability.harness.dictionaries import missing_local_weights
+
+    missing = missing_local_weights(record.submission.dictionary_profile)
+    return f"local dictionary weights {missing} are not present here" if missing else None
