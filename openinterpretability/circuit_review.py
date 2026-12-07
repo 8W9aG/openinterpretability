@@ -29,7 +29,12 @@ MAX_MEMBERS_MEASURED = 50  # beyond this, each member's own necessity is not mea
 
 
 def pair_task(runner, pairs: list[PromptPair]) -> cm.PairTask:
-    """The pairs as token ids. Each target is its text's first token."""
+    """The pairs as token ids. Each target is its text's first token.
+
+    Args:
+        runner: Model runner whose tokenizer encodes prompts and targets.
+        pairs: Clean and corrupted prompt pairs with target tokens.
+    """
     tok = runner.tokenizer
     clean = [tok.encode(p.clean) for p in pairs]
     corrupted = [tok.encode(p.corrupted) for p in pairs]
@@ -48,6 +53,13 @@ def propose(
 
     ``base`` holds the other fields: model_name, circuit_id, explanation, roles,
     submitting_agent_model and, optionally, model_revision and supersedes.
+
+    Args:
+        runner: Model runner that scores member attribution on ``task``.
+        base: Extra hypothesis fields beyond ``task``, ``members``, and ``cluster_members``.
+        task: Circuit task whose prompt pairs drive attribution growth.
+        cluster: Initial wiring cluster member identifiers.
+        size: Target member count after attribution growth.
     """
     pairs = pair_task(runner, task.pairs)
     seed = [cm.Member.parse(m) for m in cluster if cm.MEMBER.search(m)]
@@ -63,7 +75,15 @@ def review(
     policy: CircuitPolicy,
     seed: int = 0,
 ) -> CircuitRecord:
-    """Measure ``hypothesis`` on ``probes`` and decide it."""
+    """Measure ``hypothesis`` on ``probes`` and decide it.
+
+    Args:
+        runner: Model runner that measures faithfulness and necessity.
+        hypothesis: Circuit hypothesis to evaluate.
+        probes: Reviewer holdouts and negative tasks.
+        policy: Decision thresholds and null-set count.
+        seed: Random seed for sampling null member sets.
+    """
     members = [cm.Member.parse(m) for m in hypothesis.members]
     holdouts = pair_task(runner, probes.holdouts)
     means = cm.task_means(runner, holdouts)

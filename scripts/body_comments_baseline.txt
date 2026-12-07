@@ -1,11 +1,6 @@
-openinterpretability/baseline.py::rescored
-openinterpretability/baseline.py::report
-openinterpretability/benchmark.py::freeze
-openinterpretability/blends.py::build_blend
 openinterpretability/builder/circuits.py::circuits_and_hubs
 openinterpretability/checks.py::check_registry
 openinterpretability/checks.py::_check_records
-openinterpretability/circuit_ids.py::update
 openinterpretability/cli_baseline.py::paired_row
 openinterpretability/cli_baseline.py::_readouts
 openinterpretability/cli_baseline.py::_task
@@ -42,8 +37,6 @@ openinterpretability/cli_score.py::_write_task
 openinterpretability/cli_score.py::_score_task
 openinterpretability/cli_score.py::_summary
 openinterpretability/cli_submission.py::read_specificity
-openinterpretability/concepts.py::_documents
-openinterpretability/concepts.py::build_concept
 openinterpretability/corpus.py::_sample_hub
 openinterpretability/corpus_rebuild.py::_build
 openinterpretability/crossref.py::crossref
