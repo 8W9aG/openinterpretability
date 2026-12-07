@@ -1,0 +1,1 @@
+- Add post-#9249 driving-session trajectory measurement (`docs/analyses/driver-requests.md`, #9216).
