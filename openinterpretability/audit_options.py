@@ -48,7 +48,11 @@ top_k_option = click.option(
 
 
 def open_scan_cache(enabled: bool):
-    """The default layer-scan cache, or ``None`` when ``enabled`` is false."""
+    """The default layer-scan cache, or ``None`` when ``enabled`` is false.
+
+    Args:
+        enabled: Whether to open and return the default layer-scan cache.
+    """
     from openinterpretability.harness.layer_cache import LayerCache
 
     return LayerCache.default() if enabled else None
@@ -65,12 +69,22 @@ selection_option = click.option(
 
 
 def selection(random_pick: bool, chosen: str | None) -> str:
-    """The ``provenance.selection`` of a scan."""
+    """The ``provenance.selection`` of a scan.
+
+    Args:
+        random_pick: Whether the unit was drawn at random with ``--random``.
+        chosen: Explicit ``--selection`` value for a non-random unit, or ``None``.
+    """
     return "random" if random_pick else chosen or "manual"
 
 
 def read_superposition(path: Path, unit: str):
-    """(unit, model, layer, profile) from a superposition's definition file."""
+    """(unit, model, layer, profile) from a superposition's definition file.
+
+    Args:
+        path: JSON file defining the superposition's model, layer, and profile.
+        unit: Value passed to ``--unit``; must stay at its default ``"neuron"``.
+    """
     from pydantic import ValidationError
 
     from openinterpretability.core.profiles import SuperpositionProfile
@@ -86,7 +100,16 @@ def read_superposition(path: Path, unit: str):
 
 
 def resolve_unit(unit, neuron, pole, head, feature, dictionary) -> str:
-    """The unit ``--unit`` names, or the one the other options imply."""
+    """The unit ``--unit`` names, or the one the other options imply.
+
+    Args:
+        unit: Explicit ``--unit`` choice, or ``None`` to infer it from the other options.
+        neuron: Neuron index from ``--neuron``, or ``None``.
+        pole: Pole side from ``--pole``, or ``None``.
+        head: Attention head index from ``--head``, or ``None``.
+        feature: Dictionary feature index from ``--feature``, or ``None``.
+        dictionary: Dictionary name from ``--dictionary``, or ``None``.
+    """
     if unit is None:
         unit = "head" if head is not None else "neuron"
         unit = "feature" if feature is not None or dictionary is not None else unit
