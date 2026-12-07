@@ -51,14 +51,15 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     proposer, reviewer, sessions = _agents(agents, local)
     _check_run_options(local, sessions, judge, batch)
     plan = prepared or prepare(found, ask, measure, wiki_dir)
-    labels = ", ".join(t.label for t in plan.chosen)
-    click.echo(f"Running {len(plan.chosen)} experiments, by coverage gain, until the coverage "
+    shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
+    chosen = order_by_layer(plan.chosen) if shared is not None else plan.chosen
+    labels = ", ".join(t.label for t in chosen)
+    click.echo(f"Running {len(chosen)} experiments, by coverage gain, until the coverage "
                f"reaches {plan.target:.0%}: {labels}")  # fmt: skip
     window = configured_windows().get(ask.model)
-    shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
     if hasattr(plan.meter, "shared"):  # a family's meter shares its last measure (#7873)
         plan.meter.shared = shared
-    draws = TargetedDraws(plan.chosen, reviewer, max_attempts, meter=plan.meter,
+    draws = TargetedDraws(chosen, reviewer, max_attempts, meter=plan.meter,
                           target=plan.target, limit=limit, window=window, shared=shared,
                           wait=time.sleep, rank=rank, standby=plan.standby,
                           max_total_attempts=max_total_attempts)  # fmt: skip
@@ -70,6 +71,31 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
     return ran.model_copy(update={"shares": draws.shares}), code, pending
+
+
+def order_by_layer(items: list) -> list:
+    """Group ``items`` by ``(model, layer)``, keeping each group's first appearance (#9224).
+
+    Units on the same layer run consecutively so later units reuse the cached layer scan.
+
+    Args:
+        items: Targets with ``model`` and ``layer`` attributes.
+
+    Returns:
+        The same targets, grouped by ``(model, layer)``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> a = [SimpleNamespace(model="m", layer=2, label="a"),
+        ...      SimpleNamespace(model="m", layer=5, label="b"),
+        ...      SimpleNamespace(model="m", layer=2, label="c")]
+        >>> [x.label for x in order_by_layer(a)]
+        ['a', 'c', 'b']
+    """
+    groups: dict[tuple[str, int], list] = {}
+    for item in items:
+        groups.setdefault((item.model, item.layer), []).append(item)
+    return [item for group in groups.values() for item in group]
 
 
 @dataclass(frozen=True)

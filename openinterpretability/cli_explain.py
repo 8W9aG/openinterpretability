@@ -83,10 +83,10 @@ from openinterpretability.patches.session import patched
     help="--run: runs per unit before giving up on it.",
 )  # fmt: skip
 @click.option(
-    "--parallel", default=1, show_default=True, type=click.IntRange(1),
-    help="--run: experiments at once, a process and worktree each; --run N counts across all "
-    "slots, may overshoot --target by up to N-1 in-flight runs, use 1 for large models "
-    "(#6060, #7389).",
+    "--parallel", default=1, show_default=True, type=click.IntRange(1), is_flag=False,
+    flag_value=explain_slots.DEFAULT_PARALLEL,
+    help="--run: experiments at once (bare --parallel: "
+    f"{explain_slots.DEFAULT_PARALLEL}); --run N counts across all slots (#6060, #7389, #9224).",
 )  # fmt: skip
 @click.option(
     "--record", "write_record", is_flag=True,

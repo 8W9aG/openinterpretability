@@ -11,6 +11,7 @@ from pathlib import Path
 
 import click
 
+from openinterpretability import explain_slots
 from openinterpretability.cli import cli
 from openinterpretability.core.agent_names import EXTERNAL_PREFIX
 
@@ -119,6 +120,12 @@ def _api_model(_ctx, param, value: str) -> str:
 @click.option("--batch-minutes", default=0.0, type=click.FloatRange(0),
               help="With --batch, also open the PR this many minutes after the batch's first "
               "experiment. Default: 0, no time limit.")  # fmt: skip
+@click.option(
+    "--parallel", default=1, show_default=True, type=click.IntRange(1), is_flag=False,
+    flag_value=explain_slots.DEFAULT_PARALLEL,
+    help="Experiments at once, sharing one model worker (default with bare --parallel: "
+    f"{explain_slots.DEFAULT_PARALLEL}; #9224). --max counts across all slots.",
+)  # fmt: skip
 def loop_command(
     proposer,
     reviewer,
@@ -137,6 +144,7 @@ def loop_command(
     max_turns,
     batch_size,
     batch_minutes,
+    parallel,
 ):
     """Run experiments back to back: draw, claim, audit, review, post and land each one.
 
@@ -144,25 +152,26 @@ def loop_command(
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
     """
+    import sys
+
     from openinterpretability.planner import plan_next
 
+    if parallel > 1:
+        if resume_dir is not None or worktree is not None or batch_size:
+            raise click.UsageError("--parallel can't go with --resume, --worktree or --batch")
+        raise SystemExit(explain_slots.run_slots(parallel, sys.argv, prefix="loop-run"))
     if resume_dir is not None:
         _resume_command(resume_dir, proposer, reviewer, provider, ask_provider, ask_reviewer,
                         batch_size)  # fmt: skip
         return
-    asks = None
-    if ask_provider:
-        if proposer or reviewer or provider or batch_size:
-            raise click.UsageError(
-                "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider "
-                "and --batch"
-            )
-        asks = _asks(ask_provider, ask_reviewer or ask_provider, judge_model)
-        proposer, reviewer = _asked_model(asks.proposer), _asked_model(asks.reviewer)
-    elif ask_reviewer:
-        raise click.UsageError("--ask-reviewer needs --ask")
-    else:
-        proposer, reviewer = _models(proposer, reviewer, provider)
+    proposer, reviewer, asks = _resolve_agents(
+        proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model, batch_size
+    )
+    shared = explain_slots.from_env()
+    if shared is not None:
+        worktree = worktree or explain_slots.slot_worktree()
+        plan_next = _shared_draws(plan_next, shared, max_experiments)
+        max_experiments = 0
     options = (max_experiments, epsilon, corpus, worktree, one_heavy_job, max_failures)
     batch = None
     if batch_size:
@@ -175,6 +184,77 @@ def loop_command(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
                  **extra)
     )  # fmt: skip
+
+
+def _resolve_agents(proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model,
+                    batch_size):  # fmt: skip
+    """Resolve ``(proposer, reviewer, asks)`` from CLI agent options.
+
+    Args:
+        proposer: ``--proposer``.
+        reviewer: ``--reviewer``.
+        provider: ``--provider``.
+        ask_provider: ``--ask``.
+        ask_reviewer: ``--ask-reviewer``.
+        judge_model: ``--judge-model``.
+        batch_size: ``--batch``.
+
+    Returns:
+        ``(proposer, reviewer, asks)``.
+
+    Raises:
+        click.UsageError: Incompatible agent options were given.
+    """
+    if ask_provider:
+        if proposer or reviewer or provider or batch_size:
+            raise click.UsageError(
+                "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider "
+                "and --batch"
+            )
+        asks = _asks(ask_provider, ask_reviewer or ask_provider, judge_model)
+        return _asked_model(asks.proposer), _asked_model(asks.reviewer), asks
+    if ask_reviewer:
+        raise click.UsageError("--ask-reviewer needs --ask")
+    return (*_models(proposer, reviewer, provider), None)
+
+
+def _shared_draws(plan_next, shared: explain_slots.SharedDraws, limit: int):
+    """Wrap ``plan_next`` so parallel ``loop`` slots share holds and ``--max`` (#9224).
+
+    Args:
+        plan_next: Planner draw callable.
+        shared: Shared state for the parallel run.
+        limit: Shared ``--max`` cap across all slots, or 0 for no cap.
+
+    Returns:
+        A draw callable with the same signature as ``plan_next``.
+    """
+    from openinterpretability.experiment_loop import Finished, draw_slug
+
+    def draw(wiki_dir: Path, *, epsilon: float = 0.7, claims=(), **kwargs):
+        """Lock shared state, enforce ``limit``, and hold the drawn unit.
+
+        Args:
+            wiki_dir: Registry directory.
+            epsilon: Exploration probability.
+            claims: Units already claimed by open PRs.
+            **kwargs: Extra keyword arguments forwarded to ``plan_next``.
+        """
+        stop = None
+        with shared.locked() as state:
+            if limit and state["started"] >= limit:
+                shared.release(state)
+                stop = f"ran {state['started']} experiments."
+            else:
+                # Pass active holds from peer slots as claims so two slots never draw one unit.
+                held = shared.others(state)
+                plan = plan_next(wiki_dir, epsilon=epsilon, claims=(*claims, *held), **kwargs)
+                shared.take(state, draw_slug(plan.choice) or "")
+        if stop is not None:
+            raise Finished(stop)
+        return plan
+
+    return draw
 
 
 def _resume_command(
@@ -337,20 +417,26 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
     The repository is found from git's common directory, so the answer is the same from
     inside the worktree, as after ``explain --run`` (#4475).
     """
+    import fcntl
+
     common = Path(_git("rev-parse", "--path-format=absolute", "--git-common-dir"))
     repo = common.parent
     worktree = (worktree or repo.parent / f"{repo.name}-loop").resolve()
-    if not worktree.exists():
-        from openinterpretability.git_fetch import fetch_main_or_raise
+    # Serialise worktree creation and signing config across parallel slots (#9224).
+    common.mkdir(parents=True, exist_ok=True)
+    with open(common / "oi-worktree.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not worktree.exists():
+            from openinterpretability.git_fetch import fetch_main_or_raise
 
-        fetch_main_or_raise(click.ClickException, "git fetch failed")  # retried on a lock (#7533)
-        # -f: git may still list a worktree whose folder was deleted, and then refuses the
-        # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
-        _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
-    if (worktree / ".git").exists():
-        from openinterpretability.signing import configure_git_signing
+            fetch_main_or_raise(click.ClickException, "git fetch failed")  # retried (#7533)
+            # -f: git may still list a worktree whose folder was deleted, and then refuses the
+            # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
+            _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
+        if (worktree / ".git").exists():
+            from openinterpretability.signing import configure_git_signing
 
-        configure_git_signing(worktree)
+            configure_git_signing(worktree)
     return repo, worktree
 
 
