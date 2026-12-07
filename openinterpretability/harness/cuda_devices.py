@@ -24,7 +24,11 @@ NVIDIA_SMI = ["nvidia-smi", "--query-gpu=index,utilization.gpu", "--format=csv,n
 
 
 def parse_nvidia_smi(output: str) -> dict[int, float]:
-    """Each GPU's utilization from ``nvidia-smi`` output, by index. Bad lines are skipped."""
+    """Each GPU's utilization from ``nvidia-smi`` output, by index. Bad lines are skipped.
+
+    Args:
+        output: Raw CSV text printed by ``nvidia-smi``.
+    """
     found = {}
     for line in output.splitlines():
         parts = [p.strip() for p in line.split(",")]
@@ -37,6 +41,7 @@ def parse_nvidia_smi(output: str) -> dict[int, float]:
 
 
 def _read() -> dict[int, float] | None:
+    """Run ``nvidia-smi`` and return each GPU's utilization, or ``None`` on failure."""
     try:
         out = subprocess.run(NVIDIA_SMI, capture_output=True, text=True, timeout=10, check=True)
     except (OSError, subprocess.SubprocessError):
@@ -45,7 +50,12 @@ def _read() -> dict[int, float] | None:
 
 
 def utilization(samples: int = GPU_SAMPLES, seconds: float = GPU_SAMPLE_SECONDS):
-    """Each GPU's mean utilization over ``samples`` readings, or None if it can't be read."""
+    """Each GPU's mean utilization over ``samples`` readings, or None if it can't be read.
+
+    Args:
+        samples: Number of ``nvidia-smi`` readings to average.
+        seconds: Pause in seconds between consecutive readings.
+    """
     readings: list[dict[int, float]] = []
     for i in range(samples):
         if i:
@@ -61,7 +71,14 @@ def utilization(samples: int = GPU_SAMPLES, seconds: float = GPU_SAMPLE_SECONDS)
 def choose_cuda(
     count: int, jobs: dict[int, list[int]], percents: dict[int, float] | None, busy: float
 ) -> DevicePlan:
-    """The first of ``count`` GPUs that is free, else the CPU."""
+    """The first of ``count`` GPUs that is free, else the CPU.
+
+    Args:
+        count: Number of CUDA GPUs visible on this machine.
+        jobs: Mapping from GPU index to active lease process IDs.
+        percents: Mapping from GPU index to mean utilization percentage, or ``None``.
+        busy: Utilization percentage above which a GPU counts as busy.
+    """
     reasons = []
     for gpu in range(count):
         others = jobs.get(gpu)
@@ -81,7 +98,11 @@ def choose_cuda(
 
 
 def plan_cuda(busy: float) -> DevicePlan:
-    """The plan on this machine's CUDA GPUs."""
+    """The plan on this machine's CUDA GPUs.
+
+    Args:
+        busy: Utilization percentage above which a GPU counts as busy.
+    """
     import torch
 
     count = torch.cuda.device_count()

@@ -307,6 +307,10 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
         # -f: git may still list a worktree whose folder was deleted, and then refuses the
         # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
         _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
+    if (worktree / ".git").exists():
+        from openinterpretability.signing import configure_git_signing
+
+        configure_git_signing(worktree)
     return repo, worktree
 
 

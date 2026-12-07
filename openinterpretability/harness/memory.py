@@ -18,17 +18,32 @@ A streamed scan reads its layers once per batch, so it uses larger batches
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator, Mapping
-from contextlib import AbstractContextManager, contextmanager, nullcontext, suppress
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Literal
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 
 import click
 import torch
 from torch import nn
 
-MemoryMode = Literal["auto", "normal", "stream"]
+from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exported
+    MemoryMode,
+    MemoryPlan,
+    OpenCheckpoint,
+    _empty_model,
+    _gb,
+    _itemsize,
+    _layers_path,
+    _recompute_wrapper,
+    _snapshot,
+    checkpoint_bytes,
+    keep_checkpoint_open,
+    loaded,
+    offload_dir,
+    plan,
+    stream_device,
+    stream_device_map,
+    weights_bytes,
+)
 
 # What a scan or review holds beyond the weights, measured on CPU in float32. It is about
 # 2.5–3 GB for GPT-2 and Qwen2.5-0.5B and 1.5B (docs/experiments.md, Memory).
@@ -47,7 +62,11 @@ _requested: MemoryMode = "auto"
 
 
 def request(mode: MemoryMode) -> None:
-    """Set the mode that the next model load uses (the ``--memory`` option)."""
+    """Set the mode that the next model load uses (the ``--memory`` option).
+
+    Args:
+        mode: Memory loading strategy (``"auto"``, ``"normal"``, or ``"stream"``).
+    """
     global _requested
     _requested = mode
 
@@ -57,16 +76,6 @@ def requested() -> MemoryMode:
     return _requested
 
 
-@dataclass(frozen=True)
-class MemoryPlan:
-    """Whether to stream a model, and the numbers that decided it."""
-
-    stream: bool
-    need_bytes: int | None  # weights at the chosen dtype, plus the working margin
-    available_bytes: int | None  # free RAM plus free swap
-    reason: str
-
-
 def available_bytes(device: str | torch.device | None = None) -> int | None:
     """Free memory to plan for on ``device``, or ``None`` when it can't be read.
 
@@ -74,6 +83,9 @@ def available_bytes(device: str | torch.device | None = None) -> int | None:
     swap. ``device`` defaults to the one the last model loaded on.
     ``$OPENINTERPRETABILITY_MEMORY_GB`` overrides it, to run as if only that much were free: on a
     shared machine, or to test streaming on a large one.
+
+    Args:
+        device: Target execution device, or ``None`` to reuse the last loaded device.
     """
     budget = os.environ.get(MEMORY_ENV)
     if budget:
@@ -92,42 +104,13 @@ def available_bytes(device: str | torch.device | None = None) -> int | None:
 _budget_device = "cpu"  # where the last model was loaded: what available_bytes plans for
 
 
-def checkpoint_bytes(snapshot: Path) -> int:
-    """Total size of the safetensors (else PyTorch) weight files in a model snapshot."""
-    files = list(snapshot.glob("*.safetensors")) or list(snapshot.glob("*.bin"))
-    return sum(f.stat().st_size for f in files)
-
-
-def weights_bytes(snapshot: Path, config, dtype: torch.dtype | str) -> int:
-    """The weights' size in memory at ``dtype``: the checkpoint scaled from its own dtype."""
-    stored = getattr(config, "torch_dtype", None) or getattr(config, "dtype", None)
-    size = checkpoint_bytes(snapshot)
-    if dtype == "auto" or stored is None:
-        return size
-    stored = getattr(torch, stored) if isinstance(stored, str) else stored
-    return size * _itemsize(dtype) // _itemsize(stored)
-
-
-def plan(
-    mode: MemoryMode, need: int | None, have: int | None, where: str = "RAM and swap"
-) -> MemoryPlan:
-    """Decide whether to stream: always for ``stream``, never for ``normal``.
-
-    For ``auto``, stream only when ``need`` is known to exceed ``have``, the free
-    memory ``where`` names.
-    """
-    if mode == "stream":
-        return MemoryPlan(True, need, have, "--memory stream")
-    if mode == "normal" or need is None or have is None:
-        return MemoryPlan(False, need, have, f"--memory {mode}")
-    if need <= have:
-        return MemoryPlan(False, need, have, "the model fits")
-    reason = f"it needs about {_gb(need)} and {_gb(have)} is free ({where})"
-    return MemoryPlan(True, need, have, reason)
-
-
 def warn(memory: MemoryPlan, model_name: str) -> None:
-    """Say on stderr that ``model_name`` streams from disk, and why."""
+    """Say on stderr that ``model_name`` streams from disk, and why.
+
+    Args:
+        memory: Streaming plan carrying the explanation text.
+        model_name: Name or path of the model being loaded.
+    """
     click.echo(
         f"Streaming {model_name} from disk, because {memory.reason}. This is much "
         "slower: every forward pass reads its layers from disk. Pass --memory normal "
@@ -143,6 +126,13 @@ def load_causal_lm(model_name: str, device: str, dtype, revision: str | None, **
     place, so streaming writes no copy of them. A mixture-of-experts checkpoint that
     stores each expert apart is the exception. transformers stacks its experts as it
     loads, and streaming writes the stacks to :func:`offload_dir`.
+
+    Args:
+        model_name: Local checkpoint directory or Hugging Face model repository id.
+        device: Requested execution device string.
+        dtype: Torch dtype or ``"auto"`` passed to ``AutoModelForCausalLM.from_pretrained``.
+        revision: Optional Git revision of ``model_name``.
+        **extra: Extra keyword arguments forwarded to ``from_pretrained``.
     """
     from transformers import AutoModelForCausalLM
 
@@ -176,116 +166,15 @@ def load_causal_lm(model_name: str, device: str, dtype, revision: str | None, **
     return model
 
 
-def stream_device(device: str) -> str:
-    """Where a streamed model runs: ``device`` if it is CUDA, else the CPU.
-
-    On CUDA the embeddings, the final norm and the head stay on the GPU. Each layer is
-    read from disk and copied to the GPU when a pass reaches it. ``from_pretrained``
-    with a device map on MPS ends in a segmentation fault (transformers 5.20), so MPS
-    streams on the CPU.
-    """
-    return device if torch.device(device).type == "cuda" else "cpu"
-
-
-class OpenCheckpoint(Mapping):
-    """``accelerate``'s offloaded weights, read from safetensors files that stay open.
-
-    ``accelerate`` opens the checkpoint file again for each tensor it reads. On
-    Qwen2.5-0.5B that took about 19 ms a tensor, and a pass reads 288 tensors. So it was
-    5.6 s of a 5.9 s pass over 16 tokens. With each file opened once, the pass took
-    0.18 s, and 0.14 s whole. The tensors read are the same. An open file is
-    memory-mapped. The pages it reads are in the file cache, which the system can free.
-    They are not the process's own memory.
-    """
-
-    def __init__(self, loader, device: str = "cpu") -> None:
-        self.loader = loader  # accelerate's OffloadedWeightsLoader
-        self.files: dict[str, object] = {}
-        self.device = torch.device(device)  # where the layers run: tensors are sent there
-
-    def _locate(self, key: str) -> tuple[object, str, dict] | None:
-        """Open the safetensors file for ``key`` if offloaded, else return ``None``.
-
-        Args:
-            key: Weight key to locate in ``self.loader``.
-
-        Returns:
-            ``(handle, weight_name, info)`` for an offloaded tensor, or ``None``.
-        """
-        info = self.loader.index.get(key)
-        if key in self.loader.state_dict or not info or not info.get("safetensors_file"):
-            return None
-        path = info["safetensors_file"]
-        if path not in self.files:
-            from safetensors import safe_open
-
-            self.files[path] = safe_open(path, framework="pt", device="cpu")
-        return self.files[path], info.get("weight_name", key), info
-
-    def __getitem__(self, key: str) -> torch.Tensor:
-        found = self._locate(key)
-        if found is None:
-            return self.loader[key]
-        handle, name, info = found
-        return self._sent(handle.get_tensor(name), info)
-
-    def slice(self, key: str, index: int) -> torch.Tensor:
-        """Row ``index`` of the stacked tensor ``key``, read without reading the rest.
-
-        A mixture-of-experts layer stacks its experts in one tensor. A pass reads only
-        the experts its tokens are routed to (:mod:`openinterpretability.harness.moe`).
-        """
-        found = self._locate(key)
-        if found is None:
-            return self.loader[key][index]
-        handle, name, info = found
-        return self._sent(handle.get_slice(name)[index], info)
-
-    def _sent(self, tensor: torch.Tensor, info: dict) -> torch.Tensor:
-        """``tensor`` on the layers' device, then at its dtype.
-
-        On a GPU it is sent in the checkpoint's dtype and converted there. Take a float32
-        run of Qwen2.5-0.5B, whose checkpoint is bfloat16. A streamed pass then took 0.66 s
-        on an RTX 4070 Ti, against 2.8 s converted on the CPU first.
-        """
-        tensor = tensor.to(self.device)
-        return tensor.to(getattr(torch, info["dtype"])) if "dtype" in info else tensor
-
-    def __iter__(self) -> Iterator[str]:
-        return iter(self.loader)
-
-    def __len__(self) -> int:
-        return len(self.loader)
-
-
-def keep_checkpoint_open(model: nn.Module, device: str = "cpu") -> None:
-    """Make every streamed module of ``model`` read through one :class:`OpenCheckpoint`.
-
-    ``device`` is where the layers run (:func:`stream_device`).
-    """
-    from accelerate.utils import PrefixedDataset
-
-    opened: dict[int, OpenCheckpoint] = {}
-    for module in model.modules():
-        weights = getattr(getattr(module, "_hf_hook", None), "weights_map", None)
-        if isinstance(weights, PrefixedDataset) and hasattr(weights.dataset, "index"):
-            key = id(weights.dataset)
-            weights.dataset = opened.setdefault(key, OpenCheckpoint(weights.dataset, device))
-
-
-def offload_dir() -> Path:
-    """Where ``accelerate`` may write weights it can't read in place (a ``.bin`` checkpoint).
-
-    ``$XDG_CACHE_HOME/openinterpretability/offload``, else
-    ``~/.cache/openinterpretability/offload``. It stays empty for a safetensors checkpoint.
-    """
-    from openinterpretability.core.legacy_names import cache_base
-
-    return cache_base() / "offload"
-
-
 def _plan_load(model_name: str, dtype, revision: str | None, device: str = "cpu") -> MemoryPlan:
-    """The streaming decision for loading ``model_name`` at ``dtype`` on ``device``."""
+    """The streaming decision for loading ``model_name`` at ``dtype`` on ``device``.
+
+    Args:
+        model_name: Local checkpoint directory or Hugging Face model repository id.
+        dtype: Requested load dtype or ``"auto"``.
+        revision: Optional Git revision of ``model_name``.
+        device: Requested execution device string.
+    """
     mode = requested()
     if mode == "normal":
         return plan(mode, None, None)
@@ -301,68 +190,18 @@ def _plan_load(model_name: str, dtype, revision: str | None, device: str = "cpu"
     return plan(mode, need, available_bytes(device), "on the GPU" if on_gpu else "RAM and swap")
 
 
-def _snapshot(model_name: str, revision: str | None) -> Path:
-    """The local folder that holds ``model_name``'s weights, downloading them if needed."""
-    if Path(model_name).is_dir():
-        return Path(model_name)
-    from huggingface_hub import snapshot_download
-
-    patterns = ["*.json", "*.safetensors"]
-    return Path(snapshot_download(model_name, revision=revision, allow_patterns=patterns))
-
-
-def _empty_model(model_name: str, revision: str | None) -> nn.Module:
-    """``model_name``'s architecture with every weight on the meta device (no memory)."""
-    from accelerate import init_empty_weights
-    from transformers import AutoConfig, AutoModelForCausalLM
-
-    config = AutoConfig.from_pretrained(model_name, revision=revision)
-    with init_empty_weights():
-        return AutoModelForCausalLM.from_config(config)
-
-
-def _layers_path(model: nn.Module, model_name: str) -> str:
-    """The dotted path of ``model``'s decoder layers."""
-    from openinterpretability.harness.hooks import LAYER_PATHS, _try_path
-
-    for path in LAYER_PATHS:
-        layers = _try_path(model, path)
-        if isinstance(layers, nn.ModuleList) and len(layers) > 0:
-            return path
-    from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-
-    raise ArchitectureNotSupportedError(f"no decoder layers found on {model_name}")
-
-
-def stream_device_map(model: nn.Module, layers_path: str, resident: str = "cpu") -> dict[str, str]:
-    """An ``accelerate`` device map with each decoder layer on disk, the rest on ``resident``.
-
-    ``model`` may be on the meta device. ``layers_path`` names its decoder layers.
-    ``accelerate`` runs the layers on the first device in the map that isn't the CPU or
-    the disk. So they run on the GPU when ``resident`` is one.
-    """
-    device_map: dict[str, str] = {}
-
-    def assign(module: nn.Module, prefix: str) -> None:
-        for name, child in module.named_children():
-            path = f"{prefix}{name}"
-            if path == layers_path:
-                device_map.update({f"{path}.{i}": "disk" for i in range(len(child))})
-            elif layers_path.startswith(path + "."):
-                assign(child, path + ".")
-            else:
-                device_map[path] = resident
-
-    assign(model, "")
-    return device_map
-
-
 def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int) -> int:
     """A streamed scan's batch: the tokens whose activations fit in half of ``have``.
 
     One token of one layer holds about 4 residual-width and 3 MLP-width vectors at once
     (the residual, attention and MLP inputs and outputs). The result is between
     ``floor`` and :data:`STREAM_BATCH_TOKENS_MAX`.
+
+    Args:
+        config: Model configuration carrying hidden and MLP widths.
+        dtype: Activation tensor dtype used to estimate bytes per token.
+        have: Free memory in bytes, or ``None`` when unknown.
+        floor: Minimum token count returned even when memory is tight or unknown.
     """
     width = getattr(config, "hidden_size", None) or getattr(config, "n_embd", None)
     inner = getattr(config, "intermediate_size", None) or getattr(config, "n_inner", None)
@@ -381,6 +220,12 @@ def stream_rows(runner, tokens_per_row: int, default: int, *, logits: bool) -> i
     A pass that returns ``logits`` holds them and one log-softmax copy: 1.2 MB a token at
     Qwen2.5's 151,936 tokens. Rows are independent, so only float rounding changes. The
     result is at least ``default`` and at most :data:`STREAM_ROWS_MAX`.
+
+    Args:
+        runner: Hook runner holding the loaded model.
+        tokens_per_row: Sequence length of one batched prompt row.
+        default: Row count used for non-streamed models and as the lower bound.
+        logits: Whether the pass keeps full-vocabulary logits and log-probabilities.
     """
     have = available_bytes()
     if not is_streamed(runner.model) or have is None:
@@ -402,26 +247,17 @@ _sharing = 1  # how many passes run at once (openinterpretability.harness.layer_
 
 @contextmanager
 def shared_by(passes: int) -> Iterator[None]:
-    """Plan each pass's memory as a share of the budget while ``passes`` run at once."""
+    """Plan each pass's memory as a share of the budget while ``passes`` run at once.
+
+    Args:
+        passes: Number of concurrent forward passes sharing the memory budget.
+    """
     global _sharing
     previous, _sharing = _sharing, max(1, passes)
     try:
         yield
     finally:
         _sharing = previous
-
-
-def loaded(module: nn.Module) -> AbstractContextManager:
-    """A context in which ``module``'s own weights are real tensors, also when streamed.
-
-    A streamed module keeps its weights on the meta device between passes. Read them
-    inside this context, and copy what must outlive it. Child modules are not loaded.
-    """
-    if getattr(module, "_hf_hook", None) is None:
-        return nullcontext()
-    from accelerate.utils import align_module_device
-
-    return align_module_device(module)
 
 
 @contextmanager
@@ -438,26 +274,23 @@ def recompute_below(runner, layer: int) -> Iterator[None]:
     ``layer`` itself isn't recomputed, since a hook there may end the forward pass. The
     key-value cache is off, since a recomputed layer would add to it twice. A model that
     isn't streamed is left as it is.
+
+    Args:
+        runner: Hook runner holding the model and decoder layer list.
+        layer: Target layer index; every layer strictly below it is recomputed.
     """
     if not is_streamed(runner.model):
         yield
         return
     from torch.utils.checkpoint import checkpoint
 
-    def recomputed(forward):
-        def run(*args, **kwargs):
-            if not torch.is_grad_enabled():
-                return forward(*args, **kwargs)
-            return checkpoint(forward, *args, use_reentrant=False, **kwargs)
-
-        return run
-
     config = runner.model.config
+    # Turn off the KV cache so recomputed layers do not append duplicate entries.
     use_cache, config.use_cache = getattr(config, "use_cache", None), False
     blocks = list(runner.layers)[:layer]
     forwards = [block.forward for block in blocks]
     for block, forward in zip(blocks, forwards, strict=True):
-        block.forward = recomputed(forward)
+        block.forward = _recompute_wrapper(forward, checkpoint)
     try:
         yield
     finally:
@@ -467,14 +300,9 @@ def recompute_below(runner, layer: int) -> Iterator[None]:
 
 
 def is_streamed(model: nn.Module) -> bool:
-    """Whether some of ``model``'s weights stay on disk between passes."""
+    """Whether some of ``model``'s weights stay on disk between passes.
+
+    Args:
+        model: Loaded language model to check for meta-device parameters.
+    """
     return any(p.device.type == "meta" for p in model.parameters())
-
-
-def _itemsize(dtype: torch.dtype | str) -> int:
-    dtype = getattr(torch, dtype) if isinstance(dtype, str) else dtype
-    return torch.empty((), dtype=dtype).element_size()
-
-
-def _gb(n: int) -> str:
-    return f"{n / 2**30:.1f} GB"

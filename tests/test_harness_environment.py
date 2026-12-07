@@ -62,3 +62,21 @@ def test_a_missing_cpuinfo_and_no_processor_gives_no_name(monkeypatch, tmp_path)
     monkeypatch.setattr(environment.platform, "processor", lambda: "")
     monkeypatch.setattr(environment, "Path", lambda path: tmp_path / "missing")
     assert device_name(torch.device("cpu")) is None
+
+
+def test_run_environment_reads_commit_hash_from_model_config(tiny_gpt2, monkeypatch):
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    runner.model_revision = None
+    monkeypatch.setattr(tiny_gpt2.config, "_commit_hash", "deadbeef", raising=False)
+    assert run_environment(runner).model_revision == "deadbeef"
+
+
+def test_a_mac_sysctl_subprocess_error_falls_back(monkeypatch, tmp_path):
+    def broken(*args, **kwargs):
+        raise subprocess.SubprocessError("sysctl failed")
+
+    monkeypatch.setattr(environment.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(environment.subprocess, "run", broken)
+    monkeypatch.setattr(environment, "Path", lambda path: tmp_path / "missing")
+    monkeypatch.setattr(environment.platform, "processor", lambda: "arm")
+    assert device_name(torch.device("cpu")) == "arm"

@@ -65,13 +65,23 @@ class ChosenStop(UnauditableDraw):
 
 
 def draw_path(wiki_dir: Path, draw: UnauditableDraw) -> Path:
-    """Where ``draw`` is stored: ``draws/<slug>/<timestamp>.json`` under ``wiki_dir``."""
+    """Where ``draw`` is stored: ``draws/<slug>/<timestamp>.json`` under ``wiki_dir``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds draw records.
+        draw: Unauditable draw record whose file path to build.
+    """
     stamp = draw.timestamp.strftime("%Y%m%dT%H%M%SZ")
     return draws_dir(wiki_dir) / draw.identifier.slug / f"{stamp}.json"
 
 
 def write_draw(draw: UnauditableDraw, wiki_dir: Path) -> Path:
-    """Store ``draw`` (write-once: an existing file is left as it is)."""
+    """Store ``draw`` (write-once: an existing file is left as it is).
+
+    Args:
+        draw: Unauditable draw record to write to disk.
+        wiki_dir: Root wiki directory where draws live.
+    """
     path = draw_path(wiki_dir, draw)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,30 +90,51 @@ def write_draw(draw: UnauditableDraw, wiki_dir: Path) -> Path:
 
 
 def draw_files(wiki_dir: Path) -> Iterator[Path]:
-    """Every draw file under ``wiki_dir``, sorted by path; none without a draws directory."""
+    """Every draw file under ``wiki_dir``, sorted by path; none without a draws directory.
+
+    Args:
+        wiki_dir: Root wiki directory to scan for draw JSON files.
+    """
     root = draws_dir(wiki_dir)
     yield from sorted(root.rglob("*.json")) if root.is_dir() else ()
 
 
 def load_draws(wiki_dir: Path) -> list[UnauditableDraw]:
-    """Every recorded draw, oldest first."""
+    """Every recorded draw, oldest first.
+
+    Args:
+        wiki_dir: Root wiki directory to load draw records from.
+    """
     draws = [UnauditableDraw.model_validate_json(p.read_text()) for p in draw_files(wiki_dir)]
     return sorted(draws, key=lambda d: d.timestamp)
 
 
 def stop_path(wiki_dir: Path, stop: ChosenStop) -> Path:
-    """Where ``stop`` is stored: ``stops/<slug>/<timestamp>.json`` under ``wiki_dir``."""
+    """Where ``stop`` is stored: ``stops/<slug>/<timestamp>.json`` under ``wiki_dir``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds stop records.
+        stop: Chosen-unit stop record whose file path to build.
+    """
     stamp = stop.timestamp.strftime("%Y%m%dT%H%M%SZ")
     return stops_dir(wiki_dir) / stop.identifier.slug / f"{stamp}.json"
 
 
 def stop_files(wiki_dir: Path) -> Iterator[Path]:
-    """Every stop file under ``wiki_dir``, sorted by path; none without a stops directory."""
+    """Every stop file under ``wiki_dir``, sorted by path; none without a stops directory.
+
+    Args:
+        wiki_dir: Root wiki directory to scan for stop JSON files.
+    """
     root = stops_dir(wiki_dir)
     yield from sorted(root.rglob("*.json")) if root.is_dir() else ()
 
 
 def load_stops(wiki_dir: Path) -> list[ChosenStop]:
-    """Every recorded stop of a chosen unit, oldest first."""
+    """Every recorded stop of a chosen unit, oldest first.
+
+    Args:
+        wiki_dir: Root wiki directory to load stop records from.
+    """
     stops = [ChosenStop.model_validate_json(p.read_text()) for p in stop_files(wiki_dir)]
     return sorted(stops, key=lambda s: s.timestamp)

@@ -37,7 +37,11 @@ class Member:
 
     @classmethod
     def parse(cls, text: str) -> Member:
-        """From ``L4/N2999``, ``L7/H2`` or a unit page such as ``models/m/L4/N2999.html``."""
+        """From ``L4/N2999``, ``L7/H2`` or a unit page such as ``models/m/L4/N2999.html``.
+
+        Args:
+            text: Unit label or page path containing ``L<layer>/<kind><index>``.
+        """
         found = MEMBER.search(text)
         if found is None:
             raise ValueError(f"not a neuron or head: {text}")
@@ -52,6 +56,12 @@ class PairTask:
 
     The metric is logit(the clean prompt's target) − logit(the corrupted prompt's) at
     the last position.
+
+    Args:
+        clean: Token ID sequences for the clean prompts.
+        corrupted: Token ID sequences for the paired corrupted prompts.
+        good: Target token ID predicted by each clean prompt.
+        bad: Competing target token ID predicted by each corrupted prompt.
     """
 
     def __init__(self, clean, corrupted, good, bad):
@@ -61,13 +71,23 @@ class PairTask:
             raise ValueError("a clean prompt and its pair have different token counts")
 
     def metric(self, logits: torch.Tensor) -> torch.Tensor:
-        """The metric of each prompt."""
+        """The metric of each prompt.
+
+        Args:
+            logits: Model output logits of shape ``[batch, seq, vocab]``.
+        """
         last = logits[:, -1].float()
         rows = torch.arange(last.shape[0], device=last.device)
         return last[rows, self.good.to(last.device)] - last[rows, self.bad.to(last.device)]
 
 
 def _by_layer(members: Iterable[Member], kind: str) -> dict[int, list[int]]:
+    """Group member indices by layer for one member ``kind``.
+
+    Args:
+        members: Circuit members to filter and group.
+        kind: Member kind to keep (``"N"`` for neurons or ``"H"`` for heads).
+    """
     out: dict[int, list[int]] = {}
     for m in members:
         if m.kind == kind:
@@ -76,19 +96,42 @@ def _by_layer(members: Iterable[Member], kind: str) -> dict[int, list[int]]:
 
 
 def _encode(runner, ids: torch.Tensor) -> dict:
+    """Wrap token IDs in an input mapping on ``runner``'s device.
+
+    Args:
+        runner: Hook runner supplying the target device.
+        ids: Token ID tensor of shape ``[batch, seq]``.
+    """
     return {"input_ids": ids.to(runner.device)}
 
 
 @torch.no_grad()
 def task_means(runner, task: PairTask) -> tuple[dict, dict]:
-    """``(neurons, heads)``: each layer's mean activation over the task's prompts, by position."""
+    """``(neurons, heads)``: each layer's mean activation over the task's prompts, by position.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        task: Prompt pairs whose activations are averaged.
+    """
     neurons: dict[int, torch.Tensor] = {}
     heads: dict[int, torch.Tensor] = {}
     both = torch.cat([task.clean, task.corrupted])
     layers = range(runner.n_layers)
 
     def keep(store, layer):
+        """Build a forward hook that saves the mean activation for ``layer``.
+
+        Args:
+            store: Dictionary mapping layer index to its mean activation tensor.
+            layer: Layer index to record into ``store``.
+        """
+
         def record(act):
+            """Store the batch-mean activation for the bound layer.
+
+            Args:
+                act: Layer activation tensor from the combined clean and corrupted pass.
+            """
             store[layer] = act.float().mean(0)
 
         return record
@@ -100,7 +143,15 @@ def task_means(runner, task: PairTask) -> tuple[dict, dict]:
 
 
 def _masks(runner, members, kind: str, keep: bool, layer: int) -> torch.Tensor | None:
-    """The positions to replace with the mean in one layer, or None for none."""
+    """The positions to replace with the mean in one layer, or None for none.
+
+    Args:
+        runner: Hook runner providing layer widths and head dimensions.
+        members: Circuit members that are either ablated or kept.
+        kind: Member kind (``"N"`` for neurons or ``"H"`` for heads).
+        keep: Whether to ablate every unit except ``members``.
+        layer: Layer index for which to build the mask.
+    """
     head_dim = runner.head_dim(layer) if kind == "H" else 1
     width = runner.n_heads * head_dim if kind == "H" else runner.mlp_width(layer)
     chosen = _by_layer(members, kind).get(layer, [])
@@ -116,6 +167,13 @@ def ablated(runner, task: PairTask, means, members=(), keep: bool = False) -> fl
 
     With ``keep``, every neuron and head *but* ``members`` is ablated; otherwise only
     ``members`` are. ``keep`` with no members ablates everything.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        task: Prompt pairs scored on their clean prompts.
+        means: ``(neuron_means, head_means)`` tuple from :func:`task_means`.
+        members: Circuit members to ablate, or to keep when ``keep`` is true.
+        keep: Whether to ablate every unit except ``members``.
     """
     neuron_means, head_means = means
     hooks: dict[str, dict[int, object]] = {"N": {}, "H": {}}
@@ -126,7 +184,15 @@ def ablated(runner, task: PairTask, means, members=(), keep: bool = False) -> fl
                 continue
             m, mean = mask.to(runner.device), store[layer]
 
+            # Bind mask and mean as defaults so each layer's hook keeps its own tensors.
             def replace(act, m=m, mean=mean):
+                """Replace masked positions of ``act`` with their task mean.
+
+                Args:
+                    act: Layer activation tensor during the forward pass.
+                    m: Boolean mask marking positions to replace.
+                    mean: Precomputed mean activation tensor for this layer.
+                """
                 return torch.where(m, mean.to(act.dtype), act)
 
             hooks[kind][layer] = replace
@@ -136,7 +202,14 @@ def ablated(runner, task: PairTask, means, members=(), keep: bool = False) -> fl
 
 
 def measures(runner, task: PairTask, means, members) -> dict:
-    """Faithfulness and necessity of ``members``, relative to ablating everything."""
+    """Faithfulness and necessity of ``members``, relative to ablating everything.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        task: Prompt pairs on which faithfulness and necessity are measured.
+        means: ``(neuron_means, head_means)`` tuple from :func:`task_means`.
+        members: Circuit members to evaluate.
+    """
 
     def ablate(chosen=(), keep=False):
         """The mean metric with ``chosen`` ablated.
@@ -179,7 +252,13 @@ def ratios(ablate, members) -> dict:
 
 
 def random_like(runner, members, rng: random.Random) -> list[Member]:
-    """Random members with the same layers and kinds as ``members``."""
+    """Random members with the same layers and kinds as ``members``.
+
+    Args:
+        runner: Hook runner providing layer widths and head counts.
+        members: Template members whose layers and kinds are matched.
+        rng: Random number generator for reproducible draws.
+    """
     out = []
     for m in members:
         size = runner.n_heads if m.kind == "H" else runner.mlp_width(m.layer)
@@ -191,6 +270,14 @@ def null_necessity(runner, task, means, members, sets: int = 64, seed: int = 0) 
     """Necessity of ``sets`` random member sets like ``members``, sorted.
 
     Each set is a pass over every pair, so a :class:`~.progress.Progress` reports the count.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        task: Prompt pairs scored for each random member set.
+        means: ``(neuron_means, head_means)`` tuple from :func:`task_means`.
+        members: Template members whose layers and kinds are matched.
+        sets: Number of random member sets to evaluate.
+        seed: Seed for the random draw of comparison sets.
     """
     from labinacan.progress import Progress
 
@@ -201,39 +288,69 @@ def null_necessity(runner, task, means, members, sets: int = 64, seed: int = 0) 
     return sorted(found)
 
 
+def _record_hook(store: dict[int, torch.Tensor], layer: int):
+    """Build a forward hook that saves detached activations for ``layer``.
+
+    Args:
+        store: Dictionary mapping layer index to its detached activation tensor.
+        layer: Layer index to record into ``store``.
+    """
+
+    def fn(act: torch.Tensor) -> None:
+        """Store a detached copy of ``act`` for the bound layer.
+
+        Args:
+            act: Layer activation tensor from the clean forward pass.
+        """
+        store[layer] = act.detach()
+
+    return fn
+
+
+def _hold_hook(store: dict[int, torch.Tensor], layer: int):
+    """Build a forward hook that swaps in a gradient-tracking leaf for ``layer``.
+
+    Args:
+        store: Dictionary mapping layer index to its gradient-tracking leaf tensor.
+        layer: Layer index to record into ``store``.
+    """
+
+    # A leaf in place of the activation: the model's own weights may not track grad.
+    def fn(act: torch.Tensor) -> torch.Tensor:
+        """Replace ``act`` with a detached leaf that records gradients.
+
+        Args:
+            act: Layer activation tensor from the corrupted forward pass.
+        """
+        leaf = act.detach().requires_grad_(True)
+        store[layer] = leaf
+        return leaf
+
+    return fn
+
+
 def attribution(runner, task: PairTask) -> dict[Member, float]:
     """Each neuron's and head's attribution patching score on ``task``, summed over prompts.
 
     The score is (clean − corrupted activation) · ∂metric/∂activation, at the corrupted
     prompts. A head's score sums over its slice of the attention output.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        task: Prompt pairs whose clean and corrupted passes give the scores.
     """
     clean_n: dict[int, torch.Tensor] = {}
     clean_h: dict[int, torch.Tensor] = {}
     layers = range(runner.n_layers)
 
-    def record(store, layer):
-        def fn(act):
-            store[layer] = act.detach()
-
-        return fn
-
-    with torch.no_grad(), runner.hooks({n: record(clean_n, n) for n in layers}, None,
-                                       {n: record(clean_h, n) for n in layers}):  # fmt: skip
+    with torch.no_grad(), runner.hooks({n: _record_hook(clean_n, n) for n in layers}, None,
+                                       {n: _record_hook(clean_h, n) for n in layers}):  # fmt: skip
         runner.forward(_encode(runner, task.clean))
     held_n: dict[int, torch.Tensor] = {}
     held_h: dict[int, torch.Tensor] = {}
 
-    def hold(store, layer):
-        # A leaf in place of the activation: the model's own weights may not track grad.
-        def fn(act):
-            leaf = act.detach().requires_grad_(True)
-            store[layer] = leaf
-            return leaf
-
-        return fn
-
-    with torch.enable_grad(), runner.hooks({n: hold(held_n, n) for n in layers}, None,
-                                           {n: hold(held_h, n) for n in layers}):  # fmt: skip
+    with torch.enable_grad(), runner.hooks({n: _hold_hook(held_n, n) for n in layers}, None,
+                                           {n: _hold_hook(held_h, n) for n in layers}):  # fmt: skip
         task.metric(runner.forward(_encode(runner, task.corrupted))).sum().backward()
     scores: dict[Member, float] = {}
     for layer in layers:
@@ -248,7 +365,13 @@ def attribution(runner, task: PairTask) -> dict[Member, float]:
 
 
 def grow(seed: Iterable[Member], scores: dict[Member, float], size: int) -> list[Member]:
-    """``seed`` plus the members of highest absolute attribution, up to ``size`` in all."""
+    """``seed`` plus the members of highest absolute attribution, up to ``size`` in all.
+
+    Args:
+        seed: Initial members to keep in the grown circuit.
+        scores: Attribution score for every candidate member.
+        size: Target total number of members.
+    """
     chosen = list(dict.fromkeys(seed))
     for m in sorted(scores, key=lambda m: -abs(scores[m])):
         if len(chosen) >= size:

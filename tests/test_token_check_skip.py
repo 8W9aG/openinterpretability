@@ -39,6 +39,15 @@ def test_the_planted_split_probes_keep_the_check_with_no_flag(submission):
         assert skip_reason(sub, probes, Pieces(SPLITS), [False] * 10) is None
 
 
+def test_a_trigger_with_no_split_risk_still_skips(submission):
+    """#9270: separate punctuation, another case, or one longer word token does not block a skip."""
+    sub = submission.model_copy(update={"activating_tokens": [" May"]})
+    clean = "In May. Maybe in may."
+    splits = {**SPLITS, clean: ["In", " May", ".", " Maybe", " in", " may", "."]}
+    probes = [_probe(clean, True)] + _probes()[1:]
+    assert skip_reason(sub, probes, Pieces(splits), [False] * 10) == SKIP
+
+
 def test_a_head_a_tagged_unit_and_unequal_lengths_keep_the_check(submission, monkeypatch):
     tokenizer, flags = Pieces(SPLITS), [False] * 10
     head = submission.identifier.model_copy(update={"kind": "attn_head"})

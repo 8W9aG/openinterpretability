@@ -171,8 +171,8 @@ generated = [
 # benchmark's private test probes, so it is never published.
 outputs = [
   "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
-  "dreams", "gpt2-spd", "head-cluster-explanations", "language-detection", "n2g-baseline",
-  "probe-hardness", "rescore-pilot",
+  "dreams", "gpt2-spd", "head-cluster-explanations", "language-detection", "mock",
+  "n2g-baseline", "probe-hardness", "rescore-pilot",
   "reviewer-drift", "score-backfill",
   "spd-up-neurons.json", "weekly",
 ]
@@ -318,7 +318,7 @@ implicit_reexport = true
 # Docstring coverage of openinterpretability/ and scripts/, private functions included (#3938).
 # Raise fail-under as coverage rises, to 100, never lower it. Magic methods and __init__ are
 # skipped: a class's docstring describes its constructor's arguments.
-fail-under = 86
+fail-under = 96
 ignore-magic = true
 ignore-init-method = true
 ignore-private = false

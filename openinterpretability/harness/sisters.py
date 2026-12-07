@@ -28,140 +28,27 @@ the layer can represent.
 
 from __future__ import annotations
 
-import hashlib
-import os
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
 import torch
 
-from openinterpretability.core.legacy_names import LEGACY
-from openinterpretability.core.legacy_names import cache_base as _cache_base
-from openinterpretability.core.schemas import Pole
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.scan import BATCH_TOKENS, plan_batches
-
-POLES: tuple[Pole, Pole] = ("positive", "negative")
-
-# A unit: (layer, neuron, pole).
-Unit = tuple[int, int, Pole]
-
-
-@dataclass(frozen=True)
-class Match:
-    """One pole of the other model and its Pearson correlation with the source pole."""
-
-    layer: int
-    neuron_idx: int
-    pole: Pole
-    pearson: float
-
-
-def pole_columns(acts: torch.Tensor) -> torch.Tensor:
-    """``[n, w]`` signed activations → ``[n, 2w]`` pole strengths, positive poles first."""
-    return torch.cat([acts.clamp(min=0), (-acts).clamp(min=0)], dim=1)
-
-
-def _unit(layer: int, column: int, width: int) -> Unit:
-    return layer, column % width, POLES[column // width]
-
-
-class Correlations:
-    """Streaming Pearson correlation between ``P`` source series and target columns.
-
-    The targets are every column of some matrices, one per layer. Each batch's sums are
-    taken on the device in the inputs' dtype (MPS has no float64). The running totals are
-    float64 on the CPU.
-    """
-
-    def __init__(self, n_sources: int) -> None:
-        self.n = 0
-        self.sx = torch.zeros(n_sources, dtype=torch.float64)
-        self.sxx = torch.zeros(n_sources, dtype=torch.float64)
-        self.sy: dict[int, torch.Tensor] = {}
-        self.syy: dict[int, torch.Tensor] = {}
-        self.sxy: dict[int, torch.Tensor] = {}
-
-    def add_sources(self, x: torch.Tensor) -> None:
-        """Count one batch's ``[n, P]`` source rows; call once per batch."""
-        self.n += x.shape[0]
-        self.sx += x.sum(0).cpu().double()
-        self.sxx += (x * x).sum(0).cpu().double()
-
-    def add_targets(self, key: int, x: torch.Tensor, y: torch.Tensor) -> None:
-        """Pair the batch's ``[n, P]`` sources with target ``key``'s ``[n, C]`` columns."""
-        xy = (x.to(y.dtype).T @ y).cpu().double()
-        if key not in self.sxy:
-            self.sxy[key] = torch.zeros_like(xy)
-            self.sy[key] = torch.zeros(y.shape[1], dtype=torch.float64)
-            self.syy[key] = torch.zeros(y.shape[1], dtype=torch.float64)
-        self.sxy[key] += xy
-        self.sy[key] += y.sum(0).cpu().double()
-        self.syy[key] += (y * y).sum(0).cpu().double()
-
-    def pearson(self, key: int) -> torch.Tensor:
-        """``[P, C]`` correlations with target ``key``; 0 where either side is constant."""
-        n = max(self.n, 1)
-        mx, my = self.sx / n, self.sy[key] / n
-        cov = self.sxy[key] / n - mx[:, None] * my[None, :]
-        var = (self.sxx / n - mx**2)[:, None] * (self.syy[key] / n - my**2)[None, :]
-        denom = var.clamp(min=0).sqrt()
-        return torch.where(denom > 1e-12, cov / denom, torch.zeros_like(cov)).clamp(-1, 1)
-
-
-ROTATION_CACHE_ENV = "OPENINTERPRETABILITY_ROTATION_CACHE"  # a folder, or "0" to turn the cache off
-
-
-# The prefix of the string that seeds each rotation, by seed name. Issue #3699 changed the
-# prefix on 2026-11-14. Sister rows written before it have ``rotation_seed: legacy`` (#9040).
-ROTATION_SEEDS = {"current": "open-interpretability sisters", "legacy": f"{LEGACY} sisters"}
-
-
-def _seed(model_name: str, layer: int, seed: str = "current") -> int:
-    text = ROTATION_SEEDS[seed]
-    digest = hashlib.sha256(f"{text} {model_name} {layer}".encode()).digest()
-    return int.from_bytes(digest[:8])
-
-
-def rotation(model_name: str, layer: int, width: int, seed: str = "current") -> torch.Tensor:
-    """Return a Haar-random orthogonal ``[width, width]`` matrix.
-
-    It is the QR of a Gaussian, with signs fixed. It is seeded by model and layer, so a
-    rerun draws the same one. ``seed`` names the seed's prefix in :data:`ROTATION_SEEDS`.
-    The float64 QR takes minutes for a wide layer, so the result is cached on disk
-    (:func:`rotation_cache`, issue #3646).
-    """
-    path = rotation_cache(model_name, layer, width, seed)
-    if path is not None and path.exists():
-        return torch.load(path, weights_only=True)
-    generator = torch.Generator().manual_seed(_seed(model_name, layer, seed))
-    q, r = torch.linalg.qr(torch.randn(width, width, generator=generator, dtype=torch.float64))
-    signs = torch.sign(torch.diagonal(r))
-    matrix = (q * signs).float()  # pragma: no mutate, equivalent: signs are 1 or -1
-    if path is not None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(f".{os.getpid()}.tmp")
-        torch.save(matrix, tmp)
-        tmp.replace(path)  # atomic: a reader sees no file or a whole one
-    return matrix
-
-
-def rotation_cache(model_name: str, layer: int, width: int, seed: str = "current") -> Path | None:
-    """Where :func:`rotation` caches a matrix, or ``None`` when the cache is off.
-
-    The folder is ``$OPENINTERPRETABILITY_ROTATION_CACHE``, else
-    ``~/.cache/openinterpretability/rotations``. The value ``0`` turns the cache off. The name holds
-    the torch version, because the QR's result could change with it. A float32 rotation takes width²
-    × 4 bytes.
-    """
-    folder = os.environ.get(ROTATION_CACHE_ENV)
-    if folder == "0":
-        return None
-    root = Path(folder) if folder else _cache_base() / "rotations"
-    number = _seed(model_name, layer, seed)
-    name = f"{model_name.replace('/', '--')}--L{layer}--w{width}--seed{number}"
-    return root / f"{name}--torch{torch.__version__}.pt"
+from openinterpretability.harness.sister_math import (  # noqa: F401 - re-exported
+    POLES,
+    ROTATION_CACHE_ENV,
+    ROTATION_SEEDS,
+    Correlations,
+    Match,
+    Unit,
+    _cache_base,
+    _seed,
+    _unit,
+    pole_columns,
+    rotation,
+    rotation_cache,
+)
 
 
 @dataclass(frozen=True)
@@ -177,12 +64,23 @@ class Tokens:
 
 
 def _context(runner: NeuronHookRunner) -> int | None:
+    """Return the model's maximum context length from its config, or ``None``.
+
+    Args:
+        runner: Model runner whose config may expose ``n_positions`` or
+            ``max_position_embeddings``.
+    """
     config = getattr(runner.model, "config", None)
     return getattr(config, "n_positions", None) or getattr(config, "max_position_embeddings", None)
 
 
 def tokenize(runner: NeuronHookRunner, text: str) -> Tokens:
-    """``text`` as ``runner`` reads it, cut at the model's context length."""
+    """Return ``text`` as ``runner`` reads it, cut at the model's context length.
+
+    Args:
+        runner: Model runner providing the tokenizer and model context limit.
+        text: Input document string to tokenize with character offsets.
+    """
     enc = runner.tokenizer(text, return_offsets_mapping=True)
     ends = [end if end > start else -1 for start, end in enc["offset_mapping"]]
     limit = _context(runner)
@@ -195,6 +93,10 @@ def shared_boundaries(a: Sequence[int], b: Sequence[int]) -> tuple[list[int], li
     ``a`` and ``b`` are token end offsets. The positions are tokens that end at the same
     character. Where several tokens end at one character, the last counts. Each text's
     first token is left out.
+
+    Args:
+        a: Character end offsets for each token in the first tokenization.
+        b: Character end offsets for each token in the second tokenization.
     """
     last_a = {end: i for i, end in enumerate(a) if end >= 0 and i > 0}
     last_b = {end: i for i, end in enumerate(b) if end >= 0 and i > 0}
@@ -214,6 +116,14 @@ def paired_rows(
 
     The rows are the shared boundaries of each group of documents. Each document is one
     forward pass of each model.
+
+    Args:
+        a: First model runner (source model).
+        b: Second model runner (comparison model).
+        texts: Corpus documents read by both models.
+        layers_a: Layer indices to capture from model ``a``.
+        layers_b: Layer indices to capture from model ``b``.
+        batch_tokens: Maximum padded token count per forward pass.
     """
     docs = [(tokenize(a, t), tokenize(b, t)) for t in texts]
     docs = [(x, y) for x, y in docs if x.ids and y.ids]
@@ -229,7 +139,14 @@ def paired_rows(
 
 
 def _gather(runner: NeuronHookRunner, seqs, positions, layers) -> dict[int, torch.Tensor]:
-    """Run ``seqs`` (right-padded) and take ``layers``' activations at ``positions``."""
+    """Run ``seqs`` (right-padded) and take ``layers``' activations at ``positions``.
+
+    Args:
+        runner: Model runner executing the batched forward pass.
+        seqs: Token ID sequences for the documents in this batch.
+        positions: Per-document token indices to extract from each layer.
+        layers: Sorted transformer layer indices to capture.
+    """
     width = max(map(len, seqs))
     pad = getattr(runner.tokenizer, "pad_token_id", None) or 0
     ids = torch.tensor([s + [pad] * (width - len(s)) for s in seqs])
@@ -245,10 +162,15 @@ def _source_rows(
     units: Sequence[Unit],
     directions: Sequence[torch.Tensor] | None = None,
 ) -> torch.Tensor:
-    """``[n, len(units)]`` strengths of ``units``.
+    """Return ``[n, len(units)]`` strengths of ``units``.
 
     With ``directions``, a unit ``(layer, j, pole)`` is the superposition whose unit
     vector is ``directions[j]``, and its strength is ``max(0, ŵ · a)`` (#4439).
+
+    Args:
+        rows: Mapping from layer index to captured activation matrix ``[n, width]``.
+        units: Source ``(layer, neuron_idx, pole)`` tuples to read.
+        directions: Optional superposition unit vectors indexed by ``neuron_idx``.
     """
     cols = []
     for layer, idx, pole in units:
@@ -261,7 +183,14 @@ def _source_rows(
 
 
 def _top(corr: Correlations, keys: Iterable[int], widths: dict[int, int], k: int):
-    """Each source's ``k`` best target units over ``keys``, by Pearson."""
+    """Return each source's ``k`` best target units over ``keys``, by Pearson.
+
+    Args:
+        corr: Streaming correlation accumulator populated across batches.
+        keys: Target layer indices to rank across.
+        widths: Mapping from each target layer index to its MLP width.
+        k: Maximum number of top target matches to keep per source.
+    """
     best: list[list[Match]] = [[] for _ in range(corr.sx.shape[0])]
     for key in keys:
         r = corr.pearson(key)
@@ -313,6 +242,18 @@ def find_sisters(
 
     ``seed`` names the rotations' seed in :data:`ROTATION_SEEDS`. Use ``legacy`` to search
     a row with ``rotation_seed: legacy`` again (#9040).
+
+    Args:
+        source: Source model runner containing ``units``.
+        other: Comparison model runner searched for sister poles.
+        units: Source ``(layer, neuron_idx, pole)`` tuples to match.
+        texts: Corpus documents read by both models.
+        other_name: Canonical name of ``other`` used to seed rotated baselines.
+        k: Number of top candidate matches to record per source unit.
+        batch_tokens: Maximum padded token count per forward pass.
+        progress: Optional callback ``(stage, paired_tokens)`` reporting progress.
+        directions: Optional superposition unit vectors for ``units``.
+        seed: Key into :data:`ROTATION_SEEDS` selecting the rotation seed prefix.
     """
     units = list(dict.fromkeys(units))
     pair = _Pair(source, other, texts, batch_tokens, progress)
@@ -327,6 +268,8 @@ def find_sisters(
 
 @dataclass(frozen=True)
 class _Pair:
+    """Shared state and corpus iteration helpers for one two-pass sister search."""
+
     source: NeuronHookRunner
     other: NeuronHookRunner
     texts: Sequence[str]
@@ -344,17 +287,35 @@ class _Pair:
             self.progress(stage, n)
 
     def rows(self, source_layers: Iterable[int], other_layers: Iterable[int]):
+        """Yield paired activation dicts for the requested layers of both models.
+
+        Args:
+            source_layers: Layer indices to capture from ``self.source``.
+            other_layers: Layer indices to capture from ``self.other``.
+        """
         return paired_rows(
             self.source, self.other, self.texts, source_layers, other_layers, self.batch_tokens
         )
 
     @staticmethod
     def widths(runner: NeuronHookRunner) -> dict[int, int]:
+        """Return each layer's MLP width for ``runner``.
+
+        Args:
+            runner: Model runner providing ``n_layers`` and ``mlp_width``.
+        """
         return {layer: runner.mlp_width(layer) for layer in range(runner.n_layers)}
 
 
 def _forward(pair: _Pair, units: Sequence[Unit], k: int, directions=None) -> list[list[Match]]:
-    """Pass 1: each unit's ``k`` best poles over every layer of the other model."""
+    """Run pass 1: find each unit's ``k`` best poles over every layer of the other model.
+
+    Args:
+        pair: Model-pair context supplying paired corpus rows.
+        units: Deduplicated source units to match.
+        k: Number of top matches to keep per source unit.
+        directions: Optional superposition unit vectors for ``units``.
+    """
     every = range(pair.other.n_layers)
     corr = Correlations(len(units))
     for src, oth in pair.rows({layer for layer, _, _ in units}, every):
@@ -379,6 +340,14 @@ def _backward(
     The first is each match's best pole over every source layer (``{unit: Match}``). The
     second is each unit's rotated reference at its top match's layer (``{unit index: r}``).
     The third is how many positions were paired.
+
+    Args:
+        pair: Model-pair context supplying paired corpus rows.
+        units: Deduplicated source units from pass 1.
+        matches: Top ``k`` candidate matches per source unit from pass 1.
+        name: Canonical name of ``pair.other`` used to seed rotated baselines.
+        directions: Optional superposition unit vectors for ``units``.
+        seed: Key into :data:`ROTATION_SEEDS` selecting the rotation seed prefix.
     """
     found = list(dict.fromkeys((m.layer, m.neuron_idx, m.pole) for ms in matches for m in ms))
     by_layer: dict[int, list[int]] = {}

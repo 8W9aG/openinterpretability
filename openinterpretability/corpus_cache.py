@@ -32,7 +32,13 @@ _PINNED = re.compile(r"@[0-9a-f]{40}/")
 
 
 class ParquetCache:
-    """The cache under ``root``, capped at ``max_bytes``."""
+    """The cache under ``root``, capped at ``max_bytes``.
+
+    Args:
+        root: Directory that holds cached row-group counts and Parquet files.
+        max_bytes: Maximum cache size in bytes. When ``None``, reads :data:`SIZE_ENV`
+            in gigabytes (default :data:`DEFAULT_GB`).
+    """
 
     def __init__(self, root: Path, max_bytes: int | None = None) -> None:
         self.root = Path(root)
@@ -47,7 +53,12 @@ class ParquetCache:
         return None if root is None else cls(root)
 
     def row_groups(self, fs, path: str) -> int:
-        """Return how many row groups the file at ``path`` has."""
+        """Return how many row groups the file at ``path`` has.
+
+        Args:
+            fs: Filesystem used to open ``path`` when the count is not cached.
+            path: Pinned Parquet file path on ``fs``.
+        """
         entry = self.root / f"{_key(path)}.groups"
         with suppress(OSError, ValueError):
             count = int(entry.read_bytes())
@@ -58,7 +69,14 @@ class ParquetCache:
         return count
 
     def read(self, fs, path: str, group: int, columns: Sequence[str]) -> pa.Table:
-        """Return ``columns`` of one row group of the file at ``path``."""
+        """Return ``columns`` of one row group of the file at ``path``.
+
+        Args:
+            fs: Filesystem used to read ``path`` on a cache miss.
+            path: Pinned Parquet file path on ``fs``.
+            group: Zero-based row-group index to read.
+            columns: Column names to load from that row group.
+        """
         entry = self.root / f"{_key(path, str(group), *columns)}.parquet"
         with suppress(OSError, pa.ArrowInvalid):
             table = pq.read_table(entry)
@@ -77,7 +95,11 @@ class ParquetCache:
         return [path for _, path in sorted(found)]
 
     def size(self, entries: Sequence[Path] | None = None) -> int:
-        """Return the bytes that ``entries`` use, by default the whole cache."""
+        """Return the bytes that ``entries`` use, by default the whole cache.
+
+        Args:
+            entries: Cache files to sum. When ``None``, sums every entry under ``root``.
+        """
         total = 0
         for path in self.entries() if entries is None else entries:
             with suppress(OSError):
@@ -85,7 +107,11 @@ class ParquetCache:
         return total
 
     def evict(self, keep: Path | None = None) -> None:
-        """Delete least recently used entries until the cache fits its cap."""
+        """Delete least recently used entries until the cache fits its cap.
+
+        Args:
+            keep: Newly written entry path to spare from eviction even if it exceeds the cap.
+        """
         entries = self.entries()
         total = self.size(entries)
         for path in entries:
@@ -103,7 +129,12 @@ class ParquetCache:
         return len(entries)
 
     def _store(self, entry: Path, write) -> None:
-        """Write ``entry`` through a temporary file, so a concurrent read never sees part of it."""
+        """Write ``entry`` through a temporary file, so a concurrent read never sees part of it.
+
+        Args:
+            entry: Final cache file path to create or replace.
+            write: Callable that receives the temporary file path and writes its contents.
+        """
         tmp = entry.with_name(f"{entry.name}.{secrets.token_hex(4)}.tmp")
         with suppress(OSError):
             self.root.mkdir(parents=True, exist_ok=True)
@@ -116,30 +147,66 @@ class ParquetCache:
 
 
 def row_groups(fs, path: str) -> int:
-    """Return how many row groups the file has, through the cache if ``path`` is pinned."""
+    """Return how many row groups the file has, through the cache if ``path`` is pinned.
+
+    Args:
+        fs: Filesystem used to inspect ``path`` on a cache miss or unpinned path.
+        path: Parquet file path on ``fs``.
+    """
     cache = _cache_for(path)
     return cache.row_groups(fs, path) if cache else _remote_row_groups(fs, path)
 
 
 def read_row_group(fs, path: str, group: int, columns: Sequence[str]) -> pa.Table:
-    """Return ``columns`` of one row group, through the cache if ``path`` is pinned."""
+    """Return ``columns`` of one row group, through the cache if ``path`` is pinned.
+
+    Args:
+        fs: Filesystem used to read ``path`` on a cache miss or unpinned path.
+        path: Parquet file path on ``fs``.
+        group: Zero-based row-group index to read.
+        columns: Column names to load from that row group.
+    """
     cache = _cache_for(path)
     return cache.read(fs, path, group, columns) if cache else _remote_read(fs, path, group, columns)
 
 
 def _cache_for(path: str) -> ParquetCache | None:
+    """Return the default cache when ``path`` pins a 40-hex commit, else ``None``.
+
+    Args:
+        path: Parquet file path to check for a pinned commit hash.
+    """
     return ParquetCache.default() if _PINNED.search(path) else None
 
 
 def _key(*parts: str) -> str:
+    """Return the SHA-256 hex key that identifies a cache entry from ``parts``.
+
+    Args:
+        *parts: Null-separated components such as file path, row-group index, and columns.
+    """
     return hashlib.sha256("\0".join(parts).encode()).hexdigest()
 
 
 def _remote_row_groups(fs, path: str) -> int:
+    """Read the row-group count directly from ``path`` on ``fs``.
+
+    Args:
+        fs: Filesystem used to open ``path``.
+        path: Parquet file path on ``fs``.
+    """
     with fs.open(path, "rb") as fh:
         return pq.ParquetFile(fh).num_row_groups
 
 
 def _remote_read(fs, path: str, group: int, columns: Sequence[str]) -> pa.Table:
+    """Read ``columns`` of one row group directly from ``path`` on ``fs``.
+
+    Args:
+        fs: Filesystem used to open ``path``.
+        path: Parquet file path on ``fs``.
+        group: Zero-based row-group index to read.
+        columns: Column names to load from that row group.
+    """
     with fs.open(path, "rb") as fh:
         return pq.ParquetFile(fh).read_row_group(group, columns=list(columns))
