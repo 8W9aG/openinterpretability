@@ -1,7 +1,3 @@
-openinterpretability/baseline.py::rescored
-openinterpretability/baseline.py::report
-openinterpretability/benchmark.py::freeze
-openinterpretability/blends.py::build_blend
 openinterpretability/builder/circuits.py::circuits_and_hubs
 openinterpretability/checks.py::check_registry
 openinterpretability/checks.py::_check_records
