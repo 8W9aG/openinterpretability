@@ -132,8 +132,8 @@ def test_no_text_is_a_usage_error(tmp_path, loaded):
     result = _invoke(_write(tmp_path, _evidence(1.0)))
     assert result.exit_code == 2
     assert (
-        "Give at least one text with --text or --file, a pair with --pair, or pass --hypothesis."
-        in result.output
+        "Give at least one text with --text or --file, a pair with --pair, "
+        "pass --hypothesis, pass --probes, or pass --simulate." in result.output
     )
     assert calls == []  # no model loaded
 
@@ -197,7 +197,14 @@ def test_text_report_lists_an_unmeasured_text_then_goes_on(tmp_path, loaded):
     assert lines[5] == "1 of 1 measured texts active."
 
 
-def _write_hypothesis(tmp_path, checks, pairs=None, name="ev.hypothesis.json"):
+def _write_hypothesis(
+    tmp_path,
+    checks,
+    pairs=None,
+    name="ev.hypothesis.json",
+    explanation="fires on a",
+    drafts_considered=None,
+):
     if pairs is None:
         pairs = [
             CounterfactualDraft(
@@ -205,11 +212,12 @@ def _write_hypothesis(tmp_path, checks, pairs=None, name="ev.hypothesis.json"):
             )
         ] * 3
     draft = HypothesisDraft(
-        explanation="fires on a",
+        explanation=explanation,
         activating_tokens=["a"],
         mechanism="retrospective",
         counterfactuals=pairs,
         self_checks=checks,
+        drafts_considered=drafts_considered,
     )
     path = tmp_path / name
     path.write_text(draft.model_dump_json(), encoding="utf-8")
@@ -243,6 +251,7 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
             SelfCheckDraft(text=HIGH, predicted_active=True),  # active -> PASS
         ],
         pairs=pairs,
+        drafts_considered=4,
     )
     res_text = _invoke(ev_path, "--hypothesis", hyp_path)
     assert res_text.exit_code == 0, res_text.output
@@ -251,7 +260,10 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     assert "  -    unmeasured  pred inactive        'a'" in res_text.stdout
     assert "pred inactive  FAIL" in res_text.stdout
     assert "pred active    PASS" in res_text.stdout
-    assert "Self-check: specificity 0.50 (1/2), sensitivity 1.00 (1/1)." in res_text.stdout
+    assert (
+        "Self-check: balanced accuracy 0.75, specificity 0.50 (1/2), sensitivity 1.00 (1/1) "
+        "(best of 4 drafts)." in res_text.stdout
+    )
     assert "Warning: Self-check specificity 0.50 is below the review gate (0.8)." in res_text.stdout
     assert "Counterfactuals (delta tolerance max(0.1, 0.5 × |expected|); need >= 0.75):" in (
         res_text.stdout
@@ -271,6 +283,8 @@ def test_measure_hypothesis_text_and_json(tmp_path, loaded):
     assert data["delta_rel_tolerance"] == policy.delta_rel_tolerance
     assert data["specificity"] == 0.5
     assert data["sensitivity"] == 1.0
+    assert data["balanced_accuracy"] == 0.75
+    assert data["drafts_considered"] == 4
     assert data["counterfactual_agreed"] == 3
     assert data["counterfactual_measured"] == 3
     assert data["counterfactual_reproduction"] == 1.0
@@ -299,11 +313,16 @@ def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loa
             base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
         ),
     ]
-    hyp_path = _write_hypothesis(tmp_path, [], pairs=pairs, name="no-checks.hypothesis.json")
+    hyp_path = _write_hypothesis(
+        tmp_path, [], pairs=pairs, name="no-checks.hypothesis.json", drafts_considered=3
+    )
 
     res_text = _invoke(ev_path, "--hypothesis", hyp_path)
     assert res_text.exit_code == 0, res_text.output
-    assert "Self-check: specificity n/a (0/0), sensitivity n/a (0/0)." in res_text.stdout
+    assert (
+        "Self-check: balanced accuracy n/a, specificity n/a (0/0), sensitivity n/a (0/0) "
+        "(best of 3 drafts)." in res_text.stdout
+    )
     assert "Warning: Draft has no self_checks;" in res_text.stdout
     assert "disagree" in res_text.stdout
     assert "Counterfactuals: 2/3 agree (0.67; need >= 0.75, FAIL)." in res_text.stdout
@@ -318,6 +337,8 @@ def test_measure_hypothesis_without_self_checks_still_checks_pairs(tmp_path, loa
     assert data["readings"] == []
     assert data["specificity"] is None
     assert data["sensitivity"] is None
+    assert data["balanced_accuracy"] is None
+    assert data["drafts_considered"] == 3
     assert data["counterfactual_agreed"] == 2
     assert data["counterfactual_measured"] == 3
     assert data["counterfactual_passed"] is False
@@ -375,6 +396,11 @@ def test_measure_pair_option_text_and_json(tmp_path, loaded):
     assert data["warnings"] == []
     assert [row["agrees"] for row in data["pairs"]] == [True, True]
     assert len(calls) == 2
+    assert calls[0][2] == "float32"
+
+    res_fp16 = _invoke(ev_path, "--pair", HIGH, LOW, str(delta), "--dtype", "float16", "--json")
+    assert res_fp16.exit_code == 0, res_fp16.output
+    assert calls[2][2] == "float16"
 
 
 def test_echo_hypothesis_check_uses_given_policy(capsys):
@@ -489,16 +515,32 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
     ev_path = _write(tmp_path, _evidence(1.0))
     empty_hyp = _write_hypothesis(tmp_path, [])
 
-    mix_msg = "Use --hypothesis alone, --pair alone, or --text / --file, not together."
+    mix_msg = (
+        "Use --simulate, --hypothesis, --probes, --pair, or --text / --file alone, not together."
+    )
     for bad_args in (
         (ev_path, "--hypothesis", empty_hyp, "--text", HIGH),
         (ev_path, "--hypothesis", empty_hyp, "--pair", HIGH, LOW, "0.5"),
         (ev_path, "--pair", HIGH, LOW, "0.5", "--text", HIGH),
         (ev_path, "--pair", HIGH, LOW, "0.5", "--file", "-"),
+        (ev_path, "--simulate", "fires on x", "--text", HIGH),
+        (ev_path, "--simulate", "fires on x", "--hypothesis", empty_hyp),
     ):
         res = _invoke(*bad_args, stdin=f"{HIGH}\n")
         assert res.exit_code == 2
         assert mix_msg in res.output
+
+    for bad_jev in (
+        (ev_path, "--jev", "--text", HIGH),
+        (ev_path, "--jev", "--hypothesis", empty_hyp),
+    ):
+        res = _invoke(*bad_jev)
+        assert res.exit_code == 2
+        assert "--jev requires two or more --hypothesis files." in res.output
+
+    blank_sim = _invoke(ev_path, "--simulate", "   ")
+    assert blank_sim.exit_code == 2
+    assert "--simulate requires a non-empty explanation." in blank_sim.output
 
     for bad_delta in ("nan", "inf", "-inf"):
         res = _invoke(ev_path, "--pair", HIGH, LOW, bad_delta)
@@ -535,3 +577,249 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
     small = _invoke(small_ev, "--hypothesis", hyp, "--json")
     assert small.exit_code == 0, small.output
     assert json.loads(small.stdout)["scale"] == 0.5
+
+
+def test_measure_multiple_hypotheses_cli_text_json_and_validation(tmp_path, loaded):
+    runner, calls = loaded
+    peak, quiet = _peaks(runner)
+    line = ReviewPolicy().activation_threshold
+    scale = (peak + quiet) / (2 * line)
+    delta = round((peak - quiet) / scale, 4)
+    ev_path = _write(tmp_path, _evidence(scale))
+
+    good_pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=delta, rationale="drops"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=-delta, rationale="rises"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
+        ),
+    ]
+    bad_pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=-0.9, rationale="wrong"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=0.9, rationale="wrong"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="control"
+        ),
+    ]
+    d1 = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text=HIGH, predicted_active=False),
+            SelfCheckDraft(text=LOW, predicted_active=False),
+        ],
+        pairs=good_pairs,
+        name="d1.json",
+        explanation="narrow draft",
+    )
+    d2 = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text=HIGH, predicted_active=True),
+            SelfCheckDraft(text=LOW, predicted_active=False),
+        ],
+        pairs=good_pairs,
+        name="d2.json",
+        explanation="winning draft",
+    )
+    d3 = _write_hypothesis(
+        tmp_path,
+        [
+            SelfCheckDraft(text=HIGH, predicted_active=True),
+            SelfCheckDraft(text=LOW, predicted_active=False),
+        ],
+        pairs=bad_pairs,
+        name="d3.json",
+        explanation="broken counterfactuals draft",
+    )
+
+    res_text = _invoke(ev_path, "--hypothesis", d1, "--hypothesis", d2, "--hypothesis", d3)
+    assert res_text.exit_code == 0, res_text.output
+    assert f"2. {d2}  BA 1.00  spec 1.00  sens 1.00  cf 3/3 (1.00, PASS)  <- WINNER" in (
+        res_text.stdout
+    )
+    assert f"Winner: draft 2 ({d2}), balanced accuracy 1.00 across 3 drafts." in res_text.stdout
+    assert (
+        "Submit it with up to 3 other drafts' explanations in rivals and drafts_considered=3."
+        in res_text.stdout
+    )
+    assert calls == [("toy/model", "cpu", "float32", None, None)]  # one model load for all 3 drafts
+
+    res_json = _invoke(
+        ev_path, "--hypothesis", d1, "--hypothesis", d2, "--hypothesis", d3, "--json"
+    )
+    assert res_json.exit_code == 0, res_json.output
+    data = json.loads(res_json.stdout)
+    assert data["drafts_considered"] == 3
+    assert data["same_test_set"] is True
+    assert data["winner_index"] == 1
+    assert data["winner_path"] == str(d2)
+    assert data["warnings"] == []
+    assert [row["eligible"] for row in data["drafts"]] == [True, True, False]
+    assert calls == [("toy/model", "cpu", "float32", None, None)] * 2
+
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text('{"explanation": "incomplete"}', encoding="utf-8")
+    res_bad = _invoke(ev_path, "--hypothesis", d1, "--hypothesis", bad_json)
+    assert res_bad.exit_code != 0
+    assert len(calls) == 2  # failed schema validation before loading the model
+
+
+def test_measure_simulate_and_drafts_jev_cli(tmp_path, loaded, monkeypatch):
+    from openinterpretability.agents import jev
+    from openinterpretability.core.exceptions import AgentError
+
+    runner, calls = loaded
+    peak, quiet = _peaks(runner)
+    line = ReviewPolicy().activation_threshold
+    scale = (peak + quiet) / (2 * line)
+    delta = round((peak - quiet) / scale, 4)
+    ev_path = _write(tmp_path, _evidence(scale))
+    corpus_file = tmp_path / "corpus.txt"
+    corpus_file.write_text(
+        "\n".join([HIGH, LOW, f"{HIGH} one", f"{LOW} one", f"{HIGH} two", f"{LOW} two"]) + "\n",
+        encoding="utf-8",
+    )
+
+    monkeypatch.setenv(jev.API_KEY_ENV, "test-key")
+    monkeypatch.setattr(
+        "openinterpretability.agents.jev._post_systemone",
+        lambda payload, _k: {
+            "answers": {
+                f"t{i}": {
+                    "noul": 0.8 if HIGH in payload["state"].splitlines()[-1] or i == 1 else 0.1
+                }
+                for i in range(1, len(payload["questions"]) + 1)
+            }
+        },
+    )
+
+    sim_text = _invoke(
+        ev_path,
+        "--simulate",
+        "fires on high",
+        "--corpus",
+        corpus_file,
+        "--windows",
+        "4",
+        "--seed",
+        "1",
+    )
+    assert sim_text.exit_code == 0, sim_text.output
+    assert "Jev draft simulation (typesafe/jev-latest, threshold 0.45)." in sim_text.stdout
+    assert "corpus corpus.txt" in sim_text.stdout
+
+    sim_json = _invoke(
+        ev_path, "--simulate", "fires on high", "--corpus", corpus_file, "--windows", "4", "--json"
+    )
+    assert sim_json.exit_code == 0, sim_json.output
+    sim_data = json.loads(sim_json.stdout)
+    assert sim_data["unit"] == str(IDENT)
+    assert sim_data["model"] == jev.MODEL
+    assert sim_data["threshold"] == jev.SIMULATION_THRESHOLD
+    assert sim_data["n_windows"] == 4
+
+    good_pairs = [
+        CounterfactualDraft(
+            base_prompt=HIGH, counterfactual_prompt=LOW, expected_delta=delta, rationale="r"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=HIGH, expected_delta=-delta, rationale="r"
+        ),
+        CounterfactualDraft(
+            base_prompt=LOW, counterfactual_prompt=LOW, expected_delta=0.0, rationale="r"
+        ),
+    ]
+    d1 = _write_hypothesis(
+        tmp_path,
+        [SelfCheckDraft(text=HIGH, predicted_active=True)],
+        pairs=good_pairs,
+        name="j1.json",
+        explanation="draft one",
+    )
+    d2 = _write_hypothesis(
+        tmp_path,
+        [SelfCheckDraft(text=HIGH, predicted_active=True)],
+        pairs=good_pairs,
+        name="j2.json",
+        explanation="draft two",
+    )
+
+    drafts_jev = _invoke(
+        ev_path,
+        "--hypothesis",
+        d1,
+        "--hypothesis",
+        d2,
+        "--jev",
+        "--corpus",
+        corpus_file,
+        "--windows",
+        "4",
+        "--json",
+    )
+    assert drafts_jev.exit_code == 0, drafts_jev.output
+    dj = json.loads(drafts_jev.stdout)
+    assert dj["jev_simulation"]["threshold"] == jev.SIMULATION_THRESHOLD
+    assert all("jev_auroc" in row for row in dj["drafts"])
+
+    # AgentError from Jev is turned into a clean ClickException (exit code 1).
+    def fail_post(_p, _k):
+        raise AgentError("jev unreachable")
+
+    monkeypatch.setattr("openinterpretability.agents.jev._post_systemone", fail_post)
+    sim_err = _invoke(
+        ev_path, "--simulate", "fires on high", "--corpus", corpus_file, "--windows", "4"
+    )
+    assert sim_err.exit_code == 1
+    assert "jev unreachable" in sim_err.output
+
+    drafts_err = _invoke(
+        ev_path,
+        "--hypothesis",
+        d1,
+        "--hypothesis",
+        d2,
+        "--jev",
+        "--corpus",
+        corpus_file,
+        "--windows",
+        "4",
+    )
+    assert drafts_err.exit_code == 1
+    assert "jev unreachable" in drafts_err.output
+
+    # --probes routes through _run_probes_mode with device, dtype and policy.
+    from openinterpretability.agents.reviewer import AdversarialProbe, ProbeSet
+
+    probes_file = tmp_path / "mock.probes.json"
+    probes = ProbeSet(
+        probes=[
+            *[
+                AdversarialProbe(
+                    kind="hard_negative", text=f"{LOW} {i}", expected_active=False, rationale="n"
+                )
+                for i in range(6)
+            ],
+            *[
+                AdversarialProbe(
+                    kind="positive_holdout", text=f"{HIGH} {i}", expected_active=True, rationale="p"
+                )
+                for i in range(4)
+            ],
+        ]
+    )
+    probes_file.write_text(probes.model_dump_json(), encoding="utf-8")
+    probes_res = _invoke(ev_path, "--probes", probes_file, "--dtype", "float16", "--json")
+    assert probes_res.exit_code == 0, probes_res.output
+    probes_data = json.loads(probes_res.stdout)
+    assert probes_data["unit"] == str(IDENT)
+    assert len(calls) == 6
+    assert calls[-1][2] == "float16"

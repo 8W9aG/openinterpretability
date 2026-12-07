@@ -1,6 +1,7 @@
 """Concept probes: label files, full sparse curves, and refused one-class token sets."""
 
 import pytest
+import torch
 
 from openinterpretability.core.probing import ProbeScore, SiteProbes, SparsePoint
 from openinterpretability.core.schemas import NeuronIdentifier
@@ -8,6 +9,7 @@ from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.probing import (
     Window,
     compare,
+    fit_threshold,
     neurons_needed,
     read_labels,
     sparse_curve,
@@ -52,3 +54,9 @@ def test_compare_refuses_training_tokens_of_one_class(toy_model, submission):
     test = [Window([5, 6, 7], [False, True, False], 1)]
     with pytest.raises(ValueError, match=r"the training tokens hold only one class: \(0, 3\)"):
         compare(runner, sub, train, test, max_positive=10, max_negative=10, seed=0)
+
+
+def test_fit_threshold_maximises_balanced_accuracy_not_unnormalised_tpr():
+    scores = torch.tensor([0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
+    labels = torch.tensor([True, False, False, True, True, True])
+    assert fit_threshold(scores, labels) == pytest.approx(3.0)

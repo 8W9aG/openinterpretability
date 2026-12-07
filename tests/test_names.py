@@ -16,7 +16,8 @@ def _wheel_bytes() -> bytes:
     """A small wheel that holds the model's folder, as the real wheel does."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr(f"en_core_web_trf/{names.MODEL}/meta.json", '{"name": "trf"}')
+        member = zipfile.ZipInfo(f"en_core_web_trf/{names.MODEL}/meta.json")
+        archive.writestr(member, '{"name": "trf"}')
     return buffer.getvalue()
 
 

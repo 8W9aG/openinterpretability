@@ -85,3 +85,27 @@ def test_a_day_before_any_experiment_has_no_share_to_date():
     assert first["to_date"] is None
     assert first["label"] == "2026-10-01 · 0 experiments"
     assert second["to_date"] == 1.0 and "VERIFIED to date: 100% (1 of 1)" in second["label"]
+
+
+def test_dashboard_geometry_exact_coordinates_and_totals():
+    from collections import Counter
+
+    from openinterpretability.builder.dashboard import _column, _stack, model_bars
+
+    seg = _stack(Counter({"VERIFIED": 1}), x=10.0, w=8.0, y0=100.0, scale=10.0 / 3)
+    assert seg == [{"status": "VERIFIED", "x": 10.0, "y": 96.67, "w": 8.0, "h": 3.33}]
+
+    col = _column(Counter({"VERIFIED": 1}), i=0, pitch=10.0, left=40.0, base=126.0, scale=10.0)
+    assert col["segments"][0]["x"] == 41.0
+
+    tl = timeline(ROWS)
+    assert tl["count_ticks"][0] == (126.0, "0") and len(tl["count_ticks"]) > 1
+    assert tl["x_labels"] == [(187.0, "Oct 1"), (481.0, "Oct 2"), (775.0, "Oct 3")]
+
+    bars = model_bars(ROWS, MODELS, width=640)
+    assert bars["rows"][0]["n"] == 3 and bars["rows"][0]["end_x"] == 598.0
+
+    repeated = [*ROWS, row("2026-10-02", "a", 0, "VERIFIED", 3)]
+    charts = layer_columns(repeated, MODELS, width=340)
+    assert charts[0]["columns"][0]["n"] == 5
+    assert charts[0]["pitch"] == 76.0

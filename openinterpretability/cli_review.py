@@ -19,7 +19,21 @@ from openinterpretability.core.schemas import MAX_PROBES
 
 
 @cli.command()
-@click.option("--audit-file", required=True, type=click.Path(exists=True, path_type=Path))
+@click.option("--audit-file", default=None, type=click.Path(exists=True, path_type=Path))
+@click.option(
+    "--evidence",
+    "evidence_file",
+    default=None,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Scan evidence JSON, with --hypothesis and --emit-prompt, for a mock review prompt.",
+)
+@click.option(
+    "--hypothesis",
+    "hypothesis_file",
+    default=None,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="HypothesisDraft JSON, with --evidence and --emit-prompt, for a mock review prompt.",
+)
 @click.option(
     "--agent-model",
     default=None,
@@ -87,6 +101,8 @@ from openinterpretability.core.schemas import MAX_PROBES
 @with_model_options
 def verify(
     audit_file,
+    evidence_file,
+    hypothesis_file,
     agent_model,
     contributor,
     n_probes,
@@ -115,7 +131,7 @@ def verify(
     from openinterpretability.cli_score import load_scores
     from openinterpretability.core.schemas import AuditRecord
 
-    submission = load_submission(audit_file)
+    submission = _load_review_target(audit_file, evidence_file, hypothesis_file, emit_prompt)
     latents = aligned_latents_text(submission, wiki_dir) if dictionary_latents else ""
     tested = [submission.sister_of.rsplit("/", 1)[0]] if submission.sister_of else []
     latents += sisters_text(submission.identifier, wiki_dir, "reviewer", tested) if sisters else ""
@@ -183,6 +199,45 @@ def _probes_and_scores(
             return probes_job.result(), runner, scores
     probes = review_probes(reviewer, submission, probes_file, n_probes, full_snippets, latents)
     return probes, _load_unit_runner(submission.identifier, device, dtype), scores
+
+
+def _load_review_target(
+    audit_file: Path | None,
+    evidence_file: Path | None,
+    hypothesis_file: Path | None,
+    emit_prompt: Path | None,
+):
+    """Load the submission from ``audit_file``, or from ``evidence_file`` and ``hypothesis_file``.
+
+    Draft inputs are allowed only with ``--emit-prompt``, for a pre-submission mock review
+    (#9212).
+
+    Args:
+        audit_file: Submission or archived record path, or ``None``.
+        evidence_file: Scan evidence path for a mock review prompt, or ``None``.
+        hypothesis_file: Hypothesis draft path for a mock review prompt, or ``None``.
+        emit_prompt: Prompt output path, or ``None``.
+
+    Returns:
+        A :class:`~openinterpretability.core.schemas.NeuronAuditSubmission`.
+
+    Raises:
+        click.UsageError: When input options are missing, mixed or used without ``--emit-prompt``.
+    """
+    from openinterpretability.mock_review import load_draft_submission
+
+    has_draft = evidence_file is not None or hypothesis_file is not None
+    if audit_file is not None and has_draft:
+        raise click.UsageError("Use --audit-file alone, or --evidence with --hypothesis, not both.")
+    if audit_file is not None:
+        return load_submission(audit_file)
+    if evidence_file is None or hypothesis_file is None:
+        raise click.UsageError(
+            "Give --audit-file, or give --evidence and --hypothesis with --emit-prompt."
+        )
+    if emit_prompt is None:
+        raise click.UsageError("--evidence and --hypothesis are only for --emit-prompt.")
+    return load_draft_submission(evidence_file, hypothesis_file)
 
 
 def load_submission(audit_file: Path):

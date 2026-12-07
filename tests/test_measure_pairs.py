@@ -268,6 +268,28 @@ def test_format_pairs_report_renders_agree_disagree_unmeasured_and_floor():
     assert lines[5] == "Warning: Counterfactual reproduction 0.50 is below the review gate (0.75)."
 
 
+def test_measure_pairs_uses_custom_read_peak():
+    seen: list[str] = []
+    readings = {"base": (3.1234567, "b", 0), "cf": (1.1234567, "c", 0)}
+
+    def custom_read(text: str):
+        seen.append(text)
+        return readings[text]
+
+    report = mp.measure_pairs(
+        None,
+        _evidence([4.0]),
+        [("base", "cf", 0.5)],
+        ReviewPolicy(),
+        read_peak=custom_read,
+    )
+    assert seen == ["base", "cf"]
+    assert report["agreed"] == 1
+    assert report["passed"] is True
+    assert report["pairs"][0]["base_strength"] == 3.123457
+    assert report["pairs"][0]["counterfactual_strength"] == 1.123457
+
+
 def test_neuron_proposer_requires_counterfactual_pair_checks():
     claude_doc = (ROOT / ".claude" / "agents" / "neuron-proposer.md").read_text(encoding="utf-8")
     agy_doc = (ROOT / ".agents" / "agents" / "neuron-proposer.md").read_text(encoding="utf-8")

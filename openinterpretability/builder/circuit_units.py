@@ -45,8 +45,11 @@ def load_circuit_data(
 ) -> dict:
     """Each model's :class:`CircuitData`, keyed by model slug. Missing files give nothing.
 
-    ``sisters_path`` is the JSONL of ``open-interpretability circuit-sisters`` (#8561). Each
-    row goes to the data of its source circuit's model. None reads no rows.
+    Args:
+        wiki_dir: The wiki directory that holds circuit experiment records.
+        circuits_dir: The directory with per-model circuit lineage JSONL files.
+        hubs_dir: The directory with hub norm JSONL files, or None for ``HUBS_DIR``.
+        sisters_path: Path to the ``circuit-sisters`` JSONL file (#8561), or None to skip it.
     """
     import json
 
@@ -112,7 +115,11 @@ class ExperimentView:
 
 
 def task_standing(experiments: list[ExperimentView]) -> str | None:
-    """A task's standing from its experiments (module docstring), or None with none."""
+    """A task's standing from its experiments (module docstring), or None with none.
+
+    Args:
+        experiments: Circuit experiment views for one task hypothesis.
+    """
     replaced = {e.record.hypothesis.supersedes for e in experiments} - {None}
     live = [e for e in experiments if e.id not in replaced and e.source not in replaced]
     counted = [e for e in live if e.independent] or live
@@ -135,7 +142,11 @@ class TaskView:
 
 
 def label(href: str) -> str:
-    """A member's label from its page or its name: ``L3/N7`` or ``L5/H1``."""
+    """A member's label from its page or its name: ``L3/N7`` or ``L5/H1``.
+
+    Args:
+        href: A unit page href or identifier string to extract the label from.
+    """
     found = _MEMBER.search(href)
     return f"L{found[1]}/{found[2]}{found[3]}" if found else href
 
@@ -196,7 +207,12 @@ class LineageStep:
 
 
 def lineage_of(cid: str, events: list[dict]) -> tuple[list[LineageStep], float | None]:
-    """The circuit's lineage, and the overlap of its first members with its current ones."""
+    """The circuit's lineage, and the overlap of its first members with its current ones.
+
+    Args:
+        cid: The registry circuit identifier (for example, ``C3``).
+        events: Chronological lineage event rows for the model's circuits.
+    """
     steps, first, before = [], None, frozenset()
     for e in events:
         if e["id"] != cid:
@@ -213,7 +229,12 @@ def lineage_of(cid: str, events: list[dict]) -> tuple[list[LineageStep], float |
 
 
 def family(cid: str, events: list[dict]) -> tuple[list[str], list[str]]:
-    """The circuit's sub-circuits (merged into it), and the larger circuits it merged into."""
+    """The circuit's sub-circuits (merged into it), and the larger circuits it merged into.
+
+    Args:
+        cid: The registry circuit identifier (for example, ``C3``).
+        events: Chronological lineage event rows for the model's circuits.
+    """
     subs = sorted({s for e in events if e["event"] == "merge" and e["id"] == cid
                    for s in e.get("from", []) if s != cid})  # fmt: skip
     parents = sorted({e["id"] for e in events if e["event"] == "merge" and e["id"] != cid
@@ -261,6 +282,12 @@ class CircuitView:
 
 
 def _member(href: str, units: dict) -> MemberView:
+    """Build a :class:`MemberView` with its page link and status when studied.
+
+    Args:
+        href: The unit's page href from the circuit membership list.
+        units: Studied unit nodes keyed by page href.
+    """
     from openinterpretability.builder.charts import best_status
 
     unit = units.get(href)
@@ -269,7 +296,12 @@ def _member(href: str, units: dict) -> MemberView:
 
 
 def _location(model, members: list[str]) -> tuple[float | None, float | None]:
-    """The mean relative depth of ``members``, and the mean position of the neurons."""
+    """The mean relative depth of ``members``, and the mean position of the neurons.
+
+    Args:
+        model: The model node that supplies layer count and MLP width.
+        members: Member hrefs or labels in the circuit.
+    """
     found = [m for m in (_MEMBER.search(x) for x in members) if m]
     if not found:
         return None, None
@@ -285,8 +317,12 @@ def circuit_views(
 ) -> list[CircuitView]:
     """The model's registry circuits, by id, with ``edges`` (``circuit_edges``) among members.
 
-    ``studied`` and ``others`` go to :func:`sister_views`, for each circuit's rows in other
-    models.
+    Args:
+        model: The model node whose registry circuits to build.
+        data: Loaded lineage, records, norms and sister rows for ``model``.
+        edges: Wiring edges (``circuit_edges``) between studied units of ``model``.
+        studied: Unit page hrefs that the build writes, passed to :func:`sister_views`.
+        others: Circuit ids with pages in other models, keyed by model slug.
     """
     from labinacan.site.pii import scrub
 
@@ -397,6 +433,11 @@ def _page(slug: str, unit: str, studied) -> str | None:
 
 
 def _sort_key(text: str) -> tuple:
+    """Sort key for unit labels: layer ascending, heads before neurons, index ascending.
+
+    Args:
+        text: A unit label or href containing ``L<layer>/<N|H><index>``.
+    """
     found = _MEMBER.search(text)
     return (int(found[1]), found[2] == "N", int(found[3])) if found else (0, True, 0)
 
@@ -420,6 +461,10 @@ def _kept(events: list[dict], current: dict[str, frozenset]) -> dict[str, frozen
 
     A circuit merged into another keeps its last members. A sub-circuit keeps its own
     id, tasks and experiments (``docs/circuits-and-hubs.md``, *Sub-circuits*).
+
+    Args:
+        events: Chronological lineage event rows for the model's circuits.
+        current: Active circuit memberships keyed by circuit id.
     """
     last = {e["id"]: frozenset(e["members"]) for e in events if "members" in e}
     merged = {s for e in events if e["event"] == "merge" for s in e.get("from", [])}

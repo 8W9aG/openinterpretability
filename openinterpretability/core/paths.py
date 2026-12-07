@@ -36,20 +36,36 @@ PROBES_SUFFIX = ".probes.json"
 
 
 def experiments_dir(wiki_dir: Path | str) -> Path:
-    """Experiment records and pages, one directory per unit: ``experiments/<slug>/``."""
+    """Experiment records and pages, one directory per unit: ``experiments/<slug>/``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds the registry layout.
+    """
     return Path(wiki_dir) / "experiments"
 
 
 def draws_dir(wiki_dir: Path | str) -> Path:
-    """Random draws the scan stopped on, one directory per unit: ``draws/<slug>/``."""
+    """Random draws the scan stopped on, one directory per unit: ``draws/<slug>/``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds the registry layout.
+    """
     return Path(wiki_dir) / "draws"
 
 
 def ledger_dir(wiki_dir: Path | str) -> Path:
-    """Each draw that ``open-interpretability next --steps`` made, by day: ``ledger/<day>/``."""
+    """Each draw that ``open-interpretability next --steps`` made, by day: ``ledger/<day>/``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds the registry layout.
+    """
     return Path(wiki_dir) / "ledger"
 
 
 def stops_dir(wiki_dir: Path | str) -> Path:
-    """Chosen units the scan stopped on, one directory per unit: ``stops/<slug>/``."""
+    """Chosen units the scan stopped on, one directory per unit: ``stops/<slug>/``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds the registry layout.
+    """
     return Path(wiki_dir) / "stops"

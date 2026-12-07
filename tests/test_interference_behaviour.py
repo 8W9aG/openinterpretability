@@ -5,9 +5,11 @@ from datetime import UTC, datetime
 import torch
 
 from openinterpretability.interference.behaviour import (
+    _log_probs,
     _open_mask,
     answer_probabilities,
     explained_prompts,
+    token_kl,
 )
 from openinterpretability.interference.floors import Plain
 from tests.test_explain_reuse import INPUTS
@@ -53,3 +55,12 @@ def test_answer_probabilities_read_the_answer_tokens_probability(tmp_path):
     expected = round(float(torch.softmax(logits, -1)[5]), 6)
     assert answer_probabilities(Plain(runner, "base"), prompts) == [expected, None]
     assert 0 < expected < 1
+
+
+def test_token_kl_averages_over_a_single_scored_token():
+    first, second = Plain(_runner(0), "a"), Plain(_runner(1), "b")
+    batch = torch.tensor([[1, 2]])  # one token after dropping position 0
+    p, q = _log_probs(first, batch)[:, 1:], _log_probs(second, batch)[:, 1:]
+    expected = float((p.exp() * (p - q)).sum(-1).sum())
+    assert expected > 0
+    assert token_kl(first, second, [batch]) == expected
