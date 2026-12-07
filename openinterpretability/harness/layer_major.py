@@ -43,7 +43,11 @@ _active = False  # a layer-major loop is running: a loop inside it runs in order
 
 
 class LayerScheduler:
-    """Lets threads through the streamed layers in sweeps, one loaded layer at a time."""
+    """Lets threads through the streamed layers in sweeps, one loaded layer at a time.
+
+    Args:
+        layers: Decoder layer modules managed across worker threads.
+    """
 
     def __init__(self, layers: Sequence[nn.Module]) -> None:
         self.layers = list(layers)
@@ -71,7 +75,11 @@ class LayerScheduler:
             self.cond.notify_all()
 
     def enter(self, layer: int) -> None:
-        """Block until ``layer`` is loaded for this thread's pass."""
+        """Block until ``layer`` is loaded for this thread's pass.
+
+        Args:
+            layer: Zero-based layer index that the calling thread wants to enter.
+        """
         me = threading.get_ident()
         with self.cond:
             self.running -= 1
@@ -85,12 +93,17 @@ class LayerScheduler:
             self.inside += 1
 
     def leave(self, layer: int) -> None:  # noqa: ARG002
+        """This thread's pass has run ``layer``, or stopped in it.
+
+        Args:
+            layer: Zero-based layer index matching :meth:`enter`.
+        """
         # ``layer`` matches enter(layer), so the hooks call both the same way.
-        """This thread's pass has run ``layer``, or stopped in it."""
         with self.cond:
             self.inside -= 1
 
     def _advance_if_idle(self) -> None:
+        """Load the next waiting layer in sweep order once no thread runs outside waits."""
         # Called with the lock held. Only when no thread can still reach the loaded layer.
         if self.running or self.inside or not self.waiting:
             return
@@ -103,6 +116,11 @@ class LayerScheduler:
         self._load(min(after) if after else min(targets))
 
     def _load(self, layer: int) -> None:
+        """Bring ``layer``'s offloaded submodules into memory and hold them loaded.
+
+        Args:
+            layer: Zero-based layer index to load from disk.
+        """
         if self.loaded is not None:
             self._release(self.loaded)
         for module in self.streamed[layer]:
@@ -112,6 +130,11 @@ class LayerScheduler:
         self.loads += 1
 
     def _release(self, layer: int) -> None:
+        """Re-enable offloading on ``layer`` and release its weights from memory.
+
+        Args:
+            layer: Zero-based layer index to offload.
+        """
         for module in self.streamed[layer]:
             module._hf_hook.offload = True
             module._hf_hook.post_forward(module, None)  # frees the weights
@@ -128,7 +151,20 @@ class LayerScheduler:
         originals = [layer.forward for layer in self.layers]
 
         def through(index: int, forward: Callable) -> Callable:
+            """Wrap one layer's ``forward`` method with scheduler entry and exit.
+
+            Args:
+                index: Zero-based index of the wrapped layer.
+                forward: Original bound ``forward`` callable of the layer.
+            """
+
             def run(*args, **kwargs):
+                """Wait for ``index`` to load, run ``forward``, and always leave the layer.
+
+                Args:
+                    *args: Positional arguments forwarded to the layer.
+                    **kwargs: Keyword arguments forwarded to the layer.
+                """
                 self.enter(index)
                 try:
                     return forward(*args, **kwargs)
@@ -143,9 +179,30 @@ class LayerScheduler:
             with _hooks_per_thread():
                 yield
         finally:
+            # Restore every original forward and free the last loaded layer even on error.
             for layer, forward in zip(self.layers, originals, strict=True):
                 layer.forward = forward
             self.close()
+
+
+def _thread_owned(fn: Callable) -> Callable:
+    """Wrap ``fn`` so it executes only on the thread that registered it.
+
+    Args:
+        fn: Hook callback registered by the current worker thread.
+    """
+    owner = threading.get_ident()
+
+    def hook(*args, **kwargs):
+        """Invoke ``fn`` only when the active thread matches the registering thread.
+
+        Args:
+            *args: Positional hook arguments supplied by PyTorch.
+            **kwargs: Keyword hook arguments supplied by PyTorch.
+        """
+        return fn(*args, **kwargs) if threading.get_ident() == owner else None
+
+    return hook
 
 
 @contextmanager
@@ -156,20 +213,29 @@ def _hooks_per_thread() -> Iterator[None]:
         nn.Module.register_forward_pre_hook,
     )
 
-    def owned(fn: Callable) -> Callable:
-        owner = threading.get_ident()
+    def forward_hook(module, hook, *args, **kwargs):
+        """Register a thread-scoped forward hook on ``module``.
 
-        def hook(*args, **kwargs):
-            return fn(*args, **kwargs) if threading.get_ident() == owner else None
+        Args:
+            module: PyTorch module receiving the forward hook.
+            hook: Forward hook callback to bind to the calling thread.
+            *args: Extra positional arguments forwarded to PyTorch's registrar.
+            **kwargs: Extra keyword arguments forwarded to PyTorch's registrar.
+        """
+        return register_hook(module, _thread_owned(hook), *args, **kwargs)
 
-        return hook
+    def forward_pre_hook(module, hook, *args, **kwargs):
+        """Register a thread-scoped forward pre-hook on ``module``.
 
-    def forward_hook(self, hook, *args, **kwargs):
-        return register_hook(self, owned(hook), *args, **kwargs)
+        Args:
+            module: PyTorch module receiving the forward pre-hook.
+            hook: Forward pre-hook callback to bind to the calling thread.
+            *args: Extra positional arguments forwarded to PyTorch's registrar.
+            **kwargs: Extra keyword arguments forwarded to PyTorch's registrar.
+        """
+        return register_pre_hook(module, _thread_owned(hook), *args, **kwargs)
 
-    def forward_pre_hook(self, hook, *args, **kwargs):
-        return register_pre_hook(self, owned(hook), *args, **kwargs)
-
+    # Patch class-wide for the block so hooks registered on shared modules stay thread-local.
     nn.Module.register_forward_hook = forward_hook
     nn.Module.register_forward_pre_hook = forward_pre_hook
     try:
@@ -181,11 +247,22 @@ def _hooks_per_thread() -> Iterator[None]:
 
 @contextmanager
 def _locked(obj: Any, name: str) -> Iterator[None]:
-    """Let one thread at a time call ``obj.name``: a fast tokenizer isn't thread-safe."""
+    """Let one thread at a time call ``obj.name``: a fast tokenizer isn't thread-safe.
+
+    Args:
+        obj: Object holding the method to serialize across threads.
+        name: Attribute name of the method on ``obj``.
+    """
     own = vars(obj).get(name)  # an attribute set on the instance, to put back after
     method, lock = getattr(obj, name), threading.Lock()
 
     def call(*args, **kwargs):
+        """Invoke ``method`` while holding the per-method thread lock.
+
+        Args:
+            *args: Positional arguments forwarded to ``method``.
+            **kwargs: Keyword arguments forwarded to ``method``.
+        """
         with lock:
             return method(*args, **kwargs)
 
@@ -203,13 +280,24 @@ def workers_for(runner, n_items: int, tokens: int, logits: bool) -> int:
     """How many passes run at once: as many as a quarter of the planned memory holds.
 
     Each pass is planned at ``tokens`` tokens, with its logits if ``logits``.
+
+    Args:
+        runner: Active model hook runner.
+        n_items: Total work items waiting to run.
+        tokens: Planned token length of each item's largest forward pass.
+        logits: Whether each pass materializes full vocabulary logits.
     """
     rows = stream_rows(runner, tokens, 1, logits=logits)
     return max(1, min(n_items, MAX_WORKERS, rows))
 
 
 def prompt_tokens(runner, texts: Sequence[str]) -> int:
-    """The token count of the longest of ``texts``: what a pass over one of them holds."""
+    """The token count of the longest of ``texts``: what a pass over one of them holds.
+
+    Args:
+        runner: Active model hook runner used to encode each text.
+        texts: Prompt strings whose maximum encoded token count to compute.
+    """
     return max((runner.encode([t])["input_ids"].shape[1] for t in texts), default=1)
 
 
@@ -227,6 +315,13 @@ def map_layer_major(
     passes that run at once fit in the planned memory (:func:`workers_for`). ``fn`` must
     not change state that another item reads. The results are in the order of
     ``items``. The first exception raised by an item is raised again.
+
+    Args:
+        runner: Active model hook runner.
+        fn: Per-item callable executed across worker threads when streamed.
+        items: Sequence of inputs passed to ``fn``.
+        tokens: Planned maximum token count of a pass inside ``fn``.
+        logits: Whether passes inside ``fn`` compute full vocabulary logits.
     """
     global _active
     items = list(items)
@@ -245,7 +340,14 @@ def map_layer_major(
 
 
 def _run_workers(scheduler: LayerScheduler, fn: Callable, items: list, n_workers: int) -> list:
-    """Run ``fn`` over ``items`` in ``n_workers`` threads; raise the first exception again."""
+    """Run ``fn`` over ``items`` in ``n_workers`` threads; raise the first exception again.
+
+    Args:
+        scheduler: Layer scheduler coordinating streamed layer sweeps across threads.
+        fn: Per-item callable to apply to each element of ``items``.
+        items: Materialized list of inputs to process.
+        n_workers: Number of worker threads to spawn.
+    """
     results: list[Any] = [None] * len(items)
     errors: list[BaseException] = []
     queue = iter(range(len(items)))
@@ -253,6 +355,7 @@ def _run_workers(scheduler: LayerScheduler, fn: Callable, items: list, n_workers
     grad = torch.is_grad_enabled()  # grad mode is per thread: carry the caller's over
 
     def work() -> None:
+        """Pull indices from ``queue``, evaluate ``fn``, and signal ``scheduler.finish``."""
         torch.set_grad_enabled(grad)
         try:
             while not errors:

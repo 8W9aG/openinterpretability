@@ -15,9 +15,11 @@ from openinterpretability.core.examples import WEAK_BAND_TOP
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import (
     ActivatingExample,
+    ComponentIdentifier,
     CorrelatedNeuron,
     Histogram,
     ReviewPolicy,
+    VocabularyLens,
 )
 
 BROAD_SHARE = 0.03
@@ -195,3 +197,35 @@ def format_correlated(correlated: Sequence[CorrelatedNeuron]) -> str:
         for c in correlated[:5]
     )
     return f"Neuron poles in this layer that co-activate with it: {pairs}.\n"
+
+
+def format_lens(lens: VocabularyLens, identifier: ComponentIdentifier) -> str:
+    """Return the proposer's note on the tokens that the unit promotes and suppresses.
+
+    Args:
+        lens: Vocabulary projection readouts from the Jacobian and logit lenses.
+        identifier: Component being audited.
+
+    Returns:
+        One paragraph summarising promoted and suppressed tokens, overlap and kurtosis.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> lens = SimpleNamespace(
+        ...     jacobian_promoted=["cat"], jacobian_suppressed=["dog"],
+        ...     logit_promoted=["cat"], overlap=1.0, jacobian_kurtosis=12.5,
+        ... )
+        >>> ident = SimpleNamespace(pole="positive", noun="neuron pole")
+        >>> format_lens(lens, ident).startswith("Tokens this pole promotes")
+        True
+    """
+    return (
+        f"Tokens this {'pole' if identifier.pole else identifier.noun} promotes via the "
+        f"Jacobian lens (its output direction "
+        f"transported to the final layer; reliable in middle layers): "
+        f"{', '.join(map(repr, lens.jacobian_promoted))}; suppresses: "
+        f"{', '.join(map(repr, lens.jacobian_suppressed))}. "
+        f"Logit lens (no transport): {', '.join(map(repr, lens.logit_promoted))}. "
+        f"Lens agreement {lens.overlap:.0%}; peakedness (kurtosis) "
+        f"{lens.jacobian_kurtosis:.1f}, where ~3 means no specific token set.\n"
+    )

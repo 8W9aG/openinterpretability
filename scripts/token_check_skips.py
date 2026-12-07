@@ -39,14 +39,19 @@ def report(units: list[dict]) -> dict:
         The report.
 
     >>> r = report([{"split": [False], "fixed": [True]}, {"split": [True], "fixed": [False]}])
-    >>> r["units"], r["no_split_units"], r["no_split_changed_probes"]
-    (2, 1, 1)
+    >>> r["units"], r["no_split_units"], r["no_split_changed_probes"], r["split_changed_probes"]
+    (2, 1, 1, 0)
     """
     clear = [u for u in units if not any(u["split"])]
     return {
         "units": len(units),
+        "probes": sum(len(u["split"]) for u in units),
+        "split_probes": sum(sum(u["split"]) for u in units),
         "units_with_changes": sum(any(u["fixed"]) for u in units),
         "changed_probes": sum(sum(u["fixed"]) for u in units),
+        "split_changed_probes": sum(
+            sp and fx for u in units for sp, fx in zip(u["split"], u["fixed"], strict=True)
+        ),
         "median_split_probes": statistics.median(sum(u["split"]) for u in units) if units else 0,
         "no_split_units": len(clear),
         "no_split_units_with_changes": sum(any(u["fixed"]) for u in clear),

@@ -22,7 +22,12 @@ TOL = 1e-6
 
 
 def answer_records(wiki_dir: Path, model: str) -> list:
-    """The newest record of each answer claim of ``model`` that stands VERIFIED."""
+    """The newest record of each answer claim of ``model`` that stands VERIFIED.
+
+    Args:
+        wiki_dir: The registry wiki root that holds answer experiment records.
+        model: The model name whose VERIFIED answer records are collected.
+    """
     from openinterpretability.core.answer_records import ANSWERS_WIKI, load
     from openinterpretability.core.identifiers import model_slug
 
@@ -37,7 +42,12 @@ def answer_records(wiki_dir: Path, model: str) -> list:
 
 
 def explanation_records(wiki_dir: Path, model: str) -> list:
-    """The best explanation record of each prompt of ``model`` that keeps its inputs."""
+    """The best explanation record of each prompt of ``model`` that keeps its inputs.
+
+    Args:
+        wiki_dir: The registry wiki root that holds explanation records.
+        model: The model name whose explanation records are collected.
+    """
     from openinterpretability.core.explanation_records import best, load_all
 
     out = []
@@ -49,7 +59,14 @@ def explanation_records(wiki_dir: Path, model: str) -> list:
 
 
 def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
-    """Each side's unit means over ``texts``, cached under ``key`` and the side's name."""
+    """Each side's unit means over ``texts``, cached under ``key`` and the side's name.
+
+    Args:
+        sides: Mapping from side name to side object (:mod:`.floors`).
+        key: Base cache key prefix, usually the base model's name.
+        texts: Corpus documents used to compute unit activation means.
+        tokens: Number of tokens from ``texts`` to average over.
+    """
     from openinterpretability.explain import unit_means
 
     out = {}
@@ -60,7 +77,13 @@ def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
 
 
 def answer_routes(sides: dict, records: list, means: dict) -> list[dict]:
-    """One row per VERIFIED answer route: its status on each side, and its counted flip."""
+    """One row per VERIFIED answer route: its status on each side, and its counted flip.
+
+    Args:
+        sides: Mapping from side name to side object, including ``base`` and ``changed``.
+        records: VERIFIED answer records from :func:`answer_records` to review again.
+        means: Per-side unit activation means from :func:`side_means`.
+    """
     from openinterpretability.answer_review import review
 
     rows = []
@@ -83,7 +106,13 @@ def answer_routes(sides: dict, records: list, means: dict) -> list[dict]:
 
 
 def explanation_routes(sides: dict, records: list, means: dict) -> list[dict]:
-    """One row per explained prompt: its coverage on each side, and its counted drop."""
+    """One row per explained prompt: its coverage on each side, and its counted drop.
+
+    Args:
+        sides: Mapping from side name to side object, including ``base`` and ``changed``.
+        records: Explanation records from :func:`explanation_records` to measure again.
+        means: Per-side unit activation means from :func:`side_means`.
+    """
     from openinterpretability.core.answer_records import parse_unit
     from openinterpretability.explain_coverage import prompt_coverage
 

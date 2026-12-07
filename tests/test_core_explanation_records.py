@@ -20,6 +20,19 @@ def test_a_coverage_result_without_its_random_baseline_has_no_detail():
     assert ExplanationRecord.detail({}) is None
 
 
+def test_coverage_detail_reads_minimal_units_and_minimal_coverage():
+    detail = CoverageDetail.of(
+        {
+            "random_matched": True,
+            "minimal_units": [(1, 2, "positive")],
+            "minimal_coverage": 0.75,
+        }
+    )
+    assert detail is not None
+    assert detail.minimal_units == ["L1/N2+"]
+    assert detail.minimal_coverage == 0.75
+
+
 def test_no_measured_coverage_is_no_caution():
     record = _record(WHEN).model_copy(update={"prompt_coverage": None})
     assert record.coverage_caution is False
