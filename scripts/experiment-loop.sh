@@ -51,6 +51,10 @@ Usage: scripts/experiment-loop.sh [options]
   --reviewer-provider NAME
                        Review in a Claude Code session under this provider (`open-interpretability
                        ask`), so another model reviews; the reviewer is then external/<its model>
+  --ask PROVIDER       Run experiments with no driving session (`open-interpretability loop --ask`),
+                       with each agent answering in its own `ask` session under PROVIDER (#9215).
+                       Combine with --reviewer-provider, --judge, --max, --epsilon, --corpus,
+                       --worktree and --one-heavy-job (land-experiment only)
   --judge MODEL        The judge that scores each explanation: auto (default) is Jev
                        (typesafe/jev-latest) when a TypeSafe key is found, else the subagent
                        judges; 'none' keeps the subagents; or any judge model
@@ -130,6 +134,7 @@ CLAUDE_BIN=${CLAUDE_BIN:-claude}
 PROVIDER=""
 DRIVER_GIVEN=""
 REVIEWER_PROVIDER=""
+ASK_PROVIDER=""
 JUDGE=auto
 STOP=""
 
@@ -150,6 +155,7 @@ while [[ $# -gt 0 ]]; do
     --daily-budget) DAILY_BUDGET=$2; shift 2 ;;
     --one-heavy-job) export OPENINTERPRETABILITY_HEAVY_LOCK=1; shift ;;
     --reviewer-provider) REVIEWER_PROVIDER=$2; shift 2 ;;
+    --ask) ASK_PROVIDER=$2; shift 2 ;;
     --judge) JUDGE=$2; shift 2 ;;
     --stop) STOP=1; shift ;;
     -h | --help) usage; exit 0 ;;
@@ -225,6 +231,17 @@ LOCK=$(lock_file "$WORKTREE")
 echo "$$" >"$LOCK"
 trap '[[ $(cat "$LOCK" 2>/dev/null) == "$$" ]] && rm -f "$LOCK"' EXIT
 echo "Worktree: $WORKTREE"
+
+if [[ -n $ASK_PROVIDER ]]; then
+  [[ $SKILL == land-experiment ]] || { echo "--ask is only for --skill land-experiment" >&2; exit 2; }
+  loop_args=(--ask "$ASK_PROVIDER" --max "$MAX" --epsilon "$EPSILON" --worktree "$WORKTREE")
+  [[ -n $REVIEWER_PROVIDER ]] && loop_args+=(--ask-reviewer "$REVIEWER_PROVIDER")
+  [[ -n $CORPUS ]] && loop_args+=(--corpus "$CORPUS")
+  [[ $JUDGE != auto && $JUDGE != none ]] && loop_args+=(--judge-model "$JUDGE")
+  [[ -n ${OPENINTERPRETABILITY_HEAVY_LOCK:-} ]] && loop_args+=(--one-heavy-job)
+  uv run open-interpretability loop "${loop_args[@]}"
+  exit $?
+fi
 
 LOG_DIR="$REPO/logs/loop"
 mkdir -p "$LOG_DIR"

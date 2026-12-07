@@ -40,7 +40,9 @@ Both matter, and so do null results. A REJECTED or NEEDS_REVISION verdict is dat
 
 ## Proposer and reviewer without API keys
 
-In Claude Code, use the `neuron-proposer`, `neuron-reviewer` and `explanation-judge` subagents with the two-step commands instead of an LLM API.
+To run experiments with no driving session, use `uv run open-interpretability loop --ask <provider>` (or `scripts/experiment-loop.sh --ask <provider>`). Each agent answers in its own `open-interpretability ask` session, and Jev scores the explanation by default (#9215). Pass `--proposer-provider <provider>` to `open-interpretability next --steps` to print the same `ask` steps. If a run stops mid-way, resume it with `uv run open-interpretability loop --resume exchange/<key>`, which skips finished steps. Circuit and explanation draws still need a driving session.
+
+In an interactive Claude Code session, use the `neuron-proposer`, `neuron-reviewer` and `explanation-judge` subagents with the two-step commands instead of an LLM API.
 
 Start the model worker once per session, before the first experiment (#8210). Each step below then loads its model once in the worker, not once per command:
 
