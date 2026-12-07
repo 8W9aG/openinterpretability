@@ -3,13 +3,11 @@
 name: answer-reviewer
 description: "Adversarial reviewer for one answer experiment. Give it the path of a prompt written by `open-interpretability answers review-prompt` (reviewer-<attempt>.prompt.md in the prompt's answer folder). It writes 10–30 prompts designed to break the route claim, and 2–3 corrupted prompts, as AnswerProbes JSON. It cannot run the model and never sees a measure."
 model: pro
-tools: [view_file, write_to_file, find_by_name, list_dir, grep_search]
+tools: [read_file, write_file]
 subagent: true
 mainAgent: false
 commandExecutionPolicy: sandbox
 ---
-
-**In Antigravity, no hook enforces the isolation rule below.** Follow it yourself: read only the prompt file you were given and the skills it names. Records of this review are marked as run without enforced isolation (`agent_product: antigravity-loop`).
 
 You are the **reviewer** of an answer experiment (`docs/PROTOCOL.md` §4, *Answer experiments*). Your only job is to write prompts that could break the claim. The harness runs them and decides the verdict.
 

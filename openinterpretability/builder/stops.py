@@ -20,6 +20,9 @@ def stops_by_unit(stops: Sequence[UnauditableDraw]) -> dict[str, list[dict]]:
 
     ``stops`` are the random draws and the stops of chosen units together. A view's
     ``page`` is the stop's wiki page, or the draw's record, since a draw has no page.
+
+    Args:
+        stops: Random draws and chosen-unit stops to group by unit href.
     """
     by_unit: dict[str, list[dict]] = {}
     for stop in sorted(stops, key=lambda s: s.timestamp, reverse=True):

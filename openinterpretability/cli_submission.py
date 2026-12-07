@@ -117,6 +117,38 @@ def read_wiring(runner, submission):
             return None
 
 
+def read_self_check(runner, submission, draft):
+    """Return the proposer's measured self-check texts, re-measured on the model.
+
+    It runs after the proposer answers and is never shown to the reviewer. ``None`` when
+    the draft has no self-check texts, no max activation or no tokenizer.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit and max activation.
+        draft: Proposer draft holding ``self_checks``.
+
+    Returns:
+        A :class:`~openinterpretability.core.self_check.SelfCheck`, or ``None``.
+    """
+    from openinterpretability.core import costs
+    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.harness.units import submission_unit
+
+    if not draft.self_checks or not submission.max_activation or runner.tokenizer is None:
+        return None
+    click.echo("Re-measuring the proposer's self-check texts…", err=True)
+    with costs.stage("self_check"):
+        unit = submission_unit(submission)
+        return measure_self_checks(
+            runner,
+            unit,
+            submission.max_activation,
+            draft.self_checks,
+            drafts_considered=draft.drafts_considered,
+        )
+
+
 def readouts(runner, submission, draft) -> dict:
     """The readouts taken after the proposer answers, by submission field."""
     return {
@@ -125,7 +157,26 @@ def readouts(runner, submission, draft) -> dict:
         "wordnet_specificity": read_specificity(runner, submission, draft),
         "wiring": read_wiring(runner, submission),
         "prior_art": read_prior_art(runner, submission),
+        "self_check": read_self_check(runner, submission, draft),
     }
+
+
+def _report_self_check(check) -> None:
+    """Print the self-check shares and any gate or missing-check warnings.
+
+    Args:
+        check: The submission's :class:`~openinterpretability.core.self_check.SelfCheck`,
+            or ``None``.
+    """
+    from openinterpretability.core.self_check import (
+        format_self_check_summary,
+        self_check_warnings,
+    )
+
+    if check is not None:
+        click.echo(format_self_check_summary(check))
+    for warning in self_check_warnings(check):
+        click.echo(f"Warning: {warning}", err=True)
 
 
 def write_submission(
@@ -178,6 +229,7 @@ def write_submission(
         click.echo(f"Supersedes: {revises} ({superseded.verdict.status})")
     if sister:
         click.echo(f"Sister study of: {submission.sister_of}")
+    _report_self_check(submission.self_check)
     click.echo(f"Wrote {out}")
 
 

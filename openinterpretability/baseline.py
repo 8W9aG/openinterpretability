@@ -50,7 +50,11 @@ METRICS = ("detection", "fuzzing", "embedding")
 
 
 def blind_reading(readout: PatchscopeReadout) -> PatchscopeReading | None:
-    """The one reading the baseline uses, by the fixed rule; ``None`` if it wasn't read."""
+    """The one reading the baseline uses, by the fixed rule; ``None`` if it wasn't read.
+
+    Args:
+        readout: Patchscope readout to select the baseline reading from.
+    """
     readings = [r for r in readout.readings if r.prompt == BASELINE_PROMPT]
     if not readings:
         return None
@@ -59,9 +63,32 @@ def blind_reading(readout: PatchscopeReadout) -> PatchscopeReading | None:
 
 
 def blind_explanation(readout: PatchscopeReadout) -> str | None:
-    """The baseline explanation for ``readout``: its blind reading in ``TEMPLATE``, or ``None``."""
+    """The baseline explanation for ``readout``: its blind reading in ``TEMPLATE``, or ``None``.
+
+    Args:
+        readout: Patchscope readout whose baseline reading becomes the explanation.
+    """
     reading = blind_reading(readout)
     return TEMPLATE.format(reading.text) if reading and reading.text else None
+
+
+def _swap_windows(windows, answers, sims=None):
+    """Copy each window with replacement judge answers and embedding similarities.
+
+    Args:
+        windows: Scored window objects whose true labels stay unchanged.
+        answers: Judge predictions aligned with ``windows``, or ``None`` to clear them.
+        sims: Embedding similarities aligned with ``windows``, or ``None`` to clear them.
+    """
+    return [
+        w.model_copy(
+            update={
+                "judged": None if answers is None else answers[i],
+                "similarity": None if sims is None else sims[i],
+            }
+        )
+        for i, w in enumerate(windows)
+    ]
 
 
 def rescored(
@@ -77,19 +104,16 @@ def rescored(
 
     The result is what that explanation scores on the same held-out text. Answers not
     given are left unjudged.
+
+    Args:
+        scores: Existing explanation scores providing the held-out windows and labels.
+        explanation: Replacement explanation text to score on those windows.
+        judge_model: Identifier of the judge model that produced the answers, or ``None``.
+        detection: Judge predictions for ``scores.detection_windows``, or ``None``.
+        fuzzing: Judge predictions for ``scores.fuzzing_windows``, or ``None``.
+        similarities: Embedding similarities for ``scores.detection_windows``, or ``None``.
     """
     from openinterpretability.harness.explanation_scores import finalize_scores
-
-    def swap(windows, answers, sims=None):
-        return [
-            w.model_copy(
-                update={
-                    "judged": None if answers is None else answers[i],
-                    "similarity": None if sims is None else sims[i],
-                }
-            )
-            for i, w in enumerate(windows)
-        ]
 
     if detection is not None and len(detection) != len(scores.detection_windows):
         raise ValueError("one detection answer per window")
@@ -100,15 +124,22 @@ def rescored(
             update={
                 "explanation": explanation,
                 "judge_model": judge_model,
-                "detection_windows": swap(scores.detection_windows, detection, similarities),
-                "fuzzing_windows": swap(scores.fuzzing_windows, fuzzing),
+                "detection_windows": _swap_windows(
+                    scores.detection_windows, detection, similarities
+                ),
+                "fuzzing_windows": _swap_windows(scores.fuzzing_windows, fuzzing),
             }
         )
     )
 
 
 def metric(scores: ExplanationScores | None, name: str) -> float | None:
-    """One metric of ``scores`` (a judge's balanced accuracy, or embedding AUROC), or ``None``."""
+    """One metric of ``scores`` (a judge's balanced accuracy, or embedding AUROC), or ``None``.
+
+    Args:
+        scores: Explanation scores to read a metric from, or ``None``.
+        name: Metric key: ``"embedding"`` for AUROC, or a judged metric field name.
+    """
     if scores is None:
         return None
     if name == "embedding":
@@ -137,7 +168,11 @@ class BaselineRow(BaseModel):
 
 
 def sign_test(differences: Sequence[float]) -> float | None:
-    """Two-sided exact sign test that baseline − agent is as often > 0 as < 0 (ties out)."""
+    """Two-sided exact sign test that baseline − agent is as often > 0 as < 0 (ties out).
+
+    Args:
+        differences: Paired ``baseline - agent`` score differences; zeros are excluded.
+    """
     up = sum(d > 0 for d in differences)
     n = up + sum(d < 0 for d in differences)
     if not n:
@@ -147,7 +182,12 @@ def sign_test(differences: Sequence[float]) -> float | None:
 
 
 def summarise(rows: Sequence[BaselineRow], name: str) -> dict | None:
-    """Paired comparison on ``name`` over the rows where both explanations have a score."""
+    """Paired comparison on ``name`` over the rows where both explanations have a score.
+
+    Args:
+        rows: Experiment comparison rows to aggregate.
+        name: Metric key to compare across rows where both explanations have scores.
+    """
     pairs = [(r.agent[name], r.baseline[name]) for r in rows]
     pairs = [(a, b) for a, b in pairs if a is not None and b is not None]
     if not pairs:
@@ -168,10 +208,14 @@ def report(rows: Sequence[BaselineRow]) -> str:
 
     The page gives the rule and the readings. It also gives every metric over held-out
     experiments, over randomly selected and VERIFIED units, and over the dev set.
+
+    Args:
+        rows: Experiment comparison rows to summarize into the Markdown report.
     """
     from collections import Counter
 
     readings = Counter(r.reading for r in rows)
+    # Count rows with a baseline judge to report how many experiments share a judge pair.
     judged = sum(r.baseline_judge_model is not None for r in rows)
     intro = (
         f"Each unit's readout becomes one explanation by a rule fixed before scoring: the "
@@ -211,6 +255,14 @@ def paired_report(
     The table compares the agent and the baseline over held-out experiments, over
     randomly selected and VERIFIED units, and over the dev set. Groups and metrics with
     no pairs are left out.
+
+    Args:
+        rows: Experiment comparison rows to group and tabulate.
+        title: Top-level Markdown heading for the report page.
+        generated_by: Command string naming the generator that wrote the page.
+        method: Source module and protocol reference for the comparison method.
+        intro: Introductory paragraph placed above the paired metrics table.
+        after: Optional trailing paragraphs appended below the table.
     """
     lines = [
         f"# {title}",
@@ -231,6 +283,11 @@ def paired_report(
 
 
 def _groups(rows: Sequence[BaselineRow]) -> list[tuple[str, list[BaselineRow]]]:
+    """Partition comparison rows into the four reported experiment subsets.
+
+    Args:
+        rows: Experiment comparison rows to partition into reporting groups.
+    """
     return [
         ("Held-out experiments", [r for r in rows if not r.dev]),
         (
@@ -243,7 +300,13 @@ def _groups(rows: Sequence[BaselineRow]) -> list[tuple[str, list[BaselineRow]]]:
 
 
 def _metric_row(label: str, group: Sequence[BaselineRow], name: str) -> str | None:
-    """One table row comparing the agent and the baseline on ``name``; ``None`` if unpaired."""
+    """One table row comparing the agent and the baseline on ``name``; ``None`` if unpaired.
+
+    Args:
+        label: Display name for the row's experiment group.
+        group: Comparison rows belonging to that group.
+        name: Metric key to summarize for the table row.
+    """
     s = summarise(group, name)
     if s is None:
         return None

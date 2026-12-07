@@ -94,7 +94,12 @@ QUERIES = {
 
 
 def registry_stats(parquet: Path, draws: Sequence = ()) -> dict:
-    """Totals and leaderboards, queried with DuckDB over the exported parquet."""
+    """Totals and leaderboards, queried with DuckDB over the exported parquet.
+
+    Args:
+        parquet: Path to the exported ``registry.parquet`` file.
+        draws: Random draw records passed to :func:`learned_baseline`.
+    """
     with duckdb.connect() as con:
         # The path is a local file the build wrote, not user input.
         con.execute(f"CREATE VIEW r AS SELECT * FROM read_parquet('{parquet.as_posix()}')")  # noqa: S608
@@ -109,17 +114,34 @@ def registry_stats(parquet: Path, draws: Sequence = ()) -> dict:
 
 
 def _rows(con, sql: str) -> list[dict]:
+    """Execute ``sql`` on ``con`` and return each result row as a dictionary.
+
+    Args:
+        con: Open DuckDB connection holding the ``r`` registry view.
+        sql: SQL query string to execute.
+    """
     cur = con.execute(sql)
     cols = [d[0] for d in cur.description]
     return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
 
 def _experiment_href(row: dict) -> str:
+    """Return the site-relative URL for one recent-experiment query row.
+
+    Args:
+        row: Query result dictionary containing ``slug`` and ``experiment_id``.
+    """
     return experiment_href(row["slug"], row["experiment_id"])
 
 
 def _unit_label(row: dict) -> str:
-    """``N12``, ``H3``, ``F40`` or ``S0123456789ab``; templates add the layer and the pole mark."""
+    """Return ``N12``, ``H3``, ``F40``, or ``S0123456789ab`` for a query row.
+
+    Templates add the layer and the pole mark.
+
+    Args:
+        row: Query result dictionary containing ``kind`` and the unit index column.
+    """
     column = {
         "attn_head": "head_idx",
         "dictionary_feature": "feature_idx",

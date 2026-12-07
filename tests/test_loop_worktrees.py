@@ -134,3 +134,7 @@ def test_a_second_ctrl_c_stops_the_session_now(tmp_path):
 def test_an_aborted_session_skips_the_steps_that_read_its_result():
     assert "if [[ -n $PROVIDER && -s $session ]]; then" in SCRIPT
     assert "  if [[ -s $session ]]; then\n" in SCRIPT
+
+
+def test_the_loop_configures_worktree_signing():
+    assert "configure_git_signing(Path.cwd())" in SCRIPT

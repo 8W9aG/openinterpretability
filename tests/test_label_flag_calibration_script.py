@@ -22,7 +22,7 @@ Claimed activating tokens: [' May']
    tokens: 'In' | ' May' | ' we'
 1. expected inactive: 'Mayday!'
    tokens: 'May' | 'day' | '!'
-2. expected active: 'In May|.'
+2. expected active: 'In May|day|.'
    check the split of: ' May'
 3. expected inactive: 'a  b'
    tokens: 'a' | 'b'
@@ -38,11 +38,16 @@ def _unit(folder: Path, final: list[tuple[str, bool]], prompt: str = PROMPT) -> 
 
 
 def test_read_unit_finds_fixes_splits_and_todays_sizes(tmp_path):
-    final = [("In May we", True), ("Mayday!", True), ("In May.", True), ("a b", False)]
+    final = [("In May we", True), ("Mayday!", True), ("In Mayday.", True), ("a b", False)]
     unit = cal.read_unit(_unit(tmp_path / "u", final))
     assert (unit["hypothesis"], unit["noun"]) == ("fires on May", "neuron")
     assert unit["fixed"] == [False, True, False, True]  # relabelled, and rewritten
     assert unit["split"] == [False, True, True, False]
+    # A compact block with only separate punctuation is clean under the narrowed rule (#9270).
+    clean_compact = PROMPT.replace("'In May|day|.'", "'In May|.'")
+    assert cal.read_unit(_unit(tmp_path / "c", final, clean_compact))["split"][2] is False
+    # Leading marks produce no empty token in _unmark.
+    assert cal._unmark("|In May|.") == ["In", " May", "."]
     # The first block is rebuilt in today's compact form; the last can't be.
     assert unit["size"][0] == len("0. expected active: 'In May we'")
     assert unit["size"][3] == len("3. expected inactive: 'a  b'\n   tokens: 'a' | 'b'")
@@ -68,7 +73,7 @@ def test_read_unit_skips_what_it_cannot_read(tmp_path):
 
 
 def test_the_report_uses_the_cache_and_leaves_out_new_sets(tmp_path, monkeypatch):
-    kept = [("In May we", True), ("Mayday!", False), ("In May.", True), ("a  b", True)]
+    kept = [("In May we", True), ("Mayday!", False), ("In Mayday.", True), ("a  b", True)]
     _unit(tmp_path / "ex" / "keep", kept)
     _unit(tmp_path / "ex" / "new", [("x", True)])  # every probe gone: a new set
     calls = []
@@ -105,4 +110,5 @@ def test_the_skip_report_bounds_the_skips_by_the_units_with_no_split_probe(tmp_p
     assert (report["units"], report["no_split_units"], report["no_split_changed_probes"]) == (
         2, 1, 1,
     )  # fmt: skip
+    assert (report["probes"], report["split_probes"], report["split_changed_probes"]) == (5, 2, 1)
     assert report["minutes_saved"] == skips.CHECK_ROUND_MINUTES

@@ -34,7 +34,6 @@ NOUNS = {"Neuron": "neuron", "Head": "head", "Latent": "latent"}
 THRESHOLDS = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7)
 CLAIMED = "Claimed activating tokens: "
 TOKENS = "   tokens: "
-SPLIT = "check the split of"
 NEW_SET = 0.5  # a unit with this share of its probes gone wrote a new set, not fixes
 
 
@@ -80,13 +79,29 @@ def read_unit(prompt: Path) -> dict | None:
             "split": [s for s, _ in shapes], "size": [n for _, n in shapes]}  # fmt: skip
 
 
+def _unmark(marked_text: str) -> list[str]:
+    """Split a ``token_check.marked`` string back into its tokens (#9270).
+
+    Args:
+        marked_text: A probe's text with ``token_check.MARK`` at non-space boundaries.
+
+    Returns:
+        The tokens in order.
+    """
+    tokens = []
+    for piece in marked_text.split(token_check.MARK):
+        if piece:
+            # A single space between non-space characters starts the next token (#9217).
+            tokens.extend(re.split(r"(?<=[^ ])(?= [^ ])", piece))
+    return tokens
+
+
 def today(text: str, block: list[str], claimed: list[str]) -> tuple[bool, int]:
     """Return if a stored probe block can depend on a split, and its length in today's form.
 
     A block stored before #9217 lists the probe's tokens on a 'tokens' line. Today that
-    line is gone when the marked text (:func:`token_check.marked`) can show the tokens,
-    and the split is computed from those tokens. A block in today's form has a 'check the
-    split of' line when its label can depend on a split.
+    line is gone when the marked text (:func:`token_check.marked`) can show the tokens.
+    Both forms re-run :func:`token_check.split_triggers` under today's split rule (#9270).
 
     Args:
         text: The probe's text.
@@ -98,7 +113,8 @@ def today(text: str, block: list[str], claimed: list[str]) -> tuple[bool, int]:
     """
     tokens_line = next((ln for ln in block if ln.startswith(TOKENS)), None)
     if tokens_line is None:
-        return any(SPLIT in ln for ln in block), len("\n".join(block))
+        tokens = _unmark(ast.literal_eval(block[0].split(": ", 1)[1]))
+        return bool(token_check.split_triggers(text, tokens, claimed)), len("\n".join(block))
     try:
         tokens = ast.literal_eval("[" + tokens_line.removeprefix(TOKENS).replace(" | ", ", ") + "]")
     except (SyntaxError, ValueError):

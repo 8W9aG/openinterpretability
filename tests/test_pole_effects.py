@@ -30,6 +30,8 @@ def test_the_estimate_ranks_poles_like_exact_ablation(toy_runner):
         [exact_effect(toy_runner, fit, test, la, i, p, clean, 4) for la, i, p in poles]
     )
     assert torch.corrcoef(torch.stack([est, exact]))[0, 1] > 0.9
+    # Check per-token scaling as well as rank correlation so scaling mutants fail.
+    assert torch.allclose(est, exact, atol=0.05, rtol=0.5)
 
 
 def test_top_poles_are_sorted_largest_first():
