@@ -1,0 +1,1 @@
+- **Evidence SHA-256 validation:** Validate that `evidence_sha256` digests match `^[0-9a-f]{64}$` in `openinterpretability.core.evidence.blob_name()`, share `SHA256_PATTERN` with `record_schema.py`, and read local blobs through `evidence.get()` in `scripts/draft_simulator_calibration.py` and `scripts/unseen_clusters.py` (part of #9642).
