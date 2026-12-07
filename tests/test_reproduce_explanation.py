@@ -102,7 +102,7 @@ def test_reproduce_honours_attribution_dtype_and_defaults_legacy_records_to_floa
     _again(legacy, toy_runner)
     assert seen == [(*base, "float32")]
 
-    # A 16-bit record without attribution_dtype reproduces in float32 via reproduction_dtype.
+    # A 16-bit record without attribution_dtype reproduces in float32 through reproduction_dtype.
     seen.clear()
     bf16_env = record.inputs.environment.model_copy(update={"dtype": "bfloat16"})
     bf16_legacy = record.model_copy(

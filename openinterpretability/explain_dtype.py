@@ -1,8 +1,7 @@
 """Precision helpers for ``explain`` attribution graphs (#9162).
 
-CPU float32 kernels add 1–2% noise to attention-head attributions, so unstreamed float32
-CPU runners run :class:`openinterpretability.explain.Graph` in float64 and restore float32
-before ablations.
+CPU float32 kernels add 1–2% noise to attention-head attributions. Unstreamed float32 CPU
+runners run :class:`openinterpretability.explain.Graph` in float64, then restore float32.
 """
 
 from __future__ import annotations
