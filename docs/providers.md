@@ -58,9 +58,9 @@ scripts/issue-loop.sh --harness agy
 ```
 
 - **Install and log in** to `agy` once, interactively. `$AGY_BIN` names another binary. `--driver <slug>` picks a model (`agy models`). Without it, `agy` uses its own default.
-- **Skills and agents.** `agy` reads skills from `.agents/skills`, a link to `.claude/skills`. It reads subagents from `.agents/agents`, which `scripts/antigravity_agents.py` writes from `.claude/agents`. Run that script after you change an agent, or a test fails.
+- **Skills and agents.** `agy` reads skills from `.agents/skills`, a link to `.claude/skills`. It reads custom subagents from `.agents/agents`, which `scripts/antigravity_agents.py` writes from `.claude/agents`. Run that script after you change an agent, or a test fails. `agy agents` does not list workspace subagents on the command line, but live sessions load `.agents/agents/*.md` into `invoke_subagent` (#8431).
 - **Permissions.** Each session approves every tool call (`--dangerously-skip-permissions`), as the maintainer decided.
-- **Reviews.** Antigravity subagents have no hook, so a reviewer is isolated by instruction only. The records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
+- **Reviews.** `.agents/hooks.json` runs `openinterpretability/core/isolation.py --antigravity` on `PreToolUse` and denies blocked paths or shell tools for `neuron-reviewer` and `answer-reviewer`, even under `--dangerously-skip-permissions` (#8431). Records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
 - **Output.** The loop prints each step as for Claude Code. It writes the session's result in the same fields, so `costs` and `loop-tokens` work. Antigravity reports no cost, so budgets don't count these sessions.
 
 ## Provider notes

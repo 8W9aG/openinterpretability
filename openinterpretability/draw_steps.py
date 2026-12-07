@@ -14,10 +14,16 @@ from datetime import UTC, datetime
 from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
 from openinterpretability.draw_review import (  # noqa: F401 (re-exported for callers)
     _INDEPENDENT,
+    ASKED_PROPOSER,
     NO_OTHERS,
     Others,
     Step,
     _review,
+)
+from openinterpretability.mock_review import (
+    MAX_MOCK_REVIEW_ROUNDS,
+    MOCK_REVIEWER_MODEL,
+    MOCK_SUBDIR,
 )
 from openinterpretability.planner import Candidate, Plan, claim_key
 from openinterpretability.planner_models import model_dims, model_heads
@@ -98,6 +104,7 @@ def steps(
     week: str | None = None,
     judge: str | None = None,
     reviewer_provider: str | None = None,
+    proposer_provider: str | None = None,
 ) -> list[Step]:
     """Return every step of ``plan``'s draw.
 
@@ -110,14 +117,16 @@ def steps(
     such as Jev, scores the explanation in one command (#8425). With an API ``reviewer``
     it is ``verify --judge-model``. Else it replaces the judge subagents. With a
     ``reviewer_provider``, a Claude Code session under that provider answers the review
-    prompt (``open-interpretability ask``), so the reviewer differs from the driver.
+    prompt (``open-interpretability ask``), so the reviewer differs from the driver. With a
+    ``proposer_provider``, an ``ask`` session under that provider answers the proposer prompt
+    too, so the steps need no driving session (#9215).
     """
     c = plan.choice
     slug = draw_slug(c)
     key = claim_key(slug) if slug else "<KEY>"
     out = f"{DEFAULT_EXCHANGE_DIR}/{key}"
     corpus, build = _corpus(c, out, corpus, plan.seed, fresh_corpus, weekly_corpus, week)
-    others = Others(_api(judge), reviewer_provider)
+    others = Others(_api(judge), reviewer_provider, proposer_provider)
     run = _run(c, key, out, corpus, _api(proposer), _api(reviewer), others)
     return [
         _claim(c, key, plan.seed, known=slug is not None, ledger=ledger),
@@ -230,7 +239,7 @@ def _run(c, key, out, corpus, proposer, reviewer, others: Others = NO_OTHERS) ->
     if c.kind in REVIEW_KINDS:
         return _review(c.record, out, corpus, reviewer, independent=True, others=others)
     submission = f"submissions/{key}.json"
-    scan = _scan(c, out, corpus, proposer, submission)
+    scan = _scan(c, out, corpus, proposer, submission, others.proposer_provider)
     review = _review(submission, out, corpus, reviewer, independent=False, others=others)
     return [*_definition(c), *scan, *review]
 
@@ -276,7 +285,7 @@ def _definition(c) -> list[Step]:
     return [Step("Write the superposition's definition", [f"uv run {shows[0]}"])] if shows else []
 
 
-def _scan(c, out, corpus, proposer, submission) -> list[Step]:
+def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> list[Step]:
     supersedes = f" --supersedes {c.record}" if c.kind in SUPERSEDING_KINDS else ""
     if c.kind == "sister":  # the scan's options carry it; the submit step needs it too
         supersedes = f" --sister-of {c.record}"
@@ -287,15 +296,30 @@ def _scan(c, out, corpus, proposer, submission) -> list[Step]:
         once = "" if c.kind == "sister" else supersedes  # already in c.audit
         command = f"{audit} --agent-model {proposer}{once} --out {submission}"
         return [Step(f"Scan and propose ({_SLOW})", [command], stopped)]
+    who = ASKED_PROPOSER if provider else "external/<proposer model ID>"
     submit = (
         f"uv run open-interpretability audit --evidence {out}/ev.json "
         f"--hypothesis {out}/ev.hypothesis.json "
-        f"--agent-model external/<proposer model ID>{supersedes} --out {submission}"
+        f"--agent-model {who}{supersedes} --out {submission}"
+    )
+    prompt = f"{out}/ev.prompt.md"
+    propose = (
+        _ask("neuron-proposer", prompt, provider)
+        if provider
+        else _agent("neuron-proposer", prompt, f"{out}/ev.hypothesis.json")
+    )
+    mock = [] if provider or c.kind == "sister" else [_mock_review(out)]
+    submit_note = (
+        "If the mock reviewer ran, add --mock-probes <path> (repeat per round) and "
+        "--mock-reviewer-model external/<mock reviewer model ID> so provenance.costs records it."
+        if mock
+        else ""
     )
     return [
         Step(f"Scan ({_SLOW})", [f"{audit} --evidence-out {out}/ev.json"], stopped),
-        _agent("neuron-proposer", f"{out}/ev.prompt.md", f"{out}/ev.hypothesis.json"),
-        Step("Submit the hypothesis", [submit]),
+        propose,
+        *mock,
+        Step("Submit the hypothesis", [submit], submit_note),
     ]
 
 
@@ -320,6 +344,58 @@ _NO_REBUILD = (
     "If this stops because the record's corpus can't be rebuilt, the draw is infeasible: close "
     "the claim's PR with that reason and draw again. Don't review on another corpus."
 )
+
+
+def _ask(agent: str, prompt: str, provider: str) -> Step:
+    """``agent`` answers ``prompt`` in its own Claude Code session under ``provider`` (#9215).
+
+    Args:
+        agent: The agent in ``.claude/agents/``.
+        prompt: The prompt file.
+        provider: The provider profile.
+
+    Returns:
+        One step. Its command prints the model to record and writes the answer's usage.
+    """
+    command = f"uv run open-interpretability ask --provider {provider} --agent {agent} {prompt}"
+    return Step(
+        f"Have {provider} answer as `{agent}`: its own Claude Code session answers {prompt}",
+        [command],
+        "It prints `model: external/<id>`. Record that model as the proposer.",
+    )
+
+
+def _mock_review(out: str) -> Step:
+    """Return the pre-submission mock-reviewer step for a driving session (#9212).
+
+    Args:
+        out: Exchange directory holding ``ev.json`` and ``ev.hypothesis.json``.
+
+    Returns:
+        One step that emits the mock prompt, runs Haiku ``neuron-reviewer``, records its
+        usage and measures its probes for up to :data:`MAX_MOCK_REVIEW_ROUNDS` rounds.
+    """
+    mock_prompt = f"{out}/{MOCK_SUBDIR}/round-1.prompt.md"
+    mock_probes = f"{out}/{MOCK_SUBDIR}/round-1.probes.json"
+    # Keep mock files in a subfolder so they stay separate from the real review's probes.
+    emit = (
+        f"uv run open-interpretability review --evidence {out}/ev.json "
+        f"--hypothesis {out}/ev.hypothesis.json --emit-prompt {mock_prompt}"
+    )
+    usage = f"uv run open-interpretability usage <mock reviewer agent ID> --answer {mock_probes}"
+    measure = f"uv run open-interpretability measure {out}/ev.json --probes {mock_probes}"
+    note = (
+        f"Start `neuron-reviewer` with `model: {MOCK_REVIEWER_MODEL}` on {mock_prompt} only "
+        "(it sees no activations). Measure its probes above. If specificity or sensitivity "
+        "misses its gate, send the failed probes to `neuron-proposer` with SendMessage to "
+        f"revise {out}/ev.hypothesis.json, then run round 2 (at most {MAX_MOCK_REVIEW_ROUNDS} "
+        "rounds). Never give the mock probes to the real reviewer."
+    )
+    return Step(
+        f"Mock-review the draft before submitting (at most {MAX_MOCK_REVIEW_ROUNDS} rounds)",
+        [emit, usage, measure],
+        note,
+    )
 
 
 def _agent(agent: str, prompt: str, answer: str) -> Step:

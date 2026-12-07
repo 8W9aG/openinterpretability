@@ -11,51 +11,12 @@ from collections.abc import Sequence
 
 import torch
 
-from openinterpretability.core.probing import BOOTSTRAP_LEVEL, LOW_FPR, Interval, ProbeScore
-from openinterpretability.core.stats import rank_columns
+from openinterpretability.core.probing import BOOTSTRAP_LEVEL, LOW_FPR, Interval
 
 MAX_DRAWS_PER_RESAMPLE = 20  # a bootstrap gives up after this many draws per kept resample
 
 Draws = Sequence[torch.Tensor]
 """Token indices of each bootstrap resample of the held-out set."""
-
-
-def auroc(scores: torch.Tensor, labels: torch.Tensor) -> float:
-    """Mann–Whitney AUROC with ties counted half (pole strengths are mostly zeros).
-
-    >>> auroc(torch.tensor([2.0, 1.0, 1.0, 0.0]), torch.tensor([True, True, False, False]))
-    0.875
-    """
-    ranks = rank_columns(scores[:, None].float())[:, 0]
-    n_pos = int(labels.sum())
-    n_neg = len(labels) - n_pos
-    return float((ranks[labels].sum() - n_pos * (n_pos - 1) / 2) / (n_pos * n_neg))
-
-
-def balanced_accuracy(predicted: torch.Tensor, labels: torch.Tensor) -> float:
-    """The mean of the true positive and true negative rates.
-
-    >>> labels = torch.tensor([True, True, False, False])
-    >>> balanced_accuracy(torch.tensor([True, False, False, False]), labels)
-    0.75
-    """
-    tpr = (predicted & labels).sum() / labels.sum()
-    tnr = (~predicted & ~labels).sum() / (~labels).sum()
-    return float((tpr + tnr) / 2)
-
-
-def fit_threshold(scores: torch.Tensor, labels: torch.Tensor) -> float:
-    """The cut ``score >= t`` with the best balanced accuracy on these tokens.
-
-    >>> labels = torch.tensor([True, True, False, False])
-    >>> fit_threshold(torch.tensor([3.0, 2.0, 1.0, 0.0]), labels)
-    2.0
-    """
-    values = scores.unique()
-    pos, neg = scores[labels].sort().values, scores[~labels].sort().values
-    tpr = (len(pos) - torch.searchsorted(pos, values)) / len(pos)
-    fpr = (len(neg) - torch.searchsorted(neg, values)) / len(neg)
-    return float(values[(tpr + 1 - fpr).argmax()])
 
 
 def recall_at_fpr(scores: torch.Tensor, labels: torch.Tensor, fpr: float = LOW_FPR) -> float:
@@ -167,45 +128,3 @@ def with_intervals(measure, names: Sequence[str], scores, labels, draws: Draws) 
         for j, name in enumerate(names):
             out[f"{name}_interval"] = interval([r[j] for r in resampled])
     return out
-
-
-def held_out_score(
-    train: torch.Tensor,
-    train_y: torch.Tensor,
-    test: torch.Tensor,
-    test_y: torch.Tensor,
-    draws: Draws = (),
-) -> ProbeScore:
-    """Fit a threshold on the training scores, and score the test scores with it.
-
-    Args:
-        train: The training tokens' scores.
-        train_y: The training tokens' labels.
-        test: The held-out tokens' scores.
-        test_y: The held-out tokens' labels.
-        draws: Bootstrap resamples of the held-out tokens (:func:`bootstrap_draws`). The
-            threshold stays the same in every resample. Empty for no intervals.
-
-    Returns:
-        The held-out balanced accuracy, AUROC and recall at LOW_FPR, with intervals.
-
-    Examples:
-        >>> y = torch.tensor([True, False, True, False])
-        >>> train, test = torch.tensor([1.0, 0.0, 1.0, 0.0]), torch.tensor([1.0, 0, 0, 0])
-        >>> got = held_out_score(train, y, test, y)
-        >>> got.balanced_accuracy, got.auroc, got.recall_at_low_fpr, got.auroc_interval
-        (0.75, 0.75, 0.5, None)
-    """
-    t = fit_threshold(train, train_y)
-
-    def measure(s: torch.Tensor, y: torch.Tensor) -> tuple[float, float, float]:
-        """The three scores of ``s`` against labels ``y``.
-
-        Args:
-            s: The scores.
-            y: The labels.
-        """
-        return balanced_accuracy(s >= t, y), auroc(s, y), recall_at_fpr(s, y)
-
-    names = ("balanced_accuracy", "auroc", "recall_at_low_fpr")
-    return ProbeScore(**with_intervals(measure, names, test, test_y, draws))

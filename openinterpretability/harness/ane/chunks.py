@@ -30,13 +30,22 @@ CHUNK_BYTES = int(1.6 * 2**30)  # fp16 weights in one Core ML model; 1.9 GB was 
 
 
 def parts(model: nn.Module) -> tuple[nn.Module, nn.ModuleList, list[str]]:
-    """The model's body, its decoder layers, and the names of its embedding modules."""
+    """The model's body, its decoder layers, and the names of its embedding modules.
+
+    Args:
+        model: Loaded Hugging Face causal language model.
+    """
     gpt2 = model.config.model_type == "gpt2"
     body = model.transformer if gpt2 else model.model
     return body, (body.h if gpt2 else body.layers), (["wte", "wpe"] if gpt2 else ["embed_tokens"])
 
 
 def _numel(module: nn.Module) -> int:
+    """Count every parameter element in ``module``.
+
+    Args:
+        module: PyTorch module whose parameters to count.
+    """
     return sum(p.numel() for p in module.parameters())
 
 
@@ -45,6 +54,9 @@ def boundaries(model: nn.Module) -> list[int]:
 
     Chunk 0 holds the embeddings. Each chunk holds as many whole layers as fit in
     :data:`CHUNK_BYTES` of fp16 weights, and at least one.
+
+    Args:
+        model: Loaded Hugging Face model to partition into chunks.
     """
     body, blocks, embeds = parts(model)
     size = 2 * sum(_numel(getattr(body, name)) for name in embeds)
@@ -63,6 +75,10 @@ def chain(model: nn.Module, layer: int) -> list[tuple[int, int, bool]]:
 
     Each chunk but the final one ends at a boundary and writes the residual stream. The
     final chunk runs from its boundary to ``layer`` and writes ``layer``'s activations.
+
+    Args:
+        model: Loaded Hugging Face model to partition.
+        layer: Zero-based target decoder layer whose activations the pass returns.
     """
     starts = [b for b in boundaries(model)[:-1] if b <= layer]
     pairs = zip(starts, starts[1:], strict=False)  # pragma: no mutate, equivalent: default strict
@@ -71,7 +87,13 @@ def chain(model: nn.Module, layer: int) -> list[tuple[int, int, bool]]:
 
 
 def chunk_bytes(model: nn.Module, start: int, last: int) -> int:
-    """fp32 bytes of a chunk's weights: its layers, and the embeddings for chunk 0."""
+    """fp32 bytes of a chunk's weights: its layers, and the embeddings for chunk 0.
+
+    Args:
+        model: Loaded Hugging Face model containing the layers.
+        start: First zero-based decoder layer in the chunk.
+        last: Final zero-based decoder layer in the chunk, inclusive.
+    """
     body, blocks, embeds = parts(model)
     n = sum(_numel(blocks[i]) for i in range(start, last + 1))
     if start == 0:
@@ -84,6 +106,13 @@ def part(model: nn.Module, name: str, revision: str | None, start: int, last: in
 
     It also has the embeddings when ``start`` is 0. Other modules are left empty. The
     weights come from memory, or from the checkpoint if ``model`` streams.
+
+    Args:
+        model: Source model in memory or streamed skeleton.
+        name: Hugging Face model identifier used when loading from a checkpoint.
+        revision: Optional checkpoint revision pin, or None for the default revision.
+        start: First zero-based decoder layer to populate.
+        last: Final zero-based decoder layer to populate, inclusive.
     """
     from openinterpretability.harness.memory import is_streamed
 
@@ -93,7 +122,13 @@ def part(model: nn.Module, name: str, revision: str | None, start: int, last: in
 
 
 def _from_memory(model: nn.Module, start: int, last: int) -> nn.Module:
-    """A deep copy of ``model`` that skips every module outside the chunk."""
+    """A deep copy of ``model`` that skips every module outside the chunk.
+
+    Args:
+        model: Loaded model whose chunk modules are copied.
+        start: First zero-based decoder layer to copy.
+        last: Final zero-based decoder layer to copy, inclusive.
+    """
     body, blocks, embeds = parts(model)
     name = "h" if model.config.model_type == "gpt2" else "layers"
     keep = [blocks[i] if start <= i <= last else nn.Identity() for i in range(last + 1)]
@@ -114,7 +149,14 @@ def _from_memory(model: nn.Module, start: int, last: int) -> nn.Module:
 
 
 def _from_checkpoint(name: str, revision: str | None, start: int, last: int):
-    """An empty copy of ``name``'s architecture, with the chunk's weights from the checkpoint."""
+    """An empty copy of ``name``'s architecture, with the chunk's weights from the checkpoint.
+
+    Args:
+        name: Hugging Face model identifier to load from disk.
+        revision: Optional checkpoint revision pin, or None for the default revision.
+        start: First zero-based decoder layer to load.
+        last: Final zero-based decoder layer to load, inclusive.
+    """
     from safetensors import safe_open
 
     from openinterpretability.harness.memory import _empty_model, _snapshot
@@ -127,6 +169,7 @@ def _from_checkpoint(name: str, revision: str | None, start: int, last: int):
     index = _tensor_files(snapshot)
     opened: dict[Path, object] = {}
     for prefix, module in wanted:
+        # Allocate only the requested chunk's modules on CPU so other layers stay on meta.
         module.to_empty(device="cpu")
         for key, tensor in module.state_dict().items():
             stored = _find(index, prefix, key, skeleton.base_model_prefix)
@@ -138,11 +181,20 @@ def _from_checkpoint(name: str, revision: str | None, start: int, last: int):
 
 
 def _layers_name(model: nn.Module) -> str:
+    """Return the attribute name of ``model``'s decoder layer list.
+
+    Args:
+        model: Model whose architecture selects ``"h"`` (GPT-2) or ``"layers"``.
+    """
     return "h" if model.config.model_type == "gpt2" else "layers"
 
 
 def _tensor_files(snapshot: Path) -> dict[str, Path]:
-    """Each tensor name in the checkpoint, and the safetensors file that holds it."""
+    """Each tensor name in the checkpoint, and the safetensors file that holds it.
+
+    Args:
+        snapshot: Local directory containing the downloaded checkpoint files.
+    """
     index = snapshot / "model.safetensors.index.json"
     if index.exists():
         weight_map = json.loads(index.read_text())["weight_map"]
@@ -157,7 +209,14 @@ def _tensor_files(snapshot: Path) -> dict[str, Path]:
 
 
 def _find(index: dict[str, Path], prefix: str, key: str, base: str) -> str:
-    """The checkpoint's name for a body module's tensor. A checkpoint may leave out ``base``."""
+    """The checkpoint's name for a body module's tensor. A checkpoint may leave out ``base``.
+
+    Args:
+        index: Map from checkpoint tensor names to safetensors file paths.
+        prefix: Body-relative module path such as ``"layers.0"`` or ``"wte"``.
+        key: Parameter or buffer name inside that module's state dict.
+        base: Model's ``base_model_prefix`` that sharded checkpoints may prepend.
+    """
     for name in (f"{base}.{prefix}.{key}", f"{prefix}.{key}"):
         if name in index:
             return name

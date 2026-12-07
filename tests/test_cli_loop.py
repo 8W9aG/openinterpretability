@@ -103,8 +103,29 @@ def test_a_deleted_but_registered_worktree_is_added_again(tmp_path, monkeypatch)
     git("worktree", "add", "--detach", str(loop), "origin/main", cwd=repo)
     shutil.rmtree(loop)  # deleted, but still registered
     monkeypatch.chdir(repo)
+    key = tmp_path / "signing_key"
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", str(key)], check=True
+    )
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(key))
+    monkeypatch.delenv("OPENINTERPRETABILITY_AUTO_SIGN", raising=False)
     assert cli_loop.loop_worktree() == (repo.resolve(), loop.resolve())
     assert (loop / ".git").exists()
+    out = subprocess.run(
+        ["git", "-C", str(loop), "config", "--get", "commit.gpgsign"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert out == "true"
+    assert (
+        subprocess.run(
+            ["git", "-C", str(repo), "config", "--get", "commit.gpgsign"],
+            capture_output=True,
+            text=True,
+        ).returncode
+        != 0
+    )
 
 
 def test_a_failed_git_command_stops_with_its_error(monkeypatch, tmp_path):

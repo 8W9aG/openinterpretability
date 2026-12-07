@@ -60,3 +60,34 @@ The shares are weighted by each layer's loss rise, as above. "Negative layers" c
 - **The order of the models does not change.** GPT-2 and Pythia-70m keep 6–8% of their MLP loss effect, and Qwen2.5-0.5B keeps under 1%.
 
 **Limits.** Qwen2.5-1.5B is not measured: one ablation takes well over half an hour on this machine, and its mean-ablation shares round to zero. Each method has one seed for the windows and one draw of rows per layer. Like mean ablation, resample ablation keeps a VERIFIED pole's real activations, so it still tests the units and not the explanations. The issue's other method, replacing each VERIFIED pole with its simulated activation, is the test of the explanations.
+
+## Simulated activations (#3487)
+
+Run on 2026-12-04 for issue #3487, with `open-interpretability coverage --simulation`. The runs above keep each VERIFIED pole's real activations, so they test the units. This run gives each VERIFIED pole the activations that a simulator predicts from its explanation alone, so it tests the explanations.
+
+- **Method.** `coverage --emit-simulation DIR` writes one prompt for each VERIFIED pole. The prompt has the pole's explanation and the 16 test windows, with each token numbered, and no activation. The `explanation-judge` subagent (claude-haiku-5-5) answers each prompt with the tokens where the pole fires, each with a value from 1 to 10. A pole's simulated activation at a token is value / 10 × the record's `max_activation`, with the pole's sign. It is 0 at each token that the answer does not list. `coverage --simulation DIR` then sets each VERIFIED pole to its simulated activation and ablates every other pole, as in the runs above. The code is in `openinterpretability/coverage_simulation.py`.
+- **Data.** GPT-2 only: 251 VERIFIED poles, 251 answers. The answers are in `registry-coverage-simulation/openai-community--gpt2/`, one JSON file for each pole. The rows are in `registry-coverage-simulated.jsonl`, one per layer and ablation. Each row also has the real-activation share and the random share, measured on the same windows.
+- **Sample.** 16 test windows of 128 tokens (2,048 tokens), not 64. Each prompt holds every test window, and 64 windows would give prompts of over 8,000 tokens. So the real-activation shares here are not the same as in the tables above.
+
+| Ablation | Layers | Real activations | Simulated activations | Random poles, same count |
+| --- | --- | --- | --- | --- |
+| Resample | all 12 | 6.23% | 5.43% | 0.16% |
+| Resample | L1–L11 | 2.12% | 0.41% | 0.07% |
+| Mean | 11 (not L6) | 7.37% | 5.05% | 0.23% |
+| Mean | L1–L11 (not L6) | −2.37% | −3.70% | −0.20% |
+
+The shares are weighted by each layer's loss rise, as above. Under mean ablation, L6 has no loss rise on these windows (−0.0045), so it has no share.
+
+- **L0 holds most of the effect, and its explanations keep most of it.** L0 gives 75% of the summed loss rise under resample ablation, and 90% under mean ablation. Its 23 VERIFIED poles bring back 7.6% of the L0 rise with real activations and 7.1% with simulated ones (resample). Under mean ablation the two are 8.5% and 6.1%.
+- **After L0, the explanations keep about a fifth of what the units keep.** Under resample ablation, layers L1–L11 bring back 2.12% with real activations and 0.41% with simulated ones. That is still about 6 times the random share.
+- **L10 is the exception.** Its 15 VERIFIED poles bring back 18.1% with real activations and 14.1% with simulated ones (resample).
+- **The simulated share is below the random share in 8 of 12 layers (resample).** The real share is below it in 5 of 12. In those layers, the predicted activations move the layer further from its normal output than a random kept pole does. One possible cause: each token that an answer leaves out is set to 0.
+- **Mean ablation is too noisy for the small layers on this sample.** After L0, the mean-ablation rises are 0.01–0.13 nats. Single poles then swing the share by tens of points. L3 is −0.523 with real activations and +0.038 with simulated ones. L10 is −0.014 and −0.291. Use the resample rows for the comparison.
+
+**Limits.**
+
+- **One simulator, one pass.** Each pole has one answer from one model. A stronger simulator, or the mean of several answers, could predict more. Some answers say that their token numbers can be off by one.
+- **The scale is fixed.** A value of 10 is the record's `max_activation`, and a token left out is 0. A pole whose real activation is often small and above 0 loses that part.
+- **16 windows, one seed, GPT-2 only.** Pythia-70m and Qwen2.5-0.5B need 349 and 407 more answers.
+
+**What this means.** On GPT-2, the registry's explanations keep most of what the units keep, but almost all of that is in L0. In the deeper layers, the explanations keep a small part of the units' effect. This is the gap between "the unit matters" and "the explanation says why". It is the measure that a better explanation would raise.

@@ -545,3 +545,76 @@ def test_a_new_signature_by_a_key_outside_its_window_is_left_to_reproduce(repo):
     _commit("sign")
     report = check_registry(base_ref="main")
     assert report.ok, messages(report)
+
+
+WIRING = {"method": "activations", "upstream_neurons": [], "downstream_neurons": [], "prompts": 1}
+
+
+def _listed_record(repo, fields=("verdict.wiring",)):
+    """Return the record, listed for the #8790 rewrite on main."""
+    from openinterpretability.gradient_rewrite import LIST
+
+    archived = page_of(repo).with_suffix(".json")
+    row = {"record": archived.relative_to(repo).as_posix(), "fields": list(fields)}
+    LIST.parent.mkdir(parents=True, exist_ok=True)
+    LIST.write_text(json.dumps(row) + "\n")
+    _commit_all("list")
+    return archived
+
+
+def _set_field(path, field, value):
+    data = json.loads(path.read_text())
+    parent, name = field.split(".")
+    data[parent][name] = value
+    path.write_text(json.dumps(data) + "\n")
+
+
+def test_a_listed_unsigned_record_stays_write_once(repo):
+    """The #8790 rewrite is over, so a change to a listed field is an edit too."""
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("change a listed field")
+    assert "archived experiment records are write-once" in messages(
+        check_registry(base_ref="main~1")
+    )
+
+
+def test_a_listed_record_signed_again_stays_write_once(repo):
+    from openinterpretability.signing import sign_record
+    from tests.test_signing import keypair, signer_line
+
+    key = keypair(repo.parent, "trusted")
+    Path(".github").mkdir()
+    Path(".github/allowed_signers").write_text(signer_line("will", key))
+    archived = _listed_record(repo)
+    sign_record(archived, key)
+    _commit_all("sign")
+    _set_field(archived, "verdict.wiring", WIRING)
+    sign_record(archived, key)
+    _commit_all("change a listed field and sign again")
+    text = messages(check_registry(base_ref="main~1"))
+    assert "archived experiment records are write-once" in text
+    assert "record signatures are write-once" in text
+
+
+def test_changed_records_keep_a_listed_record(repo):
+    """``reproduce`` runs a changed record even when the #8790 list names it."""
+    from openinterpretability.checks import changed_records
+
+    archived = _listed_record(repo)
+    _set_field(archived, "verdict.wiring", WIRING)
+    _commit_all("change a listed field")
+    assert changed_records(Path("wiki"), "main~1") == [archived.relative_to(repo)]
+
+
+def test_an_unexpected_file_in_experiments_is_reported(repo):
+    old = repo / "wiki" / "experiments" / "old.txt"
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.write_text("old\n")
+    _commit_all("pre-existing unexpected file")
+    extra = repo / "wiki" / "experiments" / "notes.txt"
+    extra.write_text("extra\n")
+    report = check_registry(base_ref="HEAD")
+    assert [(p.path, p.message) for p in report.problems] == [
+        (extra.relative_to(repo), "unexpected file in wiki/experiments/")
+    ]

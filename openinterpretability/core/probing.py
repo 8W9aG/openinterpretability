@@ -114,7 +114,21 @@ class SparsePoint(StrictModel):
     includes_neuron: bool = Field(description="The audited neuron is among the k.")
 
 
-SteeredDirection = Literal["mass_mean", "logistic", "pole"]
+SteeredDirection = Literal["mass_mean", "logistic", "pole", "random"]
+
+RANDOM_DIRECTIONS = 3
+"""How many random directions ``probe-compare --intervene`` steers by default: the control."""
+
+
+class NextTokenShift(StrictModel):
+    """The mean change in the log-probability of the text's own next token under one edit.
+
+    Only held-out positions with a next token in their window count. A change that
+    is much larger on the positive tokens than on the negatives is specific to the concept.
+    """
+
+    positive: float = Field(description="Mean change, in nats, on the positive tokens.")
+    negative: float = Field(description="Mean change, in nats, on the negative tokens.")
 
 
 class DirectionEffect(StrictModel):
@@ -127,7 +141,10 @@ class DirectionEffect(StrictModel):
 
     direction: SteeredDirection = Field(
         description="mass_mean and logistic: the residual probes fitted at the layer; "
-        "pole: the pole's signed output weights."
+        "pole: the pole's signed output weights; random: a random unit direction, the control."
+    )
+    seed: int | None = Field(
+        default=None, description="The seed of a random direction; None for the others."
     )
     cosine_to_mass_mean: float = Field(ge=-1.0, le=1.0)
     termination_gap: float = Field(
@@ -146,6 +163,11 @@ class DirectionEffect(StrictModel):
     termination_kl: float = Field(ge=0.0, description="Mean next-token KL from the clean run.")
     raise_kl: float = Field(ge=0.0)
     lower_kl: float = Field(ge=0.0)
+    termination_next: NextTokenShift | None = Field(
+        default=None, description="What projecting the direction out does to the next token."
+    )
+    raise_next: NextTokenShift | None = Field(default=None)
+    lower_next: NextTokenShift | None = Field(default=None)
 
 
 class CausalTests(StrictModel):
@@ -180,6 +202,11 @@ class ProbeComparison(StrictModel):
     train_source: str
     test_source: str
     window_tokens: int = Field(gt=0)
+    random_init_seed: int | None = Field(
+        default=None,
+        description="None: the model's trained weights. Otherwise the seed of the fresh "
+        "weights (from_config) that every probe and the pole index read: the random-init floor.",
+    )
     seed: int
     l2: float = Field(ge=0.0, description="Logistic penalty on standardised features.")
     train_positive: int = Field(ge=0)

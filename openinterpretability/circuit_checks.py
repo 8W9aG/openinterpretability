@@ -22,7 +22,13 @@ from openinterpretability.core.circuit_records import (
 
 
 def check_circuits(wiki_dir: Path, report, scope: set[Path] | None = None) -> None:
-    """Add a problem to ``report`` for each circuit record that fails a check."""
+    """Add a problem to ``report`` for each circuit record that fails a check.
+
+    Args:
+        wiki_dir: Root wiki directory that holds ``circuits/``.
+        report: Check report that collects every failure.
+        scope: Optional set of record paths to check. ``None`` checks every record.
+    """
     root = wiki_dir / CIRCUITS_WIKI
     if not root.exists():
         return

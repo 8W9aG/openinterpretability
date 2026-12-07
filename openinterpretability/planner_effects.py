@@ -20,19 +20,33 @@ DEFAULT_EFFECT_SHARE = 0.3
 
 
 def table_path(root: Path, model: str) -> Path:
-    """Where ``model``'s table of pole effects is kept, under the repository ``root``."""
+    """Where ``model``'s table of pole effects is kept, under the repository ``root``.
+
+    Args:
+        root: Repository root that holds ``data/pole-effects/``.
+        model: The Hugging Face model identifier whose table path to build.
+    """
     return root / EFFECTS_DIR / f"{model.replace('/', '--')}.json"
 
 
 def effect_share(pyproject: Path) -> float:
-    """``[tool.openinterpretability] effect_share``: the share of explore draws by effect."""
+    """``[tool.openinterpretability] effect_share``: the share of explore draws by effect.
+
+    Args:
+        pyproject: Path to ``pyproject.toml`` holding the planner settings.
+    """
     from openinterpretability.planner import _config
 
     return float(_config(pyproject).get("effect_share", DEFAULT_EFFECT_SHARE))
 
 
 def unit_slug(model: str, row: dict) -> str:
-    """The slug of the pole that a table row names."""
+    """The slug of the pole that a table row names.
+
+    Args:
+        model: The Hugging Face model identifier for the pole.
+        row: Table entry with ``layer``, ``neuron``, and ``pole`` keys.
+    """
     from openinterpretability.core.identifiers import NeuronIdentifier
 
     return NeuronIdentifier(
@@ -44,6 +58,12 @@ def weighted_pole(rng: random.Random, model: str, rows: list[dict], taken: set[s
     """A row drawn in proportion to its effect, among untaken poles that raise the loss.
 
     ``taken`` holds studied slugs and the claim keys of open PRs.
+
+    Args:
+        rng: Random generator that draws one pole from the eligible rows.
+        model: The Hugging Face model identifier for the rows.
+        rows: Pole effect table entries with ``layer``, ``neuron``, ``pole``, and ``effect``.
+        taken: Studied slugs and claim keys that must not be drawn again.
     """
     from openinterpretability.planner import claim_key
 
@@ -62,10 +82,18 @@ def effect_draw(rng: random.Random, model: str, pyproject: Path, taken: set[str]
     """An explore Candidate weighted by effect, or None for a uniform draw.
 
     It takes one draw from ``rng`` for the share, and one more if it weights.
+
+    Args:
+        rng: Random generator used to decide the share and draw a pole.
+        model: The Hugging Face model identifier to draw from.
+        pyproject: Path to ``pyproject.toml`` used to read ``effect_share`` and the repo root.
+        taken: Studied slugs and claim keys to exclude from the draw.
+        window: Optional scan window length in tokens, or None for the model default.
     """
     from openinterpretability.planner import SKILLS, Candidate, _audit_options
 
     path = table_path(pyproject.parent, model)
+    # Consume the share draw before checking the file so missing tables do not shift RNG state.
     if rng.random() >= effect_share(pyproject) or not path.exists():
         return None
     row = weighted_pole(rng, model, json.loads(path.read_text())["poles"], taken)

@@ -11,7 +11,11 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, with_model_options
-from openinterpretability.core.probing import BOOTSTRAP_RESAMPLES, THIN_POSITIVES
+from openinterpretability.core.probing import (
+    BOOTSTRAP_RESAMPLES,
+    RANDOM_DIRECTIONS,
+    THIN_POSITIVES,
+)
 
 
 @cli.command("probe-compare")
@@ -49,6 +53,24 @@ from openinterpretability.core.probing import BOOTSTRAP_RESAMPLES, THIN_POSITIVE
     help="Also steer with and project out each residual direction (mass-mean, logistic, "
     "the pole's write) at the layer, and measure a readout at the last block.",
 )
+@click.option(
+    "--random-directions",
+    "n_random",
+    default=RANDOM_DIRECTIONS,
+    show_default=True,
+    type=click.IntRange(0),
+    help="With --intervene: how many random unit directions (seeds 0 to N-1) to steer "
+    "and project at the same size, as the control for general damage.",
+)
+@click.option(
+    "--random-init",
+    "random_init",
+    type=int,
+    default=None,
+    metavar="SEED",
+    help="Probe a copy of the model with fresh weights from SEED (from_config), not the "
+    "trained weights. Its scores are the floor that any rich feature map reaches (#3559).",
+)
 @click.option("--out", required=True, type=click.Path(path_type=Path), help="Report JSON.")
 @with_model_options
 def probe_compare(
@@ -63,6 +85,8 @@ def probe_compare(
     seed,
     resamples,
     intervene,
+    n_random,
+    random_init,
     out,
     device,
     dtype,
@@ -74,9 +98,9 @@ def probe_compare(
 
     Reported, not gated: it shows whether the concept lives in the neuron or is only
     partly carried by it. With --intervene, it also runs the manipulation and termination
-    tests on the residual directions.
+    tests on the residual directions. With --random-init, every probe and the pole index
+    read a copy of the model with fresh weights, on the same tokens.
     """
-    from openinterpretability.cli import _load_runner
     from openinterpretability.core.probing import ProbeComparison
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.probing import compare
@@ -84,10 +108,7 @@ def probe_compare(
     sub = AuditRecord.model_validate_json(record.read_text()).submission
     if sub.identifier.kind != "mlp_neuron_pole" or sub.max_activation is None:
         raise click.ClickException("probe-compare needs a neuron pole with a recorded scale.")
-    prov = sub.provenance
-    runner = _load_runner(
-        sub.identifier.model_name, device, dtype, prov.model_revision if prov else None
-    )
+    runner = _runner(sub, device, dtype, random_init)
     train_wins, test_wins = _split(runner, train_path, test_path, test_share, window_tokens, seed)
     try:
         scores = compare(
@@ -100,6 +121,7 @@ def probe_compare(
             seed=seed,
             intervene=intervene,
             resamples=resamples,
+            n_random=n_random,
         )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -110,11 +132,33 @@ def probe_compare(
         train_source=train_path.name,
         test_source=(test_path or train_path).name,
         window_tokens=window_tokens,
+        random_init_seed=random_init,
         **scores,
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report.model_dump_json(indent=2) + "\n")
     _echo_summary(report, out)
+
+
+def _runner(sub, device: str, dtype: str, random_init: int | None):
+    """The record's model at its revision, or a copy with fresh weights from ``random_init``.
+
+    Args:
+        sub: The record's submission. It names the model and its revision.
+        device: The device to load the model on.
+        dtype: The dtype of the trained weights. Fresh weights are always float32.
+        random_init: The seed of the fresh weights, or None for the trained weights.
+    """
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.harness.random_init import random_init_runner
+
+    revision = sub.provenance.model_revision if sub.provenance else None
+    runner = _load_runner(sub.identifier.model_name, device, dtype, revision)
+    if random_init is None:
+        return runner
+    return random_init_runner(
+        sub.identifier.model_name, runner.tokenizer, random_init, runner.device, revision
+    )
 
 
 def _split(runner, train_path: Path, test_path, test_share: float, window_tokens: int, seed):
@@ -130,8 +174,9 @@ def _split(runner, train_path: Path, test_path, test_share: float, window_tokens
 def _echo_summary(report, out: Path) -> None:
     n, dense = report.neuron, report.sites[0].logistic
     ci = n.balanced_accuracy_interval
+    arm = "" if report.random_init_seed is None else f" (random init {report.random_init_seed})"
     click.echo(
-        f"{report.slug}: neuron BA {n.balanced_accuracy:.3f} [{ci.low:.3f}, {ci.high:.3f}]"
+        f"{report.slug}{arm}: neuron BA {n.balanced_accuracy:.3f} [{ci.low:.3f}, {ci.high:.3f}]"
         f" (line {n.balanced_accuracy_at_line:.3f}, rank {n.rank})"
         f" vs hidden probe {dense.balanced_accuracy:.3f},"
         f" residual {report.sites[1].logistic.balanced_accuracy:.3f};"
@@ -144,8 +189,9 @@ def _echo_summary(report, out: Path) -> None:
             " read the intervals, not the points"
         )
     for d in report.causal.directions if report.causal else []:
+        name = d.direction if d.seed is None else f"{d.direction} {d.seed}"
         click.echo(
-            f"  {d.direction}: termination gap {d.termination_gap:+.2f}"
+            f"  {name}: termination gap {d.termination_gap:+.2f}"
             f" (KL {d.termination_kl:.3f}), raise {d.raise_shift:+.2f},"
             f" lower {d.lower_shift:+.2f}"
         )

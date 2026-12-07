@@ -8,6 +8,7 @@ from openinterpretability.coverage import (
     keep_poles,
     layer_row,
     mean_loss,
+    pole_means,
     random_poles,
     recovered,
     resample_poles,
@@ -156,3 +157,14 @@ def test_resample_layer_row_seeds_each_layer_with_seed_plus_layer(toy_runner, mo
     monkeypatch.setattr(cov, "resample_poles", spy)
     layer_row(toy_runner, fit, test, 1, set(), 1.0, 2, 5, ablation="resample")
     assert seeds == [6]
+
+
+def test_pole_means_separates_positive_and_negative_parts():
+    class FakeRunner:
+        def layer_activations(self, chunk, layers):
+            assert layers == [0]
+            return {0: torch.tensor([[[2.0, -4.0], [-1.0, 0.5]]])}
+
+    pos, neg = pole_means(FakeRunner(), torch.zeros((1, 2), dtype=torch.long), layer=0, batch=2)
+    assert pos.tolist() == pytest.approx([1.0, 0.25])
+    assert neg.tolist() == pytest.approx([-0.5, -2.0])

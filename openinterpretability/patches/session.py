@@ -27,7 +27,11 @@ class Target:
     store: PatchStore
 
     def lookup(self, patch_id: str) -> Patch:
-        """The patch ``patch_id``: this one, or an ancestor from the store."""
+        """The patch ``patch_id``: this one, or an ancestor from the store.
+
+        Args:
+            patch_id: Content hash or unique prefix of the patch to load.
+        """
         return self.patch if patch_id == self.patch.id else self.store.get(patch_id)
 
     @property
@@ -37,7 +41,11 @@ class Target:
 
 
 def read_draft(path: Path) -> Patch:
-    """A draft from ``path``, sealed so that it can be replayed. Its id isn't final yet."""
+    """A draft from ``path``, sealed so that it can be replayed. Its id isn't final yet.
+
+    Args:
+        path: Path to the JSON draft patch file.
+    """
     # Python reads and writes UTF-8 by default on every platform here (PEP 538, 540).
     # A mutant that drops ENCODING changes nothing that a test can see.
     text = path.read_text(encoding=ENCODING)  # pragma: no mutate, equivalent: see above
@@ -46,7 +54,13 @@ def read_draft(path: Path) -> Patch:
 
 
 def resolve(name: str, wiki_dir: Path, model_name: str) -> Target:
-    """The patch that ``name`` gives: a draft file, else a stored id or prefix."""
+    """The patch that ``name`` gives: a draft file, else a stored id or prefix.
+
+    Args:
+        name: Draft file path, full patch id, or unique patch id prefix.
+        wiki_dir: Root wiki directory that holds the patch store.
+        model_name: Hugging Face model name that the resolved patch must target.
+    """
     path = Path(name)
     if path.is_file():
         patch = read_draft(path)
@@ -61,7 +75,12 @@ def resolve(name: str, wiki_dir: Path, model_name: str) -> Target:
 
 @contextmanager
 def patched(model, target: Target | None):
-    """Apply ``target`` to ``model`` for the ``with`` block; with None, do nothing."""
+    """Apply ``target`` to ``model`` for the ``with`` block. With None, do nothing.
+
+    Args:
+        model: Loaded model to patch in memory for the context block.
+        target: Resolved patch target to replay and install, or None to skip patching.
+    """
     if target is None:
         yield model
         return

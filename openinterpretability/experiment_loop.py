@@ -21,11 +21,12 @@ from pathlib import Path
 from openinterpretability.core.legacy_names import cache_base
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, experiments_dir, stops_dir
 from openinterpretability.core.record_kinds import reproducible
-from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps
+from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps  # noqa: F401
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
 from openinterpretability.planner_claims import take_lock
+from openinterpretability.rate_limits import BACKOFF_MINUTES, is_rate_limit  # noqa: F401
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
 MERGE_PERMISSIONS = ("ADMIN", "MAINTAIN", "WRITE")
@@ -59,6 +60,7 @@ class Options:
     sessions: object = None  # loop_sessions.SessionRun for headless Claude sessions (#5831)
     batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
     judge: str | None = None  # optional --judge-model override (e.g., typesafe/jev-latest, #8212)
+    asks: object = None  # loop --ask: an experiment_run.Asks, agents with no driver (#9215)
 
 
 @dataclass(frozen=True)
@@ -155,10 +157,12 @@ def draw(options: Options, plan_next, claims, lock=None):
 
     ``plan_next`` and ``claims`` are passed in so that tests can replace them.
     """
+    from openinterpretability.experiment_run import skipped_kinds
+
     for _ in range(AGENT_ONLY_REDRAWS):
         plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims(), lock=lock)
         c = plan.choice
-        if c.kind in AGENT_ONLY_KINDS:
+        if c.kind in skipped_kinds(options, AGENT_ONLY_KINDS):  # --ask skips more (#9215)
             continue  # its task is written by an agent, which this loop doesn't have (#4286)
         if c.kind not in REVIEW_KINDS or proposer_of(c.record) != options.reviewer:
             return plan
@@ -322,17 +326,16 @@ def iteration(options: Options, plan_next, claims) -> Result:
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
-    corpus = options.corpus or "corpus.jsonl"
-    judge = {"judge": j} if (j := getattr(options, "judge", None)) else {}
-    claim, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
-                            weekly_corpus=options.corpus is None, **judge)  # fmt: skip
+    from openinterpretability.experiment_run import draw_work  # the steps and runner (#9215)
+
+    (claim, *work, _), run = draw_work(options, plan)
     say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
     for command in claim.commands:
         run_command(command)
     url = pr_url()
     say(f"claimed: {url}")
     try:
-        status = run_work(work, plan.choice.kind, claim_key(slug))
+        status = run_work(work, plan.choice.kind, claim_key(slug), run)
         if decide(plan.seed, options.until_verified):
             status = more_turns(options, plan.choice.kind, slug, status)
     except Exception as exc:
@@ -360,51 +363,37 @@ def more_turns(options: Options, kind: str, slug: str, status: str) -> str:
             break
         turn, kind = turn + 1, plan.choice.kind
         say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
-        corpus = options.corpus or "corpus.jsonl"
-        judge = {"judge": j} if (j := getattr(options, "judge", None)) else {}
-        _, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
-                            weekly_corpus=options.corpus is None, **judge)  # fmt: skip
-        status = run_work(work, kind, claim_key(slug))
+        from openinterpretability.experiment_run import draw_work
+
+        (_, *work, _), run = draw_work(options, plan)
+        status = run_work(work, kind, claim_key(slug), run)
     return status
 
 
-def run_steps(work) -> None:
+def run_steps(work, run=None) -> None:
     """Run every step after the claim. A scan that stops on its unit ends the steps there.
 
     Args:
         work: The draw's steps, from its first work step to its last.
+        run: An :class:`.experiment_run.Runner`, or None to run each command as it is (Plain).
     """
     from openinterpretability.evidence import Unauditable
+    from openinterpretability.experiment_run import Plain
 
+    run = run or Plain()
     try:
         for i, step in enumerate(work, 1):
             say(f"step {i}/{len(work)}: {step.title}")
-            for command in step.commands:
-                run_command(command)
+            run.run(step)
     except Unauditable as exc:
         sys.stdout.write(f"The scan stopped on the unit: {exc}\n")
 
 
-def run_work(work, kind: str, key: str) -> str:
+def run_work(work, kind: str, key: str, run=None) -> str:
     """Run every step after the claim, then post. A scan that stops on its unit posts at once."""
-    run_steps(work)
+    run_steps(work, run)
     say("posting the result")
     return post(kind, key)
-
-
-BACKOFF_MINUTES = (1, 5, 15)  # waits after a provider's rate or usage limit; then stop
-_LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "429", "overloaded", "quota")
-
-
-def is_rate_limit(exc: BaseException) -> bool:
-    """True if ``exc``, or an exception it was raised from, is a provider's rate or usage limit."""
-    seen: BaseException | None = exc
-    while seen is not None:
-        text = f"{type(seen).__name__} {seen}".lower()
-        if any(word in text for word in _LIMIT_WORDS):
-            return True
-        seen = seen.__cause__ or seen.__context__
-    return False
 
 
 def stop_file() -> Path:

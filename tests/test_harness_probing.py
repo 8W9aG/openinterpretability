@@ -8,13 +8,14 @@ from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.probe_scores import (
     bootstrap_draws,
-    held_out_score,
     interval,
     recall_at_fpr,
 )
 from openinterpretability.harness.probing import (
     Window,
     compare,
+    fit_threshold,
+    held_out_score,
     neurons_needed,
     read_labels,
     sparse_curve,
@@ -129,3 +130,9 @@ def test_neuron_score_reads_recall_and_false_positives_at_the_line():
     assert got.recall_at_line == 0.5 and got.false_positive_rate_at_line == pytest.approx(1 / 3)
     assert got.balanced_accuracy_at_line == pytest.approx((0.5 + 2 / 3) / 2)
     assert got.recall_at_line_interval.low == got.recall_at_line_interval.high == 0.5
+
+
+def test_fit_threshold_maximises_balanced_accuracy_not_unnormalised_tpr():
+    scores = torch.tensor([0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
+    labels = torch.tensor([True, False, False, True, True, True])
+    assert fit_threshold(scores, labels) == pytest.approx(3.0)

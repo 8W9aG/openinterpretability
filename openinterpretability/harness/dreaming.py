@@ -58,10 +58,25 @@ class Dream:
 
 
 def _score(runner, layer, neuron, pole, embeds: torch.Tensor, tokens: torch.Tensor):
-    """(f, mean cross-entropy) of each prompt, from its input embeddings ``[B, n, d]``."""
+    """Return ``(f, mean cross-entropy)`` for each prompt from its input embeddings.
+
+    Args:
+        runner: Hook runner holding the target model.
+        layer: Zero-based transformer layer index of the neuron.
+        neuron: Zero-based neuron index inside ``layer``.
+        pole: Neuron pole, ``positive`` or ``negative``.
+        embeds: Differentiable input embeddings ``[B, n, d]``.
+        tokens: Token id tensor ``[B, n]`` used as next-token cross-entropy targets.
+    """
     captured = {}
 
     def grab(_module, args):
+        """Capture the target neuron's pre-down-projection activations.
+
+        Args:
+            _module: Down-projection module receiving the forward pre-hook.
+            args: Positional input tuple whose first element holds MLP hidden states.
+        """
         captured["act"] = args[0][..., neuron]
 
     handle = runner.down_proj(layer).register_forward_pre_hook(grab)

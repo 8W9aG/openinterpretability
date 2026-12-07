@@ -30,13 +30,21 @@ SUPERPOSITION_WEIGHT = BASE_WEIGHTS["sister"]
 
 
 def load_definitions(path: Path) -> list[dict]:
-    """Return the definitions in the JSONL file ``path``, one per non-empty line."""
+    """Return the definitions in the JSONL file ``path``, one per non-empty line.
+
+    Args:
+        path: Path to the JSONL file holding superposition definitions.
+    """
     lines = path.read_bytes().decode().splitlines()
     return [json.loads(line) for line in lines if line.strip()]
 
 
 def definition_identifier(definition: dict):
-    """Return the :class:`SuperpositionIdentifier` of one definition."""
+    """Return the :class:`SuperpositionIdentifier` of one definition.
+
+    Args:
+        definition: Parsed superposition definition mapping with model, layer, and members.
+    """
     from openinterpretability.core.identifiers import SuperpositionIdentifier
     from openinterpretability.core.profiles import SuperpositionProfile, superposition_id
 
@@ -50,14 +58,22 @@ def definition_identifier(definition: dict):
 
 
 def default_definitions(model: str) -> Path:
-    """Return the file that holds ``model``'s definitions, relative to the repo root."""
+    """Return the file that holds ``model``'s definitions, relative to the repo root.
+
+    Args:
+        model: The Hugging Face model identifier whose definitions file path to build.
+    """
     from openinterpretability.core.identifiers import model_slug
 
     return DEFINITIONS_DIR / f"{model_slug(model)}.jsonl"
 
 
 def definition_file(slug: str) -> str:
-    """Return the path where a draw of the superposition ``slug`` writes its definition."""
+    """Return the path where a draw of the superposition ``slug`` writes its definition.
+
+    Args:
+        slug: The superposition unit slug used to name its exchange folder.
+    """
     return f"{DEFAULT_EXCHANGE_DIR}/{claim_key(slug)}/superposition.json"
 
 
@@ -68,6 +84,11 @@ def superposition_candidates(states, claims: Sequence[str], root: Path) -> list[
     left out when ``states`` has an experiment on it, or when an open PR in ``claims``
     claims it. It is also left out when a scan of it stopped (``wiki/stops/``): it is
     dead or default-on, and no audit can follow. A missing folder gives no draws.
+
+    Args:
+        states: Registry unit states keyed by slug, used to skip studied units.
+        claims: Texts and claim keys of open PRs and claim branches to skip.
+        root: Repository root holding the superpositions folder, wiki archive, and config.
     """
     stopped = _stopped(root / DEFAULT_WIKI_DIR)
     folder = root / DEFINITIONS_DIR
@@ -87,16 +108,28 @@ def superposition_candidates(states, claims: Sequence[str], root: Path) -> list[
 
 
 def _stopped(wiki_dir: Path) -> set[str]:
-    """The slugs of the chosen units whose scans stopped."""
+    """The slugs of the chosen units whose scans stopped.
+
+    Args:
+        wiki_dir: Registry directory that holds ``stops/`` records.
+    """
     from openinterpretability.core.draws import load_stops
 
     return {s.identifier.slug for s in load_stops(wiki_dir)} if wiki_dir.is_dir() else set()
 
 
 def _candidate(ident, definition: dict, source: Path, window: int | None) -> Candidate:
-    """The draw that audits the superposition ``ident``, defined in the file ``source``."""
+    """The draw that audits the superposition ``ident``, defined in the file ``source``.
+
+    Args:
+        ident: Validated :class:`SuperpositionIdentifier` for the candidate unit.
+        definition: Parsed definition mapping holding ``members``, ``method``, and ``source``.
+        source: Path to the source JSONL file, relative to the repository root.
+        window: Optional scan window length in tokens, or None for the model default.
+    """
     target = definition_file(ident.slug)
     show = f"{SHOW_COMMAND} {ident.superposition_id} --model {ident.model_name} --out {target}"
+    # Pass --definitions only when the definition does not live in the model's default file.
     if source != default_definitions(ident.model_name):
         show += f" --definitions {source.as_posix()}"
     audit = f"--superposition {target}"

@@ -236,3 +236,36 @@ def test_main_dispatches(monkeypatch, argv, name, expected):
     if name == "kernels":
         got = (got[0], got[1].type, got[2])
     assert list(seen) == [name] and got == expected
+
+
+def test_main_dispatches_rewrite(monkeypatch):
+    seen = []
+    monkeypatch.setattr(agc, "rewrite", lambda *a: seen.append(a))
+    assert agc.main(["rewrite", "--done", "d.txt"]) == 0
+    assert seen == [("cpu", Path("d.txt"))]
+
+
+def test_rewrite_resumes_from_the_log_and_signs_with_a_check(monkeypatch, tmp_path):
+    from openinterpretability import cli, gradient_rewrite, signing
+
+    done = tmp_path / "done.txt"
+    done.write_text("wiki/a.json\n")
+    got, signed = {}, []
+
+    def fake_rewrite_all(listed, load, sign, finished, echo, log):
+        got.update(listed=listed, finished=finished, log=log, runner=load(("m", "r", "f", None)))
+        sign(tmp_path / "x.json")
+        echo("line")
+        return ["x"]
+
+    monkeypatch.setattr(gradient_rewrite, "rewrite_all", fake_rewrite_all)
+    monkeypatch.setattr(cli, "_load_runner", lambda *a: a)
+    monkeypatch.setattr(signing, "sign_record", lambda path, key: signed.append(path))
+    monkeypatch.setattr(signing, "verify_record", lambda path, signers: signed.append(signers))
+    assert agc.rewrite("cpu", done) == ["x"]
+    assert got["finished"] == {"wiki/a.json"} and got["log"] == done
+    assert got["runner"] == ("m", "cpu", "f", "r", None)
+    assert len(got["listed"]) == 405
+    assert signed[0] == tmp_path / "x.json" and "8W9aG" in signed[1]
+    assert agc.rewrite("cpu", tmp_path / "none.txt") == ["x"]
+    assert got["finished"] == set()

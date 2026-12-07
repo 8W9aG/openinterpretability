@@ -168,16 +168,6 @@ def configured_windows(pyproject: Path = Path("pyproject.toml")) -> dict[str, in
     return dict(_config(pyproject).get("window_tokens", {}))
 
 
-def configured_reproduce_floors(pyproject: Path = Path("pyproject.toml")) -> dict[str, float]:
-    """Return ``[tool.openinterpretability.reproduce_floor]``: each model's absolute floor.
-
-    ``reproduce`` adds the floor, in activation units, to the tolerance of a neuron pole
-    of that model. It is the model's float32 move between machines, and it is set from
-    measurements (``docs/analyses/neuron-float32-floor.md``).
-    """
-    return {model: float(v) for model, v in _config(pyproject).get("reproduce_floor", {}).items()}
-
-
 def configured_licenses(pyproject: Path = Path("pyproject.toml")) -> dict[str, ModelLicense]:
     """Return ``[tool.openinterpretability.licenses]``, the terms of each model (empty if unset).
 
@@ -479,9 +469,10 @@ def _explore(
     rng: random.Random, pool: list[str], explore: dict, pyproject: Path, focus: str | None,
     taken: set[str] = frozenset(),
 ) -> Candidate:  # fmt: skip
-    """A new unit of a model drawn by size and coverage: random, or weighted by effect."""
+    """A new unit of a model drawn by size and coverage: random, or weighted by effect or share."""
     from openinterpretability.planner_effects import effect_draw
     from openinterpretability.planner_heads import head_draw, neuron_draw
+    from openinterpretability.planner_shares import share_draw
 
     model = rng.choices(pool, weights=[explore[m] for m in pool])[0]  # k is 1 by default
     audit_seed = rng.getrandbits(32)
@@ -489,6 +480,8 @@ def _explore(
     if head := head_draw(model, audit_seed, pyproject, window):  # the unit kind, its own draw
         return head
     if weighted := effect_draw(rng, model, pyproject, taken, window):
+        return weighted
+    if weighted := share_draw(rng, model, pyproject, taken, window):  # #8948
         return weighted
     why = "the smallest model below its verified target" if model == focus else "coverage"
     return neuron_draw(model, audit_seed, window, explore[model] if len(pool) > 1 else None, why)

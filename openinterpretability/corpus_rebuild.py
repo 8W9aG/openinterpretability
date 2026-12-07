@@ -24,6 +24,9 @@ def scanned_source(submission) -> CorpusSource:
 
     A record without its own source can match a committed sidecar by SHA-256. Raises
     ``ValueError`` if neither says how to rebuild the corpus.
+
+    Args:
+        submission: Experiment record whose ``provenance`` names the scanned corpus.
     """
     provenance = submission.provenance
     if provenance is None:
@@ -44,6 +47,10 @@ def rebuild(source: CorpusSource, out: Path) -> CorpusSource:
 
     Raises ``ValueError``, and leaves no corpus, if the bytes differ. A scan's held-out
     windows must come from its own text, so a near match is not acceptable.
+
+    Args:
+        source: Pinned corpus description to reconstruct.
+        out: Output JSONL path for the rebuilt corpus and its sidecar.
     """
     built = _build(source, out)
     if built.sha256 != source.sha256:
@@ -120,7 +127,14 @@ def cached(source: CorpusSource, reason: str = "it can't be built") -> Path:
 
 
 def _build(source: CorpusSource, out: Path) -> CorpusSource:
+    """Dispatch ``source`` to either the blend builder or the single-dataset Hub builder.
+
+    Args:
+        source: Pinned corpus description to build.
+        out: Output JSONL path for the built corpus.
+    """
     if source.blend:
+        # Blends pin each component dataset and chat template separately from a single Hub source.
         return build_blend(
             source.blend,
             out,
@@ -154,7 +168,11 @@ def _build(source: CorpusSource, out: Path) -> CorpusSource:
 
 
 def _revisions(components: list[CorpusSource]) -> dict[str, str | None]:
-    """A blend's pinned commits: each dataset's, and each chat template model's."""
+    """A blend's pinned commits: each dataset's, and each chat template model's.
+
+    Args:
+        components: Sub-corpus sources that make up a blended corpus.
+    """
     revisions = {part.dataset: part.revision for part in components}
     templates = {p.chat_template: p.chat_template_revision for p in components if p.chat_template}
     return revisions | templates

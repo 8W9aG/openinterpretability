@@ -83,10 +83,78 @@ The reviews above skipped the probe-token check (`open-interpretability review -
 
 After the check, **all 7 plants are VERIFIED**, at balanced accuracy 0.97–1.00, against 5 of 7 without it. So the check found every label error that a split caused, as long as it ran again after each rewrite. A probe that a reviewer writes during a check has not been checked, which is why one round was not enough. The review steps now run the check for every unit, and again after any change, for at most 3 rounds.
 
+## Plants that need context (issue #3593)
+
+Run on 2026-12-04 with `scripts/ground_truth.py screen` and `plant --study context`. One row per plant is in `ground-truth-calibration-context.jsonl`. The screen's AUROCs, the counts and a recall split are in `ground-truth-calibration-context.json`.
+
+The first study's three context plants failed the gate, so the question stayed open: does the pipeline recover a role that depends on context? This study chooses context rules and their layers so that a plant can pass the gate.
+
+**Method.** Changes from the first study:
+
+- **Rules.** The first study's three context rules, and four more that need one aggregate step over earlier tokens, as RASP's `has_prev` does ([thinking-like-transformers.md](../literature/thinking-like-transformers.md)):
+  - the token right after "the".
+  - a token that already occurred earlier in the document (`has_prev`).
+  - a token inside round brackets.
+  - the token right after ".", "!" or "?" (`sentence_start`).
+- **Screen, before any plant.** For each rule and each of the 12 layers, a logistic probe is fitted on the MLP inputs of the even documents. It is then scored by AUROC on the odd documents. A rule is planted only at its best layer, and only when that AUROC is ≥ 0.99.
+- **Gate, alone and then together.** Each plant is gated alone in a clean GPT-2 first. Then the plants that pass alone are installed together and gated again, until no installed plant fails. The thresholds are the first study's. The *Deviation* on #3593 gives the reason, and the gate result below shows it.
+- **Audit.** The method is the first study's, with the probe-token check from the start. Proposers ran on Claude Opus 5.5 (`claude-opus-5-5`), and reviewers and the judge on Claude Sonnet 5.5 (`claude-sonnet-5-5`). Seed 3593.
+
+**The screen kept 5 of 7 rules.** "Inside quotes" and "inside brackets" have no layer at 0.99. Every other rule is held linearly by layer 4 at the latest.
+
+| Rule | Positives | AUROC at L0 | Best AUROC (layer) | AUROC at L11 | Screen |
+| --- | --- | --- | --- | --- | --- |
+| after a title | 54 | 0.974 | 0.9998 (L4) | 0.965 | kept |
+| inside quotes | 8,491 | 0.761 | 0.9001 (L4) | 0.877 | dropped |
+| start of a line | 5,829 | 0.997 | 0.9999 (L3) | 0.987 | kept |
+| after "the" | 6,680 | 0.996 | 1.0000 (L4) | 0.997 | kept |
+| `has_prev` | 130,991 | 0.976 | 0.9973 (L1) | 0.941 | kept |
+| inside brackets | 16,723 | 0.892 | 0.9383 (L1) | 0.923 | dropped |
+| `sentence_start` | 5,663 | 0.997 | 0.9995 (L4) | 0.977 | kept |
+
+**The gate kept 3 of 5.** A high AUROC does not give a pass, because the gate reads the plant at one line, 0.25 × its maximum.
+
+| Plant | Layer | Gate in one model copy (precision / recall) | Gate alone | Gate with the passing plants | Result |
+| --- | --- | --- | --- | --- | --- |
+| after a title | 4 | 0.76 / 0.59 | 0.87 / 0.59 | — | drop |
+| start of a line | 3 | 1.00 / 0.77 | 1.00 / 0.84 | 1.00 / 0.84 | pass |
+| after "the" | 4 | 1.00 / 0.98 | 1.00 / 0.98 | 1.00 / 0.98 | pass |
+| `has_prev` | 1 | 1.00 / 0.57 | 1.00 / 0.57 | — | drop |
+| `sentence_start` | 4 | 0.95 / 0.88 | 0.96 / 0.89 | 0.96 / 0.89 | pass |
+
+- **One plant can fail another.** In one model copy, as the first study gated, "start of a line" failed at recall 0.77. Alone it passes at 0.84. The `has_prev` plant at layer 1 fires on a third of all tokens. Its output row then shifts the layer-3 input that the line plant reads. The first study's dense plants may have failed partly for the same reason. That was not measured.
+- **`has_prev` fails at the line, not on its ranking.** Its activations rank its tokens well (AUROC 0.99). But its maximum is 3.5 times its median positive, so the line falls above many positives.
+- **"After a title" has too few examples.** It has only 54 positives in the corpus, so its probe overfits the even documents.
+
+**All 3 plants are VERIFIED, and every explanation names its plant's rule.**
+
+| Plant | Explanation, in short | Recovery | Verdict | Balanced accuracy |
+| --- | --- | --- | --- | --- |
+| start of a line, L3 | the first token after a newline, with no leading space | match | VERIFIED | 1.00 |
+| after "the", L4 | whatever token comes right after "the", and only that token | match | VERIFIED | 1.00 |
+| `sentence_start`, L4 | the token right after ".", strongest when glued to it (`6.[9]`, `obj.[render]`), weaker after "!" or "?" | partial | VERIFIED | 0.97 |
+
+| Count | Value (95% Wilson) |
+| --- | --- |
+| Explanations that match the plant | 2 of 3 (67%, 21–94%) |
+| Partial | 1 of 3 |
+| Miss | 0 of 3 |
+| VERIFIED | 3 of 3 (100%, 44–100%) |
+| VERIFIED with a *miss* explanation | 0 of 3 (0%, 0–56%) |
+
+- **The token check changed no probe.** All three reviewers kept their 30 probes after the first round.
+- **The *partial* is an error in the rule's description, not in the explanation.** The judge saw the rule as "the first token of a sentence". But the label code marks every token after a "." token, so it also marks decimals, initials and code such as `obj.render`. On the held-out documents, 1,049 of the 2,754 positives (38%) are such glued tokens. The plant fires on them at recall 0.92. The explanation describes the label code more exactly than its name does.
+- **The line explanation found where the plant leaves its rule.** The rule marks any token after a newline, and the explanation says that a token with a leading space stays silent. On the held-out documents the plant fires on 29% of the 147 positives with a leading space, against 87% of the 2,973 without one. So the explanation describes the plant, not the rule, which is right for an audit.
+
+So, for these three plants, the pipeline recovered roles that need context. It also described where the plants depart from their rules. Two limits apply:
+
+- **Three units.** The intervals are wide. There is still no rate to quote.
+- **Shallow context only.** Each audited rule needs one step back: the previous token. No rule that needs a longer span passed the screen ("inside quotes", "inside brackets") or the gate (`has_prev`, after a title). Planting the attention head that copies the context together with the neuron, as ALTA does ([alta.md](../literature/alta.md)), is the next step.
+
 ## Limits
 
 - **Seven units.** Every interval is wide. The study shows whether the pipeline can recover a planted token detector. It does not give a rate to quote for the registry.
-- **Token detectors are the easy case.** A layer-0 token detector shows its rule in its top examples. The plants that need context failed the gate, so the study says nothing about whether agents recover roles that depend on context. That is where wrong explanations are most likely.
+- **Token detectors are the easy case.** A layer-0 token detector shows its rule in its top examples. In the first study the plants that need context failed the gate. The second study (#3593) recovered three that need one step of context, but none that needs a longer span.
 - **Plants are cleaner than trained neurons.** A plant fires on one rule with almost no off-rule activity. Trained neurons are noisier, so their explanations are harder to recover.
 - **One proposer and one reviewer per unit.** Verdict stability (`verdict-stability.md`) shows that repeated reviews of one submission disagree on the status in a third of pairs.
 - **One judge.** The judge's *partial* for the union is a judgement call. The page reports the explanation in full, so a reader can judge it again.
@@ -104,4 +172,13 @@ uv run python scripts/ground_truth.py report > docs/analyses/ground-truth-calibr
 uv run python scripts/ground_truth.py summary > docs/analyses/ground-truth-calibration.json
 ```
 
-The judge's ratings are in each unit's `judgement.json`. The neurons, the plants and the gate's verdicts come from seed 3201. A rerun on Apple's GPU gave the same plan, except that one dropped plant's gate numbers moved by about 0.0003. The agents' answers are not reproducible.
+For the context study (#3593):
+
+```bash
+uv run python scripts/ground_truth.py screen --out ~/.cache/openinterpretability/p3593/screen.json
+uv run python scripts/ground_truth.py plant --study context --screen ~/.cache/openinterpretability/p3593/screen.json
+uv run python scripts/ground_truth.py scan --plan ~/.cache/openinterpretability/p3593/plan.json
+# then submit, the token check (open-interpretability review --check-probes), measure, report and summary, each with --plan
+```
+
+The judge's ratings are in each unit's `judgement.json`. The neurons, the plants and the gate's verdicts come from seed 3201, and from seed 3593 for the context study. A rerun on Apple's GPU gave the same plan, except that one dropped plant's gate numbers moved by about 0.0003. The agents' answers are not reproducible.

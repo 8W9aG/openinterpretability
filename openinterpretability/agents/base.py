@@ -47,6 +47,9 @@ def recorded_model(model: str | None) -> str | None:
     already names the model. Raises ``ValueError`` for an external name spelled other
     than the site would show it (:func:`openinterpretability.core.agent_names.spelling_problem`).
     So one model keeps one name.
+
+    Args:
+        model: Model identifier string to normalize, or None.
     """
     spec = os.environ.get(MODEL_ALIASES_ENV, "").strip()
     if not model or not model.startswith(EXTERNAL_PREFIX):
@@ -68,6 +71,11 @@ def recorded_model(model: str | None) -> str | None:
 
 
 def _checked(model: str) -> str:
+    """Return ``model`` after verifying that its external name has canonical spelling.
+
+    Args:
+        model: External model identifier to check with :func:`spelling_problem`.
+    """
     if problem := spelling_problem(model):
         raise ValueError(f"{model!r}: {problem}")
     return model
@@ -82,6 +90,16 @@ class LLMAgent:
     JSON schema. Then it waits for ``<Agent>.response.json``. The full model string is what
     gets recorded, so name the model that actually answered, for example ``external/gpt-5``.
     Pass ``client`` to inject a pre-built instructor client (useful in tests).
+
+    Args:
+        model: LiteLLM model string or ``external/<name>`` identifier.
+        temperature: Sampling temperature passed to LiteLLM, or None for provider default.
+        reasoning_effort: Reasoning effort setting for LiteLLM, or None to use defaults.
+        max_retries: Maximum instructor validation retries on a structured completion.
+        client: Pre-built instructor client to reuse instead of creating one on first use.
+        exchange_dir: Directory for external prompt and response files, or None for default.
+        timeout: Seconds to wait for an external response file, or None for default.
+        poll_interval: Seconds between polls for an external response file.
     """
 
     system_prompt: ClassVar[str] = ""
@@ -130,6 +148,11 @@ class LLMAgent:
 
         The parts that are the same for every unit come first, so a provider can cache
         them as a prefix. The task and the response path come last.
+
+        Args:
+            response_model: Pydantic schema class that the response JSON must match.
+            prompt: Task text for the specific unit or item.
+            response_path: Path where the external answerer must write its JSON reply.
         """
         schema = json.dumps(response_model.model_json_schema(), indent=2)
         return (
@@ -151,7 +174,12 @@ class LLMAgent:
         return {"role": "system", "content": [block]}
 
     def structured(self, response_model: type[T], prompt: str) -> T:
-        """Ask the model for a ``response_model`` and record the call's cost under this role."""
+        """Ask the model for a ``response_model`` and record the call's cost under this role.
+
+        Args:
+            response_model: Pydantic schema class for the validated response object.
+            prompt: User task text to send to the model.
+        """
         with costs.stage(self.role):
             if self.model.startswith(EXTERNAL_PREFIX):
                 result = self._external(response_model, prompt)
@@ -184,6 +212,12 @@ class LLMAgent:
         return kwargs
 
     def _completion(self, response_model: type[T], prompt: str) -> T:
+        """Call LiteLLM through instructor, record call usage, and wrap errors in AgentError.
+
+        Args:
+            response_model: Pydantic schema class for the validated response object.
+            prompt: User task text for the chat completion request.
+        """
         kwargs = self._completion_kwargs()
         responses: list[Any] = []  # one raw response per attempt, for usage and cost
         client, hook = self.client, responses.append
@@ -216,7 +250,12 @@ class LLMAgent:
             )
 
     def _external(self, response_model: type[T], prompt: str) -> T:
-        """Write the prompt to disk and wait for a valid JSON response from anyone."""
+        """Write the prompt to disk and wait for a valid JSON response from anyone.
+
+        Args:
+            response_model: Pydantic schema class that validates the response JSON.
+            prompt: User task text embedded into the prompt file.
+        """
         name = type(self).__name__
         self.exchange_dir.mkdir(parents=True, exist_ok=True)
         prompt_path = self.exchange_dir / f"{name}.prompt.md"
@@ -254,7 +293,12 @@ class LLMAgent:
 
 
 def _write_whole(path: Path, text: str) -> None:
-    """Write ``text`` so a reader polling for ``path`` never sees it half-written."""
+    """Write ``text`` so a reader polling for ``path`` never sees it half-written.
+
+    Args:
+        path: Destination file path to replace atomically.
+        text: Full text content to write before renaming into place.
+    """
     partial = path.with_name(f".{path.name}.partial")
     partial.write_text(text)
     partial.replace(path)

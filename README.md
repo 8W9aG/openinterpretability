@@ -35,7 +35,7 @@ It lists the units that carry the model's answer, says which of them the registr
 - [docs/experiments.md](docs/experiments.md): what you need, other ways to run, API keys, and every option.
 - [docs/colab.md](docs/colab.md): running on a free Google Colab GPU, with a ready notebook.
 - [docs/PROTOCOL.md](docs/PROTOCOL.md): how a verdict is decided.
-- [docs/development.md](docs/development.md): installing the package, the code, CI and the site.
+- [docs/development.md](docs/development.md): installing the package, signing commits and tags, the code, CI and the site.
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md): how to contribute, and how to report a security problem.
 - [schema/](schema/): the JSON Schema of an experiment record, one file per protocol version, so other tools can validate and read records without this package. The site serves it at `/schema/` (#3291).
-- [CITATION.cff](CITATION.cff): how to cite. The code is under [MIT](LICENSE), and the records under [CC-BY-4.0](wiki/LICENSE.md).
+- [CITATION.cff](CITATION.cff): how to cite. The code is under [MIT](LICENSE), and the records and the papers in [`papers/`](papers/README.md) under [CC-BY-4.0](wiki/LICENSE.md).

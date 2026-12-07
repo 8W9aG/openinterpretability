@@ -7,11 +7,13 @@ from click.testing import CliRunner
 from openinterpretability.cli import cli
 from openinterpretability.core.probing import ProbeComparison
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.harness.probe_scores import auroc, balanced_accuracy, fit_threshold
 from openinterpretability.harness.probing import (
     Window,
+    auroc,
+    balanced_accuracy,
     choose_tokens,
     collect,
+    fit_threshold,
     label_tokens,
     mass_mean,
     sparse_curve,
@@ -186,13 +188,105 @@ def test_an_edit_before_the_last_block_changes_the_readout_and_kl(toy_model):
     got = readout_scores(
         runner, wins, keep, 0, readout, {"none": lambda x: x, "big": lambda x: x + 5.0}
     )
-    clean, kl_none = got["none"]
-    assert torch.allclose(clean, got["clean"][0]) and kl_none == pytest.approx(0.0, abs=1e-6)
+    clean, kl_none, next_none = got["none"]
+    assert torch.allclose(clean, got["clean"].scores) and kl_none == pytest.approx(0.0, abs=1e-6)
     with torch.no_grad():
         x = toy_model.embed(torch.tensor([[1, 2, 3, 4]]))
         for block in toy_model.model.layers:
             x = block(x)
-    assert torch.allclose(got["clean"][0], x[0, [1, 2, 3]] @ readout, atol=1e-5)
-    big, kl_big = got["big"]
-    assert not torch.allclose(big, got["clean"][0]) and kl_big > 0
-    assert got["clean"][1] == 0.0  # the clean run has no KL of its own
+        logp = toy_model.lm_head(x)[0].log_softmax(-1)
+    assert torch.allclose(got["clean"].scores, x[0, [1, 2, 3]] @ readout, atol=1e-5)
+    # The next token of positions 1 and 2 is in the window; position 3 is the window's last.
+    want = torch.tensor([float(logp[1, 3]), float(logp[2, 4]), float("nan")])
+    assert torch.allclose(got["clean"].next_logp, want, atol=1e-5, equal_nan=True)
+    assert torch.allclose(next_none, want, atol=1e-5, equal_nan=True)
+    big, kl_big, next_big = got["big"]
+    assert not torch.allclose(big, got["clean"].scores) and kl_big > 0
+    assert not torch.allclose(next_big[:2], want[:2]) and next_big[2].isnan()
+    assert got["clean"].kl == 0.0  # the clean run has no KL of its own
+
+
+def test_next_token_shift_is_none_without_a_next_token_in_a_class():
+    from openinterpretability.harness.probe_steering import next_token_shift
+
+    nan = float("nan")
+    clean, edited = torch.tensor([-1.0, nan, -2.0]), torch.tensor([-1.5, nan, -2.0])
+    shift = next_token_shift(clean, edited, torch.tensor([True, True, False]))
+    assert (shift.positive, shift.negative) == (-0.5, 0.0)
+    assert next_token_shift(clean, edited, torch.tensor([False, True, False])) is None
+    assert next_token_shift(clean, edited, torch.tensor([True, True, True])) is None
+
+
+def test_random_directions_are_seeded_unit_vectors():
+    from openinterpretability.harness.probe_steering import random_directions
+
+    got = random_directions(16, [0, 1, 2])
+    assert list(got) == ["random:0", "random:1", "random:2"]
+    for v in got.values():
+        assert v.shape == (16,) and float(v.norm()) == pytest.approx(1.0)
+    assert not torch.allclose(got["random:0"], got["random:1"])
+    assert torch.equal(got["random:2"], random_directions(16, [2])["random:2"])
+    assert random_directions(16, []) == {}
+
+
+def test_next_logp_reads_token_zero_and_marks_no_next_token():
+    from openinterpretability.harness.probe_steering import _next_logp
+
+    logp = torch.tensor([[-1.0, -2.0], [-3.0, -4.0], [-5.0, -6.0]])
+    got = _next_logp(logp, torch.tensor([0, 1, -1]))
+    assert got[:2].tolist() == [-1.0, -4.0] and got[2].isnan()
+
+
+def test_direction_effect_shares_are_of_the_right_class():
+    from openinterpretability.harness.probe_steering import Measured, direction_effect
+
+    t, lp = torch.tensor, torch.tensor([-1.0, -1.0])
+    got = {"clean": Measured(t([4.0, 0.0]), 0.0, lp)}
+    got["pole:termination"] = Measured(t([1.0, -2.0]), 0.1, lp)
+    got["pole:raise"] = Measured(t([9.0, 1.0]), 0.2, lp)
+    got["pole:lower"] = Measured(t([3.0, 7.0]), 0.3, lp)
+    e = direction_effect("pole", t([1.0, 0.0]), t([1.0, 0.0]), got, t([True, False]))
+    assert (e.direction, e.seed) == ("pole", None)
+    assert (e.termination_gap, e.raise_shift, e.lower_shift) == (0.75, 0.25, 0.25)
+
+
+def test_readout_scores_read_blocks_that_return_tuples(toy_model):
+    """Hugging Face blocks return a tuple whose first item is the hidden state."""
+    from types import SimpleNamespace
+
+    from openinterpretability.harness.probe_steering import readout_scores
+
+    class TupleBlock(torch.nn.Module):
+        def __init__(self, block):
+            super().__init__()
+            self.mlp = block.mlp
+
+        def forward(self, x):
+            return (x + self.mlp(x), None)
+
+    class TupleModel(torch.nn.Module):
+        def __init__(self, model):
+            super().__init__()
+            self.embed, self.lm_head = model.embed, model.lm_head
+            self.model = torch.nn.Module()
+            self.model.layers = torch.nn.ModuleList(TupleBlock(b) for b in model.model.layers)
+
+        def get_input_embeddings(self):
+            return self.embed
+
+        def get_output_embeddings(self):
+            return self.lm_head
+
+        def forward(self, input_ids, attention_mask=None):
+            x = self.embed(input_ids)
+            for block in self.model.layers:
+                x = block(x)[0]
+            return SimpleNamespace(logits=self.lm_head(x))
+
+    wins = [Window([1, 2, 3, 4], [False, True, False, True], 0)]
+    args = (wins, [[1, 2, 3]], 0, torch.ones(8), {"big": lambda x: x + 5.0})
+    plain = readout_scores(NeuronHookRunner(toy_model, OffsetTokenizer()), *args)
+    tupled = readout_scores(NeuronHookRunner(TupleModel(toy_model), OffsetTokenizer()), *args)
+    for name in ("clean", "big"):
+        assert torch.allclose(plain[name].scores, tupled[name].scores, atol=1e-6)
+        assert plain[name].kl == pytest.approx(tupled[name].kl, abs=1e-6)

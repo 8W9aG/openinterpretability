@@ -1,9 +1,14 @@
 # Public functions that can't have a doctest that runs offline, each with the reason
 # (tests/test_doctests.py, #5356). One per line: path::Qualified.name  reason
+openinterpretability/coverage_simulation.py::verified_explanations  reads the registry's records; tests/test_coverage_simulation.py runs it on a temporary registry
+openinterpretability/coverage_simulation.py::emit_prompts  writes prompt files; tests/test_coverage_simulation.py runs it in a temporary folder
+openinterpretability/coverage_simulation.py::read_answer  reads an answer file; tests/test_coverage_simulation.py runs it on temporary files
+openinterpretability/coverage_simulation.py::simulated_layer  reads answer files; tests/test_coverage_simulation.py runs it on temporary files
 openinterpretability/explain_share.py::share  pushes a branch and opens a PR with gh
 openinterpretability/loop_local.py::local_iteration  runs a draw's audit and review, with a model and LLM agents
 openinterpretability/claude_sessions.py::Session.run  starts a claude session, which calls Anthropic's API
 openinterpretability/loop_sessions.py::session_iteration  draws, then runs the draw in a claude session
+openinterpretability/loop_sessions.py::scan_first  runs git, gh and the scan; tests/test_experiment_loop.py runs it in a temporary repo
 openinterpretability/interference/fisher.py::neuron_weights  needs a model runner; tests/test_interference_fisher.py runs it on a tiny Qwen2 and GPT-2
 openinterpretability/interference/fisher.py::diagonal_fisher  needs a model runner and backward passes; tests/test_interference_fisher.py runs it on a tiny Qwen2
 openinterpretability/interference/fisher.py::activation_rms  needs a model runner; tests/test_interference_fisher.py runs it on a tiny Qwen2
@@ -57,6 +62,7 @@ openinterpretability/model_worker.py::handle  serves one client on a socket conn
 openinterpretability/model_worker.py::main  the console entry point: forwards to a worker or runs the CLI
 openinterpretability/model_worker.py::run_request  runs a whole CLI command in this process
 openinterpretability/model_worker.py::serve  listens on a Unix socket until it is idle
+openinterpretability/model_worker.py::shared_worker  starts a worker process on a Unix socket; tests/test_model_worker.py runs it
 openinterpretability/builder/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
 openinterpretability/builder/slim_cache.py::SlimDiskCache.put  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
 openinterpretability/builder/slim_cache.py::SlimDiskCache.read_record  reads experiment JSON files from disk; tests/test_slim_cache.py checks cache hits and misses
@@ -80,3 +86,15 @@ openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model ru
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
 openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
+openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
+openinterpretability/gradient_rewrite.py::review_prompts  needs a whole AuditRecord, built in tests/test_gradient_rewrite.py
+openinterpretability/gradient_rewrite.py::recompute  runs a model
+openinterpretability/gradient_rewrite.py::rewrite_all  loads models and rewrites and signs record files
+openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
+openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
+openinterpretability/planner_shares.py::low_share_draws  reads pyproject.toml; tests/test_planner_shares.py writes one
+openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-cache entry on disk; tests/test_planner_shares.py builds one
+openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
+openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both
+openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
+openinterpretability/experiment_run.py::draw_work  builds a draw's steps from a Plan; tests/test_experiment_run.py runs it through the loop

@@ -51,6 +51,19 @@ def _api_model(_ctx, param, value: str) -> str:
     help="Optional judge model override (e.g., typesafe/jev-latest, #8212). Default: the reviewer.",
 )
 @click.option(
+    "--ask",
+    "ask_provider",
+    default="",
+    help="A provider whose Claude Code sessions answer as the neuron-proposer and the "
+    "neuron-reviewer (`open-interpretability ask`), with no driving session (#9215). "
+    "Not with --proposer, --reviewer, --provider or --batch.",
+)
+@click.option(
+    "--ask-reviewer",
+    default="",
+    help="With --ask: another provider for the reviewer's sessions. Default: --ask's.",
+)
+@click.option(
     "--max",
     "max_experiments",
     default=0,
@@ -105,6 +118,8 @@ def loop_command(
     reviewer,
     provider,
     judge_model,
+    ask_provider,
+    ask_reviewer,
     max_experiments,
     epsilon,
     corpus,
@@ -124,7 +139,19 @@ def loop_command(
     """
     from openinterpretability.planner import plan_next
 
-    proposer, reviewer = _models(proposer, reviewer, provider)
+    asks = None
+    if ask_provider:
+        if proposer or reviewer or provider or batch_size:
+            raise click.UsageError(
+                "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider "
+                "and --batch"
+            )
+        asks = _asks(ask_provider, ask_reviewer or ask_provider, judge_model)
+        proposer, reviewer = _asked_model(asks.proposer), _asked_model(asks.reviewer)
+    elif ask_reviewer:
+        raise click.UsageError("--ask-reviewer needs --ask")
+    else:
+        proposer, reviewer = _models(proposer, reviewer, provider)
     options = (max_experiments, epsilon, corpus, worktree, one_heavy_job, max_failures)
     batch = None
     if batch_size:
@@ -134,14 +161,64 @@ def loop_command(
     turns = {"until_verified": until_verified, "max_turns": max_turns}
     extra = {"judge": judge_model} if judge_model else {}
     raise SystemExit(
-        run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, **extra)
-    )
+        run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
+                 **extra)
+    )  # fmt: skip
+
+
+def _asks(proposer: str, reviewer: str, judge: str):
+    """The ``--ask`` providers and the judge, checked before the loop starts (#9215).
+
+    Args:
+        proposer: The proposer's provider.
+        reviewer: The reviewer's provider.
+        judge: ``--judge-model``, or "" for Jev when a TypeSafe key is found.
+
+    Returns:
+        An :class:`~openinterpretability.experiment_run.Asks`.
+
+    Raises:
+        click.UsageError: A provider is unknown, or no judge model is found.
+    """
+    from openinterpretability import providers
+    from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge
+    from openinterpretability.experiment_run import Asks
+
+    for name in (proposer, reviewer):
+        try:
+            providers.load(name)
+        except ValueError as error:
+            raise click.UsageError(str(error)) from None
+    chosen = resolve_judge(judge or "auto")
+    if chosen is None:
+        raise click.UsageError(
+            f"--ask needs a judge model: set {API_KEY_ENV} for Jev, or give --judge-model"
+        )
+    return Asks(proposer, reviewer, chosen)
+
+
+def _asked_model(provider: str) -> str:
+    """The model that ``ask`` records for ``provider``: ``external/<canonical driver>``.
+
+    The loop compares it with a record's proposer, to draw again a review that the
+    reviewer can't do independently.
+
+    Args:
+        provider: The provider profile.
+
+    Returns:
+        The model name.
+    """
+    from openinterpretability import providers
+    from openinterpretability.core.agent_names import canonical_agent
+
+    return EXTERNAL_PREFIX + canonical_agent(providers.load(provider).driver)
 
 
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
-    local=False, sessions=None, batch=None, judge=None,
+    local=False, sessions=None, batch=None, judge=None, asks=None,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -155,6 +232,8 @@ def run_loop(
     Claude Code session (#5831). ``batch`` (:class:`~openinterpretability.loop_batch.Batch`)
     lands many experiments in one PR, and its last PR opens when the loop ends (#8213).
     ``judge`` overrides the judge model passed to ``verify`` (e.g., ``typesafe/jev-latest``).
+    ``asks`` (:class:`~openinterpretability.experiment_run.Asks`) has each agent answer in an
+    ``ask`` session, with no driving session (#9215).
     """
     import time
 
@@ -178,7 +257,8 @@ def run_loop(
     os.chdir(worktree)
     extra = {"judge": judge} if judge else {}
     options = Options(proposer, reviewer, epsilon, corpus, until_verified, max_turns,
-                      local=local, sessions=sessions, batch=batch, **extra)  # fmt: skip
+                      local=local, sessions=sessions, batch=batch, asks=asks,
+                      **extra)  # fmt: skip
     claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
@@ -227,6 +307,10 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
         # -f: git may still list a worktree whose folder was deleted, and then refuses the
         # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
         _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
+    if (worktree / ".git").exists():
+        from openinterpretability.signing import configure_git_signing
+
+        configure_git_signing(worktree)
     return repo, worktree
 
 

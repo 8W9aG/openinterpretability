@@ -38,6 +38,40 @@ def test_a_scan_and_a_reused_scan_do_not_go_together():
         check_steps(ev, hyp, Path("out.json"), None, "external/proposer")
 
 
+def test_mock_review_options_require_each_other_and_evidence():
+    ev, hyp, mp = Path("ev.json"), Path("ev.hypothesis.json"), (Path("mock.probes.json"),)
+    with pytest.raises(
+        click.UsageError, match="--mock-probes and --mock-reviewer-model go together"
+    ):
+        check_steps(ev, hyp, None, None, "external/proposer", mock_probes=mp)
+    with pytest.raises(
+        click.UsageError, match="--mock-probes and --mock-reviewer-model go together"
+    ):
+        check_steps(ev, hyp, None, None, "external/proposer", mock_reviewer_model="external/haiku")
+    with pytest.raises(
+        click.UsageError,
+        match=r"^--mock-probes and --mock-reviewer-model need --evidence and --hypothesis\.$",
+    ):
+        check_steps(
+            None,
+            None,
+            None,
+            None,
+            "external/proposer",
+            mock_probes=mp,
+            mock_reviewer_model="external/haiku",
+        )
+    check_steps(
+        ev,
+        hyp,
+        None,
+        None,
+        "external/proposer",
+        mock_probes=mp,
+        mock_reviewer_model="external/haiku",
+    )
+
+
 def test_a_scan_needs_a_model_unless_it_reuses_evidence():
     with pytest.raises(click.UsageError, match="--model is required unless --evidence"):
         check_scan(None, None, None, None)
@@ -56,7 +90,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
         identifier="ident", top_examples=["ex"], vocabulary_lens="lens", confounds="conf",
         correlated_neurons=["n"], head_profile=None, input_attribution="attr",
         dictionary_profile=None, first_token_floor=0.0, superposition_profile="sp",
-        manifold="mf", activation_histogram="hist",
+        manifold="mf", activation_histogram="hist", weak_band_examples=["weak"],
     )  # fmt: skip
     agent, draft = ask_proposer("openai/gpt-test", evidence, True, "related text")
     assert draft == "draft" and agent.model == "openai/gpt-test"
@@ -64,7 +98,10 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
     ((model, args, kwargs),) = asked
     assert args == ("ident", ["ex"], "lens", "conf", ["n"], None, "attr", None, False, True,
                     "related text")  # fmt: skip
-    assert kwargs == {"superposition_profile": "sp", "manifold": "mf", "histogram": "hist"}
+    assert kwargs == {
+        "superposition_profile": "sp", "manifold": "mf", "histogram": "hist",
+        "weak_sample": ["weak"],
+    }  # fmt: skip
 
 
 def test_a_one_step_audit_asks_the_proposer_and_writes_the_submission(

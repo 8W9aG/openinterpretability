@@ -45,7 +45,7 @@ def _turns(monkeypatch, verdicts, follow_up=True):
     monkeypatch.setattr(el, "steps", lambda *a, **k: ["claim", "work", "post"])
     monkeypatch.setattr(el, "say", lambda text: None)
 
-    def run_work(work, kind, key):
+    def run_work(work, kind, key, run=None):
         calls.append(kind)
         return next(later)
 

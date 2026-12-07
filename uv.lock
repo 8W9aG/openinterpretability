@@ -1686,11 +1686,11 @@ wheels = [
 
 [[package]]
 name = "filelock"
-version = "4.2.10"
+version = "4.3.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a1/cf/05bcdacabdc0aec7dc8e19d76281bd82325df62dae3b6430e9ba57397689/filelock-4.2.10.tar.gz", hash = "sha256:fcc3c0cb8bfe7f4b3bb0e231c04b15dbad068cb3c2515f343d8fde4dce93bd5d", size = 670595, upload-time = "2026-11-09T18:58:00.54Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/bf/a895b0b8e83d0a64d134f658e393e83998abfc22bbb8b58181ce55268706/filelock-4.3.0.tar.gz", hash = "sha256:143407310acf479e82d88068e3b9a6486f45fb410c0ed8729fe7359eaabeb6f1", size = 742199, upload-time = "2026-11-22T02:15:03.187Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ef/90/5d0096a325aa0f83ba7a3968bfb485b67e32c947bdf9cd0fcb4b485be718/filelock-4.2.10-py3-none-any.whl", hash = "sha256:9479aaeb4db20b5a53e3da28493edd24720b66b8a0b84030aa56ccdf243d6857", size = 218040, upload-time = "2026-11-09T18:57:59.088Z" },
+    { url = "https://files.pythonhosted.org/packages/68/66/870b527908a06c7ec0e91239bd2c4d0bb22921efd4f915428b4e47d461a6/filelock-4.3.0-py3-none-any.whl", hash = "sha256:f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979", size = 244553, upload-time = "2026-11-22T02:15:01.667Z" },
 ]
 
 [[package]]
@@ -2524,7 +2524,7 @@ wheels = [
 
 [[package]]
 name = "labinacan"
-version = "0.1.17"
+version = "0.1.18"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -2537,9 +2537,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "tldextract" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/37/d6/cc599cc3b5597bc0192bb8e3593af3e050ff8bd19b0712e51966c6c4f68d/labinacan-0.1.17.tar.gz", hash = "sha256:b2286d89118f43ef6ca0bc9b9aa68c808171e835400197197ac3c82bff2c5fd6", size = 1727477, upload-time = "2026-12-04T06:58:50.704Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0b/e4/30eb677bdb0243fbb86b294a89f128871552e6606bc7719532dfc8e8cbc7/labinacan-0.1.18.tar.gz", hash = "sha256:8f435ce7023f46f54ec42f3b9353729f6b881f81d50903211754486b12be085c", size = 1730211, upload-time = "2026-12-04T10:24:56.306Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/60/e6/6fa127e6c46916554eedcc5aaf5f662d3269244bfdceb4ee574b5774988c/labinacan-0.1.17-py3-none-any.whl", hash = "sha256:b7540149956caef1f36a177478d70a0a4d23d373f32486b6a3015ce5f6653729", size = 1723644, upload-time = "2026-12-04T06:58:48.689Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/9c/1d0541cec95d3e6ebae6ca1308977155734ce27d11645368074c15cddfe6/labinacan-0.1.18-py3-none-any.whl", hash = "sha256:55482a485283500055de0b2c51f9eec5f13df800dfb47447ff660680b9f27106", size = 1724437, upload-time = "2026-12-04T10:24:54.728Z" },
 ]
 
 [package.optional-dependencies]
@@ -3946,7 +3946,7 @@ requires-dist = [
     { name = "instructor", specifier = ">=1.3.0" },
     { name = "jinja2", specifier = ">=3.1.3" },
     { name = "labinacan", extras = ["map"], marker = "extra == 'map'" },
-    { name = "labinacan", extras = ["pii", "r2"], specifier = "==0.1.17" },
+    { name = "labinacan", extras = ["pii", "r2"], specifier = "==0.1.18" },
     { name = "latex2mathml", specifier = ">=3.81.1" },
     { name = "leidenalg", marker = "extra == 'map'", specifier = ">=0.10.2" },
     { name = "litellm", specifier = ">=1.40.0" },

@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Literal
 
 from openinterpretability.core.fence import fence
 from openinterpretability.core.identifiers import model_slug
@@ -61,6 +62,7 @@ class SisterRow(StrictModel):
     first token left out.
     ``layers`` and ``other_layers`` are the two models' depths, so a pole's relative depth
     is known for a model the registry has no page for.
+    ``rotation_seed`` is ``legacy`` on rows measured before #3699, else null (#9040).
     """
 
     slug: str
@@ -76,6 +78,7 @@ class SisterRow(StrictModel):
     rotated_estimate: float | None = None
     layers: int | None = None
     other_layers: int | None = None
+    rotation_seed: Literal["legacy"] | None = None
 
     @property
     def reference(self) -> float:

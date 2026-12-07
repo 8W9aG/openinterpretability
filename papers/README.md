@@ -1,7 +1,8 @@
 # Papers
 
-Each folder holds one paper. `README.md` is the paper, `results.jsonl` is its recorded output, and `media/` holds its figures. `scripts/paper_figures.py` draws the figures from the results, and a test fails if they differ. The site's Research section publishes the papers listed here, newest first, by the date before each one: the day it was first published. The `write-paper` skill describes how to write one.
+Each folder holds one paper. `README.md` is the paper, `results.jsonl` is its recorded output, and `media/` holds its figures. `scripts/paper_figures.py` draws the figures from the results, and a test fails if they differ. The site's Research section publishes the papers listed here, newest first, by the date before each one: the day it was first published. The `write-paper` skill describes how to write one. The papers (text and figures) are under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/), the same licence as the records. Each paper's `CITATION.cff` gives it as `license: CC-BY-4.0`, and `scripts/papers.py check` fails a paper without it.
 
+- 2026-12-04: [How many random native neuron poles get an explanation that passes an adversarial review?](native-neurons-clean/README.md)
 - 2026-12-03: [Is a neuron that tracks a count one tile of a curve?](count-tiles/README.md)
 - 2026-12-03: [How many kinds of neuron has random sampling not yet found?](unseen-neuron-types/README.md)
 - 2026-11-30: [Predicting which neuron explanations will pass saves few experiments in an explanation run](verdict-prediction/README.md)

@@ -46,3 +46,36 @@ def test_repeat_returns_cached_tensor_for_each_batch_row():
     cached = torch.tensor([[[1.0, 2.0], [3.0, 4.0]]])
     got = _repeat(cached, 3)(torch.zeros(3, 2, 2))
     assert torch.equal(got, cached.repeat(3, 1, 1))
+
+
+def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
+    from openinterpretability.harness import heads
+
+    seen = []
+
+    def sample(top, tokenizer, examples, skip_first):
+        seen.append(skip_first)
+        return ["weak"]
+
+    monkeypatch.setattr(heads, "weak_band_sample", sample)
+    scan = scan_head(runner, ["abcde", "hello"], HEAD, k=2, pattern_sequences=2, pattern_length=6)
+    assert scan.weak_examples == ["weak"]
+    assert seen == [scan.first_token_floor]
+
+
+def test_mean_output_sums_across_multiple_batches(runner):
+    from openinterpretability.harness.heads import _head_patch_hook, _mean_output
+    from openinterpretability.harness.scan import cut_pieces
+
+    pieces = list(cut_pieces(runner.tokenizer, ["abcde", "fghij", "klmno"], None, None))
+    single_mean, single_count = _mean_output(runner, pieces, 1, 0, batch_tokens=1000)
+    multi_mean, multi_count = _mean_output(runner, pieces, 1, 0, batch_tokens=6)
+    assert multi_count == single_count
+    assert multi_mean == pytest.approx(single_mean, abs=1e-4)
+
+    # _head_patch_hook overwrites only each row's assigned head slice.
+    z_src = torch.tensor([[[10.0, 11.0, 20.0, 21.0]]])
+    z_tgt = torch.zeros(2, 1, 4)
+    patched = _head_patch_hook(z_src, [0, 1], d=2, span=slice(None))(z_tgt)
+    assert patched[0, 0].tolist() == [10.0, 11.0, 0.0, 0.0]
+    assert patched[1, 0].tolist() == [0.0, 0.0, 20.0, 21.0]

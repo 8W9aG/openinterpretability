@@ -36,7 +36,12 @@ def test_every_wiki_record_kind_is_listed_and_documented():
     protocol = (ROOT / "docs/PROTOCOL.md").read_text()
     assert all(f"`{k.prefix}`" in protocol for k in RECORD_KINDS)
     assert reproducible("wiki/experiments/m/L1/N2-positive/1.json")
+    assert reproducible("wiki/experiments/m/L1/N2-positive/1.md")
+    assert reproducible("wiki/experiments/m/L1/N2-positive/1.json.sig")
+    assert not reproducible("wiki/experiments/m/L1/N2-positive/notes.txt")
+    assert not reproducible("wiki/experiments/m/README.md")
     assert reproducible("wiki/explanations/m/abc/1.json")  # since #4793
+    assert not reproducible("wiki/explanations/m/abc/1.md")
     assert not reproducible("wiki/circuits/m/abc/1.json")
 
 

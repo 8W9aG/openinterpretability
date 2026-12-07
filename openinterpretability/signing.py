@@ -32,6 +32,7 @@ from pathlib import Path
 
 NAMESPACE = "openinterp-record"
 ALLOWED_SIGNERS = Path(".github/allowed_signers")
+ALLOWED_TAG_SIGNERS = Path(".github/allowed_tag_signers")
 
 
 def default_key() -> Path:
@@ -79,6 +80,12 @@ def sign_record(record_path: Path, key: Path) -> Path:
     return sig
 
 
+def _auto_sign_disabled() -> bool:
+    """Return whether ``OPENINTERPRETABILITY_AUTO_SIGN`` turns automatic signing off."""
+    value = os.environ.get("OPENINTERPRETABILITY_AUTO_SIGN")
+    return value is not None and value.lower() in {"0", "false", "no"}
+
+
 def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str | None:
     """Sign a newly archived record if this machine holds a trusted signing key.
 
@@ -86,14 +93,15 @@ def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str
     (``OPENINTERPRETABILITY_AUTO_SIGN=0``), when there is no key, or when the key isn't in
     ``allowed_signers``. An untrusted signature would only make CI fail.
     """
-    if os.environ.get("OPENINTERPRETABILITY_AUTO_SIGN", "1").lower() in {"0", "false", "no"}:
+    if _auto_sign_disabled():
         return None
     key = signing_key()
     public = key.with_name(key.name + ".pub")
     if not key.exists() or not public.exists() or not allowed_signers.exists():
         return None
-    signers = allowed_signers.read_text(encoding="utf-8")
-    if public.read_text(encoding="utf-8").split()[1] not in signers.split():
+    signers = allowed_signers.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: utf-8
+    pub_text = public.read_text(encoding="utf-8")  # pragma: no mutate, equivalent: utf-8
+    if pub_text.split()[1] not in signers.split():
         return None
     sign_record(record_path, key)
     try:
@@ -101,6 +109,45 @@ def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str
     except SignatureError:
         signature_path(record_path).unlink()  # for example an expired key: CI would not trust it
         raise
+
+
+def configure_git_signing(worktree: Path, allowed_tag_signers: Path | None = None) -> Path | None:
+    """Configure SSH commit and tag signing for ``worktree`` when a signing key exists.
+
+    Settings go in the worktree config (``--worktree``) so the main checkout stays
+    unchanged.
+
+    Args:
+        worktree: The git worktree to configure.
+        allowed_tag_signers: Allowed-signers file for verifying release tags. Defaults
+            to ``worktree / ALLOWED_TAG_SIGNERS``.
+
+    Returns:
+        The configured signing key, or ``None`` when automatic signing is off
+        (``OPENINTERPRETABILITY_AUTO_SIGN=0``) or the key file does not exist.
+    """
+    if _auto_sign_disabled():
+        return None
+    key = signing_key()
+    if not key.is_file():
+        return None
+    signers = allowed_tag_signers or (worktree / ALLOWED_TAG_SIGNERS)
+    settings = [
+        ("gpg.format", "ssh"),
+        ("user.signingkey", str(key)),
+        ("commit.gpgsign", "true"),
+        ("tag.gpgsign", "true"),
+    ]
+    if signers.is_file():
+        settings.append(("gpg.ssh.allowedSignersFile", str(signers.resolve())))
+    # Worktree-scoped settings require extensions.worktreeConfig in the shared git config.
+    commands = [
+        ["config", "extensions.worktreeConfig", "true"],
+        *(["config", "--worktree", option, value] for option, value in settings),
+    ]
+    for command in commands:
+        subprocess.run(["git", "-C", str(worktree), *command], check=True)
+    return key
 
 
 def verify_record(

@@ -933,25 +933,30 @@ def test_an_effect_draw_keeps_the_window_and_skips_claimed_poles(tmp_path):
         assert choice.slug.endswith("L2/N8-negative") and "--window-tokens 64" in choice.commands[0]
 
 
+def test_a_low_share_draw_comes_after_the_effect_draw(tmp_path, monkeypatch):
+    from openinterpretability.harness.layer_cache import ENV
+    from tests.test_planner_shares import _entry
+
+    _explore_project(tmp_path, "head_share = 0.0", "effect_share = 0.0", "low_share_draws = 1.0")
+    _entry(tmp_path / "scans", 1)
+    monkeypatch.setenv(ENV, str(tmp_path / "scans"))
+    choice = plan_next(tmp_path / "wiki", seed=1, epsilon=1.0, now=NOW).choice
+    assert "--layer 1 " in choice.commands[0] and "--selection attribution" in choice.commands[0]
+    assert "--window-tokens 64" in choice.commands[0] and "low active share" in choice.rationale
+
+
 def test_settings_are_read_from_the_projects_table(tmp_path):
-    from openinterpretability.planner import (
-        configured_reproduce_floors,
-        coverage_target,
-        signed_models,
-    )
+    from openinterpretability.planner import coverage_target, signed_models
 
     path = tmp_path / "pyproject.toml"
     path.write_text(
         '[tool.openinterpretability]\nsigned_models = ["big/model"]\ncoverage_target = 0.5\n'
-        '[tool.openinterpretability.reproduce_floor]\n"toy/model" = 1\n'
     )
     assert signed_models(path) == ("big/model",)
     assert coverage_target(path) == 0.5
-    floors = configured_reproduce_floors(path)
-    assert floors == {"toy/model": 1.0} and isinstance(floors["toy/model"], float)
     empty = tmp_path / "empty.toml"
     empty.write_text("[project]\nname = 'x'\n")  # no [tool] table at all
-    assert (signed_models(empty), configured_reproduce_floors(empty)) == ((), {})
+    assert signed_models(empty) == ()
     assert coverage_target(empty) == planner_models.DEFAULT_COVERAGE_TARGET
     assert configured_models(empty) == ()
 
