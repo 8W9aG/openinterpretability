@@ -1,0 +1,1 @@
+- **Core docstrings (A–L):** Described every argument in `openinterpretability/core/` (`agent_names.py` through `legacy_names.py`), wrote 21 missing docstrings, raised interrogate's `fail-under` from 91 to 92, and removed 104 baseline entries (`openinterpretability/core/`, `pyproject.toml`, `scripts/docstring_args_baseline.txt`, `scripts/body_comments_baseline.txt`, #5443).

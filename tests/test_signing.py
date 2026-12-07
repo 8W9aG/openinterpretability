@@ -405,3 +405,183 @@ def test_signing_with_a_missing_key_names_the_failed_step(tmp_path):
     with pytest.raises(SignatureError, match="ssh-keygen sign failed"):
         sign_record(record, tmp_path / "no-such-key")
     assert not signature_path(record).exists()
+
+
+def test_configure_git_signing_signs_commits_and_tags_in_a_worktree(tmp_path, monkeypatch, keys):
+    from openinterpretability.signing import ALLOWED_TAG_SIGNERS, configure_git_signing
+
+    maintainer, _ = keys
+    main = tmp_path / "main"
+    main.mkdir()
+
+    def git(cwd: Path, *args: str, check: bool = True):
+        return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True,
+                              check=check)  # fmt: skip
+
+    git(main, "init", "-q", "-b", "main")
+    git(main, "config", "user.name", "Tester")
+    git(main, "config", "user.email", "tester@example.com")
+    tag_signers = main / ALLOWED_TAG_SIGNERS
+    tag_signers.parent.mkdir()
+    pub = maintainer.with_suffix(".pub").read_text()
+    tag_signers.write_text(f'will valid-after="20200101Z",namespaces="git" {pub}')
+    git(main, "add", str(ALLOWED_TAG_SIGNERS))
+    git(main, "commit", "-q", "-m", "init")
+
+    worktree = tmp_path / "wt"
+    git(main, "worktree", "add", "-q", "--detach", str(worktree), "main")
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(maintainer))
+    monkeypatch.delenv("OPENINTERPRETABILITY_AUTO_SIGN", raising=False)
+
+    assert configure_git_signing(worktree) == maintainer
+    assert git(main, "config", "--get", "commit.gpgsign", check=False).returncode != 0
+    assert git(worktree, "config", "--get", "extensions.worktreeConfig").stdout.strip() == "true"
+    assert git(worktree, "config", "--get", "gpg.format").stdout.strip() == "ssh"
+    assert git(worktree, "config", "--get", "user.signingkey").stdout.strip() == str(maintainer)
+    assert git(worktree, "config", "--get", "commit.gpgsign").stdout.strip() == "true"
+    assert git(worktree, "config", "--get", "tag.gpgsign").stdout.strip() == "true"
+    expected_signers = str((worktree / ALLOWED_TAG_SIGNERS).resolve())
+    assert git(worktree, "config", "--get", "gpg.ssh.allowedSignersFile").stdout.strip() == (
+        expected_signers
+    )
+    # Canonical key spellings are written into the shared and worktree config files.
+    shared_config = (main / ".git" / "config").read_text()
+    assert "[extensions]" in shared_config and "worktreeConfig = true" in shared_config
+    wt_git_dir = Path(git(worktree, "rev-parse", "--absolute-git-dir").stdout.strip())
+    wt_config = (wt_git_dir / "config.worktree").read_text()
+    for snippet in (
+        "[gpg]",
+        "format = ssh",
+        "[user]",
+        f"signingkey = {maintainer}",
+        "[commit]",
+        "[tag]",
+        "gpgsign = true",
+        f"allowedSignersFile = {expected_signers}",
+    ):
+        assert snippet in wt_config
+
+    git(worktree, "commit", "-q", "--allow-empty", "-m", "signed")
+    assert git(worktree, "log", "-1", "--format=%G?").stdout.strip() == "G"
+    git(worktree, "tag", "-s", "v0.0.1", "-m", "release")
+    verified = git(worktree, "tag", "-v", "v0.0.1")
+    assert 'Good "git" signature for will' in verified.stderr
+
+
+def test_auto_sign_skips_when_either_half_of_the_keypair_is_missing(tmp_path, monkeypatch, keys):
+    from openinterpretability.signing import auto_sign
+
+    maintainer, _ = keys
+    signers = tmp_path / "allowed_signers"
+    signers.write_text(signer_line("will", maintainer))
+    record = tmp_path / "r.json"
+    record.write_text("{}")
+    monkeypatch.delenv("OPENINTERPRETABILITY_AUTO_SIGN", raising=False)
+
+    # Private key exists, public key missing.
+    no_pub = tmp_path / "no_pub"
+    no_pub.write_text("private")
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(no_pub))
+    assert auto_sign(record, signers) is None
+
+    # Public key exists, private key missing.
+    no_priv = tmp_path / "no_priv"
+    no_priv.with_name(no_priv.name + ".pub").write_text(maintainer.with_suffix(".pub").read_text())
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(no_priv))
+    assert auto_sign(record, signers) is None
+
+    # Matching uses the key blob (token 1), even when the comment in allowed_signers differs.
+    key_type, blob = maintainer.with_suffix(".pub").read_text().split()[:2]
+    signers.write_text(f'will namespaces="openinterp-record" {key_type} {blob} different-comment\n')
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(maintainer))
+    assert auto_sign(record, signers) == "will"
+
+
+def test_configure_git_signing_respects_disabled_missing_key_and_custom_signers(
+    tmp_path, monkeypatch, keys
+):
+    from openinterpretability.signing import configure_git_signing
+
+    maintainer, _ = keys
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(maintainer))
+    for off in ("0", "false", "no", "FALSE"):
+        monkeypatch.setenv("OPENINTERPRETABILITY_AUTO_SIGN", off)
+        assert configure_git_signing(repo) is None
+    assert (
+        subprocess.run(
+            ["git", "-C", str(repo), "config", "--get", "commit.gpgsign"],
+            capture_output=True,
+            text=True,
+        ).returncode
+        != 0
+    )
+
+    monkeypatch.setenv("OPENINTERPRETABILITY_AUTO_SIGN", "1")
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(tmp_path / "missing"))
+    assert configure_git_signing(repo) is None
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(tmp_path))
+    assert configure_git_signing(repo) is None  # a folder is not a key file
+
+    # No allowed_tag_signers file: signing is still configured, without allowedSignersFile.
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(maintainer))
+    assert configure_git_signing(repo) == maintainer
+    assert (
+        subprocess.run(
+            ["git", "-C", str(repo), "config", "--get", "gpg.ssh.allowedSignersFile"],
+            capture_output=True,
+            text=True,
+        ).returncode
+        != 0
+    )
+
+    # An explicit relative allowed_tag_signers path is resolved to an absolute path.
+    custom = tmp_path / "tags.signers"
+    custom.write_text(f'will namespaces="git" {maintainer.with_suffix(".pub").read_text()}')
+    monkeypatch.chdir(tmp_path)
+    assert configure_git_signing(repo, Path("tags.signers")) == maintainer
+    saved = subprocess.run(
+        ["git", "-C", str(repo), "config", "--get", "gpg.ssh.allowedSignersFile"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert saved == str(custom.resolve())
+
+    # A folder that is not a git repository fails loudly instead of silently returning the key.
+    not_a_repo = tmp_path / "plain"
+    not_a_repo.mkdir()
+    with pytest.raises(subprocess.CalledProcessError):
+        configure_git_signing(not_a_repo)
+
+
+def test_the_tag_signers_file_is_separate_from_record_signers_and_matches_the_release_skill():
+    from openinterpretability.signing import ALLOWED_SIGNERS, ALLOWED_TAG_SIGNERS
+
+    root = Path(__file__).resolve().parents[1]
+    tag_file = root / ALLOWED_TAG_SIGNERS
+    record_file = root / ALLOWED_SIGNERS
+    assert tag_file.is_file()
+    tag_lines = [
+        line
+        for line in tag_file.read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    assert tag_lines
+    for line in tag_lines:
+        assert 'namespaces="git"' in line
+        assert "openinterp-record" not in line
+    record_keys = {
+        line.split()[3]
+        for line in record_file.read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    tag_keys = {line.split()[3] for line in tag_lines}
+    assert tag_keys == record_keys
+    skill = (root / ".claude/skills/release/SKILL.md").read_text()
+    assert f"gpg.ssh.allowedSignersFile={ALLOWED_TAG_SIGNERS.as_posix()}" in skill
+    assert "git tag -s " in skill
+    assert "tag -v " in skill

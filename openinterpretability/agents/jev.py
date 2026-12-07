@@ -18,6 +18,7 @@ from typing import Any, Literal
 from openinterpretability.agents.judge import MARK_CLOSE, MARK_OPEN, TaskWindow, _show
 from openinterpretability.core import costs
 from openinterpretability.core.exceptions import AgentError
+from openinterpretability.core.fence import FENCE_RULE, fence
 
 PREFIX = "typesafe/"
 MODEL = "typesafe/jev-latest"  # the loops' judge whenever a key is found (#8425)
@@ -30,6 +31,8 @@ DETECTION_THRESHOLD = 0.35
 FUZZING_THRESHOLD = 0.20
 # What the hypothesis predicts for a probe (#9222): calibrated in docs/analyses/label-flags.md.
 LABEL_THRESHOLD = 0.2
+# Held-in scan draft simulator cutoff (#9220): calibrated in docs/analyses/draft-simulator.md.
+SIMULATION_THRESHOLD = 0.45
 TIMEOUT_SECONDS = 45.0
 
 
@@ -188,7 +191,12 @@ def build_payload(
             f"{MARK_OPEN}marked{MARK_CLOSE} tokens where the explanation says the {noun} fires?"
         )
     # Send all windows in one shared state so Jev reads the explanation once per prompt.
-    state = f"Explanation of the {noun}:\n{explanation}\n\n{note}\n\nNumbered texts:\n{numbered}"
+    state = (
+        f"{FENCE_RULE}\n\n"
+        f"Explanation of the {noun}:\n{fence(explanation)}\n\n"
+        f"{note}\n\n"
+        f"Numbered texts:\n{fence(numbered)}"
+    )
     questions = {
         f"t{i}": {"type": "noul", "instructions": ask.format(i=i)}
         for i in range(1, len(windows) + 1)
@@ -295,8 +303,9 @@ def label_payload(model: str, explanation: str, texts: Sequence[str], noun: str)
     """
     numbered = "\n".join(f"{i}. {text!r}" for i, text in enumerate(texts, 1))
     state = (
-        f"Hypothesis about a {noun}:\n{explanation}\n\n"
-        f"Numbered texts, each shown as a quoted string:\n{numbered}"
+        f"{FENCE_RULE}\n\n"
+        f"Hypothesis about a {noun}:\n{fence(explanation)}\n\n"
+        f"Numbered texts, each shown as a quoted string:\n{fence(numbered)}"
     )
     ask_text = (
         "Apply the hypothesis literally, as written. Do not count a related topic if the "

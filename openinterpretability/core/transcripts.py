@@ -20,6 +20,11 @@ from openinterpretability.core.costs import ExternalUsage, RequestUsage
 
 
 def _time(value: Any) -> datetime | None:
+    """Parse an ISO-8601 timestamp string, returning ``None`` on bad input.
+
+    Args:
+        value: Raw timestamp field from a transcript JSON entry.
+    """
     try:
         return datetime.fromisoformat(value)  # Python 3.11 and later read a final "Z"
     except (TypeError, ValueError):
@@ -36,6 +41,9 @@ def find_transcript(agent: str) -> Path:
 
     ``agent`` is a transcript path, or the agent ID that Claude Code reports when a
     subagent finishes (``a1b2c3…``, with or without the ``agent-`` prefix).
+
+    Args:
+        agent: Path to a ``.jsonl`` transcript or a Claude Code subagent identifier.
     """
     path = Path(agent).expanduser()
     if path.suffix == ".jsonl" and path.is_file():
@@ -54,6 +62,9 @@ def usage_from_transcript(path: Path) -> ExternalUsage:
 
     Claude Code writes one line per content block, so a request can have many lines. The
     last line of each request holds its final usage.
+
+    Args:
+        path: Path to the subagent's JSONL transcript file.
     """
     # API response id → (time, model, its last line's message)
     last: dict[str, tuple[datetime | None, str, dict[str, Any]]] = {}
@@ -102,6 +113,9 @@ def forbidden_reads(path: Path) -> tuple[list[str], list[str]]:
     transcript. The first list has the calls that completed. The second list has the
     calls that failed, for example because the reviewer's hook denied them, so no content was
     read. Each list is in transcript order, without duplicates.
+
+    Args:
+        path: Path to the reviewer subagent's JSONL transcript file.
     """
     from openinterpretability.core.isolation import TOOLS, forbidden
 

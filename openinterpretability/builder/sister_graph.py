@@ -44,6 +44,11 @@ class _Edge:
 
 
 def _layer(slug: str) -> int:
+    """Return the layer index parsed from a pole or head slug.
+
+    Args:
+        slug: A pole slug or head slug that ends in ``/L<layer>/...``.
+    """
     return int(_SLUG.search(slug).group(1))
 
 
@@ -96,6 +101,10 @@ def _edges(name: str, rows: dict) -> dict[str, dict[tuple[str, str], _Edge]]:
 
     An edge is every row's best match, from either side, kept once per pair of poles. It
     is a sister if either side's search says so.
+
+    Args:
+        name: The model name for which to collect cross-model match edges.
+        rows: Sister-search rows grouped by source unit slug.
     """
     prefix = model_slug(name) + "/"
     names = _names(rows)
@@ -122,7 +131,11 @@ def _edges(name: str, rows: dict) -> dict[str, dict[tuple[str, str], _Edge]]:
 
 
 def _source(row) -> str:
-    """The slug of a row's source model."""
+    """The slug of a row's source model.
+
+    Args:
+        row: One sister-search row whose ``slug`` starts with the source model slug.
+    """
     return row.slug.split("/")[0]
 
 
@@ -130,6 +143,9 @@ def _names(rows: dict) -> dict[str, str]:
     """Return model names by slug, from the models that the rows were compared with.
 
     For a model that was only ever searched from, it undoes :func:`model_slug`.
+
+    Args:
+        rows: Sister-search rows grouped by source unit slug.
     """
     known = {model_slug(r.other): r.other for rs in rows.values() for r in rs}
     sources = {_source(r) for rs in rows.values() for r in rs}
@@ -137,7 +153,11 @@ def _names(rows: dict) -> dict[str, str]:
 
 
 def _depths(rows: dict) -> dict[str, int]:
-    """Each model's layer count by name, as the rows record it."""
+    """Each model's layer count by name, as the rows record it.
+
+    Args:
+        rows: Sister-search rows grouped by source unit slug.
+    """
     names = _names(rows)
     out: dict[str, int] = {}
     for rs in rows.values():
@@ -149,7 +169,14 @@ def _depths(rows: dict) -> dict[str, int]:
 
 
 def _nodes(poles: set[str], x0: float, n_layers: int, studied: set) -> dict[str, dict]:
-    """Node positions: y by relative depth, each layer's poles spread about ``x0``."""
+    """Node positions: y by relative depth, each layer's poles spread about ``x0``.
+
+    Args:
+        poles: The pole or head slugs to place in one model column.
+        x0: The column's horizontal center in SVG pixels.
+        n_layers: The model's total layer count for relative depth scaling.
+        studied: The set of unit page hrefs that exist on the site and can link out.
+    """
     by_layer: dict[int, list[str]] = defaultdict(list)
     # The slug breaks ties between the two poles of a neuron. So the layout never depends on
     # the order of a set, which changes with Python's hash seed.
@@ -170,15 +197,34 @@ def _nodes(poles: set[str], x0: float, n_layers: int, studied: set) -> dict[str,
 
 
 def _y(layer: int, n_layers: int) -> float:
+    """Return the SVG y coordinate for ``layer`` scaled across ``n_layers``.
+
+    Args:
+        layer: The zero-based layer index to place.
+        n_layers: The model's total number of layers.
+    """
     return round(TOP + (HEIGHT - TOP - BOTTOM) * layer / max(n_layers - 1, 1), 1)
 
 
 def _path(a: dict, b: dict) -> str:
+    """Return a horizontal cubic Bezier SVG path joining node ``a`` to node ``b``.
+
+    Args:
+        a: The left-column node dictionary with ``x`` and ``y`` coordinates.
+        b: The right-column node dictionary with ``x`` and ``y`` coordinates.
+    """
     mid = (a["x"] + b["x"]) / 2
     return f"M{a['x']} {a['y']} C{mid} {a['y']} {mid} {b['y']} {b['x']} {b['y']}"
 
 
 def _ticks(x: float, n_layers: int, anchor: str) -> list[dict]:
+    """Return layer axis tick labels positioned along one model column.
+
+    Args:
+        x: The horizontal SVG coordinate for the tick labels.
+        n_layers: The model's total number of layers.
+        anchor: The SVG ``text-anchor`` value, such as ``start`` or ``end``.
+    """
     every = 1 if n_layers <= 12 else 2 if n_layers <= 24 else 3
     layers = sorted({*range(0, n_layers, every), n_layers - 1})
     return [{"x": x, "y": _y(i, n_layers), "label": f"L{i}", "anchor": anchor} for i in layers]
@@ -190,6 +236,11 @@ def sister_graphs(model, rows: dict, studied: set) -> list[dict]:
     ``rows`` are pole rows (``sisters.load_rows``) or head rows (``head_sisters.by_source``),
     by source slug. Only poles have an index of sister matches, so a head panel's ``index``
     is None.
+
+    Args:
+        model: The model node whose cross-model panels to build.
+        rows: Pole or head sister-search rows grouped by source unit slug.
+        studied: The set of unit page hrefs built on the site.
     """
     depths = _depths(rows)
     panels = []
@@ -204,7 +255,14 @@ def sister_graphs(model, rows: dict, studied: set) -> list[dict]:
 
 
 def _panel(other: str, edges: list[_Edge], depth: tuple[int, int], studied) -> dict:
-    """One other model's panel: nodes, lines (weakest first, sisters last) and sisters."""
+    """One other model's panel: nodes, lines (weakest first, sisters last) and sisters.
+
+    Args:
+        other: The compared model's name.
+        edges: The match edges between this model and ``other``.
+        depth: The ``(this_model_layers, other_model_layers)`` layer counts.
+        studied: The set of unit page hrefs built on the site.
+    """
     (xa, xb), (n_a, n_b) = COLUMNS, depth
     nodes = {
         **_nodes({e.a for e in edges}, xa, n_a, studied),
@@ -239,5 +297,11 @@ def _panel(other: str, edges: list[_Edge], depth: tuple[int, int], studied) -> d
 
 
 def _sister_line(e: _Edge, nodes: dict) -> dict:
+    """Return one sister-table row for edge ``e``.
+
+    Args:
+        e: The sister edge with correlation, reference baseline, and match endpoints.
+        nodes: Positioned node dictionaries keyed by unit slug.
+    """
     return {"a": nodes[e.a], "b": nodes[e.b], "pearson": e.pearson, "rotated": e.rotated,
             "estimated": e.estimated, "href": _match_href(e.a, e.b)}  # fmt: skip

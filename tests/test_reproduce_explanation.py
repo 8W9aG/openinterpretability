@@ -56,7 +56,90 @@ def test_the_record_keeps_its_inputs(recorded):
     inputs = record.inputs
     assert inputs.explained and inputs.means_tokens == 200 and inputs.means_window == 4
     assert inputs.environment.dtype and (inputs.top, inputs.edges) == (5, 2)
+    assert inputs.attribution_dtype == "float64"
     assert record.explained_share > 0 and not_reproducible(record) is None
+
+
+def test_reproduce_honours_attribution_dtype_and_defaults_legacy_records_to_float32(
+    recorded, toy_runner, monkeypatch
+):
+    path, record, _ = recorded
+    seen = []
+    seen_means_models = []
+    orig_explain = ex.explain
+    orig_means = ex.unit_means
+
+    def spy_means(runner, model, *args, **kwargs):
+        seen_means_models.append(model)
+        return orig_means(runner, model, *args, **kwargs)
+
+    def spy_explain(*args, **kwargs):
+        seen.append(
+            (
+                kwargs.get("token"),
+                kwargs.get("position"),
+                kwargs.get("top"),
+                kwargs.get("edges"),
+                kwargs.get("attribution_dtype"),
+            )
+        )
+        return orig_explain(*args, **kwargs)
+
+    monkeypatch.setattr(ex, "unit_means", spy_means)
+    monkeypatch.setattr(ex, "explain", spy_explain)
+    report = reproduce_explanation(record, toy_runner, TEXTS, Tolerance(), path=path, groups=[])
+    assert report.ok, report.mismatches
+    assert report.path == path and report.record == record
+    assert seen_means_models == [record.model_name]
+    base = (record.inputs.token_id, record.position, record.inputs.top, record.inputs.edges)
+    assert seen == [(*base, "float64")]
+
+    # Older records have no attribution_dtype and must reproduce in float32, not float64.
+    seen.clear()
+    legacy = record.model_copy(
+        update={"inputs": record.inputs.model_copy(update={"attribution_dtype": None})}
+    )
+    _again(legacy, toy_runner)
+    assert seen == [(*base, "float32")]
+
+    # A 16-bit record without attribution_dtype reproduces in float32 through reproduction_dtype.
+    seen.clear()
+    bf16_env = record.inputs.environment.model_copy(update={"dtype": "bfloat16"})
+    bf16_legacy = record.model_copy(
+        update={
+            "inputs": record.inputs.model_copy(
+                update={"environment": bf16_env, "attribution_dtype": None}
+            )
+        }
+    )
+    _again(bf16_legacy, toy_runner)
+    assert seen == [(*base, "float32")]
+
+
+def test_inputs_of_uses_configured_random_draws(toy_runner, monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability.core.corpora import CorpusSource
+    from openinterpretability.reproduce_explanation import inputs_of
+
+    monkeypatch.setattr("openinterpretability.explain_coverage.SEED", 9)
+    monkeypatch.setattr("openinterpretability.explain_coverage.DRAWS", 7)
+    source = CorpusSource(
+        dataset="org/a",
+        revision="r1",
+        files="*.parquet",
+        documents=2,
+        seed=7,
+        max_chars=9,
+        sha256="5" * 64,
+    )
+    ask = SimpleNamespace(top=5, edges=2)
+    result = SimpleNamespace(token_id=1, order=[], attribution_dtype="float64")
+    planned = SimpleNamespace(blocked_units=[{"target": "L0/N1+"}])
+    inputs = inputs_of(toy_runner, ask, result, planned, ("0" * 64, source), 200)
+    assert (inputs.random_seed, inputs.random_draws) == (9, 7)
+    assert inputs.attribution_dtype == "float64"
+    assert inputs.means_corpus_source == source and inputs.blocked == ["L0/N1+"]
 
 
 def test_a_recorded_explanation_reproduces(recorded, toy_runner):
@@ -76,7 +159,7 @@ def test_a_recorded_explanation_reproduces(recorded, toy_runner):
 def test_an_edited_record_fails(recorded, toy_runner, edit):
     record = recorded[1]
     report = _again(record.model_copy(update=edit(record)), toy_runner)
-    assert not report.ok
+    assert not report.ok and all(not m.startswith("None:") for m in report.mismatches)
 
 
 def test_an_old_record_is_reported_and_a_new_one_must_have_inputs(recorded, toy_runner,
@@ -179,10 +262,12 @@ def test_a_record_without_figures_reproduces_without_them(recorded, toy_runner):
 
 
 def test_a_narration_quoting_other_numbers_is_a_warning(recorded, toy_runner):
-    told = Narration(paragraph="It holds 12.345 logits.", narrator_model="external/x")
+    told = Narration(paragraph="It holds 12.345 and 67.890 logits.", narrator_model="external/x")
     report = _again(recorded[1].model_copy(update={"narration": told}), toy_runner)
     assert report.ok, report.mismatches
-    assert report.warnings == ["the narration quotes numbers that the record doesn't hold: 12.345"]
+    assert report.warnings == [
+        "the narration quotes numbers that the record doesn't hold: 12.345, 67.890"
+    ]
 
 
 def test_a_narration_that_quotes_no_number_has_no_warning(recorded, toy_runner):

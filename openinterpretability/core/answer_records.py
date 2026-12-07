@@ -51,7 +51,11 @@ CAUSAL_GATES = ("necessity", "beats_null", "sufficiency", "patching", "patching_
 
 
 def parse_unit(label: str) -> tuple[int, int, str]:
-    """``(layer, index, pole or "head")`` from a label such as ``L3/N7+`` or ``L2/H6``."""
+    """``(layer, index, pole or "head")`` from a label such as ``L3/N7+`` or ``L2/H6``.
+
+    Args:
+        label: Short unit label such as ``L3/N7+``, ``L3/N7-`` or ``L2/H6``.
+    """
     found = UNIT.match(label)
     if found is None:
         raise ValueError(f"not a unit label: {label!r} (write L3/N7+, L3/N7- or L2/H6)")
@@ -233,6 +237,11 @@ class AnswerRecord(StrictModel):
 
 
 def _rate(results: dict[str, bool]) -> float:
+    """Share of prompt outcomes in ``results`` that came out as predicted.
+
+    Args:
+        results: Mapping of prompt text to whether the prediction matched.
+    """
     return sum(results.values()) / len(results) if results else 0.0
 
 
@@ -242,6 +251,10 @@ def decide(measures: AnswerMeasures, policy: AnswerPolicy) -> tuple[AnswerStatus
     VERIFIED when every gate passes. NEEDS_REVISION when the route carries the answer but
     the prompts don't come out as the claim says. Then the claim is too broad or too
     narrow. REJECTED otherwise.
+
+    Args:
+        measures: Causal and prompt measurements for one answer claim.
+        policy: Gate thresholds and rule version that judge ``measures``.
     """
     m, p = measures, policy
     null_cut = sum(m.null_cuts) / len(m.null_cuts) if m.null_cuts else 0.0
@@ -263,7 +276,12 @@ def decide(measures: AnswerMeasures, policy: AnswerPolicy) -> tuple[AnswerStatus
 
 
 def quantile(values: list[float], q: float) -> float:
-    """The ``q`` quantile of ``values``, interpolated linearly between ranks (as NumPy's)."""
+    """The ``q`` quantile of ``values``, interpolated linearly between ranks (as NumPy's).
+
+    Args:
+        values: Non-empty list of numbers to rank.
+        q: Fraction in [0, 1] giving the target quantile.
+    """
     ranked = sorted(values)
     at = q * (len(ranked) - 1)
     low = int(at)
@@ -276,6 +294,10 @@ def null_level(shares: list[float | None], policy: AnswerPolicy) -> float | None
 
     Rule 1.0 reads the mean share. Rule 1.1 reads the ``null_quantile`` of |share|, so
     large sets can't hide behind negative ones (#4892).
+
+    Args:
+        shares: Patching shares from matched random unit sets, with None for unmeasured.
+        policy: Answer policy whose rule version selects mean or quantile aggregation.
     """
     found = [s for s in shares if s is not None]
     if not found:
@@ -286,7 +308,12 @@ def null_level(shares: list[float | None], policy: AnswerPolicy) -> float | None
 
 
 def _patching_gates(m: AnswerMeasures, p: AnswerPolicy) -> tuple[bool, bool]:
-    """The ``patching`` and ``patching_null`` gates."""
+    """The ``patching`` and ``patching_null`` gates.
+
+    Args:
+        m: Measurements holding proposer and reviewer patching shares.
+        p: Policy thresholds and rule version for the patching gates.
+    """
     route = [m.patching]
     nulls = [m.null_patching]
     if p.protocol_version != "1.0":  # rule 1.1: the reviewer's corrupted prompts too
@@ -301,7 +328,12 @@ def _patching_gates(m: AnswerMeasures, p: AnswerPolicy) -> tuple[bool, bool]:
 
 
 def _extreme(values: list[float | None], pick: Callable[[list[float]], float]) -> float | None:
-    """``pick`` (min or max) of ``values``, or None when any is unmeasured."""
+    """``pick`` (min or max) of ``values``, or None when any is unmeasured.
+
+    Args:
+        values: Measured numbers, with None marking a missing measurement.
+        pick: Reducer such as ``min`` or ``max`` applied when every entry is present.
+    """
     found = [v for v in values if v is not None]
     return pick(found) if found and len(found) == len(values) else None
 
@@ -312,6 +344,10 @@ def margins(measures: AnswerMeasures, policy: AnswerPolicy) -> dict[str, dict[st
     The margin is positive on the passing side. It is reported, and changes no verdict.
     For ``patching`` the value is the smallest share over the corrupted prompts. For
     ``patching_null`` it is the largest null level over them.
+
+    Args:
+        measures: Causal and prompt measurements of an answer experiment.
+        policy: Policy thresholds against which each gate margin is computed.
     """
     m, p = measures, policy
     null_cut = sum(m.null_cuts) / len(m.null_cuts) if m.null_cuts else 0.0
@@ -338,6 +374,9 @@ def working_dir(prompt_hash: str) -> Path:
     """One prompt's prompts, claims and probes: ``answer-<prompt id>`` in the exchange folder.
 
     It is a working folder, not a cited input, so it is never published.
+
+    Args:
+        prompt_hash: Short hash ID of the prompt being explained.
     """
     from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
 
@@ -345,23 +384,46 @@ def working_dir(prompt_hash: str) -> Path:
 
 
 def folder(wiki_dir: Path, model: str, prompt_hash: str) -> Path:
-    """``wiki/answers/<model slug>/<prompt id>/``."""
+    """``wiki/answers/<model slug>/<prompt id>/``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds answer records.
+        model: Model name whose answers live under this folder.
+        prompt_hash: Short hash ID of the prompt.
+    """
     return wiki_dir / ANSWERS_WIKI / model_slug(model) / prompt_hash
 
 
 def record_path(wiki_dir: Path, record: AnswerRecord) -> Path:
-    """``wiki/answers/<model slug>/<prompt id>/<UTC stamp>.json``."""
+    """``wiki/answers/<model slug>/<prompt id>/<UTC stamp>.json``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds answer archives.
+        record: Answer experiment record whose file path to build.
+    """
     c = record.claim
     return folder(wiki_dir, c.model_name, c.prompt_id) / f"{record.id}.json"
 
 
 def load(wiki_dir: Path, model: str, prompt_hash: str) -> list[AnswerRecord]:
-    """The answer records of one prompt, oldest first. Invalid files are left out."""
+    """The answer records of one prompt, oldest first. Invalid files are left out.
+
+    Args:
+        wiki_dir: Root wiki directory to load answer records from.
+        model: Model name whose answer records to load.
+        prompt_hash: Short hash ID of the prompt.
+    """
     return [record for _, record in load_paths(wiki_dir, model, prompt_hash)]
 
 
 def load_paths(wiki_dir: Path, model: str, prompt_hash: str) -> list[tuple[Path, AnswerRecord]]:
-    """The answer records of one prompt with their files, oldest first (#4909)."""
+    """The answer records of one prompt with their files, oldest first (#4909).
+
+    Args:
+        wiki_dir: Root wiki directory to load answer records from.
+        model: Model name whose answer records to load.
+        prompt_hash: Short hash ID of the prompt.
+    """
     from pydantic import ValidationError
 
     out = []
@@ -374,7 +436,11 @@ def load_paths(wiki_dir: Path, model: str, prompt_hash: str) -> list[tuple[Path,
 
 
 def summary(record: AnswerRecord) -> dict[str, Any]:
-    """The claim and its verdict, for the plan and the narrator's evidence (#4780)."""
+    """The claim and its verdict, for the plan and the narrator's evidence (#4780).
+
+    Args:
+        record: Answer record to condense into a JSON-ready summary dict.
+    """
     c, v = record.claim, record.verdict
     m = v.measures
     return {
@@ -387,7 +453,11 @@ def summary(record: AnswerRecord) -> dict[str, Any]:
 
 
 def next_attempt(records: list[AnswerRecord]) -> int | None:
-    """The next attempt's number, or None when one is VERIFIED or the cap is reached."""
+    """The next attempt's number, or None when one is VERIFIED or the cap is reached.
+
+    Args:
+        records: Existing answer records for one prompt.
+    """
     claims = {r.claim.attempt for r in records}  # a re-measure is not an attempt (#4917)
     if any(r.verdict.status == "VERIFIED" for r in records) or len(claims) >= MAX_ATTEMPTS:
         return None
@@ -399,6 +469,11 @@ def check_answers(wiki_dir: Path, report: Any, scope: set[Path] | None = None) -
 
     Each record must validate and sit at its own path. Under the current rule version, its
     status and gates must be what :func:`decide` gives from its stored measures.
+
+    Args:
+        wiki_dir: Root wiki directory to validate under ``answers/``.
+        report: Check report collector that records failures through ``report.add``.
+        scope: Optional set of file paths to check, or None to check every file.
     """
     from pydantic import ValidationError
 
@@ -417,6 +492,7 @@ def check_answers(wiki_dir: Path, report: Any, scope: set[Path] | None = None) -
         if record_path(wiki_dir, record) != path:
             report.add(path, f"should be at {record_path(wiki_dir, record)}")
         verdict = record.verdict
+        # Older rule versions keep their recorded verdicts; re-judge only the current rule.
         if verdict.policy.protocol_version == ANSWER_PROTOCOL_VERSION:
             status, gates = decide(verdict.measures, verdict.policy)
             if (status, gates) != (verdict.status, verdict.gates):
