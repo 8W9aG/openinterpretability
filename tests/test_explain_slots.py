@@ -442,3 +442,42 @@ def test_a_draw_hands_the_claims_to_the_follow_ups(registry, tmp_path, monkeypat
     for shared in (None, SharedDraws(tmp_path, pid=os.getpid())):
         TargetedDraws([A], reviewer="rev/model", shared=shared)(tmp_path, claims=["x"])
     assert seen == [(["x"], datetime), (["x"], datetime)]
+
+
+def test_bare_parallel_uses_default_and_child_args_and_prefix(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    assert explain_slots.DEFAULT_PARALLEL == 2
+    assert explain_slots.child_args(["loop", "--parallel", "--ask", "d"]) == ["loop", "--ask", "d"]
+    assert explain_slots.child_args(["loop", "--ask", "d", "--parallel"]) == ["loop", "--ask", "d"]
+
+    orig_run_slots = explain_slots.run_slots
+    calls = []
+    monkeypatch.setattr(explain_slots, "run_slots", lambda n, argv: calls.append(n) or 0)
+    res = CliRunner().invoke(cli, ["explain", "--parallel", "--run", "--", "a b"])
+    assert res.exit_code == 0 and calls == [explain_slots.DEFAULT_PARALLEL]
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(explain_slots, "cleanup_worktrees", lambda n: [])
+    monkeypatch.setattr(explain_slots, "run_slots", orig_run_slots)
+    when = datetime(2026, 12, 7, 10, 0, 0, tzinfo=UTC)
+
+    @contextmanager
+    def fake_worker(log):
+        yield {"OPENINTERPRETABILITY_WORKER": str(tmp_path / "w.sock")}
+
+    class FakeProc:
+        def wait(self):
+            return 0
+
+    code = explain_slots.run_slots(
+        1,
+        ["oi", "loop", "--parallel"],
+        popen=lambda *a, **k: FakeProc(),
+        now=when,
+        worker=fake_worker,
+        free=lambda: None,
+        sleep=lambda s: None,
+        prefix="loop-run",
+    )
+    assert code == 0 and (tmp_path / "logs" / "loop-run-20261207T100000Z").is_dir()

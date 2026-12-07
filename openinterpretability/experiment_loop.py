@@ -101,13 +101,19 @@ def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str
 
 
 def openinterpretability(args: list[str]) -> None:
-    """Run one ``open-interpretability`` command in this process.
+    """Run one ``open-interpretability`` command, or forward a model step to the worker (#9224).
 
     A non-zero exit raises LoopError.
     """
     from openinterpretability.cli import cli
+    from openinterpretability.model_worker import FORWARDED, WORKER_ENV, command_of, forward
 
     sys.stdout.write(f"$ openinterpretability {shlex.join(args)}\n")
+    path = os.environ.get(WORKER_ENV)
+    if path and command_of(args) in FORWARDED and (code := forward(path, args)) is not None:
+        if code != 0:
+            raise LoopError(f"`openinterpretability {args[0]}` exited {code}")
+        return
     try:
         cli.main(args=args, prog_name="open-interpretability", standalone_mode=False)
     except SystemExit as exc:

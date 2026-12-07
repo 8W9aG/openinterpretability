@@ -26,6 +26,7 @@ SLOT_ENV = "OPENINTERPRETABILITY_EXPLAIN_SLOT"  # the slot's number, for its pro
 # A slot starts only when this much memory is free: a session, its subagents and its share
 # of the worker's scans. The shared worker holds the model once (#9224).
 SLOT_MIN_FREE_GIB = 4
+DEFAULT_PARALLEL = 2  # measured default for bare --parallel (docs/analyses/parallel-batches.md)
 MEMORY_POLL_SECONDS = 15  # how often a slot that waits for memory checks again
 
 
@@ -330,6 +331,8 @@ def child_args(argv: list[str]) -> list[str]:
         ['explain', '--run', '--', 'a prompt']
         >>> child_args(["explain", "--parallel=3", "--", "--parallel"])
         ['explain', '--', '--parallel']
+        >>> child_args(["loop", "--parallel", "--ask", "deepseek"])
+        ['loop', '--ask', 'deepseek']
     """
     out, rest = [], list(argv)
     while rest:
@@ -337,7 +340,8 @@ def child_args(argv: list[str]) -> list[str]:
         if arg == "--":  # what follows is the prompt, as it is
             return [*out, arg, *rest]
         if arg == "--parallel":
-            rest.pop(0)
+            if rest and rest[0].isdigit():
+                rest.pop(0)
         elif not arg.startswith("--parallel="):
             out.append(arg)
     return out
@@ -367,12 +371,12 @@ def wait_for_memory(free, sleep, slot: int) -> None:
 
 
 def run_slots(n: int, argv: list[str], popen=None, now=None, worker=None, free=None,
-              sleep=None) -> int:  # fmt: skip
+              sleep=None, prefix: str = "explain-run") -> int:  # fmt: skip
     """Run the command in ``n`` slots, each its own process, and wait for them (#7389).
 
-    The run's directory is ``logs/explain-run-<time>/``. It holds the shared draws and
-    each slot's output in ``slot-<k>.out`` and ``slot-<k>.err``. The slots' sessions share
-    one model worker, whose log is ``worker.log`` (#9224).
+    The run's directory is ``logs/<prefix>-<time>/``. It holds the shared draws and each
+    slot's output in ``slot-<k>.out`` and ``slot-<k>.err``. The slots' sessions share one
+    model worker, whose log is ``worker.log`` (#9224).
 
     Args:
         n: The number of slots.
@@ -383,6 +387,7 @@ def run_slots(n: int, argv: list[str], popen=None, now=None, worker=None, free=N
             :func:`~.model_worker.shared_worker` by default.
         free: Gives the free memory in bytes; :func:`~.harness.memory.available_bytes`.
         sleep: Waits while memory is short; ``time.sleep`` by default.
+        prefix: Directory prefix under ``logs/`` (``explain-run`` or ``loop-run``).
 
     Returns:
         The worst exit code of the slots.
@@ -398,7 +403,7 @@ def run_slots(n: int, argv: list[str], popen=None, now=None, worker=None, free=N
     if free is None:
         from openinterpretability.harness.memory import available_bytes as free
     stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
-    root = (Path("logs") / f"explain-run-{stamp}").resolve()
+    root = (Path("logs") / f"{prefix}-{stamp}").resolve()
     root.mkdir(parents=True, exist_ok=True)
     try:
         with worker(root / "worker.log") as shared:
