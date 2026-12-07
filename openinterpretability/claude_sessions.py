@@ -78,8 +78,8 @@ TOOLS = {
 # The rules that end the prompt of every experiment session, from the script or from
 # `explain --run`. The printed steps hold every command and path, so the driver needs no
 # skill file. These are the rules that the steps don't print. In 37 sessions on 2026-12-04,
-# each experiment had 11.6 failed calls: the session refuses a command of another shape,
-# and drivers checked the worker and waited on it and on subagents (#9216).
+# each experiment had 11.6 failed calls. The session refuses commands of other shapes, and
+# drivers checked or waited on workers and subagents (#9216).
 SESSION_RULES = """Rules for this session:
 - The printed steps are complete, with every command and path filled in. Follow them in
   order. Don't read the skill files: these rules hold what the steps don't print.

@@ -175,16 +175,16 @@ def handle(conn, stamp: str = "") -> str:
     return "ok"
 
 
-def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
-    """Run the worker on the socket ``path`` until it waits ``idle_minutes`` for a request.
+def _bind_socket(path: Path, idle_minutes: float) -> socket.socket:
+    """Create and listen on a user-only Unix socket at ``path``.
 
     Args:
-        path: The socket's path. A stale socket file there is replaced.
-        idle_minutes: How long to wait for a request before exiting.
-    """
-    from openinterpretability import runner_cache
+        path: The socket's path. A stale file there is replaced.
+        idle_minutes: Timeout for each ``accept`` call.
 
-    runner_cache.keep()
+    Returns:
+        The listening server socket.
+    """
     _ensure_socket_dir(path)
     path.unlink(missing_ok=True)
     # AF_UNIX and SOCK_STREAM are both 1 on Linux, and stream is the default type.
@@ -196,6 +196,20 @@ def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
         os.umask(old)
     server.listen()
     server.settimeout(idle_minutes * 60)
+    return server
+
+
+def serve(path: Path, idle_minutes: float = IDLE_MINUTES) -> None:
+    """Run the worker on the socket ``path`` until it waits ``idle_minutes`` for a request.
+
+    Args:
+        path: The socket's path. A stale socket file there is replaced.
+        idle_minutes: How long to wait for a request before exiting.
+    """
+    from openinterpretability import runner_cache
+
+    runner_cache.keep()
+    server = _bind_socket(path, idle_minutes)
     stamp = code_stamp()
     # Say "export" only when needed: a loop session refuses an export or a prefix (#9216).
     hint = "" if os.environ.get(WORKER_ENV) == str(path) else f"; export {WORKER_ENV}={path}"
