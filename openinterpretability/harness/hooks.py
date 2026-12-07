@@ -11,153 +11,41 @@ Each neuron has two poles, isolated with ``torch.clamp``. The positive pole is
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
-from functools import reduce
 from typing import Any
 
 import torch
 from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.core.schemas import DictionarySite, Histogram, Pole
+from openinterpretability.core.schemas import DictionarySite, Pole
 from openinterpretability.harness.attention_kernels import exact_attention_grads
+from openinterpretability.harness.hook_helpers import (  # noqa: F401 - re-exported
+    ATTN_OUT_PATHS,
+    DOWN_PROJ_PATHS,
+    FINAL_NORM_PATHS,
+    LAYER_PATHS,
+    POST_MLP_NORM_PATHS,
+    PRE_MLP_NORM_PATHS,
+    DictionaryIntervention,
+    Inputs,
+    Intervention,
+    _get_path,
+    _post_hook,
+    _pre_hook,
+    _recorders,
+    _StopForward,
+    _try_path,
+    ablate_head,
+    ablate_pole,
+    activation_histogram,
+    isolate_pole,
+    logits_of,
+    pole_strength,
+    replace_pole,
+)
 from openinterpretability.harness.memory import loaded
-
-# Probed in order; the first path that resolves on the model wins.
-LAYER_PATHS = (
-    "model.layers",  # Llama, Qwen2, Mistral, Gemma, Phi-3
-    "transformer.h",  # GPT-2, GPT-J, Falcon
-    "gpt_neox.layers",  # Pythia / GPT-NeoX
-    "model.decoder.layers",  # OPT
-    "transformer.layers",
-    "layers",
-)
-DOWN_PROJ_PATHS = (
-    "mlp.down_proj",  # Llama, Qwen2, Mistral, Gemma
-    "mlp.c_proj",  # GPT-2
-    "mlp.dense_4h_to_h",  # GPT-NeoX, Falcon
-    "mlp.fc_out",  # GPT-J
-    "mlp.fc2",  # Phi
-    "fc2",  # OPT
-    "feed_forward.w2",
-)
-
-# Attention output projection; its *input* is the concatenated head outputs
-# [batch, seq, n_heads * head_dim], so head h is one contiguous slice of it.
-ATTN_OUT_PATHS = (
-    "self_attn.o_proj",  # Llama, Qwen2, Mistral, Gemma, Phi-3
-    "attn.c_proj",  # GPT-2
-    "attention.dense",  # GPT-NeoX
-    "attn.out_proj",  # GPT-J
-    "self_attn.out_proj",  # OPT
-    "self_attention.dense",  # Falcon
-)
-
-# Normalisation feeding the MLP; dictionaries trained on TransformerLens activations read
-# its input standardised without the gain and bias (``ln2.hook_normalized``).
-PRE_MLP_NORM_PATHS = (
-    "pre_feedforward_layernorm",  # Gemma 2/3 (whose post_attention_layernorm is not it)
-    "post_attention_layernorm",  # Llama, Qwen2, Mistral, GPT-NeoX
-    "ln_2",  # GPT-2
-    "final_layer_norm",  # OPT
-)
-
-# Normalisation of the MLP's output before it joins the residual stream, where there is
-# one; TransformerLens's ``hook_mlp_out``, which dictionaries reconstruct, is after it.
-POST_MLP_NORM_PATHS = ("post_feedforward_layernorm",)  # Gemma 2/3
-
-# Final normalisation before the unembedding; its *input* is the final residual stream.
-FINAL_NORM_PATHS = (
-    "model.norm",  # Llama, Qwen2, Mistral, Gemma
-    "transformer.ln_f",  # GPT-2, GPT-J, Falcon
-    "gpt_neox.final_layer_norm",  # Pythia / GPT-NeoX
-    "model.decoder.final_layer_norm",  # OPT
-    "model.final_layernorm",  # Phi
-)
-
-Inputs = str | Sequence[str] | torch.Tensor | Mapping[str, torch.Tensor]
-
-
-class _StopForward(Exception):
-    """Raised from a hook to end a forward pass once what it needs has been captured."""
-
-
-Intervention = Callable[[torch.Tensor], torch.Tensor | None]
-# Receives a dictionary's input x at its site and the MLP output; may return a new output.
-DictionaryIntervention = Callable[[torch.Tensor, torch.Tensor], torch.Tensor | None]
-
-
-def _get_path(root: nn.Module, path: str) -> Any:
-    return reduce(getattr, path.split("."), root)
-
-
-def _try_path(root: nn.Module, path: str) -> Any | None:
-    try:
-        return _get_path(root, path)
-    except AttributeError:
-        return None
-
-
-def ablate_head(head: int, head_dim: int, value: torch.Tensor | None = None) -> Intervention:
-    """A ``head_interventions`` entry replacing one head's output with ``value`` (default 0)."""
-
-    def intervene(z: torch.Tensor) -> torch.Tensor:
-        z = z.clone()
-        span = slice(head * head_dim, (head + 1) * head_dim)
-        z[..., span] = 0 if value is None else value.to(z.dtype)
-        return z
-
-    return intervene
-
-
-def ablate_pole(neuron_idx: int, pole: Pole) -> Intervention:
-    """An ``interventions`` entry zeroing one neuron's ``pole``, leaving the other intact."""
-
-    def intervene(act: torch.Tensor) -> torch.Tensor:
-        act = act.clone()
-        act[..., neuron_idx] = act[..., neuron_idx] - isolate_pole(act[..., neuron_idx], pole)
-        return act
-
-    return intervene
-
-
-def isolate_pole(act: torch.Tensor, pole: Pole) -> torch.Tensor:
-    """Return only the component of ``act`` belonging to ``pole`` (signed)."""
-    return torch.clamp(act, min=0) if pole == "positive" else torch.clamp(act, max=0)
-
-
-def pole_strength(act: torch.Tensor, pole: Pole) -> torch.Tensor:
-    """Non-negative magnitude of a pole: larger always means "more active"."""
-    return torch.clamp(act, min=0) if pole == "positive" else -torch.clamp(act, max=0)
-
-
-def replace_pole(target: torch.Tensor, source: torch.Tensor, pole: Pole) -> torch.Tensor:
-    """Swap ``target``'s ``pole`` component for ``source``'s, leaving the other pole intact."""
-    return target - isolate_pole(target, pole) + isolate_pole(source, pole)
-
-
-def logits_of(output: Any) -> torch.Tensor:
-    """The logits of a model output, or the output itself if it is a tensor."""
-    return output.logits if hasattr(output, "logits") else output
-
-
-def _recorders(cache: dict, layers: Sequence[int], stop: bool = False) -> dict[int, Intervention]:
-    """Interventions that copy each of ``layers``' activations into ``cache``.
-
-    With ``stop``, the deepest one then ends the forward pass.
-    """
-    last = max(layers) if stop else None
-
-    def recorder(layer: int) -> Intervention:
-        def record(act: torch.Tensor) -> None:
-            cache[layer] = act.detach().clone()
-            if layer == last:
-                raise _StopForward
-
-        return record
-
-    return {layer: recorder(layer) for layer in layers}
 
 
 class NeuronHookRunner:
@@ -165,6 +53,13 @@ class NeuronHookRunner:
 
     Works with any Hugging Face ``PreTrainedModel`` whose layout matches
     :data:`LAYER_PATHS` / :data:`DOWN_PROJ_PATHS`, or pass explicit paths.
+
+    Args:
+        model: Causal language model to introspect and hook.
+        tokenizer: Optional tokenizer used when callers pass raw text inputs.
+        layer_path: Optional dotted attribute path to the model's transformer layer list.
+        down_proj_path: Optional dotted path within a layer to the MLP down projection.
+        attn_out_path: Optional dotted path within a layer to the attention output projection.
     """
 
     def __init__(
@@ -186,6 +81,11 @@ class NeuronHookRunner:
         self.model_revision: str | None = None  # Hugging Face commit, set by the loader
 
     def _resolve_layers(self, explicit: str | None) -> tuple[nn.ModuleList, str]:
+        """Locate the transformer layer ``ModuleList`` and its attribute path.
+
+        Args:
+            explicit: Caller-supplied dotted path, or ``None`` to probe :data:`LAYER_PATHS`.
+        """
         for path in (explicit,) if explicit else LAYER_PATHS:
             layers = _try_path(self.model, path)
             if isinstance(layers, nn.ModuleList) and len(layers) > 0:
@@ -196,6 +96,11 @@ class NeuronHookRunner:
         )
 
     def _resolve_down_proj(self, explicit: str | None) -> str:
+        """Locate the MLP down-projection attribute path inside each layer.
+
+        Args:
+            explicit: Caller-supplied dotted path, or ``None`` to probe :data:`DOWN_PROJ_PATHS`.
+        """
         for path in (explicit,) if explicit else DOWN_PROJ_PATHS:
             if isinstance(_try_path(self.layers[0], path), nn.Module):
                 return path
@@ -220,13 +125,21 @@ class NeuronHookRunner:
         return torch.device("cpu")
 
     def down_proj(self, layer: int) -> nn.Module:
-        """The MLP down projection of ``layer``, whose input is the neuron basis."""
+        """The MLP down projection of ``layer``, whose input is the neuron basis.
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         if not 0 <= layer < self.n_layers:
             raise IndexError(f"layer {layer} out of range for {self.n_layers}-layer model")
         return _get_path(self.layers[layer], self.down_proj_path)
 
     def attn_out(self, layer: int) -> nn.Module:
-        """The attention output projection of ``layer`` (input: concatenated head outputs)."""
+        """The attention output projection of ``layer`` (input: concatenated head outputs).
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         if not 0 <= layer < self.n_layers:
             raise IndexError(f"layer {layer} out of range for {self.n_layers}-layer model")
         if self._attn_out_path is None:
@@ -251,7 +164,11 @@ class NeuronHookRunner:
         raise ArchitectureNotSupportedError("model config does not give the number of heads")
 
     def head_dim(self, layer: int) -> int:
-        """The width of one head's output at ``layer``."""
+        """The width of one head's output at ``layer``.
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         proj = self.attn_out(layer)
         width = int(proj.in_features) if hasattr(proj, "in_features") else proj.weight.shape[0]
         if width % self.n_heads:
@@ -261,7 +178,12 @@ class NeuronHookRunner:
         return width // self.n_heads
 
     def head_output_weights(self, layer: int, head: int) -> torch.Tensor:
-        """W_O for one head: ``[d_model, head_dim]``, so its write is ``W_O @ z``."""
+        """W_O for one head: ``[d_model, head_dim]``, so its write is ``W_O @ z``.
+
+        Args:
+            layer: Zero-based transformer layer index.
+            head: Zero-based attention head index within ``layer``.
+        """
         if not 0 <= head < self.n_heads:
             raise IndexError(f"head {head} out of range for {self.n_heads} heads")
         proj, d = self.attn_out(layer), self.head_dim(layer)
@@ -270,7 +192,11 @@ class NeuronHookRunner:
             return weight[:, head * d : (head + 1) * d].detach().clone()
 
     def mlp_width(self, layer: int) -> int:
-        """The number of MLP neurons at ``layer``."""
+        """The number of MLP neurons at ``layer``.
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         proj = self.down_proj(layer)
         if hasattr(proj, "in_features"):
             return int(proj.in_features)
@@ -278,7 +204,11 @@ class NeuronHookRunner:
         return int(proj.weight.shape[0])
 
     def mlp_norm(self, layer: int) -> nn.Module:
-        """The normalisation whose output is ``layer``'s MLP input."""
+        """The normalisation whose output is ``layer``'s MLP input.
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         for path in PRE_MLP_NORM_PATHS:
             module = _try_path(self.layers[layer], path)
             if isinstance(module, nn.Module):
@@ -288,7 +218,11 @@ class NeuronHookRunner:
         )
 
     def mlp_write(self, layer: int) -> nn.Module:
-        """The module whose output ``layer``'s MLP adds: a post-MLP norm, else the down proj."""
+        """The module whose output ``layer``'s MLP adds: a post-MLP norm, else the down proj.
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         for path in POST_MLP_NORM_PATHS:
             module = _try_path(self.layers[layer], path)
             if isinstance(module, nn.Module):
@@ -296,7 +230,11 @@ class NeuronHookRunner:
         return self.down_proj(layer)
 
     def mlp(self, layer: int) -> nn.Module:
-        """``layer``'s MLP block: the module that owns the down projection."""
+        """``layer``'s MLP block: the module that owns the down projection.
+
+        Args:
+            layer: Zero-based transformer layer index.
+        """
         parent, _, _ = self.down_proj_path.rpartition(".")
         if not parent:
             raise ArchitectureNotSupportedError(
@@ -313,7 +251,12 @@ class NeuronHookRunner:
         return None
 
     def neuron_output_direction(self, layer: int, neuron_idx: int) -> torch.Tensor:
-        """The residual-stream vector written by one unit of activation of this neuron."""
+        """The residual-stream vector written by one unit of activation of this neuron.
+
+        Args:
+            layer: Zero-based transformer layer index.
+            neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        """
         proj = self.down_proj(layer)
         with loaded(proj):  # streamed: the weights are real only inside this block
             w = proj.weight.detach()
@@ -322,7 +265,11 @@ class NeuronHookRunner:
     # -- running -------------------------------------------------------------
 
     def encode(self, inputs: Inputs) -> dict[str, torch.Tensor]:
-        """Token ids (and attention mask) for ``inputs``, on the model's device."""
+        """Token ids (and attention mask) for ``inputs``, on the model's device.
+
+        Args:
+            inputs: Text prompt, sequence of prompts, token-id tensor, or encoded mapping.
+        """
         if isinstance(inputs, torch.Tensor):
             ids = inputs if inputs.dim() == 2 else inputs.unsqueeze(0)
             return {"input_ids": ids.to(self.device)}
@@ -353,40 +300,37 @@ class NeuronHookRunner:
         ``dictionary_interventions[layer] = (site, fn)``, ``fn(x, out)`` gets a dictionary's
         input ``x`` read at ``site`` (see ``DictionaryProfile``). ``out`` is the MLP's write
         to the residual stream (:meth:`mlp_write`), which ``fn`` may replace.
+
+        Args:
+            interventions: Optional map of layer index to MLP intermediate hook callbacks.
+            output_interventions: Optional map of layer index to down-projection output callbacks.
+            head_interventions: Optional map of layer index to attention-head output callbacks.
+            dictionary_interventions: Optional map of layer index to ``(site, fn)`` callbacks.
         """
         handles = []
-
-        def pre_hook(fn: Intervention):
-            def hook(_module, args):
-                replaced = fn(args[0])
-                return None if replaced is None else (replaced, *args[1:])
-
-            return hook
-
-        def post_hook(fn: Intervention):
-            def hook(_module, _args, output):
-                return fn(output)
-
-            return hook
-
         try:
             for layer, fn in (interventions or {}).items():
-                handles.append(self.down_proj(layer).register_forward_pre_hook(pre_hook(fn)))
+                handles.append(self.down_proj(layer).register_forward_pre_hook(_pre_hook(fn)))
             for layer, fn in (output_interventions or {}).items():
-                handles.append(self.down_proj(layer).register_forward_hook(post_hook(fn)))
+                handles.append(self.down_proj(layer).register_forward_hook(_post_hook(fn)))
             for layer, fn in (head_interventions or {}).items():
-                handles.append(self.attn_out(layer).register_forward_pre_hook(pre_hook(fn)))
+                handles.append(self.attn_out(layer).register_forward_pre_hook(_pre_hook(fn)))
             for layer, (site, fn) in (dictionary_interventions or {}).items():
                 from openinterpretability.harness.sites import site_hooks
 
                 handles += site_hooks(self, layer, site, fn)
             yield
         finally:
+            # Always remove handles so an early _StopForward or error never leaks hooks.
             for handle in handles:
                 handle.remove()
 
     def forward(self, encoded: Mapping[str, torch.Tensor]) -> torch.Tensor:
-        """Run the model and return its logits, with exact attention gradients on CUDA (#8774)."""
+        """Run the model and return its logits, with exact attention gradients on CUDA (#8774).
+
+        Args:
+            encoded: Keyword tensor arguments (such as ``input_ids`` and ``attention_mask``).
+        """
         with exact_attention_grads(self.device):
             return logits_of(self.model(**encoded))
 
@@ -394,7 +338,12 @@ class NeuronHookRunner:
     def run_with_cache(
         self, inputs: Inputs, layers: Sequence[int]
     ) -> tuple[torch.Tensor, dict[int, torch.Tensor]]:
-        """Run the model, returning logits and intermediate activations for ``layers``."""
+        """Run the model, returning logits and intermediate activations for ``layers``.
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            layers: Layer indices whose MLP intermediate activations to capture.
+        """
         cache: dict[int, torch.Tensor] = {}
         with self.hooks(_recorders(cache, layers)):
             logits = self.forward(self.encode(inputs))
@@ -406,6 +355,10 @@ class NeuronHookRunner:
 
         Later layers can't change them, so the values are the same. The pass skips the
         logits, which are most of its memory on a large vocabulary (151,936 for Qwen2.5).
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            layers: Layer indices whose MLP intermediate activations to capture.
         """
         cache: dict[int, torch.Tensor] = {}
         with suppress(_StopForward), self.hooks(_recorders(cache, layers, stop=True)):
@@ -422,7 +375,15 @@ class NeuronHookRunner:
         dictionary_interventions: Mapping[int, tuple[DictionarySite, DictionaryIntervention]]
         | None = None,
     ) -> torch.Tensor:
-        """Run the model with the hooks of :meth:`hooks`, and return its logits."""
+        """Run the model with the hooks of :meth:`hooks`, and return its logits.
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            interventions: Optional map of layer index to MLP intermediate hook callbacks.
+            output_interventions: Optional map of layer index to down-projection output callbacks.
+            head_interventions: Optional map of layer index to attention-head output callbacks.
+            dictionary_interventions: Optional map of layer index to ``(site, fn)`` callbacks.
+        """
         encoded = self.encode(inputs)
         with self.hooks(
             interventions, output_interventions, head_interventions, dictionary_interventions
@@ -436,10 +397,19 @@ class NeuronHookRunner:
         """Every head's output ``z`` in ``layer``: ``[batch, seq, n_heads, head_dim]``.
 
         The forward pass stops once ``layer``'s heads have run: later layers can't change them.
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            layer: Zero-based transformer layer index to read head outputs from.
         """
         captured: list[torch.Tensor] = []
 
         def capture(z: torch.Tensor) -> None:
+            """Clone concatenated head outputs and stop the forward pass at ``layer``.
+
+            Args:
+                z: Concatenated head outputs ``[batch, seq, n_heads * head_dim]``.
+            """
             captured.append(z.detach().clone())
             raise _StopForward
 
@@ -450,7 +420,13 @@ class NeuronHookRunner:
 
     @torch.no_grad()
     def head_write_norm(self, inputs: Inputs, layer: int, head: int) -> torch.Tensor:
-        """``|W_O z|`` per token ``[batch, seq]``: how much the head writes to the residual."""
+        """``|W_O z|`` per token ``[batch, seq]``: how much the head writes to the residual.
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            layer: Zero-based transformer layer index.
+            head: Zero-based attention head index within ``layer``.
+        """
         z = self.head_outputs(inputs, layer)[..., head, :]
         w_o = self.head_output_weights(layer, head).to(z.dtype)
         return (z @ w_o.T).float().norm(dim=-1)
@@ -461,6 +437,10 @@ class NeuronHookRunner:
 
         Needs eager attention (load with ``attn_implementation="eager"``): SDPA and
         flash attention don't return the weights.
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            layer: Zero-based transformer layer index.
         """
         output = self.model(**self.encode(inputs), output_attentions=True)
         attentions = getattr(output, "attentions", None)
@@ -474,24 +454,24 @@ class NeuronHookRunner:
     def neuron_activations(
         self, inputs: Inputs, layer: int, neuron_idx: int, pole: Pole | None = None
     ) -> torch.Tensor:
-        """Per-token activation ``[batch, seq]`` of one neuron, optionally as a pole strength."""
+        """Per-token activation ``[batch, seq]`` of one neuron, optionally as a pole strength.
+
+        Args:
+            inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
+            layer: Zero-based transformer layer index.
+            neuron_idx: Coordinate of the MLP neuron within ``layer``.
+            pole: Optional pole side to convert activations to strengths, or ``None`` for raw.
+        """
         act = self.layer_activations(inputs, [layer])[layer][..., neuron_idx]
         return act if pole is None else pole_strength(act, pole)
 
     def max_pole_strength(self, text: str, layer: int, neuron_idx: int, pole: Pole) -> float:
-        """The pole's peak strength over ``text``."""
+        """The pole's peak strength over ``text``.
+
+        Args:
+            text: Input text prompt to evaluate.
+            layer: Zero-based transformer layer index.
+            neuron_idx: Coordinate of the MLP neuron within ``layer``.
+            pole: Sign side (``"positive"`` or ``"negative"``) to measure.
+        """
         return float(self.neuron_activations(text, layer, neuron_idx, pole).max())
-
-
-def activation_histogram(values: Sequence[float], bins: int = 30) -> Histogram:
-    """A ``bins``-bin histogram of ``values``."""
-    tensor = torch.tensor(list(values) or [0.0], dtype=torch.float32)
-    low, high = float(tensor.min()), float(tensor.max())
-    if high <= low:
-        high = low + 1e-6
-    counts = torch.histc(tensor, bins=bins, min=low, max=high)
-    edges = torch.linspace(low, high, bins + 1)
-    return Histogram(
-        bin_edges=[round(float(e), 6) for e in edges],
-        counts=[int(c) for c in counts],
-    )

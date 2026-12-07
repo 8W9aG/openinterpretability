@@ -12,7 +12,11 @@ SHOWN_MEMBERS = 20  # the largest members by weight that the prompt lists
 
 
 def format_head_profile(profile: HeadProfile) -> str:
-    """The proposer's note on what a head's strength is, and its pattern scores."""
+    """The proposer's note on what a head's strength is, and its pattern scores.
+
+    Args:
+        profile: Head profile holding attention-pattern scores, OV lens and clusters.
+    """
     return (
         f"Strength is |W_O (z - mean z)|: how far the head's write to the residual stream is "
         f"from its average write. Attention-pattern scores on {profile.pattern_sequences} "
@@ -87,7 +91,11 @@ def format_ov_lens(profile: HeadProfile) -> str:
 
 
 def format_dictionary_profile(profile: DictionaryProfile) -> str:
-    """The proposer's note on what a dictionary latent's strength is, and its fit."""
+    """The proposer's note on what a dictionary latent's strength is, and its fit.
+
+    Args:
+        profile: Dictionary profile describing the latent's kind, density and fit metrics.
+    """
     if profile.kind == "basis":  # says nothing of which basis, so a null arm stays blind
         return (
             f"This is one direction in this layer's MLP hidden space (one of a basis of "
@@ -127,7 +135,11 @@ def format_dictionary_profile(profile: DictionaryProfile) -> str:
 
 
 def format_superposition_profile(profile: SuperpositionProfile) -> str:
-    """The superposition's members, largest weight first, and how it was found."""
+    """The superposition's members, largest weight first, and how it was found.
+
+    Args:
+        profile: Superposition profile holding member neurons, weights and discovery metadata.
+    """
     members = sorted(profile.members, key=lambda m: -abs(m.weight))
     top = abs(members[0].weight)
     shown = ", ".join(f"N{m.neuron_idx} ({m.weight / top:+.2f})" for m in members[:SHOWN_MEMBERS])

@@ -5,8 +5,9 @@ reproduce`` writes ``reproduce.log``. The log has one line for each record, such
 ``FAILED: wiki/experiments/x.json`` or ``REPRODUCED: wiki/experiments/x.json``.
 
 - **The run failed:** open the issue, or comment on the open one. The text has the log's
-  ``FAILED`` and ``::error`` lines. It also has the ``REPRODUCED`` lines of the records
-  that the issue names, so that a pass on a failing night counts.
+  ``FAILED`` record lines. It also has the ``REPRODUCED`` lines of the records
+  that the issue names, so that a pass on a failing night counts. Mismatch details stay in
+  the run's log.
 - **The run passed:** if this run reproduced records that the open issue names, comment
   with their ``REPRODUCED`` lines. When each record that the issue names has a
   ``REPRODUCED`` line after its last ``FAILED`` line, close the issue.
@@ -36,11 +37,14 @@ from pathlib import Path
 TITLE = "TITLE"
 BOT = "github-actions[bot]"  # the REST API's login for the workflow token
 LIMIT = 60000  # characters of log lines in one issue text, below GitHub's 65536
-RECORD = re.compile(r"^(FAILED|REPRODUCED): (\S+)\s*$", re.MULTILINE)
-FAILURE = re.compile(r"^(FAILED|::error)")
+RECORD = re.compile(
+    r"^(FAILED|REPRODUCED): "
+    r"(wiki/(?:experiments|explanations)/(?!.*\.\.)[A-Za-z0-9._/-]+\.json)\s*$",
+    re.MULTILINE,
+)
 FAILED_INTRO = (
-    "Mismatches can mean a library upgrade shifted activations. No mismatches\n"
-    "below means the job failed in another way, so read the run's log."
+    "Mismatches can mean a library upgrade shifted activations. Read the run's log for\n"
+    "the mismatch details, or when no failed records appear below."
 )
 
 
@@ -54,8 +58,12 @@ def records(text: str) -> list[tuple[str, str]]:
         The ``(status, path)`` of each ``FAILED`` and ``REPRODUCED`` line, in order.
 
     Examples:
-        >>> records("FAILED: a.json\\nNOT REACHED: b.json\\nREPRODUCED: c.json\\n")
-        [('FAILED', 'a.json'), ('REPRODUCED', 'c.json')]
+        >>> records(
+        ...     "FAILED: wiki/experiments/a.json\\n"
+        ...     "NOT REACHED: wiki/experiments/b.json\\n"
+        ...     "REPRODUCED: wiki/explanations/c.json\\n"
+        ... )
+        [('FAILED', 'wiki/experiments/a.json'), ('REPRODUCED', 'wiki/explanations/c.json')]
     """
     return RECORD.findall(text)
 
@@ -115,9 +123,9 @@ def failure_text(log: str, run_url: str, passes: list[str]) -> str:
         passes: The ``REPRODUCED`` lines of the records that the issue names.
 
     Returns:
-        The text, with the log's ``FAILED`` and ``::error`` lines and then ``passes``.
+        The text, with the log's ``FAILED`` record lines and then ``passes``.
     """
-    failures = "\n".join(line for line in log.splitlines() if FAILURE.match(line))
+    failures = "\n".join(f"FAILED: {p}" for result, p in records(log) if result == "FAILED")
     text = f"Run: {run_url}\n\n{FAILED_INTRO}\n\n```text\n{failures[:LIMIT]}\n```\n"
     if passes:
         text += "\nThese records that this issue names reproduced:\n\n```text\n"
@@ -178,10 +186,12 @@ def open_issue() -> int | None:
     Returns:
         Its number, or None when no such issue is open.
     """
-    # Only an issue that the workflow opened: anyone can open one with this title.
+    # Only an issue that the workflow opened, with the exact title.
+    want = json.dumps(title())
     out = _gh(
         "issue", "list", "--state", "open", "--author", "app/github-actions",
-        "--search", f'"{title()}" in:title', "--json", "number", "--jq", ".[0].number // empty",
+        "--search", f'"{title()}" in:title', "--json", "number,title",
+        "--jq", f"map(select(.title == {want})) | .[0].number // empty",
     )  # fmt: skip
     return int(out) if out.strip() else None
 

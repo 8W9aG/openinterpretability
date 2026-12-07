@@ -53,11 +53,19 @@ def test_margins_show_how_narrowly_each_gate_passed():
     narrow = _measures(sufficiency=0.536, null_patching=[0.0, 0.083])
     rows = ar.margins(narrow, ar.AnswerPolicy())
     assert rows["sufficiency"]["margin"] == pytest.approx(0.036)
+    assert rows["sufficiency"]["above"] is True
     assert rows["patching"]["value"] == pytest.approx(0.6)  # the lowest over the prompts
     assert rows["patching_null"]["margin"] == pytest.approx(0.1 - ar.quantile([0.0, 0.083], 0.75))
+    assert rows["patching_null"]["above"] is False
     assert rows["beats_null"]["value"] == pytest.approx(3.0 / 0.15)
     failing = ar.margins(_measures(patching=0.2), ar.AnswerPolicy())["patching"]
     assert failing["margin"] == pytest.approx(-0.3)
+
+
+def test_patching_null_passes_at_the_exact_threshold():
+    at_line = _measures(null_patching=[0.1, 0.1])
+    status, gates = ar.decide(at_line, ar.AnswerPolicy(max_null_patching=0.1))
+    assert status == "VERIFIED" and gates["patching_null"] is True
 
 
 def test_the_reviewers_corrupted_prompts_are_checked_before_any_measure():

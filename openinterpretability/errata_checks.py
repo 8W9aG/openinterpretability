@@ -41,7 +41,15 @@ def check_errata(
     changes: list[tuple[str, Path]],
     allowed_signers: Path,
 ) -> None:
-    """Add a problem to ``report`` for each way the errata file is not valid."""
+    """Add a problem to ``report`` for each way the errata file is not valid.
+
+    Args:
+        wiki_dir: Registry folder containing the errata file and experiment records.
+        report: Report object that collects validation errors.
+        base_ref: Optional git base ref for append-only and signer checks on a branch.
+        changes: Changed ``(git_status, path)`` pairs relative to ``base_ref``.
+        allowed_signers: Path to the allowed-signers file that defines trusted keys.
+    """
     path = errata_path(wiki_dir)
     if any(p == path and status == "D" for status, p in changes):
         report.add(path, "the errata file is append-only and must not be deleted")
@@ -57,6 +65,7 @@ def check_errata(
         return
     _check_entries(errata, experiments_dir(wiki_dir), report, path)
     changed = changed_file(path, base_ref, changes)
+    # Only a branch edit checks append-only history and fix commits against the base ref.
     if base_ref and changed:
         shown = subprocess.run(
             ["git", "show", f"{base_ref}:{path.as_posix()}"], capture_output=True, text=True
@@ -68,7 +77,13 @@ def check_errata(
 
 
 def changed_file(path: Path, base_ref: str | None, changes: list[tuple[str, Path]]) -> bool:
-    """Whether the branch, or an uncommitted edit, changed ``path`` or its signature."""
+    """Whether the branch, or an uncommitted edit, changed ``path`` or its signature.
+
+    Args:
+        path: File path to check alongside its detached signature file.
+        base_ref: Optional git base ref. When ``None``, also checks ``git status``.
+        changes: Changed ``(git_status, path)`` pairs for the current branch.
+    """
     files = {path, signature_path(path)}
     if any(status != "D" and p in files for status, p in changes):
         return True
@@ -81,7 +96,14 @@ def changed_file(path: Path, base_ref: str | None, changes: list[tuple[str, Path
 
 
 def _check_entries(errata: list[Erratum], root: Path, report: CheckReport, path: Path) -> None:
-    """Ids are unique, and every listed record exists."""
+    """Ids are unique, and every listed record exists.
+
+    Args:
+        errata: Parsed errata entries to validate.
+        root: Experiments directory that resolves each erratum's record paths.
+        report: Report object that collects validation errors.
+        path: Errata file path attached to each reported error.
+    """
     ids = [e.id for e in errata]
     for dup in sorted({i for i in ids if ids.count(i) > 1}):
         report.add(path, f"erratum id {dup!r} is used more than once")
@@ -92,7 +114,14 @@ def _check_entries(errata: list[Erratum], root: Path, report: CheckReport, path:
 
 
 def _check_new_errata(errata: list[Erratum], root: Path, report: CheckReport, path: Path) -> None:
-    """Each erratum covers a record, its edits apply to each, and its fix commit exists."""
+    """Each erratum covers a record, its edits apply to each, and its fix commit exists.
+
+    Args:
+        errata: Parsed errata entries to test against stored records and git history.
+        root: Experiments directory containing record JSON files.
+        report: Report object that collects validation errors.
+        path: Errata file path attached to each reported error.
+    """
     records = [r for r in map(_load, sorted(root.rglob("*.json"))) if r is not None]
     for erratum in errata:
         covered = [r for r in records if erratum.covers(r)]
@@ -112,7 +141,11 @@ def _check_new_errata(errata: list[Erratum], root: Path, report: CheckReport, pa
 
 
 def _load(path: Path) -> AuditRecord | None:
-    """The record at ``path``, or ``None`` if it is invalid (check 1 reports that)."""
+    """The record at ``path``, or ``None`` if it is invalid (check 1 reports that).
+
+    Args:
+        path: Experiment record JSON path to parse.
+    """
     try:
         return AuditRecord.model_validate_json(path.read_bytes())
     except ValueError:
@@ -122,7 +155,15 @@ def _load(path: Path) -> AuditRecord | None:
 def check_signature(
     path: Path, report: CheckReport, signers: str, changed: bool, what: str = "errata file"
 ) -> None:
-    """A trusted key signed ``path``: at the time it landed, or now if it changed since."""
+    """A trusted key signed ``path``: at the time it landed, or now if it changed since.
+
+    Args:
+        path: Signed file path whose detached signature is verified.
+        report: Report object that collects signature errors.
+        signers: Allowed-signers file text defining trusted keys and validity windows.
+        changed: Whether ``path`` or its signature changed since landing on ``main``.
+        what: Short human-readable label for ``path`` used in error messages.
+    """
     if not signature_path(path).exists():
         report.add(
             path, f"the {what} is unsigned; a maintainer runs `open-interpretability sign {path}`"

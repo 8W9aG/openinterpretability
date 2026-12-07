@@ -19,7 +19,12 @@ def build_cache() -> Path | None:
 
 
 def cache_root(env: str, name: str) -> Path | None:
-    """``$<env>``, else ``<cache folder>/<name>`` (``legacy_names.cache_base``); None if off."""
+    """``$<env>``, else ``<cache folder>/<name>`` (``legacy_names.cache_base``); None if off.
+
+    Args:
+        env: Environment variable that overrides the cache folder path.
+        name: Default subfolder name under the project cache base.
+    """
     from openinterpretability.core.legacy_names import cache_base
 
     return cache.cache_root(env, name, cache_base())

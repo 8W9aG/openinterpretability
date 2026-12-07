@@ -22,11 +22,21 @@ _WORDS = re.compile(r"[a-z0-9']+")
 
 
 def _words(text: str) -> frozenset[str]:
+    """Return the lowercased word tokens in ``text`` for overlap checks.
+
+    Args:
+        text: Probe text to split into alphanumeric and apostrophe words.
+    """
     return frozenset(_WORDS.findall(text.lower()))
 
 
 def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
-    """Word-set overlap of two probes; two empty sets count as identical."""
+    """Word-set overlap of two probes; two empty sets count as identical.
+
+    Args:
+        a: First probe's word set.
+        b: Second probe's word set.
+    """
     union = a | b
     return len(a & b) / len(union) if union else 1.0
 
@@ -35,10 +45,19 @@ def cluster_texts(texts: Sequence[str], threshold: float) -> list[int]:
     """Single-linkage clusters of texts whose word sets overlap by >= ``threshold``.
 
     Returns a cluster label per text, numbered in order of first appearance.
+
+    Args:
+        texts: Probe strings to group into near-duplicate clusters.
+        threshold: Minimum Jaccard word overlap required to merge two texts.
     """
     parent = list(range(len(texts)))
 
     def find(i: int) -> int:
+        """Return the union-find root of text index ``i`` with path halving.
+
+        Args:
+            i: Zero-based index of the text in ``texts``.
+        """
         # A path to the root has fewer steps than there are texts, so the loop always
         # breaks. It is bounded so that a wrong test of the root gives wrong labels, not a
         # loop without end (#6359).
@@ -81,6 +100,11 @@ def effective_counts(
 
     One reviewer writes every probe, often as variations on one theme, so probes are not
     independent. A cluster's score is the mean pass rate of its probes (docs/PROTOCOL.md §4).
+
+    Args:
+        texts: Probe prompts to cluster by word-set overlap.
+        passed: Whether each corresponding probe passed review.
+        threshold: Minimum Jaccard overlap that merges two probes into one cluster.
     """
     labels = cluster_texts(texts, threshold)
     groups: dict[int, list[bool]] = {}
@@ -94,7 +118,12 @@ def effective_counts(
 
 
 def balanced_accuracy(specificity: EffectiveCounts, sensitivity: EffectiveCounts) -> float:
-    """The mean of the rates that exist, or 0 when neither rate exists."""
+    """The mean of the rates that exist, or 0 when neither rate exists.
+
+    Args:
+        specificity: Effective probe counts for hard negatives.
+        sensitivity: Effective probe counts for positive holdouts.
+    """
     rates = [r for r in (specificity.rate, sensitivity.rate) if r is not None]
     return sum(rates) / len(rates) if rates else 0.0
 
@@ -111,6 +140,13 @@ def p_balanced_above(
 
     Fixed ``seed`` keeps it deterministic, so identical records always score the same.
     Many records have the same counts, so the result is cached on them.
+
+    Args:
+        specificity: Effective probe counts for hard negatives.
+        sensitivity: Effective probe counts for positive holdouts.
+        threshold: Balanced accuracy cutoff that the posterior mean must exceed.
+        samples: Number of Monte Carlo draws from the two Beta posteriors.
+        seed: Random seed for reproducible posterior sampling.
     """
     spec = (1 + specificity.passed, 1 + specificity.clusters - specificity.passed)
     sens = (1 + sensitivity.passed, 1 + sensitivity.clusters - sensitivity.passed)
@@ -121,7 +157,15 @@ def p_balanced_above(
 def _p_beta_mean_above(
     spec: tuple[float, float], sens: tuple[float, float], threshold: float, samples: int, seed: int
 ) -> float:
-    """P((x + y) / 2 > threshold) for x ~ Beta(*spec) and y ~ Beta(*sens), by sampling."""
+    """P((x + y) / 2 > threshold) for x ~ Beta(*spec) and y ~ Beta(*sens), by sampling.
+
+    Args:
+        spec: ``(alpha, beta)`` shape parameters for the specificity posterior.
+        sens: ``(alpha, beta)`` shape parameters for the sensitivity posterior.
+        threshold: Cutoff that the average of each draw pair must exceed.
+        samples: Number of Monte Carlo draw pairs to evaluate.
+        seed: Random seed for deterministic sampling.
+    """
     rng = random.Random(seed)
     hits = sum(
         (rng.betavariate(*spec) + rng.betavariate(*sens)) / 2 > threshold for _ in range(samples)
@@ -130,7 +174,11 @@ def _p_beta_mean_above(
 
 
 def expected_false_discoveries(p_useful: Sequence[float]) -> float:
-    """Expected number of claimed discoveries that are false: sum of (1 - P(useful))."""
+    """Expected number of claimed discoveries that are false: sum of (1 - P(useful)).
+
+    Args:
+        p_useful: Posterior probabilities that each claimed discovery exceeds the cutoff.
+    """
     return sum(1.0 - p for p in p_useful)
 
 
@@ -142,6 +190,10 @@ def rank_columns(
 
     Pole strengths are mostly exact zeros, so tie handling matters. Each tied value gets
     the mean of the ranks that it spans, as in ``scipy.stats.rankdata``.
+
+    Args:
+        x: Two-dimensional tensor of shape ``[n, c]`` to rank along dim 0.
+        chunk: Maximum number of columns ranked at once to bound peak memory.
     """
     n = x.shape[0]
     out = torch.empty_like(x, dtype=torch.float32)
@@ -165,7 +217,14 @@ def spearman_columns(
     others: torch.Tensor,
     chunk: int = 1024,  # pragma: no mutate, equivalent: the size bounds memory, not rho
 ) -> torch.Tensor:
-    """Spearman's rho between ``target`` [n] and each column of ``others`` [n, c]."""
+    """Spearman's rho between ``target`` [n] and each column of ``others`` [n, c].
+
+    Args:
+        target: One-dimensional reference tensor of length ``n``.
+        others: Two-dimensional tensor of shape ``[n, c]`` whose columns are correlated
+            against ``target``.
+        chunk: Maximum number of columns processed at once to bound peak memory.
+    """
     # Ranks 0 to n - 1, with ties averaged, always have the mean (n - 1) / 2.
     mid = (target.shape[0] - 1) / 2
     t = rank_columns(target[:, None])[:, 0] - mid
@@ -180,7 +239,12 @@ def spearman_columns(
 
 
 def spearman(x: torch.Tensor, y: torch.Tensor) -> float:
-    """Spearman's rho between ``x`` and ``y``; 0 with fewer than three points."""
+    """Spearman's rho between ``x`` and ``y``; 0 with fewer than three points.
+
+    Args:
+        x: First one-dimensional tensor of observations.
+        y: Second one-dimensional tensor of observations with the same length as ``x``.
+    """
     if x.numel() < 3:
         return 0.0
     return float(spearman_columns(x.float(), y.float()[:, None])[0])
