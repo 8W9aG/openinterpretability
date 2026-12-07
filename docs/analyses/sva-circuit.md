@@ -42,12 +42,12 @@ Issue #3225. Arora et al. (arXiv 2601.22594, `docs/literature/neuron-basis-circu
 
 | Circuit | Neurons the registry studied (either pole) | VERIFIED | Explanation mentions number or agreement | Expected studied, by chance |
 | --- | --- | --- | --- | --- |
-| Top 50 | 20 | 13 | 17 | 0.3 |
-| Top 100 | 20 | 13 | 17 | 0.7 |
-| Top 200 | 21 | 13 | 17 | 1.4 |
-| Top 500 | 21 | 13 | 17 | 3.4 |
+| Top 50 | 25 | 14 | 22 | 0.3 |
+| Top 100 | 26 | 14 | 23 | 0.7 |
+| Top 200 | 27 | 14 | 23 | 1.4 |
+| Top 500 | 27 | 14 | 23 | 3.4 |
 
-The table counts the 20 targeted audits of 2026-11-15 and their second attempts of 2026-11-19 and 2026-11-22 (next sections). A unit counts as VERIFIED when any of its records is. Before them, the counts were 0, 0, 1 and 1 studied, none VERIFIED and none about number. The last column is what random draws alone would give. Before the audits, the registry had studied 793 of Qwen2.5-0.5B's 116,736 neurons (0.68%). So random draws are expected to find fewer than one of the top 100, and they found none. The one neuron they studied is L23/N2539, at rank 197. It was REJECTED twice. Its explanation is about a token that its left frame licenses as the start of a unit.
+The table counts the 20 targeted audits of 2026-11-15 and their second attempts of 2026-11-19 and 2026-11-22. It also counts the audits of ranks 21–25 of 2026-12-03 (next sections). It also counts the records that other draws added on these units, refreshed on 2026-12-03. Rank 6 (L0/N255) now has a VERIFIED negative pole, and rank 54 (L0/N3486) has a record of its positive pole. A unit counts as VERIFIED when any of its records is. Before them, the counts were 0, 0, 1 and 1 studied, none VERIFIED and none about number. The last column is what random draws alone would give. Before the audits, the registry had studied 793 of Qwen2.5-0.5B's 116,736 neurons (0.68%). So random draws are expected to find fewer than one of the top 100, and they found none. The one neuron they studied is L23/N2539, at rank 197. It was REJECTED twice. Its explanation is about a token that its left frame licenses as the start of a unit.
 
 So random draws could not say whether the neurons that carry agreement have clean explanations. Random draws are not where task circuits are. They are too few to reach a set of 100 neurons out of 116,736. The circuit is a list of units that are known to matter, so we audited its top 20 as targeted draws.
 
@@ -138,6 +138,23 @@ The explained set is ranks 1, 2, 3, 5, 10, 13, 14, 15, 16, 17, 18, 19 and 20. Si
 - **The unexplained 7 carry less.** On their own they keep 3% and remove 25%. But the explained and unexplained sets are not additive. Kept together, the top 20 give 23%, more than 13% + 3%. Ablated together, they remove 52%, less than 36% + 25%. So the neurons depend on each other in the circuit, and partly stand in for each other.
 - **Limits.** One seed of pairs, as for the curve, so there is no interval over pairs. Only the random sets have a spread. The 13 are the neurons that verified after up to two attempts, so the set is not a random sample of explained neurons.
 
+## Audits of ranks 21–100 (#6011)
+
+Ranks 21–100 are audited so that the layer split rests on 100 units, not 20. Ranks 21–25 ran under protocol 0.10 on the shared weekly corpus for Qwen2.5-0.5B (`mixed-v8`, week 2026-W49). Each pole is the one whose sign matches the attribution, and the records carry `selection = "attribution"`. Rank 54 (`L0/N3486+`) already has a record. The remaining 74 units (ranks 26–53 and 55–100) are queued in `priorities/` for the background experiment loop.
+
+| Rank | Unit | Verdict | Failed gates | Explanation, in short |
+| --- | --- | --- | --- | --- |
+| 21 | L20/N4712+ | NEEDS_REVISION | counterfactuals, lookahead | the stem of a finite verb with a singular subject |
+| 22 | L16/N360+ | REJECTED | sensitivity, counterfactuals, confound | a finite main verb right after its subject |
+| 23 | L23/N729+ | NEEDS_REVISION | sensitivity, confound | the first piece of a word that the tokenizer splits |
+| 24 | L0/N4371+ | NEEDS_REVISION | specificity | a token list led by ' limit' and ' License' |
+| 25 | L18/N3643− | NEEDS_REVISION | specificity, counterfactuals | a singular noun that "he" would refer back to |
+
+- **No unit of ranks 21–25 verified at first reading.** Ranks 1–20 had 7 of 20. Five units can't show a difference: 0 of 5 has a Wilson 95% interval of 0–43%.
+- **Three explanations match the number pattern** (`NUMBER_WORDS`). Rank 21 claims singular agreement on the verb, and rank 25 claims a singular masculine antecedent. Rank 22 matches only because its explanation quotes the "are" of "Here are". Rank 21 failed the lookahead gate, as four late units of the top 20 did at first reading. Its claim was lookahead, and the check measured the unit as retrospective.
+- **The rest are not about number.** Rank 22 claims a verb slot, rank 23 a word split, and rank 24 a token list.
+- **The counts by layer for all 100 wait for the queued units to land.**
+
 ## Limits
 
 - **One model, one run, one seed.** There are no intervals. With 40 held-out pairs per template, the circuit scores are means over 160 prompts.
@@ -150,7 +167,7 @@ The explained set is ranks 1, 2, 3, 5, 10, 13, 14, 15, 16, 17, 18, 19 and 20. Si
 ## Follow-ups
 
 - Audit the circuit's top neurons with the registry's protocol, as targeted draws (#3656, done above).
-- Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011).
+- Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011, ranks 21–25 done above, remaining 74 queued in `priorities/`).
 - Score the VERIFIED set together (#6029, done above). After #6011, raise `AUDITED` in `scripts/sva_circuit.py` to the audited ranks, and run `--refresh` and `--explained` again, to see how the share grows with more explained neurons.
 - Use the circuit as the ground truth for grammatical number as a labelled concept (#3224).
 - Repeat with RelP once #3582 has it.
