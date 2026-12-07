@@ -525,6 +525,7 @@ def test_start_starts_a_worker_that_answers_and_stops_on_other_code(short_dir):
     with _connect(path) as client:  # stop it, as a client of other code would
         client.sendall((json.dumps({"stamp": "other:1"}) + "\n").encode())
         assert client.makefile("rb").read() == mw.STALE
+    assert any(p.name == "w.sock.log" for p in short_dir.iterdir())
     log = path.with_name("w.sock.log").read_text()
     assert f"worker: listening on {path}; export {mw.WORKER_ENV}={path}" in log
 
@@ -570,6 +571,7 @@ def test_start_gives_false_for_a_worker_that_stops_or_never_listens(
     path = short_dir / "w.sock"
     assert mw.start(path) is False
     assert path.with_name("w.sock.lock").exists()
+    assert options[0]["stdin"] is subprocess.DEVNULL
     assert options[0]["start_new_session"] is True  # the caller's session doesn't own it
     assert started == [[__import__("sys").executable, "-m", "openinterpretability.model_worker",
                         str(path)]]  # fmt: skip
