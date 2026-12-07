@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from openinterpretability.agents import token_check
+
 
 @dataclass(frozen=True)
 class Step:
@@ -25,10 +27,22 @@ class Others:
 
     judge: str | None = None
     reviewer_provider: str | None = None
+    proposer_provider: str | None = None  # the proposer answers in an `ask` session (#9215)
 
 
 NO_OTHERS = Others()
 
+# The models that `ask` prints. A driving agent copies them in by hand. The runner with no
+# driving session fills them in from `ask`'s output (experiment_run.py, #9215).
+ASKED_REVIEWER = "external/<model that `ask` printed>"
+ASKED_PROPOSER = "external/<proposer model that `ask` printed>"
+
+
+# A local subagent runs on the driver's provider, so it can't stand in for `ask` (#3258).
+_NOT_LOCAL = (
+    "Don't start a local `neuron-reviewer` subagent in its place: it runs on this "
+    "session's provider, so it is not the review that the loop asked for."
+)
 
 _INDEPENDENT = (
     "The reviewer's model must differ from the record's proposer; if it doesn't, "
@@ -62,8 +76,7 @@ def _review(
             f"--agent-model {reviewer}{judge_opt}"
         )
         return [Step("Review", [command], note)]
-    who = ("external/<model that `ask` printed>" if others.reviewer_provider
-           else "external/<reviewer model ID>")  # fmt: skip
+    who = ASKED_REVIEWER if others.reviewer_provider else "external/<reviewer model ID>"
     review = (
         f"uv run open-interpretability review --audit-file {audit_file} "
         f"--probes {out}/review.probes.json --agent-model {who} "
@@ -73,21 +86,57 @@ def _review(
         return [
             *_review_prompts(audit_file, out, corpus),
             _parallel_review_and_judges(out, others.reviewer_provider),
-            _token_check(audit_file, out),
+            _token_check(audit_file, out, others.reviewer_provider),
             _score_step(out),
             Step("Review", [review], note),
         ]
-    # One API judge, such as Jev, scores the explanation in place of the judge subagents.
+    return [
+        _review_prompt(audit_file, out),
+        _reviewer_only(out, others.reviewer_provider),
+        _token_check(audit_file, out, others.reviewer_provider),  # every review (#3258)
+        _judge_step(audit_file, out, corpus, judge),
+        Step("Review", [review], note),
+    ]
+
+
+def _judge_step(audit_file, out, corpus, judge: str) -> Step:
+    """One API judge, such as Jev, scores the explanation in place of the judge subagents.
+
+    Args:
+        audit_file: Submission or record path under review.
+        out: Exchange directory for the scores.
+        corpus: The corpus the explanation is scored on.
+        judge: The judge model.
+
+    Returns:
+        One step.
+    """
     score = (
         f"uv run open-interpretability score --audit-file {audit_file} --corpus {corpus} "
         f"--judge-model {judge} --out {out}/score.scores.json"
     )
-    return [
-        _review_prompts(audit_file, out, corpus)[0],
-        _reviewer_only(out, others.reviewer_provider),
-        Step(f"Score the explanation with {judge}", [score]),
-        Step("Review", [review], note),
-    ]
+    return Step(
+        f"Score the explanation with {judge}",
+        [score],
+        "This command replaces the `explanation-judge` subagents: don't start them.",
+    )
+
+
+def _review_prompt(audit_file, out) -> Step:
+    """The step that writes the reviewer prompt.
+
+    Args:
+        audit_file: Submission or record path under review.
+        out: Exchange directory for the prompt file.
+
+    Returns:
+        One step.
+    """
+    emit_review = (
+        f"uv run open-interpretability review --audit-file {audit_file} "
+        f"--emit-prompt {out}/review.prompt.md"
+    )
+    return Step("Write the reviewer prompt", [emit_review])
 
 
 def _review_prompts(audit_file, out, corpus) -> list[Step]:
@@ -101,16 +150,12 @@ def _review_prompts(audit_file, out, corpus) -> list[Step]:
     Returns:
         Two steps that write the reviewer prompt and the judge task.
     """
-    emit_review = (
-        f"uv run open-interpretability review --audit-file {audit_file} "
-        f"--emit-prompt {out}/review.prompt.md"
-    )
     emit_score = (
         f"uv run open-interpretability score --audit-file {audit_file} --corpus {corpus} "
         f"--emit-task {out}/score.task.json"
     )
     return [
-        Step("Write the reviewer prompt", [emit_review]),
+        _review_prompt(audit_file, out),
         Step("Draw held-out windows for the judges", [emit_score]),
     ]
 
@@ -150,7 +195,7 @@ def _ask_reviewer(out, provider: str) -> Step:
     return Step(
         f"Have {provider} review: its own Claude Code session answers {out}/review.prompt.md",
         [ask],
-        "It prints `model: external/<id>`. Record that model as the reviewer.",
+        f"It prints `model: external/<id>`. Record that model as the reviewer. {_NOT_LOCAL}",
     )
 
 
@@ -195,28 +240,46 @@ def _parallel_review_and_judges(out, provider: str | None = None) -> Step:
     )
 
 
-def _token_check(audit_file, out) -> Step:
+def _token_check(audit_file, out, provider: str | None = None) -> Step:
     """Show the reviewer its probes as tokens so it can fix split guesses.
+
+    Every review needs this check (issue #3592), also when a judge model scores (#3258).
 
     Args:
         audit_file: Submission or record path under review.
         out: Exchange directory containing ``review.probes.json``.
+        provider: A provider whose Claude Code session reviews, or None for a subagent.
 
     Returns:
-        The token-check step for the reviewer subagent.
+        The token-check step. With ``provider``, a new ``ask`` session answers the check
+        prompt, because ``ask`` can't take a SendMessage. The check prompt holds the whole
+        task, so a new session can answer it.
     """
     check = (
         f"uv run open-interpretability review --audit-file {audit_file} "
         f"--check-probes {out}/review.probes.json"
     )
+    why = (
+        "Don't skip it: reviewers label by words, and a wrong guess about a token split "
+        "fails correct hypotheses (issue #3592). If it changed any probe, run the check "
+        "again, so new probes are checked too, until it changes none (at most 3 rounds). "
+        f"If the command prints '{token_check.SKIPPED}', nothing needs a check: send the "
+        "reviewer nothing and go on (#9225)."
+    )
+    if provider:
+        ask = (f"uv run open-interpretability ask --provider {provider} "
+               f"--agent neuron-reviewer {out}/review.check.prompt.md")  # fmt: skip
+        return Step(
+            "Show the reviewer its probes as tokens (every review)",
+            [check, ask],
+            f"A new {provider} session answers {out}/review.check.prompt.md; it rewrites "
+            f"the probes. {why}",
+        )
     return Step(
         "Show the reviewer its probes as tokens (every review)",
         [check],
         f"Send the same reviewer {out}/review.check.prompt.md with SendMessage; "
-        "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
-        "guess about a token split fails correct hypotheses (issue #3592). If it changed "
-        "any probe, run the check again, so new probes are checked too, until it "
-        "changes none (at most 3 rounds).",
+        f"it rewrites the probes. {why}",
     )
 
 

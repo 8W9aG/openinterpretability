@@ -35,6 +35,12 @@ import torch
 from labinacan.progress import Progress
 
 from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.explain_dtype import (
+    default_attribution_dtype,
+    in_attribution_dtype,
+    parse_dtype,
+    site_dtype,
+)
 from openinterpretability.explain_groups import HEAD, GroupAttribution, GroupDef
 from openinterpretability.harness.hooks import NeuronHookRunner
 
@@ -92,6 +98,7 @@ class Explanation:
     order: list = field(default_factory=list, repr=False)  # every unit, ranked (_ranked)
     token_id: int = -1  # the answer token's id
     net: float = 0.0  # the signed attribution of every unit, summed (the page's waterfall)
+    attribution_dtype: str = "float32"  # dtype that Graph used (#9162)
 
     @property
     def verified_share(self) -> float:
@@ -202,9 +209,10 @@ class Graph:
         grads = torch.autograd.grad(
             target, [t for *_, t in sites], retain_graph=True, allow_unused=True
         )
+        # autograd.grad returns one entry per site, so zip's strict flag never trips.
         return {
-            (kind, la): (torch.zeros_like(t) if g is None else g)[0, 1:].float().cpu()
-            for (kind, la, t), g in zip(sites, grads, strict=True)
+            (kind, la): (torch.zeros_like(t) if g is None else g)[0, 1:].to(site_dtype(t)).cpu()
+            for (kind, la, t), g in zip(sites, grads, strict=True)  # pragma: no mutate, equivalent
         }
 
     def offset(self, kind: str, layer: int) -> tuple[torch.Tensor, torch.Tensor]:
@@ -212,7 +220,8 @@ class Graph:
         store, mean = (
             (self.neurons, self.means.neurons) if kind == "N" else (self.heads, self.means.heads)
         )
-        act = store[layer].detach()[0, 1:].float().cpu()
+        raw = store[layer].detach()[0, 1:]
+        act = raw.to(site_dtype(raw)).cpu()
         return act, act - mean[layer]
 
     def scores(self, grads: dict[tuple[str, int], torch.Tensor]) -> dict:
@@ -236,8 +245,8 @@ class Graph:
         d = self.runner.head_dim(layer)
         for h in range(self.runner.n_heads):
             cols = slice(h * d, (h + 1) * d)
-            w_o = self.runner.head_output_weights(layer, h).detach().float().cpu()
-            peak = (offset[:, cols] @ w_o.T).norm(dim=-1).amax()
+            w_o = self.runner.head_output_weights(layer, h).detach().to(offset)
+            peak = (offset[:, cols] @ w_o.T).norm(dim=1).amax()
             out[(layer, h, HEAD)] = (float(contribution[:, cols].sum()), float(peak))
         return out
 
@@ -253,8 +262,7 @@ class Graph:
             value = self.neurons[layer][0, 1:, index]
             active = (value > 0) if pole == "positive" else (value < 0)
             grad = self.grads[("N", layer)][:, index] * active.cpu()
-        dtype = torch.promote_types(value.dtype, torch.float32)  # at least float32, as the grads
-        return (value.to(dtype) * grad.to(value.device, dtype)).sum()
+        return (value * grad.to(value.device)).sum()
 
 
 def attribute(runner: NeuronHookRunner, prompt: str, means: Means, token: int, position: int):
@@ -447,30 +455,37 @@ def explain(
     edges: int = 8,
     groups: Sequence[GroupDef] = (),
     group_labels: dict | None = None,
+    attribution_dtype: str | None = None,
 ) -> Explanation:
     """Attribute, label, measure the explained share, check by ablation and trace paths.
 
     The module docstring gives each step. ``edges`` is the number of top units whose
     incoming edges from the other top units are traced. ``groups`` are the model's
     superpositions and circuits (:mod:`openinterpretability.explain_groups`), and ``group_labels``
-    gives each circuit's status and explanation.
+    gives each circuit's status and explanation. ``attribution_dtype`` overrides the dtype
+    of :class:`Graph`; by default :func:`default_attribution_dtype` chooses it.
     """
     base = logits_with(runner, prompt, {}, position)
     token = int(base.argmax()) if token is None else token
-    graph = Graph(runner, prompt, means, token, position)
-    scores = graph.scores(graph.grads)
-    found_groups = _groups(graph, scores, groups, labels, group_labels or {})
-    verified_groups = {(a.kind, a.name) for a in found_groups if a.status == "VERIFIED"}
-    covered = {u for g in groups if (g.kind, g.name) in verified_groups for u in g.units}
-    units, total, verified, order = _ranked(model, scores, labels, top, frozenset(covered))
-    found = paths(graph, [u.key for u in units], edges) if edges else []
-    logit = float(graph.logit.detach())
-    del graph  # the kept graph is the largest thing here
+    graph_dtype_name = (
+        default_attribution_dtype(runner) if attribution_dtype is None else attribution_dtype
+    )
+    graph_dtype = parse_dtype(graph_dtype_name)
+    with in_attribution_dtype(runner, graph_dtype):
+        graph = Graph(runner, prompt, means, token, position)
+        scores = graph.scores(graph.grads)
+        found_groups = _groups(graph, scores, groups, labels, group_labels or {})
+        verified_groups = {(a.kind, a.name) for a in found_groups if a.status == "VERIFIED"}
+        covered = {u for g in groups if (g.kind, g.name) in verified_groups for u in g.units}
+        units, total, verified, order = _ranked(model, scores, labels, top, frozenset(covered))
+        found = paths(graph, [u.key for u in units], edges) if edges else []
+        logit = float(graph.logit.detach())
+        del graph  # the kept graph is the largest thing here
     joint = _check(runner, prompt, means, units, base, token, position, confirm)
     _check_groups(runner, prompt, means, found_groups, groups, base, token, position, confirm)
     decoded = runner.tokenizer.decode([token])
     net = sum(score for score, _ in scores.values())
     return Explanation(
         prompt, position, decoded, logit, units, total, verified, joint, found, found_groups, order,
-        token, net,
+        token, net, graph_dtype_name,
     )  # fmt: skip

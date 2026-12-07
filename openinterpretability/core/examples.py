@@ -13,6 +13,13 @@ from pydantic import Field, model_validator
 from openinterpretability.core.identifiers import Pole
 from openinterpretability.core.strict import StrictModel, UnitFloat
 
+WEAK_BAND_TOP = 0.4
+"""The top of the weak band, as a fraction of the unit's max (#8946). It is a display
+bound, not a gate: the band starts at the review policy's activation line."""
+
+WEAK_SAMPLE = 5
+"""How many windows the scan samples from the weak band, across the corpus (#9072)."""
+
 
 class Histogram(StrictModel):
     """Counts of strengths in bins; ``bin_edges`` has one more entry than ``counts``."""
@@ -22,6 +29,7 @@ class Histogram(StrictModel):
 
     @model_validator(mode="after")
     def _shape(self) -> Histogram:
+        """Require ``counts`` to have one fewer entry than ``bin_edges``."""
         if len(self.counts) != len(self.bin_edges) - 1:
             raise ValueError("counts must have exactly len(bin_edges) - 1 entries")
         return self
@@ -31,6 +39,9 @@ class Histogram(StrictModel):
 
         Only bins wholly above ``line`` count, so the result is a lower bound, within one
         bin of the exact share.
+
+        Args:
+            line: Lower strength bound whose active share to estimate.
         """
         total = sum(self.counts)
         above = sum(n for lo, n in zip(self.bin_edges, self.counts, strict=False) if lo >= line)
@@ -58,6 +69,7 @@ class ActivatingExample(StrictModel):
 
     @model_validator(mode="after")
     def _aligned(self) -> ActivatingExample:
+        """Check that tokens, activations, peak index and attention lists agree."""
         if len(self.tokens) != len(self.activations):
             raise ValueError("tokens and activations must be the same length")
         if self.tokens and self.max_token_index >= len(self.tokens):
@@ -85,23 +97,29 @@ class _PoleOf(Protocol):
     """An identifier: ``pole`` is ``None`` for a unit with no sign."""
 
     @property
-    def pole(self) -> Pole | None: ...
+    def pole(self) -> Pole | None:
+        """The audited neuron pole, or None for units without a sign."""
 
 
 class _WithOppositePole(Protocol):
     """A model with an identifier and an optional opposite pole."""
 
     @property
-    def identifier(self) -> _PoleOf: ...
+    def identifier(self) -> _PoleOf:
+        """The identifier of the audited unit."""
 
     @property
-    def opposite_pole(self) -> OppositePole | None: ...
+    def opposite_pole(self) -> OppositePole | None:
+        """The scan summary of the neuron's other pole, or None."""
 
 
 def check_opposite_pole(model: _WithOppositePole) -> None:
     """Reject an ``opposite_pole`` that the unit cannot have.
 
     Only a neuron pole has an opposite pole, and it must not be the audited pole.
+
+    Args:
+        model: Schema instance carrying an identifier and optional opposite pole.
     """
     if model.opposite_pole is None:
         return

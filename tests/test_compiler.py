@@ -212,6 +212,7 @@ def test_a_model_status_grid(tmp_path, record, records):
     assert n9["y"] + n9["height"] == n117["y"] + n117["height"] == bottom
     both = StoppedNeuron(1, 2, ["negative default-on", "positive dead"])
     assert studied_poles(both) == 2 and studied_poles(StoppedNeuron(1, 2, ["negative dead"])) == 1
+    assert studied_poles(type("Empty", (), {"standings": {}})()) == 1
 
     compile_site(records, tmp_path)
     page = (tmp_path / "models" / MODEL / "index.html").read_text()
@@ -1804,3 +1805,23 @@ def test_every_project_url_is_one_that_pypi_accepts():
 
     urls = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())["project"]
     assert all(re.fullmatch(r"https?://\S+", url) for url in urls["urls"].values())
+
+
+def test_unit_page_says_a_pole_is_exhausted(tmp_path, record):
+    """A pole whose last 3 experiments failed says so, and why `next` stops there (#8947)."""
+    from openinterpretability.planner_states import EXHAUST_AFTER
+
+    failed = [experiment(record, idx=117, status=s, counts=(4, 6, 1, 4), hours=h)
+              for h, s in enumerate(["REJECTED", "NEEDS_REVISION", "REJECTED"])]  # fmt: skip
+    verified = experiment(record, idx=118, status="VERIFIED", counts=(10, 0, 5, 0))
+    late = [
+        experiment(record, idx=119, status=s, counts=(4, 6, 1, 4), hours=h)
+        for h, s in enumerate(["NEEDS_REVISION", "NEEDS_REVISION", "VERIFIED", "REJECTED"])
+    ]
+    compile_site([*failed[:EXHAUST_AFTER], verified, *late], tmp_path)
+    note = "draws no new hypothesis on it"
+    page = (tmp_path / "models" / MODEL / "L3" / "N117.html").read_text()
+    assert f"Exhausted: its last {EXHAUST_AFTER} experiments were not VERIFIED" in page
+    assert page.count(note) == 1  # the positive pole only
+    for idx in (118, 119):  # fewer than 3 experiments, or a VERIFIED one among the last 3
+        assert note not in (tmp_path / "models" / MODEL / "L3" / f"N{idx}.html").read_text()

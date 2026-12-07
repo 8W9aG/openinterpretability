@@ -1,0 +1,11 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B",
+  "slug": "Qwen--Qwen2.5-0.5B/L16/N140-positive",
+  "layer": 16,
+  "index": 140,
+  "pole": "positive",
+  "rank": 2420,
+  "gain": null,
+  "issue": 6011,
+  "note": "SVA agreement circuit rank 69 (attribution +0.060458)"
+}

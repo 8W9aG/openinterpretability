@@ -1,7 +1,7 @@
 """The figures of papers/spd-input-projections/README.md, from its results.jsonl."""
 
 from figure_motion import animate, even_stops, translate
-from figure_svg import Figure, Panel, columns
+from figure_svg import WIDTH, Figure, Panel, columns
 
 LAYERS = list(range(12))
 RANDOM_COSINE = 0.07  # the closest-neuron cosine of a random direction in 3,072 dimensions
@@ -229,6 +229,89 @@ def continuation(rows: list[dict]) -> Figure:
     return fig
 
 
+STANDINGS = (("VERIFIED", "VERIFIED"), ("NEEDS_REVISION", "Needs revision"),
+             ("REJECTED", "REJECTED"), ("unstudied", "Not studied"))  # fmt: skip
+
+
+def _split_sites(rows: list[dict], matrix: str) -> list[dict]:
+    """Return run F's split rows of one matrix, in layer order, with the share that split.
+
+    Args:
+        rows: The paper's results, with their ``split_site`` rows.
+        matrix: ``up`` for the input projections, ``down`` for the down projections.
+    """
+    found = [r for r in rows if r["kind"] == "split_site" and r["matrix"] == matrix]
+    return [
+        r | {"share": r["split"] / r["neurons"]} for r in sorted(found, key=lambda r: r["layer"])
+    ]
+
+
+def splits(rows: list[dict]) -> Figure:
+    """Show the share of each layer's neurons that run F splits, on each projection (#6048).
+
+    Args:
+        rows: The paper's results, with their ``split_site`` rows.
+    """
+    fig = Figure(
+        ["Run F splits many early down-projection neurons, and almost no input-projection ones"],
+        ["Share of each layer's 3,072 neurons with two alive copies whose weight sides have a",
+         "cosine below 0.5, after 50,000 steps from 4 copies of each neuron."],
+        "Down projections: 47% of neurons in layer 0, 64% in layer 1, falling to under 1% from "
+        "layer 9. Input projections: at most 2% in any layer.",
+    )  # fmt: skip
+    fig.legend(fig.body_top + 12, [("fc1", "Down projections"),
+                                   ("open sc3", "Input projections")])  # fmt: skip
+    panel = Panel(fig, (48, fig.body_top + 48, WIDTH - 140, 220), (-0.5, 11.5), (0, 0.7))
+    panel.grid_y([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], 1)
+    panel.grid_x([0, 2, 4, 6, 8, 10], 0)
+    panel.x_title("layer")
+    for matrix, dot, line, label in (("down", "fc1 ring", "sc1", "down"),
+                                     ("up", "open sc3", "sc3", "input")):  # fmt: skip
+        sites = _split_sites(rows, matrix)
+        panel.curve(LAYERS, [r["share"] for r in sites], f"line {line}")
+        for r in sites:
+            fig.dot(panel.x(r["layer"]), panel.y(r["share"]), 4, dot)
+        fig.text(panel.x(11.6), panel.y(sites[-1]["share"]) + (14 if matrix == "up" else -6),
+                 label, "small")  # fmt: skip
+    return fig
+
+
+def split_standing(rows: list[dict]) -> Figure:
+    """Show the split share of neurons by their latest verdict, with 95% intervals (#6048).
+
+    Args:
+        rows: The paper's results, with their ``split_standing`` rows.
+    """
+    cells = {(r["matrix"], r["standing"]): r for r in rows if r["kind"] == "split_standing"}
+    fig = Figure(
+        ["On the down projections, rejected neurons split no more often than verified ones"],
+        ["Share of GPT-2 neurons that run F splits, by the latest verdict on either pole, with",
+         "95% Wilson intervals. Filled: down projections. Open: input projections."],
+        "Down projections: verified 0.32, needs revision 0.30, rejected 0.22, not studied 0.28. "
+        "Input projections: all four at or below 0.012.",
+    )  # fmt: skip
+    label_room, row = 170, 30
+    panel = Panel(fig, (label_room, fig.body_top + 30, WIDTH - label_room - 110, row * 11),
+                  (0, 0.5), (11, 0))  # fmt: skip
+    panel.grid_x([0, 0.1, 0.2, 0.3, 0.4, 0.5], 1)
+    panel.x_title("share of neurons that split")
+    slot = 0.5
+    for matrix, dot, line, name in (("down", "fc1 ring", "sc1", "Down projections"),
+                                    ("up", "open sc3", "sc3", "Input projections")):  # fmt: skip
+        fig.text(20, panel.y(slot + 0.2), name, "head")
+        slot += 0.6
+        for standing, label in STANDINGS:
+            cell, y = cells[(matrix, standing)], panel.y(slot + 0.5)
+            fig.line(panel.x(cell["low"]), y, panel.x(cell["high"]), y, f"line {line}")
+            fig.dot(panel.x(cell["share"]), y, 5, dot)
+            fig.text(32, y + 4, label)
+            fig.text(panel.x(cell["high"]) + 8, y + 4, f"{cell['split']:,} of {cell['n']:,}",
+                     "small")  # fmt: skip
+            slot += 1
+        slot += 0.9  # room between the two groups
+    return fig
+
+
 def build(rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name."""
     return {
@@ -238,4 +321,6 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         "alignment.svg": alignment(rows),
         "counts.svg": counts(rows),
         "continuation.svg": continuation(rows),
+        "splits.svg": splits(rows),
+        "split-standing.svg": split_standing(rows),
     }

@@ -45,7 +45,7 @@ def _turns(monkeypatch, verdicts, follow_up=True):
     monkeypatch.setattr(el, "steps", lambda *a, **k: ["claim", "work", "post"])
     monkeypatch.setattr(el, "say", lambda text: None)
 
-    def run_work(work, kind, key):
+    def run_work(work, kind, key, run=None):
         calls.append(kind)
         return next(later)
 
@@ -153,3 +153,29 @@ def test_a_verified_unit_has_no_next_turn(record, tmp_path):
     )
     assert uv.next_turn(slug, tmp_path) is None
     assert uv.next_turn("x/L0/N1", tmp_path) is None  # no such unit
+
+
+def test_an_exhausted_unit_has_no_next_turn_and_says_why(record, tmp_path):
+    """After 3 failed experiments in a row, ``next --continue`` ends the draw (#8947)."""
+    from datetime import timedelta
+
+    from click.testing import CliRunner
+
+    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.cli import cli
+    from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
+
+    slug = record.submission.identifier.slug
+    folder = experiments_dir(tmp_path) / slug
+    folder.mkdir(parents=True)
+    for day in range(EXHAUST_AFTER):
+        stamp = record.verdict.timestamp + timedelta(days=day)
+        verdict = record.verdict.model_copy(update={"status": "NEEDS_REVISION", "timestamp": stamp})
+        made = record.model_copy(update={"verdict": verdict})
+        path = folder / f"{experiment_id(made)}.json"
+        path.write_text(made.model_dump_json(), encoding="utf-8")
+    assert uv.next_turn(slug, tmp_path) is None
+    out = CliRunner().invoke(cli, ["next", "--wiki-dir", str(tmp_path), "--continue", slug])
+    why = exhaustion(["NEEDS_REVISION"] * EXHAUST_AFTER)
+    assert out.exit_code != 0
+    assert f"{slug} has no superseding follow-up ({why}): the draw ends here." in out.output

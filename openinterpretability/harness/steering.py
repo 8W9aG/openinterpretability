@@ -39,6 +39,71 @@ MULTIPLES = (1.0, 2.0, 4.0)
 MAX_NEW_TOKENS = 24
 
 
+def _neuron_steer_hook(
+    unit: NeuronUnit, ablate: torch.Tensor, clamp: torch.Tensor, clamped: torch.Tensor
+):
+    """Build an MLP activation hook that ablates or clamps one neuron pole per batch row.
+
+    Args:
+        unit: Target neuron pole unit to steer.
+        ablate: Boolean mask ``[batch]`` selecting rows whose pole is ablated.
+        clamp: Non-negative clamp strengths ``[batch]`` (NaN where not clamped).
+        clamped: Boolean mask ``[batch]`` marking rows with finite clamp values.
+    """
+    idx, pole = unit.ident.neuron_idx, unit.ident.pole
+    signed = clamp if pole == "positive" else -clamp
+
+    def steer(act: torch.Tensor) -> torch.Tensor:
+        """Apply row-wise pole ablation and clamping to MLP activations ``act``.
+
+        Args:
+            act: Layer MLP activation tensor of shape ``[batch, seq, width]``.
+        """
+        act = act.clone()
+        a = act[..., idx]
+        a = torch.where(ablate.to(a.device)[:, None], a - isolate_pole(a, pole), a)
+        value = signed.to(a)[:, None]
+        act[..., idx] = torch.where(clamped.to(a.device)[:, None], value, a)
+        return act
+
+    return steer
+
+
+def _latent_steer_hook(
+    runner: NeuronHookRunner,
+    unit: FeatureUnit,
+    ablate: torch.Tensor,
+    clamp: torch.Tensor,
+    clamped: torch.Tensor,
+):
+    """Build a dictionary intervention hook that ablates or clamps one latent per row.
+
+    Args:
+        runner: Model runner providing the feature's sparse dictionary.
+        unit: Target sparse-dictionary feature unit to steer.
+        ablate: Boolean mask ``[batch]`` selecting rows whose latent write is zeroed.
+        clamp: Non-negative clamp strengths ``[batch]`` (NaN where not clamped).
+        clamped: Boolean mask ``[batch]`` marking rows with finite clamp values.
+    """
+    dictionary, f = unit.dictionary(runner), unit.ident.feature_idx
+    direction = dictionary.w_dec[f]
+
+    def steer_latent(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+        """Adjust ``out`` by the decoder delta that ablates or clamps feature ``f``.
+
+        Args:
+            x: Dictionary input activations at ``unit.profile.input_site``.
+            out: Model output tensor reconstructed by the dictionary.
+        """
+        a = dictionary.feature(x, f)
+        target = torch.where(ablate.to(a.device)[:, None], torch.zeros_like(a), a)
+        value = clamp.to(a)[:, None]
+        target = torch.where(clamped.to(a.device)[:, None], value, target)
+        return out + ((target - a).unsqueeze(-1) * direction).to(out.dtype)
+
+    return steer_latent
+
+
 def steering_interventions(
     runner: NeuronHookRunner, unit: Unit, ablate: torch.Tensor, clamp: torch.Tensor
 ) -> dict[str, Mapping[int, Any]] | None:
@@ -46,34 +111,20 @@ def steering_interventions(
 
     They ablate the unit in the batch rows where ``ablate`` is true. They clamp it to
     ``clamp`` (a strength) where that is not NaN. ``None`` for a head.
+
+    Args:
+        runner: Model runner used to load any feature dictionary.
+        unit: Auditable unit to steer (neuron pole, feature latent, or head).
+        ablate: Boolean mask ``[batch]`` marking rows to ablate.
+        clamp: Float tensor ``[batch]`` of clamp strengths, with NaN where not clamped.
     """
     clamped = ~torch.isnan(clamp)
     if isinstance(unit, NeuronUnit):
-        idx, pole = unit.ident.neuron_idx, unit.ident.pole
-        signed = clamp if pole == "positive" else -clamp
-
-        def steer(act: torch.Tensor) -> torch.Tensor:
-            act = act.clone()
-            a = act[..., idx]
-            a = torch.where(ablate.to(a.device)[:, None], a - isolate_pole(a, pole), a)
-            value = signed.to(a)[:, None]
-            act[..., idx] = torch.where(clamped.to(a.device)[:, None], value, a)
-            return act
-
-        return {"interventions": {unit.ident.layer: steer}}
+        hook = _neuron_steer_hook(unit, ablate, clamp, clamped)
+        return {"interventions": {unit.ident.layer: hook}}
     if isinstance(unit, FeatureUnit):
-        dictionary, f = unit.dictionary(runner), unit.ident.feature_idx
-        direction = dictionary.w_dec[f]
-
-        def steer_latent(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
-            a = dictionary.feature(x, f)
-            target = torch.where(ablate.to(a.device)[:, None], torch.zeros_like(a), a)
-            value = clamp.to(a)[:, None]
-            target = torch.where(clamped.to(a.device)[:, None], value, target)
-            return out + ((target - a).unsqueeze(-1) * direction).to(out.dtype)
-
-        site = unit.profile.input_site
-        return {"dictionary_interventions": {unit.ident.layer: (site, steer_latent)}}
+        hook = _latent_steer_hook(runner, unit, ablate, clamp, clamped)
+        return {"dictionary_interventions": {unit.ident.layer: (unit.profile.input_site, hook)}}
     return None
 
 
@@ -88,12 +139,19 @@ def _continue(
 
     A model with ``generate`` decodes with its cache. One without (a test double) runs
     the whole sequence again at each step.
+
+    Args:
+        runner: Model runner executing greedy decoding under ``interventions``.
+        rows: Token ID lists for every prompt-intervention row in the batch.
+        interventions: Keyword arguments forwarded to :meth:`NeuronHookRunner.hooks`.
+        max_new_tokens: Maximum number of continuation tokens generated per row.
     """
     tok = runner.tokenizer
     eos = getattr(tok, "eos_token_id", None)
     pad = getattr(tok, "pad_token_id", None)
     pad = (eos if pad is None else pad) or 0
     width = max(map(len, rows))
+    # Left-pad so every prompt ends at column width - 1 for batched greedy decoding.
     ids = torch.tensor([[pad] * (width - len(r)) + r for r in rows], device=runner.device)
     mask = torch.tensor([[0] * (width - len(r)) + [1] * len(r) for r in rows], device=ids.device)
     with runner.hooks(**interventions):
@@ -132,6 +190,14 @@ def steering_samples(
     """Continue every prompt at baseline, ablated, and clamped.
 
     The clamp is at each multiple of ``max_activation``.
+
+    Args:
+        runner: Model runner holding the model and tokenizer.
+        unit: Auditable neuron or feature unit to steer.
+        max_activation: Unit's peak activation scale multiplied by ``multiples``.
+        prompts: Neutral prompt strings continued under every intervention.
+        multiples: Scale factors applied to ``max_activation`` for clamped rows.
+        max_new_tokens: Maximum number of continuation tokens generated per row.
     """
     if runner.tokenizer is None:
         raise ValueError("steering samples need a tokenizer")

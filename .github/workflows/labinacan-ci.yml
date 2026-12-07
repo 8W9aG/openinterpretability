@@ -299,7 +299,8 @@ jobs:
       ${{ !cancelled() && !github.event.pull_request.draft
       && needs.code-changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Room for the install steps' 15 and 13 minutes and the check's 10 (#8913).
+    timeout-minutes: 45
     env:
       PLAYWRIGHT_VERSION: 1.65.2
     steps:
@@ -316,9 +317,67 @@ jobs:
         env:
           UV_NO_SYNC: "1"  # keep the packages that ci-install.sh put in .venv
         run: make sample-run
-      - name: Install Playwright and Chromium
+      # The install took 14 of the job's 20 minutes on a slow day (#8913). The slow part was
+      # apt: the browser's fonts and libraries came from the Ubuntu mirror at about 50 KB/s.
+      # So apt's .deb files and the browsers come from caches. Only a push or a manual run
+      # saves them: a pull request's cache is visible to that pull request alone, and its
+      # copy would evict other caches. A pull request restores main's copy.
+      - name: Cache keys
+        id: keys
+        # The packages that apt needs change with the runner image.
+        run: |
+          echo "debs=playwright-debs-$ImageOS-$ImageVersion-$PLAYWRIGHT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "debs-prefix=playwright-debs-$ImageOS-" >> "$GITHUB_OUTPUT"
+          echo "browsers=playwright-$ImageOS-$PLAYWRIGHT_VERSION" >> "$GITHUB_OUTPUT"
+      - name: Restore the system packages
+        id: debs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-archives/*.deb
+          key: ${{ steps.keys.outputs.debs }}
+          restore-keys: ${{ steps.keys.outputs.debs-prefix }}
+      - name: Restore the Playwright browsers
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.keys.outputs.browsers }}
+      - name: Install Playwright and the system packages
+        # apt keeps its .deb files in ~/apt-archives, the cached folder. There is no retry
+        # around apt: a killed sudo leaves apt-get running with the dpkg lock. apt retries a
+        # dropped download itself, and this step's timeout stops a slow one.
+        timeout-minutes: 15
         run: |
           uv pip install --python .venv/bin/python "playwright==$PLAYWRIGHT_VERSION"
-          playwright install --with-deps chromium
+          mkdir -p ~/apt-archives/partial
+          printf 'Dir::Cache::Archives "%s/apt-archives/";\nAcquire::Retries "3";\n' "$HOME" \
+            | sudo tee /etc/apt/apt.conf.d/99playwright-archives
+          playwright install-deps chromium
+      - name: Install Chromium
+        if: steps.browsers.outputs.cache-hit != 'true'
+        # 3 attempts of 4 minutes. A slow download fails here, and not in the check below.
+        timeout-minutes: 13
+        run: |
+          for attempt in 1 2 3; do
+            timeout 240 playwright install chromium && exit 0
+            echo "::warning::Chromium download: failed or over 4 minutes (attempt $attempt of 3)"
+          done
+          echo "::error::Chromium download failed 3 times: a slow or failed network, not the site"
+          exit 1
+      - name: Save the system packages
+        if: >-
+          steps.debs.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-archives/*.deb
+          key: ${{ steps.keys.outputs.debs }}
+      - name: Save the Playwright browsers
+        if: >-
+          steps.browsers.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.keys.outputs.browsers }}
       - name: Check accessibility
+        timeout-minutes: 10
         run: python scripts/a11y_check.py --site dist

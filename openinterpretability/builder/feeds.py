@@ -1,4 +1,4 @@
-"""The site's feed of new VERIFIED units, beside labinacan's sitemap and ``robots.txt`` (#3285).
+"""The site's feed of new VERIFIED units and its ``llms.txt``, beside the sitemap (#3285, #6666).
 
 The feed comes from the records, never the clock. So an unchanged registry rebuilds it byte
 for byte, and the deploy uploads (and purges) nothing. ``labinacan.site.feeds`` writes
@@ -14,17 +14,28 @@ from xml.sax.saxutils import escape
 from labinacan.site.feeds import write_site_files
 
 from openinterpretability.builder.experiment import Experiment
+from openinterpretability.builder.llms_txt import write_llms_txt
 
 FEED_ENTRIES = 50
 
 
 def _when(experiment: Experiment) -> str:
-    """The verdict's time, in the form that Atom takes."""
+    """The verdict's time, in the form that Atom takes.
+
+    Args:
+        experiment: Experiment whose verdict timestamp formats as UTC ISO 8601.
+    """
     return experiment.record.verdict.timestamp.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def feed(experiments: Sequence[Experiment], site_url: str, site_title: str) -> str:
-    """An Atom feed of the newest VERIFIED experiments that no erratum sets aside."""
+    """An Atom feed of the newest VERIFIED experiments that no erratum sets aside.
+
+    Args:
+        experiments: All built site experiments to filter and sort.
+        site_url: Base public URL of the site, with a trailing slash.
+        site_title: Site title used as the feed title prefix.
+    """
     verified = [e for e in experiments if e.record.verdict.status == "VERIFIED" and not e.set_aside]
     newest = sorted(verified, key=lambda e: (_when(e), e.href), reverse=True)[:FEED_ENTRIES]
     entries = []
@@ -38,6 +49,7 @@ def feed(experiments: Sequence[Experiment], site_url: str, site_title: str) -> s
             f"    <summary>{escape(e.record.submission.natural_language_explanation)}</summary>\n"
             "  </entry>\n"
         )
+    # Fixed epoch keeps an empty feed reproducible without reading the wall clock.
     updated = _when(newest[0]) if newest else "1970-01-01T00:00:00Z"
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -51,8 +63,20 @@ def feed(experiments: Sequence[Experiment], site_url: str, site_title: str) -> s
     )
 
 
-def write_feeds(report, experiments: Sequence[Experiment], common: dict) -> None:
-    """Write ``sitemap.xml``, ``feed.xml`` and ``robots.txt`` in the build's output dir."""
+def write_feeds(
+    report, experiments: Sequence[Experiment], common: dict, model_rows: Sequence[dict] = ()
+) -> None:
+    """Write ``sitemap.xml``, ``feed.xml``, ``robots.txt`` and ``llms.txt`` in the output dir.
+
+    ``model_rows`` are the Models page's rows, which give ``llms.txt`` its models (#6666).
+
+    Args:
+        report: Build report holding the output directory and rendered page list.
+        experiments: Site experiments used to generate ``feed.xml``.
+        common: Shared site context dictionary with ``site_url`` and ``site_title``.
+        model_rows: Summary rows from the Models page for ``llms.txt``.
+    """
     out, url = report.output_dir, common["site_url"]
     write_site_files(out, report.pages, url)
     (out / "feed.xml").write_bytes(feed(experiments, url, common["site_title"]).encode())
+    write_llms_txt(out, common, model_rows)  # after feed.xml, which it lists

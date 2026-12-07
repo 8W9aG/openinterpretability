@@ -14,8 +14,8 @@ checks enforce that:
 4. With ``base_ref``: existing experiment pages were not deleted, or edited outside
    their Discussion section, except to remove what a takedown covers. Archived records
    were not touched (write-once). A type change, such as a file that becomes a symbolic
-   link, counts as an edit. No generated index (``README.md``) was committed.
-   Records added since then name their agents in canonical spelling
+   link, counts as an edit. No generated index (``README.md``) was committed. Records
+   added since then name their agents in canonical spelling
    (``openinterpretability.core.agent_names``) and have one shape of model fields
    (``_check_model_fields``).
 5. The errata file (``wiki/errata.jsonl``) and the takedown file (``wiki/takedowns.jsonl``)
@@ -307,9 +307,15 @@ def _check_supersedes(path: Path, record: AuditRecord, report: CheckReport) -> N
 
 
 def _check_pages(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
+    from openinterpretability.core.record_kinds import EXPERIMENT_SUFFIXES
+
     root = experiments_dir(wiki_dir)
     if not root.is_dir():
         return
+    # Reject files that are not experiment records, pages, or detached signatures.
+    for path in _chosen(sorted(p for p in root.rglob("*") if p.is_file()), scope):
+        if not path.name.endswith(EXPERIMENT_SUFFIXES):
+            report.add(path, "unexpected file in wiki/experiments/")
     for page in _chosen(sorted(root.rglob("*.md")), scope):
         if page.name == "README.md":
             continue

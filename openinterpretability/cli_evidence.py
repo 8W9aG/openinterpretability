@@ -15,6 +15,7 @@ from openinterpretability.audit_options import (  # noqa: F401  (re-exported)
     check_steps,
     inverse_option,
     inverse_preamble,
+    mock_review_options,
     open_scan_cache,
     read_superposition,
     resolve_unit,
@@ -92,16 +93,21 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
 def proposer_context(evidence, wiki_dir: Path, sisters: bool, sister_file=None, superseded=None):
     """Return what other research links to the unit, for the proposer.
 
-    Its partners (#3240), studied sisters and superseded record. A sister study: its brief.
+    Its partners (#3240), studied sisters, and the earlier attempts on it: from the
+    superseded record, or from the wiki when no record is superseded (#8912). A sister
+    study: its brief.
     """
     from openinterpretability.cli_review import partners_text, sisters_text
-    from openinterpretability.revision import previous_attempt
+    from openinterpretability.revision import previous_attempt, unit_history
     from openinterpretability.sisters import sister_brief
 
     if sister_file:
         return sister_brief(load_sister(sister_file, evidence.identifier))
     related = sisters_text(evidence.identifier, wiki_dir, "proposer") if sisters else ""
-    tail = previous_attempt(superseded, wiki_dir) if superseded else ""  # #4485: earlier turns
+    if superseded:
+        tail = previous_attempt(superseded, wiki_dir)  # #4485: earlier turns
+    else:
+        tail = unit_history(evidence.identifier.slug, wiki_dir)
     return partners_text(evidence, wiki_dir) + related + tail
 
 
@@ -141,6 +147,8 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
         related,
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
+        histogram=evidence.activation_histogram,
+        weak_sample=evidence.weak_band_examples,
     )
     prompt_path.write_text(ProposerAgent.render_prompt(HypothesisDraft, task, answer_path))
     click.echo(f"Unit: {evidence.identifier}")
@@ -295,43 +303,15 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
 )
 @selection_option
 @inverse_option
+@mock_review_options
 @with_model_options
 def audit(  # long-function: a click command; ScanRequest takes one line per option
-    model_name,
-    layer,
-    neuron,
-    pole,
-    head,
-    feature,
-    dictionary,
-    superposition_file,
-    unit,
-    random_pick,
-    seed,
-    corpus,
-    max_tokens,
-    sample_seed,
-    top_k,
-    full_snippets,
-    window_tokens,
-    stride,
-    use_scan_cache,
-    selection,
-    inverse,
-    agent_model,
-    contributor,
-    evidence_out,
-    evidence_file,
-    hypothesis_file,
-    sister_file,
-    sisters,
-    reuse_file,
-    superseded_file,
-    out,
-    wiki_dir,
-    device,
-    dtype,
-):
+    model_name, layer, neuron, pole, head, feature, dictionary, superposition_file, unit,
+    random_pick, seed, corpus, max_tokens, sample_seed, top_k, full_snippets, window_tokens,
+    stride, use_scan_cache, selection, inverse, agent_model, contributor, evidence_out,
+    evidence_file, hypothesis_file, sister_file, sisters, reuse_file, superseded_file, out,
+    wiki_dir, mock_probes, mock_reviewer_model, device, dtype,
+):  # fmt: skip
     """Scan a unit, get a hypothesis, and write a submission.
 
     The unit is a neuron pole, an attention head, a dictionary feature or a superposition.
@@ -350,14 +330,18 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
         unit, model_name, layer, superposition = read_superposition(superposition_file, unit)
     if unit == "feature" and evidence_file is None:
         model_name = check_dictionary(dictionary, model_name, window_tokens)
-    check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model)
+    check_steps(
+        evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model,
+        mock_probes, mock_reviewer_model,
+    )  # fmt: skip
     check_reuse(reuse_file, evidence_file, random_pick)
     check_scan(evidence_file, model_name, stride, window_tokens)
     superseded = superseded_file and load_superseded(superseded_file)
     if evidence_file is not None:
         evidence, draft, runner, agent = load_answer(
-            evidence_file, hypothesis_file, agent_model, device, dtype
-        )
+            evidence_file, hypothesis_file, agent_model, device, dtype,
+            mock_probes=mock_probes, mock_reviewer_model=mock_reviewer_model,
+        )  # fmt: skip
     else:
         request = ScanRequest(
             model_name=model_name,
@@ -387,8 +371,10 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
             write_evidence(evidence, evidence_out, full_snippets, related)
             return
         agent, draft = ask_proposer(agent_model, evidence, full_snippets, related, runner=runner)
-    from openinterpretability.cli_submission import write_submission
+    from openinterpretability.cli_submission import refuse_repeat, write_submission
 
+    if sister_file is None:  # a sister study's explanation is the sister's, by design
+        refuse_repeat(draft.explanation, evidence.identifier.slug, wiki_dir, superseded)
     write_submission(agent, draft, runner, evidence, superseded, out, contributor, sister_file)
 
 
@@ -429,18 +415,29 @@ def scan_corpus(corpus: Path | None) -> Path:
     )
 
 
-def load_answer(evidence_file, hypothesis_file, agent_model, device, dtype):
+def load_answer(
+    evidence_file,
+    hypothesis_file,
+    agent_model,
+    device,
+    dtype,
+    *,
+    mock_probes=(),
+    mock_reviewer_model=None,
+):
     """Step two: the evidence, the external proposer's draft, the model and the agent."""
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
     from openinterpretability.core import costs
     from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.harness.units import attn_implementation
+    from openinterpretability.mock_review import record_mock_review_costs
 
     evidence = ScanEvidence.model_validate_json(evidence_file.read_text())
     draft = HypothesisDraft.model_validate_json(hypothesis_file.read_text())
     prompt_file = evidence_file.with_suffix(".prompt.md")
     costs.add_external("proposer", agent_model, prompt_file, hypothesis_file)
+    record_mock_review_costs(mock_probes, mock_reviewer_model)
     attn = attn_implementation(evidence.identifier)
     runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
     return evidence, draft, runner, ProposerAgent(agent_model)
@@ -484,6 +481,8 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", 
         related,
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
+        histogram=evidence.activation_histogram,
+        weak_sample=evidence.weak_band_examples,
         **extra,
     )
     return agent, draft

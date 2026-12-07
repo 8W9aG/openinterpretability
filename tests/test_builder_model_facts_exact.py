@@ -93,3 +93,38 @@ def test_load_model_facts_of_no_models(monkeypatch):
     monkeypatch.setattr(model_facts, "model_config", lambda model, download: None)
     assert load_model_facts([]) == {}
     assert load_model_facts(["x"]) == {}
+
+
+def test_render_models_counts_the_draws_and_returns_the_rows(monkeypatch):
+    """The Models page reads the draws for its explore focus, and llms.txt gets its rows."""
+    import openinterpretability.builder.stopped as stopped
+    import openinterpretability.planner as planner
+
+    seen = []
+    monkeypatch.setattr(planner, "configured_models", lambda: ("m",))
+    placeholder = type("Node", (), {"name": "m", "href": "models/m/index.html", "experiments": 0,
+                                    "verified": 0, "verified_heads": 0, "n_layers": 2,
+                                    "mlp_width": 8})()  # fmt: skip
+    monkeypatch.setattr(model_facts, "placeholder_models", lambda c, models, f: [placeholder])
+    monkeypatch.setattr(stopped, "explore_focus", lambda models, draws=(): seen.append(draws))
+
+    class Render:
+        common = {"model_licenses": {}}
+
+        def __call__(self, *args, **kwargs):
+            pass
+
+    rendered = []
+    render = Render()
+    rows = model_facts.render_models(render, [], {}, lambda *a: rendered.append(a), draws=("d",))
+    assert seen == [("d",)]
+    assert rendered == [(render, placeholder, {}, set())]  # the model with no record yet
+    assert [(r["name"], r["href"]) for r in rows] == [("m", "models/m/index.html")]
+
+
+def test_format_parameters_scales_units():
+    assert model_facts.format_parameters(None) == "—"
+    assert model_facts.format_parameters(999) == "999"
+    assert model_facts.format_parameters(1_500) == "1.5K"
+    assert model_facts.format_parameters(124_000_000) == "124M"
+    assert model_facts.format_parameters(1_540_000_000) == "1.54B"

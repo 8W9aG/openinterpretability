@@ -38,7 +38,11 @@ Strays from the skill (the draw's steps that no call ran):
 - `open-interpretability score`: 14 sessions.
 - `gh pr ready`: 10 sessions.
 
-These need a closer look before any change. A session can run a step in a form that the join doesn't match, for example through a subagent.
+A second pass read the 52 drivers whose draw printed both `ask --provider deepseek` and `score --judge-model typesafe/jev-latest` (part 4 of #3258):
+
+- **`ask` and `score`: a real stray.** 20 of the 52 never ran `ask`, and 26 never ran the Jev `score`. In 15, the driver started a local `neuron-reviewer` and two `explanation-judge` subagents, as the generic recipe in `choose-next-experiment` says, and scored with `score --task`. Every subagent runs on the driver's provider, so such a review is not the independent review that `--reviewer-provider` asked for.
+- **The token check was missing from the printed steps whenever a judge model scored.** Drivers that ran it improvised a second `ask` on `review.check.prompt.md`.
+- **`gh pr ready`: not a stray of the skill.** 7 of the 10 sessions stopped before they posted, at the turn limit or cut off. The others committed and stopped.
 
 ## Changes
 
@@ -48,6 +52,7 @@ These ship with this page (#3258). None of them changes what a proposer, reviewe
 2. The session launcher sets `OPENINTERPRETABILITY_WORKER` to the worker's default socket. `choose-next-experiment` starts the worker with Bash's background option, with no `&` or `export`.
 3. `choose-next-experiment` says that a subagent reports when it finishes, so a driver doesn't call `sleep` or `McpTaskCheck`.
 4. `trajectories` also redacts the home directory in a Claude Code project folder's name (`-home-<user>-…`). It counts the files in each unit's `exchange/` folder by kind, so the aggregates name no unit's folder, which is not published.
+5. Part 4: `next --steps` prints the token check on every review path. With `--reviewer-provider`, the check is an `ask` on `review.check.prompt.md`. The `ask` and Jev steps say not to start local reviewer or judge subagents in their place. `choose-next-experiment` still describes only the subagent recipe. A loop session can't edit `.claude/`, so that change waits for the maintainer.
 
 ## Limits
 
@@ -57,5 +62,6 @@ These ship with this page (#3258). None of them changes what a proposer, reviewe
 
 ## Next
 
-- Distil the illusions checklist into the reviewer's prompt, as `proposer_method.py` does for the proposer. That changes what the reviewer sees, so it needs the A/B of `prompt-trim-ab.md`: its own issue.
-- Check the skipped `ask`, `score` and `gh pr ready` steps against the transcripts, and fix the join or the skill.
+- Distil the illusions checklist into the reviewer's prompt, as `proposer_method.py` does for the proposer. Done in #8812 (`reviewer_method.py`), with the A/B in `reviewer-method-ab.md`. Since #8930, the subagent reads only its prompt, not the skill.
+- Re-mine after these changes and compare the failure counts and the strays.
+- Say in `choose-next-experiment` that the printed `ask` and judge steps replace the subagents.

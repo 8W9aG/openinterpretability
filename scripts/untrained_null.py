@@ -7,6 +7,7 @@ run the whole pipeline: scan, proposer, reviewer and the measured verdict. Units
 opaque names, and every prompt names GPT-2, so neither agent is told the arm.
 
     uv run python scripts/untrained_null.py plan --pairs 20 --out $S/plan.json
+    # issue #3794: plan --seed 3794 --init-seed 1 --work-dir exchange/p3794
     uv run python scripts/untrained_null.py scan --plan $S/plan.json        # -> ev.prompt.md
     # a neuron-proposer answers each ev.hypothesis.json, measuring only with `strengths`
     uv run python scripts/untrained_null.py submit --plan $S/plan.json --agent-model ...
@@ -36,25 +37,43 @@ sys.path.insert(0, str(Path(__file__).parent))
 MODEL = "openai-community/gpt2"
 ARMS = ("trained", "untrained")
 LAYERS, WIDTH = 12, 3072
-INIT_SEED = 0  # the untrained arm's weights
+INIT_SEED = 0  # the untrained arm's weights in #3202; a plan can name another (#3794)
 CORPUS = Path("corpus.jsonl")
 MAX_TOKENS = 200_000  # the scan sample of protocol 0.7 and later
 N_PROBES = 30
-# Outside the repo, so a proposer's prompt need not name the file that holds the arms.
-DEFAULT_PLAN = cache_base() / "p3202" / "plan.json"
+
+
+def study_plan(unit_dir: Path) -> Path:
+    """The plan of the study that holds ``unit_dir``: ``<cache>/<study dir name>/plan.json``.
+
+    The plan is outside the repo, so a proposer's prompt need not name the file that holds
+    the arms. The study directory (for example ``exchange/p3794``) gives its name.
+
+    Args:
+        unit_dir: One unit's directory, inside the study directory.
+    """
+    return cache_base() / unit_dir.resolve().parent.name / "plan.json"
+
+
+def init_seed(plan: dict) -> int:
+    """The untrained arm's init seed. A plan from before #3794 has none, so it is INIT_SEED.
+
+    Args:
+        plan: The study's plan, as ``load_plan`` reads it.
+    """
+    return plan.get("init_seed", INIT_SEED)
 
 
 @functools.cache
-def runner(arm: str, device: str = "auto"):
-    """The model runner of ``arm``: GPT-2's trained weights, or fresh ones from INIT_SEED."""
-    from default_on_poles import random_init_runner
-
+def runner(arm: str, device: str = "auto", seed: int = INIT_SEED):
+    """The model runner of ``arm``: GPT-2's trained weights, or fresh ones from ``seed``."""
     from openinterpretability.cli import _load_runner
+    from openinterpretability.harness.random_init import random_init_runner
 
     trained = _load_runner(MODEL, device, "float32")
     if arm == "trained":
         return trained
-    return random_init_runner(MODEL, trained.tokenizer, INIT_SEED, trained.device)
+    return random_init_runner(MODEL, trained.tokenizer, seed, trained.device)
 
 
 def window() -> int | None:
@@ -85,9 +104,10 @@ def cli() -> None:
 @cli.command()
 @click.option("--pairs", default=20, show_default=True)
 @click.option("--seed", default=3202, show_default=True)
+@click.option("--init-seed", "seed_init", default=INIT_SEED, show_default=True)
 @click.option("--work-dir", default="exchange/p3202", type=click.Path(path_type=Path))
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
-def plan(pairs, seed, work_dir, out):
+def plan(pairs, seed, seed_init, work_dir, out):
     """Draw (layer, neuron) pairs, uniform layer then neuron; shuffle units into opaque names."""
     rng = random.Random(seed)
     draws = sorted({(rng.randrange(LAYERS), rng.randrange(WIDTH)) for _ in range(pairs)})
@@ -95,7 +115,7 @@ def plan(pairs, seed, work_dir, out):
     rng.shuffle(units)
     for i, unit in enumerate(units):
         unit |= {"name": f"u{i:02d}", "dir": str(work_dir / f"u{i:02d}")}
-    out.write_text(json.dumps({"seed": seed, "init_seed": INIT_SEED, "units": units}, indent=2))
+    out.write_text(json.dumps({"seed": seed, "init_seed": seed_init, "units": units}, indent=2))
     click.echo(f"Wrote {len(units)} units to {out}")
 
 
@@ -107,7 +127,8 @@ def scan(plan_file, names):
     from openinterpretability.cli_evidence import write_evidence
     from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
 
-    for unit in pending(load_plan(plan_file), names, "", ("ev.json", "outcome.json")):
+    plan = load_plan(plan_file)
+    for unit in pending(plan, names, "", ("ev.json", "outcome.json")):
         out = Path(unit["dir"])
         out.mkdir(parents=True, exist_ok=True)
         request = ScanRequest(
@@ -121,7 +142,7 @@ def scan(plan_file, names):
             window_tokens=window(),
         )
         try:
-            evidence = scan_evidence(runner(unit["arm"]), request)
+            evidence = scan_evidence(runner(unit["arm"], "auto", init_seed(plan)), request)
         except Unauditable as exc:
             outcome = exc.draw.outcome if exc.draw else "unauditable"
             (out / "outcome.json").write_text(json.dumps({"outcome": outcome}))
@@ -136,8 +157,8 @@ def scan(plan_file, names):
 @click.option(
     "--plan",
     "plan_file",
-    default=DEFAULT_PLAN,
-    show_default=True,
+    default=None,
+    help="Default: the study's plan in the cache directory (study_plan).",
     type=click.Path(exists=True, path_type=Path),
 )
 def strengths(unit_dir, texts, plan_file):
@@ -146,9 +167,9 @@ def strengths(unit_dir, texts, plan_file):
     The peak is a fraction of the unit's own scale, from its ev.json. So it does not
     say which arm the unit is in. It runs on the CPU.
     """
-    units = load_plan(plan_file)["units"]
-    arm = next(u["arm"] for u in units if Path(u["dir"]).resolve() == unit_dir.resolve())
-    print_strengths(unit_dir, texts, runner(arm, "cpu"))
+    plan = load_plan(plan_file or study_plan(unit_dir))
+    arm = next(u["arm"] for u in plan["units"] if Path(u["dir"]).resolve() == unit_dir.resolve())
+    print_strengths(unit_dir, texts, runner(arm, "cpu", init_seed(plan)))
 
 
 def print_strengths(unit_dir: Path, texts, run) -> None:
@@ -180,8 +201,10 @@ def print_strengths(unit_dir: Path, texts, run) -> None:
 @click.option("--agent-model", required=True, help="The proposer's model, as recorded.")
 def submit(plan_file, names, agent_model):
     """Build each submission on its arm's weights, and write the reviewer's prompt."""
-    for unit in pending(load_plan(plan_file), names, "ev.hypothesis.json", ("submission.json",)):
-        build_and_write(Path(unit["dir"]), runner(unit["arm"]), agent_model)
+    plan = load_plan(plan_file)
+    for unit in pending(plan, names, "ev.hypothesis.json", ("submission.json",)):
+        run = runner(unit["arm"], "auto", init_seed(plan))
+        build_and_write(Path(unit["dir"]), run, agent_model)
 
 
 def build_and_write(out: Path, run, agent_model: str) -> None:
@@ -204,8 +227,10 @@ def build_and_write(out: Path, run, agent_model: str) -> None:
 @click.option("--agent-model", required=True, help="The reviewer's model, as recorded.")
 def measure(plan_file, names, agent_model):
     """Run each review's probes on its arm and decide (result.json), as today's policy does."""
-    for unit in pending(load_plan(plan_file), names, "review.probes.json", ("result.json",)):
-        outcome = measure_unit_dir(Path(unit["dir"]), runner(unit["arm"]), agent_model)
+    plan = load_plan(plan_file)
+    for unit in pending(plan, names, "review.probes.json", ("result.json",)):
+        run = runner(unit["arm"], "auto", init_seed(plan))
+        outcome = measure_unit_dir(Path(unit["dir"]), run, agent_model)
         click.echo(f"{unit['name']}: {outcome}")
 
 

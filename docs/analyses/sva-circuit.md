@@ -118,9 +118,29 @@ The late units failed in two ways, so each got a second attempt on its own recor
 - **Rank 8 failed specificity.** Its proposer found that the unit is active on a text's first token alone, and most negatives start with an ordinary first token. Its earlier lookahead failure is gone.
 - **Second attempts select.** A unit got a second attempt because its first failed, and the proposer saw the failed probes. So 13 of 20 is a rate after two attempts, not a first-reading rate to set against the 30.2% of random units.
 
+## Does the explained set carry the signal together? (#6029)
+
+The 13 VERIFIED neurons of the top 20 are explained one by one. Here we score them as one set, with the circuit's own test. The mean ablation, the 160 held-out pairs and the seed are the same as for the curve above. Run on 2026-12-03 with `scripts/sva_circuit.py --explained`. The rows are the `explained` rows of `sva-circuit.jsonl`. A rerun on the same pairs reproduced the curve's rows for the top 10 and top 20 to five decimals.
+
+The explained set is ranks 1, 2, 3, 5, 10, 13, 14, 15, 16, 17, 18, 19 and 20. Six of them are in layer 0 and seven in layers 16–23. A neuron counts when any of its records is VERIFIED. Rank 13's VERIFIED pole is the negative one, and the ablation acts on the neuron, so on both poles.
+
+| Set | Neurons | Faithfulness | Completeness |
+| --- | --- | --- | --- |
+| Explained (VERIFIED in the top 20) | 13 | 0.13 | 0.64 |
+| Top 13 by attribution | 13 | 0.08 | 0.57 |
+| Top 20 that are not VERIFIED | 7 | 0.03 | 0.75 |
+| Top 20 (from the curve) | 20 | 0.23 | 0.48 |
+| Random, matched by layer (10 seeds) | 13 | 0.00 (−0.0003 to 0.0005) | 1.00 (0.999 to 1.001) |
+
+- **The explanations account for about a third of the signal by ablation, and an eighth on their own.** Mean-ablating the 13 explained neurons removes 36% of the metric (completeness 0.64). Kept alone, with every other neuron mean-ablated, they give 13% of it. The roughly 100 neurons that carry agreement (faithfulness 1.01 at N = 100) are mostly unexplained: the registry studied 20 of them.
+- **The explained set is real circuit, not chance.** Ten random sets with the same count per layer keep nothing (at most 0.05% of the metric) and remove nothing. Every template agrees: faithfulness per template is 0.11 (simple), 0.16 (across a prepositional phrase), 0.14 (across a relative clause) and 0.10 (within a relative clause).
+- **The explained set does as well as the top 13 by attribution.** Kept alone, it gives more of the metric (0.13 against 0.08). Ablated, it removes less (36% against 43%). The two sets share six neurons (ranks 1, 2, 3, 5, 10 and 13). So a VERIFIED explanation does not mark a weaker part of the circuit. Attribution measures each neuron alone, and the faithfulness of a set is not the sum of its neurons' attributions.
+- **The unexplained 7 carry less.** On their own they keep 3% and remove 25%. But the explained and unexplained sets are not additive. Kept together, the top 20 give 23%, more than 13% + 3%. Ablated together, they remove 52%, less than 36% + 25%. So the neurons depend on each other in the circuit, and partly stand in for each other.
+- **Limits.** One seed of pairs, as for the curve, so there is no interval over pairs. Only the random sets have a spread. The 13 are the neurons that verified after up to two attempts, so the set is not a random sample of explained neurons.
+
 ## Audits of ranks 21–100 (#6011)
 
-Ranks 21–100 are audited in parts, five units per part, so that the layer split rests on 100 units, not 20. The pipeline is the one of the top 20, under protocol 0.10. Each pole is the one whose sign matches the attribution. The scan corpus is the shared weekly corpus for Qwen2.5-0.5B (`mixed-v8`, week 2026-W49), not the corpus of 2026-11-15. The records carry `selection = "attribution"`.
+Ranks 21–100 are audited so that the layer split rests on 100 units, not 20. Ranks 21–25 ran under protocol 0.10 on the shared weekly corpus for Qwen2.5-0.5B (`mixed-v8`, week 2026-W49). Each pole is the one whose sign matches the attribution, and the records carry `selection = "attribution"`. Rank 54 (`L0/N3486+`) already has a record. The remaining 74 units (ranks 26–53 and 55–100) are queued in `priorities/` for the background experiment loop.
 
 | Rank | Unit | Verdict | Failed gates | Explanation, in short |
 | --- | --- | --- | --- | --- |
@@ -133,7 +153,7 @@ Ranks 21–100 are audited in parts, five units per part, so that the layer spli
 - **No unit of ranks 21–25 verified at first reading.** Ranks 1–20 had 7 of 20. Five units can't show a difference: 0 of 5 has a Wilson 95% interval of 0–43%.
 - **Three explanations match the number pattern** (`NUMBER_WORDS`). Rank 21 claims singular agreement on the verb, and rank 25 claims a singular masculine antecedent. Rank 22 matches only because its explanation quotes the "are" of "Here are". Rank 21 failed the lookahead gate, as four late units of the top 20 did at first reading. Its claim was lookahead, and the check measured the unit as retrospective.
 - **The rest are not about number.** Rank 22 claims a verb slot, rank 23 a word split, and rank 24 a token list.
-- **The counts by layer for all 100 wait for the last part.**
+- **The counts by layer for all 100 wait for the queued units to land.**
 
 ## Limits
 
@@ -147,6 +167,7 @@ Ranks 21–100 are audited in parts, five units per part, so that the layer spli
 ## Follow-ups
 
 - Audit the circuit's top neurons with the registry's protocol, as targeted draws (#3656, done above).
-- Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011, ranks 21–25 done above).
+- Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011, ranks 21–25 done above, remaining 74 queued in `priorities/`).
+- Score the VERIFIED set together (#6029, done above). After #6011, raise `AUDITED` in `scripts/sva_circuit.py` to the audited ranks, and run `--refresh` and `--explained` again, to see how the share grows with more explained neurons.
 - Use the circuit as the ground truth for grammatical number as a labelled concept (#3224).
 - Repeat with RelP once #3582 has it.

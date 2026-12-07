@@ -63,7 +63,7 @@ Several agents can work on the repository at the same time (#6725). Experiments 
 
 ## Loops
 
-Run long work as one fresh headless session per unit, not as one `/loop` session (#8393). `scripts/experiment-loop.sh` runs one experiment per session, and `scripts/issue-loop.sh` runs one issue per session. A `/loop` session keeps one context across its iterations. On 2026-12-02, a `/loop /next-issue` session that had run for a week re-read about 560,000 tokens per request. A fresh session starts at a few tens of thousands.
+Run long work as one fresh headless session per unit, not as one `/loop` session (#8393). `scripts/experiment-loop.sh` runs one experiment per session, and `scripts/issue-loop.sh` runs one issue per session. Each loop configures worktree-scoped SSH commit and tag signing automatically when a signing key exists (`openinterpretability.signing.configure_git_signing`, skipped when `OPENINTERPRETABILITY_AUTO_SIGN=0`, #3174). A `/loop` session keeps one context across its iterations. On 2026-12-02, a `/loop /next-issue` session that had run for a week re-read about 560,000 tokens per request. A fresh session starts at a few tens of thousands.
 
 Claude Code gives a `/loop` iteration no way to clear or compact its own context (checked on 2026-12-02). A scheduled prompt that says `/clear` reaches the model as plain text and doesn't run ([scheduled tasks](https://code.claude.com/docs/en/scheduled-tasks.md)). No setting or hook starts an iteration afresh ([hooks](https://code.claude.com/docs/en/hooks.md)). `$CLAUDE_CODE_AUTO_COMPACT_WINDOW` sets the context size at which compaction starts, at least 100,000 tokens ([environment variables](https://code.claude.com/docs/en/env-vars.md)). The loop scripts set it to 200,000 tokens. The docs don't say whether `claude -p` reads it, so `loop-tokens` is how to check that it works. A compacted context is smaller, but it is still not a fresh start. If you still run `/loop`, restart the session every day, and wait for CI with one blocking `gh pr checks --watch`.
 
@@ -100,6 +100,28 @@ These are the differences found so far. Each one sets how tight a test or a repr
 - **Large activations.** Qwen2.5's very large activations make MPS and CPU differ most. 293 of 413 Qwen2.5-0.5B → GPT-2 sister rows differ on the CPU, by up to 0.058 (#8285).
 
 Run `make check` locally before pushing. The [PR template](../.github/pull_request_template.md) has a checklist for posting experiments.
+
+### Signing commits and tags
+
+Contributors can sign commits and tags with the same SSH key used for `open-interpretability sign` (#3174):
+
+```bash
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/openinterpretability_signing
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+```
+
+Add `~/.ssh/openinterpretability_signing.pub` on GitHub under **Settings → SSH and GPG keys → New SSH key** with **Key type: Signing Key**. GitHub then marks your commits "Verified".
+
+To check signed release tags in a clone, point Git at `.github/allowed_tag_signers`:
+
+```bash
+git config gpg.ssh.allowedSignersFile .github/allowed_tag_signers
+git tag -v v<version>
+```
+
+Maintainer keys that sign release tags go in `.github/allowed_tag_signers` with `namespaces="git"`. That file is separate from `.github/allowed_signers`, so a tag-signing key can never vouch for an experiment record.
 
 ## Dead code
 
@@ -247,7 +269,7 @@ The commands fall into three groups:
 
 ## Releases on PyPI
 
-The package is `open-interpretability` on PyPI, and its command is `open-interpretability`. The Python import is `openinterpretability`. `.github/workflows/publish.yml` publishes the wheel and the sdist each time a GitHub release is published. The release skill publishes one for every version. The job fails if the release's tag isn't `v` plus `openinterpretability.__version__`. It uploads with PyPI's trusted publishing, so no PyPI token is stored in the repository. PyPI trusts the repository `8W9aG/openinterpretability`, the workflow `publish.yml` and the GitHub environment `pypi`. That environment lets only `v*` tags deploy.
+The package is `open-interpretability` on PyPI, and its command is `open-interpretability`. The Python import is `openinterpretability`. `.github/workflows/publish.yml` publishes the wheel and the sdist each time a GitHub release is published. The release skill publishes one for every version. Every release tag is signed with `git tag -s` and checked with `git tag -v` against `.github/allowed_tag_signers` (#3174). That file is separate from `.github/allowed_signers`, so a tag-signing key can never vouch for an experiment record. The job fails if the release's tag isn't `v` plus `openinterpretability.__version__`. It uploads with PyPI's trusted publishing, so no PyPI token is stored in the repository. PyPI trusts the repository `8W9aG/openinterpretability`, the workflow `publish.yml` and the GitHub environment `pypi`. That environment lets only `v*` tags deploy.
 
 After pulling the rename, run `make install` once in each checkout. A plain `uv sync` loses the `openinterpretability` command with the old distribution.
 
@@ -276,7 +298,8 @@ The purge URLs start with `[project.urls] Homepage` in `pyproject.toml`, which t
 
 After a deploy, `open-interpretability social post` posts each new published paper of `research/published.xml` and each new site post of `posts/posts.xml` to X (#4463, #5533). A preprint isn't in the papers feed, so a paper posts once, when it becomes published. A draft post isn't in the posts feed. VERIFIED units and literature reviews never post.
 
-- **New means unseen.** The Actions cache keeps the id of each entry posted or seen, and the feeds it has seen. The first run with no cache records every entry and posts nothing. A feed that the state hasn't seen does the same, so adding a feed posts nothing old.
+- **New means unseen.** The state keeps the id of each entry posted or seen, and the feeds it has seen. It is in the site's R2 bucket, at `.social/x.json`, and `deploy --delete` keeps it (`--bucket`, #8871). The Actions cache held it before. GitHub evicted that cache, and scoped it to the ref that saved it, so deploys found no state and never posted a new paper. A feed that the state hasn't seen records its entries and posts nothing, so adding a feed posts nothing old.
+- **A missing state fails.** With no state in the bucket, the step posts nothing and fails, and `report-x` opens an issue. A run that recorded every entry as seen would never post the papers published since the state was lost. To start a state, dispatch the deploy with `seed`: it records every entry as seen, then posts only the `repost` ids (#8871).
 - **Limits.** At most 15 posts go out in 24 hours, under the free tier's lower published limit. The rest posts on a later run.
 - **Screened.** Each post passes the same personal-data screen as the site's pages.
 - **The head figure.** A post carries its paper's or post's head figure: the video when the figure animates, else the image (#5534). `scripts/social_images.py` draws them from the SVG into `media/social.png` and `media/social.mp4`, and the feeds link them. A failed upload posts the text alone and prints why.
@@ -284,8 +307,10 @@ After a deploy, `open-interpretability social post` posts each new published pap
 
 `--dry-run` prints the posts and changes no state. `--preview N` prints the posts of the newest N entries of each feed.
 
-**Post an entry again.** The first run records every entry as seen, so an entry that was already in the feeds then never posts. `--repost <id>` posts it once, within the same limits. The id is the entry's URL in the feed. On CI, dispatch the deploy with the ids, separated by spaces (#5527):
+**Post an entry again.** A seed records every entry as seen, so an entry that was already in the feeds then never posts. `--repost <id>` posts it once. The id is the entry's URL in the feed. On CI, dispatch the deploy with the ids, separated by spaces (#5527):
 
 ```bash
 gh workflow run deploy.yml -f repost="https://open-interpretability.com/research/<slug>/index.html"
 ```
+
+With no state in the bucket, add `-f seed=true`, so one run starts the state and posts the reposts.

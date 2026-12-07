@@ -148,7 +148,9 @@ def scan_stops(units: list[dict], draws: list[dict]) -> list[dict]:
     if not poles:
         return []
     since = min(d["drawn_at"] for d in poles)
-    audited = Counter((u["model_name"], u["pole"]) for u in units if u["reviewed_at"] >= since)
+    recent = [u for u in units if u["reviewed_at"] >= since]
+    audited = Counter((u["model_name"], u["pole"]) for u in recent)
+    verified = Counter((u["model_name"], u["pole"]) for u in recent if u["status"] == "VERIFIED")
     stopped = defaultdict(Counter)
     for d in poles:
         stopped[d["model_name"], d["pole"]][d["outcome"]] += 1
@@ -164,11 +166,66 @@ def scan_stops(units: list[dict], draws: list[dict]) -> list[dict]:
                 "since": datetime.fromtimestamp(since, UTC).isoformat(timespec="seconds"),
                 "drawn": drawn,
                 "audited": audited[model, pole],
+                "verified": verified[model, pole],  # first reading, of the audited units
                 "dead": dead,
                 "default_on": on,
                 "stopped_share": round((dead + on) / drawn, 3) if drawn else None,
             }
         )
+    return rows
+
+
+def growth(units: list[dict]) -> list[dict]:
+    """The cumulative first-reading share VERIFIED at the end of each week, by model.
+
+    A week ends at the first unit's review time plus a multiple of 7 days. The last week
+    ends at the last unit's review time. A model has a row from its first unit's week on.
+    The rows with ``model`` set to ``"all"`` pool every model.
+
+    Args:
+        units: The random units, each with ``reviewed_at`` in seconds.
+
+    Returns:
+        One row for each week and model, in time order.
+
+    Examples:
+        >>> day = 86_400
+        >>> units = [{"model_name": "m", "reviewed_at": 0, "status": "VERIFIED"},
+        ...          {"model_name": "m", "reviewed_at": 9 * day, "status": "REJECTED"}]
+        >>> for r in growth(units):
+        ...     print(r["week_end"], r["model"], r["units"], r["first_verified"])
+        1970-01-08 all 1 1
+        1970-01-08 m 1 1
+        1970-01-10 all 2 1
+        1970-01-10 m 2 1
+        >>> growth([])
+        []
+    """
+    if not units:
+        return []
+    # Weeks run from the first unit, so each row adds seven days of reviews to the last.
+    week = 7 * 86_400
+    start, last = min(u["reviewed_at"] for u in units), max(u["reviewed_at"] for u in units)
+    ends = [start + week * k for k in range(1, int((last - start) // week) + 1)]
+    if not ends or ends[-1] < last:
+        ends.append(last)
+    rows = []
+    for end in ends:
+        # Cumulative: every unit reviewed up to this week's end, pooled and then by model.
+        seen = [u for u in units if u["reviewed_at"] <= end]
+        for model in ["all", *sorted({u["model_name"] for u in seen})]:
+            mine = [u for u in seen if model in ("all", u["model_name"])]
+            k = sum(u["status"] == "VERIFIED" for u in mine)
+            rows.append(
+                {
+                    "table": "growth",
+                    "week_end": datetime.fromtimestamp(end, UTC).date().isoformat(),
+                    "model": model,
+                    "units": len(mine),
+                    "first_verified": k,
+                    "first_verified_ci": [round(x, 3) for x in wilson(k, len(mine))],
+                }
+            )
     return rows
 
 
@@ -248,6 +305,7 @@ def report(units: list[dict], readings: list[dict], draws: list[dict]) -> list[d
     rows.append({"table": "depth_band_test", "p": round(homogeneity_p(units, "band"), 4)})
     rows.append(rates(units, table="all"))
     rows += scan_stops(units, draws)
+    rows += growth(units)
     rows += replications(readings)
     dead = Counter((d["kind"], d["outcome"]) for d in draws)
     rows.append({"table": "draws", **{f"{k}/{o}": v for (k, o), v in sorted(dead.items())}})

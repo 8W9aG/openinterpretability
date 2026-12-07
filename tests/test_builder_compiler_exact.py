@@ -592,8 +592,8 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(compiler, "recent_experiments", lambda m: ["recent"] if m is model else [])
     seen_rc: list[tuple] = []
 
-    def fake_render_circuits(r, m, f, h):
-        seen_rc.append((r, m, f, h))
+    def fake_render_circuits(r, m, f, h, s):
+        seen_rc.append((r, m, f, h, s))
         return {"n1.html": "circ-n1"}
 
     monkeypatch.setattr(compiler, "render_circuits", fake_render_circuits)
@@ -609,6 +609,9 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         compiler.sister_lib,
         "sister_view",
         lambda slug, n, sr, nb, st, tests: ("sv", slug, n.href, sr, nb, st, tests),
+    )
+    monkeypatch.setattr(
+        compiler, "head_sister_view", lambda slug, n, hr, st: ("hv", slug, n.href, hr, st)
     )
     seen_stopped: list[tuple] = []
     monkeypatch.setattr(
@@ -629,7 +632,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
         {"r": 1},
         studied,
         alignment={"a": 2},
-        sisters=({"sr": 3}, {"t": 4}),
+        sisters=({"sr": 3}, {"t": 4}, {"hr": 5}),
         stops={"n9.html": ["stop-1"]},
     )
 
@@ -643,6 +646,7 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
             "hubs": ["h"],
             "circuits_page": "org--m/circuits.html",
             "sister_graphs": ("sg", "org--m", {"sr": 3}, studied),
+            "head_sister_graphs": ("sg", "org--m", {"hr": 5}, studied),
         },
     )
     assert rendered[1] == ("l0.html", "layer.html", {"model": model, "layer": layer})
@@ -678,13 +682,14 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
             "poles": ("poles", "n1.html"),
             "aligned": ("al", "org--m", "n1.html", {"a": 2}, studied),
             "sisters": ("sv", "org--m", "n1.html", {"sr": 3}, {"bm": {"sr": 3}}, studied, {"t": 4}),
+            "head_sisters": ("hv", "org--m", "n1.html", {"hr": 5}, studied),
             "stops": [],
         },
     )
     assert rendered[5][0:2] == ("s0.html", "superposition.html")
     assert rendered[6][0:2] == ("n9.html", "neuron.html")
     assert rendered[6][2]["stops"] == ["stop-1"]
-    assert seen_rc == [(render, model, ["c"], ["h"])]
+    assert seen_rc == [(render, model, ["c"], ["h"], studied)]
     assert seen_stopped == [(model, stopped)]
     assert full_events == [
         ("enter", [e1, e2]),
@@ -700,6 +705,8 @@ def test_render_model_exact(monkeypatch: pytest.MonkeyPatch) -> None:
     compiler._render_model(render, model, {}, studied)
     assert rendered[4][2]["aligned"] == ("al", "org--m", "n1.html", {}, studied)
     assert rendered[4][2]["sisters"] == ("sv", "org--m", "n1.html", {}, {"bm": {}}, studied, {})
+    assert rendered[4][2]["head_sisters"] == ("hv", "org--m", "n1.html", {}, studied)
+    assert rendered[0][2]["head_sister_graphs"] == ("sg", "org--m", {}, studied)
     assert rendered[6][2]["stops"] == []
 
 
@@ -819,9 +826,10 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "render_models",
-        lambda r, models, facts, fn, all_stops: log.append(
-            ("render_models", r, models, facts, fn, all_stops)
-        ),
+        lambda r, models, facts, fn, all_stops: (
+            log.append(("render_models", r, models, facts, fn, all_stops)),
+            [{"name": "row"}],
+        )[1],
     )
     monkeypatch.setattr(
         compiler,
@@ -850,7 +858,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "write_feeds",
-        lambda rep, exps, common: log.append(("feeds", rep, exps, dict(common))),
+        lambda rep, exps, common, rows: log.append(("feeds", rep, exps, dict(common), rows)),
     )
     monkeypatch.setattr(compiler, "save_spans", lambda: log.append(("save_spans",)))
     monkeypatch.setattr(compiler.P_USEFUL, "save", lambda: log.append(("save_p_useful",)))
@@ -866,6 +874,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         corpus_sources={"cs": 1},
         alignment_rows={"al": 1},
         sister_rows={"sr": 1},
+        head_sister_rows={"hr": 1},
         papers_dir=tmp_path / "papers",
         posts_dir=tmp_path / "posts",
         stops=["st1"],  # type: ignore[arg-type]
@@ -920,7 +929,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         {"w": 1},
         {"n1.html", "s1.html"},
         {"al": 1},
-        ({"sr": 1}, {"st": [e1]}),
+        ({"sr": 1}, {"st": [e1]}, {"hr": 1}),
         {"by_u": ("d1", "st1")},
     )
     assert by_tag["sister_pages"] == (
@@ -959,7 +968,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         tmp_path / "posts",
         {"n1.html", "s1.html"},
     )
-    assert by_tag["feeds"] == ("feeds", report, [e1], {"base": 1, "extra": 2})
+    assert by_tag["feeds"] == (
+        "feeds", report, [e1], {"base": 1, "extra": 2}, [{"name": "row"}])  # fmt: skip
     assert ("save_spans",) in log
     assert ("save_p_useful",) in log
     # Check ordering: scrub runs AFTER true_stats starts, BEFORE export_registry
@@ -980,7 +990,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag_def["extras"] == ("extras", {}, (), {}, None)
     assert by_tag_def["render_model"][3] == {}
     assert by_tag_def["render_model"][5] == {}
-    assert by_tag_def["render_model"][6] == ({}, {"st": [e1]})
+    assert by_tag_def["render_model"][6] == ({}, {"st": [e1]}, {})
     assert by_tag_def["sister_pages"][3] == {}
     assert by_tag_def["render_models"][3] == {}
     assert by_tag_def["ref_pages"][2] is None

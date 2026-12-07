@@ -86,30 +86,49 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
     # _echo_summary formatting
     rep = SimpleNamespace(
         slug="m/L0/N1+",
-        neuron=SimpleNamespace(balanced_accuracy=0.75, balanced_accuracy_at_line=0.7, rank=3),
+        neuron=SimpleNamespace(
+            balanced_accuracy=0.75,
+            balanced_accuracy_interval=SimpleNamespace(low=0.625, high=0.875),
+            balanced_accuracy_at_line=0.7,
+            rank=3,
+        ),
         sites=[
             SimpleNamespace(logistic=SimpleNamespace(balanced_accuracy=0.9), logistic_cosine=0.42),
             SimpleNamespace(logistic=SimpleNamespace(balanced_accuracy=0.85)),
         ],
         neurons_needed=5,
         causal=None,
+        thin=False,
+        test_positive=12,
+        random_init_seed=None,
     )
     out_p = tmp_path / "sub" / "rep.json"
     echoed = []
     monkeypatch.setattr(cli_probing.click, "echo", lambda msg: echoed.append(msg))
     cli_probing._echo_summary(rep, out_p)
     assert echoed == [
-        f"m/L0/N1+: neuron BA 0.750 (line 0.700, rank 3) vs hidden probe 0.900, "
-        f"residual 0.850; cos +0.42; k needed 5 → {out_p}"
+        f"m/L0/N1+: neuron BA 0.750 [0.625, 0.875] (line 0.700, rank 3) vs hidden probe "
+        f"0.900, residual 0.850; cos +0.42; k needed 5 → {out_p}"
     ]
-    effect = SimpleNamespace(
-        direction="pole", termination_gap=0.5, termination_kl=0.0123, raise_shift=0.25,
-        lower_shift=-0.125,
-    )  # fmt: skip
-    rep.causal = SimpleNamespace(directions=[effect])
+    rep.thin = True
     echoed.clear()
     cli_probing._echo_summary(rep, out_p)
-    assert echoed[1:] == ["  pole: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12"]
+    assert echoed[1:] == [
+        "  thin: 12 held-out positives, fewer than 50; read the intervals, not the points"
+    ]
+    rep.thin = False
+    effect = SimpleNamespace(
+        direction="pole", seed=None, termination_gap=0.5, termination_kl=0.0123,
+        raise_shift=0.25, lower_shift=-0.125,
+    )  # fmt: skip
+    control = SimpleNamespace(**{**vars(effect), "direction": "random", "seed": 2})
+    rep.causal = SimpleNamespace(directions=[effect, control])
+    echoed.clear()
+    cli_probing._echo_summary(rep, out_p)
+    assert echoed[1:] == [
+        "  pole: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12",
+        "  random 2: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12",
+    ]
 
     # Full CLI command: invalid kind / missing max_activation / ValueError / happy paths.
     monkeypatch.undo()
@@ -210,6 +229,8 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
             self.sites = rep.sites
             self.neurons_needed = 5
             self.causal = None
+            self.thin = False
+            self.random_init_seed = kw["random_init_seed"]
 
         def model_dump_json(self, indent=None):
             assert indent == 2
@@ -255,6 +276,8 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         "max_negative": 20,
         "seed": 4,
         "intervene": False,
+        "resamples": 1000,
+        "n_random": core_probing.RANDOM_DIRECTIONS,
     }
     assert seen_pc[-1] == {
         "concept": "dates",
@@ -263,6 +286,7 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
         "train_source": "train.jsonl",
         "test_source": "train.jsonl",
         "window_tokens": 32,
+        "random_init_seed": None,
         "slug": "m/L0/N1+",
         "extra": 1,
     }

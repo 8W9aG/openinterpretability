@@ -23,6 +23,7 @@ import figures_dormant
 import figures_fisher_keep
 import figures_instruct_difference
 import figures_lora_units
+import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
 import figures_pruning_keep
@@ -100,6 +101,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),
+        "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
         "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),

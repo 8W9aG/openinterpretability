@@ -15,6 +15,9 @@ def prepare_model(model: nn.Module) -> None:
       Qwen2.5-1.5B, integrated gradients then peaked at 3.7 GB, not 1.8 GB.
     * Misaligned weights are copied (:func:`align_parameters`).
     * GPT-2's GELU runs as one kernel (:func:`openinterpretability.harness.cpu_speed.fuse_gelu`).
+
+    Args:
+        model: Loaded language model prepared for inference measurements.
     """
     model.eval().requires_grad_(False)
     align_parameters(model)
@@ -28,6 +31,10 @@ def align_parameters(model: nn.Module, alignment: int = 64) -> None:
     GPT-2's weights are not even 4-byte aligned. A matrix-vector product on them (as the
     vocabulary lens does) dies with SIGBUS in Apple's BLAS. Shared (tied) parameters are
     one object, so they stay tied.
+
+    Args:
+        model: Loaded model whose parameter buffers are checked for alignment.
+        alignment: Required byte alignment for each parameter's data pointer.
     """
     for param in model.parameters():
         if param.data_ptr() % alignment:

@@ -2,7 +2,8 @@
 
 Each concept is a regular expression over characters, so its labels never depend on
 the model. ``labels`` marks a corpus with one concept; ``report`` gathers the
-comparison reports into JSON lines (docs/analyses/probe-comparison.md).
+comparison reports into JSON lines (docs/analyses/probe-comparison.md). A report run with
+``probe-compare --random-init`` is the random-init arm of its pole (#3559).
 
     uv run python scripts/probe_comparison.py labels --concept year \\
         --corpus corpus.jsonl --out exchange/probe-comparison/year.pile.jsonl
@@ -83,9 +84,19 @@ def report(reports, out):
         row = json.loads(path.read_text())
         row.pop("explanation")
         rows.append(row)
-    rows.sort(key=lambda r: (r["slug"], r["split"]))
+    rows.sort(key=row_order)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     click.echo(f"{len(rows)} rows → {out}")
+
+
+def row_order(row: dict) -> tuple:
+    """Sort by pole and split, then the trained arm before each random-init seed.
+
+    Args:
+        row: One report row. A row with no ``random_init_seed`` is the trained arm.
+    """
+    seed = row.get("random_init_seed")
+    return row["slug"], row["split"], seed is not None, seed or 0
 
 
 if __name__ == "__main__":

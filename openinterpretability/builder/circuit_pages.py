@@ -8,21 +8,35 @@ no hub redirects to its own page. So a URL from any earlier build keeps working.
 
 from __future__ import annotations
 
-from openinterpretability.builder.circuit_units import CircuitData, circuit_views
+from openinterpretability.builder.circuit_units import CircuitData, circuit_views, page_ids
 from openinterpretability.builder.circuits import HUB_RULE, Circuit, Hub, unit_key, unit_pages
 from openinterpretability.builder.hrefs import circuit_href, circuits_href, hub_href
 
 
-def render_circuits(render, model, found: list[Circuit], found_hubs: list[Hub]) -> dict[str, str]:
+def render_circuits(
+    render, model, found: list[Circuit], found_hubs: list[Hub], studied=frozenset()
+) -> dict[str, str]:
     """Render ``model``'s circuit pages, and return each unit's circuit or hub page by href.
 
     The registry circuits (:mod:`openinterpretability.builder.circuit_units`) come from the
-    site context's ``circuit_data``, keyed by model slug.
+    site context's ``circuit_data``, keyed by model slug. A circuit's sister rows link only
+    to studied units and only to the circuits of models with such pages.
+
+    Args:
+        render: The site renderer callable.
+        model: The model node whose circuit and hub pages to render.
+        found: Wiring circuits found for ``model``.
+        found_hubs: Hub units found for ``model``.
+        studied: Unit page hrefs that the build writes.
     """
     slug = model.slug
     pages = unit_pages(slug, found, found_hubs)
-    data = render.common.get("circuit_data", {}).get(slug, CircuitData())
-    registry = circuit_views(model, data, [e for c in found for e in c.edges])
+    every = render.common.get("circuit_data", {})
+    data = every.get(slug, CircuitData())
+    built = {href.split("/")[1] for href in studied}  # the models whose pages the build writes
+    others = {s: page_ids(d) for s, d in every.items() if s in built}
+    edges = [e for c in found for e in c.edges]
+    registry = circuit_views(model, data, edges, studied, others)
     if not (found or found_hubs or registry):
         return pages
     circuits = [(c, circuit_href(slug, unit_key(c.root))) for c in found]
@@ -62,7 +76,15 @@ def _render_registry(render, model, registry) -> None:
 
 
 def _render_hubs(render, model, hubs, registry, norms) -> None:
-    """Each hub's page: its center's standing, its artefact facts and its circuits."""
+    """Each hub's page: its center's standing, its artefact facts and its circuits.
+
+    Args:
+        render: The site renderer callable.
+        model: The model node that owns the hubs.
+        hubs: ``(hub, href)`` pairs for the hub pages to render.
+        registry: The model's registry circuits (``circuit_units.CircuitView``).
+        norms: Weight-norm measurements for the model's units, keyed by unit label.
+    """
     from openinterpretability.hubs import hub_entities
 
     entities = hub_entities([hub for hub, _ in hubs], norms)

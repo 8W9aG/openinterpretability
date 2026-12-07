@@ -12,6 +12,7 @@ The maintainer decided these rules of the generic skill for this project:
 
 - 2026-11-15: no release goes out with a known security finding open (the security sweep), and the agent merges the release PR itself.
 - 2026-11-19: each release runs a fresh CodeQL scan, not only the daily one.
+- 2026-12-06: every release tag is signed with the loop machine's SSH signing key and verified against `.github/allowed_tag_signers` (#3174).
 
 ## Topics
 
@@ -91,7 +92,11 @@ Do these after the generic steps 1 to 4, in this order.
    ```bash
    python3 -c 'import json,subprocess; f="data/concept-maps/shared.json"; n=json.load(open(f)); o=json.loads(subprocess.run(["git","show","HEAD:"+f],capture_output=True,text=True).stdout or "{}"); print(n["poles"]-o.get("poles",0), "new poles"); [print(m, v["poles"], v["coverage"]) for m,v in n["coverage"]["models"].items()]'
    ```
-   Then explain the tracked prompts again (#4327): `uv run python scripts/track_prompts.py --device auto`. Run it in the background. Each prompt in `data/tracked-prompts.json` gets a new record in `wiki/explanations/`, against the registry as it stands. No LLM runs. A pythia-70m prompt takes about 4 minutes on CPU. The script stops at once if a configured model has no tracked prompt. Then add one to the file, in the release PR. In the PR body, give each prompt's coverage, and its change since the last record.
+   Then explain the tracked prompts again (#4327). Each prompt in `data/tracked-prompts.json` gets a new record in `wiki/explanations/`, against the registry as it stands. No LLM runs. Don't give `--device`: the script's default is the CPU, because CI reproduces the records on the CPU (#8340). Run one model at a time, in the background, with the output in a log file, and follow the log:
+   ```bash
+   uv run python scripts/track_prompts.py --model EleutherAI/pythia-70m > track-pythia-70m.log 2>&1
+   ```
+   Do the same for each of the other models in the file. For `Qwen/Qwen2.5-1.5B`, add `--device cuda` and run it on sackputer when its GPU is free. Its CUDA records reproduce on the CPU. Otherwise run it on the CPU, apart from the other models. The cost of one prompt for each model is in the module docstring of `scripts/track_prompts.py`. The script prints the time of each prompt. The script stops at once if a configured model has no tracked prompt. Then add one to the file, in the release PR. In the PR body, give each prompt's coverage, and its change since the last record.
 
 The release commits these files: `docs/analyses/sister-neurons.jsonl`, `docs/analyses/registry-coverage.jsonl`, `data/circuits`, `data/concept-maps` and the new records in `wiki/explanations/`. The PR body gives the sister refresh (rows and sisters added, or why it was skipped) and what each concept map gained.
 

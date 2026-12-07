@@ -225,21 +225,69 @@ def usage(agent, answer):
     price for the model that they record. That is after $OPENINTERPRETABILITY_MODEL_ALIASES, so a
     proxied model is priced as the model that actually answered.
     """
-    from openinterpretability.core.costs import usage_path
-    from openinterpretability.core.paths import PROBES_SUFFIX
-    from openinterpretability.core.transcripts import (
-        find_transcript,
-        forbidden_reads,
-        usage_from_transcript,
-    )
+    from openinterpretability.core.transcripts import find_transcript
 
     try:
         transcript = find_transcript(agent)
     except FileNotFoundError as exc:
         raise click.BadParameter(str(exc), param_hint="AGENT") from exc
+    write_usage(transcript, answer)
+
+
+def _prior_forbidden_reads(usage_file: Path) -> list[str]:
+    """Read previously recorded ``forbidden_reads`` from ``usage_file``, if any.
+
+    Args:
+        usage_file: Existing ``<answer>.usage.json`` path.
+
+    Returns:
+        Previously recorded blocked paths, or an empty list.
+    """
+    import json
+
+    if not usage_file.is_file():
+        return []
+    try:
+        loaded = json.loads(usage_file.read_text()).get("forbidden_reads")
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [p for p in loaded if isinstance(p, str)] if isinstance(loaded, list) else []
+
+
+def write_usage(
+    transcript: Path,
+    answer: Path,
+    *,
+    extra_transcripts: tuple[Path, ...] | list[Path] = (),
+) -> None:
+    """Write ``<answer>.usage.json`` from a subagent's transcript, and say what it holds.
+
+    For a reviewer's answer it also records blocked paths read across every provided
+    transcript. Earlier recorded reads are kept, so ``review --probes`` can refuse the
+    probes. ``usage`` and ``ask`` both call it.
+
+    Args:
+        transcript: The subagent's transcript.
+        answer: The answer file that the subagent wrote.
+        extra_transcripts: Earlier subagent transcripts from the same session to audit too.
+    """
+    from openinterpretability.core.costs import usage_path
+    from openinterpretability.core.paths import PROBES_SUFFIX
+    from openinterpretability.core.transcripts import forbidden_reads, usage_from_transcript
+
     found = usage_from_transcript(transcript)
+    out = usage_path(answer)
     if answer.name.endswith(PROBES_SUFFIX):  # a reviewer's answer: check its isolation
-        read, tried = forbidden_reads(transcript)
+        read: list[str] = _prior_forbidden_reads(out)
+        tried: list[str] = []
+        for path in (*extra_transcripts, transcript):
+            r, t = forbidden_reads(path)
+            for item in r:
+                if item not in read:
+                    read.append(item)
+            for item in t:
+                if item not in tried:
+                    tried.append(item)
         found = found.model_copy(update={"forbidden_reads": read})
         if tried:
             click.echo(f"The reviewer tried to read blocked paths: {', '.join(tried)}", err=True)
@@ -249,7 +297,6 @@ def usage(agent, answer):
                 f"{answer}: {', '.join(found.forbidden_reads)}. Run a new reviewer.",
                 err=True,
             )
-    out = usage_path(answer)
     out.write_text(found.model_dump_json(indent=2) + "\n")
     tokens = found.input_tokens + found.cache_read_tokens
     tokens += found.cache_write_5m_tokens + found.cache_write_1h_tokens

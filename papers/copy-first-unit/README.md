@@ -2,7 +2,7 @@
 
 Pythia-70m answers "A week has seven days and a year has twelve" with " days", and five similar prompts the same way: it copies the first clause's unit. An earlier study verified the route by which it copies. This paper asks whether the right answer is missing from the model, or present and outvoted. We measured the six wrong prompts and three prompts that copying answers right. The model barely knows the facts on their own: with only the second clause, one of the six right answers is its top token. No MLP at the second clause's subject writes the right answer into the top 1% of the vocabulary. Yet at the answer position the right answer reaches rank 2 to 4 by layer 4, where the copied unit leads. Switching off the three verified copy heads, or them and a fourth head, flips the answer on one prompt of six. So the right answer is present but weak, and the copy is spread over more units than the verified route names.
 
-**Status:** Preprint. Work left: #5094 (the coverage tail of the " days" explanation, and three units to revise).
+**Status:** Preprint. Work left: #6390 (the remaining picks above the 0.1% coverage-gain floor of the " days" explanation).
 
 ## Introduction
 
@@ -136,7 +136,7 @@ Pythia-70m copies the first clause's unit because the right unit is weak, not be
 - Knocking out attention edges (#5059) would show which heads beyond the route carry the copy.
 - What L4/H1 does (#5063), now that it is known to read the copied unit. On these prompts it lowers the copied unit, but too weakly to change an answer (`docs/analyses/copy-suppression-l4h1.md`).
 - Pythia SAEs (#5065) and a gradient-routed positive control (#5066) would test the copy another way.
-- The coverage tail of the " days" explanation, and the three units to revise (#5094).
+- The remaining picks above the 0.1% coverage-gain floor of the " days" explanation (#6390). Earlier work revised the three units (#5094).
 - The same measures on larger Pythia models would test whether the fact grows strong enough to win.
 - Whether the model can tell a wrong copy from a right one (#5074). The route's units can't, but a residual-stream direction after layer 2 does, modestly (`docs/analyses/copy-route-separation.md`).
 
