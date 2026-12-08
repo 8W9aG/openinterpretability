@@ -32,7 +32,11 @@ Pairs = Sequence[tuple[bool, bool]]  # (answer, label)
 
 
 def _rates(pairs: Pairs) -> tuple[int, int, int, int]:
-    """(true positives, false positives, false negatives, true negatives)."""
+    """(true positives, false positives, false negatives, true negatives).
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
+    """
     tp = sum(a and y for a, y in pairs)
     fp = sum(a and not y for a, y in pairs)
     fn = sum(not a and y for a, y in pairs)
@@ -40,7 +44,11 @@ def _rates(pairs: Pairs) -> tuple[int, int, int, int]:
 
 
 def balanced(pairs: Pairs) -> float | None:
-    """Mean of recall and specificity: the metric that `open-interpretability score` reports."""
+    """Mean of recall and specificity: the metric that `open-interpretability score` reports.
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
+    """
     tp, fp, fn, tn = _rates(pairs)
     if not tp + fn or not fp + tn:
         return None
@@ -48,19 +56,31 @@ def balanced(pairs: Pairs) -> float | None:
 
 
 def recall(pairs: Pairs) -> float | None:
-    """The share of active windows that the answers call active."""
+    """The share of active windows that the answers call active.
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
+    """
     tp, _, fn, _ = _rates(pairs)
     return tp / (tp + fn) if tp + fn else None
 
 
 def precision(pairs: Pairs) -> float | None:
-    """The share of windows called active that are active."""
+    """The share of windows called active that are active.
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
+    """
     tp, fp, _, _ = _rates(pairs)
     return tp / (tp + fp) if tp + fp else None
 
 
 def f1(pairs: Pairs) -> float | None:
-    """The harmonic mean of precision and recall."""
+    """The harmonic mean of precision and recall.
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
+    """
     tp, fp, fn, _ = _rates(pairs)
     return 2 * tp / (2 * tp + fp + fn) if tp + fn else None
 
@@ -79,6 +99,12 @@ def perturb(pairs: Pairs, test: str, rate: float, rng: random.Random) -> list[tu
     ``missing`` turns "active" answers to "inactive". ``extra`` turns "inactive" answers
     to "active". The labels never change. Each answer flips on its own draw, so a score
     with few such answers is still perturbed on average.
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
+        test: Perturbation mode, ``"missing"`` or ``"extra"``.
+        rate: Probability of flipping each targeted answer.
+        rng: Random number generator for Bernoulli flips.
     """
     target = test == "missing"  # the answer value that the test flips
     return [(not a if a == target and rng.random() < rate else a, y) for a, y in pairs]
@@ -89,6 +115,9 @@ def beats_chance(pairs: Pairs) -> bool:
 
     For balanced accuracy, both tests change the score by −rate·(recall − false-positive
     rate)/2 on average. So the score drops exactly when this holds.
+
+    Args:
+        pairs: Sequence of ``(answer, label)`` boolean pairs for one score.
     """
     tp, fp, fn, tn = _rates(pairs)
     return bool(tp + fn and fp + tn) and tp / (tp + fn) > fp / (fp + tn)
@@ -98,6 +127,9 @@ def check(scores: Sequence[Pairs]) -> dict:
     """Per test, rate and metric: the mean change and the share of scores that drop.
 
     A score counts when the metric is defined before and after. A tie counts as no drop.
+
+    Args:
+        scores: Sequence of ``(answer, label)`` sequences, one per scored record.
     """
     rng = random.Random(SEED)
     out: dict = {}
@@ -122,7 +154,11 @@ def check(scores: Sequence[Pairs]) -> dict:
 
 
 def summarise(changes: list[float]) -> dict:
-    """The number of scores, their mean change and the share that drop (a tie is no drop)."""
+    """The number of scores, their mean change and the share that drop (a tie is no drop).
+
+    Args:
+        changes: Score deltas across records for one test, rate, and metric.
+    """
     n = len(changes)
     return {
         "scores": n,
@@ -132,7 +168,11 @@ def summarise(changes: list[float]) -> dict:
 
 
 def pairs_of(windows) -> list[tuple[bool, bool]]:
-    """(answer, label) for each judged window."""
+    """(answer, label) for each judged window.
+
+    Args:
+        windows: Window objects with ``judged`` and ``label`` attributes.
+    """
     return [(w.judged, w.label) for w in windows if w.judged is not None]
 
 
@@ -140,6 +180,11 @@ def dump(value, depth: int = 0, inline_at: int = 3) -> str:
     """JSON indented down to ``inline_at`` levels, with each deeper value on one line.
 
     That keeps one rate of one test, with every metric, on one line of the file.
+
+    Args:
+        value: JSON-serializable object to format.
+        depth: Current nesting depth in the JSON tree.
+        inline_at: Depth at which nested values switch to single-line JSON.
     """
     if depth >= inline_at or not isinstance(value, dict):
         return json.dumps(value)

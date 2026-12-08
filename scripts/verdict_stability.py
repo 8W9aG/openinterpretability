@@ -39,7 +39,11 @@ def cli() -> None:
 
 
 def arms_option(default: tuple[str, ...]):
-    """``--arms a,b``: the repeat arms to work on."""
+    """``--arms a,b``: the repeat arms to work on.
+
+    Args:
+        default: Default arm names when the caller omits ``--arms``.
+    """
     return click.option(
         "--arms", default=",".join(default), show_default=True,
         callback=lambda _ctx, _param, value: tuple(value.split(",")),
@@ -50,7 +54,12 @@ def arms_option(default: tuple[str, ...]):
 @click.option("--probes", "n_probes", required=True, type=int)
 @arms_option(NEW)
 def prepare(n_probes, arms):
-    """Write a reviewer prompt that asks for ``--probes`` probes into each new arm."""
+    """Write a reviewer prompt that asks for ``--probes`` probes into each new arm.
+
+    Args:
+        n_probes: Number of probes requested in each review prompt.
+        arms: Arm subdirectory names to populate with prompts.
+    """
     from openinterpretability.cli_review import write_review_prompt
     from openinterpretability.core.schemas import AuditRecord
 
@@ -66,7 +75,12 @@ def prepare(n_probes, arms):
 @click.option("--agent-model", required=True, help="The repeat reviewers, as they reported.")
 @arms_option(NEW)
 def measure(agent_model, arms):
-    """Measure each answered repeat probe set on its unit (<arm>/result.json)."""
+    """Measure each answered repeat probe set on its unit (<arm>/result.json).
+
+    Args:
+        agent_model: Reviewer model identifier to record in each result.
+        arms: Arm subdirectory names to measure.
+    """
     from null_calibration import review_probes
 
     from openinterpretability.agents.reviewer import ProbeSet
@@ -95,7 +109,11 @@ def measure(agent_model, arms):
 
 
 def load(arms=(*ARMS, *NEW)) -> list[dict[str, dict]]:
-    """For each submission with every arm in ``arms`` measured: {arm: result}."""
+    """For each submission with every arm in ``arms`` measured: {arm: result}.
+
+    Args:
+        arms: Arm names required on a submission for loading.
+    """
     out = []
     for unit in sorted(WORK.glob("c*")):
         paths = {a: unit / a / "result.json" for a in arms}
@@ -105,13 +123,21 @@ def load(arms=(*ARMS, *NEW)) -> list[dict[str, dict]]:
 
 
 def pairwise(values: list[list]) -> float:
-    """The share of within-row pairs that are equal, over all rows."""
+    """The share of within-row pairs that are equal, over all rows.
+
+    Args:
+        values: Rows of rater labels to compare pairwise within each row.
+    """
     pairs = [a == b for row in values for a, b in itertools.combinations(row, 2)]
     return sum(pairs) / len(pairs)
 
 
 def fleiss(values: list[list]) -> float | None:
-    """Fleiss' κ for rows of equal length, each value one rater's category."""
+    """Fleiss' κ for rows of equal length, each value one rater's category.
+
+    Args:
+        values: Equal-length rows of rater category labels.
+    """
     n, k = len(values), len(values[0])
     cats = sorted({v for row in values for v in row})
     p_e = sum((sum(row.count(c) for row in values) / (n * k)) ** 2 for c in cats)
@@ -120,7 +146,12 @@ def fleiss(values: list[list]) -> float | None:
 
 
 def agreement(rows: list[dict], repeats=REPEATS) -> dict:
-    """Same-reviewer agreement on status and on VERIFIED, and on each gate."""
+    """Same-reviewer agreement on status and on VERIFIED, and on each gate.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        repeats: Arm names representing repeat reviews by the same reviewer.
+    """
     status = [[r[a]["outcome"] for a in repeats] for r in rows]
     verified = [[s == "VERIFIED" for s in row] for row in status]
     gates = sorted(rows[0][repeats[0]]["gates"])
@@ -137,13 +168,25 @@ def agreement(rows: list[dict], repeats=REPEATS) -> dict:
 
 
 def mean_of(rows: list[dict], arms, key: str) -> float:
-    """The mean of ``key`` over every arm's result that has it."""
+    """The mean of ``key`` over every arm's result that has it.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        arms: Arm names to aggregate across.
+        key: Metric key to average when present.
+    """
     values = [r[a][key] for r in rows for a in arms if r[a][key] is not None]
     return sum(values) / len(values)
 
 
 def noise_of(rows: list[dict], repeats, key: str = "balanced_accuracy") -> float:
-    """The pooled within-submission variance of ``key`` over the repeat arms."""
+    """The pooled within-submission variance of ``key`` over the repeat arms.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        repeats: Arm names representing repeat reviews by the same reviewer.
+        key: Metric key whose within-submission variance to compute.
+    """
     grid = [[r[a][key] for a in repeats] for r in rows]
     grid = [row for row in grid if None not in row]
     return sum(
@@ -152,7 +195,11 @@ def noise_of(rows: list[dict], repeats, key: str = "balanced_accuracy") -> float
 
 
 def variance(rows: list[dict]) -> dict:
-    """Balanced-accuracy variance: submission, same-reviewer noise and interaction."""
+    """Balanced-accuracy variance: submission, same-reviewer noise and interaction.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+    """
     noise = noise_of(rows, REPEATS)
     grid = [[r[a]["balanced_accuracy"] for a in ARMS] for r in rows]
     ss_rows, ss_cols, ss_res, _ = two_way(grid)
@@ -178,6 +225,10 @@ def report(out, arms):
 
     The variance split needs the crossover's arms, so other ``--arms`` report only the
     same-reviewer noise of balanced accuracy and specificity.
+
+    Args:
+        out: Output path for the JSON report.
+        arms: Arm names to analyze.
     """
     crossover = arms == REPEATS
     rows = load((*ARMS, *NEW) if crossover else arms)

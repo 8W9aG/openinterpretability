@@ -36,7 +36,11 @@ HEX64 = re.compile(r"[0-9a-f]{64}")
 
 
 def unscored(wiki_dir: Path = Path("wiki")) -> list[dict]:
-    """The neuron-pole records with no detection and no fuzzing score, VERIFIED first."""
+    """The neuron-pole records with no detection and no fuzzing score, VERIFIED first.
+
+    Args:
+        wiki_dir: Path to the wiki directory containing ``experiments/``.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     found = []
@@ -53,26 +57,43 @@ def unscored(wiki_dir: Path = Path("wiki")) -> list[dict]:
 
 
 def task_dir(record: str) -> Path:
-    """``exchange/score-backfill/<pole slug>/<experiment id>/``."""
+    """``exchange/score-backfill/<pole slug>/<experiment id>/``.
+
+    Args:
+        record: Path to the experiment record JSON file under ``wiki/experiments``.
+    """
     path = Path(record)
     return WORK / path.relative_to("wiki/experiments").parent / path.stem
 
 
 def seed_of(record: str) -> int:
-    """A seed from the experiment id, so the same record always draws the same windows."""
+    """A seed from the experiment id, so the same record always draws the same windows.
+
+    Args:
+        record: Path to the experiment record JSON file.
+    """
     return int.from_bytes(hashlib.sha256(Path(record).stem.encode()).digest()[:4], "big")
 
 
 def sha256(path: Path) -> str:
-    """The file's SHA-256, as hex."""
+    """The file's SHA-256, as hex.
+
+    Args:
+        path: File to hash.
+    """
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def corpus_for(row: dict, known: dict[str, Path | None]) -> Path | None:
-    """The record's scan corpus on disk, rebuilt once per SHA-256; None if it can't be.
+    """Return the record's scan corpus path, or None if it cannot be rebuilt.
 
-    A hash that is not 64 lowercase hex digits gives None, because the hash names the file.
-    A file on disk whose SHA-256 is not the hash is deleted and rebuilt.
+    Rebuilds each SHA-256 once. A hash that is not 64 lowercase hex digits gives None,
+    because the hash names the file. A file on disk whose SHA-256 differs is deleted
+    and rebuilt.
+
+    Args:
+        row: Unscored record entry from ``unscored`` with ``record`` and ``corpus_sha256``.
+        known: Cache mapping corpus SHA-256 digests to resolved paths or ``None``.
     """
     sha = row["corpus_sha256"]
     if sha is None or not HEX64.fullmatch(sha):
@@ -99,7 +120,11 @@ def main() -> None:
 @main.command()
 @click.option("--limit", type=int, default=None, help="Only the first N records.")
 def emit(limit: int | None) -> None:
-    """Write every unscored record's judge task, skipping those already written."""
+    """Write every unscored record's judge task, skipping those already written.
+
+    Args:
+        limit: Maximum number of unscored records to process, or ``None`` for all.
+    """
     rows = unscored()[:limit]
     known: dict[str, Path | None] = {sha256(CORPUS): CORPUS} if CORPUS.exists() else {}
     skipped = []
@@ -125,7 +150,11 @@ def emit(limit: int | None) -> None:
 @main.command()
 @click.option("--judge", required=True, help="The model that answered, e.g. claude-haiku-5-5.")
 def collect(judge: str) -> None:
-    """Score every answered task, and write one row per record to the backfill file."""
+    """Score every answered task, and write one row per record to the backfill file.
+
+    Args:
+        judge: Judge model name without the ``external/`` prefix.
+    """
     rows = []
     for row in unscored():
         out = task_dir(row["record"])

@@ -153,7 +153,6 @@ scripts/syntax_close_paths.py::attribution_of
 scripts/syntax_close_paths.py::neuron_rows
 scripts/syntax_close_readers.py::values_zeroed
 scripts/syntax_close_readers.py::stretch_rows
-scripts/syntax_controls.py::stability
 scripts/syntax_controls.py::kinds
 scripts/syntax_controls.py::stability_command
 scripts/syntax_followups.py::qwen_ablation_rows
@@ -162,7 +161,6 @@ scripts/syntax_probes.py::distance_rows
 scripts/syntax_probes.py::joint_ablation_rows
 scripts/syntax_probes.py::probe_rows
 scripts/syntax_probes.py::trace_row
-scripts/train_resting.py::training_tokens
 scripts/train_resting.py::train_command
 scripts/untrained_null.py::scan
 scripts/untrained_null.py::summary

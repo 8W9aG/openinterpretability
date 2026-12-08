@@ -32,6 +32,9 @@ def units(wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[tuple[list, object]]:
     """Each native pole's or head's experiments, oldest first, without set-aside ones.
 
     Each comes with the pole's standing, which the site's false-discovery number reads.
+
+    Args:
+        wiki_dir: Path to the wiki directory holding experiment records and errata.
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.standing import native_standings
@@ -48,7 +51,11 @@ def units(wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[tuple[list, object]]:
 
 
 def attempts(pole: list) -> dict:
-    """How many experiments, all and independent, until the first VERIFIED (or in all)."""
+    """How many experiments, all and independent, until the first VERIFIED (or in all).
+
+    Args:
+        pole: Chronological non-set-aside experiment entries for one unit.
+    """
     first = next((i for i, e in enumerate(pole) if e.record.verdict.status == "VERIFIED"), None)
     tried = pole if first is None else pole[: first + 1]
     return {
@@ -60,13 +67,23 @@ def attempts(pole: list) -> dict:
 
 
 def selection(pole: list) -> str:
-    """How the unit was first chosen: its first experiment's provenance."""
+    """How the unit was first chosen: its first experiment's provenance.
+
+    Args:
+        pole: Chronological experiment entries for one unit.
+    """
     provenance = pole[0].record.submission.provenance
     return provenance.selection if provenance else "unknown"
 
 
 def shares(rows: list[dict], records: int, verified_records: int) -> dict:
-    """VERIFIED per record, per unit and per attempt (units ever VERIFIED / attempts spent)."""
+    """VERIFIED per record, per unit and per attempt (units ever VERIFIED / attempts spent).
+
+    Args:
+        rows: Per-unit attempt summaries from ``attempts``.
+        records: Total non-set-aside experiment records across all units.
+        verified_records: Count of ``VERIFIED`` records among ``records``.
+    """
     ever = sum(r["verified"] for r in rows)
     spent = sum(r["all"] for r in rows)
     spent_independent = sum(r["independent"] for r in rows)
@@ -82,7 +99,11 @@ def shares(rows: list[dict], records: int, verified_records: int) -> dict:
 
 
 def union_bound(claims: list[tuple[float, int]]) -> dict:
-    """Expected false discoveries: today's sum of 1 − P, and min(1, k·(1 − P)) for k tries."""
+    """Expected false discoveries: today's sum of 1 − P, and min(1, k·(1 − P)) for k tries.
+
+    Args:
+        claims: ``(p_useful, independent_tries)`` pairs for current ``VERIFIED`` standings.
+    """
     today = sum(1 - p for p, _ in claims)
     bound = sum(min(1.0, k * (1 - p)) for p, k in claims)
     n = len(claims)
@@ -96,7 +117,11 @@ def union_bound(claims: list[tuple[float, int]]) -> dict:
 
 
 def first_verified_scores(rows: list[dict]) -> list[dict]:
-    """The held-out scores of each unit's first VERIFIED record, tagged first try or later."""
+    """The held-out scores of each unit's first VERIFIED record, tagged first try or later.
+
+    Args:
+        rows: Per-unit attempt summaries from ``attempts``.
+    """
     out = []
     for r in rows:
         scores = r["first"].record.verdict.explanation_scores if r["first"] else None
@@ -112,7 +137,12 @@ def first_verified_scores(rows: list[dict]) -> list[dict]:
 
 
 def first_vs_later(scored: list[dict], kind: str) -> dict:
-    """First-try minus later, within judge and pooled, with a bootstrap interval."""
+    """First-try minus later, within judge and pooled, with a bootstrap interval.
+
+    Args:
+        scored: Held-out score rows from ``first_verified_scores``.
+        kind: Score metric key to compare, such as ``"detection"`` or ``"fuzzing"``.
+    """
     from verified_vs_detection import within_judge
 
     first = [r[kind] for r in scored if r["status"] == "VERIFIED" and r[kind] is not None]
@@ -125,8 +155,12 @@ def first_vs_later(scored: list[dict], kind: str) -> dict:
     }  # fmt: skip
 
 
-def report(units_: list[tuple[list, object]]) -> dict:
-    """Every number the write-up uses."""
+def report(units_: list[tuple[list, object]]) -> dict:  # long-function: nested counts docstring
+    """Every number the write-up uses.
+
+    Args:
+        units_: ``(pole, standing)`` pairs from ``units``.
+    """
     poles = [p for p, _ in units_]
     rows = [attempts(p) | {"pole": p, "standing": s} for p, s in units_]
     records = sum(len(p) for p in poles)
@@ -139,6 +173,12 @@ def report(units_: list[tuple[list, object]]) -> dict:
         by_model[r["pole"][0].record.submission.identifier.model_name].append(r)
 
     def counts(group, key):
+        """Count verified units in ``group`` by their attempt count under ``key``.
+
+        Args:
+            group: Per-unit attempt summaries to filter to verified units.
+            key: Row field to count, such as ``"all"`` or ``"independent"``.
+        """
         return dict(sorted(Counter(r[key] for r in group if r["verified"]).items()))
 
     # The site's claims: current VERIFIED standings, each at its weakest agreeing review
