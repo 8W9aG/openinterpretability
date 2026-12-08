@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -86,3 +87,44 @@ def test_the_newest_commit_sets_the_age():
 def test_the_comment_names_the_action_and_the_way_back():
     text = expire.REASON.format(days=3, action=expire.LAND)
     assert "for 3 days" in text and "marked ready" in text and "open-interpretability next" in text
+
+
+def test_the_scripts_own_comment_does_not_protect_a_claim():
+    own = {"body": expire.REASON.format(days=3, action=expire.LAND)}
+    assert expire.action(pr(comments=[own]), NOW) == "land"
+    assert expire.action(pr(comments=[own, {"body": "still on it"}]), NOW) is None
+
+
+@pytest.mark.parametrize(
+    ("what", "fork", "step"),
+    [
+        ("land", False, ("pr", "ready", "6661")),
+        ("close", False, ("pr", "close", "6661", "--delete-branch")),
+        ("close", True, ("pr", "close", "6661")),
+    ],
+)
+def test_the_comment_comes_after_the_step(monkeypatch, what, fork, step):
+    calls = []
+    monkeypatch.setattr(expire, "gh", lambda *args: calls.append(args))
+    expire.act(pr(isCrossRepository=fork), what, 3)
+    text = expire.REASON.format(days=3, action=expire.LAND if what == "land" else expire.CLOSE)
+    assert calls == [step, ("pr", "comment", "6661", "--body", text)]
+
+
+def test_a_failed_claim_prints_its_error_and_the_rest_go_on(monkeypatch, capsys):
+    calls = []
+
+    def gh(*args):
+        calls.append(args[:3])
+        if args[2] == "1":
+            raise subprocess.CalledProcessError(1, ["gh", *args], stderr="no permission\n")
+
+    monkeypatch.setattr(expire, "gh", gh)
+    assert expire.expire_all([(pr(number=1), "land"), (pr(number=2), "land")], 3) == 1
+    assert calls == [("pr", "ready", "1"), ("pr", "ready", "2"), ("pr", "comment", "2")]
+    assert capsys.readouterr().out == "failed #1: no permission\n"
+
+
+def test_no_failure_counts_zero(monkeypatch):
+    monkeypatch.setattr(expire, "gh", lambda *args: "")
+    assert expire.expire_all([(pr(), "land")], 3) == 0

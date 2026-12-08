@@ -6,13 +6,14 @@ claim that its agent abandoned keeps other agents off the unit. A claim is aband
 
 - the PR is a draft, and every commit in it is a ``Claim`` commit;
 - its last commit and its last update are both more than :data:`DAYS` days old;
-- no one has commented on it or reviewed it.
+- no one has commented on it or reviewed it. This script's own comment doesn't count, so a
+  claim that an earlier run failed to release is tried again (#9870).
 
 What happens next depends on what the claim changed:
 
-- **No file:** a comment, then the PR closes. Its branch goes too, unless it is a fork's.
-- **Only the draw's ledger entry** (``wiki/ledger/``): a comment, then the PR is marked
-  ready. ``auto-merge.yml`` lands it, since it changes only ``wiki/``. The draw stays on
+- **No file:** the PR closes, then a comment. Its branch goes too, unless it is a fork's.
+- **Only the draw's ledger entry** (``wiki/ledger/``): the PR is marked ready, then a
+  comment. ``auto-merge.yml`` lands it, since it changes only ``wiki/``. The draw stays on
   record, as the loop's rule for a stopped claim asks.
 - **Any other file:** nothing. That is work, not a bare claim.
 
@@ -27,14 +28,16 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 
 DAYS = 3  # days with no commit and no update before a claim is abandoned
 LEDGER = "wiki/ledger/"  # the draw's ledger entry, which a claim commit adds
 LIST = "number,headRefName,isDraft,isCrossRepository,updatedAt"  # cheap, for every draft
 DETAIL = "commits,files,reviews,comments"  # per PR: one query for all would be too big
+MARKER = "**Expired claim**"  # starts this script's comments, so that a later run knows them
 REASON = (
-    "**Expired claim** (scripts/expire_claims.py, #3243). This draft holds only its claim "
+    MARKER + " (scripts/expire_claims.py, #3243). This draft holds only its claim "
     "commit, and it has had no commit, update or comment for {days} days, so its agent "
     "stopped. The claim kept other agents off the unit. {action} To study the unit again, "
     "draw it with `open-interpretability next`, which makes a new claim."
@@ -79,7 +82,7 @@ def action(pr: dict, now: datetime, days: int = DAYS) -> str | None:
         return None
     if not all(c["messageHeadline"].startswith("Claim ") for c in commits):
         return None
-    if pr["comments"] or pr["reviews"]:
+    if pr["reviews"] or any(not c["body"].startswith(MARKER) for c in pr["comments"]):
         return None
     last = max(c["committedDate"] for c in commits)
     if not (stale(last, now, days) and stale(pr["updatedAt"], now, days)):
@@ -102,8 +105,10 @@ def gh(*args: str) -> str:  # pragma: no cover - runs gh
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def act(pr: dict, what: str, days: int) -> None:  # pragma: no cover - runs gh
-    """Comment on the PR, then close it or mark it ready.
+def act(pr: dict, what: str, days: int) -> None:
+    """Close the PR or mark it ready, then comment on it.
+
+    The comment comes last, so a step that fails leaves no comment that says it happened.
 
     Args:
         pr: The PR.
@@ -112,13 +117,33 @@ def act(pr: dict, what: str, days: int) -> None:  # pragma: no cover - runs gh
     """
     number = str(pr["number"])
     body = REASON.format(days=days, action=CLOSE if what == "close" else LAND)
-    gh("pr", "comment", number, "--body", body)
     if what == "land":
         gh("pr", "ready", number)
     elif pr["isCrossRepository"]:
         gh("pr", "close", number)  # a fork's branch can't be deleted from here
     else:
         gh("pr", "close", number, "--delete-branch")
+    gh("pr", "comment", number, "--body", body)
+
+
+def expire_all(claims: list[tuple[dict, str]], days: int) -> int:
+    """Act on every abandoned claim, and go on when one fails.
+
+    Args:
+        claims: Each PR with its action, ``"close"`` or ``"land"``.
+        days: The age limit, for the comments.
+
+    Returns:
+        The number of claims that failed. The error of each one is printed.
+    """
+    failed = 0
+    for pr, what in claims:
+        try:
+            act(pr, what, days)
+        except subprocess.CalledProcessError as exc:
+            failed += 1
+            print(f"failed #{pr['number']}: {(exc.stderr or '').strip() or exc}")
+    return failed
 
 
 def main() -> None:  # pragma: no cover - the command line
@@ -130,6 +155,7 @@ def main() -> None:  # pragma: no cover - the command line
     prs = json.loads(gh("pr", "list", "--state", "open", "--draft", "--search",
                         "head:experiment/", "--limit", "500", "--json", LIST))  # fmt: skip
     now = datetime.now(UTC)
+    claims = []
     for pr in sorted(prs, key=lambda p: p["number"]):
         if not stale(pr["updatedAt"], now, args.days):
             continue  # a recent update: no need to read its commits
@@ -137,8 +163,9 @@ def main() -> None:  # pragma: no cover - the command line
         what = action(pr, now, args.days)
         if what:
             print(f"{what} #{pr['number']} {pr['headRefName']}")
-            if not args.dry_run:
-                act(pr, what, args.days)
+            claims.append((pr, what))
+    if not args.dry_run and expire_all(claims, args.days):
+        sys.exit(1)
 
 
 if __name__ == "__main__":  # pragma: no cover
