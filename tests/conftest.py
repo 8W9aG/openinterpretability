@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import faulthandler
 import os
-import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -95,9 +94,27 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
         return
     left = temp_leftovers(Path(tempfile.gettempdir()))
     if left:
-        print(f"\nThe tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
-              + ", ".join(left[:20]), file=sys.stderr)  # fmt: skip
+        session.config.temp_left = left
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    """Name the entries that failed the run, near its last line (#9983).
+
+    The last line counts only tests, so it says "passed" when a leftover fails the run.
+    pytest calls this after :func:`pytest_sessionfinish`.
+
+    Args:
+        terminalreporter: pytest's reporter, which writes the summary.
+        config: The session's config, with ``temp_left`` when the tests left entries.
+    """
+    left = getattr(config, "temp_left", None)
+    if left:
+        terminalreporter.section("files left in the temporary folder", red=True)
+        terminalreporter.write_line(
+            f"FAILED: the tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
+            + ", ".join(left[:20])
+        )
 
 
 def timeout_of(node, config) -> float | None:
