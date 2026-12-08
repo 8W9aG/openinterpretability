@@ -34,15 +34,13 @@ openinterpretability/cli_score_helpers.py::_write_task
 openinterpretability/cli_score_helpers.py::_score_task
 openinterpretability/cli_score_helpers.py::_summary
 openinterpretability/cli_submission.py::read_specificity
-openinterpretability/corpus.py::_sample_hub
+openinterpretability/corpus_helpers.py::_sample_hub
 openinterpretability/crossref.py::crossref
 openinterpretability/crossref.py::describe
 openinterpretability/crossref.py::format_for_reviewer
-openinterpretability/evidence.py::_Texts.taggers
 openinterpretability/evidence.py::scan_evidence
-openinterpretability/evidence.py::load_texts
-openinterpretability/evidence.py::run_scan
 openinterpretability/evidence.py::scan_provenance
+openinterpretability/evidence_helpers.py::_Texts.taggers
 openinterpretability/explain_land.py::land_record
 openinterpretability/explain_print.py::print_result
 openinterpretability/explanation_registry.py::registry_mismatches
