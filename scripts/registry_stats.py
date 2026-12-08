@@ -63,7 +63,11 @@ SELECT kind, model_name, layer, pole, outcome, active_share, epoch(drawn_at) AS 
 
 
 def load(site_dir: Path) -> tuple[list[dict], list[dict], list[dict]]:
-    """Return the random units, the readings of each hypothesis and the draws."""
+    """Return the random units, the readings of each hypothesis and the draws.
+
+    Args:
+        site_dir: The built site directory that holds the parquet files.
+    """
     con = duckdb.connect()
     data = site_dir / "data"
     # The paths are local files the build wrote, not user input.
@@ -87,13 +91,24 @@ def load(site_dir: Path) -> tuple[list[dict], list[dict], list[dict]]:
 
 
 def _rows(con, sql: str) -> list[dict]:
+    """Run ``sql`` on ``con`` and return each row as a dictionary.
+
+    Args:
+        con: The DuckDB connection to query.
+        sql: The SQL query string to run.
+    """
     cur = con.execute(sql)
     cols = [d[0] for d in cur.description]
     return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
 
 def rates(units: list[dict], **group) -> dict:
-    """Count verdicts for ``units``: first reading, standing and any reading VERIFIED."""
+    """Count verdicts for ``units``: first reading, standing and any reading VERIFIED.
+
+    Args:
+        units: The random unit records to count.
+        **group: The grouping fields to include in the output row.
+    """
     n = len(units)
     first = Counter(u["status"] for u in units)
     standing = Counter(u["unit_status"] for u in units)
@@ -112,6 +127,11 @@ def homogeneity_p(units: list[dict], key: str, seed: int = 0) -> float:
 
     The statistic is Pearson's chi-square on the groups × (VERIFIED, not) table. The
     permutations shuffle the verdicts over the units.
+
+    Args:
+        units: The random unit records to test.
+        key: The unit field that defines the groups.
+        seed: The random seed for shuffling verdicts.
     """
     groups = [u[key] for u in units]
     hits = [u["status"] == "VERIFIED" for u in units]
@@ -126,6 +146,12 @@ def homogeneity_p(units: list[dict], key: str, seed: int = 0) -> float:
 
 
 def _chi_square(groups: list, hits: list[bool]) -> float:
+    """Return Pearson's chi-square statistic for ``hits`` across ``groups``.
+
+    Args:
+        groups: The group label for each unit.
+        hits: Whether the first reading verified each unit.
+    """
     n, k = len(hits), sum(hits)
     if k in (0, n):
         return 0.0
@@ -143,6 +169,10 @@ def scan_stops(units: list[dict], draws: list[dict]) -> list[dict]:
 
     Only draws since the first recorded neuron-pole draw count. Before it a stopped scan
     left no file, so its share can't be known.
+
+    Args:
+        units: The random unit records.
+        draws: The recorded random draw rows.
     """
     poles = [d for d in draws if d["kind"] == "mlp_neuron_pole"]
     if not poles:
@@ -233,6 +263,9 @@ def replications(readings: list[dict]) -> list[dict]:
     """Compare each later reading of a hypothesis with its first reading.
 
     Pairs are split by whether the later reviewer is the first reviewer's model.
+
+    Args:
+        readings: The hypothesis reading rows, oldest first within each group.
     """
     by_hypothesis = defaultdict(list)
     for r in readings:
@@ -275,7 +308,13 @@ def replications(readings: list[dict]) -> list[dict]:
 
 
 def report(units: list[dict], readings: list[dict], draws: list[dict]) -> list[dict]:
-    """Every table's rows, each with a ``table`` key."""
+    """Every table's rows, each with a ``table`` key.
+
+    Args:
+        units: The random unit records.
+        readings: The hypothesis reading rows.
+        draws: The recorded random draw rows.
+    """
     rows = []
     for model in sorted({u["model_name"] for u in units}):
         mine = [u for u in units if u["model_name"] == model]
@@ -318,7 +357,12 @@ def report(units: list[dict], readings: list[dict], draws: list[dict]) -> list[d
 )
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(site_dir: Path, out: Path) -> None:
-    """Write one JSON row per table cell group to ``out``."""
+    """Write one JSON row per table cell group to ``out``.
+
+    Args:
+        site_dir: The built site directory that holds the parquet files.
+        out: The JSONL file path to write.
+    """
     units, readings, draws = load(site_dir)
     rows = report(units, readings, draws)
     out.write_text("".join(json.dumps(row, default=str) + "\n" for row in rows))

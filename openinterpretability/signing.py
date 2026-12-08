@@ -56,6 +56,10 @@ class SignatureOutsideWindow(SignatureError):
 
     The key is revoked or expired (``valid-before``), or not yet valid (``valid-after``).
     The signature then vouches for nothing, and the record must be reproduced.
+
+    Args:
+        principal: Signer principal whose key created the signature.
+        at: Verification timestamp, or ``None`` for the current time.
     """
 
     def __init__(self, principal: str, at: datetime | None):
@@ -68,12 +72,21 @@ class SignatureOutsideWindow(SignatureError):
 
 
 def signature_path(record_path: Path) -> Path:
-    """Where the signature of ``record_path`` goes: the same name plus ``.sig``."""
+    """Where the signature of ``record_path`` goes: the same name plus ``.sig``.
+
+    Args:
+        record_path: Path to the signed record file.
+    """
     return record_path.with_name(record_path.name + ".sig")
 
 
 def sign_record(record_path: Path, key: Path) -> Path:
-    """Sign ``record_path`` with the private SSH ``key``; returns the signature's path."""
+    """Sign ``record_path`` with the private SSH ``key`` and return the signature's path.
+
+    Args:
+        record_path: Path to the record file to sign.
+        key: Path to the private SSH signing key.
+    """
     sig = signature_path(record_path)
     sig.unlink(missing_ok=True)  # ssh-keygen refuses to overwrite
     _ssh_keygen("-Y", "sign", "-f", str(key), "-n", NAMESPACE, str(record_path))
@@ -92,6 +105,10 @@ def auto_sign(record_path: Path, allowed_signers: Path = ALLOWED_SIGNERS) -> str
     Returns the signer's principal. Returns ``None`` when signing is off
     (``OPENINTERPRETABILITY_AUTO_SIGN=0``), when there is no key, or when the key isn't in
     ``allowed_signers``. An untrusted signature would only make CI fail.
+
+    Args:
+        record_path: Path to the archived record file to sign.
+        allowed_signers: Path to the OpenSSH allowed-signers file.
     """
     if _auto_sign_disabled():
         return None
@@ -160,6 +177,11 @@ def verify_record(
     :class:`SignatureOutsideWindow` if a listed key made the signature but is not valid
     at ``at``. Raises :class:`SignatureError` if a signature exists but no allowed signer
     made it over these exact bytes.
+
+    Args:
+        record_path: Path to the record file to verify.
+        allowed_signers: Content of the OpenSSH allowed-signers file.
+        at: Timestamp for checking key validity windows, or ``None`` for now.
     """
     sig = signature_path(record_path)
     if not sig.exists():
@@ -177,7 +199,11 @@ def verify_record(
 
 
 def without_windows(allowed_signers: str) -> str:
-    """``allowed_signers`` with every ``valid-after`` and ``valid-before`` option removed."""
+    """``allowed_signers`` with every ``valid-after`` and ``valid-before`` option removed.
+
+    Args:
+        allowed_signers: Content of an OpenSSH allowed-signers file.
+    """
     window = re.compile(r'\bvalid-(?:after|before)=(?:"[^"]*"|[^,\s]*),?')
     lines = (window.sub("", line) for line in allowed_signers.splitlines())
     return "\n".join(re.sub(r",(?=\s)", "", line) for line in lines) + "\n"
@@ -194,6 +220,9 @@ def _check_times_readable(stderr: str) -> None:
     If ``ssh-keygen`` cannot read a time, it ignores the signer line. Then a good
     signature looks like a signature from a key outside its window. This error says
     the true cause: the ``ssh-keygen`` on ``PATH`` is too old.
+
+    Args:
+        stderr: Standard error text from an ``ssh-keygen`` command.
     """
     match = _UNREADABLE_TIME.search(stderr)
     if match:
@@ -206,7 +235,13 @@ def _check_times_readable(stderr: str) -> None:
 
 
 def _signed_by(record_path: Path, allowed_signers: str, at: datetime | None):
-    """(principal who signed at ``at`` or ``None``, whether any listed key matched)."""
+    """(principal who signed at ``at`` or ``None``, whether any listed key matched).
+
+    Args:
+        record_path: Path to the record file to check.
+        allowed_signers: Content of the OpenSSH allowed-signers file.
+        at: Timestamp for checking key validity windows, or ``None`` for now.
+    """
     sig = signature_path(record_path)
     when = [] if at is None else [f"-Overify-time={at.astimezone(UTC):%Y%m%d%H%M%S}Z"]
     with tempfile.NamedTemporaryFile("w", suffix=".allowed_signers", delete=False) as fh:
@@ -243,9 +278,17 @@ def landing_times(ref: str = "HEAD") -> dict[Path, datetime]:
     time GitHub sets, which a pull request's author can't choose. A record not on ``ref``
     (e.g., one a pull request adds) is absent. It is checked at the current time. In a
     shallow clone the history is incomplete, so this returns nothing.
+
+    Args:
+        ref: Git ref whose first-parent history sets each record's landing time.
     """
 
     def git(*args: str) -> str:
+        """Run a git command and return stripped standard output.
+
+        Args:
+            *args: Arguments for ``git``.
+        """
         return subprocess.run(["git", *args], capture_output=True, text=True).stdout.strip()
 
     root = git("rev-parse", "--show-toplevel")
@@ -271,6 +314,10 @@ def allowed_signers_text(path: Path = ALLOWED_SIGNERS, base_ref: str | None = No
 
     CI gives the pull request's base branch, so a pull request can't trust its own key. A
     missing file gives an empty string, which trusts no key.
+
+    Args:
+        path: Path to the allowed-signers file relative to the repository or disk.
+        base_ref: Git ref to read the file from, or ``None`` to read from disk.
     """
     if base_ref:
         shown = subprocess.run(
@@ -291,6 +338,11 @@ def needs_reproduction(paths: list[str], allowed_signers: str, landed: dict) -> 
     It is False only when each record is an experiment record whose signature verifies at
     the time it landed (``landed``, from :func:`landing_times`). A missing, bad or
     out-of-window signature, another record kind or any error gives True.
+
+    Args:
+        paths: Changed file paths to check against signature rules.
+        allowed_signers: Content of the OpenSSH allowed-signers file.
+        landed: Map from resolved record paths to their landing timestamps.
     """
     try:
         for name in paths:
@@ -309,6 +361,9 @@ def _gate(argv: list[str]) -> int:
 
     CI runs this file from the base branch with ``python3 -I``. It imports only the standard
     library, so the job needs no install, and a pull request can't change its own gate.
+
+    Args:
+        argv: Command-line arguments after the script name.
     """
     if len(argv) < 3 or argv[:2] != ["gate", "--base-ref"]:
         print("usage: signing.py gate --base-ref REF FILE...", file=sys.stderr)
@@ -320,6 +375,12 @@ def _gate(argv: list[str]) -> int:
 
 
 def _ssh_keygen(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    """Run ``ssh-keygen`` with ``args`` and return the completed process.
+
+    Args:
+        *args: Arguments for ``ssh-keygen``.
+        check: Raise :class:`SignatureError` on a non-zero exit code when true.
+    """
     result = subprocess.run(["ssh-keygen", *args], capture_output=True, text=True)
     if check and result.returncode != 0:
         raise SignatureError(f"ssh-keygen {args[1]} failed: {result.stderr.strip()}")

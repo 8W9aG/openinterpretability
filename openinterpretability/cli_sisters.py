@@ -108,6 +108,15 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     correlated with every pole of the first model, so a row says whether the match is
     mutual. Poles already in --out for that
     model are skipped, so a run can resume.
+
+    Args:
+        wiki_dir: The registry root holding archived audit records.
+        model_name: Match only this model's VERIFIED poles, or ``None`` for all models.
+        others: Target model names to search, or empty for the default pairs.
+        corpus: JSONL corpus file that both models read.
+        path: Destination JSONL file for matched sister rows.
+        k: Number of top-correlated poles to keep per pole and model.
+        device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.evidence import read_corpus
@@ -120,6 +129,12 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     records = load_archive(wiki_dir)
 
     def load(name, revision):  # not cached: each stage frees its model before the next
+        """Load ``name`` at ``revision``, in float32 on --device.
+
+        Args:
+            name: The model.
+            revision: Its revision, or None for the latest.
+        """
         return _load(name, revision, device)
 
     wrote = sisters(

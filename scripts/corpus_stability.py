@@ -40,7 +40,11 @@ def cli() -> None:
 
 
 def _first_readings(wiki: Path) -> list[Path]:
-    """First experiments of random native neuron poles, protocol 0.8, on the default corpus."""
+    """First experiments of random native neuron poles, protocol 0.8, on the default corpus.
+
+    Args:
+        wiki: Root directory of the wiki containing experiment records.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     first: dict[str, tuple[str, Path]] = {}
@@ -72,7 +76,13 @@ def _first_readings(wiki: Path) -> list[Path]:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--seed", default=0, show_default=True)
 def select(wiki_dir: Path, out: Path, seed: int) -> None:
-    """Write the sample: PER_CELL records per model, VERIFIED and not, at random."""
+    """Write the sample: PER_CELL records per model, VERIFIED and not, at random.
+
+    Args:
+        wiki_dir: Root directory of the wiki containing experiment records.
+        out: Output JSON path for the sampled record paths.
+        seed: Random seed for stratified sampling.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     cells: dict[tuple[str, bool], list[str]] = {}
@@ -89,6 +99,12 @@ def select(wiki_dir: Path, out: Path, seed: int) -> None:
 
 
 def _scan_path(scans: Path, record_path: str) -> Path:
+    """Return the scan evidence path for ``record_path`` under ``scans``.
+
+    Args:
+        scans: Directory storing rescanned evidence files.
+        record_path: Path string of the audit record.
+    """
     return scans / (record_path.replace("/", "--") + ".ev.json")
 
 
@@ -98,7 +114,14 @@ def _scan_path(scans: Path, record_path: str) -> Path:
 @click.option("--scans", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--device", default="auto", show_default=True)
 def rescan(sample: Path, corpus: Path, scans: Path, device: str) -> None:
-    """Scan each record's pole on ``corpus``, as the record's scan was set up."""
+    """Scan each record's pole on ``corpus``, as the record's scan was set up.
+
+    Args:
+        sample: JSON file listing sampled record paths.
+        corpus: Alternative corpus JSONL path to scan against.
+        scans: Directory where rescanned evidence files go.
+        device: Compute device name for the audit command.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     scans.mkdir(parents=True, exist_ok=True)
@@ -124,7 +147,15 @@ def rescan(sample: Path, corpus: Path, scans: Path, device: str) -> None:
 
 
 def judge_with(record, scale: float, histogram, confounds, tokenizer) -> dict:
-    """The verdict that ``record``'s stored results get with a scan's scale and statistics."""
+    """The verdict that ``record``'s stored results get with a scan's scale and statistics.
+
+    Args:
+        record: Validated audit record to re-evaluate.
+        scale: Maximum activation scale from the scan.
+        histogram: Activation histogram for computing active share, or None.
+        confounds: Confound profile for baseline predictions, or None.
+        tokenizer: Model tokenizer for confound feature extraction.
+    """
     import openinterpretability.agents.reviewer as rv
     from openinterpretability.agents.review_measurements import _delta_agrees
     from openinterpretability.harness.confounds import baseline_predictions
@@ -169,7 +200,14 @@ def judge_with(record, scale: float, histogram, confounds, tokenizer) -> dict:
 @click.option("--corpus", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def judge(sample: Path, scans: Path, corpus: Path, out: Path) -> None:
-    """Judge each record with its own scan (the control) and with the other corpus's scan."""
+    """Judge each record with its own scan (the control) and with the other corpus's scan.
+
+    Args:
+        sample: JSON file listing sampled record paths.
+        scans: Directory storing rescanned evidence files.
+        corpus: Alternative corpus JSONL path for the control check.
+        out: Output JSONL path for per-record comparison rows.
+    """
     from transformers import AutoTokenizer
 
     from openinterpretability.core.examples import Histogram

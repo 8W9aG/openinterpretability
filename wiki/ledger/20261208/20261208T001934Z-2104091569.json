@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-08T00:19:34Z","seed":2104091569,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L1/N2755-positive","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 1 --neuron 2755 --pole positive --selection attribution","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.1"}

@@ -315,15 +315,19 @@ module = "openinterpretability.core.schemas"
 implicit_reexport = true
 
 [tool.interrogate]
-# Docstring coverage of openinterpretability/ and scripts/, private functions included (#3938).
-# Raise fail-under as coverage rises, to 100, never lower it. Magic methods and __init__ are
-# skipped: a class's docstring describes its constructor's arguments.
-fail-under = 96
+# Docstring coverage of openinterpretability/ and scripts/, private functions included (#3938, #5443).
+# Magic methods and __init__ are skipped: a class's docstring describes its constructor's arguments.
+# LLM-schema Pydantic models stay docstring-free so Pydantic does not inject prose into JSON schemas
+# (.claude/skills/commenting/SKILL.md).
+fail-under = 100
 ignore-magic = true
 ignore-init-method = true
 ignore-private = false
 ignore-semiprivate = false
 ignore-module = false
+ignore-regex = [
+    "^(DetectionAnswer|FuzzingAnswer|Section|Narrative|ReportedNarrative|CounterfactualDraft|HypothesisDraft|AdversarialProbe|ProbeSet|SelfCheckDraft)$",
+]
 
 [tool.mutmut]
 # Mutation testing of the code that decides verdicts (#5763): `make mutation`, by hand.

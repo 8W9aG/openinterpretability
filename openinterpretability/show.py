@@ -33,6 +33,10 @@ def show(path: Path, full: bool = False) -> str:
 
     For a directory, it lists every experiment on the unit, oldest first, with each
     page's Discussion.
+
+    Args:
+        path: File or unit directory to summarise.
+        full: Show full prompts, notes and examples without clipping.
     """
     if path.is_dir():
         return show_unit(path, full)
@@ -52,7 +56,12 @@ def show(path: Path, full: bool = False) -> str:
 
 
 def show_unit(unit_dir: Path, full: bool = False) -> str:
-    """Every experiment on the unit in ``unit_dir``, oldest first, with each page's Discussion."""
+    """Every experiment on the unit in ``unit_dir``, oldest first, with each page's Discussion.
+
+    Args:
+        unit_dir: Directory containing experiment JSON records for one unit.
+        full: Show full prompts, notes and examples without clipping.
+    """
     records = sorted(
         ((AuditRecord.model_validate_json(p.read_bytes()), p) for p in unit_dir.glob("*.json")),
         key=lambda rp: rp[0].verdict.timestamp.timestamp() if rp[0].verdict else 0,
@@ -65,7 +74,13 @@ def show_unit(unit_dir: Path, full: bool = False) -> str:
 
 
 def show_record(record: AuditRecord, path: Path | None = None, full: bool = False) -> str:
-    """A record's verdict, failed gates and probes, scores and hypothesis."""
+    """A record's verdict, failed gates and probes, scores and hypothesis.
+
+    Args:
+        record: Audit record to summarise.
+        path: Record JSON path, used to label the record and locate its Discussion page.
+        full: Show full probes, notes and Discussion text without clipping.
+    """
     sub, verdict = record.submission, record.verdict
     name = f"{sub.identifier.slug}" + (f" · {path.stem}" if path else "")
     if verdict is None:
@@ -93,7 +108,11 @@ def show_record(record: AuditRecord, path: Path | None = None, full: bool = Fals
 
 
 def _metrics(verdict) -> list[str]:
-    """Failed gates, the review's rates, and the scores recorded beside them."""
+    """Failed gates, the review's rates, and the scores recorded beside them.
+
+    Args:
+        verdict: Verdict object whose metrics and scores to format.
+    """
     lines, m = [], verdict.metrics
     if m is not None:
         failed = [g for g, ok in m.gates.items() if not ok]
@@ -122,7 +141,11 @@ def _metrics(verdict) -> list[str]:
 
 
 def show_submission(sub: NeuronAuditSubmission) -> str:
-    """A submission's unit, proposer, selection and hypothesis."""
+    """A submission's unit, proposer, selection and hypothesis.
+
+    Args:
+        sub: Neuron audit submission to summarise.
+    """
     lines = [
         f"== {sub.identifier.slug} · submission by {sub.submitting_agent_model}{_selection(sub)}"
     ]
@@ -151,7 +174,12 @@ def show_draft(draft) -> str:
 
 
 def show_evidence(ev: ScanEvidence, full: bool = False) -> str:
-    """What a scan found: its corpus, peak and top examples."""
+    """What a scan found: its corpus, peak and top examples.
+
+    Args:
+        ev: Scan evidence to summarise.
+        full: Show all top examples without clipping tokens.
+    """
     lines = [f"== {ev.identifier.slug} · scan evidence"]
     if (p := ev.provenance) is not None:
         window = f", {p.snippet_tokens}-token windows" if p.snippet_tokens else ""
@@ -191,6 +219,11 @@ def show_evidence(ev: ScanEvidence, full: bool = False) -> str:
 
 
 def _selection(sub) -> str:
+    """Format the submission's selection method and seed, or an empty string.
+
+    Args:
+        sub: Submission holding provenance fields.
+    """
     p = sub.provenance
     if p is None:
         return ""
@@ -198,6 +231,11 @@ def _selection(sub) -> str:
 
 
 def _hypothesis(sub) -> list[str]:
+    """Format the fenced explanation, activating tokens and mechanism lines.
+
+    Args:
+        sub: Submission holding the hypothesis fields.
+    """
     return [
         f"Hypothesis:\n{fence(sub.natural_language_explanation)}",
         f"Tokens: {_tokens(sub.activating_tokens)} · mechanism "
@@ -207,6 +245,12 @@ def _hypothesis(sub) -> list[str]:
 
 
 def _failed_probes(record: AuditRecord, full: bool) -> list[str]:
+    """Format failed adversarial test counts and per-probe details.
+
+    Args:
+        record: Audit record containing verdict probe results.
+        full: Show full probe prompts without clipping.
+    """
     verdict = record.verdict
     results = verdict.adversarial_test_results
     failed = [r for r in results if r.measured and not r.passed]
@@ -228,7 +272,11 @@ def _failed_probes(record: AuditRecord, full: bool) -> list[str]:
 
 
 def _discussion(page: Path) -> str:
-    """The page's Discussion section without the template comment, or ''."""
+    """The page's Discussion section without the template comment, or ''.
+
+    Args:
+        page: Markdown page path beside the record JSON.
+    """
     if not page.exists():
         return ""
     text = page.read_bytes().decode().split("\n## Discussion", 1)
@@ -239,6 +287,12 @@ def _discussion(page: Path) -> str:
 
 
 def _peak(ex, full: bool) -> str:
+    """Format an example's tokens around its peak activation token.
+
+    Args:
+        ex: Example object with ``tokens`` and ``max_token_index``.
+        full: Show every token instead of a window around the peak.
+    """
     i = ex.max_token_index
     start = 0 if full else max(0, i - CONTEXT_TOKENS)
     end = len(ex.tokens) if full else i + 3
@@ -248,14 +302,32 @@ def _peak(ex, full: bool) -> str:
 
 
 def _tokens(tokens: list[str], n: int = 10) -> str:
+    """Format up to ``n`` token representations with a count of any remaining tokens.
+
+    Args:
+        tokens: Token strings to format.
+        n: Maximum number of tokens to display.
+    """
     shown = ", ".join(repr(t) for t in tokens[:n])
     return shown + (f" (+{len(tokens) - n})" if len(tokens) > n else "")
 
 
 def _num(x: float | None) -> str:
+    """Format a float to three decimal places, or ``"n/a"`` for ``None``.
+
+    Args:
+        x: Number to format, or ``None``.
+    """
     return "n/a" if x is None else f"{x:.3f}"
 
 
 def _clip(text: str, full: bool, chars: int = PROMPT_CHARS) -> str:
+    """Normalize whitespace in ``text`` and clip it to ``chars`` unless ``full`` is true.
+
+    Args:
+        text: Input string to normalize and clip.
+        full: Skip length clipping when true.
+        chars: Maximum character length before adding an ellipsis.
+    """
     text = " ".join(text.split())
     return text if full or len(text) <= chars else text[: chars - 1] + "…"

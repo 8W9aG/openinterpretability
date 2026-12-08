@@ -30,13 +30,25 @@ out_option = click.option(
 def crossref_command(wiki_dir, path, k, device):
     """Find the dictionary latents aligned with every archived neuron pole's weights.
 
-    Covers each pole whose model has a dictionary preset at its layer; rows already in
-    --out are skipped, so a run can resume. Weights only: no text is run.
+    Covers each pole whose model has a dictionary preset at its layer. Resumes by
+    skipping rows already in ``--out``. Inspects weights only without running text.
+
+    Args:
+        wiki_dir: Registry wiki directory holding archived neuron poles.
+        path: Output JSONL path for alignment rows.
+        k: Number of top aligned latents to keep per side.
+        device: Compute device for loading model weights.
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.crossref import crossref, sort_rows
 
     def load(model_name, revision):
+        """Load a float32 model runner for ``model_name`` at ``revision``.
+
+        Args:
+            model_name: Hugging Face model ID to load.
+            revision: Model branch, tag, or commit hash.
+        """
         return _load_runner(model_name, device, "float32", revision)
 
     wrote = crossref(load_archive(wiki_dir), load, path, k=k, echo=click.echo)
@@ -54,6 +66,11 @@ def aligned_latents(slug, path, wiki_dir):
 
     The pole is a slug such as Qwen--Qwen2.5-0.5B/L3/N12-positive. The descriptions come
     from this registry or Neuronpedia.
+
+    Args:
+        slug: Pole identifier such as ``Qwen--Qwen2.5-0.5B/L3/N12-positive``.
+        path: JSONL file of alignment rows written by ``crossref``.
+        wiki_dir: Registry wiki directory for local pole descriptions.
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.crossref import (

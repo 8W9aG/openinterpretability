@@ -24,7 +24,13 @@ UNSTUDIED = ("unstudied", None, None)
 
 
 def registry_mismatches(record, wiki_dir: Path, groups=None) -> list[str]:
-    """Each way that ``record`` disagrees with the registry under ``wiki_dir``."""
+    """Each way that ``record`` disagrees with the registry under ``wiki_dir``.
+
+    Args:
+        record: Explanation record to check against the registry.
+        wiki_dir: Registry directory to load unit and circuit labels from.
+        groups: Preloaded superposition and circuit definitions, or None to load them.
+    """
     from openinterpretability import explain as ex
     from openinterpretability import explain_groups
     from openinterpretability.planner import load_states
@@ -36,6 +42,11 @@ def registry_mismatches(record, wiki_dir: Path, groups=None) -> list[str]:
         groups = explain_groups.superpositions(model) + explain_groups.circuits(model)
 
     def group_label(g) -> tuple[str, str | None]:
+        """Return the registry status and explanation for group ``g``.
+
+        Args:
+            g: Superposition or circuit group definition.
+        """
         if g.kind == "superposition":
             return labels.get(g.slug, UNSTUDIED)[:2]
         return circuit_labels.get(g.slug, ("unstudied", None))
@@ -58,7 +69,14 @@ def registry_mismatches(record, wiki_dir: Path, groups=None) -> list[str]:
 
 
 def _sets(record, model: str, labels: dict, covered: set) -> list[str]:
-    """The explained and blocked sets, against the registry."""
+    """The explained and blocked sets, against the registry.
+
+    Args:
+        record: Explanation record whose ``explained`` and ``blocked`` sets to check.
+        model: Model name for looking up each unit's registry status.
+        labels: Registry labels keyed by unit slug.
+        covered: Units that a VERIFIED superposition or circuit covers.
+    """
     from openinterpretability.core.answer_records import parse_unit
 
     out = []
@@ -78,7 +96,13 @@ def _sets(record, model: str, labels: dict, covered: set) -> list[str]:
 
 
 def _status(model: str, labels: dict, label: str) -> tuple[str, str | None]:
-    """A pole's or head's registry status and explanation, from its label."""
+    """A pole's or head's registry status and explanation, from its label.
+
+    Args:
+        model: Model name for building the unit's slug.
+        labels: Registry labels keyed by unit slug.
+        label: Unit label string to parse and look up.
+    """
     from openinterpretability import explain as ex
     from openinterpretability.core.answer_records import parse_unit
 

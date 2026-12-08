@@ -33,7 +33,11 @@ METRICS = ("balanced_accuracy", "specificity", "sensitivity")
 
 
 def probe_gates(gates: dict[str, bool]) -> dict[str, bool]:
-    """The gates of ``gates`` that the probes decide."""
+    """The gates of ``gates`` that the probes decide.
+
+    Args:
+        gates: All gate outcomes keyed by gate name.
+    """
     return {k: v for k, v in gates.items() if k not in NOT_PROBE_GATES}
 
 
@@ -53,7 +57,11 @@ class ReviewRow(BaseModel):
 
 
 def side(metrics) -> dict:
-    """The probe metrics and probe gates of one verdict's ``metrics``."""
+    """The probe metrics and probe gates of one verdict's ``metrics``.
+
+    Args:
+        metrics: The verdict metrics object containing scores and gate results.
+    """
     gates = probe_gates(metrics.gates)
     return {
         **{name: getattr(metrics, name) for name in METRICS},
@@ -63,7 +71,11 @@ def side(metrics) -> dict:
 
 
 def report(rows: Sequence[ReviewRow]) -> str:
-    """Return the comparison as a Markdown page."""
+    """Return the comparison as a Markdown page.
+
+    Args:
+        rows: The latent review rows to summarize in the report.
+    """
     done = [r for r in rows if r.neuronpedia is not None]
     agent_ok = sum(r.agent["probe_verified"] for r in done)
     np_ok = sum(r.neuronpedia["probe_verified"] for r in done)
@@ -97,7 +109,12 @@ def report(rows: Sequence[ReviewRow]) -> str:
 
 
 def _metric_line(done: Sequence[ReviewRow], name: str) -> str | None:
-    """One table row: the mean of metric ``name`` on each side, with a sign test."""
+    """One table row: the mean of metric ``name`` on each side, with a sign test.
+
+    Args:
+        done: Review rows that have a Neuronpedia result.
+        name: The metric key to aggregate across rows.
+    """
     pairs = [(r.agent[name], r.neuronpedia[name]) for r in done]
     pairs = [(a, b) for a, b in pairs if a is not None and b is not None]
     if not pairs:
@@ -111,7 +128,11 @@ def _metric_line(done: Sequence[ReviewRow], name: str) -> str | None:
 
 
 def _unit_lines(rows: Sequence[ReviewRow]) -> list[str]:
-    """The per-latent table: each side's verdict on the probe gates, and balanced accuracy."""
+    """The per-latent table: each side's verdict on the probe gates, and balanced accuracy.
+
+    Args:
+        rows: All review rows to format into table lines.
+    """
     lines = [
         "| Unit | Agent | Neuronpedia's explanation | Neuronpedia | Balanced accuracy |",
         "| --- | --- | --- | --- | --- |",
@@ -130,6 +151,11 @@ def _unit_lines(rows: Sequence[ReviewRow]) -> list[str]:
 
 
 def _verdict(s: dict) -> str:
+    """Format one side's probe verdict as passing or listing failed gates.
+
+    Args:
+        s: The side dictionary from :func:`side`.
+    """
     return (
         "passes"
         if s["probe_verified"]
@@ -138,6 +164,11 @@ def _verdict(s: dict) -> str:
 
 
 def _failed_gates(done: Sequence[ReviewRow]) -> str:
+    """Count and format failed Neuronpedia probe gates across ``done``.
+
+    Args:
+        done: Review rows that have a Neuronpedia result.
+    """
     from collections import Counter
 
     counts = Counter(k for r in done for k, ok in r.neuronpedia["gates"].items() if not ok)
@@ -145,4 +176,9 @@ def _failed_gates(done: Sequence[ReviewRow]) -> str:
 
 
 def _cell(text: str) -> str:
+    """Normalize whitespace and escape Markdown characters in ``text`` for a table cell.
+
+    Args:
+        text: The explanation text to place in a Markdown table cell.
+    """
     return " ".join(text.split()).replace("|", "\\|").replace("<", "&lt;")
