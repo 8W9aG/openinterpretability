@@ -19,6 +19,11 @@ In Progress, and that no open pull request names. An issue with more than one PR
 Progress after its first PR merges, and its claim keeps every other agent away. The claim
 branch exists already, so a resume needs no claim.
 
+Then come the issues whose claim has lapsed: its agent posted no progress update for 24 hours
+(``claim_expiry.py``, #9630). They must also be In Progress with no open pull request. Any
+agent can claim one and continue from the last update. This agent's own lapsed claims are
+among them, and need a new claim, so that two agents never resume one issue.
+
 An answered issue is a started issue (In Progress or In Review). An agent asked the
 maintainer something and stopped there, and the maintainer has replied since. Agents and the
 maintainer comment from one account. So an agent's comment is one that starts with an
@@ -45,9 +50,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
-from claims import own_claims  # noqa: E402
+from claim_expiry import LAPSE_HOURS, issue_comments, lapsed  # noqa: E402
+from claims import issue_claims, newest_claim, own_claims  # noqa: E402
 from issue_blockers import unblocked  # noqa: E402
-from issue_resume import open_pr_mentions, own_stalled, view_issue  # noqa: E402
+from issue_resume import open_pr_mentions, own_stalled, stalled, view_issue  # noqa: E402
 from next_issue_helpers import (  # noqa: E402, F401
     AGENT_MARKS,
     NO_PRIORITY,
@@ -158,8 +164,24 @@ def comments_of(number: str) -> list[dict]:
     Args:
         number: GitHub issue number as a string.
     """
-    view = gh_json("issue", "view", number, "--repo", issue_state.REPO, "--json", "comments")
-    return view["comments"]
+    return issue_comments(issue_state.REPO, number)
+
+
+def lapsed_claims(states: dict) -> list[int]:
+    """The In Progress issues whose claim has lapsed, oldest number first (#9630).
+
+    Args:
+        states: Linear state and priority metadata keyed by issue number string.
+
+    Returns:
+        The issue numbers.
+    """
+    return sorted(
+        number
+        for number, held in issue_claims().items()
+        if states.get(str(number), {}).get("state") == "In Progress"
+        and lapsed(newest_claim(held), comments_of(str(number)), issue_state.MAINTAINER)
+    )
 
 
 def answered(states: dict) -> list[dict]:
@@ -240,6 +262,31 @@ def release_candidates(issues: list[dict], states: dict, served: Counter, blocke
     return ([top] if top else []) + rest
 
 
+def resumable(states: dict, served: Counter, blocked: dict) -> tuple[str, list[dict]]:
+    """This agent's own stalled issues (#7221), or else those whose claim has lapsed (#9630).
+
+    Args:
+        states: Linear's state of each issue, by number.
+        served: How many of the release's issues each area has.
+        blocked: Gets each skipped issue's open blockers.
+
+    Returns:
+        ``"own"`` or ``"lapsed"``, and the issues, best first. The list can be empty.
+    """
+    waits = lambda n: asked(comments_of(str(n)))  # noqa: E731
+    view = lambda n: view_issue(issue_state.REPO, n)  # noqa: E731
+    mentions = open_pr_mentions(issue_state.REPO, issue_state.MAINTAINER)
+    free = lapsed_claims(states)
+    held = [n for n in own_claims() if n not in free]
+    found = own_stalled(states, held, mentions, view, waits)
+    mine = unblocked([i for i in found if not for_muse(i)], blocked, open_blockers)
+    if mine:
+        return "own", mine
+    left = [i for i in stalled(states, free, mentions, view, waits) if not for_muse(i)]
+    best, rest = pick(rank(left, states, served), blocked)
+    return "lapsed", ([best] if best else []) + rest
+
+
 def choose() -> dict:
     """Decide the next issue. Returns the milestone, whether it was pulled, the pick and others."""
     milestone = next_milestone()
@@ -264,14 +311,10 @@ def choose() -> dict:
         others = (rest + release_candidates(in_release, states, served, blocked))[:RUNNERS_UP]
         return {"milestone": milestone, "pulled": False, "resume": True, "pick": replied,
                 "runners_up": others, "blocked": blocked}  # fmt: skip
-    waits = lambda n: asked(comments_of(str(n)))  # noqa: E731
-    mentions = open_pr_mentions(issue_state.REPO, issue_state.MAINTAINER)
-    found = own_stalled(states, own_claims(), mentions, lambda n: view_issue(issue_state.REPO, n),
-                        waits)  # fmt: skip
-    mine = unblocked([i for i in found if not for_muse(i)], blocked, open_blockers)
-    if mine:
-        others = (mine[1:] + release_candidates(in_release, states, served, blocked))[:RUNNERS_UP]
-        return {"milestone": milestone, "pulled": False, "resume": "own", "pick": mine[0],
+    kind, found = resumable(states, served, blocked)
+    if found:
+        others = (found[1:] + release_candidates(in_release, states, served, blocked))[:RUNNERS_UP]
+        return {"milestone": milestone, "pulled": False, "resume": kind, "pick": found[0],
                 "runners_up": others, "blocked": blocked}  # fmt: skip
     best, others = pick(rank(unstarted(in_release, states), states, served), blocked)
     pulled = False
@@ -330,6 +373,28 @@ def pull_into(milestone: str, issue: dict) -> None:
                    check=True, capture_output=True)  # fmt: skip
 
 
+def print_pick(result: dict) -> None:
+    """Print the pick, where it comes from, and how to resume it when it is started.
+
+    Args:
+        result: :func:`choose`'s result, with a pick.
+    """
+    where = f"pulled into {result['milestone']}" if result["pulled"] else result["milestone"]
+    if result["resume"]:
+        where = {"own": "resume your own", "lapsed": "its claim lapsed: take it over"}.get(
+            result["resume"], "answered: resume it"
+        )
+    print(f"Next ({where}): {describe(result['pick'])}")
+    if result["resume"] == "own":
+        print("  It is In Progress with your claim and no open PR. Post a Deviation or a")
+        print("  Plan for its next part, then go on with work-an-issue.")
+    elif result["resume"] == "lapsed":
+        print(f"  Its agent posted no progress update for {LAPSE_HOURS} hours. Claim it, then")
+        print("  continue from the last update, whose link the claim prints.")
+    elif result["resume"]:
+        print(f"  The maintainer's reply: {result['pick']['answer'][:300]}")
+
+
 def main() -> None:
     """Print the next issue. With --pull, add a pulled issue to the milestone."""
     args = sys.argv[1:]
@@ -346,15 +411,7 @@ def main() -> None:
         return
     if result["pick"] is None:
         sys.exit("No eligible issue, in the release or out of it.")
-    where = f"pulled into {result['milestone']}" if result["pulled"] else result["milestone"]
-    if result["resume"]:
-        where = "resume your own" if result["resume"] == "own" else "answered: resume it"
-    print(f"Next ({where}): {describe(result['pick'])}")
-    if result["resume"] == "own":
-        print("  It is In Progress with your claim and no open PR. Post a Deviation or a")
-        print("  Plan for its next part, then go on with work-an-issue.")
-    elif result["resume"]:
-        print(f"  The maintainer's reply: {result['pick']['answer'][:300]}")
+    print_pick(result)
     print(f"  Claim it: {claim_command(result['pick'])}")
     print("  Exit 3 means another agent has it: claim the next runner-up.")
     for issue in result["runners_up"]:

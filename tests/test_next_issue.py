@@ -2,6 +2,7 @@
 
 import importlib.util
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -22,6 +23,7 @@ def no_comments(monkeypatch):
     monkeypatch.setattr(next_issue, "comments_of", lambda number: [])
     monkeypatch.setattr(next_issue, "open_blockers", lambda number: [])
     monkeypatch.setattr(next_issue, "own_claims", lambda: [])
+    monkeypatch.setattr(next_issue, "issue_claims", dict)
     monkeypatch.setattr(next_issue, "open_pr_mentions", lambda repo, maintainer: "")
 
 
@@ -307,3 +309,52 @@ def test_main_pulls_the_issue_the_skill_chose(monkeypatch, capsys, argv, added):
     out = capsys.readouterr().out
     assert ("Added #9 to v9.9.9." in out) == bool(added)
     assert ("Run again with --pull" in out) != bool(added)
+
+
+def _claim_message(number, agent, hours_ago):
+    ns = time.time_ns() - int(hours_ago * 3600 * 10**9)
+    return f"Claim issue-{number} by {agent} at 2026-12-08T00:00:00Z ({ns})"
+
+
+def test_a_lapsed_claim_is_offered_after_own_issues_and_before_new_work(monkeypatch):  # #9630
+    states = {str(n): {"state": "In Progress"} for n in (5, 6, 7, 8)} | {
+        "4": {"state": "In Review"}
+    }
+    ages = {4: 30, 5: 30, 6: 1, 7: 30, 8: 23}
+    _own_setup(monkeypatch, states)
+    monkeypatch.setattr(next_issue, "issue_claims", lambda: {
+        n: {f"issue-{n}": ("sha", _claim_message(n, "agent-x", h))}
+        for n, h in ages.items()})  # fmt: skip
+    assert next_issue.lapsed_claims(states) == [5, 7]  # 4 is in review, 6 and 8 still hold
+    result = next_issue.choose()
+    assert result["resume"] == "own" and result["pick"]["number"] == 6  # 5 is own, but lapsed
+    assert [i["number"] for i in result["runners_up"]] == [9]
+    states["6"]["state"] = "In Review"
+    result = next_issue.choose()
+    assert result["resume"] == "lapsed" and result["pick"]["number"] == 5
+    assert [i["number"] for i in result["runners_up"]] == [7, 9]
+    assert next_issue.claim_command(result["pick"]).endswith("--claim 5")
+
+
+def test_a_lapsed_claim_with_an_open_pr_or_a_question_is_not_offered(monkeypatch):  # #9630
+    states = {"5": {"state": "In Progress"}, "7": {"state": "In Progress"}}
+    question = [{"author": ME, "body": "**Question** (agent agent-x)",
+                 "createdAt": "2026-01-01T00:00:00Z"}]  # fmt: skip
+    _own_setup(monkeypatch, states, comments={"7": question}, mentions="Part of #5.")
+    monkeypatch.setattr(next_issue, "issue_claims", lambda: {
+        n: {f"issue-{n}": ("sha", _claim_message(n, "agent-x", 30))} for n in (5, 7)})  # fmt: skip
+    assert next_issue.lapsed_claims(states) == [5, 7]
+    result = next_issue.choose()
+    assert not result["resume"] and result["pick"]["number"] == 9
+
+
+def test_main_prints_a_lapsed_claim_with_its_claim_command(monkeypatch, capsys):  # #9630
+    monkeypatch.setattr(next_issue, "choose", lambda: {
+        "milestone": "v9.9.9", "pulled": False, "resume": "lapsed",
+        "pick": _issue(6, "pipe", "high"), "runners_up": [], "blocked": {}})  # fmt: skip
+    monkeypatch.setattr(sys, "argv", ["next_issue.py"])
+    next_issue.main()
+    out = capsys.readouterr().out
+    assert out.startswith("Next (its claim lapsed: take it over): #6 ")
+    assert "no progress update for 24 hours" in out
+    assert "Claim it: python3 scripts/issue_state.py --claim 6\n" in out
