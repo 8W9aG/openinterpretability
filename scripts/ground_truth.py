@@ -51,56 +51,36 @@ STUDIES = {"tokens": ("p3201", SEED), "context": ("p3593", 3593)}
 # The studies whose plants are gated alone first, then together (#3593's Deviation). A
 # dense plant's output row can shift a later plant's input and fail it.
 ISOLATED = {"context"}
-TARGET_LOGIT = 4.0  # the median pre-activation on labelled tokens, well into GELU's range
 
 from ground_truth_gate import (  # noqa: E402
     GATE,
     SCREEN_AUROC,
     choose_layers,
     context_specs,
-    gate_scores,
     gate_stable,
-    passes,
 )
-from ground_truth_rules import CONTEXT_RULES, PLANTS, label  # noqa: E402
-
-
-def documents(tokenizer) -> list[list[int]]:
-    """The corpus's documents as token ids, cut to GPT-2's window of 1,024."""
-    from openinterpretability.evidence import read_corpus
-
-    return [ids[:1024] for t in read_corpus(CORPUS)[0] if len(ids := tokenizer.encode(t)) > 1]
-
-
-@torch.no_grad()
-def mlp_inputs(runner, docs, layer: int) -> torch.Tensor:
-    """``[tokens, d_model]``: what ``layer``'s MLP reads, first tokens left out."""
-    rows = []
-
-    def record(_module, args):
-        rows.append(args[0][0, 1:].cpu())
-
-    handle = runner.mlp(layer).register_forward_pre_hook(record)
-    try:
-        for ids in docs:
-            runner.forward({"input_ids": torch.tensor([ids], device=runner.device)})
-    finally:
-        handle.remove()
-    return torch.cat(rows)
-
-
-def install(runner, plants: list[dict], weights: dict) -> None:
-    """Write each plant's input column and bias into the model, in place."""
-    for p in plants:
-        fc = runner.mlp(p["layer"]).c_fc  # GPT-2's Conv1D: weight is [d_model, d_mlp]
-        w, b = weights[p["rule"]]
-        fc.weight.data[:, p["neuron"]] = w.to(fc.weight)
-        fc.bias.data[p["neuron"]] = b.to(fc.bias)
+from ground_truth_helpers import (  # noqa: E402, F401
+    TARGET_LOGIT,
+    documents,
+    fit_plants,
+    gate_plants,
+    install,
+    mlp_inputs,
+    model_score,
+    split_labels,
+    unstudied,
+)
+from ground_truth_rules import CONTEXT_RULES, PLANTS  # noqa: E402
 
 
 @functools.cache
 def planted_runner(plan_file: Path = DEFAULT_PLAN, device: str = "auto"):
-    """GPT-2 small with every plant of ``plan_file`` installed."""
+    """GPT-2 small with every plant of ``plan_file`` installed.
+
+    Args:
+        plan_file: Path to the calibration ``plan.json`` file.
+        device: Target device string for loading the model.
+    """
     from openinterpretability.cli import _load_runner
 
     run = _load_runner(MODEL, device, "float32")
@@ -108,107 +88,6 @@ def planted_runner(plan_file: Path = DEFAULT_PLAN, device: str = "auto"):
     installed = [p for p in plan["plants"] if p.get("installed", True)]
     install(run, installed, torch.load(plan_file.parent / WEIGHTS))
     return run
-
-
-def unstudied(layer: int, rng: random.Random) -> int:
-    """A random GPT-2 neuron of ``layer`` with no experiment in the registry."""
-    studied = Path("wiki/experiments/openai-community--gpt2") / f"L{layer}"
-    taken = (
-        {int(d.name[1:].split("-")[0]) for d in studied.glob("N*")} if studied.exists() else set()
-    )
-    while (n := rng.randrange(3072)) in taken:
-        pass
-    return n
-
-
-def fit_plants(run, docs, labels: dict, fit: torch.Tensor, rng: random.Random, specs: list):
-    """Fit each plant's probe on the ``fit`` tokens. Return the plants and their weights.
-
-    ``specs`` holds one ``(rule, layer, description)`` per plant, as ``PLANTS`` does.
-    """
-    from openinterpretability.harness.probing import fit_logistic
-
-    plants, weights = [], {}
-    for rule, layer, description in specs:
-        y, x = labels[rule], mlp_inputs(run, docs, layer)
-        w, b = fit_logistic(x[fit], y[fit])
-        gain = TARGET_LOGIT / float((x[fit][y[fit]] @ w + b).median())
-        weights[rule] = (w * gain, b * gain)
-        neuron = unstudied(layer, rng)
-        plants.append({"rule": rule, "layer": layer, "neuron": neuron, "description": description})
-        click.echo(f"fitted {rule} at L{layer}: {int(y.sum())} labelled tokens")
-    return plants, weights
-
-
-def gate_plants(run, docs, labels: dict, test: torch.Tensor, plants: list[dict]) -> None:
-    """Score each installed plant on the ``test`` tokens, and mark whether it passes the gate.
-
-    It runs on the model with every plant installed, which is the model that the audit uses.
-    """
-    for p in plants:
-        x = mlp_inputs(run, docs, p["layer"])
-        fc = run.mlp(p["layer"]).c_fc
-        pre = x @ fc.weight[:, p["neuron"]].cpu() + fc.bias[p["neuron"]].cpu()
-        act = torch.nn.functional.gelu(pre, approximate="tanh")
-        p["gate"] = gate_scores(act, labels[p["rule"]], test, float(act.max()))
-        p["passed"] = passes(p["gate"])
-        click.echo(f"{p['rule']}: {p['gate']} -> {'pass' if p['passed'] else 'DROP'}")
-
-
-def model_score(run, docs, labels: dict, test: torch.Tensor, weights: dict):
-    """The ``score`` of ``gate_stable`` on ``run``: install the plants, read one, restore.
-
-    Args:
-        run: The model runner, with no plant installed.
-        docs: The documents, as token ids.
-        labels: Each rule's labels over the documents' tokens.
-        test: The mask of the held-out tokens.
-        weights: Each rule's planted input column and bias.
-    """
-
-    def score(installed: list[dict], plant: dict) -> dict:
-        """``plant``'s gate scores with the plants of ``installed``, and only those, in place.
-
-        Args:
-            installed: The plants to install for this score.
-            plant: The plant to score.
-        """
-        # Keep each column that the install writes over, so that the model is clean again
-        # after the score, whatever happens.
-        saved = []
-        for p in installed:
-            fc, n = run.mlp(p["layer"]).c_fc, p["neuron"]
-            saved.append((fc, n, fc.weight.data[:, n].clone(), fc.bias.data[n].clone()))
-        install(run, installed, weights)
-        try:
-            x = mlp_inputs(run, docs, plant["layer"])
-            fc = run.mlp(plant["layer"]).c_fc
-            pre = x @ fc.weight[:, plant["neuron"]].cpu() + fc.bias[plant["neuron"]].cpu()
-            act = torch.nn.functional.gelu(pre, approximate="tanh")
-            return gate_scores(act, labels[plant["rule"]], test, float(act.max()))
-        finally:
-            for fc, n, w, b in reversed(saved):
-                fc.weight.data[:, n], fc.bias.data[n] = w, b
-
-    return score
-
-
-def split_labels(run, rules) -> tuple[list, torch.Tensor, dict]:
-    """The documents, the mask of the fit (even) documents' tokens, and each rule's labels.
-
-    First tokens are left out, as ``mlp_inputs`` leaves them out.
-
-    Args:
-        run: The model runner, for its tokenizer.
-        rules: The names of the rules to label.
-    """
-    docs = documents(run.tokenizer)
-    doc_of = torch.cat([torch.full((len(ids) - 1,), d) for d, ids in enumerate(docs)])
-    labels = {
-        r: torch.cat([torch.tensor(label(r, run.tokenizer, ids)[1:]) for ids in docs])
-        for r in rules
-    }
-    return docs, doc_of % 2 == 0, labels
 
 
 @click.group()
@@ -255,7 +134,13 @@ def screen(out):
 )
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="Default: per study.")
 def plant(study, screen_file, out):
-    """Fit each plant on even documents, install them all, and gate them on odd documents."""
+    """Fit each plant on even documents, install them all, and gate them on odd documents.
+
+    Args:
+        study: Study name selecting token or context rules and seed.
+        screen_file: Path to ``screen.json`` for the context study, or ``None``.
+        out: Output path for ``plan.json``, or ``None`` for the study default.
+    """
     from openinterpretability.cli import _load_runner
 
     name, seed = STUDIES[study]
@@ -297,7 +182,12 @@ def plant(study, screen_file, out):
 )
 @click.option("--unit", "names", multiple=True, help="Default: every unit not yet done.")
 def scan(plan_file, names):
-    """Scan units and write their proposer prompts (ev.prompt.md), or outcome.json on a stop."""
+    """Scan units and write their proposer prompts (ev.prompt.md), or outcome.json on a stop.
+
+    Args:
+        plan_file: Path to the calibration ``plan.json`` file.
+        names: Specific unit names to scan, or empty to scan all pending units.
+    """
     from untrained_null import window
 
     from openinterpretability.cli_evidence import write_evidence
@@ -337,7 +227,13 @@ def scan(plan_file, names):
     help="Default: the plan of the study whose directory holds UNIT_DIR.",
 )
 def strengths(unit_dir, texts, plan_file):
-    """The proposer's measuring tool: each text's per-token activations and its peak."""
+    """The proposer's measuring tool: each text's per-token activations and its peak.
+
+    Args:
+        unit_dir: Unit directory to measure against.
+        texts: Input texts to score.
+        plan_file: Path to ``plan.json``, or ``None`` to infer from ``unit_dir``.
+    """
     from untrained_null import print_strengths
 
     plan_file = plan_file or plan_of(unit_dir)
@@ -364,7 +260,13 @@ def plan_of(unit_dir: Path) -> Path:
 @click.option("--unit", "names", multiple=True, help="Default: every unit not yet done.")
 @click.option("--agent-model", required=True, help="The proposer's model, as recorded.")
 def submit(plan_file, names, agent_model):
-    """Build each submission on the planted model, and write the reviewer's prompt."""
+    """Build each submission on the planted model, and write the reviewer's prompt.
+
+    Args:
+        plan_file: Path to the calibration ``plan.json`` file.
+        names: Specific unit names to submit, or empty for all pending units.
+        agent_model: Model name recorded for the proposer agent.
+    """
     from untrained_null import build_and_write
 
     for unit in pending(load_plan(plan_file), names, "ev.hypothesis.json", ("submission.json",)):
@@ -378,7 +280,13 @@ def submit(plan_file, names, agent_model):
 @click.option("--unit", "names", multiple=True, help="Default: every unit not yet done.")
 @click.option("--agent-model", required=True, help="The reviewer's model, as recorded.")
 def measure(plan_file, names, agent_model):
-    """Run each review's probes on the planted model and decide (result.json)."""
+    """Run each review's probes on the planted model and decide (result.json).
+
+    Args:
+        plan_file: Path to the calibration ``plan.json`` file.
+        names: Specific unit names to measure, or empty for all pending units.
+        agent_model: Model name recorded for the reviewer agent.
+    """
     from untrained_null import measure_unit_dir
 
     for unit in pending(load_plan(plan_file), names, "review.probes.json", ("result.json",)):
@@ -391,7 +299,11 @@ def measure(plan_file, names, agent_model):
     "--plan", "plan_file", default=DEFAULT_PLAN, type=click.Path(exists=True, path_type=Path)
 )
 def report(plan_file):
-    """One JSON line per plant: its rule, gate, outcome, explanation and judgement."""
+    """One JSON line per plant: its rule, gate, outcome, explanation and judgement.
+
+    Args:
+        plan_file: Path to the calibration ``plan.json`` file.
+    """
     plan = load_plan(plan_file)
     units = {u["rule"]: u for u in plan["units"]}
     for p in plan["plants"]:
@@ -418,7 +330,11 @@ def report(plan_file):
     "--plan", "plan_file", default=DEFAULT_PLAN, type=click.Path(exists=True, path_type=Path)
 )
 def summary(plan_file):
-    """Counts with Wilson intervals: gate, recovery, VERIFIED, and VERIFIED by recovery."""
+    """Counts with Wilson intervals: gate, recovery, VERIFIED, and VERIFIED by recovery.
+
+    Args:
+        plan_file: Path to the calibration ``plan.json`` file.
+    """
     from null_calibration import wilson
 
     plan = load_plan(plan_file)

@@ -44,7 +44,13 @@ MB = 1024 * 1024
 
 
 def workloads(out: Path, device: str, build: bool) -> dict[str, list[str]]:
-    """``{name: openinterpretability arguments}`` for each workload, writing only under ``out``."""
+    """``{name: openinterpretability arguments}`` for each workload, writing only under ``out``.
+
+    Args:
+        out: Directory for workload outputs.
+        device: Device name to pass to each command.
+        build: If True, include the ``build`` workload.
+    """
     model, layer, neuron, pole = SCAN_POLE
     jobs = {
         "scan": [
@@ -72,7 +78,11 @@ def workloads(out: Path, device: str, build: bool) -> dict[str, list[str]]:
 
 
 def parse_time(stderr: str) -> dict[str, float]:
-    """The measures from the output of BSD ``time -l`` or GNU ``time -v``."""
+    """The measures from the output of BSD ``time -l`` or GNU ``time -v``.
+
+    Args:
+        stderr: Standard error output from ``/usr/bin/time``.
+    """
     bsd = re.search(r"([\d.]+) real\s+([\d.]+) user\s+([\d.]+) sys", stderr)
     if bsd:
         real, user, system = map(float, bsd.groups())
@@ -95,7 +105,11 @@ def parse_time(stderr: str) -> dict[str, float]:
 
 
 def measure(args: list[str]) -> dict[str, float]:
-    """Run ``openinterpretability <args>`` under ``/usr/bin/time`` and return its measures."""
+    """Run ``openinterpretability <args>`` under ``/usr/bin/time`` and return its measures.
+
+    Args:
+        args: CLI arguments to pass to ``openinterpretability``.
+    """
     flag = "-l" if sys.platform == "darwin" else "-v"
     command = ["/usr/bin/time", flag, sys.executable, "-c", CLI, *args]
     done = subprocess.run(command, capture_output=True, text=True, check=False)
@@ -105,7 +119,11 @@ def measure(args: list[str]) -> dict[str, float]:
 
 
 def machine(device: str) -> dict[str, str | int]:
-    """What the timings depend on, besides the code."""
+    """What the timings depend on, besides the code.
+
+    Args:
+        device: Device name to record with the hardware details.
+    """
     import torch
 
     return {
@@ -122,6 +140,11 @@ def compare(results: dict, baseline: dict, tolerance: dict = TOLERANCE) -> list[
     """One line per measure past its ``tolerance`` times its baseline, or per changed machine.
 
     Measures from another machine aren't comparable, so then only the machine is named.
+
+    Args:
+        results: Measured workload timings and machine metadata from this run.
+        baseline: Saved baseline timings and machine metadata to compare against.
+        tolerance: Maximum allowed ratio to baseline for each measure.
     """
     problems = []
     if results["machine"] != baseline["machine"]:
