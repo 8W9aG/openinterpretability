@@ -33,7 +33,14 @@ def test_ask_runs_the_agent_in_a_session_under_the_provider(tmp_path, monkeypatc
     out = CliRunner().invoke(cli, args)
     assert out.exit_code == 0, out.output
     # The canonical name, which `--agent-model` takes (core/agent_names.py, #9215).
-    assert out.output.splitlines()[0] == "model: external/muse-spark-1.3"
+    model = out.stdout.splitlines()[0]
+    assert out.stderr.splitlines()[
+        0
+    ] == (  # "review this" is not a whole prompt, so no call is made (#9977)
+        "The direct call failed, so a session answers: the prompt has no system part or names "
+        "no answer file"
+    )
+    assert model == "model: external/muse-spark-1.3"
     assert "No usage recorded" in out.output  # the fake wrote no answer or transcript
     seen = json.loads((tmp_path / "seen.json").read_text())
     assert seen["base"] == "https://api.meta.ai"  # the provider's own API
@@ -45,6 +52,44 @@ def test_ask_runs_the_agent_in_a_session_under_the_provider(tmp_path, monkeypatc
     assert seen["ledger"] == "ex/review.costs.jsonl"
     assert (tmp_path / "ex" / "review.session.json").exists()
     assert (tmp_path / "ex" / "review.session.log").exists()
+
+
+def _ask(tmp_path, monkeypatch, provider, agent, answer):
+    """Run ``ask`` with ``answer`` as the direct call, and say if a session started."""
+    from openinterpretability import ask_direct
+    from openinterpretability.claude_sessions import Session
+
+    started = []
+    monkeypatch.setattr(ask_direct, "answer", answer)
+    monkeypatch.setattr(Session, "run", lambda *a, **k: started.append(1) or 3)
+    path = tmp_path / "review.prompt.md"
+    path.write_text("p")
+    args = ["ask", "--provider", provider, "--agent", agent, str(path)]
+    return CliRunner().invoke(cli, args), started, path
+
+
+def test_a_reviewer_is_answered_with_a_direct_call_and_no_session(tmp_path, monkeypatch):
+    seen = []
+
+    def answer(profile, prompt):
+        seen.append((profile.name, prompt))
+        return "a.json"
+
+    out, started, path = _ask(tmp_path, monkeypatch, "muse", "neuron-reviewer", answer)
+    assert (out.exit_code, started, seen) == (0, [], [("muse", path)])
+    assert out.output == (
+        "muse answered a.json with a direct call\nmodel: external/muse-spark-1.3\n"
+    )
+
+
+def test_a_proposer_and_a_provider_with_no_endpoint_use_a_session(tmp_path, monkeypatch):
+    def never(profile, prompt):
+        raise AssertionError("called")
+
+    for provider, agent in (("muse", "neuron-proposer"), ("anthropic", "neuron-reviewer")):
+        out, started, _ = _ask(tmp_path, monkeypatch, provider, agent, never)
+        assert (out.exit_code, started) == (3, [1])
+        assert "direct call" not in out.output
 
 
 def test_ask_refuses_an_unknown_provider(tmp_path):

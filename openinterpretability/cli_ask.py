@@ -68,6 +68,12 @@ def _ask(provider, agent, max_turns, prompt):
         profile = providers.load(provider)
     except ValueError as exc:
         raise click.BadParameter(str(exc), param_hint="--provider") from exc
+    model = f"{EXTERNAL_PREFIX}{canonical_agent(profile.driver)}"
+    # A reviewer needs no tools, so one API call answers its whole prompt (#9977). A proposer
+    # measures its drafts with commands, so it needs a session.
+    if agent == "neuron-reviewer" and _answered_directly(profile, prompt):
+        click.echo(f"model: {model}")
+        return
     stem = prompt.with_name(prompt.name.removesuffix(".prompt.md").removesuffix(".md"))
     result = stem.with_name(stem.name + ".session.json")
     log = stem.with_name(stem.name + ".session.log")
@@ -75,10 +81,33 @@ def _ask(provider, agent, max_turns, prompt):
     tools = "ask" if agent.endswith("-proposer") else "ask-readonly"
     session = Session(profile.model, max_turns, provider, rules=False, tools=tools)
     code = session.run(ask_prompt(agent, prompt), Path.cwd(), result, log, ledger)
-    click.echo(f"model: {EXTERNAL_PREFIX}{canonical_agent(profile.driver)}")
+    click.echo(f"model: {model}")
     if code == 0:
         record_usage(result, agent=agent)
     raise SystemExit(code)
+
+
+def _answered_directly(profile, prompt: Path) -> bool:
+    """Answer a reviewer's ``prompt`` with one API call, when the provider has one (#9977).
+
+    Args:
+        profile: The provider profile.
+        prompt: The prompt file.
+
+    Returns:
+        False when a session has to answer. The reason is printed if a call failed.
+    """
+    from openinterpretability import ask_direct
+
+    if not ask_direct.supported(profile):
+        return False
+    try:
+        path = ask_direct.answer(profile, prompt)
+    except ask_direct.DirectError as exc:
+        click.echo(f"The direct call failed, so a session answers: {exc}", err=True)
+        return False
+    click.echo(f"{profile.name} answered {path} with a direct call")
+    return True
 
 
 def _session_id(result: Path) -> str | None:

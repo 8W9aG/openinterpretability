@@ -242,3 +242,20 @@ def test_a_scan_draw_mock_reviews_under_the_proposers_provider_except_a_sister(k
     assert len(found) == steps
     assert (amr.mock_step("x", "deepseek") in found) == (kind == "explore")
     assert found[-1].note == ""  # the runner adds the mock options itself
+
+
+def test_another_provider_can_mock_review_and_the_proposer_still_revises(tmp_path):
+    world = World(tmp_path, [json.dumps(REPORT), json.dumps(PASSED)])
+    run = world.runner()
+    run.mock_reviewer = "muse"
+    run.run(world.step)
+    asked = [(c.split()[7], c.split()[5]) for c in world.ran if " ask " in c]
+    assert asked == [("neuron-reviewer", "muse"), ("neuron-proposer", "deepseek"),
+                     ("neuron-reviewer", "muse")]  # fmt: skip
+
+
+def test_by_default_no_old_review_is_kept_and_the_proposers_provider_reviews(tmp_path):
+    world = World(tmp_path, [json.dumps(PASSED)] * 2)
+    for _ in range(2):  # the second call finds the first one's saved state
+        amr.review_draft(world.step, world.ran.append, world.sh, world.sh, world.said.append)
+    assert [c.split()[5] for c in world.ran if " ask " in c] == ["deepseek", "deepseek"]
