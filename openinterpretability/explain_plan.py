@@ -121,10 +121,12 @@ def _unit(model, unit, status, states, window, slugs, now):
         why = "unstudied; the answer chose it, so the audit records selection attribution"
         return "explore", why, [audit_command(model, unit, window)]
     state = states.get(_slug(model, unit))
+    # An exhausted unit keeps small follow-ups, such as a re-evaluation, but `next` never draws
+    # it for a plan (#8947). So it is blocked, and the plan chooses other units (#9920).
+    if state is not None and state.exhausted:
+        return f"{status}, and {state.exhausted}"
     best = _follow_up(state, slugs, now) if state is not None else None
     if best is None:
-        if state is not None and state.exhausted:  # no new hypothesis on it (#8947)
-            return f"{status}, and {state.exhausted}"
         return f"{status}, and the planner has no follow-up for it"
     return best.kind, best.rationale, best.commands
 
