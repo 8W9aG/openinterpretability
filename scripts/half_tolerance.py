@@ -40,23 +40,44 @@ class Recording(Tolerance):
     label: list = field(default_factory=lambda: ["other"], compare=False, hash=False)
 
     def close(self, recorded, reproduced, scale):
-        """Keep the pair with what it measures, and call it close."""
+        """Keep the pair with what it measures, and call it close.
+
+        Args:
+            recorded: Value stored in the audit record, or ``None``.
+            reproduced: Re-measured value from the current run, or ``None``.
+            scale: Reference scale used to judge drift.
+        """
         if recorded is not None and reproduced is not None:
             self.seen.append((float(recorded), float(reproduced), float(scale), self.label[0]))
         return True
 
     def for_dtype(self, dtype):  # noqa: ARG002  (the interface it stands in for)
-        """Keep recording, whatever the record's dtype."""
+        """Keep recording, whatever the record's dtype.
+
+        Args:
+            dtype: Target dtype requested by ``reproduce_record`` (unused).
+        """
         return self
 
 
 def labelled(name: str, label: str):
-    """Wrap ``reproduce.<name>`` so that the numbers it compares carry ``label``."""
+    """Wrap ``reproduce.<name>`` so that the numbers it compares carry ``label``.
+
+    Args:
+        name: Attribute name of the function in ``openinterpretability.reproduce`` to wrap.
+        label: Category label attached to numbers recorded while the wrapped function runs.
+    """
     import openinterpretability.reproduce as module
 
     inner = getattr(module, name)
 
     def wrapper(*args, **kwargs):
+        """Set the active label on the ``Recording`` tolerance, call ``inner``, and reset it.
+
+        Args:
+            *args: Positional arguments forwarded to the wrapped function.
+            **kwargs: Keyword arguments forwarded to the wrapped function.
+        """
         tolerance = next(a for a in args if isinstance(a, Recording))
         tolerance.label[0] = label
         try:
@@ -77,7 +98,11 @@ for _name, _label in [
 
 
 def summary(seen: list[tuple]) -> dict:
-    """The largest drift as a share of the scale, and of the recorded value."""
+    """The largest drift as a share of the scale, and of the recorded value.
+
+    Args:
+        seen: Recorded ``(recorded, reproduced, scale, label)`` tuples to summarize.
+    """
     by_scale = [abs(b - a) / s for a, b, s, _ in seen if s > 0]
     by_value = [abs(b - a) / abs(a) for a, b, _, _ in seen if abs(a) > 0]
     return {
@@ -93,7 +118,14 @@ def summary(seen: list[tuple]) -> dict:
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 @click.argument("records", nargs=-1, type=click.Path(exists=True, path_type=Path))
 def main(dtype, device, out, records):
-    """Reproduce each record in ``--dtype`` and write how far its numbers drift."""
+    """Reproduce each record in ``--dtype`` and write how far its numbers drift.
+
+    Args:
+        dtype: Precision string passed when loading each model.
+        device: Device string where the model runs.
+        out: Output JSONL file path for per-record drift summaries.
+        records: Paths to ``AuditRecord`` JSON files to reproduce.
+    """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.units import attn_implementation
