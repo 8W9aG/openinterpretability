@@ -14,19 +14,38 @@ MATRICES = (("up", "Input projections"), ("down", "Down projections"))
 
 
 def _sites(rows: list[dict], run: str, matrix: str) -> list[dict]:
-    """Return one run's site rows for one matrix, in layer order."""
+    """Return one run's site rows for one matrix, in layer order.
+
+    Args:
+        rows: Paper result rows with ``site`` entries.
+        run: Run name to filter by.
+        matrix: ``up`` for input projections or ``down`` for down projections.
+    """
     found = [r for r in rows if r["kind"] == "site" and r["run"] == run and r["matrix"] == matrix]
     return sorted(found, key=lambda r: r["layer"])
 
 
 def _trace(rows: list[dict], run: str) -> list[dict]:
-    """Return one run's evaluations, in step order."""
+    """Return one run's evaluations, in step order.
+
+    Args:
+        rows: Paper result rows with ``trace`` entries.
+        run: Run name to filter by.
+    """
     return sorted((r for r in rows if r["kind"] == "trace" and r["run"] == run),
                   key=lambda r: r["step"])  # fmt: skip
 
 
 def _layer_series(panel: Panel, sites: list[dict], field: str, dot: str, line: str) -> None:
-    """Add one run's value per layer as a line with dots."""
+    """Add one run's value per layer as a line with dots.
+
+    Args:
+        panel: Panel to draw the series on.
+        sites: Site rows ordered by layer.
+        field: Metric key to plot from each site row.
+        dot: CSS class prefix for the layer dots.
+        line: CSS class suffix for the connecting curve.
+    """
     values = [site[field] for site in sites]
     panel.curve(LAYERS, values, f"line {line}")
     for layer, value in zip(LAYERS, values, strict=True):
@@ -34,7 +53,11 @@ def _layer_series(panel: Panel, sites: list[dict], field: str, dot: str, line: s
 
 
 def alignment(rows: list[dict]) -> Figure:
-    """Show that each run's subcomponents stay close to the basis they start in."""
+    """Show that each run's subcomponents stay close to the basis they start in.
+
+    Args:
+        rows: Paper result rows containing ``site`` entries for runs C and D.
+    """
     fig = Figure(
         ["Neither start crosses over: neurons stay neurons, random stays random"],
         ["Median cosine of each subcomponent with its closest neuron, after 50,000 steps."],
@@ -57,7 +80,11 @@ def alignment(rows: list[dict]) -> Figure:
 
 
 def whole_model(rows: list[dict]) -> Figure:
-    """Show the KL from each start, with and without the input projections."""
+    """Show the KL from each start, with and without the input projections.
+
+    Args:
+        rows: Paper result rows containing ``trace`` entries for runs A, B, C, and D.
+    """
     fig = Figure(
         ["The start from the neurons keeps its lead once the input projections are in"],
         ["KL of the output with every mask at its causal importance, on held-out text.",
@@ -82,7 +109,11 @@ def whole_model(rows: list[dict]) -> Figure:
 
 
 def yardstick(rows: list[dict]) -> Figure:
-    """Show the neurons that each active subcomponent is worth, per site and run."""
+    """Show the neurons that each active subcomponent is worth, per site and run.
+
+    Args:
+        rows: Paper result rows containing ``site`` entries for runs C and D.
+    """
     fig = Figure(
         ["At every site, an active subcomponent does more work from the neurons"],
         ["Neurons per token needed to reach a run's fit, per subcomponent it keeps active.",
@@ -112,25 +143,45 @@ def yardstick(rows: list[dict]) -> Figure:
 
 
 def _frames(trace: list[dict], site: str) -> list[tuple[float, float]]:
-    """Return a site's active count and fit at each frame, always with the last evaluation."""
+    """Return a site's active count and fit at each frame, always with the last evaluation.
+
+    Args:
+        trace: Ordered evaluation rows for one run.
+        site: Site identifier such as ``0.up``.
+    """
     chosen = [r for r in trace if r["step"] >= START_STEP and r["step"] % FRAME_EVERY == 0]
     if chosen[-1]["step"] != trace[-1]["step"]:
         chosen.append(trace[-1])
     return [(r["active"][site], r["explained_variance"][site]) for r in chosen]
 
 
-def _moving_site(fig: Figure, panel: Panel, name: str, points: list, cls: str, stroke: str) -> None:
-    """Add a site's faint path and a dot that follows it and rests on its last point."""
+def _moving_site(
+    fig: Figure, panel: Panel, name: str, points: list, css_class: str, stroke: str
+) -> None:
+    """Add a site's faint path and a dot that follows it and rests on its last point.
+
+    Args:
+        fig: Figure to attach the animation and dot mark to.
+        panel: Panel to plot the path and dot on.
+        name: Animation class name for this site.
+        points: ``(x, y)`` trajectory coordinates over training steps.
+        css_class: CSS class string for the moving dot.
+        stroke: CSS colour class for the path stroke.
+    """
     panel.curve([p[0] for p in points], [p[1] for p in points], f"line {stroke} soft")
     where = [(panel.x(x), panel.y(y)) for x, y in points]
     stops = even_stops([translate(x, y) for x, y in where], HOLD_FROM)
     last = stops[-1][1]
     fig.motion += animate(name, stops, CYCLE, hold=last, rest=last)
-    fig.dot(0, 0, 4, f"{cls} ring {name}")
+    fig.dot(0, 0, 4, f"{css_class} ring {name}")
 
 
 def training(rows: list[dict]) -> Figure:
-    """Animate each input projection's fit and active count through training."""
+    """Animate each input projection's fit and active count through training.
+
+    Args:
+        rows: Paper result rows containing ``trace`` entries for runs C and D.
+    """
     fig = Figure(
         ["From the neurons, input projections keep more active and fit far better"],
         ["Each dot is one layer's input projection, moving through training from step 5,000",
@@ -313,7 +364,11 @@ def split_standing(rows: list[dict]) -> Figure:
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:
-    """Return the paper's figures by file name."""
+    """Return the paper's figures by file name.
+
+    Args:
+        rows: Paper result rows from the SPD input-projections study.
+    """
     return {
         "training.svg": training(rows),
         "whole-model.svg": whole_model(rows),

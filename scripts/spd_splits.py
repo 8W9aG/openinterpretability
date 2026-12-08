@@ -29,7 +29,6 @@ from __future__ import annotations
 import collections
 import json
 import math
-import random
 from pathlib import Path
 
 import click
@@ -432,42 +431,29 @@ def latent(run: Path, layer: int, position: int, pole: str) -> dict:
 @click.option("--run", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--per-arm", type=int, default=15, show_default=True)
 @click.option("--seed", type=int, default=0, show_default=True)
+@click.option("--include-needs-revision", is_flag=True, help="Top up with NEEDS_REVISION.")
+@click.option("--with-parents", is_flag=True, help="Add matched parent neuron pole arm.")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
-def sample(run: Path, per_arm: int, seed: int, out: Path) -> None:
-    """Draw the audit sample: split children of REJECTED poles, and alive ones at random.
+def sample(
+    run: Path, per_arm: int, seed: int, include_needs_revision: bool, with_parents: bool, out: Path
+) -> None:
+    """Draw the audit sample: split children, optional matched parents, and random alive ones.
 
     Args:
         run: The run's export folder.
         per_arm: The units in each arm.
         seed: The seed of the draw.
+        include_needs_revision: Top up REJECTED splits with NEEDS_REVISION splits.
+        with_parents: Include a matched arm of the split arm's parent neuron poles.
         out: The JSON file to write.
     """
-    from safetensors.torch import load_file
+    from spd_split_audits import build_sample
 
-    verdicts = latest_verdicts(WIKI)
-    rng = random.Random(seed)
-    split, alive = [], []
-    for layer in range(12):
-        ids = json.loads(site_file(run, layer, "down", ".json").read_text())["subcomponents"]
-        weights = load_file(str(site_file(run, layer, "down", ".safetensors")))
-        for row in neuron_rows(ids, *site_sides(weights, "down")):
-            alive += [(layer, p) for p in row["positions"]]
-            for pole in ("positive", "negative"):
-                if row["split"] and verdicts.get((layer, row["neuron"], pole)) == "REJECTED":
-                    split.append((layer, row["pair"], pole))
-    chosen = rng.sample(split, per_arm)
-    units = [latent(run, layer, rng.choice(pair), pole) | {"arm": "split_rejected"}
-             for layer, pair, pole in chosen]  # fmt: skip
-    for layer, position in rng.sample(alive, per_arm):
-        pole = rng.choice(["positive", "negative"])
-        units.append(latent(run, layer, position, pole) | {"arm": "random"})
-    for unit in units:
-        unit["parent_standing"] = verdicts.get((unit["layer"], unit["parent"], unit["pole"]))
-    candidates = {"split_rejected": len(split), "random": len(alive)}
-    record = {"preset": PRESET, "seed": seed, "per_arm": per_arm, "candidates": candidates,
-              "units": units}  # fmt: skip
+    record, summary = build_sample(
+        run, per_arm, seed, include_needs_revision, with_parents, latest_verdicts(WIKI)
+    )
     out.write_text(compact(record) + "\n")
-    click.echo(f"Wrote {out}: {len(units)} units from {len(split)} split and {len(alive)} alive")
+    click.echo(f"Wrote {out}: {summary}")
 
 
 if __name__ == "__main__":

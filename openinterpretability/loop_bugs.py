@@ -39,7 +39,11 @@ NOISE = (
 
 
 def scrub(text: str) -> str:
-    """``text`` with secrets, email addresses and home-directory paths removed."""
+    """``text`` with secrets, email addresses and home-directory paths removed.
+
+    Args:
+        text: The raw text to scrub before posting.
+    """
     for pattern in SECRETS:
         text = pattern.sub(lambda m: f"{m.group(1)}={REDACTED}" if m.lastindex else REDACTED, text)
     text = EMAIL.sub(REDACTED, text)
@@ -50,7 +54,11 @@ WRAPPERS = {"uv", "run", "--quiet", "python", "python3", "-m"}  # skipped before
 
 
 def program(command: str) -> str:
-    """The program and its subcommand: ``uv run open-interpretability verify …`` → both words."""
+    """The program and its subcommand: ``uv run open-interpretability verify …`` → both words.
+
+    Args:
+        command: The shell command string to inspect.
+    """
     words = command.split()
     while words and words[0] in WRAPPERS:
         words = words[1:]
@@ -58,7 +66,12 @@ def program(command: str) -> str:
 
 
 def fingerprint(command: str, error: str) -> str:
-    """A short hash that two reports of one bug share: the program and the error's last line."""
+    """A short hash that two reports of one bug share: the program and the error's last line.
+
+    Args:
+        command: The command that failed.
+        error: The error output from the failure.
+    """
     lines = [line.strip() for line in error.strip().splitlines() if line.strip()]
     last = lines[-1] if lines else ""
     for pattern, stand_in in NOISE:
@@ -108,12 +121,21 @@ class Report:
 
 
 def _gh(*args: str) -> str:
+    """Run the GitHub CLI with ``args`` and return its standard output.
+
+    Args:
+        args: Arguments to pass to the ``gh`` command.
+    """
     done = subprocess.run(["gh", *args], capture_output=True, text=True, check=True)
     return done.stdout
 
 
 def open_duplicate(mark: str) -> int | None:
-    """The number of an open ``loop-bug`` issue with fingerprint ``mark``, if any."""
+    """The number of an open ``loop-bug`` issue with fingerprint ``mark``, if any.
+
+    Args:
+        mark: The 12-character bug fingerprint to match.
+    """
     found = json.loads(
         _gh("issue", "list", "--state", "open", "--label", LABELS[0], "--search",
             f'"{MARKER}: {mark}" in:body', "--json", "number,body", "--limit", "20")
@@ -122,7 +144,14 @@ def open_duplicate(mark: str) -> int | None:
 
 
 def file(report: Report, dry_run: bool = False) -> str:
-    """Post ``report``: a comment on an open duplicate, else a new issue. Return what it did."""
+    """Post ``report`` as a comment on an open duplicate or as a new issue.
+
+    Return a summary of the action.
+
+    Args:
+        report: The bug report to post or preview.
+        dry_run: If True, return the formatted text without calling GitHub.
+    """
     mark = fingerprint(report.command, report.error)
     title = scrub(report.title)
     if dry_run:

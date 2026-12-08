@@ -23,7 +23,16 @@ GROUPS = 10  # groups whose members are stored
 
 @torch.no_grad()
 def figure_data(runner, means, result, coverage: dict, planned, groups=()):
-    """The :class:`ExplanationFigures` of ``result`` (module docstring)."""
+    """The :class:`ExplanationFigures` of ``result`` (module docstring).
+
+    Args:
+        runner: Model hook runner for forward passes and tokenization.
+        means: Corpus mean activations for neurons and heads.
+        result: Prompt explanation result to turn into figure data.
+        coverage: Prompt coverage summary dictionary.
+        planned: Experiment plan with blocked unit targets.
+        groups: Superposition and circuit definitions for the model.
+    """
     from openinterpretability.core.explanation_records import ExplanationFigures, FigureUnit
     from openinterpretability.explain import HEAD
 
@@ -48,6 +57,11 @@ def figure_data(runner, means, result, coverage: dict, planned, groups=()):
 
 
 def _edge(e: dict) -> dict:
+    """Round an edge record's weight for figure serialization.
+
+    Args:
+        e: Edge dictionary with ``source``, ``target``, and ``weight``.
+    """
     return {"source": e["source"], "target": e["target"], "weight": round(e["weight"], 4)}
 
 
@@ -55,6 +69,12 @@ def _reading(runner, means, result, encoded) -> dict[str, list[float]]:
     """Each top unit's strength at each token.
 
     A pole's strength is its magnitude. A head's is its output's distance from its mean.
+
+    Args:
+        runner: Model hook runner for capturing activations.
+        means: Corpus mean activations for neurons and heads.
+        result: Prompt explanation result with top poles.
+        encoded: Tokenized prompt inputs for the forward pass.
     """
     from openinterpretability.explain import HEAD, _captured, has_heads
 
@@ -80,6 +100,11 @@ def head_strength(out: torch.Tensor, mean: torch.Tensor | None, cols: slice) -> 
     the whole layer's mean output, or None. :func:`explain.unit_means` keeps the means on
     the CPU, so the mean goes to ``out``'s device first. On a GPU, a mean left on the CPU
     failed the subtraction, and the command then ran again on the CPU (#4623).
+
+    Args:
+        out: Head slice of the attention output, shape ``[tokens, width]``.
+        mean: Whole layer's mean head output, or ``None``.
+        cols: Column slice for this head within the layer's output.
     """
     if mean is None:
         return out.norm(dim=-1)
@@ -87,7 +112,14 @@ def head_strength(out: torch.Tensor, mean: torch.Tensor | None, cols: slice) -> 
 
 
 def _ablation(runner, means, result, explained: list) -> list[dict]:
-    """The answer's top tokens' probabilities, with the explained units, then mean-ablated."""
+    """The answer's top tokens' probabilities, with the explained units, then mean-ablated.
+
+    Args:
+        runner: Model hook runner for forward passes.
+        means: Corpus mean activations for neurons and heads.
+        result: Prompt explanation result with the prompt and position.
+        explained: Unit keys to mean-ablate.
+    """
     from openinterpretability.explain import logits_with, mean_ablation
 
     before = torch.softmax(logits_with(runner, result.prompt, {}, result.position), -1)
@@ -101,7 +133,12 @@ def _ablation(runner, means, result, explained: list) -> list[dict]:
 
 
 def _groups(result, groups) -> list[dict]:
-    """The groups that carry the answer, with the top units they hold, and the hubs."""
+    """The groups that carry the answer, with the top units they hold, and the hubs.
+
+    Args:
+        result: Prompt explanation result with ranked groups and poles.
+        groups: Superposition and circuit definitions for the model.
+    """
     from openinterpretability.explain import PoleAttribution
 
     defs = {(g.kind, g.name): g for g in groups}

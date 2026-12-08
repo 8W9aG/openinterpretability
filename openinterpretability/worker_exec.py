@@ -39,10 +39,12 @@ class _Stream:
             self.conn.sendall(line.encode())
         return len(text)
 
-    def flush(self) -> None:  # every write is sent at once
+    def flush(self) -> None:
+        """No-op because :meth:`write` sends each write at once."""
         pass
 
-    def isatty(self) -> bool:  # no progress bars over the socket, as for an agent
+    def isatty(self) -> bool:
+        """Return False to suppress progress bars over the socket."""
         return False
 
 

@@ -61,7 +61,12 @@ NUMBER_WORDS = re.compile(
 
 
 class Task:
-    """One template's pairs as token tensors, with the metric."""
+    """One template's pairs as token tensors, with the metric.
+
+    Args:
+        runner: The model runner, whose tokenizer encodes the prompts.
+        rows: Prompt dicts with ``clean``, ``corrupted`` and ``sign`` keys.
+    """
 
     def __init__(self, runner, rows: list[dict]):
         tok = runner.tokenizer
@@ -73,19 +78,36 @@ class Task:
             raise ValueError("a clean prompt and its pair have different token counts")
 
     def metric(self, logits: torch.Tensor, part: slice = slice(None)) -> torch.Tensor:
-        """Per prompt of ``part``: the signed logit difference at the last position."""
+        """Per prompt of ``part``: the signed logit difference at the last position.
+
+        Args:
+            logits: Model output logits for a batch of prompts.
+            part: Slice selecting which rows' signs to apply.
+        """
         last = logits[:, -1].float()
         return (last[:, self.is_] - last[:, self.are]) * self.sign[part].to(last.device)
 
 
 def activations(runner, ids: torch.Tensor) -> dict[int, torch.Tensor]:
-    """Every layer's MLP activations on ``ids``: ``{layer: [batch, seq, d_mlp]}``."""
+    """Every layer's MLP activations on ``ids``: ``{layer: [batch, seq, d_mlp]}``.
+
+    Args:
+        runner: The model runner.
+        ids: Token id tensor of shape ``[batch, seq]``.
+    """
     _, cache = runner.run_with_cache({"input_ids": ids}, list(range(runner.n_layers)))
     return cache
 
 
 def integrated_gradients(runner, task: Task, steps: int, batch: int) -> dict[int, torch.Tensor]:
-    """``{layer: [d_mlp]}``: each neuron's attribution, summed over positions and prompts."""
+    """``{layer: [d_mlp]}``: each neuron's attribution, summed over positions and prompts.
+
+    Args:
+        runner: The model runner.
+        task: Template pairs and metric to attribute.
+        steps: Number of interpolation steps from corrupted to clean.
+        batch: Number of prompt pairs per batch.
+    """
     total = {layer: torch.zeros(runner.mlp_width(layer)) for layer in range(runner.n_layers)}
     for start in range(0, task.clean.shape[0], batch):
         part = slice(start, start + batch)
@@ -101,6 +123,15 @@ def integrated_gradients(runner, task: Task, steps: int, batch: int) -> dict[int
 
                 # A replace hook: it takes the activation it replaces, and ignores it.
                 def patch(act, base=corrupted[layer], delta=delta, alpha=alpha, held=held):  # noqa: ARG001
+                    """Substitute interpolated activations and keep the tensor for grad.
+
+                    Args:
+                        act: Layer activations passed by the hook, ignored.
+                        base: Corrupted activations at this layer.
+                        delta: Clean minus corrupted activations at this layer.
+                        alpha: Interpolation weight between corrupted and clean.
+                        held: List where the differentiable tensor is appended.
+                    """
                     x = (base + alpha * delta).detach().requires_grad_(True)
                     held.append(x)
                     return x
@@ -118,6 +149,13 @@ def ablated_metric(runner, task: Task, means: dict, keep: dict | None, drop: dic
 
     With ``keep``, every neuron not in it is replaced. With ``drop``, only the neurons in
     it are. ``keep={}`` replaces every neuron. Both ``None`` replaces none.
+
+    Args:
+        runner: The model runner.
+        task: Template pairs and metric to evaluate.
+        means: Mean activations per layer used to replace ablated neurons.
+        keep: Map of layer to neuron indices to keep unablated, or None.
+        drop: Map of layer to neuron indices to ablate, or None.
     """
     hooks = {}
     for layer in range(runner.n_layers):
@@ -133,6 +171,13 @@ def ablated_metric(runner, task: Task, means: dict, keep: dict | None, drop: dic
         m = mask.to(runner.device)
 
         def replace(act, layer=layer, m=m):
+            """Replace masked neurons in ``act`` with their layer mean.
+
+            Args:
+                act: Layer activations tensor.
+                layer: Layer index whose mean activations apply.
+                m: Boolean mask of neurons to replace.
+            """
             return torch.where(m, means[layer].to(act.dtype), act)
 
         hooks[layer] = replace
@@ -142,7 +187,11 @@ def ablated_metric(runner, task: Task, means: dict, keep: dict | None, drop: dic
 
 
 def by_layer(neurons: list[tuple[int, int]]) -> dict[int, list[int]]:
-    """``neurons`` as ``{layer: [neuron, ...]}``."""
+    """``neurons`` as ``{layer: [neuron, ...]}``.
+
+    Args:
+        neurons: List of ``(layer, neuron)`` pairs.
+    """
     out: dict[int, list[int]] = {}
     for layer, idx in neurons:
         out.setdefault(layer, []).append(idx)
@@ -150,7 +199,12 @@ def by_layer(neurons: list[tuple[int, int]]) -> dict[int, list[int]]:
 
 
 def mean_activations(runner, tasks: list[Task]) -> list[dict[int, torch.Tensor]]:
-    """Per task, ``{layer: [seq, d_mlp]}``: the mean over its clean and corrupted prompts."""
+    """Per task, ``{layer: [seq, d_mlp]}``: the mean over its clean and corrupted prompts.
+
+    Args:
+        runner: The model runner.
+        tasks: Template tasks whose prompts supply activations.
+    """
     out = []
     for task in tasks:
         both = torch.cat([task.clean, task.corrupted])
@@ -160,7 +214,14 @@ def mean_activations(runner, tasks: list[Task]) -> list[dict[int, torch.Tensor]]
 
 
 def scores(runner, tasks, means, neurons: list[tuple[int, int]]) -> dict:
-    """Faithfulness and completeness of ``neurons``, averaged over the templates."""
+    """Faithfulness and completeness of ``neurons``, averaged over the templates.
+
+    Args:
+        runner: The model runner.
+        tasks: Held-out template tasks to evaluate.
+        means: Per-task mean activations for ablation.
+        neurons: List of ``(layer, neuron)`` pairs in the circuit.
+    """
     faithful, complete = [], []
     for task, mean in zip(tasks, means, strict=True):
         full = ablated_metric(runner, task, mean, None, None)
@@ -178,7 +239,12 @@ def scores(runner, tasks, means, neurons: list[tuple[int, int]]) -> dict:
 
 
 def registry_rows(site_dir: Path, model: str) -> dict[tuple[int, int], list[dict]]:
-    """The model's neuron-pole experiments, by (layer, neuron)."""
+    """The model's neuron-pole experiments, by (layer, neuron).
+
+    Args:
+        site_dir: Built site directory containing ``data/registry.parquet``.
+        model: Model name to filter experiments by.
+    """
     import duckdb
 
     con = duckdb.connect()
@@ -215,7 +281,20 @@ def registry_rows(site_dir: Path, model: str) -> dict[tuple[int, int], list[dict
 @click.option("--refresh", is_flag=True, help="Recompute only the registry columns of --out.")
 @click.option("--explained", is_flag=True, help="Score only the VERIFIED top neurons together.")
 def main(model, device, site_dir, out, train, held_out, steps, seed, refresh, explained):
-    """Trace the circuit, score it against random neurons and compare it with the registry."""
+    """Trace the circuit, score it against random neurons and compare it with the registry.
+
+    Args:
+        model: Hugging Face model name.
+        device: Compute device string.
+        site_dir: Built site directory containing registry parquet data.
+        out: Output JSONL file path.
+        train: Number of training pairs per template.
+        held_out: Number of held-out pairs per template.
+        steps: Number of integrated-gradient steps.
+        seed: Random seed for prompt draws.
+        refresh: If true, update only registry columns in ``out``.
+        explained: If true, score only VERIFIED top neurons together.
+    """
     if refresh:
         rows = [json.loads(line) for line in out.read_text().splitlines() if line]
         curve = [r for r in rows if r["table"] == "curve"]
@@ -339,7 +418,14 @@ def explained_rows(runner, train_tasks, test_tasks, neurons: list[dict]) -> list
 
 
 def rank_neurons(runner, tasks: list[Task], steps: int, train: int):
-    """Every neuron as (attribution, layer, neuron), largest attribution first."""
+    """Every neuron as (attribution, layer, neuron), largest attribution first.
+
+    Args:
+        runner: The model runner.
+        tasks: Training template tasks to attribute.
+        steps: Number of integrated-gradient steps.
+        train: Number of training pairs per template.
+    """
     attribution = {layer: torch.zeros(runner.mlp_width(layer)) for layer in range(runner.n_layers)}
     for template, task in zip(TEMPLATES, tasks, strict=True):
         part = integrated_gradients(runner, task, steps, batch=100)
@@ -351,7 +437,14 @@ def rank_neurons(runner, tasks: list[Task], steps: int, train: int):
 
 
 def curve_rows(runner, train_tasks, test_tasks, ranked) -> list[dict]:
-    """Faithfulness and completeness at each of :data:`SIZES`, and for random neurons."""
+    """Faithfulness and completeness at each of :data:`SIZES`, and for random neurons.
+
+    Args:
+        runner: The model runner.
+        train_tasks: Training tasks used to compute mean activations.
+        test_tasks: Held-out tasks used to compute scores.
+        ranked: Neurons sorted by attribution as ``(value, layer, idx)``.
+    """
     means = mean_activations(runner, train_tasks)
     every = sorted((layer, i) for _, layer, i in ranked)
     curve = []
@@ -372,7 +465,12 @@ def curve_rows(runner, train_tasks, test_tasks, ranked) -> list[dict]:
 
 
 def neuron_rows(registry: dict, ranked) -> list[dict]:
-    """One row per neuron of ``ranked``, with what the registry has on it."""
+    """One row per neuron of ``ranked``, with what the registry has on it.
+
+    Args:
+        registry: Registry entries indexed by ``(layer, neuron)``.
+        ranked: Neurons sorted by attribution as ``(value, layer, idx)``.
+    """
     rows = []
     for rank, (value, layer, i) in enumerate(ranked, 1):
         found = registry.get((layer, i), [])

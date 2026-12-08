@@ -28,7 +28,11 @@ ALLOWED_PATHS = (
 
 
 def offending(lines: list[str]) -> list[str]:
-    """The ``path:line:text`` lines that use the old name outside the allowed places."""
+    """The ``path:line:text`` lines that use the old name outside the allowed places.
+
+    Args:
+        lines: Grep output lines in ``path:line:text`` form.
+    """
     found = []
     for line in lines:
         path, _, rest = line.partition(":")

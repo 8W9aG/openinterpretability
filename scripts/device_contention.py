@@ -43,7 +43,11 @@ GRACE_SECONDS = 120  # after the end of a mix, before a job counts as hung
 
 
 def worker(args) -> None:
-    """Run one job until ``args.stop_at``; print its result as one JSON line."""
+    """Run one job until ``args.stop_at`` and write its result as one JSON line.
+
+    Args:
+        args: Parsed CLI namespace with device, timing, and output paths.
+    """
     import torch
 
     time.sleep(args.delay)  # start jobs apart: fresh processes on MPS can hang in Metal's cache
@@ -72,8 +76,12 @@ def worker(args) -> None:
     Path(args.result).write_text(result)
 
 
-def _job(args):
-    """``run(ids) -> acts`` on the job's device, and one batch of token ids."""
+def _job(args):  # long-function: two closures, each documented
+    """``run(ids) -> acts`` on the job's device, and one batch of token ids.
+
+    Args:
+        args: Parsed CLI namespace with model, layer, and target device.
+    """
     import torch
 
     from openinterpretability.cli import _load_runner
@@ -90,6 +98,11 @@ def _job(args):
         models = ane.compiled(args.layer, ROWS, SEQ)
 
         def on_ane(ids):
+            """Run compiled Core ML stages on ``ids``.
+
+            Args:
+                ids: Token IDs to run on the ANE.
+            """
             for model, extra in models:
                 ids = convert.predict(model, ids, extra)
             return ids
@@ -97,6 +110,11 @@ def _job(args):
         return on_ane, batch
 
     def run(ids):
+        """Run one forward pass on ``ids`` and return CPU activations.
+
+        Args:
+            ids: Token IDs to pass through the model.
+        """
         with torch.no_grad():
             acts = runner.layer_activations({"input_ids": ids.to(runner.device)}, [args.layer])
         out = acts[args.layer].float()
@@ -108,7 +126,15 @@ def _job(args):
 
 
 def run_mix(model: str, layer: int, mix: list[str], seconds: float, warmup: float) -> dict:
-    """Start one process per job in ``mix``, all timed together, and gather their results."""
+    """Start one process per job in ``mix``, all timed together, and gather their results.
+
+    Args:
+        model: Model name or Hugging Face repo ID.
+        layer: Transformer layer index to measure.
+        mix: Device names for concurrent worker jobs.
+        seconds: Duration in seconds for the timed measurement window.
+        warmup: Seconds to wait before starting the measurement window.
+    """
     import tempfile
 
     from openinterpretability.harness.devices import gpu_utilization
@@ -136,7 +162,17 @@ def run_mix(model: str, layer: int, mix: list[str], seconds: float, warmup: floa
 
 
 def _start(model, layer, device, i, start_at, stop_at, work) -> subprocess.Popen:
-    """Start job ``i`` of a mix. Each job starts :data:`STAGGER_SECONDS` after the one before."""
+    """Start job ``i`` of a mix. Each job starts :data:`STAGGER_SECONDS` after the one before.
+
+    Args:
+        model: Model name or Hugging Face repo ID.
+        layer: Transformer layer index to measure.
+        device: Compute device name for this worker.
+        i: Zero-based worker index in the mix.
+        start_at: Unix timestamp when workers begin the timed loop.
+        stop_at: Unix timestamp when workers stop the timed loop.
+        work: Temporary directory holding per-worker JSON outputs.
+    """
     times = ["--start-at", str(start_at), "--stop-at", str(stop_at)]
     rest = ["--delay", str(STAGGER_SECONDS * i), "--result", str(work / f"{i}.json")]
     command = [sys.executable, __file__, "worker", model, str(layer), "--device", device]
@@ -146,7 +182,14 @@ def _start(model, layer, device, i, start_at, stop_at, work) -> subprocess.Popen
 
 
 def _collect(jobs, mix, work: Path, stop_at: float) -> list[dict]:
-    """Each job's result. A job that has not ended :data:`GRACE_SECONDS` after the stop hung."""
+    """Each job's result. A job that has not ended :data:`GRACE_SECONDS` after the stop hung.
+
+    Args:
+        jobs: Running worker subprocesses for the mix.
+        mix: Device names matching ``jobs`` in order.
+        work: Temporary directory holding per-worker JSON outputs.
+        stop_at: Unix timestamp when the timed window ended.
+    """
     results = []
     for i, (job, device) in enumerate(zip(jobs, mix, strict=True)):
         try:

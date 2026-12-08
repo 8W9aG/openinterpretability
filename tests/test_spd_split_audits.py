@@ -100,3 +100,78 @@ def test_main_fails_on_a_unit_with_no_record(tmp_path):
     out = CliRunner().invoke(audits.main, ["--sample", str(sample), "--wiki", str(tmp_path)])
     assert out.exit_code != 0
     assert "No record for L4 F9" in out.output
+
+
+def test_records_and_filters_for_parent_neuron_units(tmp_path):
+    wiki = tmp_path / "wiki"
+    pole_folder = wiki / "L2" / "N15-positive"
+    old = write_record(pole_folder, "20261120T100000Z", "REJECTED", ["specificity"])
+    new = pole_folder / "20261207T100000Z.json"
+    new.write_text(
+        json.dumps(
+            {
+                "submission": {"submitting_agent_model": "deepseek/deepseek-flash"},
+                "verdict": {
+                    "status": "VERIFIED",
+                    "reviewer_agent_model": "external/muse-spark-1.3",
+                    "metrics": {"gates": {"specificity": True}},
+                },
+            }
+        )
+    )
+    unit = {"layer": 2, "parent": 15, "pole": "positive", "unit": "neuron", "arm": "parent"}
+    assert audits.records(wiki, unit) == [old, new]
+    sample = tmp_path / "sample.json"
+    sample.write_text(json.dumps({"units": [unit]}))
+    out = CliRunner().invoke(
+        audits.main,
+        [
+            "--sample",
+            str(sample),
+            "--wiki",
+            str(wiki),
+            "--proposer",
+            "deepseek/deepseek-flash",
+            "--reviewer",
+            "external/muse-spark-1.3",
+        ],
+    )
+    assert out.exit_code == 0, out.output
+    data = json.loads(sample.read_text())
+    assert data["units"][0]["audit"]["status"] == "VERIFIED"
+    assert data["units"][0]["audit"]["records"] == 1
+    miss = CliRunner().invoke(
+        audits.main,
+        ["--sample", str(sample), "--wiki", str(wiki), "--reviewer", "other/model"],
+    )
+    assert miss.exit_code != 0
+    assert "No record for L2 N15-positive" in miss.output
+
+
+def test_main_reads_protocol_stops_when_stops_dir_given(tmp_path):
+    wiki = tmp_path / "wiki"
+    wiki.mkdir()
+    stops = tmp_path / "stops"
+    for sub, text in [
+        ("L1/N10-negative/20261208T000000Z.md", "unit is default-on: 72%"),
+        (f"L10/{audits.PRESET}/F5/20261208T000000Z.md", "dead stop: never activates"),
+    ]:
+        p = stops / sub
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    units = [
+        {"layer": 1, "parent": 10, "pole": "negative", "unit": "neuron", "arm": "parent"},
+        {"layer": 10, "feature": 5, "arm": "random"},
+    ]
+    sample = tmp_path / "sample.json"
+    sample.write_text(json.dumps({"units": units}))
+    out = CliRunner().invoke(
+        audits.main,
+        ["--sample", str(sample), "--wiki", str(wiki), "--stops", str(stops)],
+    )
+    assert out.exit_code == 0, out.output
+    data = json.loads(sample.read_text())
+    assert data["units"][0]["audit"]["status"] == "STOPPED"
+    assert data["units"][0]["audit"]["stop_reason"] == "default-on"
+    assert data["units"][1]["audit"]["stop_reason"] == "dead"
+    assert data["arms"]["parent"]["verified"] == 0

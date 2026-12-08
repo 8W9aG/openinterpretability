@@ -29,7 +29,12 @@ AGENTS = ("proposer", "reviewer")
 
 
 def wilson(k: int, n: int) -> list[float]:
-    """The 95% Wilson interval of ``k`` successes in ``n``."""
+    """The 95% Wilson interval of ``k`` successes in ``n``.
+
+    Args:
+        k: Count of verified successes.
+        n: Total number of trials.
+    """
     z, p = 1.96, k / n
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
@@ -37,7 +42,15 @@ def wilson(k: int, n: int) -> list[float]:
 
 
 def share_row(arm: str, model: str, verified: int, units: int, note: str = "") -> dict:
-    """One arm's share VERIFIED, with its interval."""
+    """One arm's share VERIFIED, with its interval.
+
+    Args:
+        arm: Experiment arm label for the output row.
+        model: Model name for the output row.
+        verified: Count of verified units in this arm.
+        units: Total number of units evaluated.
+        note: Optional explanation attached to the row.
+    """
     return {
         "kind": "share", "arm": arm, "model": model, "verified": verified, "units": units,
         "share": round(verified / units, 4), "ci95": wilson(verified, units), "note": note,
@@ -45,7 +58,11 @@ def share_row(arm: str, model: str, verified: int, units: int, note: str = "") -
 
 
 def transcoder_shares(rows: list[dict]) -> list[dict]:
-    """The latents (live, and with dead draws counted) and the positive poles."""
+    """The latents (live, and with dead draws counted) and the positive poles.
+
+    Args:
+        rows: Records loaded from ``transcoder-baseline.jsonl``.
+    """
     live = [r for r in rows if r["arm"] == "latent" and r["outcome"] == "live"]
     dead = [r for r in rows if r["arm"] == "latent" and r["outcome"] == "dead"]
     poles = [r for r in rows if r["arm"] == "positive_pole"]
@@ -69,7 +86,11 @@ def transcoder_shares(rows: list[dict]) -> list[dict]:
 
 
 def basis_shares(rows: list[dict]) -> list[dict]:
-    """The native and rotated arms of the basis null."""
+    """The native and rotated arms of the basis null.
+
+    Args:
+        rows: Records loaded from ``null-calibration-basis.jsonl``.
+    """
     out = []
     for arm, name in (("identity", "native positive poles"), ("rotation", "rotated directions")):
         arm_rows = [r for r in rows if r["arm"] == arm]
@@ -79,7 +100,11 @@ def basis_shares(rows: list[dict]) -> list[dict]:
 
 
 def prompt_sizes(rows: list[dict]) -> list[dict]:
-    """The median prompt of each agent, in characters, for each arm of the baseline."""
+    """The median prompt of each agent, in characters, for each arm of the baseline.
+
+    Args:
+        rows: Records loaded from ``transcoder-baseline.jsonl``.
+    """
     out = []
     for arm in ("latent", "positive_pole"):
         sizes: dict[str, list[int]] = {a: [] for a in AGENTS}
@@ -117,6 +142,10 @@ def layer_budget(shares: list[dict], width: int) -> dict:
 
     This applies the measured shares to a whole layer. It is an extrapolation, not a run.
     A latent's draw is dead with the measured share. A dead draw costs a scan, not an audit.
+
+    Args:
+        shares: Output rows produced by :func:`transcoder_shares`.
+        width: Number of transcoder latents in one layer.
     """
     live = next(s for s in shares if s["arm"] == "transcoder latents")
     counted = next(s for s in shares if s["arm"] == "transcoder latents, dead draws counted")
@@ -135,7 +164,11 @@ def layer_budget(shares: list[dict], width: int) -> dict:
 @click.command()
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(out: Path) -> None:
-    """Gather the numbers, and write them."""
+    """Gather the numbers, and write them.
+
+    Args:
+        out: JSONL path to write the output rows to.
+    """
     transcoder = [json.loads(line) for line in TRANSCODER_ROWS.open(encoding="utf-8")]
     basis = [json.loads(line) for line in BASIS_ROWS.open(encoding="utf-8")]
     shares = transcoder_shares(transcoder) + basis_shares(basis)

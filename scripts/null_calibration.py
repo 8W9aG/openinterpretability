@@ -26,10 +26,24 @@ from __future__ import annotations
 
 import json
 import random
-from collections import Counter, defaultdict
+import sys
+from collections import Counter
 from pathlib import Path
 
 import click
+
+sys.path.insert(0, str(Path(__file__).parent))
+from null_calibration_helpers import (  # noqa: E402, F401
+    _NoPartners,
+    gate_table,
+    null_submission,
+    scan_request,
+    scan_texts,
+    short,
+    shuffle_table,
+    swap_table,
+    wilson,
+)
 
 from openinterpretability.agents.reviewer import (
     DEFAULT_POLICY,
@@ -51,7 +65,11 @@ PROTOCOLS = ("0.7", "0.8")  # records with a corpus sample and a confound profil
 
 
 def native_records(wiki_dir: Path):
-    """(path, record) for every native neuron-pole record judged under ``PROTOCOLS``."""
+    """(path, record) for every native neuron-pole record judged under ``PROTOCOLS``.
+
+    Args:
+        wiki_dir: Directory tree holding JSON audit records.
+    """
     for path in sorted(wiki_dir.glob("**/*.json")):
         record = AuditRecord.model_validate_json(path.read_text())
         ident = record.submission.identifier
@@ -62,12 +80,21 @@ def native_records(wiki_dir: Path):
 
 
 def probe_verified(gates: dict[str, bool]) -> bool:
-    """Every gate but the proposer's passes."""
+    """Every gate but the proposer's passes.
+
+    Args:
+        gates: Verdict gate outcomes keyed by gate name.
+    """
     return all(ok for gate, ok in gates.items() if gate not in PROPOSER_GATES)
 
 
 def outcome_row(path: Path, record: AuditRecord) -> dict:
-    """The fields of ``record`` that every null row starts with."""
+    """The fields of ``record`` that every null row starts with.
+
+    Args:
+        path: Path to the audit record file.
+        record: Validated audit record to summarize.
+    """
     ident = record.submission.identifier
     return {
         "record": str(path),
@@ -94,7 +121,14 @@ def cli() -> None:
 @click.option("--seed", default=0, show_default=True)
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def shuffle(wiki_dir, permutations, seed, out):
-    """Permute each record's probe labels and re-decide from its stored activations."""
+    """Permute each record's probe labels and re-decide from its stored activations.
+
+    Args:
+        wiki_dir: Directory tree holding JSON audit records.
+        permutations: Number of random label permutations per record.
+        seed: Random seed for reproducible permutations.
+        out: Output JSONL file path for permutation results.
+    """
     from transformers import AutoTokenizer
 
     tokenizers: dict[str, object] = {}
@@ -115,6 +149,12 @@ def shuffle_record(record: AuditRecord, tokenizer, permutations: int, seed: int)
 
     Also returns the unpermuted verdict, derived again the same way, as a check. ``None``
     if the record has no measured probes or no scale.
+
+    Args:
+        record: Validated audit record to test.
+        tokenizer: Hugging Face tokenizer for confound baselines.
+        permutations: Number of random label permutations to run.
+        seed: Random seed for reproducible permutations.
     """
     sub = record.submission
     results = record.verdict.adversarial_test_results
@@ -140,6 +180,12 @@ def relabel(record: AuditRecord, probes, labels, baselines):
     """Return the verdict and gates with ``labels`` as the probes' expected activity.
 
     They come from the activity that the record measured.
+
+    Args:
+        record: Validated audit record providing submission and verdict metadata.
+        probes: Measured adversarial probe results to relabel.
+        labels: Permuted expected-active booleans aligned with ``probes``.
+        baselines: Confound baseline predictions keyed by baseline name, or None.
     """
     from openinterpretability.agents.reviewer import AdversarialProbe
 
@@ -174,6 +220,12 @@ def shuffle_baselines(sub, tokenizer, texts, policy) -> dict[str, list[bool]] | 
     """Return the confound baselines' predictions.
 
     ``None`` without a confound profile. The gate then fails, as in a review.
+
+    Args:
+        sub: Submission holding the confound profile and activation scale.
+        tokenizer: Hugging Face tokenizer for confound baseline features.
+        texts: Probe prompt texts to score.
+        policy: Review policy providing the activation threshold.
     """
     from openinterpretability.harness.confounds import baseline_predictions
 
@@ -204,7 +256,16 @@ def shuffle_baselines(sub, tokenizer, texts, policy) -> dict[str, list[bool]] | 
 @click.option("--device", default="auto", show_default=True)
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def swap(wiki_dir, corpora, models, seed, device, out):
-    """Score each VERIFIED pole's hypothesis against a random neuron of its layer."""
+    """Score each VERIFIED pole's hypothesis against a random neuron of its layer.
+
+    Args:
+        wiki_dir: Directory tree holding JSON audit records.
+        corpora: Corpus file paths matched by SHA-256 to scan records against.
+        models: Model names to include, or empty for all models.
+        seed: Random seed for selecting null neurons.
+        device: Torch device name for loading models.
+        out: Output JSONL file path for swapped review results.
+    """
     import openinterpretability.harness.scan
     from openinterpretability.cli import _load_runner
     from openinterpretability.cli_evidence import open_scan_cache
@@ -236,25 +297,13 @@ def swap(wiki_dir, corpora, models, seed, device, out):
         click.echo(f"skipped {n} record(s) scanned on {corpus}: corpus not given", err=True)
 
 
-class _NoPartners:
-    """A stand-in for the scan's partner search.
-
-    The search feeds only joint ablation, which is not gated and is skipped here. It costs
-    most of a replayed scan.
-    """
-
-    def __init__(self, width: int) -> None:
-        pass
-
-    def update(self, target, layer_acts, ids=None) -> None:
-        pass
-
-    def partners(self, exclude, active_threshold, *, k=10, decode=None):  # noqa: ARG002  (a stub)
-        return []
-
-
 def verified_units(wiki_dir: Path, models):
-    """The newest VERIFIED record of each neuron pole, as (path, record)."""
+    """The newest VERIFIED record of each neuron pole, as (path, record).
+
+    Args:
+        wiki_dir: Directory tree holding JSON audit records.
+        models: Model names to include, or empty for all models.
+    """
     newest: dict[str, tuple[Path, AuditRecord]] = {}
     for path, record in native_records(wiki_dir):
         ident = record.submission.identifier
@@ -270,6 +319,14 @@ def swap_record(record: AuditRecord, runner, corpus, seed: int, cache, samples) 
     """Scan a random other neuron of the record's layer and pole, and review against it.
 
     The review uses the record's submission and probes.
+
+    Args:
+        record: Validated VERIFIED audit record to test against a random neuron.
+        runner: Model runner for scanning and evaluating probes.
+        corpus: Path to the corpus file matching the record, or None for the builtin sample.
+        seed: Random seed for selecting the null neuron.
+        cache: Scan cache handle for reusing scan results.
+        samples: Cache mapping corpus sample keys to loaded texts.
     """
     from openinterpretability.evidence import Unauditable, check_default_on, run_scan
 
@@ -291,63 +348,27 @@ def swap_record(record: AuditRecord, runner, corpus, seed: int, cache, samples) 
     return row | review_null(record, runner, null_submission(sub, null, scan))
 
 
-def scan_request(sub, null, corpus):
-    """The scan that the null neuron's own audit would make."""
-    from openinterpretability.evidence import ScanRequest
-
-    prov = sub.provenance
-    sample = prov.corpus_sample
-    return ScanRequest(
-        model_name=null.model_name,
-        layer=null.layer,
-        neuron=null.neuron_idx,
-        pole=null.pole,
-        corpus=corpus,
-        top_k=max(len(sub.top_examples), 1),
-        dtype=prov.dtype,
-        window_tokens=prov.snippet_tokens,
-        stride=prov.snippet_stride,
-        max_tokens=sample.max_tokens if sample else 0,
-        sample_seed=sample.seed if sample else 0,
-    )
-
-
-def scan_texts(runner, request, samples):
-    """The corpus sample ``request`` reads, drawn once per corpus, sample and windows."""
-    from openinterpretability.evidence import load_texts
-
-    key = (request.corpus, request.max_tokens, request.sample_seed, request.window_tokens)
-    key += (request.stride,)
-    if key not in samples:
-        samples[key] = load_texts(runner, request)
-    return samples[key]
-
-
-def null_submission(sub, null, scan):
-    """The submission with everything its scan measured replaced by the null neuron's."""
-    from openinterpretability.harness.hooks import activation_histogram
-
-    return sub.model_copy(
-        update={
-            "identifier": null,
-            "max_activation": scan.examples[0].max_activation,
-            "top_examples": scan.examples,
-            "activation_histogram": activation_histogram(scan.values),
-            "first_token_floor": scan.first_token_floor,
-            "confounds": scan.confounds,
-            "correlated_neurons": scan.correlated,
-        }
-    )
-
-
 def review_null(record: AuditRecord, runner, sub) -> dict:
-    """The record's probes, reviewed against the null neuron's submission ``sub``."""
+    """The record's probes, reviewed against the null neuron's submission ``sub``.
+
+    Args:
+        record: Original audit record supplying probes and reviewer model.
+        runner: Model runner for measuring probes and counterfactuals.
+        sub: Null neuron submission built from the swapped scan.
+    """
     probes = probes_from_verdict(record.verdict)
     return review_probes(sub, runner, probes, record.verdict.reviewer_agent_model)
 
 
 def review_probes(sub, runner, probes, reviewer_model: str) -> dict:
-    """``evaluate_submission`` without causal metrics or wiring, which aren't gated."""
+    """``evaluate_submission`` without causal metrics or wiring, which aren't gated.
+
+    Args:
+        sub: Submission to evaluate.
+        runner: Model runner for measuring probes and counterfactuals.
+        probes: Adversarial probes from the original verdict.
+        reviewer_model: Model name of the reviewer for independence checks.
+    """
     from openinterpretability.agents.reviewer import confound_baseline
 
     policy = DEFAULT_POLICY
@@ -383,86 +404,17 @@ def review_probes(sub, runner, probes, reviewer_model: str) -> dict:
 @click.argument("shuffle_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.argument("swap_file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 def report(shuffle_file, swap_file):
-    """Print the Markdown tables of docs/analyses/null-calibration.md."""
+    """Print the Markdown tables of docs/analyses/null-calibration.md.
+
+    Args:
+        shuffle_file: Path to the JSONL output from ``shuffle``.
+        swap_file: Path to the JSONL output from ``swap``.
+    """
     shuffled = [json.loads(line) for line in shuffle_file.open()]
     swapped = [json.loads(line) for line in swap_file.open()]
     click.echo(shuffle_table(shuffled))
     click.echo(swap_table(swapped))
     click.echo(gate_table(swapped))
-
-
-def wilson(k: int, n: int, z: float = 1.96) -> str:
-    """``k/n`` as a percentage with its 95% Wilson interval."""
-    if not n:
-        return "—"
-    p, z2 = k / n, z * z
-    centre = (p + z2 / (2 * n)) / (1 + z2 / n)
-    half = z * (p * (1 - p) / n + z2 / (4 * n * n)) ** 0.5 / (1 + z2 / n)
-    return f"{100 * p:.1f}% [{100 * max(centre - half, 0):.1f}, {100 * (centre + half):.1f}]"
-
-
-def short(model: str) -> str:
-    """A short model name for tables."""
-    return {"openai-community/gpt2": "GPT-2", "Qwen/Qwen2.5-0.5B": "Qwen"}.get(model, model)
-
-
-def shuffle_table(rows) -> str:
-    """Return a table per model and original verdict.
-
-    It gives the records, the mean per-record VERIFIED rate over permutations, and the
-    share of records that any permutation verified.
-    """
-    groups = defaultdict(list)
-    for r in rows:
-        groups[(short(r["model"]), r["status"])].append(r)
-        groups[(short(r["model"]), "all")].append(r)
-    lines = [
-        "| Model | Original verdict | Records | VERIFIED | Without proposer's gates "
-        "| Records ever VERIFIED | Re-derived = recorded |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
-    ]
-    for (model, status), group in sorted(groups.items()):
-        rate = sum(r.get("verified", 0) / r["permutations"] for r in group) / len(group)
-        probe = sum(r.get("probe_verified", 0) / r["permutations"] for r in group) / len(group)
-        ever = sum(r.get("verified", 0) > 0 for r in group)
-        same = sum(r["rederived"] == r["status"] for r in group)
-        lines.append(
-            f"| {model} | {status} | {len(group)} | {100 * rate:.2f}% | {100 * probe:.2f}% "
-            f"| {ever} | {same}/{len(group)} |"
-        )
-    return "\n".join(lines) + "\n"
-
-
-def swap_table(rows) -> str:
-    """Per model and pole: outcomes of the swapped reviews and the false-positive rates."""
-    groups = defaultdict(list)
-    for r in rows:
-        groups[(short(r["model"]), r["pole"])].append(r)
-        groups[(short(r["model"]), "both")].append(r)
-    lines = [
-        "| Model | Pole | Hypotheses | Dead | Default-on | REJECTED | NEEDS_REVISION | VERIFIED "
-        "| False positives | Without proposer's gates |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-    ]
-    for (model, pole), group in sorted(groups.items()):
-        out = Counter(r["outcome"] for r in group)
-        probe = sum(bool(r.get("probe_verified")) for r in group)
-        lines.append(
-            f"| {model} | {pole} | {len(group)} | {out['dead']} | {out['default_on']} "
-            f"| {out['REJECTED']} | {out['NEEDS_REVISION']} | {out['VERIFIED']} "
-            f"| {wilson(out['VERIFIED'], len(group))} | {wilson(probe, len(group))} |"
-        )
-    return "\n".join(lines) + "\n"
-
-
-def gate_table(rows) -> str:
-    """How often each gate failed on the swapped reviews that reached the review."""
-    reviewed = [r for r in rows if "gates" in r]
-    failed = Counter(g for r in reviewed for g, ok in r["gates"].items() if not ok)
-    lines = ["| Gate | Failed |", "| --- | --- |"]
-    for gate in reviewed[0]["gates"] if reviewed else ():
-        lines.append(f"| `{gate}` | {failed[gate]}/{len(reviewed)} |")
-    return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":

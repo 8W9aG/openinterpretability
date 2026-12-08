@@ -29,7 +29,12 @@ INTRO = (
 
 
 def partner_slugs(identifier, correlated: Sequence) -> dict[str, tuple[str, list[str]]]:
-    """``{slug: (label, top tokens)}`` of each partner pole of ``identifier``."""
+    """``{slug: (label, top tokens)}`` of each partner pole of ``identifier``.
+
+    Args:
+        identifier: The audited neuron pole.
+        correlated: Co-activating partner poles from the scan.
+    """
     from openinterpretability.core.identifiers import NeuronIdentifier
 
     out = {}
@@ -42,7 +47,12 @@ def partner_slugs(identifier, correlated: Sequence) -> dict[str, tuple[str, list
 
 
 def format_partners(partners: dict, findings: dict[str, tuple[str, str]]) -> str:
-    """The section on the partners, in the order of ``partners``, or "" if it says nothing."""
+    """The section on the partners, in the order of ``partners``, or "" if it says nothing.
+
+    Args:
+        partners: Mapping from partner slug to ``(label, top tokens)``.
+        findings: Mapping from studied partner slug to ``(status, explanation)``.
+    """
     lines = []
     for slug, (label, tokens) in partners.items():
         if slug in findings:
@@ -59,6 +69,11 @@ def partner_context(identifier, correlated: Sequence, wiki_dir: Path | None) -> 
     """The proposer's section on the pole's partners, or "".
 
     With no wiki (``wiki_dir`` None or missing), every partner counts as unstudied.
+
+    Args:
+        identifier: The audited unit identifier.
+        correlated: Co-activating partner poles from the scan.
+        wiki_dir: The registry folder, or None when no archive exists.
     """
     from openinterpretability.core.errata import load_errata
     from openinterpretability.sisters import _records_of, pole_findings

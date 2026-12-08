@@ -74,6 +74,22 @@ def coverage(  # long-function: a click command; one loop writes one row per lay
     """Measure the share of each MLP layer's loss effect that the VERIFIED poles keep.
 
     Reported, not gated. See openinterpretability/coverage.py for the method.
+
+    Args:
+        model_name: Hugging Face model ID to evaluate.
+        corpus: Path to the JSONL corpus file.
+        windows: Number of windows for fitting means and measuring loss.
+        window_tokens: Token length of each window.
+        batch: Number of windows per forward batch.
+        seed: Random seed for drawing windows and resample positions.
+        layers: Comma-separated layer indices, or ``None`` for all layers.
+        ablation: Ablation method (``mean`` or ``resample``).
+        emit_simulation: Destination folder for writing simulation prompts, or ``None``.
+        simulation: Folder holding simulator answer files, or ``None``.
+        out: Output JSONL file path, or ``None`` for the mode default.
+        wiki_dir: Registry wiki directory holding VERIFIED poles.
+        device: Compute device for the model runner.
+        dtype: Numeric precision for the model runner.
     """
     from openinterpretability import __version__
     from openinterpretability.cli import _load_runner
