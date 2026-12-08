@@ -90,34 +90,10 @@ own_stop_marker() {
   echo "$dir/loop-stop"
 }
 
-# The lock that says which loop holds a worktree: its PID, in the worktree's git folder.
-lock_file() { # $1: the worktree
-  local dir
-  dir=$(git -C "$1" rev-parse --absolute-git-dir 2>/dev/null) || return 0
-  echo "$dir/loop.pid"
-}
-
-# The PID of the live loop that holds worktree $1, if any. A dead loop's lock doesn't hold.
-holder() {
-  local lock pid
-  lock=$(lock_file "$1")
-  [[ -n $lock && -f $lock ]] || return 0
-  pid=$(cat "$lock")
-  [[ -n $pid && $pid != "$$" ]] && kill -0 "$pid" 2>/dev/null && echo "$pid"
-  return 0
-}
-
-# The first worktree no live loop holds: $1, then $1-2, $1-3, … (#8433).
-free_worktree() {
-  local n=1 candidate=$1
-  while [[ -n $(holder "$candidate") ]]; do
-    n=$((n + 1))
-    candidate="$1-$n"
-  done
-  echo "$candidate"
-}
-
 REPO=$(git rev-parse --show-toplevel)
+# lock_file, holder, free_worktree and recover_worktree.
+# shellcheck source=scripts/loop-worktree.sh
+source "$REPO/scripts/loop-worktree.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
@@ -439,10 +415,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
 
   # Every experiment starts from the latest registry, detached so no branch is reused.
   git -C "$WORKTREE" fetch --quiet origin main
-  if [[ -n $(git -C "$WORKTREE" status --porcelain) ]]; then
-    echo "[$i] worktree $WORKTREE is dirty; stopping so nothing is lost" >&2
-    exit 1
-  fi
+  recover_worktree "$WORKTREE" "$i" || exit 1
   git -C "$WORKTREE" switch --quiet --detach origin/main
   # Build the venv now, so its output doesn't bury the session's first `open-interpretability next`.
   (cd "$WORKTREE" && uv sync --quiet) || true
