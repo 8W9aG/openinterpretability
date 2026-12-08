@@ -192,5 +192,7 @@ def test_an_iteration_runs_the_work_with_the_draws_own_runner(monkeypatch):
     monkeypatch.setattr(el, "pr_url", lambda: "url")
     monkeypatch.setattr(el, "run_work", lambda *a: seen.append(a) or "VERIFIED")
     monkeypatch.setattr(el, "land", lambda url: False)
-    el.iteration(el.Options("a/p", "b/r", until_verified=False), None, None)
+    options = el.Options("a/p", "b/r", until_verified=False)
+    monkeypatch.setattr(options.pending, "keep", lambda: [])  # it needs origin/main in the checkout
+    el.iteration(options, None, None)
     assert seen == [(["work"], "explore", "m--a-L0-N1-positive", runner)]
