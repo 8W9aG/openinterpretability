@@ -49,7 +49,8 @@ def reuse_scan(reuse_file: Path, request: ScanRequest, runner):
     if reason is not None:
         click.echo(f"Scanning again: {reason}.", err=True)
         return None
-    # A submission does not keep every evidence field: the weak-band sample stays empty.
+    # A submission does not keep every evidence field: the weak-band sample stays empty. The
+    # near misses are mined again after this (``near_misses.with_near_misses``).
     fields = {
         name: getattr(submission, name)
         for name in ScanEvidence.model_fields
