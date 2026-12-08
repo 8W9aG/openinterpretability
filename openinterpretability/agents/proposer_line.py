@@ -197,6 +197,7 @@ def format_near_misses(
         return ""
     scale = max((e.max_activation for e in examples), default=0.0)
     line = ReviewPolicy().activation_threshold
+    # Show whole windows, with a mark only where the peak is a weak activation to explain.
     text = ""
     if near_misses.inactive:
         rows = "\n".join(

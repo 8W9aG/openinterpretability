@@ -133,6 +133,9 @@ def pick(found: Iterable[tuple[NearMiss, int, int]], n: int = LISTED) -> list[Ne
     Args:
         found: ``(near miss, document, example)``, the most similar first.
         n: The most near misses to return.
+
+    Returns:
+        The chosen near misses, in the same order.
     """
     chosen: list[NearMiss] = []
     documents: set[int] = set()
@@ -152,6 +155,9 @@ def near_miss(window: Window, similarity: float) -> NearMiss:
     Args:
         window: The window, measured alone.
         similarity: Its cosine with the nearest top example.
+
+    Returns:
+        The window as an example that peaks at its strongest measured token.
     """
     peak = window.peak
     example = ActivatingExample(
@@ -211,6 +217,9 @@ def scanned_texts(runner, request) -> list[str]:
     Args:
         runner: The loaded model, whose tokenizer counts the sample's tokens.
         request: The ``ScanRequest``, with its corpus and its sample.
+
+    Returns:
+        The whole corpus, or the documents of its ``max_tokens`` sample.
     """
     from openinterpretability.corpus import sample_indices
     from openinterpretability.evidence import read_corpus
@@ -233,6 +242,9 @@ def with_near_misses(runner, request, evidence):
         runner: The loaded model.
         request: The ``ScanRequest`` that gave the evidence.
         evidence: The ``ScanEvidence``, from a scan or from a reused one.
+
+    Returns:
+        A copy with ``near_misses``, or ``evidence`` itself when none were mined.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.units import submission_unit
