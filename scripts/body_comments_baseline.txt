@@ -49,10 +49,10 @@ openinterpretability/half_precision.py::rederived
 openinterpretability/loop_bugs.py::Report.body
 openinterpretability/neuronpedia_baseline.py::report
 openinterpretability/neuronpedia_review.py::report
-openinterpretability/reproduce.py::_check_example
-openinterpretability/reproduce.py::_compare_verdicts
-openinterpretability/reproduce.py::_compare_result
-openinterpretability/reproduce.py::_compare_decision
+openinterpretability/reproduce_helpers.py::_check_example
+openinterpretability/reproduce_helpers.py::_compare_verdicts
+openinterpretability/reproduce_helpers.py::_compare_result
+openinterpretability/reproduce_helpers.py::_compare_decision
 openinterpretability/show.py::_metrics
 openinterpretability/show.py::show_evidence
 openinterpretability/sisters.py::sisters
