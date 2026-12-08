@@ -18,13 +18,26 @@ PEAK = 70.0
 
 
 def _ridge(fig: Figure, layer: int, start: Point, end: Point, geometry: Point) -> None:
-    """Draw one layer's curve, moving between its random-init and its trained place."""
+    """Draw one layer's curve, moving between its random-init and its trained place.
+
+    Args:
+        fig: Target SVG figure.
+        layer: Layer index from 0 to 11.
+        start: Random-init ``(mean_h, sd)`` pair.
+        end: Trained ``(mean_h, sd)`` pair.
+        geometry: ``(left, base)`` pixel origin of the front ridge.
+    """
     left, base = geometry
     back = 11 - layer
     floor = base - back * LAYER_RISE
     shift = back * LAYER_SHIFT
 
     def frame(place: Point) -> str:
+        """Return the CSS transform string for a ridge at ``place``.
+
+        Args:
+            place: ``(mean_h, sd)`` pair setting horizontal shift and width scale.
+        """
         x = left + (place[0] - SPAN[0]) * SCALE + shift
         return (
             f"transform:translate({x:.1f}px,{floor:.1f}px) scale({place[1]:.3f},{1 / place[1]:.3f})"
@@ -49,7 +62,13 @@ def _ridge(fig: Figure, layer: int, start: Point, end: Point, geometry: Point) -
 
 
 def _phase_labels(fig: Figure, x: float, y: float) -> None:
-    """Add the two names of the moving curves' states. Each shows only in its own state."""
+    """Add the two names of the moving curves' states. Each shows only in its own state.
+
+    Args:
+        fig: Target SVG figure.
+        x: Horizontal pixel coordinate of the label.
+        y: Vertical pixel coordinate of the label.
+    """
     fig.text(x, y, "Random init (mean of 5 seeds)", "head phase-a")
     fig.text(x, y, "Trained", "head phase-b")
     fig.motion += (
@@ -61,7 +80,12 @@ def _phase_labels(fig: Figure, x: float, y: float) -> None:
 
 
 def ridges(rows: list[dict], dip: float) -> Figure:
-    """Draw h by layer in depth, moving between random init and the trained model."""
+    """Draw h by layer in depth, moving between random init and the trained model.
+
+    Args:
+        rows: Result rows containing trained and random-init layer summaries.
+        dip: Pre-activation value at the GELU minimum.
+    """
     trained, fresh = _rest_rows(rows)
     fig = Figure(
         ["Every layer but L1 slides past the dip together"],
@@ -95,7 +119,12 @@ def ridges(rows: list[dict], dip: float) -> Figure:
 
 
 def _surface_grid(rows: list[dict], condition: str) -> list[list[float]]:
-    """Return the rest for each layer and step of one long run."""
+    """Return the rest for each layer and step of one long run.
+
+    Args:
+        rows: Result rows from the long training runs.
+        condition: Training condition name to extract.
+    """
     steps = [0, *LONG_STEPS]
     return [
         [
@@ -107,7 +136,13 @@ def _surface_grid(rows: list[dict], condition: str) -> list[list[float]]:
 
 
 def _contour(a: tuple[Point, float], b: tuple[Point, float], level: float) -> Point | None:
-    """Return the point on an edge where the value crosses ``level``, or None."""
+    """Return the point on an edge where the value crosses ``level``, or None.
+
+    Args:
+        a: First endpoint as ``(point, value)``.
+        b: Second endpoint as ``(point, value)``.
+        level: Target value along the edge.
+    """
     (point_a, value_a), (point_b, value_b) = a, b
     if (value_a - level) * (value_b - level) >= 0:
         return None
@@ -118,10 +153,27 @@ def _contour(a: tuple[Point, float], b: tuple[Point, float], level: float) -> Po
     )
 
 
-def _surface(fig: Figure, grid: list[list[float]], origin: Point, cls: str, dip: float) -> None:
-    """Draw one surface, from the back row to the front, with a line where it crosses the dip."""
+def _surface(
+    fig: Figure, grid: list[list[float]], origin: Point, css_class: str, dip: float
+) -> None:
+    """Draw one surface, from the back row to the front, with a line where it crosses the dip.
+
+    Args:
+        fig: Target SVG figure.
+        grid: Rest values indexed by layer then training step.
+        origin: ``(x, y)`` pixel origin of the front-left corner.
+        css_class: CSS class string for the surface shading.
+        dip: Pre-activation value at the GELU minimum.
+    """
 
     def place(column: int, row: int, rest: float) -> Point:
+        """Project a grid cell vertex onto SVG pixel coordinates.
+
+        Args:
+            column: Training step index along the horizontal axis.
+            row: Layer index along the depth axis.
+            rest: Rest value setting vertical height.
+        """
         return (
             origin[0] + column * 34 + (3 - row) * 26,
             origin[1] - (3 - row) * 26 - rest * 66,
@@ -134,7 +186,7 @@ def _surface(fig: Figure, grid: list[list[float]], origin: Point, cls: str, dip:
             points = [place(c, r, grid[r][c]) for c, r in corners]
             shade = min(0.95, 0.12 - mean(values) * 0.55)
             fig.path(points, "bg2", close=True)
-            fig.shaded(points, cls, shade)
+            fig.shaded(points, css_class, shade)
             fig.path([*points, points[0]], "mesh")
             pairs = [(points[i], values[i]) for i in range(4)]
             cross = [
@@ -148,7 +200,13 @@ def _surface(fig: Figure, grid: list[list[float]], origin: Point, cls: str, dip:
 
 
 def _surface_labels(fig: Figure, grid: list[list[float]], place: Callable) -> None:
-    """Label the surface's layers, steps and two far corners."""
+    """Label the surface's layers, steps and two far corners.
+
+    Args:
+        fig: Target SVG figure.
+        grid: Rest values indexed by layer then training step.
+        place: Function mapping ``(column, row, rest)`` to SVG coordinates.
+    """
     anchor_x, anchor_y = place(6, 0, 0)
     fig.text(anchor_x + 14, anchor_y + 22, "Step 12,000", "small")
     for row in range(4):
@@ -166,7 +224,12 @@ def _surface_labels(fig: Figure, grid: list[list[float]], place: Callable) -> No
 
 
 def surface(rows: list[dict], dip: float) -> Figure:
-    """Draw the rest over layers and steps as two surfaces."""
+    """Draw the rest over layers and steps as two surfaces.
+
+    Args:
+        rows: Result rows from the long training runs.
+        dip: Pre-activation value at the GELU minimum.
+    """
     fig = Figure(
         ["Two routes dig nearly the same valley"],
         [

@@ -72,14 +72,24 @@ CANDIDATES = [
 
 
 def is_content(token: str) -> bool:
-    """A word of letters, at least 3 long, and not a function word."""
+    """A word of letters, at least 3 long, and not a function word.
+
+    Args:
+        token: Decoded token text to test.
+    """
     word = token.strip()
     return word.isalpha() and len(word) >= 3 and word.lower() not in FUNCTION_WORDS
 
 
 @torch.no_grad()
 def score(runner, prompt: str, right: str) -> dict:
-    """The prompt's top tokens, the right answer's rank, and whether it is kept."""
+    """The prompt's top tokens, the right answer's rank, and whether it is kept.
+
+    Args:
+        runner: Model runner used to encode and evaluate the prompt.
+        prompt: Input prompt text to complete.
+        right: Expected single-token completion text.
+    """
     ids = runner.tokenizer.encode(right, add_special_tokens=False)
     probs = torch.softmax(runner.forward(runner.encode(prompt))[0, -1].float(), -1)
     top = probs.topk(5)
@@ -97,7 +107,16 @@ def score(runner, prompt: str, right: str) -> dict:
 
 
 def contrast(runner, means, prompt: str, wrong: str, right: str, top: int = 20) -> list[dict]:
-    """The units that favour ``wrong`` over ``right`` most: attribution to their logit gap."""
+    """The units that favour ``wrong`` over ``right`` most: attribution to their logit gap.
+
+    Args:
+        runner: Model runner used for attribution.
+        means: Baseline unit mean activations for ablation.
+        prompt: Input prompt text to attribute.
+        wrong: Predicted wrong token text.
+        right: Expected right token text.
+        top: Maximum number of units to return, ranked by absolute logit gap.
+    """
     from openinterpretability.explain import PoleAttribution, attribute
 
     tok = [runner.tokenizer.encode(t, add_special_tokens=False)[0] for t in (wrong, right)]

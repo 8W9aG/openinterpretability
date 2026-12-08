@@ -26,7 +26,11 @@ CREDIT = "Neuronpedia"
 
 
 def reading(explainer: str | None) -> str:
-    """The ``reading`` of a row: who wrote the baseline, or that there was none."""
+    """The ``reading`` of a row: who wrote the baseline, or that there was none.
+
+    Args:
+        explainer: The model or source that wrote the explanation, or None.
+    """
     return f"{CREDIT}, {explainer}" if explainer else f"no {CREDIT} explanation"
 
 
@@ -35,6 +39,10 @@ def report(rows: Sequence[BaselineRow], links: dict[str, str | None]) -> str:
 
     ``links`` maps each row's slug to its latent's Neuronpedia page. The page gives the
     rule, the paired table, and every explanation with its credit and link.
+
+    Args:
+        rows: The paired baseline rows to compare and summarize.
+        links: A mapping from each unit slug to its Neuronpedia URL, or None.
     """
     have = [r for r in rows if r.baseline_explanation is not None]
     judged = sum(r.baseline_judge_model is not None for r in rows)
@@ -78,11 +86,20 @@ def report(rows: Sequence[BaselineRow], links: dict[str, str | None]) -> str:
 
 
 def _pair(row: BaselineRow, name: str) -> str:
-    """``agent → baseline`` on metric ``name``, or ``—`` if either is missing."""
+    """``agent → baseline`` on metric ``name``, or ``—`` if either is missing.
+
+    Args:
+        row: The paired baseline row holding both score dictionaries.
+        name: The metric key to format.
+    """
     a, b = row.agent[name], row.baseline[name]
     return "—" if a is None or b is None else f"{a:.2f} → {b:.2f}"
 
 
 def _cell(text: str) -> str:
-    """``text`` made safe for one Markdown table cell."""
+    """``text`` made safe for one Markdown table cell.
+
+    Args:
+        text: The explanation string to normalize and escape.
+    """
     return " ".join(text.split()).replace("|", "\\|").replace("<", "&lt;")

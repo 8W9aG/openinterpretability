@@ -15,27 +15,47 @@ DOTS_AT = {"sister": 8, "match": 30, "random": 52}
 MEDIAN_AFTER = 12
 
 
-def _mark(fig: Figure, name: str, x: float, y: float, size: float, cls: str) -> None:
-    """One study's mark, in its class's shape (:data:`SHAPES`)."""
+def _mark(fig: Figure, name: str, x: float, y: float, size: float, css_class: str) -> None:
+    """One study's mark, in its class's shape (:data:`SHAPES`).
+
+    Args:
+        fig: Target figure.
+        name: Class name that selects the shape from :data:`SHAPES`.
+        x: Horizontal pixel position of the mark centre.
+        y: Vertical pixel position of the mark centre.
+        size: Radius or half-width of the mark in pixels.
+        css_class: CSS class string for the mark.
+    """
     shape = SHAPES[name]
     if shape == "circle":
-        fig.dot(x, y, size, cls)
+        fig.dot(x, y, size, css_class)
     elif shape == "square":
-        fig.bar(x - size * 0.9, y - size * 0.9, size * 1.8, size * 1.8, cls)
+        fig.bar(x - size * 0.9, y - size * 0.9, size * 1.8, size * 1.8, css_class)
     else:
         h = size * 1.15
-        fig.path([(x, y - h), (x + h, y + h * 0.8), (x - h, y + h * 0.8)], cls, close=True)
+        fig.path([(x, y - h), (x + h, y + h * 0.8), (x - h, y + h * 0.8)], css_class, close=True)
 
 
 def _shown(fig: Figure, name: str) -> tuple[str, str]:
-    """The reveal classes of a class's dots and of its median, with their keyframes."""
+    """The reveal classes of a class's dots and of its median, with their keyframes.
+
+    Args:
+        fig: Target figure whose motion stylesheet gets the keyframes.
+        name: Class name whose dots and median reveal rules are added.
+    """
     fig.motion += reveal(f"{name}dots", DOTS_AT[name], CYCLE)
     fig.motion += reveal(f"{name}mid", DOTS_AT[name] + MEDIAN_AFTER, CYCLE)
     return f"{name}dots", f"{name}mid"
 
 
 def _strip(fig: Figure, panel: Panel, studies: list[dict]) -> None:
-    """Each study's balanced accuracy in its class's column, with the class median."""
+    """Each study's balanced accuracy in its class's column, with the class median.
+
+    Args:
+        fig: Target figure.
+        panel: Left panel that holds the class columns.
+        studies: Study rows with non-null ``balanced_accuracy`` values.
+    """
     panel.grid_y([0, 0.25, 0.5, 0.75, 1], 2)
     panel.horizontal(0.5, "axis")
     for slot, (name, colour, label) in enumerate(CLASSES):
@@ -52,7 +72,13 @@ def _strip(fig: Figure, panel: Panel, studies: list[dict]) -> None:
 
 
 def _scatter(fig: Figure, panel: Panel, studies: list[dict]) -> None:
-    """Balanced accuracy against r, for the studies of sisters and other matches."""
+    """Balanced accuracy against r, for the studies of sisters and other matches.
+
+    Args:
+        fig: Target figure.
+        panel: Right panel that plots accuracy against correlation ``r``.
+        studies: Study rows with non-null ``balanced_accuracy`` values.
+    """
     panel.grid_x([0, 0.25, 0.5, 0.75, 1], 2)
     panel.grid_y([0, 0.25, 0.5, 0.75, 1], 2, labels=False)
     panel.horizontal(0.5, "axis")
@@ -65,7 +91,11 @@ def _scatter(fig: Figure, panel: Panel, studies: list[dict]) -> None:
 
 
 def transfer(rows: list[dict]) -> Figure:
-    """The two panels of the paper's figure."""
+    """The two panels of the paper's figure.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     studies = [r for r in rows if r["kind"] == "study" and r["balanced_accuracy"] is not None]
     fig = Figure(
         [
@@ -100,5 +130,9 @@ def transfer(rows: list[dict]) -> Figure:
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:
-    """Return the paper's figures by file name."""
+    """Return the paper's figures by file name.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     return {"transfer.svg": transfer(rows)}

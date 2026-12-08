@@ -33,7 +33,11 @@ DRAWS = 2000
 
 
 def score_rows(wiki_dir: Path) -> list[dict]:
-    """One row for each record whose explanation scores keep recall by bin."""
+    """One row for each record whose explanation scores keep recall by bin.
+
+    Args:
+        wiki_dir: Path to the wiki directory containing ``experiments/``.
+    """
     rows = []
     for path in sorted(wiki_dir.glob("experiments/*/L*/*/*.json")):
         record = json.loads(path.read_text(encoding="utf-8"))
@@ -57,7 +61,11 @@ def score_rows(wiki_dir: Path) -> list[dict]:
 
 
 def judge_family(judge: str | None) -> str:
-    """A judge's family, without its provider prefix and context suffix."""
+    """A judge's family, without its provider prefix and context suffix.
+
+    Args:
+        judge: Recorded judge model string, or ``None``.
+    """
     name = (judge or "unknown").removeprefix("external/").split("[")[0]
     for family in ("haiku", "sonnet", "opus", "deepseek", "gemini", "muse", "glm", "gpt"):
         if family in name:
@@ -66,14 +74,25 @@ def judge_family(judge: str | None) -> str:
 
 
 def interval(values: list[float], seed: int = 0) -> tuple[float, float]:
-    """A 95% bootstrap interval for the mean of ``values``."""
+    """A 95% bootstrap interval for the mean of ``values``.
+
+    Args:
+        values: Sample values to bootstrap.
+        seed: Random seed for bootstrap resampling.
+    """
     rng = random.Random(seed)
     means = sorted(statistics.fmean(rng.choices(values, k=len(values))) for _ in range(DRAWS))
     return means[int(0.025 * DRAWS)], means[int(0.975 * DRAWS) - 1]
 
 
 def recall_row(rows: list[dict], kind: str, group: str) -> dict:
-    """The mean recall in each bin over ``rows``, with intervals."""
+    """The mean recall in each bin over ``rows``, with intervals.
+
+    Args:
+        rows: Per-record score rows from ``score_rows``.
+        kind: Score metric key, ``"detection"`` or ``"fuzzing"``.
+        group: Judge group label to store in the summary row.
+    """
     present = [r[kind] for r in rows if r[kind]]
     out: dict = {"table": "recall", "kind": kind, "group": group, "records": len(present)}
     if present:
@@ -86,7 +105,11 @@ def recall_row(rows: list[dict], kind: str, group: str) -> dict:
 
 
 def summary_rows(rows: list[dict]) -> list[dict]:
-    """The coverage, recall and top-only rows."""
+    """The coverage, recall and top-only rows.
+
+    Args:
+        rows: Per-record score rows from ``score_rows``.
+    """
     out = []
     edges = [r["edges"] for r in rows if r["edges"]]
     lines = [r["line"] for r in rows if r["line"]]
@@ -120,7 +143,12 @@ def summary_rows(rows: list[dict]) -> list[dict]:
 @click.option("--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=Path("wiki"))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(wiki_dir: Path, out: Path) -> None:
-    """Write the score rows and the summary rows."""
+    """Write the score rows and the summary rows.
+
+    Args:
+        wiki_dir: Path to the wiki directory containing ``experiments/``.
+        out: Output path for the JSON lines file.
+    """
     rows = score_rows(wiki_dir)
     if not rows:
         sys.exit("no record keeps recall by bin")

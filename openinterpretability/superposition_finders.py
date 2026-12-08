@@ -37,6 +37,12 @@ def from_circuit(
     ``rows`` are a circuit's rows, as ``scripts/sva_circuit.py`` writes them. Only rows
     with ``"table": "neuron"`` count, in ``rank`` order. A member's weight is its
     attribution. Members with a zero attribution are not used.
+
+    Args:
+        rows: Circuit rows from ``scripts/sva_circuit.py``.
+        top: Maximum number of top-ranked neuron rows to inspect.
+        min_members: Minimum nonzero members required per layer.
+        source: Source label stored on each profile.
     """
     if min_members < 2:
         raise ValueError("a superposition has at least 2 members, so min_members must be ≥ 2")
@@ -54,6 +60,13 @@ def from_circuit(
 
 
 def _profile(members: list[SuperpositionMember], method: str, source: str):
+    """Build a :class:`SuperpositionProfile` with sorted ``members``.
+
+    Args:
+        members: Superposition members to sort by neuron index.
+        method: Discovery method name for the profile.
+        source: Source description for the profile.
+    """
     ordered = sorted(members, key=lambda m: m.neuron_idx)
     return SuperpositionProfile(members=ordered, method=method, source=source)
 
@@ -62,6 +75,10 @@ def split_by_group(groups: torch.Tensor, seed: int) -> tuple[torch.Tensor, torch
     """Train and held-out row indices. All rows of one group are on the same side.
 
     A fixed shuffle of the groups puts the first 80% of them in training.
+
+    Args:
+        groups: Group identifier tensor with one entry per row.
+        seed: Random seed that fixes the group shuffle.
     """
     ids = groups.unique()
     order = ids[torch.randperm(len(ids), generator=torch.Generator().manual_seed(seed))]
@@ -85,6 +102,13 @@ def sparse_probe(
     An L1 logistic regression gets weaker until at least ``k`` weights are not zero. The
     ``k`` largest weights choose the neurons. Then an L2 logistic regression is fitted
     again on those neurons only. The weights are in the raw activation space.
+
+    Args:
+        acts: Activation tensor of shape ``[n, width]``.
+        labels: Binary label tensor of shape ``[n]``.
+        k: Number of neurons to select.
+        seed: Random seed for the train-test split.
+        groups: Optional group identifier per row, or ``None``.
     """
     x, y = acts.float().cpu(), labels.float().cpu()
     groups = torch.arange(len(y)) if groups is None else groups.cpu()
@@ -101,7 +125,13 @@ def sparse_probe(
 
 
 def _l1_path(z: torch.Tensor, y: torch.Tensor, k: int) -> torch.Tensor:
-    """L1 logistic weights at the strongest strength on the path with at least ``k`` non-zero."""
+    """L1 logistic weights at the strongest strength on the path with at least ``k`` non-zero.
+
+    Args:
+        z: Standardized training feature matrix.
+        y: Binary training label vector.
+        k: Minimum count of nonzero weights to reach.
+    """
     n = len(y)
     strength = float((z.T @ (y - y.mean())).abs().max()) / n  # all weights are 0 above this
     step = 1.0 / (0.25 * _top_eigenvalue(z) / n)  # 1 / the gradient's Lipschitz constant
@@ -116,12 +146,22 @@ def _l1_path(z: torch.Tensor, y: torch.Tensor, k: int) -> torch.Tensor:
 
 
 def _shrink(w: torch.Tensor, by: float) -> torch.Tensor:
-    """Soft thresholding: the proximal step of the L1 penalty."""
+    """Soft thresholding: the proximal step of the L1 penalty.
+
+    Args:
+        w: Weight tensor to shrink.
+        by: Nonnegative soft-threshold amount.
+    """
     return torch.sign(w) * torch.clamp(w.abs() - by, min=0.0)
 
 
 def _top_eigenvalue(z: torch.Tensor, steps: int = 50) -> float:
-    """The largest eigenvalue of ``zᵀz``, by power iteration."""
+    """The largest eigenvalue of ``zᵀz``, by power iteration.
+
+    Args:
+        z: Feature matrix whose Gram matrix eigenvalue to estimate.
+        steps: Number of power-iteration steps to run.
+    """
     v = torch.ones(z.shape[1]) / math.sqrt(z.shape[1])
     for _ in range(steps):
         v = z.T @ (z @ v)
@@ -130,12 +170,18 @@ def _top_eigenvalue(z: torch.Tensor, steps: int = 50) -> float:
 
 
 def _ridge_logistic(z: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """Weights and bias of an L2 logistic regression, fitted with L-BFGS."""
+    """Weights and bias of an L2 logistic regression, fitted with L-BFGS.
+
+    Args:
+        z: Standardized training features for kept neurons.
+        y: Binary training label vector.
+    """
     w = torch.zeros(z.shape[1], requires_grad=True)
     b = torch.zeros((), requires_grad=True)
     optimiser = torch.optim.LBFGS([w, b], max_iter=200, line_search_fn="strong_wolfe")
 
     def closure():
+        """Compute L2 logistic loss and gradients for L-BFGS."""
         optimiser.zero_grad()
         loss = torch.nn.functional.binary_cross_entropy_with_logits(z @ w + b, y)
         loss = loss + L2_STRENGTH * w.pow(2).sum() / 2
@@ -152,6 +198,10 @@ def agreement_examples(n: int, seed: int) -> list[tuple[str, int]]:
 
     The label is 1 when the noun that the verb agrees with is plural. Each pair gives
     both of its prompts, so it gives one singular and one plural example.
+
+    Args:
+        n: Total number of agreement pairs to sample.
+        seed: Random seed for pair sampling.
     """
     rng = random.Random(seed)
     out = []
@@ -167,6 +217,11 @@ def last_token_activations(runner, texts: Sequence[str], layers: Sequence[int]):
     """``{layer: [len(texts), width]}``: each layer's MLP activations at each text's last token.
 
     Texts with the same number of tokens run together, so no text needs padding.
+
+    Args:
+        runner: Model runner that encodes texts and reads activations.
+        texts: Input prompts to evaluate.
+        layers: Layer indices to collect activations from.
     """
     ids = [runner.tokenizer.encode(t) for t in texts]
     by_length: dict[int, list[int]] = {}
@@ -191,6 +246,13 @@ def grammatical_number(
     It uses ``n`` agreement pairs (:func:`agreement_examples`). The probe reads the
     layer's MLP activations at the last token, where the verb comes next. The two
     prompts of a pair are always on the same side of the held-out split.
+
+    Args:
+        runner: Model runner for collecting layer activations.
+        layers: Layer indices to fit probes on.
+        k: Number of neurons per layer probe.
+        n: Number of agreement pairs to sample.
+        seed: Random seed for examples and splits.
     """
     examples = agreement_examples(n, seed)
     labels = torch.tensor([label for _, label in examples])
@@ -211,12 +273,23 @@ def grammatical_number(
 
 
 def definition(model: str, layer: int, profile: SuperpositionProfile) -> dict:
-    """The definition that ``open-interpretability audit --superposition`` reads."""
+    """The definition that ``open-interpretability audit --superposition`` reads.
+
+    Args:
+        model: Model identifier string.
+        layer: Layer index of the superposition.
+        profile: Fitted superposition profile to serialize.
+    """
     return {"model": model, "layer": layer, **profile.model_dump()}
 
 
 def compare(a: SuperpositionProfile, b: SuperpositionProfile) -> tuple[list[int], float]:
-    """The neurons that ``a`` and ``b`` share, and the cosine of their two directions."""
+    """The neurons that ``a`` and ``b`` share, and the cosine of their two directions.
+
+    Args:
+        a: First superposition profile to compare.
+        b: Second superposition profile to compare.
+    """
     wa = {m.neuron_idx: m.weight for m in a.members}
     wb = {m.neuron_idx: m.weight for m in b.members}
     shared = sorted(wa.keys() & wb.keys())

@@ -61,7 +61,13 @@ def main() -> None:
 @click.option("--corpus", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--out", required=True, type=click.Path(path_type=Path))
 def labels(concept, corpus, out):
-    """Mark every document of --corpus with the concept's spans."""
+    """Mark every document of --corpus with the concept's spans.
+
+    Args:
+        concept: Key in ``CONCEPTS`` that selects the regex rule.
+        corpus: Path to the input JSONL corpus file.
+        out: Path to the output JSONL file with span annotations.
+    """
     rule = CONCEPTS[concept][1]
     out.parent.mkdir(parents=True, exist_ok=True)
     docs = spans = 0
@@ -78,7 +84,12 @@ def labels(concept, corpus, out):
 @click.argument("reports", nargs=-1, type=click.Path(exists=True, path_type=Path))
 @click.option("--out", required=True, type=click.Path(path_type=Path))
 def report(reports, out):
-    """One JSON line per comparison, without the explanation (it is in the record)."""
+    """One JSON line per comparison, without the explanation (it is in the record).
+
+    Args:
+        reports: Input comparison report JSON file paths.
+        out: Output JSONL file path for sorted report rows.
+    """
     rows = []
     for path in reports:
         row = json.loads(path.read_text())

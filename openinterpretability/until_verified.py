@@ -34,14 +34,26 @@ SALT = 4485  # mixes the seed, so the mode doesn't follow the planner's own firs
 
 
 def decide(seed: int, forced: bool | None = None) -> bool:
-    """Whether the draw of ``seed`` runs until verified: ``forced``, else a seeded draw."""
+    """Whether the draw of ``seed`` runs until verified: ``forced``, else a seeded draw.
+
+    Args:
+        seed: Planner seed for the random draw.
+        forced: Explicit boolean override, or ``None`` to draw from ``seed``.
+    """
     if forced is not None:
         return forced
     return random.Random(seed * 1_000_003 + SALT).random() < UNTIL_VERIFIED_SHARE
 
 
 def keep_going(kind: str, verdict: str, turn: int, max_turns: int) -> bool:
-    """Whether a sequence takes another turn after turn ``turn`` ended in ``verdict``."""
+    """Whether a sequence takes another turn after turn ``turn`` ended in ``verdict``.
+
+    Args:
+        kind: Draw kind for the current experiment.
+        verdict: Verdict status from the completed turn.
+        turn: One-based index of the completed turn.
+        max_turns: Maximum number of turns in one draw.
+    """
     return kind in UNIT_KINDS and verdict not in TERMINAL and turn < max_turns
 
 
@@ -50,6 +62,10 @@ def next_turn(slug: str, wiki_dir: Path):
 
     It reads the unit's state as it stands after the last turn, so the follow-up builds on
     that turn's record.
+
+    Args:
+        slug: Unit slug in the state map.
+        wiki_dir: Directory that holds the experiment records.
     """
     from datetime import UTC, datetime
 
@@ -116,5 +132,10 @@ RULE = (
 
 
 def rule(slug: str | None, max_turns: int) -> str:
-    """The rule an agent follows for the next turn of an until-verified draw."""
+    """The rule an agent follows for the next turn of an until-verified draw.
+
+    Args:
+        slug: Unit slug for the continue command, or ``None`` for a placeholder.
+        max_turns: Maximum turn count for the rule text.
+    """
     return RULE.format(slug=slug or "<SLUG>", max_turns=max_turns)

@@ -40,7 +40,13 @@ CONTROLLED = ("map", "leiden-30")  # the partitions that the corpus control repe
 
 
 def split_half(points: list[dict], model: str, rng: random.Random) -> float:
-    """The mean overlap of two random halves of one model's poles."""
+    """The mean overlap of two random halves of one model's poles.
+
+    Args:
+        points: Mapped pole dictionaries with ``model`` and ``cluster`` keys.
+        model: Model name whose poles are split and compared.
+        rng: Random number generator for shuffling poles across trials.
+    """
     mine = [p["cluster"] for p in points if p["model"] == model]
     found = []
     for _ in range(SHUFFLES):
@@ -51,7 +57,12 @@ def split_half(points: list[dict], model: str, rng: random.Random) -> float:
 
 
 def partition(vectors, target: int) -> list[int]:
-    """Leiden communities of the map's k-nearest-neighbour graph, nearest ``target`` in count."""
+    """Leiden communities of the map's k-nearest-neighbour graph, nearest ``target`` in count.
+
+    Args:
+        vectors: Centred pole embedding matrix for the concept map graph.
+        target: Desired number of Leiden communities.
+    """
     old = cm.RESOLUTIONS
     cm.RESOLUTIONS = RESOLUTIONS
     try:
@@ -61,7 +72,12 @@ def partition(vectors, target: int) -> list[int]:
 
 
 def rows_for(name: str, points: list[dict]) -> list[dict]:
-    """The result rows of one partition."""
+    """The result rows of one partition.
+
+    Args:
+        name: Partition label stored in each output row.
+        points: Pole dictionaries with ``model`` and ``cluster`` assignments.
+    """
     regions = sorted({p["cluster"] for p in points})
     found = coverage(points, regions)
     rng = random.Random(SEED)
@@ -76,7 +92,12 @@ def rows_for(name: str, points: list[dict]) -> list[dict]:
 
 
 def corpus_rows(name: str, points: list[dict]) -> list[dict]:
-    """Pairs of models within one corpus family, and one model across two families."""
+    """Pairs of models within one corpus family, and one model across two families.
+
+    Args:
+        name: Partition label stored in each output row.
+        points: Pole dictionaries with ``model``, ``cluster``, and ``corpus`` keys.
+    """
     out = []
     for family in FAMILIES:
         size = Counter(p["model"] for p in points if p["corpus"] == family)
