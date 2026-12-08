@@ -15,6 +15,7 @@ from openinterpretability.cli import (
     wiki_option,
     with_model_options,
 )
+from openinterpretability.cli_review_helpers import _load_review_target
 from openinterpretability.core.schemas import MAX_PROBES
 
 
@@ -124,6 +125,27 @@ def verify(
 
     Every review records explanation scores on held-out text (`open-interpretability score`). Pass
     them with --explanation-scores; in one step (no --probes), they are measured here.
+
+    Args:
+        audit_file: Submission or audit record JSON path, or ``None``.
+        evidence_file: Scan evidence JSON path for a mock prompt, or ``None``.
+        hypothesis_file: Hypothesis draft JSON path for a mock prompt, or ``None``.
+        agent_model: Reviewer LiteLLM model string or ``external/<name>``.
+        contributor: Contributor handle recorded on the verdict.
+        n_probes: Number of adversarial probes to generate.
+        emit_prompt: Output path for the reviewer prompt before exiting.
+        probes_file: ProbeSet JSON file answering ``--emit-prompt``.
+        check_probes: ProbeSet JSON file to emit a token check prompt for.
+        full_snippets: Show full scanned documents without windowing.
+        dictionary_latents: Include aligned Neuronpedia latents in the prompt.
+        sisters: Include studied sister neurons in the prompt.
+        out: Extra output path to write the audit record to.
+        scores_file: Precomputed explanation scores JSON path.
+        corpus: Scan corpus path for scoring without ``--explanation-scores``.
+        judge_model: Judge model override for scoring, or ``None``.
+        wiki_dir: Registry wiki directory.
+        device: Compute device name.
+        dtype: Torch dtype string for model weights.
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.reviewer import ReviewerAgent
@@ -201,47 +223,12 @@ def _probes_and_scores(
     return probes, _load_unit_runner(submission.identifier, device, dtype), scores
 
 
-def _load_review_target(
-    audit_file: Path | None,
-    evidence_file: Path | None,
-    hypothesis_file: Path | None,
-    emit_prompt: Path | None,
-):
-    """Load the submission from ``audit_file``, or from ``evidence_file`` and ``hypothesis_file``.
-
-    Draft inputs are allowed only with ``--emit-prompt``, for a pre-submission mock review
-    (#9212).
+def load_submission(audit_file: Path):
+    """The submission in ``audit_file``, or the one an existing audit record re-reviews.
 
     Args:
-        audit_file: Submission or archived record path, or ``None``.
-        evidence_file: Scan evidence path for a mock review prompt, or ``None``.
-        hypothesis_file: Hypothesis draft path for a mock review prompt, or ``None``.
-        emit_prompt: Prompt output path, or ``None``.
-
-    Returns:
-        A :class:`~openinterpretability.core.schemas.NeuronAuditSubmission`.
-
-    Raises:
-        click.UsageError: When input options are missing, mixed or used without ``--emit-prompt``.
+        audit_file: Path to a submission or audit record JSON file.
     """
-    from openinterpretability.mock_review import load_draft_submission
-
-    has_draft = evidence_file is not None or hypothesis_file is not None
-    if audit_file is not None and has_draft:
-        raise click.UsageError("Use --audit-file alone, or --evidence with --hypothesis, not both.")
-    if audit_file is not None:
-        return load_submission(audit_file)
-    if evidence_file is None or hypothesis_file is None:
-        raise click.UsageError(
-            "Give --audit-file, or give --evidence and --hypothesis with --emit-prompt."
-        )
-    if emit_prompt is None:
-        raise click.UsageError("--evidence and --hypothesis are only for --emit-prompt.")
-    return load_draft_submission(evidence_file, hypothesis_file)
-
-
-def load_submission(audit_file: Path):
-    """The submission in ``audit_file``, or the one an existing audit record re-reviews."""
     from openinterpretability.cli import _clear_costs
     from openinterpretability.core.schemas import AuditRecord, NeuronAuditSubmission
 
@@ -256,6 +243,12 @@ def sisters_text(identifier, wiki_dir, role: str, exclude=()) -> str:
     """Return the agent's section on the unit's studied sister neurons.
 
     Returns "" if there are none. ``exclude`` leaves out the pole that a sister study tests.
+
+    Args:
+        identifier: Unit identifier whose sister neurons to fetch.
+        wiki_dir: Registry wiki directory.
+        role: Agent role label for the formatted section.
+        exclude: Sister pole slugs to omit from the output.
     """
     from openinterpretability.cli import _skip_wiki
     from openinterpretability.sisters import sister_context
@@ -269,7 +262,12 @@ def sisters_text(identifier, wiki_dir, role: str, exclude=()) -> str:
 
 
 def partners_text(evidence, wiki_dir) -> str:
-    """The proposer's section on the unit's co-activating partners (#3240), or ""."""
+    """The proposer's section on the unit's co-activating partners (#3240), or "".
+
+    Args:
+        evidence: Scan evidence containing the unit and correlated neurons.
+        wiki_dir: Registry wiki directory.
+    """
     from openinterpretability.cli import _skip_wiki
     from openinterpretability.partner_context import partner_context
 
@@ -278,7 +276,12 @@ def partners_text(evidence, wiki_dir) -> str:
 
 
 def aligned_latents_text(submission, wiki_dir) -> str:
-    """The reviewer's section on aligned dictionary latents, or "" if there are none."""
+    """The reviewer's section on aligned dictionary latents, or "" if there are none.
+
+    Args:
+        submission: Submission whose aligned dictionary latents to load.
+        wiki_dir: Registry wiki directory.
+    """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.cli import _skip_wiki
     from openinterpretability.crossref import describe, format_for_reviewer, load_rows
@@ -295,7 +298,15 @@ def aligned_latents_text(submission, wiki_dir) -> str:
 def write_review_prompt(
     submission, emit_prompt: Path, n_probes: int, full_snippets: bool, latents: str = ""
 ):
-    """Write the reviewer's prompt for ``submission`` to ``emit_prompt``."""
+    """Write the reviewer's prompt for ``submission`` to ``emit_prompt``.
+
+    Args:
+        submission: Submission under review.
+        emit_prompt: Destination path for the Markdown prompt.
+        n_probes: Target number of adversarial probes.
+        full_snippets: Include full scanned documents without windowing.
+        latents: Preformatted related-neuron context text.
+    """
     from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
     from openinterpretability.cli_evidence import answer_path
     from openinterpretability.core.paths import PROBES_SUFFIX
@@ -308,7 +319,12 @@ def write_review_prompt(
 
 
 def write_token_check(submission, check_probes: Path):
-    """Write a prompt that shows the reviewer how its probes tokenize."""
+    """Write a prompt that shows the reviewer how its probes tokenize.
+
+    Args:
+        submission: Submission under review.
+        check_probes: Path to the ProbeSet JSON file to tokenize.
+    """
     from transformers import AutoTokenizer
 
     from openinterpretability.agents import token_check
@@ -339,6 +355,15 @@ def check_review_options(wiki_dir, out, probes_file, agent_model, scores_file, c
     """Reject review options that do not go together, before any model loads.
 
     An inverse claim needs no explanation scores: their judges label activity, not quiet.
+
+    Args:
+        wiki_dir: Registry wiki directory, or empty string to skip.
+        out: Extra record output path, or ``None``.
+        probes_file: External probes JSON path, or ``None``.
+        agent_model: Reviewer model string, or ``None``.
+        scores_file: Precomputed explanation scores path, or ``None``.
+        corpus: Scan corpus path, or ``None``.
+        inverse: Skip explanation score checks for an inverse claim.
     """
     from openinterpretability.cli import _skip_wiki
 
@@ -361,6 +386,9 @@ def refuse_unisolated(probes_file: Path) -> None:
 
     ``open-interpretability usage`` writes that list from the reviewer's transcript
     (``openinterpretability/core/isolation.py``). With no usage file, nothing is checked.
+
+    Args:
+        probes_file: External probes JSON path whose usage file to inspect.
     """
     from openinterpretability.core.costs import ExternalUsage, usage_path
 
@@ -375,7 +403,12 @@ def refuse_unisolated(probes_file: Path) -> None:
 
 
 def warn_self_review(reviewer_model: str, submission) -> None:
-    """Warn when the reviewer model also proposed the hypothesis."""
+    """Warn when the reviewer model also proposed the hypothesis.
+
+    Args:
+        reviewer_model: Model identifier of the reviewer.
+        submission: Submission holding the proposer model name.
+    """
     from openinterpretability.core.agent_names import same_agent
 
     if same_agent(reviewer_model, submission.submitting_agent_model):
@@ -388,7 +421,13 @@ def warn_self_review(reviewer_model: str, submission) -> None:
 
 
 def warn_unequal_lengths(probes, runner, submission) -> None:
-    """Warn when the probe groups differ in length, as advice and not a gate (issue #3525)."""
+    """Warn when the probe groups differ in length, as advice and not a gate (issue #3525).
+
+    Args:
+        probes: Adversarial probes to measure token lengths on.
+        runner: Model runner providing the tokenizer.
+        submission: Submission under review.
+    """
     from openinterpretability.harness.confounds import length_warning
 
     if runner.tokenizer is None:
@@ -401,7 +440,16 @@ def warn_unequal_lengths(probes, runner, submission) -> None:
 def review_probes(
     reviewer, submission, probes_file, n_probes: int, full_snippets: bool, latents: str = ""
 ):
-    """The probes in ``probes_file`` (an external reviewer's), or the reviewer LLM's."""
+    """The probes in ``probes_file`` (an external reviewer's), or the reviewer LLM's.
+
+    Args:
+        reviewer: Reviewer agent instance.
+        submission: Submission under review.
+        probes_file: External ProbeSet JSON path, or ``None`` to call the LLM.
+        n_probes: Number of probes to generate when calling the LLM.
+        full_snippets: Include full scanned documents without windowing.
+        latents: Preformatted related-neuron context text.
+    """
     from openinterpretability.agents.label_flags import close_round
     from openinterpretability.agents.reviewer import ProbeSet
     from openinterpretability.core import costs

@@ -28,11 +28,11 @@ openinterpretability/cli_reproduce.py::sign
 openinterpretability/cli_reproduce.py::signatures
 openinterpretability/cli_scan.py::activations
 openinterpretability/cli_scan.py::_select
-openinterpretability/cli_score.py::_draw_task
-openinterpretability/cli_score.py::_sample
-openinterpretability/cli_score.py::_write_task
-openinterpretability/cli_score.py::_score_task
-openinterpretability/cli_score.py::_summary
+openinterpretability/cli_score_helpers.py::_draw_task
+openinterpretability/cli_score_helpers.py::_sample
+openinterpretability/cli_score_helpers.py::_write_task
+openinterpretability/cli_score_helpers.py::_score_task
+openinterpretability/cli_score_helpers.py::_summary
 openinterpretability/cli_submission.py::read_specificity
 openinterpretability/corpus.py::_sample_hub
 openinterpretability/crossref.py::crossref
