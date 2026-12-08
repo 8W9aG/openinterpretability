@@ -36,7 +36,15 @@ def check_takedowns(
     changes: list[tuple[str, Path]],
     allowed_signers: Path,
 ) -> None:
-    """Add a problem to ``report`` for each way the takedown file is not valid."""
+    """Add a problem to ``report`` for each way the takedown file is not valid.
+
+    Args:
+        wiki_dir: Directory holding the wiki and its takedown file.
+        report: Check report that records validation problems.
+        base_ref: Git ref to compare against, or ``None``.
+        changes: List of ``(status, path)`` file changes on the branch.
+        allowed_signers: Path to the allowed SSH signers file.
+    """
     path = path_of(wiki_dir)
     if any(p == path and status == "D" for status, p in changes):
         report.add(path, f"the {WHAT} is append-only and must not be deleted")
@@ -70,6 +78,11 @@ def page_redaction_ok(before: str, after: str, wiki_dir: Path) -> bool:
     Both are a page's text before its Discussion section. The check that the takedown
     file is signed is :func:`check_takedowns`, which runs in the same
     ``open-interpretability check``.
+
+    Args:
+        before: Page text before the change, up to Discussion.
+        after: Page text after the change, up to Discussion.
+        wiki_dir: Directory holding the wiki and its takedown file.
     """
     from labinacan.site.pii import REMOVED_TEXT
 
