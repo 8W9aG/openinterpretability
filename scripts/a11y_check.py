@@ -48,6 +48,9 @@ def sample_pages(site: Path) -> list[str]:
 
     "First" is in sorted path order, so the same site always gives the same pages. A
     kind that the site has no page for is left out.
+
+    Args:
+        site: The built site.
     """
     kinds = [
         *a11y_pages(ROOT),  # the project's own kinds of page
@@ -83,6 +86,9 @@ def failures(violations: list[dict]) -> list[str]:
 
     A violation fails when its impact is in ``FAIL_IMPACTS``. Each line gives the rule,
     the impact and the element's CSS selector.
+
+    Args:
+        violations: Violation records returned by ``axe.run``.
     """
     out = []
     for v in violations:
@@ -95,7 +101,11 @@ def failures(violations: list[dict]) -> list[str]:
 
 
 def axe_source(cache: Path) -> str:
-    """axe-core's script text, from the cache or downloaded, checked against its hash."""
+    """axe-core's script text, from the cache or downloaded, checked against its hash.
+
+    Args:
+        cache: Cache directory that holds the downloaded script.
+    """
     path = cache / f"axe-{AXE_VERSION}.min.js"
     if not path.is_file():
         cache.mkdir(parents=True, exist_ok=True)

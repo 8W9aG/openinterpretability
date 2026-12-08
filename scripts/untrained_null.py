@@ -66,7 +66,13 @@ def init_seed(plan: dict) -> int:
 
 @functools.cache
 def runner(arm: str, device: str = "auto", seed: int = INIT_SEED):
-    """The model runner of ``arm``: GPT-2's trained weights, or fresh ones from ``seed``."""
+    """The model runner of ``arm``: GPT-2's trained weights, or fresh ones from ``seed``.
+
+    Args:
+        arm: Study arm name, either ``"trained"`` or ``"untrained"``.
+        device: Torch device name or ``"auto"`` for model placement.
+        seed: Random seed for initializing the untrained model weights.
+    """
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.random_init import random_init_runner
 
@@ -84,12 +90,23 @@ def window() -> int | None:
 
 
 def load_plan(path: Path) -> dict:
-    """The plan file as a dict."""
+    """The plan file as a dict.
+
+    Args:
+        path: Path to the study plan JSON file.
+    """
     return json.loads(path.read_text())
 
 
 def pending(plan: dict, names, needs: str, makes: tuple[str, ...]) -> list[dict]:
-    """The units named (default: all) that have ``needs`` and none of ``makes`` yet."""
+    """The units named (default: all) that have ``needs`` and none of ``makes`` yet.
+
+    Args:
+        plan: Study plan dictionary loaded from JSON.
+        names: Unit names to filter to, or empty to include all units.
+        needs: Required input filename in each unit directory, or empty.
+        makes: Output filenames whose presence marks a unit done.
+    """
     units = [u for u in plan["units"] if not names or u["name"] in names]
     done = [u for u in units if any((Path(u["dir"]) / m).exists() for m in makes)]
     ready = [u for u in units if not needs or (Path(u["dir"]) / needs).exists()]
@@ -108,7 +125,17 @@ def cli() -> None:
 @click.option("--work-dir", default="exchange/p3202", type=click.Path(path_type=Path))
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def plan(pairs, seed, seed_init, work_dir, out):
-    """Draw (layer, neuron) pairs, uniform layer then neuron; shuffle units into opaque names."""
+    """Draw (layer, neuron) pairs and shuffle both arms into opaque unit names.
+
+    Draws use uniform selection over layers then neurons.
+
+    Args:
+        pairs: Number of random (layer, neuron) pairs to sample.
+        seed: Random seed for sampling pairs and shuffling units.
+        seed_init: Random seed stored for initializing untrained arm weights.
+        work_dir: Base directory for unit subdirectories.
+        out: Output path for the generated plan JSON file.
+    """
     rng = random.Random(seed)
     draws = sorted({(rng.randrange(LAYERS), rng.randrange(WIDTH)) for _ in range(pairs)})
     units = [{"arm": a, "layer": la, "neuron": n} for la, n in draws for a in ARMS]
@@ -123,7 +150,12 @@ def plan(pairs, seed, seed_init, work_dir, out):
 @click.option("--plan", "plan_file", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--unit", "names", multiple=True, help="Default: every unit not yet done.")
 def scan(plan_file, names):
-    """Scan units and write their proposer prompts (ev.prompt.md), or outcome.json on a stop."""
+    """Scan units and write their proposer prompts (ev.prompt.md), or outcome.json on a stop.
+
+    Args:
+        plan_file: Path to the study plan JSON file.
+        names: Unit names to scan, or empty for all pending units.
+    """
     from openinterpretability.cli_evidence import write_evidence
     from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
 
@@ -166,6 +198,11 @@ def strengths(unit_dir, texts, plan_file):
 
     The peak is a fraction of the unit's own scale, from its ev.json. So it does not
     say which arm the unit is in. It runs on the CPU.
+
+    Args:
+        unit_dir: Directory for the target unit.
+        texts: Input strings to measure per-token activations on.
+        plan_file: Optional path to the study plan JSON file.
     """
     plan = load_plan(plan_file or study_plan(unit_dir))
     arm = next(u["arm"] for u in plan["units"] if Path(u["dir"]).resolve() == unit_dir.resolve())
@@ -177,6 +214,11 @@ def print_strengths(unit_dir: Path, texts, run) -> None:
 
     The scale is the unit's own, from its ev.json, so the numbers do not say which model
     or arm the unit is in.
+
+    Args:
+        unit_dir: Directory containing ``ev.json`` for the target unit.
+        texts: Input strings to measure per-token activations on.
+        run: Loaded model runner for the unit's arm.
     """
     from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.harness.units import unit_of
@@ -200,7 +242,13 @@ def print_strengths(unit_dir: Path, texts, run) -> None:
 @click.option("--unit", "names", multiple=True, help="Default: every unit not yet done.")
 @click.option("--agent-model", required=True, help="The proposer's model, as recorded.")
 def submit(plan_file, names, agent_model):
-    """Build each submission on its arm's weights, and write the reviewer's prompt."""
+    """Build each submission on its arm's weights, and write the reviewer's prompt.
+
+    Args:
+        plan_file: Path to the study plan JSON file.
+        names: Unit names to submit, or empty for all pending units.
+        agent_model: Proposer model identifier to record in the submission.
+    """
     plan = load_plan(plan_file)
     for unit in pending(plan, names, "ev.hypothesis.json", ("submission.json",)):
         run = runner(unit["arm"], "auto", init_seed(plan))
@@ -208,7 +256,13 @@ def submit(plan_file, names, agent_model):
 
 
 def build_and_write(out: Path, run, agent_model: str) -> None:
-    """Build the submission in ``out`` from its draft on ``run``, and write the review prompt."""
+    """Build the submission in ``out`` from its draft on ``run``, and write the review prompt.
+
+    Args:
+        out: Unit directory holding ``ev.json`` and ``ev.hypothesis.json``.
+        run: Loaded model runner for the unit's arm.
+        agent_model: Proposer model identifier to record in the submission.
+    """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
     from openinterpretability.cli_review import write_review_prompt
     from openinterpretability.cli_submission import build_submission
@@ -226,7 +280,13 @@ def build_and_write(out: Path, run, agent_model: str) -> None:
 @click.option("--unit", "names", multiple=True, help="Default: every unit not yet done.")
 @click.option("--agent-model", required=True, help="The reviewer's model, as recorded.")
 def measure(plan_file, names, agent_model):
-    """Run each review's probes on its arm and decide (result.json), as today's policy does."""
+    """Run each review's probes on its arm and decide (result.json), as today's policy does.
+
+    Args:
+        plan_file: Path to the study plan JSON file.
+        names: Unit names to measure, or empty for all pending units.
+        agent_model: Reviewer model identifier to record in the result.
+    """
     plan = load_plan(plan_file)
     for unit in pending(plan, names, "review.probes.json", ("result.json",)):
         run = runner(unit["arm"], "auto", init_seed(plan))
@@ -238,6 +298,11 @@ def measure_unit_dir(out: Path, run, agent_model: str) -> str:
     """Measure the probes in ``out`` on ``run`` and write result.json. Return the outcome.
 
     Invalid probes are left for the reviewer to fix, so the other units go ahead.
+
+    Args:
+        out: Unit directory holding ``submission.json`` and ``review.probes.json``.
+        run: Loaded model runner for the unit's arm.
+        agent_model: Reviewer model identifier to record in the result.
     """
     from null_calibration import review_probes
 
@@ -258,7 +323,11 @@ def measure_unit_dir(out: Path, run, agent_model: str) -> str:
 @cli.command()
 @click.option("--plan", "plan_file", required=True, type=click.Path(exists=True, path_type=Path))
 def report(plan_file):
-    """One JSON line per unit: its arm, its outcome and the hypothesis."""
+    """One JSON line per unit: its arm, its outcome and the hypothesis.
+
+    Args:
+        plan_file: Path to the study plan JSON file.
+    """
     for unit in load_plan(plan_file)["units"]:
         out = Path(unit["dir"])
         row = {k: unit[k] for k in ("name", "arm", "layer", "neuron")}
@@ -272,7 +341,14 @@ def report(plan_file):
 
 
 def fisher_one_sided(a: int, b: int, c: int, d: int) -> float:
-    """P(at least ``a`` successes in row 1) for the 2×2 table [[a, b], [c, d]], margins fixed."""
+    """P(at least ``a`` successes in row 1) for the 2×2 table [[a, b], [c, d]], margins fixed.
+
+    Args:
+        a: Success count in row 1.
+        b: Failure count in row 1.
+        c: Success count in row 2.
+        d: Failure count in row 2.
+    """
     from math import comb
 
     n1, k, n = a + b, a + c, a + b + c + d
@@ -282,7 +358,11 @@ def fisher_one_sided(a: int, b: int, c: int, d: int) -> float:
 @cli.command()
 @click.option("--plan", "plan_file", required=True, type=click.Path(exists=True, path_type=Path))
 def summary(plan_file):
-    """Per arm: units, scan stops, VERIFIED and probe-verified counts, and the Fisher test."""
+    """Per arm: units, scan stops, VERIFIED and probe-verified counts, and the Fisher test.
+
+    Args:
+        plan_file: Path to the study plan JSON file.
+    """
     from null_calibration import wilson
 
     arms: dict[str, list[dict]] = {arm: [] for arm in ARMS}

@@ -68,7 +68,11 @@ ALIASES = {
 
 
 def read(path: Path) -> list[dict]:
-    """The JSONL rows of ``path``."""
+    """The JSONL rows of ``path``.
+
+    Args:
+        path: Input JSONL file to load.
+    """
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
@@ -77,10 +81,18 @@ def namer(names: Sequence[str]) -> Callable[[str | None], str | None]:
 
     An abstaining label becomes ``None``. A label with no github-code name stays as it is,
     so it counts as wrong on code and as a code label on prose.
+
+    Args:
+        names: Canonical github-code language names for case-insensitive lookup.
     """
     by_lower = {n.lower(): n for n in names}
 
     def name(label: str | None) -> str | None:
+        """Map a raw detector label to its github-code name or None.
+
+        Args:
+            label: Raw language label from a detector, or None.
+        """
         if label is None or label.lower() in ABSTAIN:
             return None
         key = label.lower()
@@ -99,6 +111,11 @@ def magika_detectors() -> dict[str, Detector]:
     magika = Magika()
 
     def predictions(texts):
+        """Run Magika on each text and return its prediction object.
+
+        Args:
+            texts: Document strings to classify.
+        """
         return [magika.identify_bytes(t.encode("utf-8", "surrogatepass")).prediction for t in texts]
 
     return {
@@ -111,9 +128,20 @@ def magika_detectors() -> dict[str, Detector]:
 
 
 def enry_detector(helper: Path) -> Detector:
-    """go-enry through its helper binary. It gives no confidence and always names a language."""
+    """Return a detector that runs go-enry through its helper binary.
+
+    It gives no confidence and always names a language.
+
+    Args:
+        helper: Path to the compiled go-enry helper binary.
+    """
 
     def detect(texts):
+        """Classify ``texts`` through the go-enry helper subprocess.
+
+        Args:
+            texts: Document strings to classify.
+        """
         lines = "".join(json.dumps(t) + "\n" for t in texts)
         result = subprocess.run([str(helper)], input=lines, capture_output=True, text=True)
         result.check_returncode()
@@ -130,6 +158,11 @@ def codeberta_detector() -> Detector:
     classify = pipeline("text-classification", model=model, device="cpu")
 
     def detect(texts):
+        """Classify ``texts`` with the CodeBERTa text-classification pipeline.
+
+        Args:
+            texts: Document strings to classify.
+        """
         results = classify(list(texts), truncation=True, batch_size=16)
         return [(r["label"], float(r["score"])) for r in results]
 
@@ -137,7 +170,11 @@ def codeberta_detector() -> Detector:
 
 
 def pygments_detect(texts: Sequence[str]) -> list[tuple[str | None, float]]:
-    """Pygments' ``guess_lexer``, with the lexer's ``analyse_text`` score."""
+    """Pygments' ``guess_lexer``, with the lexer's ``analyse_text`` score.
+
+    Args:
+        texts: Document strings to classify.
+    """
     from pygments.lexers import guess_lexer
     from pygments.util import ClassNotFound
 
@@ -153,7 +190,11 @@ def pygments_detect(texts: Sequence[str]) -> list[tuple[str | None, float]]:
 
 
 def detectors(enry: Path) -> dict[str, Detector]:
-    """Each detector as ``texts -> [(label, confidence)]``, labels not yet renamed."""
+    """Each detector as ``texts -> [(label, confidence)]``, labels not yet renamed.
+
+    Args:
+        enry: Path to the compiled go-enry helper binary.
+    """
     magika = magika_detectors()
     return {
         "magika": magika["magika"],
@@ -171,6 +212,11 @@ def mixed_documents(prose: list[dict], code: list[dict], seed: int = 0):
 
     The code makes up a quarter, half or three quarters of the characters. Each item is
     ``(text, code language, code share)``.
+
+    Args:
+        prose: Prose records with a ``text`` field.
+        code: Code records with ``text`` and ``code_language`` fields.
+        seed: Random seed for pairing prose and code documents.
     """
     rng = random.Random(seed)
     parsed = [r for r in code if r["code_language"] in GRAMMARS]
@@ -197,12 +243,23 @@ def pile_sets() -> list[str]:
 
 
 def ratio(count: int, total: int) -> float:
-    """``count / total``, to four places."""
+    """``count / total``, to four places.
+
+    Args:
+        count: Numerator count.
+        total: Denominator count, clamped to at least 1.
+    """
     return round(count / max(total, 1), 4)
 
 
 def code_scores(detect: Detector, name, code) -> tuple[dict, list]:
-    """Accuracies and speed on the code files, and each file's whole-file prediction."""
+    """Accuracies and speed on the code files, and each file's whole-file prediction.
+
+    Args:
+        detect: Detector function mapping texts to ``(label, confidence)`` pairs.
+        name: Function mapping raw detector labels to github-code names.
+        code: Code document records to evaluate.
+    """
     row: dict = {}
     truth = [r["code_language"] for r in code]
     start = time.perf_counter()
@@ -224,7 +281,12 @@ def code_scores(detect: Detector, name, code) -> tuple[dict, list]:
 
 
 def line_scores(whole: list, on_prose: list) -> dict:
-    """At each confidence line: the code files kept, their accuracy, and the prose labelled."""
+    """At each confidence line: the code files kept, their accuracy, and the prose labelled.
+
+    Args:
+        whole: Whole-file code predictions paired with ground-truth languages.
+        on_prose: Whole-file predictions on prose documents.
+    """
     row: dict = {}
     for line in LINES:
         kept = [g == t for (g, p), t in whole if g and p >= line]
@@ -240,7 +302,13 @@ def line_scores(whole: list, on_prose: list) -> dict:
 
 
 def mixed_scores(detect: Detector, name, mixed) -> dict:
-    """For each code share, how often the code's language is the label, and at what confidence."""
+    """For each code share, how often the code's language is the label, and at what confidence.
+
+    Args:
+        detect: Detector function mapping texts to ``(label, confidence)`` pairs.
+        name: Function mapping raw detector labels to github-code names.
+        mixed: Mixed prose-and-code tuples ``(text, code language, code share)``.
+    """
     row: dict = {}
     got = [(name(x), p) for x, p in detect([t for t, _, _ in mixed])]
     for share in SHARES:
@@ -255,7 +323,16 @@ def mixed_scores(detect: Detector, name, mixed) -> dict:
 
 
 def score(detect: Detector, name, code, prose, mixed, registry) -> dict:
-    """One detector's accuracies, speed and labels over every test set."""
+    """One detector's accuracies, speed and labels over every test set.
+
+    Args:
+        detect: Detector function mapping texts to ``(label, confidence)`` pairs.
+        name: Function mapping raw detector labels to github-code names.
+        code: Code document records to evaluate.
+        prose: Prose document records to test for false positives.
+        mixed: Mixed prose-and-code tuples from :func:`mixed_documents`.
+        registry: Registry corpus records to label.
+    """
     row, whole = code_scores(detect, name, code)
     on_prose = [(name(x), p) for x, p in detect([r["text"] for r in prose])]
     row |= line_scores(whole, on_prose) | mixed_scores(detect, name, mixed)
@@ -268,7 +345,13 @@ def score(detect: Detector, name, code, prose, mixed, registry) -> dict:
 @click.argument("registry", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(work: Path, registry: Path, out: Path) -> None:
-    """Score every detector and write one row each."""
+    """Score every detector and write one row each.
+
+    Args:
+        work: Directory holding ``code.jsonl``, ``prose.jsonl``, and ``enry-helper``.
+        registry: Path to the registry corpus JSONL file.
+        out: Output JSONL file path for detector score rows.
+    """
     code, prose = read(work / "code.jsonl"), read(work / "prose.jsonl")
     corpus, sets = read(registry), pile_sets()
     mixed = mixed_documents(prose, code)

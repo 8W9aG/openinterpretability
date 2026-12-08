@@ -144,3 +144,15 @@ def test_a_one_step_audit_asks_the_proposer_and_writes_the_submission(
     assert sub.natural_language_explanation == "Fires on repeated letters."
     assert sub.output_effect == "Writes more repeated letters."
     assert asked == [sub.identifier] and (sub.identifier.layer, sub.identifier.neuron_idx) == (1, 2)
+
+
+def test_audit_help_mentions_wiki_dir_rules():
+    from click.testing import CliRunner
+
+    from openinterpretability.cli import cli
+
+    result = CliRunner().invoke(cli, ["audit", "--help"])
+    assert result.exit_code == 0, result.output
+    text = " ".join(result.output.split())
+    assert "Registry root." in text
+    assert "stops/<slug>/. Pass --wiki-dir '' to skip." in text

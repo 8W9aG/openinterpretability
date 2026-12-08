@@ -100,6 +100,24 @@ def probe_compare(
     partly carried by it. With --intervene, it also runs the manipulation and termination
     tests on the residual directions. With --random-init, every probe and the pole index
     read a copy of the model with fresh weights, on the same tokens.
+
+    Args:
+        record: Path to the verified ``AuditRecord`` JSON file.
+        train_path: Path to the labelled JSONL training dataset.
+        test_path: Optional held-out JSONL test dataset path.
+        concept: Name of the concept that the dataset spans mark.
+        test_share: Fraction of training documents held out when ``test_path`` is None.
+        window_tokens: Token length of each evaluation window.
+        max_positive: Maximum positive token examples used for probing.
+        max_negative: Maximum negative token examples used for probing.
+        seed: Random seed for document splits and bootstrap resampling.
+        resamples: Number of bootstrap resamples for score intervals.
+        intervene: Run steering and projection interventions on residual directions.
+        n_random: Number of random unit directions to test under ``--intervene``.
+        random_init: Optional seed to probe a freshly initialized model copy.
+        out: Output path for the ``ProbeComparison`` JSON report.
+        device: Device string for loading the model.
+        dtype: Floating-point dtype name for loading the model.
     """
     from openinterpretability.core.probing import ProbeComparison
     from openinterpretability.core.schemas import AuditRecord
@@ -162,7 +180,16 @@ def _runner(sub, device: str, dtype: str, random_init: int | None):
 
 
 def _split(runner, train_path: Path, test_path, test_share: float, window_tokens: int, seed):
-    """(training windows, test windows): a held-out source, or a split by document."""
+    """(training windows, test windows): a held-out source, or a split by document.
+
+    Args:
+        runner: Model runner providing the tokenizer for text windows.
+        train_path: Path to the labelled JSONL training file.
+        test_path: Optional path to a separate JSONL test file.
+        test_share: Fraction of training documents held out when ``test_path`` is None.
+        window_tokens: Token length of each window.
+        seed: Random seed for splitting documents.
+    """
     from openinterpretability.harness.probing import read_labels, split_documents, windows
 
     train_wins = windows(runner.tokenizer, read_labels(train_path), window_tokens)
@@ -172,6 +199,12 @@ def _split(runner, train_path: Path, test_path, test_share: float, window_tokens
 
 
 def _echo_summary(report, out: Path) -> None:
+    """Print a compact summary of ``report`` and its output path.
+
+    Args:
+        report: Computed ``ProbeComparison`` report to summarize.
+        out: Output file path where the report JSON was written.
+    """
     n, dense = report.neuron, report.sites[0].logistic
     ci = n.balanced_accuracy_interval
     arm = "" if report.random_init_seed is None else f" (random init {report.random_init_seed})"

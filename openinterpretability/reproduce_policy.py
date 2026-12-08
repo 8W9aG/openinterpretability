@@ -15,7 +15,11 @@ REVIEW_POLICY: ReviewPolicy | None = ReviewPolicy()
 
 
 def policy_problem(policy: ReviewPolicy | None) -> str | None:
-    """Why ``policy`` can't be reproduced, or ``None`` if it is the protocol's own."""
+    """Why ``policy`` can't be reproduced, or ``None`` if it is the protocol's own.
+
+    Args:
+        policy: Review policy from the record's verdict, or ``None``.
+    """
     if REVIEW_POLICY is not None and policy != REVIEW_POLICY:
         return f"its review policy is not protocol {PROTOCOL_VERSION}'s default policy"
     return None
@@ -26,6 +30,9 @@ def preset_dictionary(record) -> bool:
 
     A feature record pins the weights of its dictionary's preset. So the allow-list also
     limits which dictionaries are downloaded. Other records have none to check.
+
+    Args:
+        record: Audit record to check for a preset dictionary.
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 

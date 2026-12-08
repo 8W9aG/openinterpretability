@@ -371,6 +371,7 @@ def _override(values: dict) -> None:
     reader = configuration._config_reader
 
     def patched():
+        """Return a config reader that checks ``values`` before the default reader."""
         read = reader()
         return lambda key, default: values[key] if key in values else read(key, default)
 

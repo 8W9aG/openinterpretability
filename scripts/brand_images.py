@@ -54,7 +54,14 @@ def tagline() -> str:
 
 
 def shoot(browser: str, page: str, out: Path, size: tuple[int, int]) -> None:
-    """Render the HTML ``page`` at ``size`` and save it as the PNG ``out``."""
+    """Render the HTML ``page`` at ``size`` and save it as the PNG ``out``.
+
+    Args:
+        browser: The path or command for headless Chrome.
+        page: The HTML document string to render.
+        out: The output PNG file path.
+        size: The viewport width and height in pixels.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         html = Path(tmp) / "page.html"
         html.write_text(page, encoding="utf-8")

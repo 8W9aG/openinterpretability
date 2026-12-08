@@ -94,6 +94,7 @@ def logistic(x: torch.Tensor, y: torch.Tensor, l2: float = 1e-2) -> tuple[torch.
     weight = torch.where(y == 1, 0.5 / y.mean(), 0.5 / (1 - y.mean()))  # balance the groups
 
     def step():
+        """Compute one LBFGS objective and gradient step."""
         opt.zero_grad()
         logits = x @ w + b
         loss = torch.nn.functional.binary_cross_entropy_with_logits(logits, y, weight=weight)
@@ -322,6 +323,12 @@ def mechanism_rows(fit, test, corpus_attn) -> list[dict]:
     for name, cols in (("attention_and_mismatch", 4), ("attention_only", 3)):
 
         def feats(ms, cols=cols):
+            """Build the feature tensor for the mechanism probe.
+
+            Args:
+                ms: Prompt measurement dictionaries.
+                cols: Number of leading mechanism features to keep.
+            """
             return torch.tensor([[*m["attention"], m["cosine"]][:cols] for m in ms])
 
         xf, xt = feats(fit), feats(test)

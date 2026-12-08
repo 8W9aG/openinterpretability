@@ -24,14 +24,25 @@ from openinterpretability.circuit_ids import match as match_ids  # noqa: E402
 
 
 def match(old: dict[str, frozenset], new: list[frozenset]) -> dict[int, tuple[str, float]]:
-    """``{index of new circuit: (old id, overlap)}``, by the shared matching."""
+    """``{index of new circuit: (old id, overlap)}``, by the shared matching.
+
+    Args:
+        old: Previous day's circuits keyed by circuit ID.
+        new: Current day's circuit unit sets.
+    """
     return {i: (cid, jaccard(new[i], old[cid])) for i, cid in match_ids(old, new).items()}
 
 
 def step(
     old: dict[str, frozenset], new: list[frozenset], next_id: int
 ) -> tuple[dict, Counter, int]:
-    """Give ``new`` circuits their ids from ``old``, and count the day's events."""
+    """Give ``new`` circuits their ids from ``old``, and count the day's events.
+
+    Args:
+        old: Previous day's circuits keyed by circuit ID.
+        new: Current day's circuit unit sets.
+        next_id: Next integer suffix for a newly formed circuit ID.
+    """
     paired, events, named = match(old, new), Counter(), {}
     for i, members in enumerate(new):
         if i in paired:
@@ -55,7 +66,12 @@ def step(
 @click.option("--wiki-dir", type=click.Path(file_okay=False, path_type=Path), default=Path("wiki"))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(wiki_dir: Path, out: Path) -> None:
-    """Replay the registry day by day and record how circuit ids change."""
+    """Replay the registry day by day and record how circuit ids change.
+
+    Args:
+        wiki_dir: Directory that holds the registry archive and errata.
+        out: Output JSONL file path for daily events and final circuits.
+    """
     from openinterpretability.builder.tree import build_tree
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
