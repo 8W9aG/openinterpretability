@@ -30,7 +30,7 @@ def _api_model(_ctx, param, value: str) -> str:
 
 
 def _resolve_agents(proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model,
-                    batch_size):  # fmt: skip
+                    batch_size, ask_mock):  # fmt: skip
     """Resolve ``(proposer, reviewer, asks)`` from CLI agent options.
 
     Args:
@@ -41,6 +41,7 @@ def _resolve_agents(proposer, reviewer, provider, ask_provider, ask_reviewer, ju
         ask_reviewer: ``--ask-reviewer``.
         judge_model: ``--judge-model``.
         batch_size: ``--batch``.
+        ask_mock: ``--ask-mock-reviewer``.
 
     Returns:
         ``(proposer, reviewer, asks)``.
@@ -54,10 +55,12 @@ def _resolve_agents(proposer, reviewer, provider, ask_provider, ask_reviewer, ju
                 "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider "
                 "and --batch"
             )
-        asks = _asks(ask_provider, ask_reviewer or ask_provider, judge_model)
+        asks = _asks(ask_provider, ask_reviewer or ask_provider, judge_model, ask_mock)
         return _asked_model(asks.proposer), _asked_model(asks.reviewer), asks
     if ask_reviewer:
         raise click.UsageError("--ask-reviewer needs --ask")
+    if ask_mock:
+        raise click.UsageError("--ask-mock-reviewer needs --ask")
     return (*_models(proposer, reviewer, provider), None)
 
 
@@ -101,7 +104,14 @@ def _shared_draws(plan_next, shared: explain_slots.SharedDraws, limit: int):
 
 
 def _resume_command(
-    resume_dir: Path, proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size
+    resume_dir: Path,
+    proposer,
+    reviewer,
+    provider,
+    ask_provider,
+    ask_reviewer,
+    batch_size,
+    ask_mock,
 ) -> None:
     """Resume a stopped ``--ask`` run in ``resume_dir``, rejecting incompatible options (#9215).
 
@@ -113,14 +123,15 @@ def _resume_command(
         ask_provider: ``--ask`` option value.
         ask_reviewer: ``--ask-reviewer`` option value.
         batch_size: ``--batch`` option value.
+        ask_mock: ``--ask-mock-reviewer`` option value.
     """
     from openinterpretability.experiment_loop import LoopError
     from openinterpretability.experiment_run import resume_run
 
-    if any((proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size)):
+    if any((proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size, ask_mock)):
         raise click.UsageError(
             "--resume replays the saved run: drop --proposer, --reviewer, --provider, "
-            "--ask, --ask-reviewer and --batch"
+            "--ask, --ask-reviewer, --ask-mock-reviewer and --batch"
         )
     try:
         resume_run(resume_dir)
@@ -129,13 +140,14 @@ def _resume_command(
     click.echo(f"Resumed {resume_dir}.")
 
 
-def _asks(proposer: str, reviewer: str, judge: str):
+def _asks(proposer: str, reviewer: str, judge: str, mock: str):
     """The ``--ask`` providers and the judge, checked before the loop starts (#9215).
 
     Args:
         proposer: The proposer's provider.
         reviewer: The reviewer's provider.
         judge: ``--judge-model``, or "" for Jev when a TypeSafe key is found.
+        mock: The mock reviewer's provider, or "" for the proposer's.
 
     Returns:
         An :class:`~openinterpretability.experiment_run.Asks`.
@@ -147,7 +159,7 @@ def _asks(proposer: str, reviewer: str, judge: str):
     from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge
     from openinterpretability.experiment_run import Asks
 
-    for name in (proposer, reviewer):
+    for name in (proposer, reviewer, mock or proposer):
         try:
             providers.load(name)
         except ValueError as error:
@@ -157,7 +169,7 @@ def _asks(proposer: str, reviewer: str, judge: str):
         raise click.UsageError(
             f"--ask needs a judge model: set {API_KEY_ENV} for Jev, or give --judge-model"
         )
-    return Asks(proposer, reviewer, chosen)
+    return Asks(proposer, reviewer, chosen, mock)
 
 
 def _asked_model(provider: str) -> str:

@@ -121,6 +121,7 @@ def review_draft(
     ask: Callable[[list[str]], str],
     say: Callable[[str], None],
     resume: bool = False,
+    reviewer: str = "",
 ) -> MockReview:
     """Run the mock rounds of ``step`` (:func:`mock_step`), and revise the draft after a miss.
 
@@ -131,6 +132,7 @@ def review_draft(
         ask: Runs one ``ask`` session and returns the model that it printed.
         say: Prints a progress line.
         resume: Return the saved result of a finished mock review, when there is one.
+        reviewer: The provider of the mock reviewer; the proposer's provider by default.
 
     Returns:
         The rounds that finished.
@@ -144,12 +146,13 @@ def review_draft(
         'external/m'
     """
     emit, asked, measure = step.commands
-    evidence = Path(measure.split()[4])
+    evidence, provider = Path(measure.split()[4]), asked.split()[5]
+    asked = asked.replace(f"--provider {provider} ", f"--provider {reviewer or provider} ")
     state = evidence.parent / MOCK_SUBDIR / STATE
     if resume and state.is_file():
         say(f"resume: keeping the mock review in {state}")
         return MockReview(**json.loads(state.read_text()))
-    state.parent.mkdir(parents=True, exist_ok=True)
+    state.parent.mkdir(exist_ok=True)
     draft = evidence.with_name("ev.hypothesis.json")
     done = MockReview()
     for number in range(1, MAX_MOCK_REVIEW_ROUNDS + 1):
@@ -164,7 +167,7 @@ def review_draft(
             say(f"mock review {number}: {_summary(report)}")
             if report["passed"]:
                 break
-            _revise(asked.split()[5], evidence, draft, report, number, ask)
+            _revise(provider, evidence, draft, report, number, ask)
         except Exception as exc:  # the mock review only advises, so the experiment goes on
             say(f"mock review {number} failed, so the last valid draft is kept: {exc}")
             draft.write_text(kept)

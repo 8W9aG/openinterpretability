@@ -233,18 +233,58 @@ def test_loop_ask_reviews_with_the_same_provider_by_default(loop_args):
     assert loop_args["asks"] == er.Asks("muse", "muse", "j/m")
 
 
+def test_loop_ask_can_give_the_mock_review_to_another_provider(loop_args, tmp_path):
+    args = ["loop", "--ask", "deepseek", "--ask-mock-reviewer", "muse", "--judge-model", "j/m"]
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 0, out.output
+    assert loop_args["asks"] == er.Asks("deepseek", "deepseek", "j/m", "muse")
+    assert er.runner(el.Options("a/p", "b/r", asks=loop_args["asks"])).mock_reviewer == "muse"
+    assert er.runner(el.Options("a/p", "b/r", asks=ASKS)).mock_reviewer == ""
+    args = ["loop", "--resume", str(tmp_path), "--ask-mock-reviewer", "muse"]
+    assert "--ask-mock-reviewer and --batch" in CliRunner().invoke(cli, args).output
+
+
 @pytest.mark.parametrize("extra, message", [
     (["--ask", "muse", "--proposer", "a/b"], "drop --proposer"),
     (["--ask", "muse", "--provider", "muse"], "drop --proposer"),
     (["--ask", "muse", "--batch", "2"], "drop --proposer"),
     (["--ask-reviewer", "muse", "--provider", "muse"], "--ask-reviewer needs --ask"),
+    (["--ask-mock-reviewer", "muse", "--provider", "muse"], "--ask-mock-reviewer needs --ask"),
     (["--ask", "nope", "--judge-model", "j/m"], "unknown provider"),
+    (["--ask", "muse", "--ask-mock-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
     (["--ask", "muse", "--ask-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
 ])  # fmt: skip
 def test_loop_ask_refuses_options_it_cannot_use(loop_args, extra, message):
     out = CliRunner().invoke(cli, ["loop", *extra])
     assert out.exit_code == 2 and message in out.output
     assert loop_args == {}
+
+
+def test_the_messages_name_each_option_to_drop(tmp_path):
+    import click
+
+    from openinterpretability import cli_loop_helpers as clh
+
+    with pytest.raises(click.UsageError) as mixed:
+        clh._resolve_agents("a/b", "", "", "muse", "", "", 0, "")
+    assert mixed.value.message == (
+        "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider and --batch"
+    )
+    for given, message in (
+        (("muse", ""), "--ask-reviewer needs --ask"),
+        (("", "muse"), "--ask-mock-reviewer needs --ask"),
+    ):
+        with pytest.raises(click.UsageError) as alone:
+            clh._resolve_agents("", "", "", "", given[0], "", 0, given[1])
+        assert alone.value.message == message
+    for k in range(7):  # each option on its own
+        options = ["muse" if i == k else "" for i in range(7)]
+        with pytest.raises(click.UsageError) as resumed:
+            clh._resume_command(tmp_path, *options)
+        assert resumed.value.message == (
+            "--resume replays the saved run: drop --proposer, --reviewer, --provider, "
+            "--ask, --ask-reviewer, --ask-mock-reviewer and --batch"
+        )
 
 
 def test_loop_ask_needs_a_judge_model(loop_args, monkeypatch):

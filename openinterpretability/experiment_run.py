@@ -51,11 +51,13 @@ class Asks:
         proposer: The provider whose session answers the proposer prompt.
         reviewer: The provider whose session answers the reviewer prompts.
         judge: The model that scores the explanation, such as Jev.
+        mock: The provider of the mock reviewer, or "" for the proposer's (#9977).
     """
 
     proposer: str
     reviewer: str
     judge: str
+    mock: str = ""
 
     def step_options(self) -> dict:
         """The keyword arguments of :func:`openinterpretability.draw_steps.steps` for asks.
@@ -111,6 +113,7 @@ class Runner:
         mock: The mock review of the draft, which the submit command records (#9514).
         direct: Answers a reviewer prompt with one API call (``ask_direct``, #9948), or
             None to run a session for each agent.
+        mock_reviewer: The provider of the mock reviewer, or "" for the proposer's (#9977).
     """
 
     models: dict[str, str] = field(default_factory=dict)
@@ -121,6 +124,7 @@ class Runner:
     resume: bool = False
     mock: ask_mock_review.MockReview = field(default_factory=ask_mock_review.MockReview)
     direct: object = None
+    mock_reviewer: str = ""
     _steps: list[Step] = field(default_factory=list, repr=False)
 
     def start(self, steps: list[Step]) -> None:
@@ -147,7 +151,13 @@ class Runner:
         """
         if step.title.startswith(ask_mock_review.TITLE):
             self.mock = ask_mock_review.review_draft(
-                step, self.command, self.sh, self._session, el.say, self.resume
+                step,
+                self.command,
+                self.sh,
+                self._session,
+                el.say,
+                self.resume,
+                self.mock_reviewer,
             )
             return
         probes = _checked_probes(step)
@@ -319,7 +329,7 @@ def runner(options: el.Options, exchange_dir: Path | None = None):
     """
     if options.asks is None:
         return None
-    return Runner(exchange_dir=exchange_dir, direct=direct_review)
+    return Runner(exchange_dir=exchange_dir, direct=direct_review, mock_reviewer=options.asks.mock)
 
 
 def draw_work(options: el.Options, plan) -> tuple[list[Step], Runner | None]:
