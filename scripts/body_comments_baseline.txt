@@ -99,14 +99,11 @@ scripts/figures_development.py::development
 scripts/figures_development.py::holding
 scripts/figures_native_learned.py::shares
 scripts/figures_native_learned.py::layer
-scripts/figures_syntax.py::_code
-scripts/figures_syntax.py::_meter
 scripts/figures_syntax.py::trace
 scripts/figures_syntax.py::probes
 scripts/figures_syntax.py::labels
 scripts/figures_syntax.py::ablation
 scripts/figures_syntax.py::joint
-scripts/figures_syntax.py::_distance_panel
 scripts/figures_syntax_followups.py::close_later
 scripts/figures_syntax_models.py::models
 scripts/figures_why_rest.py::_activation_panels

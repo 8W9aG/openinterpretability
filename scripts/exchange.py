@@ -82,6 +82,9 @@ def _citable(name: str) -> bool:
 
     An empty name or a name that starts with "." comes from prose such as "exchange/."
     and would stage the whole folder, so it is refused.
+
+    Args:
+        name: Candidate file or directory name under ``exchange/``.
     """
     if not name or name.startswith("."):
         return False
@@ -89,7 +92,11 @@ def _citable(name: str) -> bool:
 
 
 def write_manifest(manifest: dict) -> None:
-    """Write ``manifest`` with one line per folder, so that it stays short to review."""
+    """Write ``manifest`` with one line per folder, so that it stays short to review.
+
+    Args:
+        manifest: Manifest mapping of repository metadata and file SHA-256 digests.
+    """
     groups: dict[str, dict[str, str]] = {}
     for rel, digest in sorted(manifest["files"].items()):
         folder, _, name = rel.partition("/")
@@ -118,6 +125,9 @@ def _excluded(rel: str) -> bool:
 
     That is an unpublished input, a file in an output folder (``bench`` holds the
     benchmark's private test split), or any ``*.private.*`` file.
+
+    Args:
+        rel: File path relative to ``exchange/``.
     """
     parts = Path(rel).parts
     if parts and parts[0].casefold() in OUTPUTS_FOLDED or ".private." in Path(rel).name.casefold():
@@ -126,6 +136,11 @@ def _excluded(rel: str) -> bool:
 
 
 def _sha256(path: Path) -> str:
+    """Return the hex SHA-256 digest of ``path``.
+
+    Args:
+        path: File whose bytes to hash.
+    """
     digest = hashlib.sha256()
     with path.open("rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
@@ -134,7 +149,11 @@ def _sha256(path: Path) -> str:
 
 
 def stage(home: str) -> dict:
-    """Copy every cited input to the staging folder, with ``home`` rewritten to ``~``."""
+    """Copy every cited input to the staging folder, with ``home`` rewritten to ``~``.
+
+    Args:
+        home: Local home directory path to replace with ``~`` in text files.
+    """
     if STAGING.exists():
         shutil.rmtree(STAGING)
     files: dict[str, str] = {}
@@ -183,7 +202,11 @@ def upload() -> str:
 
 
 def fetch(names: list[str]) -> int:
-    """Download the pinned files of ``names`` (default: all) into ``exchange/``, checked."""
+    """Download the pinned files of ``names`` (default: all) into ``exchange/``, checked.
+
+    Args:
+        names: Top-level entry names under ``exchange/`` to download, or empty for all.
+    """
     from huggingface_hub import hf_hub_download
 
     manifest = read_manifest()

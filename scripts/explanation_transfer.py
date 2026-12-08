@@ -38,7 +38,14 @@ FROM read_parquet('{data}') WHERE sister_of IS NOT NULL ORDER BY reviewed_at, ex
 
 
 def classify(rows: dict, source: str, model: str, slug: str) -> tuple[str, float | None]:
-    """(class, correlation) of the pole ``slug`` of ``model`` against the pole ``source``."""
+    """(class, correlation) of the pole ``slug`` of ``model`` against the pole ``source``.
+
+    Args:
+        rows: Mapping from ``(source, model)`` pairs to ``SisterRow`` match records.
+        source: Slug of the source pole whose explanation was transferred.
+        model: Target model name where the tested pole lives.
+        slug: Slug of the tested pole in ``model``.
+    """
     row = rows.get((source, model))
     if row is None:
         return "random", None
@@ -51,12 +58,22 @@ def classify(rows: dict, source: str, model: str, slug: str) -> tuple[str, float
 
 
 def tokenizer_pair(source: str, model: str) -> str:
-    """``same`` when both models are Qwen2.5, which share a tokenizer; else ``cross``."""
+    """Return ``same`` if both models are Qwen2.5, or ``cross`` otherwise.
+
+    Args:
+        source: Slug of the source pole, prefixed by its Hugging Face owner.
+        model: Target model name in ``owner/name`` form.
+    """
     return "same" if source.startswith("Qwen--") == model.startswith("Qwen/") else "cross"
 
 
 def studies(site_dir: Path, rows: dict) -> list[dict]:
-    """One row per tested pole, from its first sister study."""
+    """One row per tested pole, from its first sister study.
+
+    Args:
+        site_dir: Built site directory that holds ``data/registry.parquet``.
+        rows: Mapping from ``(source, model)`` pairs to ``SisterRow`` match records.
+    """
     con = duckdb.connect()
     data = site_dir / "data" / "registry.parquet"
     seen, out = set(), []
@@ -77,14 +94,26 @@ def studies(site_dir: Path, rows: dict) -> list[dict]:
 
 
 def summary(found: list[dict], name: str, tokenizer: str | None = None) -> dict:
-    """The share VERIFIED and REJECTED and the balanced accuracy of one class."""
+    """The share VERIFIED and REJECTED and the balanced accuracy of one class.
+
+    Args:
+        found: Study rows from :func:`studies`.
+        name: Study class to aggregate (``sister``, ``match``, or ``random``).
+        tokenizer: Optional tokenizer-pair filter (``same``, ``cross``, or ``None`` for all).
+    """
     rows = [s for s in found if s["class"] == name and tokenizer in (None, s["tokenizer"])]
     n = len(rows)
     verified = sum(s["status"] == "VERIFIED" for s in rows)
     rejected = sum(s["status"] == "REJECTED" for s in rows)
     accuracy = [s["balanced_accuracy"] for s in rows if s["balanced_accuracy"] is not None]
 
+    # Compute Wilson intervals across all n studies in this class, or None when empty.
     def interval(k):
+        """Return the rounded 95% Wilson interval for ``k`` of ``n`` studies.
+
+        Args:
+            k: Count of studies matching the target status.
+        """
         return [round(x, 4) for x in wilson(k, n)] if n else None
 
     return {
@@ -97,13 +126,24 @@ def summary(found: list[dict], name: str, tokenizer: str | None = None) -> dict:
 
 
 def tests(found: list[dict]) -> dict:
-    """Fisher tests of sisters against other matches, and r for VERIFIED and other studies."""
+    """Fisher tests of sisters against other matches, and r for VERIFIED and other studies.
+
+    Args:
+        found: Study rows from :func:`studies`.
+    """
     sisters = [s for s in found if s["class"] == "sister"]
     matches = [s for s in found if s["class"] == "match"]
 
     def count(rows, status):
+        """Count study rows with the given verdict status.
+
+        Args:
+            rows: Study rows to count.
+            status: Target verdict string such as ``VERIFIED`` or ``REJECTED``.
+        """
         return sum(s["status"] == status for s in rows)
 
+    # Restrict Pearson correlation summaries to rows that matched a sister or top match.
     with_r = [s for s in found if s["pearson"] is not None]
     verified_r = [s["pearson"] for s in with_r if s["status"] == "VERIFIED"]
     other_r = [s["pearson"] for s in with_r if s["status"] != "VERIFIED"]
@@ -123,7 +163,12 @@ def tests(found: list[dict]) -> dict:
 @click.option("--site-dir", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(site_dir: Path, out: Path) -> None:
-    """Classify every sister study, and write the summary and the rows."""
+    """Classify every sister study, and write the summary and the rows.
+
+    Args:
+        site_dir: Built site directory that holds ``data/registry.parquet``.
+        out: Output path for the JSON Lines results file.
+    """
     rows = {(r.slug, r.other): r for r in map(SisterRow.model_validate_json, ROWS.open())}
     found = studies(site_dir, rows)
     results = [summary(found, k) for k in KINDS]
