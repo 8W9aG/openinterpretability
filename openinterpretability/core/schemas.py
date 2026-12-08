@@ -33,6 +33,7 @@ from openinterpretability.core.costs import ExperimentCosts
 from openinterpretability.core.examples import (  # noqa: F401  (re-exported)
     ActivatingExample,
     Histogram,
+    NearMisses,
     OppositePole,
     check_opposite_pole,
 )
@@ -194,6 +195,7 @@ class ScanEvidence(StrictModel):
     # Windows whose peak is in the weak band, sampled across the corpus (#9072). Only the
     # proposer prompt reads them, so a submission does not keep them.
     weak_band_examples: list[ActivatingExample] = Field(default_factory=list)
+    near_misses: NearMisses | None = None  # near the top examples (#9208), for the prompt too
     activation_histogram: Histogram | None = None
     first_token_floor: bool | None = None  # v0.8, see NeuronAuditSubmission
     provenance: ExperimentProvenance | None = None

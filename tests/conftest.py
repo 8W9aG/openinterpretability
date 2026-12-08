@@ -443,6 +443,21 @@ def _no_pause(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _letter_embedder(tmp_path_factory, monkeypatch):
+    """Near misses embed a text as its letter counts: the real encoder is a download (#9208)."""
+    import torch
+
+    from openinterpretability import near_misses
+
+    def embed(model_name, texts):
+        counts = [[float(t.lower().count(chr(97 + i))) for i in range(26)] for t in texts]
+        return torch.nn.functional.normalize(torch.tensor(counts) + 1e-3, dim=-1)
+
+    monkeypatch.setattr(near_misses, "embed", embed)
+    monkeypatch.setenv(near_misses.ENV, str(tmp_path_factory.mktemp("embeddings")))
+
+
+@pytest.fixture(autouse=True)
 def _scan_cache(tmp_path_factory, monkeypatch):
     """Cache layer scans and first positions in a temporary directory, never the real cache."""
     from openinterpretability.harness import first_position

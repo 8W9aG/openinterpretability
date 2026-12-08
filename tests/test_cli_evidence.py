@@ -91,6 +91,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
         correlated_neurons=["n"], head_profile=None, input_attribution="attr",
         dictionary_profile=None, first_token_floor=0.0, superposition_profile="sp",
         manifold="mf", activation_histogram="hist", weak_band_examples=["weak"],
+        near_misses="near",
     )  # fmt: skip
     agent, draft = ask_proposer("openai/gpt-test", evidence, True, "related text")
     assert draft == "draft" and agent.model == "openai/gpt-test"
@@ -100,7 +101,7 @@ def test_the_proposer_gets_every_part_of_the_evidence(monkeypatch, capsys):
                     "related text")  # fmt: skip
     assert kwargs == {
         "superposition_profile": "sp", "manifold": "mf", "histogram": "hist",
-        "weak_sample": ["weak"],
+        "weak_sample": ["weak"], "near_misses": "near",
     }  # fmt: skip
 
 

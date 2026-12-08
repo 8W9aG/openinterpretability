@@ -77,6 +77,8 @@ Builds keep what they read on disk by dataset commit, up to 5 GB, so a repeated 
 
 A scan's forward pass captures the whole layer, so `audit` caches every neuron's activations in that layer in `~/.cache/openinterpretability/scans`. `$OPENINTERPRETABILITY_SCAN_CACHE` moves it, and `off` disables it. A later audit of any neuron in the layer replays the cache instead of running the model, and gets the same numbers. It needs the same model, corpus options and dtype. The cache is capped at 40 GB (`$OPENINTERPRETABILITY_SCAN_CACHE_GB`). A 200,000-token Qwen2.5-0.5B layer in float32 takes about 4 GB, and the least recently used layers go first. `open-interpretability scan-cache` lists or clears it. A scan on the ANE has its own entries, because its activations are fp16. For a neuron's per-token activations over the scan, e.g. every occurrence of one token, use `open-interpretability activations --model … --layer … --neuron … --corpus corpus.jsonl` (`--token`, `--min-strength`, `--top 0` for all, `--format jsonl`) rather than writing a scan loop.
 
+`audit` also embeds the corpus in 32-token windows, to find the near misses that the proposer prompt shows (`openinterpretability/near_misses.py`). It does this once for each corpus and sample, and keeps the vectors in `~/.cache/openinterpretability/embeddings`. This takes a minute or two on a CPU. `$OPENINTERPRETABILITY_EMBEDDING_CACHE` moves the folder, and `off` disables it. The first run downloads the encoder, `all-MiniLM-L6-v2`. Without it, `audit` prints a warning and goes on without the near misses.
+
 ## Devices
 
 `--device auto`, the default, uses a GPU only when it is free. On a Mac that GPU is Apple's (MPS, `openinterpretability/harness/devices.py`). Two things make the GPU busy:
