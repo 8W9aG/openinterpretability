@@ -97,6 +97,8 @@ openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-c
 openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
 openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both
 openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
+openinterpretability/ask_direct.py::answer  sends a prompt to a provider; tests/test_ask_direct.py runs it with a fake sender
+openinterpretability/ask_direct.py::post  calls a provider's API; tests/test_ask_direct.py runs it with a fake connection
 openinterpretability/experiment_run.py::draw_work  builds a draw's steps from a Plan; tests/test_experiment_run.py runs it through the loop
 openinterpretability/experiment_run.py::Runner.start  writes run.json on disk when exchange_dir is set; tests/test_experiment_run.py tests it on tmp_path
 openinterpretability/experiment_run.py::resume_run  reads run.json and runs commands; tests/test_experiment_run.py tests it with fakes

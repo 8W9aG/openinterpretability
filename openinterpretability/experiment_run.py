@@ -22,6 +22,7 @@ from pathlib import Path
 from openinterpretability import ask_mock_review
 from openinterpretability import experiment_loop as el
 from openinterpretability.agents import token_check
+from openinterpretability.ask_direct import direct_review
 from openinterpretability.ask_run_state import load_run, save_run
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 
@@ -108,6 +109,8 @@ class Runner:
             can resume (#9215).
         resume: Skip commands whose output or answer file already exists (#9215).
         mock: The mock review of the draft, which the submit command records (#9514).
+        direct: Answers a reviewer prompt with one API call (``ask_direct``, #9948), or
+            None to run a session for each agent.
     """
 
     models: dict[str, str] = field(default_factory=dict)
@@ -117,6 +120,7 @@ class Runner:
     exchange_dir: Path | None = None
     resume: bool = False
     mock: ask_mock_review.MockReview = field(default_factory=ask_mock_review.MockReview)
+    direct: object = None
     _steps: list[Step] = field(default_factory=list, repr=False)
 
     def start(self, steps: list[Step]) -> None:
@@ -257,6 +261,8 @@ class Runner:
         Raises:
             el.LoopError: ``ask`` failed or printed no model.
         """
+        if self.direct is not None and (model := self.direct(args)) is not None:
+            return model
         models = [line.removeprefix(MODEL_LINE).strip() for line in self.sh(args).splitlines()
                   if line.startswith(MODEL_LINE)]  # fmt: skip
         if not models:
@@ -311,7 +317,9 @@ def runner(options: el.Options, exchange_dir: Path | None = None):
         >>> runner(el.Options("a/p", "b/r")) is None
         True
     """
-    return None if options.asks is None else Runner(exchange_dir=exchange_dir)
+    if options.asks is None:
+        return None
+    return Runner(exchange_dir=exchange_dir, direct=direct_review)
 
 
 def draw_work(options: el.Options, plan) -> tuple[list[Step], Runner | None]:
@@ -433,7 +441,9 @@ def resume_run(exchange_dir: Path, runner_obj: Runner | None = None) -> None:
         runner_obj: Optional :class:`Runner` (tests pass one with fakes).
     """
     steps, models = load_run(exchange_dir)
-    run = runner_obj or Runner(models=models, exchange_dir=exchange_dir, resume=True)
+    run = runner_obj or Runner(
+        models=models, exchange_dir=exchange_dir, resume=True, direct=direct_review
+    )
     if runner_obj is not None:
         run.models.update(models)
         run.resume = True
