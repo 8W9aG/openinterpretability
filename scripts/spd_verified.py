@@ -35,12 +35,22 @@ PEAKS = 32
 
 
 def percentiles(values: torch.Tensor) -> torch.Tensor:
-    """The rank of each value in ``values`` as a share between 0 and 1."""
+    """The rank of each value in ``values`` as a share between 0 and 1.
+
+    Args:
+        values: One-dimensional tensor of per-neuron measurements.
+    """
     return values.argsort().argsort().float() / (len(values) - 1)
 
 
 def permutation_p(a: torch.Tensor, b: torch.Tensor, draws: int = 10_000) -> float:
-    """The two-sided p-value of ``a.mean() - b.mean()`` under random relabelling."""
+    """The two-sided p-value of ``a.mean() - b.mean()`` under random relabelling.
+
+    Args:
+        a: First sample tensor.
+        b: Second sample tensor.
+        draws: Number of random label permutations to draw.
+    """
     both, n = torch.cat([a, b]), len(a)
     gen = torch.Generator().manual_seed(0)
     seen = (a.mean() - b.mean()).abs()
@@ -52,7 +62,11 @@ def permutation_p(a: torch.Tensor, b: torch.Tensor, draws: int = 10_000) -> floa
 
 
 def studied_poles(model_name: str) -> list[tuple[int, int, str, str]]:
-    """``(layer, neuron, side, status)`` for every studied neuron pole of the model."""
+    """``(layer, neuron, side, status)`` for every studied neuron pole of the model.
+
+    Args:
+        model_name: Hugging Face model identifier in the registry.
+    """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.standing import native_standings
     from openinterpretability.builder.tree import build_tree
@@ -64,7 +78,13 @@ def studied_poles(model_name: str) -> list[tuple[int, int, str, str]]:
 
 
 def update_stats(st: dict, part, x: torch.Tensor) -> None:
-    """Add one batch of centred hidden activations ``x`` (``[tokens, d_mlp]``) to ``st``."""
+    """Add one batch of centred hidden activations ``x`` (``[tokens, d_mlp]``) to ``st``.
+
+    Args:
+        st: Mutable per-layer statistics dictionary to update.
+        part: Layer decomposition module for this layer.
+        x: Centred hidden activations, shaped ``[tokens, d_mlp]``.
+    """
     ci = part.gate_logits(x.unsqueeze(0), (x @ part.v).unsqueeze(0))[0].clamp(0, 1)
     st["ci_sum"] += ci.sum(0)
     st["ci_active"] += (ci > 0).float().sum(0)
@@ -77,7 +97,14 @@ def update_stats(st: dict, part, x: torch.Tensor) -> None:
 
 
 def collect_stats(runner, parts: dict, valid: list, chunk: int) -> dict:
-    """Causal-importance statistics per layer and neuron over the pieces in ``valid``."""
+    """Causal-importance statistics per layer and neuron over the pieces in ``valid``.
+
+    Args:
+        runner: Model runner holding the model and device.
+        parts: Layer decompositions keyed by layer index.
+        valid: Held-out token ID sequences.
+        chunk: Number of sequences per forward batch.
+    """
     dev, d = runner.device, next(iter(parts.values())).v.shape[0]
     stats = {layer: {"ci_sum": torch.zeros(d, device=dev), "ci_active": torch.zeros(d, device=dev),
                      "tokens": 0, "peaks": {side: (torch.full((PEAKS, d), -torch.inf, device=dev),
@@ -100,7 +127,12 @@ def collect_stats(runner, parts: dict, valid: list, chunk: int) -> dict:
 
 
 def layer_measures(part, st: dict) -> dict[str, torch.Tensor]:
-    """Each neuron's measures in one layer, on the CPU."""
+    """Each neuron's measures in one layer, on the CPU.
+
+    Args:
+        part: Layer decomposition module for one layer.
+        st: Accumulated statistics for that layer from ``collect_stats``.
+    """
     v, u = part.v.detach(), part.u.detach()
     idx = torch.arange(len(v), device=v.device)
     measures = {
@@ -115,7 +147,12 @@ def layer_measures(part, st: dict) -> dict[str, torch.Tensor]:
 
 
 def compare(raw: dict, poles: list) -> dict:
-    """VERIFIED poles against the other studied poles, for each measure."""
+    """VERIFIED poles against the other studied poles, for each measure.
+
+    Args:
+        raw: Per-layer measure tensors from ``layer_measures``.
+        poles: Studied ``(layer, neuron, side, status)`` tuples to compare.
+    """
     ranks = {layer: {k: percentiles(m) for k, m in ms.items()} for layer, ms in raw.items()}
     verified = sum(p[3] == "VERIFIED" for p in poles)
     result = {"poles": {"VERIFIED": verified, "other": len(poles) - verified}, "measures": {}}
@@ -146,7 +183,16 @@ def compare(raw: dict, poles: list) -> dict:
 @click.option("--scan-corpus", type=click.Path(exists=True, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(checkpoint, rows, chunk, device, scan_corpus, out):
-    """Write each measure's VERIFIED-against-other comparison to ``--out``."""
+    """Write each measure's VERIFIED-against-other comparison to ``--out``.
+
+    Args:
+        checkpoint: Path to an SPD checkpoint trained with ``--init neurons``.
+        rows: Number of held-out sequences to evaluate.
+        chunk: Number of sequences per forward batch.
+        device: Torch device name or ``"auto"``.
+        scan_corpus: Path to the JSONL scan corpus.
+        out: Output JSON file path.
+    """
     from openinterpretability.cli import _load_runner
 
     state = torch.load(checkpoint, map_location="cpu")
