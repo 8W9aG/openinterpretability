@@ -180,6 +180,33 @@ def _call_jev_record(item: tuple[dict[str, Any], list[dict[str, Any]]]) -> dict[
     }
 
 
+def record_evidence(rec: dict[str, Any]) -> ScanEvidence:
+    """Rebuild the part of a record's scan evidence that measuring its unit needs.
+
+    Args:
+        rec: Record summary from :func:`_record_entry`.
+
+    Returns:
+        Evidence with the unit, its first-token rule and its top examples. When the top
+        examples aren't stored locally, one placeholder carries the unit's max activation.
+    """
+    fallback = [
+        ActivatingExample(
+            text="x",
+            tokens=["x"],
+            activations=[rec["scale"]],
+            max_activation=rec["scale"],
+            max_token_index=0,
+        )
+    ]
+    return ScanEvidence(
+        identifier=rec["identifier"],
+        top_examples=_load_local_top_examples(rec["raw_submission"]) or fallback,
+        first_token_floor=rec["first_token_floor"],
+        head_profile=rec["raw_submission"].get("head_profile"),
+    )
+
+
 def _sample_model_units(
     model: str,
     units: dict[tuple[str, str], list[dict[str, Any]]],
@@ -218,21 +245,7 @@ def _sample_model_units(
         if unit_dir not in unit_windows:
             rec = grp[0]
             corpus_cache.setdefault(corpus_path, read_corpus(Path(corpus_path))[0])
-            fallback = [
-                ActivatingExample(
-                    text="x",
-                    tokens=["x"],
-                    activations=[rec["scale"]],
-                    max_activation=rec["scale"],
-                    max_token_index=0,
-                )
-            ]
-            ev = ScanEvidence(
-                identifier=rec["identifier"],
-                top_examples=_load_local_top_examples(rec["raw_submission"]) or fallback,
-                first_token_floor=rec["first_token_floor"],
-                head_profile=rec["raw_submission"].get("head_profile"),
-            )
+            ev = record_evidence(rec)
             attn = attn_implementation(ev.identifier)
             if attn not in runners:
                 runners[attn] = _load_runner(model, device, "float32", None, attn)
