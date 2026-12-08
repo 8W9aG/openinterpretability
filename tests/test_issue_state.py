@@ -214,6 +214,8 @@ def _claims(monkeypatch, won=True, eligible=True):
         return (True, f"claim/{key}") if won else (False, "Claim by agent-other")
 
     monkeypatch.setattr(issue_state, "claim", claim)
+    monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: [])
+    monkeypatch.setattr(issue_state, "take_over", lambda *a: (False, "Claim by agent-other"))
     monkeypatch.setattr(issue_state, "eligibility", lambda n: (eligible, "why"))
     monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
     monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
@@ -306,3 +308,25 @@ def test_the_agent_id_is_stored_and_survives_a_new_host_name(agents, monkeypatch
     assert claims.agent_id(a) == first
     monkeypatch.setenv(claims.AGENT_ENV, "agent-named")
     assert claims.agent_id(a) == "agent-named"
+
+
+@pytest.mark.parametrize("posted", [True, False])
+def test_claiming_a_lapsed_issue_takes_it_over_and_links_the_last_update(
+    monkeypatch, capsys, posted
+):  # #9630
+    _, states = _claims(monkeypatch, won=False)
+    thread = [{"author": {"login": issue_state.MAINTAINER}, "url": f"https://x/{n}",
+               "body": "**Progress** (agent agent-old): half done"} for n in (1, 2)]  # fmt: skip
+    thread = thread if posted else []
+    taken = []
+    monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: thread)
+    monkeypatch.setattr(
+        issue_state, "take_over", lambda *a: taken.append(a) or (True, "claim/issue-7")
+    )
+    assert issue_state.claim_issue("7") == 0 and states == [("7", "In Progress")]
+    assert taken == [("7", "issue-7", thread, issue_state.MAINTAINER)]
+    out = capsys.readouterr().out
+    assert ("last progress update: https://x/2\n" in out) is posted
+    assert ("last progress update: none was posted\n" in out) is not posted
+    assert "once per hour, starting with **Progress** (agent agent-me)" in out
+    assert "lapses after 24 hours" in out
