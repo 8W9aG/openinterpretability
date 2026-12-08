@@ -90,7 +90,7 @@ def corpus_labels(tokenizer, rule: str) -> tuple[int, int]:
     return hits, total
 
 
-def design(rng: random.Random) -> list[dict]:
+def design(rng: random.Random) -> list[dict]:  # long-function: nested slot docstring
     """The synthetic units and the real draws, with noise balanced within each kind.
 
     Within a kind, the units alternate clean and noisy in a shuffled order. The kind's
@@ -116,6 +116,7 @@ def design(rng: random.Random) -> list[dict]:
     units = []
 
     def slot() -> tuple[int, int]:
+        """Pick an unstudied (layer, neuron) pair not already in ``taken``."""
         while (pick := (layer := rng.randrange(12), unstudied(layer, rng))) in taken:
             pass
         taken.add(pick)

@@ -30,7 +30,14 @@ NULL_SETS = 32
 @click.option("--seed", default=0, show_default=True)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(device: str, pairs: int, seed: int, out: Path) -> None:
-    """Measure C1 with its heads, then grown by attribution, against a random null."""
+    """Measure C1 with its heads, then grown by attribution, against a random null.
+
+    Args:
+        device: Torch device name, or ``auto`` to pick one.
+        pairs: Number of clean and corrupted prompt pairs.
+        seed: Random seed for task pairs and null sets.
+        out: Output JSONL file path for measurement rows.
+    """
     from openinterpretability.cli import _load_runner
 
     runner = _load_runner(MODEL, device, "float32", None)

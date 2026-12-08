@@ -242,3 +242,35 @@ def test_compact_puts_each_key_and_item_on_its_own_line_to_its_depth():
     assert text.splitlines() == ["{", ' "units": [', '  {"a": 1},', '  {"b": [2, 3]}', " ],",
                                  ' "empty": {},', ' "n": 4', "}"]  # fmt: skip
     assert spd_splits.compact(value, depth=0) == json.dumps(value)
+
+
+def test_sample_tops_up_with_needs_revision_and_parents(tmp_path, monkeypatch):
+    run = _run(tmp_path)
+    verdicts = {(4, 0, "positive"): "REJECTED", (4, 0, "negative"): "NEEDS_REVISION"}
+    monkeypatch.setattr(spd_splits, "latest_verdicts", lambda _wiki: verdicts)
+    out = tmp_path / "sample.json"
+    args = [
+        "sample",
+        "--run",
+        str(run),
+        "--per-arm",
+        "2",
+        "--seed",
+        "0",
+        "--include-needs-revision",
+        "--with-parents",
+        "--out",
+        str(out),
+    ]
+    result = CliRunner().invoke(spd_splits.cli, args)
+    assert result.exit_code == 0, result.output
+    record = json.loads(out.read_text())
+    assert [u["arm"] for u in record["units"]] == [
+        "split",
+        "split",
+        "parent",
+        "parent",
+        "random",
+        "random",
+    ]
+    assert record["candidates"]["split_needs_revision"] == 1

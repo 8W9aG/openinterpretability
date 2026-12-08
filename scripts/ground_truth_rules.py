@@ -46,7 +46,12 @@ CONTEXT_RULES = [
 
 
 def word_ids(tokenizer, words: str) -> set[int]:
-    """The single-token ids of each word, with and without a leading space, either case."""
+    """The single-token ids of each word, with and without a leading space, either case.
+
+    Args:
+        tokenizer: Tokenizer used to encode each candidate word form.
+        words: Space-separated list of target words.
+    """
     ids = set()
     for w in words.split():
         for v in {w, w.lower(), w.capitalize()}:
@@ -58,7 +63,15 @@ def word_ids(tokenizer, words: str) -> set[int]:
 
 
 def label(rule: str, tokenizer, ids: list[int]) -> list[bool]:
-    """Whether each position of ``ids`` matches ``rule``. This is the plant's ground truth."""
+    """Whether each position of ``ids`` matches ``rule``.
+
+    This is the plant's ground truth.
+
+    Args:
+        rule: Name of the ground-truth rule to evaluate.
+        tokenizer: Tokenizer used to decode token ids into text.
+        ids: Token ids for one document.
+    """
     texts = [tokenizer.decode([i]) for i in ids]
     sets = {
         "months": MONTHS,
@@ -96,7 +109,11 @@ def label(rule: str, tokenizer, ids: list[int]) -> list[bool]:
 
 
 def after_title(texts: list[str]) -> list[bool]:
-    """The token right after Mr, Mrs, Dr or Ms, skipping a full stop after the title."""
+    """The token right after Mr, Mrs, Dr or Ms, skipping a full stop after the title.
+
+    Args:
+        texts: Decoded text for each token in a document.
+    """
     out = [False] * len(texts)
     for i in range(1, len(texts)):
         prev = texts[i - 1].strip()
@@ -112,7 +129,11 @@ def after_title(texts: list[str]) -> list[bool]:
 
 
 def in_quotes(texts: list[str]) -> list[bool]:
-    """Tokens between double quotation marks, straight or curly, without the marks."""
+    """Tokens between double quotation marks, straight or curly, without the marks.
+
+    Args:
+        texts: Decoded text for each token in a document.
+    """
     out, inside = [], False
     for t in texts:
         quotes = t.count('"') + t.count("“") + t.count("”")

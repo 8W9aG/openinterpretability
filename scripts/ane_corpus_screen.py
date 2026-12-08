@@ -45,7 +45,12 @@ UNION = (60, 0.06, 120)  # the rule to use: top 60, or inside a 6% margin, at mo
 
 
 def read_docs(name: str, corpus: str) -> list[list[int]]:
-    """Each document's token ids, at most the longest shape."""
+    """Each document's token ids, at most the longest shape.
+
+    Args:
+        name: Hugging Face model identifier or local tokenizer path.
+        corpus: Path to the input JSONL corpus file.
+    """
     tokenizer = AutoTokenizer.from_pretrained(name)
     with open(corpus) as lines:
         texts = [json.loads(line)["text"] for line in lines]
@@ -53,7 +58,11 @@ def read_docs(name: str, corpus: str) -> list[list[int]]:
 
 
 def batches(docs: list[list[int]]):
-    """``(shape, document indices)``, with each document in the smallest shape that holds it."""
+    """``(shape, document indices)``, with each document in the smallest shape that holds it.
+
+    Args:
+        docs: Tokenized documents as lists of token IDs.
+    """
     shortest = 0
     for rows, seq in SHAPES:
         fits = [i for i, d in enumerate(docs) if shortest < len(d) <= seq]
@@ -66,6 +75,12 @@ def build(name: str, layer: int, shape: tuple[int, int], work: Path):
     """The fp32 model on MPS and the Core ML model on the ANE, for one input shape.
 
     The package goes in ``work``, which the scan removes when it ends (#7552).
+
+    Args:
+        name: Hugging Face model identifier or local path.
+        layer: Zero-based index of the target layer.
+        shape: Fixed ``(batch, seq)`` input shape.
+        work: Temporary directory that holds the compiled ``.mlpackage``.
     """
     ab.BATCH, ab.SEQ = shape
     exact = ab.ToLayer(ab.load(name), layer).eval().to("mps")
@@ -78,7 +93,14 @@ def build(name: str, layer: int, shape: tuple[int, int], work: Path):
 
 
 def run_batch(models, docs: list[list[int]], shape, fits) -> tuple[torch.Tensor, ...]:
-    """fp32 and ANE activations of one batch, and the time each took."""
+    """fp32 and ANE activations of one batch, and the time each took.
+
+    Args:
+        models: Pair of ``(exact, ane)`` models returned by :func:`build`.
+        docs: Tokenized documents as lists of token IDs.
+        shape: Fixed ``(batch, seq)`` input shape for the batch.
+        fits: Document indices placed into this batch.
+    """
     exact, ane = models
     ids = torch.zeros(shape, dtype=torch.long)
     for row, i in enumerate(fits):
@@ -96,7 +118,12 @@ def run_batch(models, docs: list[list[int]], shape, fits) -> tuple[torch.Tensor,
 
 
 class Peaks:
-    """Each document's peak for each neuron and pole, from both backends, and correlation sums."""
+    """Each document's peak for each neuron and pole, from both backends, and correlation sums.
+
+    Args:
+        n_docs: Total number of documents in the scan.
+        width: Number of MLP neurons in the layer.
+    """
 
     def __init__(self, n_docs: int, width: int):
         blank = lambda: torch.full((n_docs, width), -torch.inf)  # noqa: E731
@@ -105,7 +132,13 @@ class Peaks:
         self.sums = torch.zeros(6, width, dtype=torch.float64)
 
     def add(self, doc: int, x: torch.Tensor, y: torch.Tensor) -> None:
-        """Add one document's activations: ``x`` exact, ``y`` from the ANE, ``[tokens, width]``."""
+        """Add one document's activations: ``x`` exact, ``y`` from the ANE, ``[tokens, width]``.
+
+        Args:
+            doc: Zero-based document index.
+            x: Exact fp32 activations with shape ``[tokens, width]``.
+            y: ANE activations with shape ``[tokens, width]``.
+        """
         for pole in (1, -1):
             self.exact[pole][doc] = (pole * x).amax(0)
             self.ane[pole][doc] = (pole * y).amax(0)
@@ -122,7 +155,13 @@ class Peaks:
 
 
 def scan(name: str, layer: int, docs: list[list[int]]) -> tuple[Peaks, torch.Tensor]:
-    """Run every document on both backends. Return the peaks and the two total times."""
+    """Run every document on both backends. Return the peaks and the two total times.
+
+    Args:
+        name: Hugging Face model identifier or local path.
+        layer: Zero-based index of the target layer.
+        docs: Tokenized documents as lists of token IDs.
+    """
     peaks, times, models, current = None, torch.zeros(2), None, None
     with tempfile.TemporaryDirectory() as work:
         for shape, fits in batches(docs):
@@ -138,18 +177,35 @@ def scan(name: str, layer: int, docs: list[list[int]]) -> tuple[Peaks, torch.Ten
 
 
 def agrees(kept: torch.Tensor, exact: torch.Tensor) -> torch.Tensor:
-    """Per neuron: are all ``TOP`` kept values inside the reproduce tolerance of exact's?"""
+    """Per neuron: are all ``TOP`` kept values inside the reproduce tolerance of exact's?
+
+    Args:
+        kept: Candidate top-``TOP`` peak values per neuron.
+        exact: Reference exact peak values across all documents.
+    """
     true = exact.topk(TOP, dim=0).values
     return ((kept - true).abs() <= 1e-3 * true[0].abs() + 1e-2 * true.abs()).all(0)
 
 
 def rescored(exact: torch.Tensor, chosen: torch.Tensor) -> torch.Tensor:
-    """The best ``TOP`` exact values among the chosen documents (``chosen`` is a mask)."""
+    """The best ``TOP`` exact values among the chosen documents (``chosen`` is a mask).
+
+    Args:
+        exact: Reference exact peak values across all documents.
+        chosen: Boolean mask selecting candidate documents per neuron.
+    """
     return torch.where(chosen, exact, torch.full_like(exact, -torch.inf)).topk(TOP, dim=0).values
 
 
 def candidates(ane: torch.Tensor, k: int, margin: float, cap: int) -> torch.Tensor:
-    """Mask of the ANE's top ``k`` documents, and of those inside ``margin``, at most ``cap``."""
+    """Mask of the ANE's top ``k`` documents, and of those inside ``margin``, at most ``cap``.
+
+    Args:
+        ane: ANE peak values across documents and neurons.
+        k: Minimum number of top-ranked documents to keep.
+        margin: Relative margin below the ``TOP``-th value for extra candidates.
+        cap: Maximum rank included when selecting by ``margin``.
+    """
     order = ane.argsort(dim=0, descending=True)
     rank = torch.empty_like(order)
     rank.scatter_(0, order, torch.arange(len(ane)).unsqueeze(1).expand_as(order))
@@ -159,7 +215,12 @@ def candidates(ane: torch.Tensor, k: int, margin: float, cap: int) -> torch.Tens
 
 
 def evaluate(exact: torch.Tensor, ane: torch.Tensor) -> dict:
-    """For one pole: the share of neurons that agree, for each way to pick candidates."""
+    """For one pole: the share of neurons that agree, for each way to pick candidates.
+
+    Args:
+        exact: Reference exact peak values across documents and neurons.
+        ane: ANE peak values across documents and neurons.
+    """
     width, n = exact.shape[1], len(exact)
     row = {"ane_alone": float(agrees(ane.topk(TOP, dim=0).values, exact).float().mean())}
     for k in KS:
@@ -180,7 +241,13 @@ def evaluate(exact: torch.Tensor, ane: torch.Tensor) -> dict:
 
 
 def main(name: str, layer: int, corpus: str) -> None:
-    """Print one JSON line of results for ``name`` at ``layer`` on ``corpus``."""
+    """Print one JSON line of results for ``name`` at ``layer`` on ``corpus``.
+
+    Args:
+        name: Hugging Face model identifier or local path.
+        layer: Zero-based index of the target layer.
+        corpus: Path to the input JSONL corpus file.
+    """
     docs = read_docs(name, corpus)
     peaks, times = scan(name, layer, docs)
     pearson = peaks.pearson()

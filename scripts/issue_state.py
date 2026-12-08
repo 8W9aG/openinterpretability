@@ -116,13 +116,21 @@ def automatic_titles() -> set[str]:
 
 
 def gh_api(path: str):
-    """GET ``path`` from GitHub's REST API with the GitHub CLI, as JSON."""
+    """GET ``path`` from GitHub's REST API with the GitHub CLI, as JSON.
+
+    Args:
+        path: GitHub REST API endpoint path, relative to the API root.
+    """
     out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
 def eligibility(number: str) -> tuple[bool, str]:
-    """Return whether an agent may work on issue ``number``, and the reason."""
+    """Return whether an agent may work on issue ``number``, and the reason.
+
+    Args:
+        number: GitHub issue number.
+    """
     issue = gh_api(f"repos/{REPO}/issues/{number}")
     author = issue["user"]["login"]
     if PROPOSED in {label["name"] for label in issue.get("labels", [])}:
@@ -204,6 +212,9 @@ def edits(number: str) -> list[tuple[str, str]]:
 
     A thumbs up approves the text that the maintainer read. :func:`eligibility` refuses
     an issue that someone else changed after it. A deleted account has the login "".
+
+    Args:
+        number: GitHub issue number.
     """
     owner, name = REPO.split("/")
     args = ["gh", "api", "graphql", "-f", f"query={EDITS_QUERY}", "-f", f"owner={owner}"]
@@ -222,7 +233,12 @@ def edits(number: str) -> list[tuple[str, str]]:
 
 
 def linear(query: str, variables: dict) -> dict:
-    """Run one query on Linear's GraphQL API and return its data."""
+    """Run one query on Linear's GraphQL API and return its data.
+
+    Args:
+        query: GraphQL query or mutation string.
+        variables: Query variable values keyed by name.
+    """
     body = json.dumps({"query": query, "variables": variables}).encode()
     headers = {"Content-Type": "application/json", "Authorization": os.environ["LINEAR_API_KEY"]}
     with urllib.request.urlopen(urllib.request.Request(LINEAR_API, body, headers)) as r:
@@ -233,7 +249,11 @@ def linear(query: str, variables: dict) -> dict:
 
 
 def state_id(name: str) -> str:
-    """Return the ID of the team's workflow state called ``name``."""
+    """Return the ID of the team's workflow state called ``name``.
+
+    Args:
+        name: Workflow state name in Linear, such as ``In Progress``.
+    """
     query = (
         "query($k: String!) { workflowStates(filter: {team: {key: {eq: $k}}}) "
         "{ nodes { id name } } }"
@@ -243,7 +263,12 @@ def state_id(name: str) -> str:
 
 
 def set_state(number: str, state: str) -> str:
-    """Move the Linear issue linked to GitHub issue ``number`` to ``state``."""
+    """Move the Linear issue linked to GitHub issue ``number`` to ``state``.
+
+    Args:
+        number: GitHub issue number.
+        state: Target Linear workflow state name.
+    """
     issue = linear_issue(number)
     if issue is None:
         return f"#{number}: not in Linear yet"
@@ -256,7 +281,11 @@ def set_state(number: str, state: str) -> str:
 
 
 def linear_issue(number: str) -> dict | None:
-    """The Linear issue (``id``, ``identifier``) linked to GitHub issue ``number``, or None."""
+    """The Linear issue (``id``, ``identifier``) linked to GitHub issue ``number``, or None.
+
+    Args:
+        number: GitHub issue number.
+    """
     url = f"https://github.com/{REPO}/issues/{number}"
     query = (
         "query($u: String!) { attachmentsForURL(url: $u) { nodes { issue { id identifier } } } }"
@@ -272,14 +301,23 @@ ADD_BLOCKED_BY = """mutation($i: ID!, $b: ID!) {
 
 
 def node_id(number: str) -> str:
-    """The GraphQL node id of GitHub issue ``number``."""
+    """The GraphQL node id of GitHub issue ``number``.
+
+    Args:
+        number: GitHub issue number.
+    """
     out = subprocess.run(["gh", "issue", "view", number, "--repo", REPO, "--json", "id"],
                          capture_output=True, text=True, check=True).stdout  # fmt: skip
     return json.loads(out)["id"]
 
 
 def block(number: str, blocker: str) -> str:
-    """Record that ``number`` is blocked by ``blocker``, in Linear and on GitHub."""
+    """Record that ``number`` is blocked by ``blocker``, in Linear and on GitHub.
+
+    Args:
+        number: GitHub issue number that is blocked.
+        blocker: GitHub issue number that blocks ``number``.
+    """
     issue, by = linear_issue(number), linear_issue(blocker)
     if issue and by:
         linear(RELATE, {"a": by["id"], "b": issue["id"]})
@@ -334,7 +372,12 @@ def claim_release(tag: str) -> int:
 
 
 def check(numbers: list[str], rule=eligibility) -> bool:
-    """Print each issue's eligibility under ``rule``. Return True when every one is eligible."""
+    """Print each issue's eligibility under ``rule``. Return True when every one is eligible.
+
+    Args:
+        numbers: GitHub issue numbers to check.
+        rule: Predicate returning ``(allowed, reason)`` for one issue number.
+    """
     ok = True
     for number in numbers:
         allowed, reason = rule(number)
@@ -344,7 +387,11 @@ def check(numbers: list[str], rule=eligibility) -> bool:
 
 
 def milestone_issues(tag: str) -> list[tuple[str, str]]:
-    """``(number, state)`` of every issue in milestone ``tag``, open or closed."""
+    """``(number, state)`` of every issue in milestone ``tag``, open or closed.
+
+    Args:
+        tag: GitHub milestone title to list issues for.
+    """
     out = subprocess.run(
         [
             "gh",
@@ -369,7 +416,12 @@ def milestone_issues(tag: str) -> list[tuple[str, str]]:
 
 
 def release(tag: str, dry_run: bool = False) -> bool:
-    """Move the closed issues of milestone ``tag`` to Released. Return False if one failed."""
+    """Move the closed issues of milestone ``tag`` to Released. Return False if one failed.
+
+    Args:
+        tag: Release milestone title whose closed issues move to Released.
+        dry_run: When True, print planned moves without updating Linear.
+    """
     ok = True
     for number, state in milestone_issues(tag):
         if state != "CLOSED":

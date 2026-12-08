@@ -767,3 +767,35 @@ def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):
     loop_local.local_iteration(opts, lambda *a, **k: plan, lambda: [])
     expected = {"weekly_corpus": True, "judge": "typesafe/jev-latest"}
     assert len(seen) == 3 and all(kw == expected for _, kw in seen)
+
+
+def test_openinterpretability_forwards_model_commands_to_shared_worker(tmp_path, monkeypatch):
+    from openinterpretability import cli as cli_mod
+    from openinterpretability import model_worker
+
+    sock = str(tmp_path / "w.sock")
+    forwarded = []
+    local = []
+    monkeypatch.setenv(model_worker.WORKER_ENV, sock)
+    monkeypatch.setattr(cli_mod.cli, "main", lambda **kw: local.append(kw["args"]))
+
+    # Forwarded command succeeds on the worker: cli.main is not called.
+    monkeypatch.setattr(model_worker, "forward", lambda p, a: forwarded.append((p, a)) or 0)
+    el.openinterpretability(["audit", "--model", "m"])
+    assert forwarded == [(sock, ["audit", "--model", "m"])] and local == []
+
+    # Forwarded command fails on the worker: LoopError with exit code.
+    monkeypatch.setattr(model_worker, "forward", lambda p, a: 2)
+    with pytest.raises(el.LoopError, match="audit.*exited 2"):
+        el.openinterpretability(["audit", "--model", "m"])
+
+    # Unreachable worker (None): falls back to in-process cli.main.
+    monkeypatch.setattr(model_worker, "forward", lambda p, a: None)
+    el.openinterpretability(["audit", "--model", "m"])
+    assert local == [["audit", "--model", "m"]]
+
+    # Non-forwarded command runs locally without calling forward.
+    forwarded.clear()
+    monkeypatch.setattr(model_worker, "forward", lambda p, a: forwarded.append((p, a)) or 0)
+    el.openinterpretability(["wiki"])
+    assert forwarded == [] and local[-1] == ["wiki"]

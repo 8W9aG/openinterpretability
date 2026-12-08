@@ -38,7 +38,6 @@ Needs `gh` and LINEAR_API_KEY. The `work-an-issue` skill takes over from the pic
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import sys
 from collections import Counter
@@ -49,21 +48,39 @@ import issue_state  # noqa: E402
 from claims import own_claims  # noqa: E402
 from issue_blockers import unblocked  # noqa: E402
 from issue_resume import open_pr_mentions, own_stalled, view_issue  # noqa: E402
+from next_issue_helpers import (  # noqa: E402, F401
+    AGENT_MARKS,
+    NO_PRIORITY,
+    PRIORITIES,
+    QUESTION,
+    STARTED,
+    area,
+    asked,
+    claim_command,
+    describe,
+    for_muse,
+    is_agent,
+    labels,
+    own,
+    priority,
+    pull_choice,
+    rank,
+    reply_time,
+    unprioritised,
+    unstarted,
+    waiting_answer,
+)
 
-PRIORITIES = {"urgent": 1, "high": 2, "medium": 3, "low": 4}  # Linear's numbering
-NO_PRIORITY = 5
-STARTED = ("In Progress", "In Review")
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
-# How every agent comment starts. Most start with a bold marker, such as **Plan** or
-# **Question**. The others are the merge line of the next-issue skill, the fallback line of
-# issue_state.py, and the line that the Linear sync posts.
-QUESTION = "**Question**"  # how an agent's question to the maintainer starts
-AGENT_MARKS = ("**", "Merged in #", "Working on this.", "<!-- linear-linkback")
 
 
 def gh_json(*args: str):
-    """Run ``gh`` with ``args`` and parse its JSON output."""
+    """Run ``gh`` with ``args`` and parse its JSON output.
+
+    Args:
+        *args: Command-line arguments to pass after ``gh``.
+    """
     out = subprocess.run(["gh", *args], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
@@ -92,7 +109,11 @@ def open_issues_all() -> list[dict]:
 
 
 def open_issues(milestone: str | None) -> list[dict]:
-    """Open issues in ``milestone``, or with no milestone when it is None."""
+    """Open issues in ``milestone``, or with no milestone when it is None.
+
+    Args:
+        milestone: Title of the milestone to filter by, or None for unmilestoned issues.
+    """
     fields = "number,title,labels,createdAt,milestone"
     args = [
         "issue",
@@ -131,90 +152,22 @@ def linear_states() -> dict[str, dict]:
         after = page["pageInfo"]["endCursor"]
 
 
-def labels(issue: dict) -> list[str]:
-    """The issue's label names."""
-    return [label["name"] for label in issue.get("labels") or []]
-
-
-def priority(issue: dict, linear: dict) -> int:
-    """Linear's priority (1 urgent … 4 low), or the `priority:` label when Linear has none."""
-    if linear.get("priority"):
-        return linear["priority"]
-    named = [
-        PRIORITIES[n.split(": ", 1)[1]]
-        for n in labels(issue)
-        if n.startswith("priority: ") and n.split(": ", 1)[1] in PRIORITIES
-    ]
-    return min(named, default=NO_PRIORITY)
-
-
-def area(issue: dict) -> str:
-    """The issue's first `area:` label, or "none"."""
-    return next((n for n in labels(issue) if n.startswith("area: ")), "none")
-
-
-def rank(candidates: list[dict], states: dict, served: Counter) -> list[dict]:
-    """Candidates by priority, then by how little their area has been served, then age.
-
-    The order is greedy. Each issue placed counts against its area for the ones after it.
-    So a run of picks spreads across workstreams, and no one area is drained first.
-    """
-    served, left, ordered = Counter(served), list(candidates), []
-
-    def key(issue: dict):
-        linear = states.get(str(issue["number"]), {})
-        return (priority(issue, linear), served[area(issue)], issue["createdAt"])
-
-    while left:
-        best = min(left, key=key)
-        ordered.append(best)
-        left.remove(best)
-        served[area(best)] += 1
-    return ordered
-
-
-def is_agent(body: str) -> bool:
-    """Whether a comment is an agent's: it starts with one of :data:`AGENT_MARKS`."""
-    return body.lstrip().startswith(AGENT_MARKS)
-
-
-def own(comments: list[dict]) -> list[dict]:
-    """The comments the maintainer's login wrote, agents' and the maintainer's own.
-
-    Anyone can comment on a public issue, so no one else's comment can answer a question
-    or hold an issue back. Agents post as the maintainer's login, so both kinds stay.
-    """
-    return [c for c in comments if (c.get("author") or {}).get("login") == issue_state.MAINTAINER]
-
-
-def waiting_answer(comments: list[dict]) -> str | None:
-    """The maintainer's reply that an agent hasn't acted on yet, else ``None``.
-
-    Only the maintainer's login's comments count (:func:`own`). The reply is the newest of
-    them, when it isn't an agent's and an agent's comment is before it.
-    """
-    comments = own(comments)
-    if not comments or is_agent(comments[-1]["body"]):
-        return None
-    if not any(is_agent(c["body"]) for c in comments[:-1]):
-        return None
-    return comments[-1]["body"]
-
-
-def asked(comments: list[dict]) -> bool:
-    """Whether the newest of the maintainer's login's comments is a ``**Question**``."""
-    comments = own(comments)
-    return bool(comments) and comments[-1]["body"].lstrip().startswith(QUESTION)
-
-
 def comments_of(number: str) -> list[dict]:
-    """The issue's comments, oldest first."""
+    """The issue's comments, oldest first.
+
+    Args:
+        number: GitHub issue number as a string.
+    """
     view = gh_json("issue", "view", number, "--repo", issue_state.REPO, "--json", "comments")
     return view["comments"]
 
 
 def answered(states: dict) -> list[dict]:
-    """Started open issues with a reply that no agent has acted on, each with ``answer``."""
+    """Started open issues with a reply that no agent has acted on, each with ``answer``.
+
+    Args:
+        states: Linear state and priority metadata keyed by issue number string.
+    """
     out = []
     for number, linear in sorted(states.items()):
         if linear.get("state") not in STARTED:
@@ -228,72 +181,17 @@ def answered(states: dict) -> list[dict]:
     return out
 
 
-def reply_time(comments: list[dict]) -> str:
-    """The time of the newest of the maintainer's login's comments.
-
-    The resume of an answered issue claims a branch named with this time (#6725). So each
-    reply is resumed by one agent, and a later reply can be resumed again.
-
-    Args:
-        comments: The issue's comments, oldest first, with an answer as the newest.
-
-    Returns:
-        The time, for example ``20261124T194025Z``.
-    """
-    return re.sub(r"[-:]", "", own(comments)[-1]["createdAt"])
-
-
-def claim_command(issue: dict) -> str:
-    """The command that claims ``issue`` (#6725).
-
-    Args:
-        issue: A pick or a runner-up. An answered one has ``reply_at``, and one of this
-            agent's own has ``own``.
-
-    Returns:
-        The ``issue_state.py --claim`` command, with ``--reply`` for an answered issue. An
-        issue of this agent's own needs no claim, so it gets a note in place of a command.
-    """
-    if issue.get("own"):
-        return "already yours: no claim needed"
-    reply = f" --reply {issue['reply_at']}" if issue.get("reply_at") else ""
-    return f"python3 scripts/issue_state.py --claim {issue['number']}{reply}"
-
-
-def for_muse(issue: dict) -> bool:
-    """Whether the issue is Muse's (label ``muse``), which this loop never takes or ranks.
-
-    Args:
-        issue: The issue, with its ``labels``.
-
-    Returns:
-        True when the issue has the label ``muse``.
-
-    Examples:
-        >>> for_muse({"labels": [{"name": "muse"}]}), for_muse({"labels": []})
-        (True, False)
-    """
-    return issue_state.MUSE in labels(issue)
-
-
-def unstarted(issues: list[dict], states: dict) -> list[dict]:
-    """Issues whose Linear state isn't In Progress or In Review, not held back, not Muse's."""
-    return [
-        i
-        for i in issues
-        if states.get(str(i["number"]), {}).get("state") not in STARTED
-        and issue_state.PROPOSED not in labels(i)
-        and not for_muse(i)
-    ]
-
-
 BLOCKERS = """query($n: Int!, $owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
   issue(number: $n) { blockedBy(first: 50) { nodes { number state } } } } }"""
 
 
 def open_blockers(number: str) -> list[int]:
-    """The open issues that block issue ``number`` (GitHub's "blocked by")."""
+    """The open issues that block issue ``number`` (GitHub's "blocked by").
+
+    Args:
+        number: GitHub issue number as a string.
+    """
     owner, name = issue_state.REPO.split("/")
     data = gh_json("api", "graphql", "-f", f"query={BLOCKERS}", "-F", f"n={number}",
                    "-f", f"owner={owner}", "-f", f"name={name}")  # fmt: skip
@@ -306,6 +204,10 @@ def pick(ranked: list[dict], blocked: dict | None = None) -> tuple[dict | None, 
 
     An issue that waits on the maintainer's answer (:func:`asked`) is skipped. So is one that
     an open issue blocks. ``blocked`` gets its number and its open blockers.
+
+    Args:
+        ranked: Candidate issue mappings ordered from best to worst.
+        blocked: Mapping to populate with open blocker numbers for skipped issues.
     """
     chosen: list[dict] = []
     for issue in ranked:
@@ -381,20 +283,13 @@ def choose() -> dict:
             "runners_up": others, "blocked": blocked}  # fmt: skip
 
 
-def unprioritised(issues: list[dict], states: dict) -> list[dict]:
-    """Open issues that neither Linear nor a `priority:` label gives a priority.
-
-    Muse's issues (:func:`for_muse`) are left out.
-    """
-    return [
-        i
-        for i in issues
-        if priority(i, states.get(str(i["number"]), {})) == NO_PRIORITY and not for_muse(i)
-    ]
-
-
 def set_priority(number: str, level: str) -> str:
-    """Give issue ``number`` the `priority: <level>` label and the same priority in Linear."""
+    """Give issue ``number`` the `priority: <level>` label and the same priority in Linear.
+
+    Args:
+        number: GitHub issue number as a string.
+        level: Priority name from :data:`PRIORITIES`.
+    """
     subprocess.run(
         [
             "gh",
@@ -422,38 +317,17 @@ def set_priority(number: str, level: str) -> str:
     return f"#{number}: priority: {level}"
 
 
-def describe(issue: dict) -> str:
-    """One line: number, title, area and priority label."""
-    prio = next((n for n in labels(issue) if n.startswith("priority: ")), "no priority")
-    return f"#{issue['number']} {issue['title']} ({area(issue)}, {prio})"
-
-
 def pull_into(milestone: str, issue: dict) -> None:
-    """Add ``issue`` to ``milestone`` and give it the release label."""
+    """Add ``issue`` to ``milestone`` and give it the release label.
+
+    Args:
+        milestone: Title of the target release milestone.
+        issue: GitHub issue mapping to assign to the milestone.
+    """
     version = milestone.lstrip("v")
     subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", issue_state.REPO,
                     "--milestone", milestone, "--add-label", f"release: {version}"],
                    check=True, capture_output=True)  # fmt: skip
-
-
-def pull_choice(result: dict, args: list[str]) -> dict:
-    """The issue that ``--pull`` adds: the candidate named after it, else the pick (#3612).
-
-    Args:
-        result: :func:`choose`'s result, with the pick and the runners-up.
-        args: The command's arguments, with ``--pull`` among them.
-
-    Returns:
-        The issue to pull.
-    """
-    at = args.index("--pull")
-    named = args[at + 1].lstrip("#") if at + 1 < len(args) else ""
-    if not named.isdigit():
-        return result["pick"]
-    found = [i for i in (result["pick"], *result["runners_up"]) if i["number"] == int(named)]
-    if not found:
-        sys.exit(f"#{named} is not the pick or a runner-up printed above: pull one of those.")
-    return found[0]
 
 
 def main() -> None:

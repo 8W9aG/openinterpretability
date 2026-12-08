@@ -52,13 +52,22 @@ PAPERS = Path(__file__).parents[1] / "papers"
 
 
 def _rows(paper: str, name: str = "results.jsonl") -> list[dict]:
-    """Return the rows of one paper's results, or of another results file of the paper."""
+    """Return the rows of one paper's results, or of another results file of the paper.
+
+    Args:
+        paper: Folder name of the paper under ``papers/``.
+        name: Filename of the JSONL results file to read.
+    """
     with (PAPERS / paper / name).open(encoding="utf-8") as lines:
         return [json.loads(line) for line in lines]
 
 
 def _other_models(paper: str) -> dict[str, list[dict]]:
-    """Return the rows of each results-<model>.jsonl of a paper, by the model's short name."""
+    """Return the rows of each results-<model>.jsonl of a paper, by the model's short name.
+
+    Args:
+        paper: Folder name of the paper under ``papers/``.
+    """
     found = {}
     for path in sorted((PAPERS / paper).glob("results-*.jsonl")):
         rows = _rows(paper, path.name)

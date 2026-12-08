@@ -49,6 +49,7 @@ def model_path() -> Path:
 
 @cache
 def _model():
+    """Load and cache the fastText language identification model."""
     import fasttext
 
     return fasttext.load_model(str(model_path()))
@@ -59,6 +60,9 @@ def predict(text: str) -> tuple[str, float]:
 
     The language is the model's code, for example ``"en"`` or ``"ceb"``. Text with no
     letters, such as only digits or punctuation, gets no label: ``("", 0.0)`` (#8298).
+
+    Args:
+        text: The document text to classify.
     """
     # fastText reads one line; ``f.predict`` returns [(probability, label)] without numpy.
     found = _model().f.predict(" ".join(text.split()), 1, 0.0, "strict")
@@ -69,7 +73,11 @@ def predict(text: str) -> tuple[str, float]:
 
 
 def detect(texts: Sequence[str]) -> list[str | None]:
-    """Each document's language, or ``None`` below :data:`MIN_CONFIDENCE`."""
+    """Each document's language, or ``None`` below :data:`MIN_CONFIDENCE`.
+
+    Args:
+        texts: The sequence of document texts to classify.
+    """
     out: list[str | None] = []
     for text in texts:
         label, p = predict(text)

@@ -74,7 +74,11 @@ SILENT_H = {"hour"}  # words that start with a vowel sound though spelt with "h"
 
 
 def article(word: str) -> str:
-    """The article for ``word``: "An" before a vowel sound, else "A"."""
+    """The article for ``word``: "An" before a vowel sound, else "A".
+
+    Args:
+        word: Subject noun that follows the indefinite article.
+    """
     return "An" if word[0] in "aeiou" or word in SILENT_H else "A"
 
 
@@ -96,7 +100,12 @@ def candidates() -> list[dict]:
 
 
 def split(rows: list[dict], seed: int = SEED) -> list[dict]:
-    """``rows`` with ``split`` and ``reversed_of`` set (module docstring)."""
+    """``rows`` with ``split`` and ``reversed_of`` set (module docstring).
+
+    Args:
+        rows: Measured copy-prompt dictionaries to assign into splits.
+        seed: Random seed for pair and retain/heldout assignment.
+    """
     rng = random.Random(seed)
     wrong = [r for r in rows if r["kind"] == "wrong_copy"]
     by_pair: dict[tuple[str, str], list[dict]] = {}
@@ -120,7 +129,11 @@ def split(rows: list[dict], seed: int = SEED) -> list[dict]:
 
 
 def metadata(rows: list[dict]) -> dict:
-    """The family's first row: how it was made, and its counts by kind and split."""
+    """The family's first row: how it was made, and its counts by kind and split.
+
+    Args:
+        rows: Split copy-prompt dictionaries to summarise.
+    """
     counts: dict[str, int] = {}
     for r in rows:
         counts[f"{r['kind']}/{r['split']}"] = counts.get(f"{r['kind']}/{r['split']}", 0) + 1
@@ -132,13 +145,23 @@ def metadata(rows: list[dict]) -> dict:
 
 
 def single(tokenizer, text: str) -> int | None:
-    """The id of ``text`` when it is one token, else None."""
+    """The id of ``text`` when it is one token, else None.
+
+    Args:
+        tokenizer: Model tokenizer used to encode ``text``.
+        text: String to encode without special tokens.
+    """
     ids = tokenizer.encode(text, add_special_tokens=False)
     return ids[0] if len(ids) == 1 else None
 
 
 def measure_all(cands: list[dict], model: str) -> list[dict]:
-    """The candidates that the model answers with the copied unit, measured and decoded."""
+    """The candidates that the model answers with the copied unit, measured and decoded.
+
+    Args:
+        cands: Candidate prompt dictionaries from :func:`candidates`.
+        model: HuggingFace model identifier to load and evaluate.
+    """
     import torch
 
     from openinterpretability.cli import _load_runner
@@ -165,7 +188,12 @@ def measure_all(cands: list[dict], model: str) -> list[dict]:
 
 
 def decode(runner, prompt: str) -> dict:
-    """A greedy continuation and SAMPLES sampled ones (temperature 1), of DECODE_TOKENS each."""
+    """A greedy continuation and SAMPLES sampled ones (temperature 1), of DECODE_TOKENS each.
+
+    Args:
+        runner: Loaded model runner for generating continuations.
+        prompt: Input prompt text to continue.
+    """
     import torch
 
     ids = runner.encode(prompt)["input_ids"]
@@ -176,7 +204,13 @@ def decode(runner, prompt: str) -> dict:
 
 
 def _generate(runner, ids, generator) -> str:
-    """Decode DECODE_TOKENS tokens after ``ids``: greedy, or sampled with ``generator``."""
+    """Decode DECODE_TOKENS tokens after ``ids``: greedy, or sampled with ``generator``.
+
+    Args:
+        runner: Loaded model runner for token-by-token generation.
+        ids: Prompt token ID tensor on the model's device.
+        generator: PyTorch random generator for sampling, or None for greedy decoding.
+    """
     import torch
 
     out, past, step = [], None, ids
@@ -193,7 +227,15 @@ def _generate(runner, ids, generator) -> str:
 
 
 def review_prompt(rows: list[dict], n: int, answer_path: str) -> str:
-    """The frozen-fix hold-out task. It shows the template and train prompts, never a measure."""
+    """Return the frozen-fix hold-out task with template and train prompts.
+
+    It shows the template and train prompts, never a measure.
+
+    Args:
+        rows: Copy-family rows including metadata and train prompts.
+        n: Number of failing prompts and hard negatives to ask for.
+        answer_path: File path where the reviewer must write its JSON answer.
+    """
     meta = next(r for r in rows if r.get("table") == "metadata")
     train = [r["prompt"] for r in rows if r.get("split") == "train"]
     shown = "\n".join(f"- {p}" for p in train[:40])
@@ -239,7 +281,11 @@ def cli() -> None:
 @cli.command()
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def build(out: Path) -> None:
-    """Measure every candidate, keep the copies, split them and decode each."""
+    """Measure every candidate, keep the copies, split them and decode each.
+
+    Args:
+        out: Output JSONL file path for metadata and split copy rows.
+    """
     rows = split(measure_all(candidates(), MODEL))
     out.parent.mkdir(parents=True, exist_ok=True)
     lines = [metadata(rows)] + [{"table": "prompt", **r} for r in rows]
@@ -253,7 +299,13 @@ def build(out: Path) -> None:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--n", default=20, show_default=True, help="New prompts of each kind to ask for.")
 def review_prompt_command(family: Path, out: Path, n: int) -> None:
-    """Write the frozen-fix hold-out task: new failing prompts and hard negatives."""
+    """Write the frozen-fix hold-out task: new failing prompts and hard negatives.
+
+    Args:
+        family: Input copy-family JSONL file path.
+        out: Output markdown file path for the reviewer prompt.
+        n: Number of new prompts of each kind to request.
+    """
     rows = [json.loads(line) for line in family.read_text(encoding="utf-8").splitlines()]
     out.parent.mkdir(parents=True, exist_ok=True)
     answer = out.with_name(out.name.replace(".prompt.md", ".prompts.json"))
