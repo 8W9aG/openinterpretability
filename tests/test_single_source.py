@@ -12,7 +12,11 @@ from typing import get_args
 
 import pytest
 
-from openinterpretability.agents.jev import SIMULATION_THRESHOLD
+from openinterpretability.agents.jev import (
+    CHANGE_THRESHOLD,
+    CLAIM_THRESHOLD,
+    SIMULATION_THRESHOLD,
+)
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.agents.token_check import SKIPPED
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
@@ -157,6 +161,14 @@ def _quotes() -> list[tuple[str, str]]:
         (
             "docs/analyses/draft-simulator.md",
             f"`SIMULATION_THRESHOLD = {SIMULATION_THRESHOLD:g}`",
+        ),
+        (
+            "docs/analyses/disagreement-ranking.md",
+            f"`CLAIM_THRESHOLD = {CLAIM_THRESHOLD:g}`",
+        ),
+        (
+            "docs/analyses/disagreement-ranking.md",
+            f"`CHANGE_THRESHOLD = {CHANGE_THRESHOLD:g}`",
         ),
     ]
 
