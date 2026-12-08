@@ -34,7 +34,7 @@ from openinterpretability.experiment_loop_helpers import (
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
-from openinterpretability.planner_claims import take_lock
+from openinterpretability.planner_claims import lock_unclaimed
 from openinterpretability.rate_limits import BACKOFF_MINUTES, is_rate_limit  # noqa: F401
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
@@ -333,7 +333,9 @@ def iteration(options: Options, plan_next, claims) -> Result:
         return variant(options, plan_next, claims)
     reset()
     with options.pending.applied():  # the open PRs' records count too (#5826)
-        plan = draw(options, plan_next, claims, lock=take_lock)  # a priority unit's lock (#8703)
+        plan = draw(
+            options, plan_next, claims, lock=lock_unclaimed
+        )  # a priority unit's lock (#8703)
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")

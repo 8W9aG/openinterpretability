@@ -215,6 +215,27 @@ def take_lock(key: str, now: datetime | None = None, hours: float = LOCK_HOURS) 
     return now - when > timedelta(hours=hours) and _pushed(sha, ref, lease=held[0])
 
 
+def lock_unclaimed(key: str) -> bool:
+    """Lock the unit ``key`` for this draw (:func:`take_lock`), unless a claim came meanwhile.
+
+    A draw reads the claims first, and then loads the registry for up to a minute. Another
+    draw can claim the unit and release its lock in that time. So the claims are read again
+    once this draw holds the lock (#9985).
+
+    Args:
+        key: The unit's claim key.
+
+    Returns:
+        False when another draw holds the lock or has claimed the unit, else True.
+    """
+    if not take_lock(key):
+        return False
+    if claimed(key, unit_claims()):
+        release_lock(key)
+        return False
+    return True
+
+
 def release_lock(key: str) -> None:
     """Remove the lock of the unit ``key`` (:func:`take_lock`), if origin has it.
 

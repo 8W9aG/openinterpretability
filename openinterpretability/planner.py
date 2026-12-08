@@ -136,7 +136,7 @@ class Candidate:
     layer: int | None = None
     record: str | None = None  # the record a follow-up builds on
     audit: str | None = None  # `open-interpretability audit` options, for kinds that scan
-    locked: bool = False  # the draw holds its unit's lock (planner_claims.take_lock, #8703)
+    locked: bool = False  # the draw holds its unit's lock (planner_claims.lock_unclaimed, #8703)
 
 
 def claim_key(slug: str) -> str:
