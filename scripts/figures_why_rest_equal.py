@@ -46,19 +46,36 @@ EQUAL_LEGEND = [
 
 
 def held_rows(rows: list[dict], condition: str, seed: int = 0) -> list[dict]:
-    """Return the push rows of one held run, in order of step."""
+    """Return the push rows of one held run, in order of step.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        condition: Training condition name to match.
+        seed: Random seed index to match.
+    """
     found = [r for r in rows if r["part"] in HELD_PUSH_PARTS and r["condition"] == condition]
     return sorted((r for r in found if r["seed"] == seed), key=lambda r: r["step"])
 
 
 def mean_push_ratio(rows: list[dict], condition: str, seed: int = 0) -> float | None:
-    """Return the mean push ratio over a held run's steps, or None if it did not run."""
+    """Return the mean push ratio over a held run's steps, or None if it did not run.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        condition: Training condition name to match.
+        seed: Random seed index to match.
+    """
     found = held_rows(rows, condition, seed)
     return sum(push_ratio(r) for r in found) / len(found) if found else None
 
 
 def _time_panel(panel: Panel, rows: list[dict]) -> None:
-    """Draw the push ratio of each activation held at rest 0, over training, seed 0."""
+    """Draw the push ratio of each activation held at rest 0, over training, seed 0.
+
+    Args:
+        panel: Left panel that plots push ratio over training steps.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     panel.grid_x([0, 1000, 2000, 3000, 4000], 0, thousands=True)
     panel.grid_y([-0.1, -0.05, 0, 0.05], 2)
     panel.horizontal(0, "axis")
@@ -72,7 +89,13 @@ def _time_panel(panel: Panel, rows: list[dict]) -> None:
 
 
 def _depth_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
-    """Draw the mean push ratio against the rest that each run is held at, seed 0."""
+    """Draw the mean push ratio against the rest that each run is held at, seed 0.
+
+    Args:
+        fig: Target figure.
+        panel: Right panel that plots mean push ratio against held rest.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     panel.grid_x([-4, -3, -2, -1, 0], 0)
     panel.grid_y([-0.08, -0.06, -0.04, -0.02, 0, 0.02, 0.04], 2)
     panel.horizontal(0, "axis")
@@ -95,7 +118,11 @@ def _depth_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
 
 
 def equal_rest(rows: list[dict]) -> Figure:
-    """Draw the push at an equal rest of 0 over training, and the push at each held rest."""
+    """Draw the push at an equal rest of 0 over training, and the push at each held rest.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     fig = Figure(
         ["Held at the same rest, the push depends on the depth"],
         [

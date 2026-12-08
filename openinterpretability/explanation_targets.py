@@ -42,6 +42,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from openinterpretability.experiment_loop import Finished
+from openinterpretability.explanation_targets_helpers import (
+    _choose_candidate,
+    _group_status,
+    _pick_target,
+    _rejoin_targets,
+    _stop_if_done,
+    _target_finished,
+)
 
 MAX_ATTEMPTS = 5  # runs per unit before the loop gives up on it
 WAIT_SECONDS = 60  # a slot waits this long while the other slots hold every target left
@@ -64,6 +72,9 @@ def by_gain(planned) -> list:
     """Planned experiments by the prompt coverage each would add, highest first.
 
     Those with no measured gain keep their plan order, after the others.
+
+    Args:
+        planned: Planned experiment entries with optional ``gain`` values.
     """
     return sorted(planned, key=lambda e: (e.gain is None, -(e.gain or 0.0)))
 
@@ -73,6 +84,12 @@ def targets(planned, model: str, groups=()) -> list[Target]:
 
     ``groups`` are the model's :class:`~openinterpretability.explain_groups.GroupDef`, for each
     superposition's definition. A circuit is not a target (:func:`circuit_notes`).
+
+    Args:
+        planned: Planned unit and superposition experiments.
+        model: Model name for building unit slugs and audit commands.
+        groups: Model :class:`~openinterpretability.explain_groups.GroupDef` items for
+            superposition definitions.
     """
     from openinterpretability.explain import _slug
     from openinterpretability.explain_plan import audit_command
@@ -123,7 +140,11 @@ def standby_targets(
 
 
 def circuit_notes(planned) -> list[str]:
-    """Why each planned circuit experiment can't run in the loop, with what would run it."""
+    """Why each planned circuit experiment can't run in the loop, with what would run it.
+
+    Args:
+        planned: Planned experiments to filter for circuits.
+    """
     out = []
     for e in planned:
         if e.entity == "circuit":
@@ -136,7 +157,16 @@ def explained_now(
     model: str, order: list, groups: list, wiki_dir: Path,
     labels: dict | None = None, circuits: dict | None = None,
 ) -> set:  # fmt: skip
-    """The units of ``order`` that are explained in the registry now."""
+    """The units of ``order`` that are explained in the registry now.
+
+    Args:
+        model: Model name for looking up unit and circuit labels.
+        order: Ranked ``(unit, |attribution|, status, explained)`` tuples from ``explain``.
+        groups: Superposition and circuit definitions that carry the answer.
+        wiki_dir: Registry directory to load labels from when not cached.
+        labels: Preloaded registry labels, or None to load them.
+        circuits: Preloaded circuit labels, or None to load them.
+    """
     from openinterpretability.explain import _slug, registry_labels
     from openinterpretability.explain_groups import circuit_labels
 
@@ -155,6 +185,7 @@ class _Keyed:
     _cache: tuple[dict, dict] | None = None
 
     def _done(self) -> set:
+        """Return the units of this prompt that stand explained now."""
         args = (self.model, self.order, self.groups, self.wiki_dir)
         return explained_now(*args) if self._cache is None else explained_now(*args, *self._cache)
 
@@ -213,12 +244,6 @@ class CoverageMeter(_Keyed):
         return coverage if coverage > best else 0.0
 
 
-def _group_status(g, labels: dict, circuits: dict) -> str:
-    if g.kind == "superposition":
-        return labels.get(g.slug, ("unstudied",))[0]
-    return circuits.get(g.slug, ("unstudied",))[0]
-
-
 def expected_gain(odds, t: Target, state) -> float:
     """The sort key that puts the target with the largest expected gain first.
 
@@ -272,7 +297,13 @@ class TargetedDraws:
     def __call__(self, wiki_dir: Path, *,
                  epsilon: float = 0.0,  # noqa: ARG002  # pragma: no mutate, equivalent: see above
                  claims=()):  # fmt: skip
-        """The next experiment for the first target that needs one, as a planner ``Plan``."""
+        """The next experiment for the first target that needs one, as a planner ``Plan``.
+
+        Args:
+            wiki_dir: Registry directory to read states and stops from.
+            epsilon: Unused keyword matching ``planner.plan_next``.
+            claims: Open PR claims to skip or pass to follow-up selection.
+        """
         from openinterpretability.experiment_loop import say
         from openinterpretability.planner import load_states, stopped
 
@@ -313,28 +344,7 @@ class TargetedDraws:
         Args:
             states: The registry's states (``load_states``).
         """
-        from openinterpretability.experiment_loop import say
-
-        def verified(slug: str) -> bool:
-            """Whether the unit ``slug`` stands VERIFIED now.
-
-            Args:
-                slug: The unit.
-            """
-            state = states.get(slug)
-            return state is not None and state.standing[0] == "VERIFIED"
-
-        # A unit VERIFIED at the start joins by gain, before the first target that adds less.
-        for t in [t for t in self.standby if not verified(t.slug)]:
-            self.standby.remove(t)
-            later = [i for i, u in enumerate(self.targets) if (u.gain or 0) < (t.gain or 0)]
-            self.targets.insert(later[0] if later else len(self.targets), t)
-            say(f"{t.label} lost VERIFIED: a target again")
-        # A target that left as VERIFIED keeps its place. Other reasons to leave still hold.
-        for t in self.targets:
-            if self.done.get(t.slug) == "VERIFIED" and not verified(t.slug):
-                del self.done[t.slug]
-                say(f"{t.label} lost VERIFIED: a target again")
+        _rejoin_targets(self.standby, self.targets, self.done, states)
 
     def _pick(self, states, stops, claimed, claims, now, held):
         """The next target that needs an experiment, by :attr:`rank`, and its choice.
@@ -350,30 +360,7 @@ class TargetedDraws:
         Returns:
             ``(target, choice)``, or None when no target needs one now.
         """
-        from openinterpretability.planner import claim_key
-        from openinterpretability.verify_odds import VerifyOdds
-
-        open_ = []
-        for t in self.targets:
-            if t.slug in self.done or t.slug in held:
-                continue
-            state = states.get(t.slug)
-            if why := self._finished(t, state, stops):
-                self.done[t.slug] = why
-                continue
-            if any(claim_key(t.slug) in c for c in claimed):
-                self.claimed.add(t.slug)
-                continue  # an open PR studies it now: wait for it to land
-            open_.append((t, state))
-        if self.rank == "expected":
-            odds = VerifyOdds.from_states(states)
-            open_.sort(key=lambda pair: expected_gain(odds, *pair))
-        for t, state in open_:
-            choice = self._choice(t, state, set(states) | stops, claims, now)  # #7454
-            if choice is not None:
-                return t, choice
-            self.done[t.slug] = "no follow-up the reviewer can run"
-        return None
+        return _pick_target(self, states, stops, claimed, claims, now, held)
 
     def _start(self, t: Target, choice):
         """Count the experiment's attempt, say that it starts, and return its ``Plan``.
@@ -408,62 +395,31 @@ class TargetedDraws:
 
         A draw comes after the previous experiment landed, so the share is measured here.
         """
-        from openinterpretability.experiment_loop import say
-
-        if self.shared is not None and (reason := self.shared.check_stop(self.limit, self.target)):
-            raise Finished(f"{reason} {self.summary()}")
-        if self.meter is not None:
-            begun = time.monotonic()
-            share = self.meter()
-            took = time.monotonic() - begun  # each draw's stages, in the log (#7519)
-            self.shares.append(round(share, 4))
-            note = getattr(self.meter, "note", "")
-            say(f"measured {share:.1%}{note}, target {self.target:.0%}, in {took:.0f} s")
-            if share >= self.target:
-                if self.shared is not None:
-                    self.shared.mark_reached()
-                raise Finished(f"the measure {share:.1%} reached the target "
-                               f"{self.target:.0%}. {self.summary()}")  # fmt: skip
-        if self.limit and self.started >= self.limit:
-            raise Finished(f"ran {self.started} experiments. {self.summary()}")
+        _stop_if_done(self)
 
     def _finished(self, t: Target, state, stops: set[str]) -> str | None:
-        """Why a target needs no more runs, or None."""
-        if state is not None and state.standing[0] == "VERIFIED":  # the standing (#4900)
-            return "VERIFIED"
-        if t.slug in stops:
-            return "stopped (dead or default-on)"
-        if self.attempts.get(t.slug, 0) >= self.max_attempts:
-            return f"not VERIFIED after {self.max_attempts} runs"
-        cap = self.max_total_attempts
-        if cap and state is not None and len(state.history) >= cap:
-            return f"not VERIFIED after {len(state.history)} total runs"
-        return None
+        """Why a target needs no more runs, or None.
+
+        Args:
+            t: Target to check.
+            state: Registry planner state for ``t``, or None if unstudied.
+            stops: Slugs of units stopped as dead or default-on.
+        """
+        return _target_finished(
+            t, state, stops, self.attempts, self.max_attempts, self.max_total_attempts
+        )
 
     def _choice(self, t: Target, state, slugs: set[str], claims, now):
-        """An audit for an unstudied unit, else its heaviest follow-up that isn't self-review."""
-        from openinterpretability.draw_steps import REVIEW_KINDS
-        from openinterpretability.experiment_loop import proposer_of
-        from openinterpretability.planner import SKILLS, Candidate, _audit_options, candidates_for
+        """An audit for an unstudied unit, else its heaviest follow-up that isn't self-review.
 
-        if state is None and t.definition is not None:
-            from openinterpretability import planner_superpositions as ps
-
-            ident = ps.definition_identifier(t.definition)
-            return ps._candidate(ident, t.definition, ps.default_definitions(t.model), self.window)
-        if state is None:
-            why = "a unit that the answer chose, unstudied: its audit records selection attribution"
-            return Candidate(kind="explore", model=t.model, weight=0.0, rationale=why,
-                             commands=[t.audit], slug=t.slug, skills=SKILLS["explore"],
-                             layer=t.layer, audit=_audit_options([t.audit]))  # fmt: skip
-        found = sorted(candidates_for(state, slugs, claims, now), key=lambda c: -c.weight)
-        for c in found:
-            if c.kind == "opposite_pole":
-                continue  # targeted runs audit the planned unit, not its opposite pole
-            if c.kind in REVIEW_KINDS and proposer_of(c.record) == self.reviewer:
-                continue  # the reviewer can't review its own record independently
-            return c
-        return None
+        Args:
+            t: Target to pick an experiment for.
+            state: Registry planner state for ``t``, or None if unstudied.
+            slugs: Slugs of all studied or stopped units in the registry.
+            claims: Open PR claims to pass to ``candidates_for``.
+            now: Timestamp of the current draw.
+        """
+        return _choose_candidate(t, state, slugs, claims, now, self.window, self.reviewer)
 
     def unstart(self, slug: str) -> None:
         """Give back the attempt and the run's count of a draw whose session ran nothing (#6066).

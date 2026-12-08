@@ -38,49 +38,29 @@ from collections.abc import Iterable
 import torch
 from labinacan.progress import Progress
 
+from openinterpretability.explain_coverage_helpers import (
+    _coverage_dict,
+    _heads_keep_hook,
+    _kind,
+    _neuron_keep_hook,
+    _raw,
+    _share,
+    _spread,  # noqa: F401
+)
 from openinterpretability.explain_groups import HEAD
 
 DRAWS = 4  # random sets for the baseline
 SEED = 0  # their seed, which a record stores (#4793)
 
 
-def _neuron_keep_hook(mean: torch.Tensor, layer_poles: list[tuple[int, str]]):
-    """Mean-ablate a layer's neurons past token 0 except the kept ``layer_poles``.
+def keep_hooks(runner, means, keep: Iterable[tuple[int, int, str]]):
+    """``(neuron hooks, head hooks)`` that mean-ablate every unit but ``keep``, past token 0.
 
     Args:
-        mean: Layer mean activation tensor.
-        layer_poles: ``(index, pole)`` pairs to keep active.
-
-    Returns:
-        Forward hook callable.
+        runner: Model hook runner providing layer and head counts.
+        means: Corpus mean activations for neurons and heads.
+        keep: Unit keys ``(layer, index, pole)`` to keep active.
     """
-    pos_idx = [n for n, pole in layer_poles if pole == "positive"]
-    neg_idx = [n for n, pole in layer_poles if pole != "positive"]
-
-    def intervene(act: torch.Tensor) -> torch.Tensor:
-        """Keep the active side of each listed pole, replacing everything else with the mean.
-
-        Args:
-            act: Layer neuron activation tensor.
-
-        Returns:
-            Intervened activation tensor.
-        """
-        out = mean.to(act).expand_as(act).clone()
-        if pos_idx:
-            a = act[..., pos_idx]
-            out[..., pos_idx] = torch.where(a > 0, a, out[..., pos_idx])
-        if neg_idx:
-            a = act[..., neg_idx]
-            out[..., neg_idx] = torch.where(a < 0, a, out[..., neg_idx])
-        out[..., 0, :] = act[..., 0, :]  # the first token stays, as in the attribution
-        return out
-
-    return intervene
-
-
-def keep_hooks(runner, means, keep: Iterable[tuple[int, int, str]]):
-    """``(neuron hooks, head hooks)`` that mean-ablate every unit but ``keep``, past token 0."""
     poles: dict[int, list[tuple[int, str]]] = {}
     heads: dict[int, set[int]] = {}
     # Partition kept units by layer so each layer hook inspects only its own poles and heads.
@@ -89,84 +69,29 @@ def keep_hooks(runner, means, keep: Iterable[tuple[int, int, str]]):
             heads.setdefault(layer, set()).add(index)
         else:
             poles.setdefault(layer, []).append((index, pole))
-
-    def heads_at(layer: int):
-        def intervene(z: torch.Tensor) -> torch.Tensor:
-            z, d = z.clone(), runner.head_dim(layer)
-            mean = means.heads[layer].to(z)
-            for h in range(runner.n_heads):
-                if h not in heads.get(layer, set()):
-                    cols = slice(h * d, (h + 1) * d)
-                    z[..., 1:, cols] = mean[cols]
-            return z
-
-        return intervene
-
     layers = range(runner.n_layers)
     return {la: _neuron_keep_hook(means.neurons[la], poles.get(la, [])) for la in layers}, (
-        {la: heads_at(la) for la in layers} if means.heads else {}
+        {la: _heads_keep_hook(la, heads.get(la, set()), means.heads[la], runner) for la in layers}
+        if means.heads
+        else {}
     )
 
 
 @torch.no_grad()
 def _log_prob(runner, prompt: str, token: int, position: int, hooks=None) -> float:
+    """Return the log-probability of ``token`` at ``position`` with ``hooks`` active.
+
+    Args:
+        runner: Model hook runner for the forward pass.
+        prompt: Prompt text to evaluate.
+        token: Target token id.
+        position: Token position to read logits from.
+        hooks: Optional ``(neuron_hooks, head_hooks)`` pair.
+    """
     neurons, heads = hooks or ({}, {})
     with runner.hooks(neurons, None, heads):
         logits = runner.forward(runner.encode(prompt))[0, position].float()
     return float(torch.log_softmax(logits, -1)[token])
-
-
-def _raw(clean: float, ablated: float, kept: float) -> float | None:
-    """(kept − ablated) / (clean − ablated), or None when ablating changes nothing."""
-    span = clean - ablated
-    return (kept - ablated) / span if abs(span) > 1e-9 else None
-
-
-def _share(clean: float, ablated: float, kept: float) -> float | None:
-    """The credited coverage: :func:`_raw`, at most 1 (module docstring)."""
-    raw = _raw(clean, ablated, kept)
-    return None if raw is None else min(raw, 1.0)
-
-
-def _coverage_dict(
-    keep, runner, means, clean, ablated, kept, full, raw, baseline,
-    *, heads_only=None, poles_only=None, minimal=(), minimal_coverage=None,
-) -> dict:  # fmt: skip
-    """Build the shared coverage summary dictionary for full and fast paths.
-
-    Args:
-        keep: Explained units kept active.
-        runner: The model's runner.
-        means: Each unit's corpus mean.
-        clean: Clean answer log-probability.
-        ablated: Mean-ablated answer log-probability.
-        kept: Kept-set answer log-probability.
-        full: Credited coverage, capped at 1, or None.
-        raw: Uncapped coverage ratio, or None.
-        baseline: Credited coverages of matched random draws.
-        heads_only: Coverage keeping only heads, or None.
-        poles_only: Coverage keeping only neuron poles, or None.
-        minimal: Pruned minimal unit set.
-        minimal_coverage: Coverage of ``minimal``, or None.
-
-    Returns:
-        Prompt coverage summary dictionary.
-    """
-    heads = [u for u in keep if u[2] == HEAD]
-    return {
-        "units": len(keep), "clean": clean, "ablated": ablated, "kept": kept,
-        "coverage": full, "raw": raw,
-        "overshoot": raw is not None and raw > 1.0,  # the kept units push past the clean run
-        "random": sum(baseline) / len(baseline) if baseline else None,
-        "random_draws": baseline,  # each draw's coverage, for the page's figure (#4479)
-        "random_spread": _spread(baseline),
-        "random_matched": True,
-        "heads_only": heads_only, "poles_only": poles_only,
-        "heads_kept": dict(sorted(Counter(u[0] for u in heads).items())),
-        "n_heads": getattr(runner, "n_heads", None) if getattr(means, "heads", None) else None,
-        "minimal_units": list(minimal),
-        "minimal_coverage": minimal_coverage,
-    }  # fmt: skip
 
 
 def _fast_coverage(runner, prompt, means, token, position, order, draws: int, seed: int) -> dict:
@@ -207,6 +132,17 @@ def prompt_coverage(
     holds (:func:`matched_draw`, #4777). When ``minimal`` is True, kept units are measured by
     kind and pruned (:func:`minimal_set`). Pass ``minimal=False`` to batch ``keep`` and random
     draws without pruning (#7005).
+
+    Args:
+        runner: Model hook runner for forward passes.
+        prompt: Prompt text to evaluate.
+        means: Corpus mean activations for neurons and heads.
+        token: Answer token id.
+        position: Answer token position.
+        order: Ranked unit tuples ``(unit, attribution, status, explained)``.
+        draws: Number of matched random baseline draws.
+        seed: Random seed for baseline draws.
+        minimal: Prune the kept set to a minimal subset when ``True``.
     """
     if not minimal:
         return _fast_coverage(runner, prompt, means, token, position, order, draws, seed)
@@ -215,6 +151,11 @@ def prompt_coverage(
     ablated = _log_prob(runner, prompt, token, position, keep_hooks(runner, means, []))
 
     def share(units) -> float | None:
+        """Return credited coverage when keeping only ``units`` active.
+
+        Args:
+            units: Unit keys to keep active.
+        """
         value = _log_prob(runner, prompt, token, position, keep_hooks(runner, means, units))
         return _share(clean, ablated, value)
 
@@ -243,16 +184,16 @@ def prompt_coverage(
     )  # fmt: skip
 
 
-def _kind(unit) -> tuple[int, bool]:
-    """A unit's layer, and whether it is a head: what a matched draw keeps the same."""
-    return unit[0], unit[2] == HEAD
-
-
 def matched_draw(rng: random.Random, units: list, keep: list) -> list:
     """Units drawn at random, with ``keep``'s number of heads and of poles in each layer.
 
     An unmatched draw from every unit is nearly all neuron poles. So it scores near 0 when
     the kept set holds many heads, whatever they explain (#4777).
+
+    Args:
+        rng: Random generator for sampling units.
+        units: Candidate unit keys to sample from.
+        keep: Reference unit keys whose layer and kind counts the draw matches.
     """
     pools: dict[tuple[int, bool], list] = {}
     for unit in sorted(units):  # not in attribution order, which a near tie can reorder
@@ -331,14 +272,6 @@ def minimal_set(
     return current
 
 
-def _spread(values: list[float]) -> float | None:
-    """The population standard deviation of ``values``, or None with fewer than two."""
-    if len(values) < 2:
-        return None
-    mean = sum(values) / len(values)
-    return (sum((v - mean) ** 2 for v in values) / len(values)) ** 0.5
-
-
 POOL = 40  # planned unit experiments whose gain is measured, in attribution order
 
 
@@ -347,6 +280,16 @@ def add_gains(runner, prompt, means, token, position, order, planned, *, pool=PO
 
     A gain is the coverage with the experiment's units kept too, minus the coverage now.
     The experiments with a gain are put first, highest gain first, in each list.
+
+    Args:
+        runner: Model hook runner for forward passes.
+        prompt: Prompt text to evaluate.
+        means: Corpus mean activations for neurons and heads.
+        token: Answer token id.
+        position: Answer token position.
+        order: Ranked unit tuples ``(unit, attribution, status, explained)``.
+        planned: Experiment plan containing unit and group experiments.
+        pool: Maximum number of top unit experiments to measure.
     """
     keep = [unit for unit, _, _, explained in order if explained]
     clean = _log_prob(runner, prompt, token, position)
@@ -364,6 +307,11 @@ def add_gains(runner, prompt, means, token, position, order, planned, *, pool=PO
         progress.step()
 
     def by_gain(e):
+        """Sort key placing measured gains first in descending order.
+
+        Args:
+            e: Planned experiment with a ``gain`` attribute.
+        """
         return (e.gain is None, -(e.gain or 0.0))
 
     planned.experiments.sort(key=by_gain)  # stable: unmeasured ones keep attribution order
@@ -403,6 +351,18 @@ def coverage_plan(runner, prompt, means, token, position, order, planned, target
     reordered with the picks first, in pick order. ``picked`` is the coverage with the
     explained units and the picks kept. ``reach`` is the best coverage found: the picks', or
     with every planned unit kept, whichever is higher.
+
+    Args:
+        runner: Model hook runner for forward passes.
+        prompt: Prompt text to evaluate.
+        means: Corpus mean activations for neurons and heads.
+        token: Answer token id.
+        position: Answer token position.
+        order: Ranked unit tuples ``(unit, attribution, status, explained)``.
+        planned: Experiment plan with candidate unit experiments.
+        target: Target prompt coverage to reach.
+        pool: Number of top candidates to rescore at each greedy pick.
+        steps: Maximum number of experiments to pick.
     """
     from openinterpretability.explain_joint import greedy
 

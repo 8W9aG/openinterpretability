@@ -51,18 +51,30 @@ class HubEntity:
 
 
 def identifier(unit) -> HubIdentifier:
-    """The hub identifier of a center, a :class:`~openinterpretability.builder.tree.UnitNode`."""
+    """The hub identifier of a center, a :class:`~openinterpretability.builder.tree.UnitNode`.
+
+    Args:
+        unit: The unit node at the hub's center.
+    """
     center = "head" if unit.is_head else "neuron"
     return HubIdentifier(model_name=unit.model, layer=unit.layer, center=center, index=unit.idx)
 
 
 def _facts(standing) -> tuple[float | None, bool]:
-    """The active share and the default-on flag from a standing's lead experiment."""
+    """The active share and the default-on flag from a standing's lead experiment.
+
+    Args:
+        standing: The unit standing whose lead record supplies the facts.
+    """
     return record_facts(standing.lead.record)
 
 
 def record_facts(record) -> tuple[float | None, bool]:
-    """The active share and the default-on flag that one experiment shows."""
+    """The active share and the default-on flag that one experiment shows.
+
+    Args:
+        record: The experiment record to inspect.
+    """
     from openinterpretability.core.schemas import ReviewPolicy, scan_active_share
     from openinterpretability.planner import _default_on
 
@@ -74,7 +86,12 @@ def record_facts(record) -> tuple[float | None, bool]:
 
 
 def hub_entities(found_hubs: Iterable, norms: dict[str, NormRow] | None = None) -> list[HubEntity]:
-    """A :class:`HubEntity` for each hub that the site finds, in the same order."""
+    """A :class:`HubEntity` for each hub that the site finds, in the same order.
+
+    Args:
+        found_hubs: The hub objects to convert into entities.
+        norms: Optional map from hub slug to its newest norm row.
+    """
     out = []
     for hub in found_hubs:
         ident = identifier(hub.unit)
@@ -87,12 +104,21 @@ def hub_entities(found_hubs: Iterable, norms: dict[str, NormRow] | None = None) 
 
 
 def path_for(model: str, folder: Path = HUBS_DIR) -> Path:
-    """``data/hubs/<model slug>.jsonl``."""
+    """``data/hubs/<model slug>.jsonl``.
+
+    Args:
+        model: The model name to map to a file path.
+        folder: The directory that holds hub norm files.
+    """
     return folder / f"{model_slug(model)}.jsonl"
 
 
 def load_norms(path: Path) -> dict[str, NormRow]:
-    """The newest row per hub, or none when the file is missing."""
+    """The newest row per hub, or none when the file is missing.
+
+    Args:
+        path: The JSONL file that holds recorded norm rows.
+    """
     if not path.exists():
         return {}
     newest: dict[str, NormRow] = {}
@@ -105,7 +131,13 @@ def load_norms(path: Path) -> dict[str, NormRow]:
 
 
 def layer_norms(runner, layer: int, center: str):
-    """Every neuron's |W_out column|, or every head's |W_O,h|, in ``layer``."""
+    """Every neuron's |W_out column|, or every head's |W_O,h|, in ``layer``.
+
+    Args:
+        runner: The model runner that exposes layer weights.
+        layer: The layer index to measure.
+        center: The center kind, ``"head"`` or ``"neuron"``.
+    """
     import torch
 
     if center == "head":
@@ -120,7 +152,13 @@ def layer_norms(runner, layer: int, center: str):
 
 
 def norm_row(runner, ident: HubIdentifier, date: str) -> NormRow:
-    """The center's norm, its layer's median and its percentile, from the weights."""
+    """The center's norm, its layer's median and its percentile, from the weights.
+
+    Args:
+        runner: The model runner that exposes layer weights.
+        ident: The hub identifier of the target center.
+        date: The ISO date string to stamp on the row.
+    """
     norms = layer_norms(runner, ident.layer, ident.center)
     own = float(norms[ident.index])
     return NormRow(
@@ -136,6 +174,11 @@ def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
     poles). The hubs are those in ``data/hubs/<model>.jsonl``, which ``open-interpretability
     circuits hubs`` writes. ``states`` (:func:`openinterpretability.planner.load_states`)
     give each pole's or head's newest experiment, for its active share (#4472).
+
+    Args:
+        model: The model name whose hubs to load.
+        states: Map from unit key to its newest experiment state.
+        folder: The directory that holds hub norm files.
     """
     from openinterpretability.builder.hrefs import hub_href
     from openinterpretability.core.explanation_records import HubNote
@@ -158,7 +201,13 @@ def explain_notes(model: str, states: dict, folder: Path = HUBS_DIR) -> dict:
 
 
 def mark_hubs(result, model: str, states: dict) -> None:
-    """Set ``hub`` on each top unit that is a hub's center (#4472)."""
+    """Set ``hub`` on each top unit that is a hub's center (#4472).
+
+    Args:
+        result: The explain result whose top units to annotate.
+        model: The model name for the explained units.
+        states: Map from unit key to its newest experiment state.
+    """
     from openinterpretability.explain import _slug
 
     notes = explain_notes(model, states)
@@ -168,7 +217,11 @@ def mark_hubs(result, model: str, states: dict) -> None:
 
 
 def hub_line(hub: dict) -> str:
-    """One line on a unit that is a hub's center: its id, page and artefact facts."""
+    """One line on a unit that is a hub's center: its id, page and artefact facts.
+
+    Args:
+        hub: The serialized hub note dictionary to format.
+    """
     facts = []
     if hub.get("active_share") is not None:
         on = "default-on" if hub.get("default_on") else "not default-on"

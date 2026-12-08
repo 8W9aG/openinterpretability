@@ -41,6 +41,10 @@ def previous_attempt(record, wiki_dir: Path | None = None) -> str:
     """Return the brief on ``record`` for the proposer of the hypothesis that supersedes it.
 
     With ``wiki_dir``, the other attempts on the unit follow, newest first.
+
+    Args:
+        record: Earlier audit record that the new hypothesis supersedes.
+        wiki_dir: Wiki folder holding the unit's records, or ``None`` to skip history.
     """
     from openinterpretability.builder.wiki import experiment_id
 
@@ -161,7 +165,11 @@ def _summary(record) -> str:
 
 
 def _attempt(record) -> str:
-    """The brief on one earlier attempt: its hypothesis, verdict, failed gates and wrong probes."""
+    """The brief on one earlier attempt: its hypothesis, verdict, failed gates and wrong probes.
+
+    Args:
+        record: Audit record for the earlier attempt.
+    """
     verdict = record.verdict
     wrong = [
         r
@@ -179,7 +187,11 @@ def _attempt(record) -> str:
 
 
 def _probe_line(result) -> str:
-    """One wrong probe: what the hypothesis predicted, and what was measured."""
+    """One wrong probe: what the hypothesis predicted, and what was measured.
+
+    Args:
+        result: Adversarial test result for one probe.
+    """
     predicted = "active" if result.expected_active else "inactive"
     measured = "n/a" if result.activation is None else f"{result.activation:.2f}"
     kind = result.kind.replace("_", " ")

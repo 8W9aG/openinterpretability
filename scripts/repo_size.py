@@ -31,7 +31,11 @@ MB = 1024 * 1024
 
 
 def tracked(ls_tree: str) -> dict[str, dict[str, int]]:
-    """``{top-level dir: {"bytes": n, "files": n}}`` from ``git ls-tree -r -l`` output."""
+    """``{top-level dir: {"bytes": n, "files": n}}`` from ``git ls-tree -r -l`` output.
+
+    Args:
+        ls_tree: The stdout of ``git ls-tree -r -l``.
+    """
     out: dict[str, dict[str, int]] = defaultdict(lambda: {"bytes": 0, "files": 0})
     for line in ls_tree.splitlines():
         meta, _, path = line.partition("\t")
@@ -45,13 +49,21 @@ def tracked(ls_tree: str) -> dict[str, dict[str, int]]:
 
 
 def packed_bytes(count_objects: str) -> int:
-    """The packed size of ``.git``, from ``git count-objects -v`` output (in KiB there)."""
+    """The packed size of ``.git``, from ``git count-objects -v`` output (in KiB there).
+
+    Args:
+        count_objects: The stdout of ``git count-objects -v``.
+    """
     fields = dict(line.split(": ", 1) for line in count_objects.splitlines() if ": " in line)
     return (int(fields.get("size-pack", 0)) + int(fields.get("size", 0))) * 1024
 
 
 def budget(pyproject: Path = Path("pyproject.toml")) -> dict[str, int]:
-    """``[tool.labinacan.size_budget]``, over the defaults."""
+    """``[tool.labinacan.size_budget]``, over the defaults.
+
+    Args:
+        pyproject: The TOML file that holds the size budget table.
+    """
     try:
         with pyproject.open("rb") as f:
             config = tomllib.load(f).get("tool", {}).get("labinacan", {})
@@ -61,7 +73,13 @@ def budget(pyproject: Path = Path("pyproject.toml")) -> dict[str, int]:
 
 
 def report(dirs: dict[str, dict[str, int]], packed: int, limits: dict[str, int]) -> dict:
-    """The totals, the per-directory sizes and which limits are passed."""
+    """The totals, the per-directory sizes and which limits are passed.
+
+    Args:
+        dirs: The byte and file counts for each top-level directory.
+        packed: The packed size of ``.git`` in bytes.
+        limits: The tracked megabyte and file count limits.
+    """
     total = sum(d["bytes"] for d in dirs.values())
     files = sum(d["files"] for d in dirs.values())
     over = []
@@ -82,6 +100,11 @@ def report(dirs: dict[str, dict[str, int]], packed: int, limits: dict[str, int])
 
 
 def _git(*args: str) -> str:
+    """Run a git subcommand and return its stdout.
+
+    Args:
+        *args: The git subcommand arguments.
+    """
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 

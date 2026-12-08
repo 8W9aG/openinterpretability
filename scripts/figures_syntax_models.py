@@ -6,7 +6,12 @@ MODEL_COLOURS = ("c1", "c2", "c3")
 
 
 def _layer_best(rows: list[dict], name: str) -> list[float]:
-    """Return each layer's best held-out R² for one label set, in a sweep of any model."""
+    """Return each layer's best held-out R² for one label set, in a sweep of any model.
+
+    Args:
+        rows: Rows from one model's sweep.
+        name: Label set name to read (``"round depth"`` or ``"syntax construct"``).
+    """
     found = {
         r["layer"]: r["top"][0]["r2"]
         for r in rows
@@ -16,7 +21,11 @@ def _layer_best(rows: list[dict], name: str) -> list[float]:
 
 
 def models(sweeps: dict[str, list[dict]]) -> Figure:
-    """Draw each model's best pole per layer, for round depth and for syntax construct."""
+    """Draw each model's best pole per layer, for round depth and for syntax construct.
+
+    Args:
+        sweeps: Mapping from model name to its sweep rows.
+    """
     fig = Figure(
         ["Neither Qwen model has a round-depth pole as strong as L2 N676+ of GPT-2"],
         [

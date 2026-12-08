@@ -24,7 +24,12 @@ ref_option = click.option(
 
 
 def _added(wiki_dir: Path, base_ref: str) -> list[Path]:
-    """The experiment records added since ``base_ref``: only they have evidence blobs."""
+    """The experiment records added since ``base_ref``: only they have evidence blobs.
+
+    Args:
+        wiki_dir: Registry root directory containing experiment records.
+        base_ref: Git base ref to diff against for added records.
+    """
     from openinterpretability.checks import changed_records
     from openinterpretability.reproduce_explanation import is_explanation
 
@@ -41,7 +46,14 @@ def evidence() -> None:
 @base_ref_option
 @click.option("--remote", default="origin", show_default=True)
 def push(wiki_dir: Path, base_ref: str, remote: str) -> None:
-    """Push the blobs of the records this branch adds to evidence/<branch>."""
+    """Push the blobs of the records this branch adds to evidence/<branch>.
+
+    \f
+    Args:
+        wiki_dir: Registry root directory containing experiment records.
+        base_ref: Git base ref used to find records added on this branch.
+        remote: Git remote name to push the evidence branch to.
+    """
     from openinterpretability.evidence_branch import push as push_blobs
     from openinterpretability.evidence_branch import record_refs
 
@@ -59,7 +71,12 @@ def push(wiki_dir: Path, base_ref: str, remote: str) -> None:
 @evidence.command()
 @ref_option
 def load(ref: str) -> None:
-    """Copy an evidence branch's blobs into the local store, checking each hash."""
+    """Copy an evidence branch's blobs into the local store, checking each hash.
+
+    \f
+    Args:
+        ref: Git ref of the evidence branch to load blobs from.
+    """
     from openinterpretability.evidence_branch import load_branch
 
     click.echo(f"Loaded {len(load_branch(ref))} evidence blobs from {ref}.")
@@ -72,6 +89,10 @@ def load_all(remote: str) -> None:
 
     CI runs it before ``check``. A record that has just merged refers to blobs that the
     deploy may not have published yet, and its evidence branch still holds them.
+
+    \f
+    Args:
+        remote: Git remote name whose evidence branches to fetch and load.
     """
     from openinterpretability.evidence_branch import LOCAL_REFS, _git, fetch_branches, load_branch
 
@@ -89,6 +110,11 @@ def publish(wiki_dir: Path, remote: str) -> None:
 
     Run it on ``main`` after a merge (the deploy does), with a write token. It reads the
     blobs from the remote's evidence branches. It fails if a record's blob is on none.
+
+    \f
+    Args:
+        wiki_dir: Registry root directory containing experiment records.
+        remote: Git remote name whose evidence branches hold missing blobs.
     """
     from openinterpretability.core.evidence import EVIDENCE_REPO
     from openinterpretability.core.paths import experiments_dir
@@ -106,7 +132,13 @@ def publish(wiki_dir: Path, remote: str) -> None:
 @wiki_dir_option()
 @base_ref_option
 def verify(wiki_dir: Path, base_ref: str) -> None:
-    """Fail unless each record this branch adds has its evidence, with the right hashes."""
+    """Fail unless each record this branch adds has its evidence, with the right hashes.
+
+    \f
+    Args:
+        wiki_dir: Registry root directory containing experiment records.
+        base_ref: Git base ref used to find records added on this branch.
+    """
     from openinterpretability.evidence_branch import unresolved
 
     problems = unresolved(_added(wiki_dir, base_ref))

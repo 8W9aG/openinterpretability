@@ -59,7 +59,13 @@ TRACE = """def report(rows, limit):
 
 
 def typed(depth: int, offset: int, opener: str) -> str:
-    """Return ``depth`` nested open calls that use the bracket ``opener``."""
+    """Return ``depth`` nested open calls that use the bracket ``opener``.
+
+    Args:
+        depth: Number of nested open calls to emit.
+        offset: Starting index into ``CALLEES``.
+        opener: Opening bracket character appended to each call name.
+    """
     names = (CALLEES[(offset + i) % len(CALLEES)] for i in range(depth))
     return "".join(f"{name}{opener}" for name in names)
 
@@ -70,6 +76,10 @@ def extra_contexts(depth: int, offset: int) -> dict[str, str]:
     ``square`` and ``curly`` change the bracket. ``lines`` puts each open call on its own
     line. ``partly_closed`` opens one more call than ``depth``, then closes one, so a
     pole that counts has the strength of ``open`` at ``depth``.
+
+    Args:
+        depth: Number of open brackets in each prompt.
+        offset: Starting index into ``CALLEES``.
     """
     closed_one = f"{calls(depth, offset)}{CALLEES[(offset + depth) % len(CALLEES)]}(x), "
     lines = "".join(
@@ -85,7 +95,12 @@ def extra_contexts(depth: int, offset: int) -> dict[str, str]:
 
 
 def distance_rows(runner, candidate) -> list[dict]:
-    """Return a pole's strength at a token some tokens after one open bracket, or none."""
+    """Return a pole's strength at a token some tokens after one open bracket, or none.
+
+    Args:
+        runner: Model runner for GPT-2.
+        candidate: Target ``(layer, neuron, pole)`` tuple to measure.
+    """
     rows = []
     for filler in (0, 5, 10, 20, 40, 80, 160):
         for condition, start in (("open", "out = load("), ("closed", "out = load(x)\nfirst = ")):
@@ -115,6 +130,12 @@ def closer_probability(runner, text: str, intervention=None, interventions=None)
     """Return the next token's probability of starting with a closing round bracket.
 
     ``intervention`` changes ``ABLATE_LAYER``. ``interventions`` maps layers to changes.
+
+    Args:
+        runner: Model runner executing the forward pass.
+        text: Input prompt string to evaluate.
+        intervention: Optional hook function applied to ``ABLATE_LAYER``.
+        interventions: Optional mapping from layer index to hook function.
     """
     if intervention is not None:
         interventions = {ABLATE_LAYER: intervention}
@@ -129,14 +150,22 @@ def closer_probability(runner, text: str, intervention=None, interventions=None)
 
 @cache
 def closers(runner) -> torch.Tensor:
-    """Return the ids of the tokens that start with a closing round bracket."""
+    """Return the ids of the tokens that start with a closing round bracket.
+
+    Args:
+        runner: Model runner supplying the tokenizer.
+    """
     tok = runner.tokenizer
     words = (tok.decode([i]) for i in range(len(tok)))
     return torch.tensor([i for i, word in enumerate(words) if word.lstrip().startswith(")")])
 
 
 def ablation_rows(runner) -> list[dict]:
-    """Return how ablating the pole, or control poles, changes P(closing bracket)."""
+    """Return how ablating the pole, or control poles, changes P(closing bracket).
+
+    Args:
+        runner: Model runner for GPT-2.
+    """
     width = runner.mlp_width(ABLATE_LAYER)
     picker = random.Random(ABLATE_SEED)
     controls = [i for i in picker.sample(range(width), CONTROLS + 1) if i != ABLATE_NEURON][
@@ -167,13 +196,29 @@ def ablation_rows(runner) -> list[dict]:
 
 
 def ablate_poles(poles) -> dict:
-    """Return the interventions that zero every pole of ``poles``, by layer."""
+    """Return the interventions that zero every pole of ``poles``, by layer.
+
+    Args:
+        poles: Sequence of ``(layer, neuron, pole)`` tuples to zero.
+    """
     by_layer: dict[int, list] = {}
     for layer, neuron, pole in poles:
         by_layer.setdefault(layer, []).append(ablate_pole(neuron, pole))
 
+    # Compose hooks sequentially so multiple ablated poles in one layer share one hook.
     def chain(changes):
+        """Combine per-pole hook functions in one layer into a single hook.
+
+        Args:
+            changes: Sequence of single-pole hook functions for one layer.
+        """
+
         def intervene(act: torch.Tensor) -> torch.Tensor:
+            """Apply each hook in ``changes`` sequentially to ``act``.
+
+            Args:
+                act: Layer activation tensor to modify.
+            """
             for change in changes:
                 act = change(act)
             return act
@@ -188,6 +233,9 @@ def control_sets(runner) -> list[tuple]:
 
     Each set has one pole in each layer that ``ROUND_DEPTH_POLES`` has a pole in, and as
     many as it has there. No control pole is one of the round set's neurons.
+
+    Args:
+        runner: Model runner providing layer MLP widths.
     """
     picker = random.Random(ABLATE_SEED)
     taken = {(layer, neuron) for layer, neuron, _ in ROUND_DEPTH_POLES}
@@ -203,7 +251,13 @@ def control_sets(runner) -> list[tuple]:
 
 
 def next_probs(runner, text: str, interventions=None) -> torch.Tensor:
-    """Return the next token's probabilities, with ``interventions`` (layer to change)."""
+    """Return the next token's probabilities, with ``interventions`` (layer to change).
+
+    Args:
+        runner: Model runner executing the forward pass.
+        text: Input prompt string to evaluate.
+        interventions: Optional mapping from layer index to hook function.
+    """
     if not interventions:
         logits = runner.run_with_cache([text], [ABLATE_LAYER])[0]
     else:
@@ -213,7 +267,11 @@ def next_probs(runner, text: str, interventions=None) -> torch.Tensor:
 
 @cache
 def closer_counts(runner) -> torch.Tensor:
-    """Return each token's count of leading closing round brackets, after any spaces."""
+    """Return each token's count of leading closing round brackets, after any spaces.
+
+    Args:
+        runner: Model runner supplying the tokenizer.
+    """
     tok = runner.tokenizer
     words = (tok.decode([i]).lstrip() for i in range(len(tok)))
     return torch.tensor([len(word) - len(word.lstrip(")")) for word in words])
@@ -225,6 +283,11 @@ def closing_measures(probs: torch.Tensor, counts: torch.Tensor, depth: int) -> d
     ``any`` is the probability of a token that starts with ``)``. ``exact`` is the
     probability of a token that closes all ``depth`` brackets and no more. ``count`` is
     the mean number of brackets that a closing token closes, weighted by probability.
+
+    Args:
+        probs: Next-token probability distribution over the vocabulary.
+        counts: Leading ``)`` count per vocabulary token.
+        depth: Number of open round brackets in the prompt.
     """
     closing = counts > 0
     total = float(probs[closing].sum())
@@ -238,9 +301,12 @@ def closing_measures(probs: torch.Tensor, counts: torch.Tensor, depth: int) -> d
 def joint_ablation_rows(runner) -> list[dict]:
     """Return how the next token closes brackets with each round-depth pole ablated.
 
-    Each pole is ablated alone, all five together, and the four that are not L2 N676+.
+    The test ablates each pole alone, all five together, and the four that are not L2 N676+.
     The controls ablate random sets of poles in the same layers, as many as together.
     Each measure is a mean over ``TARGETS`` (see :func:`closing_measures`).
+
+    Args:
+        runner: Model runner for GPT-2.
     """
     sets = {
         f"L{layer} N{neuron}+": ((layer, neuron, pole),)
@@ -255,6 +321,13 @@ def joint_ablation_rows(runner) -> list[dict]:
         texts = [f"out = {calls(depth, k)}first,{t}" for k, t in enumerate(TARGETS)]
 
         def measure(poles, depth=depth, texts=texts) -> dict:
+            """Return mean closing measures across ``texts`` while ablating ``poles``.
+
+            Args:
+                poles: Sequence of ``(layer, neuron, pole)`` tuples to ablate.
+                depth: Number of open round brackets in each prompt.
+                texts: Prompt strings at ``depth`` to evaluate.
+            """
             changes = ablate_poles(poles) if poles else None
             found = [closing_measures(next_probs(runner, t, changes), counts, depth) for t in texts]
             return {k: sum(f[k] for f in found) / len(found) for k in found[0]}
@@ -272,7 +345,11 @@ def joint_ablation_rows(runner) -> list[dict]:
 
 
 def _rounded(value):
-    """Round every float in ``value`` to 4 places, through dicts and lists."""
+    """Round every float in ``value`` to 4 places, through dicts and lists.
+
+    Args:
+        value: Float, dict, list, or scalar value to round.
+    """
     if isinstance(value, float):
         return round(value, 4)
     if isinstance(value, dict):
@@ -283,7 +360,12 @@ def _rounded(value):
 
 
 def calls(depth: int, offset: int) -> str:
-    """Return ``depth`` nested open calls, with names that start at ``CALLEES[offset]``."""
+    """Return ``depth`` nested open calls, with names that start at ``CALLEES[offset]``.
+
+    Args:
+        depth: Number of nested open calls to emit.
+        offset: Starting index into ``CALLEES``.
+    """
     return "".join(f"{CALLEES[(offset + i) % len(CALLEES)]}(" for i in range(depth))
 
 
@@ -293,6 +375,10 @@ def contexts(depth: int, offset: int) -> dict[str, str]:
     In ``open``, the calls are still open. In ``closed``, the same calls have closed. In
     ``comment`` and ``string``, the open calls are in a comment or a string, so they are
     not brackets to the parser.
+
+    Args:
+        depth: Number of open or closed calls per condition.
+        offset: Starting index into ``CALLEES``.
     """
     opened = calls(depth, offset)
     closed = opened + "x" + ")" * depth
@@ -305,7 +391,13 @@ def contexts(depth: int, offset: int) -> dict[str, str]:
 
 
 def read_token(runner, text: str, candidates) -> list[float]:
-    """Return each candidate's strength at the last token of ``text``."""
+    """Return each candidate's strength at the last token of ``text``.
+
+    Args:
+        runner: Model runner caching activations for ``text``.
+        text: Input prompt string to run.
+        candidates: Sequence of ``(layer, neuron, pole)`` tuples to read.
+    """
     layers = sorted({layer for layer, _, _ in candidates})
     _, cache = runner.run_with_cache([text], layers)
     return [
@@ -315,7 +407,11 @@ def read_token(runner, text: str, candidates) -> list[float]:
 
 
 def probe_rows(runner) -> list[dict]:
-    """Return each candidate's mean strength per condition and depth, with its spread."""
+    """Return each candidate's mean strength per condition and depth, with its spread.
+
+    Args:
+        runner: Model runner for GPT-2.
+    """
     cells: dict[tuple, list[float]] = {}
     for depth in DEPTHS:
         for offset, target in enumerate(TARGETS):
@@ -345,7 +441,11 @@ def probe_rows(runner) -> list[dict]:
 
 
 def trace_row(runner) -> dict:
-    """Return one written snippet's depth and strengths, token by token."""
+    """Return one written snippet's depth and strengths, token by token.
+
+    Args:
+        runner: Model runner for GPT-2.
+    """
     tokens = runner.tokenizer(TRACE, return_offsets_mapping=True)
     nodes, constructs = parse_labels(TRACE, "Python")
     brackets, indents = bracket_depths(TRACE, nodes), indent_depths(TRACE)
@@ -374,7 +474,12 @@ def trace_row(runner) -> dict:
 @click.option("--results", type=click.Path(path_type=Path), required=True)
 @click.option("--device", default="cpu")
 def main(results, device):
-    """Replace the probe and trace rows of ``results``."""
+    """Replace the probe and trace rows of ``results``.
+
+    Args:
+        results: Output JSONL path whose probe and trace rows update.
+        device: Compute device name for running the model.
+    """
     runner = _load(MODEL, resolve_device(device), torch.float32, None, None)
     with torch.no_grad():
         rows = [

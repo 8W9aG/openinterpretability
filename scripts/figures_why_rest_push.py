@@ -32,23 +32,44 @@ PUSH_LEGEND = [
 
 
 def push_ratio(row: dict) -> float:
-    """Return the mean over L1–L3 of the median push ratio in one push row."""
+    """Return the mean over L1–L3 of the median push ratio in one push row.
+
+    Args:
+        row: One push row from ``results.jsonl``.
+    """
     return sum(row["layers"][i]["median_push_ratio"] for i in PUSH_LAYERS) / len(PUSH_LAYERS)
 
 
 def push_rows(rows: list[dict], condition: str, seed: int) -> list[dict]:
-    """Return the push rows of one run, in order of step."""
+    """Return the push rows of one run, in order of step.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        condition: Training condition name to match.
+        seed: Random seed index to match.
+    """
     found = [r for r in rows if r["part"] == "push" and r["condition"] == condition]
     return sorted((r for r in found if r["seed"] == seed), key=lambda r: r["step"])
 
 
 def push_run(rows: list[dict], condition: str, seed: int) -> dict | None:
-    """Return the step-4,000 row of the run that recorded the push, or None."""
+    """Return the step-4,000 row of the run that recorded the push, or None.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        condition: Training condition name to match.
+        seed: Random seed index to match.
+    """
     return _run(rows, condition, seed, part="training_push_rerun") or _run(rows, condition, seed)
 
 
 def _push_time_panel(panel: Panel, rows: list[dict]) -> None:
-    """Draw the push ratio of each activation over training, seed 0."""
+    """Draw the push ratio of each activation over training, seed 0.
+
+    Args:
+        panel: Left panel that plots push ratio over training steps.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     panel.grid_x([0, 1000, 2000, 3000, 4000], 0, thousands=True)
     panel.grid_y([-0.1, -0.05, 0, 0.05], 2)
     panel.horizontal(0, "axis")
@@ -61,7 +82,13 @@ def _push_time_panel(panel: Panel, rows: list[dict]) -> None:
 
 
 def _push_depth_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
-    """Draw L1's rest at step 4,000 against the run's mean push ratio, one dot for each seed."""
+    """Draw L1's rest at step 4,000 against the run's mean push ratio, one dot for each seed.
+
+    Args:
+        fig: Target figure.
+        panel: Right panel that plots step-4,000 rest against mean push ratio.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     panel.grid_x([-0.04, -0.03, -0.02, -0.01, 0], 2)
     panel.grid_y([-5, -4, -3, -2, -1, 0], 0)
     panel.horizontal(0, "axis")
@@ -85,7 +112,11 @@ def _push_depth_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
 
 
 def push(rows: list[dict]) -> Figure:
-    """Draw the push on the rest over training, and its mean against the depth it reaches."""
+    """Draw the push on the rest over training, and its mean against the depth it reaches.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     fig = Figure(
         ["A steadier push down gives a deeper rest"],
         [

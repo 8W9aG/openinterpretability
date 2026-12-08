@@ -201,6 +201,7 @@ def run(model, arch: dict, ids: list[torch.Tensor], zero: dict[int, list[int]] |
             dims = zero[i]
 
             def _zero(_m, a, dims=dims):
+                """Set ``dims`` to 0 in the norm input tuple."""
                 h = a[0].clone()
                 h[..., dims] = 0
                 return (h, *a[1:])
@@ -419,6 +420,11 @@ def main() -> None:
     with args.out.open("a" if args.append else "w", encoding="utf-8") as out:
 
         def emit(row: dict) -> None:
+            """Write ``row`` as JSON and print a short preview.
+
+            Args:
+                row: Measurement row to record.
+            """
             out.write(json.dumps(row) + "\n")
             out.flush()
             print(json.dumps(row)[:200], flush=True)
