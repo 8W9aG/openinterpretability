@@ -42,13 +42,18 @@ _PIPES = ("transformer", "tagger", "attribute_ruler", "ner")
 
 
 def _cache_dir() -> Path:
+    """Return the base directory for cached models and annotations."""
     from openinterpretability.core.legacy_names import cache_base
 
     return cache_base()
 
 
 def _download(wheel: Path) -> None:
-    """Write the model's wheel to ``wheel``, or raise if it does not match its pinned SHA-256."""
+    """Write the model's wheel to ``wheel``, or raise if it does not match its pinned SHA-256.
+
+    Args:
+        wheel: The destination path for the downloaded wheel file.
+    """
     digest = hashlib.sha256()
     partial = wheel.with_suffix(".part")
     with urllib.request.urlopen(MODEL_URL) as response, partial.open("wb") as out:
@@ -80,6 +85,7 @@ def model_path() -> Path:
 
 @cache
 def _model():
+    """Load and cache the spaCy pipeline with only the needed components."""
     import spacy
 
     nlp = spacy.load(model_path())
@@ -87,11 +93,23 @@ def _model():
 
 
 def _cached(kind: str, text: str) -> Path:
+    """Return the cache file path for ``text`` under annotation ``kind``.
+
+    Args:
+        kind: The annotation folder name, such as ``names`` or ``pos``.
+        text: The document text whose SHA-256 names the cache file.
+    """
     key = hashlib.sha256(text.encode()).hexdigest()
     return _cache_dir() / kind / MODEL_SHA256[:12] / f"{key}.json"
 
 
 def _write(path: Path, value) -> None:
+    """Write ``value`` as JSON to ``path`` through a temporary file.
+
+    Args:
+        path: The destination cache file path.
+        value: The JSON-serializable annotation data to store.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_suffix(f".{os.getpid()}.part")  # scans can run side by side
     partial.write_text(json.dumps(value))
@@ -99,7 +117,11 @@ def _write(path: Path, value) -> None:
 
 
 def _annotate(text: str) -> None:
-    """Run the model on ``text`` once, and cache both its names and its words' tags."""
+    """Run the model on ``text`` once, and cache both its names and its words' tags.
+
+    Args:
+        text: The document text to annotate.
+    """
     doc = _model()(text)
     names = sorted((e.start_char, e.end_char) for e in doc.ents if e.label_ == "PERSON")
     tags = [(t.idx, t.idx + len(t.text), t.pos_) for t in doc if t.pos_ and not t.is_space]
@@ -113,6 +135,9 @@ def person_matches(text: str) -> tuple[tuple[int, int, str], ...]:
     The result stays on disk by the text's SHA-256, so a later scan of a corpus does not
     run the model again. Empty and whitespace-only texts return ``()`` without calling spaCy
     (#6966).
+
+    Args:
+        text: The document text to search for person names.
     """
     if not text.strip():
         return ()
@@ -128,6 +153,9 @@ def pos_matches(text: str) -> tuple[tuple[int, int, str], ...]:
     Whitespace has no tag, and empty or whitespace-only texts return ``()`` without calling
     spaCy (#6966). A document whose names are already cached gets its tags from one more
     pass of the model, and both stay on disk after that.
+
+    Args:
+        text: The document text to tag with parts of speech.
     """
     if not text.strip():
         return ()

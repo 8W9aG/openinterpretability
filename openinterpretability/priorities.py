@@ -32,7 +32,9 @@ FREE_ATTEMPTS = 1  # the experiments on a unit that don't move it back
 ATTEMPT_PENALTY = 3 * RANK_STEP  # each attempt after those moves a unit back three places
 
 
-class PriorityUnit(StrictModel):  # noqa: D101 (the fields say what each value is)
+class PriorityUnit(StrictModel):
+    """One unit entry on the priority list."""
+
     model: str = Field(min_length=1, description="The model, for example EleutherAI/pythia-70m.")
     slug: str = Field(min_length=1, description="The unit's slug, as its records use it.")
     layer: int = Field(ge=0)
