@@ -21,6 +21,11 @@ def save_run(exchange_dir: Path, steps: list[Step], models: dict[str, str]) -> P
 
     Returns:
         Path to the written ``run.json`` file.
+
+    Examples:
+        >>> folder = getfixture("tmp_path")
+        >>> save_run(folder, [Step("t", ["git push"])], {}).name
+        'run.json'
     """
     exchange_dir.mkdir(parents=True, exist_ok=True)
     path = exchange_dir / RUN_STATE
@@ -43,6 +48,13 @@ def load_run(exchange_dir: Path) -> tuple[list[Step], dict[str, str]]:
 
     Raises:
         el.LoopError: ``run.json`` is missing or invalid.
+
+    Examples:
+        >>> folder = getfixture("tmp_path")
+        >>> _ = save_run(folder, [Step("t", ["git push"])], {"<model>": "external/m"})
+        >>> steps, models = load_run(folder)
+        >>> steps[0].commands, models
+        (['git push'], {'<model>': 'external/m'})
     """
     path = exchange_dir / RUN_STATE
     if not path.is_file():

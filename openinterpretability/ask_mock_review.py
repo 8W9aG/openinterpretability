@@ -134,6 +134,14 @@ def review_draft(
 
     Returns:
         The rounds that finished.
+
+    Examples:
+        >>> folder = getfixture("tmp_path")
+        >>> _ = (folder / "ev.hypothesis.json").write_text("{}")
+        >>> review_draft(mock_step(str(folder), "p"), lambda c: None, lambda a: '{"passed": true}',
+        ...              lambda a: "external/m", print).model
+        mock review 1: passed
+        'external/m'
     """
     emit, asked, measure = step.commands
     evidence = Path(measure.split()[4])
