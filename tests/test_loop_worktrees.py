@@ -231,13 +231,14 @@ def test_a_clean_worktree_in_the_middle_of_a_rebase_is_recovered(tmp_path):
     assert _git(main, "stash", "list") == ""
 
 
-# `git stash push` fails while $FAILS is above its count of calls; every other call is git's.
+# The first $FAILS calls of `git stash push` fail; every other call is git's. The file $CALLS
+# counts the calls. It is in the test's tmp_path, because `make test` fails on a file that a
+# test leaves in the temporary folder (#9983).
 STASH_FAILS = """
-calls=$(mktemp)
 git() {
   if [[ ${3:-} == stash && ${4:-} == push ]]; then
-    echo x >>"$calls"
-    [[ $(wc -l <"$calls") -gt $FAILS ]] || return 1
+    echo x >>"$CALLS"
+    [[ $(wc -l <"$CALLS") -gt $FAILS ]] || return 1
   fi
   command git "$@"
 }
@@ -247,7 +248,8 @@ git() {
 def test_a_stash_that_another_loop_locked_is_tried_again(tmp_path):
     main, tree = _loop_tree(tmp_path)
     (tree / "a.txt").write_text("modified\n")
-    _assert_on_main(_recover(main, tree, "FAILS=2" + STASH_FAILS), main, tree)
+    out = _recover(main, tree, f"FAILS=2 CALLS={tmp_path}/calls" + STASH_FAILS)
+    _assert_on_main(out, main, tree)
     assert _git(main, "show", "refs/stash:a.txt") == "modified"
 
 
@@ -255,7 +257,7 @@ def test_a_worktree_that_cannot_be_stashed_is_reset_and_its_files_are_named(tmp_
     main, tree = _loop_tree(tmp_path)
     (tree / "a.txt").write_text("modified\n")
     (tree / "c.txt").write_text("untracked\n")
-    out = _recover(main, tree, "FAILS=3" + STASH_FAILS)
+    out = _recover(main, tree, f"FAILS=3 CALLS={tmp_path}/calls" + STASH_FAILS)
     _assert_on_main(out, main, tree)
     assert "could not stash everything" in out.stderr
     assert " M a.txt" in out.stderr and "?? c.txt" in out.stderr
