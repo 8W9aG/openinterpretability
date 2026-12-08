@@ -145,6 +145,28 @@ def corpus(
     Writes <out> (one {"text": ...} per line) and <name>.source.json next to it, which
     pins the dataset commit, files, seed and licence. `open-interpretability audit --corpus <out>`
     records that source in the submission's provenance.
+
+    Args:
+        ctx: Click context used to check which options the caller passed.
+        dataset: Blend name, preset name, or Hugging Face dataset ID.
+        files: Parquet file glob within ``dataset``, or ``None`` for preset defaults.
+        text_column: Column holding text, or ``None`` for preset defaults.
+        revision: Dataset branch, tag, or commit, or ``None`` for preset defaults.
+        layout: Rule that joins rows into documents, or ``None`` for one per row.
+        documents: Target number of documents to sample.
+        seed: Random seed for sampling.
+        max_chars: Maximum character count per document.
+        docs_per_row_group: Documents taken from each Parquet row group, or ``None``.
+        first: Take the first documents in file order instead of sampling.
+        ascii_: Escape non-ASCII characters in the JSONL output.
+        lang_pattern: Regex whose capture group labels document language from ``files``.
+        detect_lang: Run fastText language detection on each document.
+        detect_code: Run Magika programming-language detection on each document.
+        chat_template: Model ID whose chat template formats message lists.
+        weekly: Model ID for building or reusing a shared weekly corpus.
+        week: ISO week ``YYYY-Www`` for ``weekly``, or ``None`` for the current UTC week.
+        same_as: Submission record whose pinned corpus source to rebuild.
+        out: Output JSONL file path.
     """
     if same_as:
         _same_as(ctx, same_as, out)
@@ -238,7 +260,16 @@ def _single_dataset(
 
 
 def _check_dataset(dataset, preset, files, lang_pattern, detect_lang, detect_code) -> None:
-    """Raise ``click.UsageError`` if the options can't sample ``dataset``."""
+    """Raise ``click.UsageError`` when the options cannot sample ``dataset``.
+
+    Args:
+        dataset: Preset name or Hugging Face dataset ID.
+        preset: Resolved preset configuration, or ``None``.
+        files: Parquet file glob override, or ``None``.
+        lang_pattern: Language regex override, or ``None``.
+        detect_lang: Flag that runs fastText language detection.
+        detect_code: Flag that runs Magika programming-language detection.
+    """
     if detect_lang and lang_pattern:
         raise click.UsageError("--detect-lang and --lang-pattern both set the languages.")
     if detect_code and preset and preset.code_language_column:
@@ -255,7 +286,11 @@ def corpus_cache(clear):
     \b
     Location: $OPENINTERPRETABILITY_CORPUS_CACHE (\"off\" disables it), else
     $XDG_CACHE_HOME/openinterpretability/corpora or ~/.cache/openinterpretability/corpora.
-    Size cap: $OPENINTERPRETABILITY_CORPUS_CACHE_GB (default 5); least recently used go first.
+    Size cap: $OPENINTERPRETABILITY_CORPUS_CACHE_GB (default 5). Least recently used entries go
+    first.
+
+    Args:
+        clear: Delete every entry in the corpus cache.
     """
     from openinterpretability.corpus_cache import ParquetCache
 
@@ -273,6 +308,13 @@ def corpus_cache(clear):
 
 
 def _same_as(ctx, record: Path, out: Path) -> None:
+    """Rebuild the pinned corpus from ``record`` and write it to ``out``.
+
+    Args:
+        ctx: Click context used to check for conflicting options.
+        record: Submission record naming the pinned corpus source.
+        out: Output JSONL file path.
+    """
     from openinterpretability.cli_review import load_submission
     from openinterpretability.corpus_rebuild import rebuild, scanned_source
 
@@ -347,6 +389,17 @@ def _weekly(
 
 
 def _blend(dataset, per_dataset: dict, out: Path, documents, seed, max_chars, ascii_) -> None:
+    """Build a blended corpus across multiple presets and report its source.
+
+    Args:
+        dataset: Blend name or alias.
+        per_dataset: Mapping of per-preset CLI flags to values.
+        out: Output JSONL file path.
+        documents: Target number of documents to sample.
+        seed: Random seed for sampling.
+        max_chars: Maximum character count per document.
+        ascii_: Escape non-ASCII characters in the JSONL output.
+    """
     from openinterpretability.blends import build_blend
 
     if given := [name for name, value in per_dataset.items() if value]:
@@ -362,6 +415,13 @@ def _blend(dataset, per_dataset: dict, out: Path, documents, seed, max_chars, as
 
 
 def _report(source, out: Path, documents: int) -> None:
+    """Print the written corpus summary, detectors, and licence details.
+
+    Args:
+        source: Source metadata from building the corpus.
+        out: Output JSONL file path.
+        documents: Target number of documents requested.
+    """
     click.echo(f"Wrote {source.documents} documents to {out}: {source}")
     if source.lang_detector:
         click.echo(f"Languages detected by {source.lang_detector}", err=True)
