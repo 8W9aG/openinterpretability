@@ -57,8 +57,16 @@ def mean_outputs(model, ids: torch.Tensor) -> list[torch.Tensor]:
     count = 0
     hooks = []
     for i, block in enumerate(model.transformer.h):
-
+        # Bind i by value so each block hook accumulates into its own slot.
         def add(_m, _a, out, i=i):
+            """Accumulate post-first-token MLP outputs on CPU for block ``i``.
+
+            Args:
+                _m: Hooked MLP module (unused).
+                _a: Positional inputs to the module (unused).
+                out: MLP output tensor for the current batch.
+                i: Index of the transformer block.
+            """
             sums[i] += out[:, 1:].float().sum((0, 1)).cpu()
 
         hooks.append(block.mlp.register_forward_hook(add))

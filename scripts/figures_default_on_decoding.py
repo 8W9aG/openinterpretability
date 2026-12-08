@@ -7,7 +7,11 @@ NULLS = ("null_0", "null_1", "null_2")
 
 
 def tails(rows: list[dict]) -> Figure:
-    """Draw the reliability of real neurons and of random directions at L9."""
+    """Draw the reliability of real neurons and of random directions at L9.
+
+    Args:
+        rows: Result rows containing population and per-neuron reliability statistics.
+    """
     population = _part(rows, "band_population")[0]
     neurons = _part(rows, "band_neuron")
     studied = next(r for r in neurons if r["neuron"] == 1046)
@@ -50,7 +54,13 @@ def tails(rows: list[dict]) -> Figure:
 
 
 def _lead_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
-    """Draw each side's lead in R² over the best of three null draws, by layer."""
+    """Draw each side's lead in R² over the best of three null draws, by layer.
+
+    Args:
+        fig: Target SVG figure.
+        panel: Plot panel for the per-layer R² lead curves.
+        rows: Result rows containing next-token prediction R² values by layer.
+    """
     layers = [r["layer"] for r in rows]
     best = [max(r[n]["log_prob_r2"] for n in NULLS) for r in rows]
     worst = [min(r[n]["log_prob_r2"] for n in NULLS) for r in rows]
@@ -78,9 +88,18 @@ def _lead_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
 
 
 def _label_lead(row: dict) -> float:
-    """Return the negative side's lead in mean ambiguous AUROC over the best null draw."""
+    """Return the negative side's lead in mean ambiguous AUROC over the best null draw.
+
+    Args:
+        row: Result row for one layer and concept dataset.
+    """
 
     def score(entry: dict) -> float:
+        """Return the mean non-null ambiguous AUROC for ``entry``.
+
+        Args:
+            entry: Side or null draw dictionary containing ``auroc_ambiguous``.
+        """
         values = [value for value in entry["auroc_ambiguous"] if value is not None]
         return sum(values) / len(values)
 
@@ -88,7 +107,13 @@ def _label_lead(row: dict) -> float:
 
 
 def _label_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
-    """Draw the negative side's lead on human labels, one dot for each dataset and layer."""
+    """Draw the negative side's lead on human labels, one dot for each dataset and layer.
+
+    Args:
+        fig: Target SVG figure.
+        panel: Plot panel for the per-layer AUROC lead dots.
+        rows: Result rows for human-labelled concept datasets.
+    """
     panel.head("Human labels: AUROC lead, − side")
     panel.grid_y([0, 0.02, 0.04, 0.06], 2)
     panel.horizontal(0, "axis")
@@ -104,7 +129,11 @@ def _label_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
 
 
 def decoding(rows: list[dict]) -> Figure:
-    """Draw how far each side leads random features, on the two new targets."""
+    """Draw how far each side leads random features, on the two new targets.
+
+    Args:
+        rows: Result rows containing next-token and concept decoding targets.
+    """
     fig = Figure(
         ["The negative side leads random features only a little on these targets"],
         [

@@ -40,6 +40,11 @@ def ridge(x: torch.Tensor, y: torch.Tensor, x_test: torch.Tensor) -> torch.Tenso
     """Return predictions for ``x_test``, with the penalty that does best on held-out fit rows.
 
     Features are standardised by the fit rows. The penalty is relative to the mean diagonal.
+
+    Args:
+        x: Fit-row features, ``[rows, features]``.
+        y: Fit-row targets, ``[rows, targets]``.
+        x_test: Test-row features to predict on.
     """
     mean, sd = x.mean(0), x.std(0).clamp(min=1e-6)
     x, x_test = (x - mean) / sd, (x_test - mean) / sd
@@ -53,7 +58,13 @@ def ridge(x: torch.Tensor, y: torch.Tensor, x_test: torch.Tensor) -> torch.Tenso
 
 
 def _solve(x: torch.Tensor, y: torch.Tensor, penalty: float) -> torch.Tensor:
-    """Return ridge coefficients ``[features, targets]``, in double precision."""
+    """Return ridge coefficients ``[features, targets]``, in double precision.
+
+    Args:
+        x: Standardised fit-row features.
+        y: Centred fit-row targets.
+        penalty: Ridge weight relative to the mean Gram diagonal.
+    """
     x, y = x.double(), y.double()
     gram = x.T @ x
     gram.diagonal().add_(penalty * gram.diagonal().mean())
@@ -61,13 +72,25 @@ def _solve(x: torch.Tensor, y: torch.Tensor, penalty: float) -> torch.Tensor:
 
 
 def explained(prediction: torch.Tensor, target: torch.Tensor) -> float:
-    """Return the share of ``target``'s variance over tokens that ``prediction`` explains."""
+    """Return the share of ``target``'s variance over tokens that ``prediction`` explains.
+
+    Args:
+        prediction: Model predictions on the test rows.
+        target: Ground-truth target values on the same rows.
+    """
     residual = (target - prediction).square().sum()
     return 1 - (residual / (target - target.mean(0)).square().sum()).item()
 
 
 def class_accuracy(x, labels, x_test, labels_test) -> dict:
-    """Return a one-vs-rest ridge's accuracy over the fit rows' commonest labels, and chance."""
+    """Return a one-vs-rest ridge's accuracy over the fit rows' commonest labels, and chance.
+
+    Args:
+        x: Fit-row features.
+        labels: Integer token labels for the fit rows.
+        x_test: Test-row features.
+        labels_test: Integer token labels for the test rows.
+    """
     classes = labels.bincount().topk(DECODE_CLASSES).indices
     lookup = torch.full((int(labels.max().item()) + 1,), -1)
     lookup[classes] = torch.arange(DECODE_CLASSES)
@@ -91,6 +114,12 @@ def random_negative_side(h: torch.Tensor, x: torch.Tensor, x_test, seed: int):
     """Return the null's negative side on fit and test rows, from random input directions.
 
     Each random feature takes the median and SD of one real neuron, on the fit rows.
+
+    Args:
+        h: Real neuron pre-activations on the fit rows.
+        x: MLP inputs on the fit rows.
+        x_test: MLP inputs on the test rows.
+        seed: Random seed for sampling the projection directions.
     """
     generator = torch.Generator().manual_seed(seed)
     directions = torch.randn(x.shape[1], h.shape[1], generator=generator)
@@ -106,7 +135,13 @@ def random_negative_side(h: torch.Tensor, x: torch.Tensor, x_test, seed: int):
 
 
 def decode_row(runner, split: Split, layer: int) -> dict:
-    """Return how much one side's activations say about the other side, and about tokens."""
+    """Return how much one side's activations say about the other side, and about tokens.
+
+    Args:
+        runner: Loaded model runner.
+        split: Corpus sample with fit and test windows.
+        layer: Transformer layer index to decode from.
+    """
     gelu = torch.nn.functional.gelu
     h = read_pre_activations(runner, split.fit, [layer])[layer]
     h_test = read_pre_activations(runner, split.test, [layer])[layer]
@@ -133,14 +168,24 @@ def decode_row(runner, split: Split, layer: int) -> dict:
 
 
 def _next_rows(acts: torch.Tensor, ids: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """Return activations and the token after each, without each window's last position."""
+    """Return activations and the token after each, without each window's last position.
+
+    Args:
+        acts: Activation rows aligned to non-initial window tokens.
+        ids: Token IDs of shape ``[windows, seq]``.
+    """
     seq = ids.shape[1] - 1
     keep = (torch.arange(len(acts)) % seq) != seq - 1
     return acts[keep], ids[:, 2:].reshape(-1)
 
 
 def _write_overlap(sides: dict, writes: dict) -> dict:
-    """Return how far one side's write lines up with the other's, and predicts it."""
+    """Return how far one side's write lines up with the other's, and predicts it.
+
+    Args:
+        sides: Mapping from side name to ``(fit, test)`` activations.
+        writes: Mapping from side name to ``(fit, test)`` down-projection writes.
+    """
     neg = writes["negative"][1] - writes["negative"][1].mean(0)
     pos = writes["positive"][1] - writes["positive"][1].mean(0)
     cosine = torch.nn.functional.cosine_similarity(neg, pos, dim=1)
@@ -167,7 +212,15 @@ def _write_overlap(sides: dict, writes: dict) -> dict:
 @click.option("--device", default="auto", show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(corpus, max_tokens, sample_seed, device, out):
-    """Append each layer's decode row to ``--out``."""
+    """Append each layer's decode row to ``--out``.
+
+    Args:
+        corpus: Path to the JSONL corpus file.
+        max_tokens: Maximum tokens to sample from the corpus.
+        sample_seed: Seed for corpus token sampling.
+        device: Compute device name or ``"auto"``.
+        out: Output JSONL path to append rows to.
+    """
     runner = _load(GPT2, resolve_device(device), torch.float32, None, None)
     split = load_split(runner.tokenizer, corpus, max_tokens, sample_seed)
     for layer in range(runner.n_layers):
