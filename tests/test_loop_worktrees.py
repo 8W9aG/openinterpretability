@@ -4,18 +4,15 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
-
-
-def _functions() -> str:
-    """The script's worktree functions, as bash source."""
-    start = SCRIPT.index("lock_file() {")
-    return SCRIPT[start : SCRIPT.index("REPO=$(git rev-parse --show-toplevel)")]
+FUNCTIONS = (ROOT / "scripts" / "loop-worktree.sh").read_text()
 
 
 def _bash(body: str, cwd: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(["/bin/bash", "-c", _functions() + body], cwd=cwd,
+    return subprocess.run(["/bin/bash", "-c", FUNCTIONS + body], cwd=cwd,
                           capture_output=True, text=True)  # fmt: skip
 
 
@@ -138,3 +135,142 @@ def test_an_aborted_session_skips_the_steps_that_read_its_result():
 
 def test_the_loop_configures_worktree_signing():
     assert "configure_git_signing(Path.cwd())" in SCRIPT
+
+
+def _git(tree: Path, *args: str, check: bool = True) -> str:
+    """Run git in ``tree`` with a fixed identity, and return what it prints."""
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    out = subprocess.run(["git", *identity, *args], cwd=tree, capture_output=True, text=True)
+    assert not check or out.returncode == 0, out.stderr
+    return out.stdout.strip()
+
+
+def _loop_tree(tmp_path: Path) -> tuple[Path, Path]:
+    """A main checkout, and a loop's worktree on a branch that conflicts with origin/main."""
+    main = _repo(tmp_path / "r")
+    (main / "a.txt").write_text("base\n")
+    (main / "b.txt").write_text("base\n")
+    _git(main, "add", "-A")
+    _git(main, "commit", "-qm", "base")
+    tree = tmp_path / "r-loop"
+    _git(main, "worktree", "add", "-q", "-b", "work", str(tree))
+    (tree / "a.txt").write_text("work\n")
+    _git(tree, "commit", "-qam", "work")
+    (main / "a.txt").write_text("upstream\n")
+    _git(main, "commit", "-qam", "upstream")
+    _git(main, "update-ref", "refs/remotes/origin/main", "HEAD")
+    return main, tree
+
+
+def _recover(main: Path, tree: Path, before: str = "") -> subprocess.CompletedProcess:
+    """Recover ``tree`` and switch it to origin/main, as one iteration of the loop does."""
+    body = f"""
+set -euo pipefail
+REPO={main}
+WORKTREE={tree}
+i=1
+sleep() {{ :; }}
+{before}
+recover_worktree "$WORKTREE" "$i" || exit 1
+git -C "$WORKTREE" switch --quiet --detach origin/main
+echo continued
+"""
+    return _bash(body, main)
+
+
+def _assert_on_main(out: subprocess.CompletedProcess, main: Path, tree: Path) -> None:
+    assert out.returncode == 0 and out.stdout.strip() == "continued", out.stderr
+    assert _git(tree, "status", "--porcelain") == ""
+    assert _git(tree, "rev-parse", "HEAD") == _git(main, "rev-parse", "origin/main")
+    assert _git(tree, "branch", "--show-current") == ""  # detached
+
+
+def test_a_dirty_worktree_is_stashed_and_the_loop_goes_on(tmp_path):
+    main, tree = _loop_tree(tmp_path)
+    (tree / "a.txt").write_text("modified\n")
+    (tree / "b.txt").write_text("staged\n")
+    _git(tree, "add", "b.txt")
+    (tree / "new").mkdir()
+    (tree / "new" / "c.txt").write_text("untracked\n")
+    (main / "b.txt").write_text("a person's edit\n")
+    out = _recover(main, tree)
+    _assert_on_main(out, main, tree)
+    sha = _git(main, "rev-parse", "refs/stash")
+    assert f"git stash apply {sha}" in out.stderr and "loop-auto-stash" in out.stderr
+    assert _git(main, "show", f"{sha}:a.txt") == "modified"
+    assert _git(main, "show", f"{sha}^2:b.txt") == "staged"
+    assert _git(main, "show", f"{sha}^3:new/c.txt") == "untracked"
+    assert (main / "b.txt").read_text() == "a person's edit\n"  # the main checkout is untouched
+
+
+def test_a_clean_worktree_makes_no_stash(tmp_path):
+    main, tree = _loop_tree(tmp_path)
+    out = _recover(main, tree)
+    _assert_on_main(out, main, tree)
+    assert out.stderr == "" and _git(main, "stash", "list") == ""
+
+
+@pytest.mark.parametrize("operation", ["merge", "rebase", "cherry-pick"])
+def test_an_interrupted_operation_is_stashed_then_aborted(tmp_path, operation):
+    main, tree = _loop_tree(tmp_path)
+    work = _git(tree, "rev-parse", "work")
+    _git(tree, operation, "origin/main", check=False)
+    assert "a.txt" in _git(tree, "ls-files", "--unmerged")
+    (tree / "a.txt").write_text("half resolved\n")
+    _assert_on_main(_recover(main, tree), main, tree)
+    assert _git(main, "show", "refs/stash:a.txt") == "half resolved"
+    assert _git(main, "rev-parse", "work") == work  # the branch keeps its commits
+
+
+def test_a_clean_worktree_in_the_middle_of_a_rebase_is_recovered(tmp_path):
+    main, tree = _loop_tree(tmp_path)
+    _git(tree, "rebase", "origin/main", check=False)
+    _git(tree, "reset", "-q", "--hard")
+    assert _git(tree, "status", "--porcelain") == ""
+    _assert_on_main(_recover(main, tree), main, tree)
+    assert _git(main, "stash", "list") == ""
+
+
+# `git stash push` fails while $FAILS is above its count of calls; every other call is git's.
+STASH_FAILS = """
+calls=$(mktemp)
+git() {
+  if [[ ${3:-} == stash && ${4:-} == push ]]; then
+    echo x >>"$calls"
+    [[ $(wc -l <"$calls") -gt $FAILS ]] || return 1
+  fi
+  command git "$@"
+}
+"""
+
+
+def test_a_stash_that_another_loop_locked_is_tried_again(tmp_path):
+    main, tree = _loop_tree(tmp_path)
+    (tree / "a.txt").write_text("modified\n")
+    _assert_on_main(_recover(main, tree, "FAILS=2" + STASH_FAILS), main, tree)
+    assert _git(main, "show", "refs/stash:a.txt") == "modified"
+
+
+def test_a_worktree_that_cannot_be_stashed_is_reset_and_its_files_are_named(tmp_path):
+    main, tree = _loop_tree(tmp_path)
+    (tree / "a.txt").write_text("modified\n")
+    (tree / "c.txt").write_text("untracked\n")
+    out = _recover(main, tree, "FAILS=3" + STASH_FAILS)
+    _assert_on_main(out, main, tree)
+    assert "could not stash everything" in out.stderr
+    assert " M a.txt" in out.stderr and "?? c.txt" in out.stderr
+
+
+def test_a_persons_checkout_is_never_stashed(tmp_path):
+    main, tree = _loop_tree(tmp_path)
+    for checkout, repo in ((main, tree), (tree, tree)):  # the main one, and the loop's starter
+        (checkout / "b.txt").write_text("a person's edit\n")
+        out = _recover(repo, checkout)
+        assert out.returncode == 1 and "not a loop's own worktree" in out.stderr
+        assert (checkout / "b.txt").read_text() == "a person's edit\n"
+    assert _git(main, "stash", "list") == ""
+
+
+def test_the_loop_recovers_its_worktree_before_it_switches():
+    call = SCRIPT.index('  recover_worktree "$WORKTREE" "$i" || exit 1\n')
+    assert call < SCRIPT.index('git -C "$WORKTREE" switch --quiet --detach origin/main')
