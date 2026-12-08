@@ -9,7 +9,7 @@ and the policy tolerances so pre-submission checks match the review rule.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -305,6 +305,26 @@ def format_pairs_report(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def check_finite_deltas(pairs: Iterable[tuple[str, str, float]]) -> None:
+    """Refuse a ``--pair`` with an ``expected_delta`` that is not finite.
+
+    Args:
+        pairs: The pairs, as ``(base, counterfactual, expected_delta)``.
+
+    Raises:
+        click.UsageError: When any ``expected_delta`` is not finite.
+
+    Examples:
+        >>> check_finite_deltas([("a", "b", float("nan"))])
+        Traceback (most recent call last):
+        ...
+        click.exceptions.UsageError: Expected delta must be finite, got nan.
+    """
+    for _base, _cf, expected in pairs:
+        if not math.isfinite(expected):
+            raise click.UsageError(f"Expected delta must be finite, got {expected!r}.")
+
+
 def _run_pairs_mode(
     evidence_file: Path,
     pairs: tuple[tuple[str, str, float], ...],
@@ -328,9 +348,7 @@ def _run_pairs_mode(
     """
     from openinterpretability.cli_measure import _echo_json, _load_evidence_runner
 
-    for _base, _cf, expected in pairs:
-        if not math.isfinite(expected):
-            raise click.UsageError(f"Expected delta must be finite, got {expected!r}.")
+    check_finite_deltas(pairs)
     evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
     report = measure_pairs(runner, evidence, pairs, policy)
     _echo_json(report) if as_json else click.echo(format_pairs_report(report))

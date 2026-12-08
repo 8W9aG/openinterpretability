@@ -99,8 +99,6 @@ openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the
 openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
 openinterpretability/experiment_run.py::draw_work  builds a draw's steps from a Plan; tests/test_experiment_run.py runs it through the loop
 openinterpretability/experiment_run.py::Runner.start  writes run.json on disk when exchange_dir is set; tests/test_experiment_run.py tests it on tmp_path
-openinterpretability/experiment_run.py::save_run  writes run.json on disk; tests/test_experiment_run.py tests it on tmp_path
-openinterpretability/experiment_run.py::load_run  reads run.json from disk; tests/test_experiment_run.py tests it on tmp_path
 openinterpretability/experiment_run.py::resume_run  reads run.json and runs commands; tests/test_experiment_run.py tests it with fakes
 openinterpretability/experiment_run.py::step_providers  validates providers and echoes the judge; tests/test_experiment_run.py tests it through the CLI
 openinterpretability/near_misses.py::window_vectors  needs the sentence encoder, which is a download; tests/test_near_misses.py runs it on a fake one

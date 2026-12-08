@@ -327,31 +327,6 @@ def _run_hypothesis_mode(
     _echo_hypothesis_check(evidence, check, policy, as_json, pair_report)
 
 
-def _run_probes_mode(
-    evidence_file: Path, probes_file: Path, policy, as_json: bool, device: str, dtype: str
-) -> None:
-    """Load mock-reviewer probes, measure them on the unit, and print the report.
-
-    Args:
-        evidence_file: Path to the scan evidence JSON file.
-        probes_file: Path to the mock-reviewer ProbeSet JSON file.
-        policy: Review policy supplying gate thresholds.
-        as_json: Print JSON, not lines of text.
-        device: The device to run the model on.
-        dtype: The dtype to load the model in.
-    """
-    from openinterpretability.mock_review import (
-        format_mock_review_report,
-        load_mock_probes,
-        measure_probes_report,
-    )
-
-    probes = load_mock_probes(probes_file)
-    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
-    report = measure_probes_report(runner, evidence, probes, policy)
-    _echo_json(report) if as_json else click.echo(format_mock_review_report(report))
-
-
 def _validate_modes(
     hypothesis_files: tuple[Path, ...],
     pairs: tuple[tuple[str, str, float], ...],
@@ -359,8 +334,11 @@ def _validate_modes(
     simulate: str | None,
     has_texts: bool,
     use_jev: bool,
+    disagreements: Path | None = None,
 ) -> None:
     """Ensure exactly one measure mode is requested and ``--jev`` has multiple drafts.
+
+    ``--disagreements`` is a mode that also reads ``--probes``, ``--pair`` and the texts.
 
     Args:
         hypothesis_files: One or more hypothesis draft paths.
@@ -369,7 +347,15 @@ def _validate_modes(
         simulate: Explanation string for ``--simulate``, or ``None``.
         has_texts: Whether ``--text`` or ``--file`` was passed.
         use_jev: Whether ``--jev`` was passed.
+        disagreements: Draft path for ``--disagreements``, or ``None``.
     """
+    if disagreements is not None:
+        if hypothesis_files or simulate is not None or use_jev:
+            raise click.UsageError(
+                "--disagreements takes --probes, --pair, --text and --file, "
+                "not --hypothesis, --simulate or --jev."
+            )
+        return
     modes = (
         bool(hypothesis_files), bool(pairs), probes_file is not None,
         simulate is not None, has_texts,
@@ -405,6 +391,11 @@ def _validate_modes(
     help="Mock-reviewer ProbeSet JSON: measure probes against specificity and sensitivity gates.",
 )  # fmt: skip
 @click.option(
+    "--disagreements", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="Draft JSON: rank with Jev where its claim and the unit disagree (#9221). Add "
+    "--probes, --pair, --text or --file for more candidates.",
+)  # fmt: skip
+@click.option(
     "--simulate", default=None,
     help="Draft explanation text to score with Jev on held-in scan windows (#9220).",
 )  # fmt: skip
@@ -428,16 +419,16 @@ def _validate_modes(
     help="cpu, cuda, cuda:N, mps or auto. The default is the CPU, so it doesn't wait for a GPU.",
 )  # fmt: skip
 @dtype_option
-def measure(
+def measure(  # long-function: a click command; one branch for each mode
     evidence_file, texts, text_file, pairs, hypothesis_files, probes_file,
-    simulate, use_jev, corpus, windows, seed, as_json, device, dtype,
+    disagreements, simulate, use_jev, corpus, windows, seed, as_json, device, dtype,
 ):  # fmt: skip
     """Measure texts, pairs, drafts, probes or Jev simulation on a scan evidence file.
 
     EVIDENCE_FILE is the JSON that `audit --evidence-out` writes beside the proposer
     prompt. Use one of ``--text`` / ``--file``, ``--pair``, ``--hypothesis`` (repeat to
-    compare drafts, optionally with ``--jev``), ``--probes``, or ``--simulate``. The real
-    reviewer never sees these runs.
+    compare drafts, optionally with ``--jev``), ``--probes``, ``--disagreements``, or
+    ``--simulate``. The real reviewer never sees these runs.
 
     \f
     Args:
@@ -447,6 +438,7 @@ def measure(
         pairs: Counterfactual triples passed with ``--pair``.
         hypothesis_files: One or more draft JSON paths passed with ``--hypothesis``.
         probes_file: Mock-reviewer ProbeSet JSON path, or ``None``.
+        disagreements: Draft JSON path whose claim Jev reads, or ``None``.
         simulate: Draft explanation string for Jev simulation, or ``None``.
         use_jev: Score multi-draft candidates with Jev when repeating ``--hypothesis``.
         corpus: Optional scan corpus path for ``--simulate`` or ``--jev``.
@@ -460,16 +452,23 @@ def measure(
         click.UsageError: Inputs are missing, mixed across modes, or invalid.
     """
     from openinterpretability.core.schemas import ReviewPolicy
+    from openinterpretability.measure_disagreements import _run_disagreements_mode
     from openinterpretability.measure_drafts import _run_drafts_mode
     from openinterpretability.measure_pairs import _run_pairs_mode
     from openinterpretability.measure_simulate import _run_simulate_mode
+    from openinterpretability.mock_review import _run_probes_mode
 
     policy = ReviewPolicy()
     _validate_modes(
         hypothesis_files, pairs, probes_file, simulate,
-        bool(texts) or text_file is not None, use_jev,
+        bool(texts) or text_file is not None, use_jev, disagreements,
     )  # fmt: skip
-    if simulate is not None:
+    if disagreements is not None:
+        _run_disagreements_mode(
+            evidence_file, disagreements, probes_file, read_texts(texts, text_file), pairs,
+            policy, as_json, device, dtype,
+        )  # fmt: skip
+    elif simulate is not None:
         _run_simulate_mode(
             evidence_file, simulate, policy, as_json, device, dtype, corpus, windows, seed
         )
