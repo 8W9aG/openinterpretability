@@ -13,18 +13,15 @@ import click
 
 from openinterpretability import explain_slots
 from openinterpretability.cli import cli
-from openinterpretability.core.agent_names import EXTERNAL_PREFIX
-
-
-def _api_model(_ctx, param, value: str) -> str:
-    """Refuse ``external/<name>``: nobody is there to answer its prompt files."""
-    if value.startswith(EXTERNAL_PREFIX):
-        raise click.BadParameter(
-            f"{value} needs someone to answer prompt files; use scripts/experiment-loop.sh, "
-            "which drives Claude Code subagents, or give a LiteLLM model.",
-            param=param,
-        )
-    return value
+from openinterpretability.cli_loop_helpers import (
+    _api_model,
+    _asked_model,  # noqa: F401  (re-exported)
+    _git,
+    _models,  # noqa: F401  (re-exported)
+    _resolve_agents,
+    _resume_command,
+    _shared_draws,
+)
 
 
 @cli.command(name="loop")
@@ -151,6 +148,26 @@ def loop_command(
     Each runs in a detached worktree reset to origin/main. A model loads once for the
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
+
+    Args:
+        proposer: LiteLLM proposer model name, or empty string for provider default.
+        reviewer: LiteLLM reviewer model name, or empty string for provider default.
+        provider: Provider profile name from ``providers.toml``.
+        judge_model: Optional judge model override.
+        ask_provider: Provider name for headless ``ask`` sessions.
+        ask_reviewer: Optional separate provider name for ``ask`` reviewer sessions.
+        resume_dir: Exchange directory of a stopped ``--ask`` run to resume, or ``None``.
+        max_experiments: Maximum experiments to run, or ``0`` for no limit.
+        epsilon: Exploration probability for planner draws.
+        corpus: Optional scan corpus file path.
+        worktree: Detached git worktree path, or ``None`` for the default sibling directory.
+        one_heavy_job: If ``True``, wait for the machine-wide heavy-job lock before loading.
+        max_failures: Consecutive failure limit before stopping the loop.
+        until_verified: Force until-verified retries on or off, or ``None`` for default chance.
+        max_turns: Maximum turns for an until-verified draw.
+        batch_size: Number of experiments to group into one PR, or ``0`` for one PR each.
+        batch_minutes: Time limit in minutes before opening a batch PR, or ``0.0``.
+        parallel: Number of parallel worker slots to run.
     """
     import sys
 
@@ -186,155 +203,6 @@ def loop_command(
     )  # fmt: skip
 
 
-def _resolve_agents(proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model,
-                    batch_size):  # fmt: skip
-    """Resolve ``(proposer, reviewer, asks)`` from CLI agent options.
-
-    Args:
-        proposer: ``--proposer``.
-        reviewer: ``--reviewer``.
-        provider: ``--provider``.
-        ask_provider: ``--ask``.
-        ask_reviewer: ``--ask-reviewer``.
-        judge_model: ``--judge-model``.
-        batch_size: ``--batch``.
-
-    Returns:
-        ``(proposer, reviewer, asks)``.
-
-    Raises:
-        click.UsageError: Incompatible agent options were given.
-    """
-    if ask_provider:
-        if proposer or reviewer or provider or batch_size:
-            raise click.UsageError(
-                "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider "
-                "and --batch"
-            )
-        asks = _asks(ask_provider, ask_reviewer or ask_provider, judge_model)
-        return _asked_model(asks.proposer), _asked_model(asks.reviewer), asks
-    if ask_reviewer:
-        raise click.UsageError("--ask-reviewer needs --ask")
-    return (*_models(proposer, reviewer, provider), None)
-
-
-def _shared_draws(plan_next, shared: explain_slots.SharedDraws, limit: int):
-    """Wrap ``plan_next`` so parallel ``loop`` slots share holds and ``--max`` (#9224).
-
-    Args:
-        plan_next: Planner draw callable.
-        shared: Shared state for the parallel run.
-        limit: Shared ``--max`` cap across all slots, or 0 for no cap.
-
-    Returns:
-        A draw callable with the same signature as ``plan_next``.
-    """
-    from openinterpretability.experiment_loop import Finished, draw_slug
-
-    def draw(wiki_dir: Path, *, epsilon: float = 0.7, claims=(), **kwargs):
-        """Lock shared state, enforce ``limit``, and hold the drawn unit.
-
-        Args:
-            wiki_dir: Registry directory.
-            epsilon: Exploration probability.
-            claims: Units already claimed by open PRs.
-            **kwargs: Extra keyword arguments forwarded to ``plan_next``.
-        """
-        stop = None
-        with shared.locked() as state:
-            if limit and state["started"] >= limit:
-                shared.release(state)
-                stop = f"ran {state['started']} experiments."
-            else:
-                # Pass active holds from peer slots as claims so two slots never draw one unit.
-                held = shared.others(state)
-                plan = plan_next(wiki_dir, epsilon=epsilon, claims=(*claims, *held), **kwargs)
-                shared.take(state, draw_slug(plan.choice) or "")
-        if stop is not None:
-            raise Finished(stop)
-        return plan
-
-    return draw
-
-
-def _resume_command(
-    resume_dir: Path, proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size
-) -> None:
-    """Resume a stopped ``--ask`` run in ``resume_dir``, rejecting incompatible options (#9215).
-
-    Args:
-        resume_dir: The exchange directory holding ``run.json``.
-        proposer: ``--proposer`` option value.
-        reviewer: ``--reviewer`` option value.
-        provider: ``--provider`` option value.
-        ask_provider: ``--ask`` option value.
-        ask_reviewer: ``--ask-reviewer`` option value.
-        batch_size: ``--batch`` option value.
-    """
-    from openinterpretability.experiment_loop import LoopError
-    from openinterpretability.experiment_run import resume_run
-
-    if any((proposer, reviewer, provider, ask_provider, ask_reviewer, batch_size)):
-        raise click.UsageError(
-            "--resume replays the saved run: drop --proposer, --reviewer, --provider, "
-            "--ask, --ask-reviewer and --batch"
-        )
-    try:
-        resume_run(resume_dir)
-    except LoopError as exc:
-        raise click.ClickException(str(exc)) from None
-    click.echo(f"Resumed {resume_dir}.")
-
-
-def _asks(proposer: str, reviewer: str, judge: str):
-    """The ``--ask`` providers and the judge, checked before the loop starts (#9215).
-
-    Args:
-        proposer: The proposer's provider.
-        reviewer: The reviewer's provider.
-        judge: ``--judge-model``, or "" for Jev when a TypeSafe key is found.
-
-    Returns:
-        An :class:`~openinterpretability.experiment_run.Asks`.
-
-    Raises:
-        click.UsageError: A provider is unknown, or no judge model is found.
-    """
-    from openinterpretability import providers
-    from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge
-    from openinterpretability.experiment_run import Asks
-
-    for name in (proposer, reviewer):
-        try:
-            providers.load(name)
-        except ValueError as error:
-            raise click.UsageError(str(error)) from None
-    chosen = resolve_judge(judge or "auto")
-    if chosen is None:
-        raise click.UsageError(
-            f"--ask needs a judge model: set {API_KEY_ENV} for Jev, or give --judge-model"
-        )
-    return Asks(proposer, reviewer, chosen)
-
-
-def _asked_model(provider: str) -> str:
-    """The model that ``ask`` records for ``provider``: ``external/<canonical driver>``.
-
-    The loop compares it with a record's proposer, to draw again a review that the
-    reviewer can't do independently.
-
-    Args:
-        provider: The provider profile.
-
-    Returns:
-        The model name.
-    """
-    from openinterpretability import providers
-    from openinterpretability.core.agent_names import canonical_agent
-
-    return EXTERNAL_PREFIX + canonical_agent(providers.load(provider).driver)
-
-
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
@@ -354,6 +222,25 @@ def run_loop(
     ``judge`` overrides the judge model passed to ``verify`` (e.g., ``typesafe/jev-latest``).
     ``asks`` (:class:`~openinterpretability.experiment_run.Asks`) has each agent answer in an
     ``ask`` session, with no driving session (#9215).
+
+    Args:
+        proposer: Proposer model name.
+        reviewer: Reviewer model name.
+        plan_next: Callable that draws the next unit to audit.
+        max_experiments: Maximum experiments to run, or ``0`` for no limit.
+        epsilon: Exploration probability passed to ``plan_next``.
+        corpus: Optional scan corpus file path.
+        worktree: Worktree path, or ``None`` for the default sibling directory.
+        one_heavy_job: If ``True``, enable the machine-wide heavy-job lock.
+        max_failures: Consecutive failure limit before stopping the loop.
+        out: Optional dictionary that receives the ``Loop`` instance under ``"loop"``.
+        until_verified: If ``True``, retry each draw until verified or ``max_turns``.
+        max_turns: Maximum turns per until-verified draw.
+        local: If ``True``, run in the current checkout without worktrees or PR claims.
+        sessions: Optional ``SessionRun`` configuration for headless Claude Code sessions.
+        batch: Optional ``Batch`` accumulator to land multiple experiments per PR.
+        judge: Optional judge model name override.
+        asks: Optional ``Asks`` configuration for ``ask`` sessions.
     """
     import time
 
@@ -391,31 +278,14 @@ def run_loop(
             batch.flush(options.pending)
 
 
-def _models(proposer: str, reviewer: str, provider: str) -> tuple[str, str]:
-    """The proposer and reviewer, filled from the provider's profile, whose key it exports."""
-    if provider:
-        from openinterpretability import providers
-
-        try:
-            profile = providers.load(provider)
-        except ValueError as error:
-            raise click.UsageError(str(error)) from None
-        if not profile.litellm_model and not (proposer and reviewer):
-            raise click.UsageError(
-                f"{provider} has no LiteLLM model; give --proposer and --reviewer"
-            )
-        proposer, reviewer = proposer or profile.litellm_model, reviewer or profile.litellm_model
-        os.environ.update(providers.litellm_env(profile))
-    if not (proposer and reviewer):
-        raise click.UsageError("give --proposer and --reviewer, or a --provider")
-    return proposer, reviewer
-
-
 def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
     """The main repository, and the loop's worktree beside it, made if missing.
 
     The repository is found from git's common directory, so the answer is the same from
     inside the worktree, as after ``explain --run`` (#4475).
+
+    Args:
+        worktree: Target worktree path, or ``None`` for ``<repo.parent>/<repo.name>-loop``.
     """
     import fcntl
 
@@ -440,14 +310,6 @@ def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
     return repo, worktree
 
 
-def _git(*args: str) -> str:
-    """Run git in the current directory and return its stdout."""
-    done = subprocess.run(["git", *args], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise click.ClickException(f"git {args[0]} failed: {done.stderr.strip()}")
-    return done.stdout.strip()
-
-
 @cli.command(name="loop-bug")
 @click.option("--title", required=True, help="One line: what failed.")
 @click.option("--command", "command_", required=True, help="The command that failed.")
@@ -466,6 +328,14 @@ def loop_bug_command(title, command_, error, branch, record, dry_run):
 
     It removes secrets, email addresses and home-directory paths first. See the
     land-experiment skill for when to use it (openinterpretability/loop_bugs.py, issue #3261).
+
+    Args:
+        title: One-line summary of what failed.
+        command_: Command that failed.
+        error: Readable text stream containing the error output.
+        branch: Git branch the loop ran on, or empty string.
+        record: Record or slug associated with the experiment, or empty string.
+        dry_run: If ``True``, print the report without posting to GitHub.
     """
     from openinterpretability.loop_bugs import Report, file
 
