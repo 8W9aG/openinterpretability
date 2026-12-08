@@ -12,6 +12,7 @@ from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_run as er
 from openinterpretability.agents.token_check import prompt_path
+from openinterpretability.ask_run_state import RUN_STATE
 from openinterpretability.cli import cli
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.planner import Candidate, Plan
@@ -37,10 +38,10 @@ def test_an_explore_draws_steps_ask_both_agents_and_use_the_judge_model():
     assert f"{ask} muse --agent neuron-proposer {out}/ev.prompt.md" in commands
     assert f"{ask} deepseek --agent neuron-reviewer {out}/review.prompt.md" in commands
     assert f"{ask} deepseek --agent neuron-reviewer {out}/review.check.prompt.md" in commands
-    (submit,) = [c for c in commands if "--hypothesis" in c]
+    (submit,) = [c for c in commands if " audit " in c and "--hypothesis" in c]
     assert f"--agent-model {ASKED_PROPOSER} --out" in submit
     assert any("--judge-model typesafe/jev-latest" in c for c in commands)
-    (review,) = [c for c in commands if "--probes" in c and "--check-probes" not in c]
+    (review,) = [c for c in commands if " review " in c and "--probes" in c]
     assert f"--agent-model {ASKED_REVIEWER} " in review
     assert not any("usage <" in c for c in commands)  # ask records each answer's usage
 
@@ -307,7 +308,7 @@ def test_save_and_load_run_round_trip(tmp_path):
     nested = tmp_path / "a" / "b"
     steps = [Step("Scan", ["uv run open-interpretability audit --evidence-out ev.json"], "note")]
     saved = er.save_run(nested, steps, {ASKED_PROPOSER: "external/p"})
-    assert saved == nested / er.RUN_STATE
+    assert saved == nested / RUN_STATE
     raw = saved.read_text()
     assert raw.endswith("\n") and "\n  " in raw
     # Saving again into the same directory succeeds (exist_ok=True).
@@ -324,7 +325,7 @@ def test_save_and_load_run_round_trip(tmp_path):
 def test_load_run_errors_when_missing_or_invalid(tmp_path):
     with pytest.raises(el.LoopError, match="nothing to resume"):
         er.load_run(tmp_path)
-    (tmp_path / er.RUN_STATE).write_text("{not json")
+    (tmp_path / RUN_STATE).write_text("{not json")
     with pytest.raises(el.LoopError, match="cannot read"):
         er.load_run(tmp_path)
 
