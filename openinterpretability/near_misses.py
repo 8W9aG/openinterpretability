@@ -136,6 +136,11 @@ def pick(found: Iterable[tuple[NearMiss, int, int]], n: int = LISTED) -> list[Ne
 
     Returns:
         The chosen near misses, in the same order.
+
+    Examples:
+        >>> a, b, c = (near_miss(Window(t, [t], [0.5]), 0.75) for t in "abc")
+        >>> [m.example.text for m in pick([(a, 0, 0), (b, 0, 1), (c, 1, 1)])]
+        ['a', 'c']
     """
     chosen: list[NearMiss] = []
     documents: set[int] = set()
@@ -158,6 +163,11 @@ def near_miss(window: Window, similarity: float) -> NearMiss:
 
     Returns:
         The window as an example that peaks at its strongest measured token.
+
+    Examples:
+        >>> miss = near_miss(Window("a b", ["a", " b"], [0.0, 0.5]), 0.75)
+        >>> miss.example.max_token_index, miss.example.max_activation, miss.similarity
+        (1, 0.5, 0.75)
     """
     peak = window.peak
     example = ActivatingExample(
