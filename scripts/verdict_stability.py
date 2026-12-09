@@ -395,8 +395,8 @@ def sonnet_report(rows: list[dict], stored: dict) -> dict:
 
     With three reviews, a submission with some VERIFIED reviews but not three has two
     differing pairs of three. So the counts give each submission's flips. The balanced
-    accuracies are lost. The noise's interval is then the chi-square one for normal errors,
-    and the noise share's interval holds the crossover's other parts fixed.
+    accuracies are lost, so the noise's interval is the chi-square one for normal errors.
+    The noise share's interval holds the crossover's other parts fixed.
 
     Args:
         rows: The crossover's rows, for the other parts of the variance.
