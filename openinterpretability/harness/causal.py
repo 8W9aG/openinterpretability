@@ -150,7 +150,10 @@ def causal_metrics(
     items = list(enumerate(submission.counterfactuals))
     texts = [t for _, p in items for t in (p.base_prompt, p.counterfactual_prompt)]
     results = map_layer_major(
-        runner, setup.patched, items, tokens=prompt_tokens(runner, texts)  # pragma: no mutate
+        runner,
+        setup.patched,
+        items,
+        tokens=prompt_tokens(runner, texts),  # pragma: no mutate, equivalent: sets the worker count
     )  # the pairs run at once when the model streams (harness/layer_major.py)
     scores: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
     effects: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
