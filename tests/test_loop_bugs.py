@@ -1,7 +1,10 @@
 """Bugs that an experiment loop files (openinterpretability/loop_bugs.py, #3261), with a fake gh."""
 
+import importlib.util
 import json
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -95,3 +98,18 @@ def test_dry_run_posts_nothing(monkeypatch):
         cli, ["loop-bug", "--title", "t", "--command", "uv run x", "--dry-run"], input=ERROR
     )
     assert result.exit_code == 0 and "would post" in result.output and "alice" not in result.output
+
+
+def test_a_loop_bug_waits_for_the_maintainer_s_triage(monkeypatch):
+    """The session files as the maintainer, so the issue loop must see the issue as ineligible."""
+    spec = importlib.util.spec_from_file_location(
+        "issue_state", Path(__file__).parents[1] / "scripts" / "issue_state.py"
+    )
+    issue_state = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, "issue_state", issue_state)
+    spec.loader.exec_module(issue_state)
+    issue = {"user": {"login": issue_state.MAINTAINER}, "title": "verify fails",
+             "reactions": {"+1": 0}, "labels": [{"name": n} for n in loop_bugs.LABELS]}  # fmt: skip
+    monkeypatch.setattr(issue_state, "gh_api", lambda path: issue)
+    allowed, reason = issue_state.eligibility("1")
+    assert not allowed and "triaged" in reason
