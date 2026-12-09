@@ -43,8 +43,8 @@ agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630).
 ``--reply <time>`` claims the resume of an answered issue: each
 reply has its own branch, so one agent resumes it. `--claim-release <tag>` claims the
 release that follows ``<tag>``, and names the issue for its progress updates. It lapses by the
-same rule (``scripts/release_claim.py``, #9898). `--unclaim <number>` deletes the issue's claim branches
-after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
+same rule (``scripts/release_claim.py``, #9898). `--unclaim <number>` deletes the issue's claim
+branches after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
 Setting a state needs LINEAR_API_KEY. The check needs the GitHub CLI (`gh`). The
 `work-an-issue` skill says when to call this script.
 """
