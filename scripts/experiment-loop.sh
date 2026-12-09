@@ -91,7 +91,7 @@ own_stop_marker() {
 }
 
 REPO=$(git rev-parse --show-toplevel)
-# lock_file, holder, free_worktree and recover_worktree.
+# lock_file, take_worktree, holds_lock, check_lock and recover_worktree.
 # shellcheck source=scripts/loop-worktree.sh
 source "$REPO/scripts/loop-worktree.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
@@ -146,7 +146,6 @@ case $SKILL in
   *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
 esac
 BASE_WORKTREE="$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"
-WORKTREE_GIVEN=${WORKTREE:+1}
 if [[ -n $STOP ]]; then
   WORKTREE=${WORKTREE:-$BASE_WORKTREE} # mark this loop's worktree; the loop stops after its session
   marker=$(own_stop_marker)
@@ -154,12 +153,6 @@ if [[ -n $STOP ]]; then
   touch "$marker"
   echo "The loop in $WORKTREE stops once its current session ends."
   exit 0
-fi
-if [[ -n $WORKTREE_GIVEN ]]; then
-  pid=$(holder "$WORKTREE")
-  [[ -z $pid ]] || { echo "worktree $WORKTREE is in use by the loop with PID $pid" >&2; exit 1; }
-else
-  WORKTREE=$(free_worktree "$BASE_WORKTREE") # never one that a live loop holds (#8433)
 fi
 if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
   REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
@@ -198,14 +191,11 @@ if [[ $SKILL == land-experiment && $REVIEWER == "$PROPOSER" ]]; then
     "self-reviewed; pass --reviewer <another model> for independent reviews" >&2
 fi
 
-if [[ ! -d $WORKTREE ]]; then
-  git -C "$REPO" fetch --quiet origin main
-  git -C "$REPO" worktree add --detach "$WORKTREE" origin/main
-fi
-# Hold the worktree while this loop runs, and let it go when the loop exits.
+# Hold a worktree while this loop runs, never one that a live loop holds (#8433), and let it
+# go when the loop exits.
+WORKTREE=$(take_worktree "$BASE_WORKTREE" "$WORKTREE") || exit 1
 LOCK=$(lock_file "$WORKTREE")
-echo "$$" >"$LOCK"
-trap '[[ $(cat "$LOCK" 2>/dev/null) == "$$" ]] && rm -f "$LOCK"' EXIT
+trap 'holds_lock "$LOCK" && rm -f "$LOCK"' EXIT
 echo "Worktree: $WORKTREE"
 
 if [[ -n $ASK_PROVIDER ]]; then
@@ -406,6 +396,7 @@ trap on_interrupt INT
 while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   i=$((i + 1))
   if [[ -n $STOP_SOON ]]; then echo "[$i] stopping, as Ctrl+C asked."; exit 0; fi
+  check_lock "$LOCK" "$i" || exit 1
   check_limits "$i"
   stem="$LOG_DIR/$(date -u +%Y%m%dT%H%M%SZ)-$i"
   log="$stem.log" ledger="$stem.costs.jsonl" session="$stem.json"
@@ -423,6 +414,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   (cd "$WORKTREE" && uv run --quiet python -c \
     'from pathlib import Path; from openinterpretability.signing import configure_git_signing; configure_git_signing(Path.cwd())') || true
   if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
+  check_lock "$LOCK" "$i" || exit 1
   check_limits "$i"
 
   # One launcher for this script and `explain --run` (openinterpretability/claude_sessions.py):
