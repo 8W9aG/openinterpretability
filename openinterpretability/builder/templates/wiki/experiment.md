@@ -174,8 +174,17 @@ Neutral prompts continued greedily for up to {{ st.max_new_tokens }} tokens with
 {% for s in st.samples %}
 | {{ s.prompt | cell }} | {{ s.ablated | cell }} | {{ s.baseline | cell }} |{% for text in s.clamped %} {{ text | cell }} |{% endfor %}
 
+{% if s.control %}
+| ↳ control | | |{% for text in s.control %} {{ text | cell }} |{% endfor %}
+
+{% endif %}
 {% endfor %}
 
+{% if st.control %}
+{% set ctl = st.control %}
+**Matched random control.** A random {{ "neuron in the same layer (N%d)" | format(ctl.control_neuron) if ctl.control_neuron is not none else "direction with the norm of the latent's decoder row" }}, seed {{ ctl.seed }}, clamped to the same value on the same prompts (the ↳ control rows). Next-token KL(baseline ‖ clamped) after each prompt, averaged over the prompts, in nats: {% for m in st.multiples %}×{{ "%g" | format(m) }} unit {{ ctl.unit_kl[loop.index0] | num(3) }}, control {{ ctl.control_kl[loop.index0] | num(3) }}{{ "; " if not loop.last }}{% endfor %}.
+
+{% endif %}
 {% endif %}
 {% if sub.wordnet_specificity %}
 {% set sp = sub.wordnet_specificity %}

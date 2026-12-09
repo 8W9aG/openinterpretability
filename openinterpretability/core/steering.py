@@ -86,6 +86,43 @@ class SteeringSample(StrictModel):
     clamped: list[str] = Field(
         description="The same with the unit clamped at every position, one per `multiples`."
     )
+    control: list[str] | None = Field(
+        default=None,
+        description="The same with the matched random control clamped instead, one per "
+        "`multiples` (#5069). None on older records.",
+    )
+
+
+class SteeringControl(StrictModel):
+    """A matched random control for the clamp, and the next-token KL of each (#5069).
+
+    A neuron pole's control is a random other neuron in its layer, clamped to the same
+    signed value. A latent's control is a random direction with the norm of its decoder
+    row, added at its site times the same value. Each KL is KL(baseline ‖ clamped) of the
+    next token after the last prompt token, averaged over the prompts. So a reader can
+    tell the unit's drift from what any clamp of that size does. Reported, not gated.
+    """
+
+    seed: int = Field(description="The seed that chose the control neuron or direction.")
+    control_neuron: int | None = Field(
+        default=None,
+        ge=0,
+        description="The control neuron's index in the unit's layer. None for a latent, "
+        "whose control is a random direction.",
+    )
+    unit_kl: list[float] = Field(
+        description="The mean next-token KL with the unit clamped, one per `multiples`."
+    )
+    control_kl: list[float] = Field(
+        description="The mean next-token KL with the control clamped, one per `multiples`."
+    )
+
+    @model_validator(mode="after")
+    def _non_negative(self) -> SteeringControl:
+        """Require every KL to be zero or more."""
+        if any(kl < 0 for kl in [*self.unit_kl, *self.control_kl]):
+            raise ValueError("a KL is never negative")
+        return self
 
 
 class KLSteeredSet(StrictModel):
@@ -144,14 +181,23 @@ class SteeringSamples(StrictModel):
         default=None,
         description="Texts steered to fixed next-token KLs (#3211). None on older records.",
     )
+    control: SteeringControl | None = Field(
+        default=None,
+        description="The matched random control and the KLs (#5069). None on older records.",
+    )
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:
-        """Require every steering sample to hold one clamped text per multiple."""
+        """Require one clamped text, control text and KL per multiple."""
+        n = len(self.multiples)
         for s in self.samples:
-            if len(s.clamped) != len(self.multiples):
-                raise ValueError(
-                    f"{s.prompt!r} has {len(s.clamped)} clamped texts for "
-                    f"{len(self.multiples)} multiples"
-                )
+            for name, texts in (("clamped", s.clamped), ("control", s.control)):
+                if texts is not None and len(texts) != n:
+                    raise ValueError(
+                        f"{s.prompt!r} has {len(texts)} {name} texts for {n} multiples"
+                    )
+        if self.control is not None:
+            for name, kls in (("unit", self.control.unit_kl), ("control", self.control.control_kl)):
+                if len(kls) != n:
+                    raise ValueError(f"{len(kls)} {name} KLs for {n} multiples")
         return self

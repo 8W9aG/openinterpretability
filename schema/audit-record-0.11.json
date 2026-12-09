@@ -4331,6 +4331,54 @@
    "title": "StageTiming",
    "type": "object"
   },
+  "SteeringControl": {
+   "additionalProperties": false,
+   "description": "A matched random control for the clamp, and the next-token KL of each (#5069).\n\nA neuron pole's control is a random other neuron in its layer, clamped to the same\nsigned value. A latent's control is a random direction with the norm of its decoder\nrow, added at its site times the same value. Each KL is KL(baseline \u2016 clamped) of the\nnext token after the last prompt token, averaged over the prompts. So a reader can\ntell the unit's drift from what any clamp of that size does. Reported, not gated.",
+   "properties": {
+    "control_kl": {
+     "description": "The mean next-token KL with the control clamped, one per `multiples`.",
+     "items": {
+      "type": "number"
+     },
+     "title": "Control Kl",
+     "type": "array"
+    },
+    "control_neuron": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The control neuron's index in the unit's layer. None for a latent, whose control is a random direction.",
+     "title": "Control Neuron"
+    },
+    "seed": {
+     "description": "The seed that chose the control neuron or direction.",
+     "title": "Seed",
+     "type": "integer"
+    },
+    "unit_kl": {
+     "description": "The mean next-token KL with the unit clamped, one per `multiples`.",
+     "items": {
+      "type": "number"
+     },
+     "title": "Unit Kl",
+     "type": "array"
+    }
+   },
+   "required": [
+    "seed",
+    "unit_kl",
+    "control_kl"
+   ],
+   "title": "SteeringControl",
+   "type": "object"
+  },
   "SteeringSample": {
    "additionalProperties": false,
    "description": "One prompt's greedy continuations under each intervention.",
@@ -4352,6 +4400,22 @@
      },
      "title": "Clamped",
      "type": "array"
+    },
+    "control": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The same with the matched random control clamped instead, one per `multiples` (#5069). None on older records.",
+     "title": "Control"
     },
     "prompt": {
      "minLength": 1,
@@ -4377,6 +4441,18 @@
      "exclusiveMinimum": 0.0,
      "title": "Clamp Unit",
      "type": "number"
+    },
+    "control": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SteeringControl"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The matched random control and the KLs (#5069). None on older records."
     },
     "kl_calibrated": {
      "anyOf": [
