@@ -310,7 +310,9 @@ def test_an_asked_loops_later_turns_run_through_a_runner(monkeypatch):
     monkeypatch.setattr(el, "say", lambda text: None)
     monkeypatch.setattr(el, "next_turn", lambda slug, wiki: _plan("revise"))
     runs = []
-    monkeypatch.setattr(el, "run_work", lambda w, k, key, run=None: runs.append(run) or "VERIFIED")
+    monkeypatch.setattr(
+        el, "run_work", lambda w, k, key, run=None, ready=True: runs.append(run) or "VERIFIED"
+    )
     options = el.Options("external/p", "external/r", until_verified=True, max_turns=2, asks=ASKS)
     assert el.more_turns(options, "explore", "m/a/L0/N1-positive", "NEEDS_REVISION") == "VERIFIED"
     assert len(runs) == 1 and isinstance(runs[0], er.Runner)
