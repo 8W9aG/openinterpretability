@@ -8,12 +8,12 @@ sample of records across models. It has three steps:
   Muse (:data:`REVIEWER`) reviewed under a protocol in :data:`PROTOCOLS`. It writes the
   slugs and record paths to a JSON file.
 * ``measure`` runs the review's own decision (``evaluate_submission``) two times on each
-  sampled record, with the record's submission, policy and reviewer, in the model revision
-  and dtype that the record pins. The first run uses the record's own probes. It is the
+  sampled record. It uses the record's submission, policy and reviewer, and the model
+  revision and dtype that the record pins. The first run uses the record's own probes. It is the
   control, as ``reproduce`` does it. The second run uses the new ProbeSet,
   ``<probes>/<file name>.probes.json``. It writes one JSON row per record.
 * ``report`` prints the share of verdicts that hold on the new set, with a Wilson 95%
-  interval, by status and by margin to the gates on the record's own probes.
+  interval. It splits them by status and by the margin to the gates on the own probes.
 
 Nothing is written in ``wiki/``. Run it from the repository root, because the sample
 holds record paths relative to it::
