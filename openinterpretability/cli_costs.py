@@ -17,7 +17,13 @@ from openinterpretability.core.paths import experiments_dir
 
 
 def read_ledger(paths) -> list[dict]:
-    """Every entry of the ledgers at ``paths``; a missing ledger counts as empty."""
+    """Return every entry from the ledgers at ``paths``.
+
+    Missing ledger files count as empty.
+
+    Args:
+        paths: Ledger file paths to read.
+    """
     entries = []
     for path in paths:
         if not path.exists():
@@ -29,7 +35,11 @@ def read_ledger(paths) -> list[dict]:
 
 
 def read_session(path: Path) -> dict | None:
-    """The result object of ``claude -p --output-format json``, or ``None``."""
+    """The result object of ``claude -p --output-format json``, or ``None``.
+
+    Args:
+        path: Path to the session JSON file.
+    """
     try:
         data = json.loads(path.read_text())
     except (OSError, ValueError):
@@ -38,7 +48,12 @@ def read_session(path: Path) -> dict | None:
 
 
 def reported_usd(entries: list[dict], sessions: list[dict]) -> tuple[float, int]:
-    """Dollars reported by the LLM calls and driving sessions, and the count left unpriced."""
+    """Dollars reported by the LLM calls and driving sessions, and the count left unpriced.
+
+    Args:
+        entries: Ledger entry dicts from ``read_ledger``.
+        sessions: Session result dicts from ``read_session``.
+    """
     calls = [c for e in entries for c in e.get("llm_calls", [])]
     priced = [c["cost_usd"] for c in calls if c.get("cost_usd") is not None]
     priced += [s["total_cost_usd"] for s in sessions if s.get("total_cost_usd") is not None]
@@ -48,7 +63,12 @@ def reported_usd(entries: list[dict], sessions: list[dict]) -> tuple[float, int]
 
 
 def summarise(entries: list[dict], sessions: list[dict]) -> str:
-    """Tables of wall time per command and stage, and of LLM usage, from ledgers and sessions."""
+    """Tables of wall time per command and stage, and of LLM usage, from ledgers and sessions.
+
+    Args:
+        entries: Ledger entry dicts to summarise.
+        sessions: Session result dicts from the driving agent.
+    """
     commands: dict[str, list[float]] = defaultdict(list)
     stages: dict[str, list[float]] = defaultdict(list)
     for e in entries:
@@ -76,13 +96,31 @@ def summarise(entries: list[dict], sessions: list[dict]) -> str:
 
 
 def _table(title: str, groups: dict[str, list[float]]) -> list[str]:
+    """Format a wall-time summary table for ``groups`` under ``title``.
+
+    Args:
+        title: Heading for the table section.
+        groups: Mapping from item names to lists of elapsed seconds.
+    """
     rows = sorted(groups.items(), key=lambda kv: -sum(kv[1]))
     head = [f"{title} (wall time, s):"] if rows else []
     return head + [f"  {name:<22} ×{len(secs):<3} {sum(secs):9.1f}" for name, secs in rows]
 
 
 def _usage(calls: list[dict]) -> str:
+    """Format token counts, prompt size, and cost across ``calls``.
+
+    Args:
+        calls: LLM call dicts for one agent and model pair.
+    """
+
     def total(key):
+        """Sum non-null ``key`` values across ``calls``, or return ``None``.
+
+        Args:
+            key: Field name to sum from each call dict.
+        """
+        # Return None when every call omits the field so missing data does not show as zero.
         values = [c[key] for c in calls if c.get(key) is not None]
         return sum(values) if values else None
 
@@ -102,6 +140,11 @@ def _usage(calls: list[dict]) -> str:
 
 
 def _session(sessions: list[dict]) -> str:
+    """Format aggregate duration, turns, tokens, and cost for ``sessions``.
+
+    Args:
+        sessions: Session result dicts from the driving agent.
+    """
     usage: dict[str, int] = defaultdict(int)
     for s in sessions:
         for key, value in (s.get("usage") or {}).items():
@@ -124,7 +167,11 @@ def _session(sessions: list[dict]) -> str:
 
 
 def registry_costs(wiki_dir: Path) -> str:
-    """Cost per experiment by role and model, over the records in ``wiki_dir``."""
+    """Cost per experiment by role and model, over the records in ``wiki_dir``.
+
+    Args:
+        wiki_dir: Registry wiki directory holding experiment records.
+    """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.core.costs import by_agent
 
@@ -140,6 +187,11 @@ def registry_costs(wiki_dir: Path) -> str:
         return f"No LLM calls recorded in {len(records)} records."
 
     def usd(v):
+        """Format a dollar amount ``v``, or return a dash when ``None``.
+
+        Args:
+            v: Dollar amount, or ``None`` when unpriced.
+        """
         return f"${v:.3f}" if v is not None else "–"
 
     lines = [
@@ -185,6 +237,12 @@ def costs(ledgers, sessions, wiki_dir, usd):
     Set OPENINTERPRETABILITY_COSTS_LOG=<file> and every openinterpretability command appends what it
     measured there: its wall time, its stages and its LLM calls. Records hold the same numbers for
     their own experiment, in `submission.provenance.costs`. Reported, never gated.
+
+    Args:
+        ledgers: Ledger file paths to read.
+        sessions: Session JSON files from the driving agent.
+        wiki_dir: Registry wiki directory to summarise instead of ledgers.
+        usd: Print only total reported dollars to stdout.
     """
     if wiki_dir is not None:
         if ledgers or sessions:
@@ -224,22 +282,74 @@ def usage(agent, answer):
     `score --task` read it to record the call's tokens and cost. They price it at list
     price for the model that they record. That is after $OPENINTERPRETABILITY_MODEL_ALIASES, so a
     proxied model is priced as the model that actually answered.
+
+    Args:
+        agent: Subagent ID or path to its JSONL transcript.
+        answer: Answer file written by the subagent.
     """
-    from openinterpretability.core.costs import usage_path
-    from openinterpretability.core.paths import PROBES_SUFFIX
-    from openinterpretability.core.transcripts import (
-        find_transcript,
-        forbidden_reads,
-        usage_from_transcript,
-    )
+    from openinterpretability.core.transcripts import find_transcript
 
     try:
         transcript = find_transcript(agent)
     except FileNotFoundError as exc:
         raise click.BadParameter(str(exc), param_hint="AGENT") from exc
+    write_usage(transcript, answer)
+
+
+def _prior_forbidden_reads(usage_file: Path) -> list[str]:
+    """Read previously recorded ``forbidden_reads`` from ``usage_file``, if any.
+
+    Args:
+        usage_file: Existing ``<answer>.usage.json`` path.
+
+    Returns:
+        Previously recorded blocked paths, or an empty list.
+    """
+    import json
+
+    if not usage_file.is_file():
+        return []
+    try:
+        loaded = json.loads(usage_file.read_text()).get("forbidden_reads")
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [p for p in loaded if isinstance(p, str)] if isinstance(loaded, list) else []
+
+
+def write_usage(
+    transcript: Path,
+    answer: Path,
+    *,
+    extra_transcripts: tuple[Path, ...] | list[Path] = (),
+) -> None:
+    """Write ``<answer>.usage.json`` from a subagent's transcript, and say what it holds.
+
+    For a reviewer's answer it also records blocked paths read across every provided
+    transcript. Earlier recorded reads are kept, so ``review --probes`` can refuse the
+    probes. ``usage`` and ``ask`` both call it.
+
+    Args:
+        transcript: The subagent's transcript.
+        answer: The answer file that the subagent wrote.
+        extra_transcripts: Earlier subagent transcripts from the same session to audit too.
+    """
+    from openinterpretability.core.costs import usage_path
+    from openinterpretability.core.paths import PROBES_SUFFIX
+    from openinterpretability.core.transcripts import forbidden_reads, usage_from_transcript
+
     found = usage_from_transcript(transcript)
+    out = usage_path(answer)
     if answer.name.endswith(PROBES_SUFFIX):  # a reviewer's answer: check its isolation
-        read, tried = forbidden_reads(transcript)
+        read: list[str] = _prior_forbidden_reads(out)
+        tried: list[str] = []
+        for path in (*extra_transcripts, transcript):
+            r, t = forbidden_reads(path)
+            for item in r:
+                if item not in read:
+                    read.append(item)
+            for item in t:
+                if item not in tried:
+                    tried.append(item)
         found = found.model_copy(update={"forbidden_reads": read})
         if tried:
             click.echo(f"The reviewer tried to read blocked paths: {', '.join(tried)}", err=True)
@@ -249,7 +359,6 @@ def usage(agent, answer):
                 f"{answer}: {', '.join(found.forbidden_reads)}. Run a new reviewer.",
                 err=True,
             )
-    out = usage_path(answer)
     out.write_text(found.model_dump_json(indent=2) + "\n")
     tokens = found.input_tokens + found.cache_read_tokens
     tokens += found.cache_write_5m_tokens + found.cache_write_1h_tokens

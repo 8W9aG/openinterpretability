@@ -59,10 +59,39 @@ ISSUE_DENIED_TOOLS = (
     "Bash(git config:*)", "Bash(git push --force:*)", "Bash(git push -f:*)",
     "Bash(git push --delete:*)", "Bash(git push -d:*)",
 )  # fmt: skip
+ASK_ALLOWED_TOOLS = (
+    "Agent", "Read", "Write", "Glob", "Grep", "Bash(uv run open-interpretability:*)",
+)  # fmt: skip
+ASK_DENIED_TOOLS = (
+    *DENIED_TOOLS, "Edit", "Skill", "WebFetch", "WebSearch", "Bash(git:*)", "Bash(gh:*)",
+    "Bash(make:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)",
+    "Bash(jq:*)", "Bash(uv run open-interpretability evidence push:*)",
+)  # fmt: skip
+ASK_READONLY_ALLOWED_TOOLS = ("Agent", "Read", "Write", "Glob", "Grep")
+ASK_READONLY_DENIED_TOOLS = ("Bash", "Edit", "Skill", "WebFetch", "WebSearch")
 TOOLS = {
     "experiment": (ALLOWED_TOOLS, DENIED_TOOLS),
     "issue": (ISSUE_ALLOWED_TOOLS, ISSUE_DENIED_TOOLS),
+    "ask": (ASK_ALLOWED_TOOLS, ASK_DENIED_TOOLS),
+    "ask-readonly": (ASK_READONLY_ALLOWED_TOOLS, ASK_READONLY_DENIED_TOOLS),
 }
+# The rules that end the prompt of every experiment session, from the script or from
+# `explain --run`. The printed steps hold every command and path, so the driver needs no
+# skill file. These are the rules that the steps don't print. In 37 sessions on 2026-12-04,
+# each experiment had 11.6 failed calls. The session refuses commands of other shapes, and
+# drivers checked or waited on workers and subagents (#9216).
+SESSION_RULES = """Rules for this session:
+- The printed steps are complete, with every command and path filled in. Follow them in
+  order. Don't read the skill files: these rules hold what the steps don't print.
+- Run each step's command as given, one command per Bash call. Don't add `cd`, `&&`, `;`,
+  pipes, `tee`, a redirection, `export`, `env` or a `NAME=value` prefix, and don't write
+  files outside the worktree. The session refuses such a command (#6145).
+- The model steps start the model worker themselves, and the session sets its socket
+  already. Don't start, check or stop the worker.
+- Give each subagent only the path of its prompt. A subagent tells you when it finishes:
+  don't wait for it with `sleep`, `Monitor`, `McpTaskCheck` or `TaskStop`.
+- Write each model ID as `external/<the bare lowercase name that the subagent reports>`,
+  for example `external/claude-haiku-5-5`."""
 COSTS_ENV = "OPENINTERPRETABILITY_COSTS_LOG"
 
 # Compact a session's context before it nears the full window (#8393).
@@ -82,6 +111,7 @@ class Session:
     tools: str = "experiment"  # a key of TOOLS
     stream: bool = False  # stream-json: one event per line, as they happen (#8420)
     harness: str = "claude"  # or "agy", Google's Antigravity CLI (#8430)
+    rules: bool = True  # an experiment driver gets SESSION_RULES; `ask` hands one prompt over
 
     def command(self, env: dict[str, str] | None = None, prompt: str = "") -> list[str]:
         """The command line: the provider wrapper, ``claude`` and its arguments.
@@ -142,7 +172,9 @@ class Session:
         Returns:
             The exit code; not 0 when the session failed, for example at a usage limit.
         """
-        env = session_env(os.environ, ledger)
+        if self.tools == "experiment" and self.rules:
+            prompt = f"{prompt.rstrip()}\n\n{SESSION_RULES}\n"
+        env = session_env(os.environ, ledger, cwd)
         if self.harness == "agy":  # Antigravity always streams, so its result is translated
             env[PRODUCT_ENV] = AGY_PRODUCT  # always: it marks reviews without the hook (#8430)
         if not self.stream and self.harness != "agy":
@@ -320,21 +352,25 @@ def _cut(line: str) -> str:
     return line if len(line) <= WIDTH else line[: WIDTH - 1] + "…"
 
 
-def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, str]:
+def session_env(
+    base: dict[str, str] | os._Environ, ledger: Path, cwd: Path | None = None
+) -> dict[str, str]:
     """The session's environment: ``base``, its ledger, caps, sockets and its GitHub token.
 
     Args:
         base: The environment to start from.
         ledger: The costs ledger.
+        cwd: The worktree that the session works in, for its own worker socket.
 
     Returns:
         A new environment. ``$OPENINTERPRETABILITY_SESSION_GH_TOKEN``, when set, becomes
         ``GH_TOKEN``, so ``gh`` in the session uses that token, not the user's login.
         ``$CLAUDE_CODE_AUTO_COMPACT_WINDOW`` is :data:`COMPACT_WINDOW` unless ``base`` sets it.
-        ``$OPENINTERPRETABILITY_WORKER`` is the worker's default socket unless ``base`` sets
+        ``$OPENINTERPRETABILITY_WORKER`` is the worktree's worker socket unless ``base`` sets
         it. A session's tools allow ``uv run open-interpretability`` but no ``export``, so
-        the session can't set it itself (#3258). With no worker on that socket, a command
-        runs in its own process.
+        the session can't set it itself (#3258). With no worker on that socket, the first
+        model step starts one (#9216). Each worktree has its own socket, so that two loops
+        don't share a worker that runs one worktree's code.
 
     Examples:
         >>> env = session_env({TOKEN_ENV: "t"}, Path("c.jsonl"))
@@ -346,12 +382,15 @@ def session_env(base: dict[str, str] | os._Environ, ledger: Path) -> dict[str, s
         '50000'
         >>> session_env({}, Path("c.jsonl"))[WORKER_ENV] == str(default_socket())
         True
+        >>> env = session_env({}, Path("c.jsonl"), Path("w"))
+        >>> env[WORKER_ENV] == str(default_socket(Path("w")))
+        True
         >>> session_env({WORKER_ENV: "/tmp/w.sock"}, Path("c.jsonl"))[WORKER_ENV]
         '/tmp/w.sock'
     """
     env = {
         COMPACT_ENV: COMPACT_WINDOW,
-        WORKER_ENV: str(default_socket()),
+        WORKER_ENV: str(default_socket(cwd)),
         **base,
         COSTS_ENV: str(ledger),
     }

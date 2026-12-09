@@ -42,6 +42,9 @@ def training_texts(scan_corpus: Path) -> tuple[list[str], list[str], int]:
     """Return pile-10k's documents outside the scan corpus, as training and validation sets.
 
     Also returns how many scan documents were left out.
+
+    Args:
+        scan_corpus: JSONL file of scan documents to exclude from training.
     """
     import pyarrow.parquet as pq
     from huggingface_hub import hf_hub_download
@@ -55,7 +58,14 @@ def training_texts(scan_corpus: Path) -> tuple[list[str], list[str], int]:
 
 
 def sequences(tokenizer, texts: list[str], seq_len: int, seed: int) -> list[list[int]]:
-    """Every document cut into pieces of at most ``seq_len`` tokens, in a seeded order."""
+    """Every document cut into pieces of at most ``seq_len`` tokens, in a seeded order.
+
+    Args:
+        tokenizer: Model tokenizer that maps text strings to token IDs.
+        texts: Document strings to tokenize and split.
+        seq_len: Maximum token count per output sequence.
+        seed: Random seed for shuffling the split sequences.
+    """
     pieces = []
     for ids in tokenizer(texts, add_special_tokens=False)["input_ids"]:
         pieces += [ids[i : i + seq_len] for i in range(0, len(ids), seq_len)]
@@ -65,12 +75,22 @@ def sequences(tokenizer, texts: list[str], seq_len: int, seed: int) -> list[list
 
 
 class _Stop(Exception):
+    """Signal to stop the forward pass after the last target layer."""
+
     pass
 
 
 @torch.no_grad()
-def mlp_io(runner, rows: list[list[int]], layers: list[int]) -> dict[int, tuple]:
-    """Each layer's MLP input and output on every token but each row's first, ``[T, d]``."""
+def mlp_io(  # long-function: nested hook docstrings
+    runner, rows: list[list[int]], layers: list[int]
+) -> dict[int, tuple]:
+    """Each layer's MLP input and output on every token but each row's first, ``[T, d]``.
+
+    Args:
+        runner: Model runner that exposes target MLP hooks.
+        rows: Token ID sequences to pass through the model.
+        layers: Layer indices to record inputs and outputs from.
+    """
     width = max(map(len, rows))
     ids = torch.zeros(len(rows), width, dtype=torch.long)
     mask = torch.zeros(len(rows), width, dtype=torch.bool)
@@ -84,10 +104,28 @@ def mlp_io(runner, rows: list[list[int]], layers: list[int]) -> dict[int, tuple]
     last = max(layers)
 
     def read(layer):
+        """Return a pre-hook that records MLP inputs for ``layer``.
+
+        Args:
+            layer: Layer index to record inputs from.
+        """
         return lambda _m, args: seen[layer].append(args[0][keep].float())
 
     def write(layer):
+        """Return a forward hook that records MLP outputs for ``layer``.
+
+        Args:
+            layer: Layer index to record outputs from.
+        """
+
         def hook(_m, _a, out):
+            """Record the MLP output and stop at the last layer.
+
+            Args:
+                _m: Hooked module, unused.
+                _a: Positional module inputs, unused.
+                out: Module output tensor to record.
+            """
             seen[layer].append(out[keep].float())
             if layer == last:
                 raise _Stop
@@ -108,7 +146,16 @@ def mlp_io(runner, rows: list[list[int]], layers: list[int]) -> dict[int, tuple]
 
 
 class TopKTranscoder(nn.Module):
-    """Trains on inputs and outputs scaled to an average norm of sqrt(d)."""
+    """Trains on inputs and outputs scaled to an average norm of sqrt(d).
+
+    Args:
+        d_in: Input dimension of each MLP activation vector.
+        d_out: Output dimension of each MLP output vector.
+        n: Number of dictionary latents in the transcoder.
+        k: Active latent count kept per token by top-k selection.
+        k_aux: Auxiliary latent count used to revive dead latents.
+        generator: Random generator for initializing decoder directions.
+    """
 
     def __init__(self, d_in: int, d_out: int, n: int, k: int, k_aux: int, generator):
         super().__init__()
@@ -125,11 +172,22 @@ class TopKTranscoder(nn.Module):
         self.register_buffer("scale_out", torch.tensor(0.0))
 
     def pre(self, x: torch.Tensor) -> torch.Tensor:
-        """The latents' pre-activations for ``x``."""
+        """The latents' pre-activations for ``x``.
+
+        Args:
+            x: Scaled MLP input tensor.
+        """
         return x @ self.w_enc + self.b_enc
 
     def loss(self, x: torch.Tensor, y: torch.Tensor, dead_after: int, aux_coef: float) -> dict:
-        """The top-k reconstruction loss plus the AuxK loss, and its parts."""
+        """The top-k reconstruction loss plus the AuxK loss, and its parts.
+
+        Args:
+            x: Scaled MLP input tensor for the batch.
+            y: Scaled MLP output target tensor for the batch.
+            dead_after: Token count without firing before a latent counts as dead.
+            aux_coef: Weight on the AuxK loss term.
+        """
         pre = self.pre(x)
         top = pre.topk(self.k, dim=-1)
         acts = torch.zeros_like(pre).scatter(-1, top.indices, top.values.relu())
@@ -168,6 +226,9 @@ class TopKTranscoder(nn.Module):
         """Return the one JumpReLU threshold that keeps the k·T largest pre-activations.
 
         The pre-activations are of these T tokens. So the converted L0 is k on average.
+
+        Args:
+            x: Scaled held-out MLP input tensor.
         """
         pre = self.pre(x).relu().flatten().cpu()  # hundreds of millions of values
         keep = self.k * x.shape[0]
@@ -175,7 +236,13 @@ class TopKTranscoder(nn.Module):
 
     @torch.no_grad()
     def evaluate(self, x: torch.Tensor, y: torch.Tensor, threshold: float | None) -> dict:
-        """Explained variance and L0 on ``x``, with top-k or with the JumpReLU ``threshold``."""
+        """Explained variance and L0 on ``x``, with top-k or with the JumpReLU ``threshold``.
+
+        Args:
+            x: Scaled held-out MLP input tensor.
+            y: Scaled held-out MLP output target tensor.
+            threshold: JumpReLU threshold to test, or None for top-k mode.
+        """
         pre = self.pre(x)
         if threshold is None:
             top = pre.topk(self.k, dim=-1)
@@ -197,6 +264,9 @@ class TopKTranscoder(nn.Module):
 
         x is the raw MLP input, and the output is the raw MLP output. W_skip is
         ``[d_out, d_in]``, applied as ``x @ W_skip.T``.
+
+        Args:
+            threshold: JumpReLU firing threshold for exported latents.
         """
         s_in, s_out = float(self.scale_in), float(self.scale_out)
         n = self.b_enc.shape[0]
@@ -229,7 +299,11 @@ class TopKTranscoder(nn.Module):
 @click.option("--scan-corpus", type=click.Path(exists=True, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(**options):
-    """Train the transcoders and write each layer's weights and statistics."""
+    """Train the transcoders and write each layer's weights and statistics.
+
+    Args:
+        **options: Click option values used to populate ``Settings``.
+    """
     from openinterpretability.cli import _load_runner
 
     cfg = Settings(**options)
@@ -289,6 +363,11 @@ def lr_at(step: int, lr: float, steps: int) -> float:
 
     It warms up linearly over the first 10% of steps (at most 500). Then it is flat. Then
     it decays linearly to zero over the last 20%.
+
+    Args:
+        step: Zero-based optimizer step index.
+        lr: Peak learning rate after warmup.
+        steps: Total optimizer steps planned for training.
     """
     warmup, decay_from = min(500, steps // 10), int(steps * 0.8)
     if step < warmup:
@@ -303,6 +382,13 @@ def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> int:
 
     Each forward pass feeds every layer's transcoder. Returns the number of tokens trained
     on.
+
+    Args:
+        runner: Model runner that feeds MLP activations.
+        cfg: Training configuration settings.
+        tcs: Mapping from layer index to ``TopKTranscoder``.
+        rows: Shuffled token ID sequences for training.
+        budget: Maximum number of training tokens to process.
     """
     opts = {layer: torch.optim.Adam(tc.parameters(), lr=cfg.lr) for layer, tc in tcs.items()}
     steps = budget // cfg.batch
@@ -330,7 +416,17 @@ def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> int:
 
 
 def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dict:
-    """The optimiser steps for one layer on one forward pass; the last batch's loss terms."""
+    """Run optimizer steps for one layer on one pass and return the last batch's loss terms.
+
+    Args:
+        cfg: Training configuration settings.
+        tc: Target ``TopKTranscoder`` for this layer.
+        opt: Adam optimizer for ``tc``.
+        io: Pair of raw MLP input and output tensors.
+        order: Permutation indices that shuffle tokens in the pass.
+        step: Starting global optimizer step index.
+        steps: Total optimizer steps planned for training.
+    """
     x, y = io
     d = x.shape[-1]
     if float(tc.scale_in) == 0:  # average norm sqrt(d), from the first batch
@@ -350,7 +446,16 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
 
 
 def export_layer(cfg: Settings, layer: int, tc, io, excluded: int, seen: int) -> None:
-    """Choose the JumpReLU threshold, evaluate on held-out tokens, and write the weights."""
+    """Choose the JumpReLU threshold, evaluate on held-out tokens, and write the weights.
+
+    Args:
+        cfg: Training configuration settings.
+        layer: Target layer index for export.
+        tc: Trained ``TopKTranscoder`` for ``layer``.
+        io: Held-out pair of raw MLP input and output tensors.
+        excluded: Count of scan documents left out of training data.
+        seen: Total training tokens processed before export.
+    """
     from safetensors.torch import save_file
 
     x, y = io

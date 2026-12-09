@@ -21,11 +21,22 @@ RESOLUTIONS = ("additive",)  # merge strategies built so far; TIES and task vect
 
 
 def ancestors(patch_id: str, lookup: Lookup) -> list[Patch]:
-    """The patch and all its ancestors, parents before children (a topological order)."""
+    """The patch and all its ancestors, parents before children (a topological order).
+
+    Args:
+        patch_id: Content hash of the tip patch whose ancestry to walk.
+        lookup: Callback that loads a patch record by id.
+    """
     order: list[Patch] = []
     seen: set[str] = set()
 
     def visit(pid: str, path: tuple[str, ...]) -> None:
+        """Depth-first walk from ``pid``, checking for cycles along ``path``.
+
+        Args:
+            pid: Content hash of the patch currently visited.
+            path: Ancestor ids on the active recursion stack for cycle detection.
+        """
         if pid in path:
             raise PatchError(f"patch {pid[:12]} is its own ancestor")
         if pid in seen:
@@ -37,6 +48,7 @@ def ancestors(patch_id: str, lookup: Lookup) -> list[Patch]:
         order.append(patch)
 
     visit(patch_id, ())
+    # Replay installs every ancestor onto one model revision, so mixed bases cannot compose.
     bases = {p.base for p in order}
     if len(bases) != 1:
         raise PatchError(f"a patch chain mixes bases: {sorted(bases)}")
@@ -44,7 +56,12 @@ def ancestors(patch_id: str, lookup: Lookup) -> list[Patch]:
 
 
 def _merged(old: dict, new: dict) -> dict:
-    """``old`` with ``new``'s values, merging nested dicts."""
+    """``old`` with ``new``'s values, merging nested dicts.
+
+    Args:
+        old: Base parameter dictionary.
+        new: Override values to merge recursively onto ``old``.
+    """
     out = dict(old)
     for key, value in new.items():
         both = isinstance(value, dict) and isinstance(out.get(key), dict)
@@ -53,9 +70,19 @@ def _merged(old: dict, new: dict) -> dict:
 
 
 def _local(patch_id: str, op: Op) -> Op:
-    """``op`` with its gate and its composite gates written as full refs."""
+    """``op`` with its gate and its composite gates written as full refs.
+
+    Args:
+        patch_id: Content hash of the patch that owns ``op``.
+        op: Operation whose bare gate names are qualified with ``patch_id``.
+    """
 
     def full(name: str) -> str:
+        """Qualify a bare local gate name with ``patch_id``.
+
+        Args:
+            name: Bare op id or already qualified ``<patch-id>:<op-id>`` ref.
+        """
         return name if ":" in name else ref(patch_id, name)
 
     params = op.params
@@ -66,7 +93,12 @@ def _local(patch_id: str, op: Op) -> Op:
 
 
 def replay(patch_id: str, lookup: Lookup) -> list[tuple[str, Op]]:
-    """The ops that applying ``patch_id`` installs, in order, each with its full ref."""
+    """The ops that applying ``patch_id`` installs, in order, each with its full ref.
+
+    Args:
+        patch_id: Content hash of the patch tip to replay from the base model.
+        lookup: Callback that loads a patch record by id.
+    """
     ops: list[tuple[str, Op]] = []
     for patch in ancestors(patch_id, lookup):
         for raw in patch.ops:
@@ -84,11 +116,22 @@ def replay(patch_id: str, lookup: Lookup) -> list[tuple[str, Op]]:
 
 
 def _retuned(old: Op, setter: Op) -> Op:
+    """Return a copy of ``old`` with ``setter``'s parameter overrides merged in.
+
+    Args:
+        old: Existing operation in the replayed history.
+        setter: ``set`` operation carrying parameter updates in ``params["params"]``.
+    """
     return old.model_copy(update={"params": _merged(old.params, setter.params["params"])})
 
 
 def _reordered(ops: list[tuple[str, Op]], order: Sequence[str]) -> list[tuple[str, Op]]:
-    """``ops`` with the named refs moved, among their own places, into ``order``."""
+    """``ops`` with the named refs moved, among their own places, into ``order``.
+
+    Args:
+        ops: Current replayed ``(ref, op)`` list.
+        order: Desired relative sequence of existing op refs.
+    """
     places = [i for i, (r, _) in enumerate(ops) if r in order]
     if len(places) != len(order):
         raise PatchError("an order op names refs that the history doesn't hold")
@@ -100,7 +143,12 @@ def _reordered(ops: list[tuple[str, Op]], order: Sequence[str]) -> list[tuple[st
 
 
 def _check_targets(op: Op, ops: list[tuple[str, Op]]) -> None:
-    """A ``set`` or ``drop`` op must name ops that the history holds when it applies."""
+    """A ``set`` or ``drop`` op must name ops that the history holds when it applies.
+
+    Args:
+        op: Operation about to apply during replay.
+        ops: Live ``(ref, op)`` entries already in the replayed history.
+    """
     if op.type in ("set", "drop"):
         live = {r for r, _ in ops}
         missing = [t for t in op.targets if t not in live]
@@ -109,12 +157,23 @@ def _check_targets(op: Op, ops: list[tuple[str, Op]]) -> None:
 
 
 def log(patch_id: str, lookup: Lookup) -> list[Patch]:
-    """The patch's history, newest first."""
+    """The patch's history, newest first.
+
+    Args:
+        patch_id: Content hash of the tip patch.
+        lookup: Callback that loads a patch record by id.
+    """
     return list(reversed(ancestors(patch_id, lookup)))
 
 
 def diff(a: str, b: str, lookup: Lookup) -> dict[str, list[str]]:
-    """The ops that only ``a`` applies, only ``b`` applies, and both with other params."""
+    """The ops that only ``a`` applies, only ``b`` applies, and both with other params.
+
+    Args:
+        a: Content hash of the left patch tip to compare.
+        b: Content hash of the right patch tip to compare.
+        lookup: Callback that loads a patch record by id.
+    """
     left, right = dict(replay(a, lookup)), dict(replay(b, lookup))
     changed = [r for r in left.keys() & right.keys() if left[r].params != right[r].params]
     return {"only_a": sorted(left.keys() - right.keys()),
@@ -131,26 +190,48 @@ class Conflict:
 
 
 def _since(tip: str, common: set[str], lookup: Lookup) -> list[tuple[str, Op]]:
-    """The ops that a branch applies beyond the patches both sides share."""
+    """The ops that a branch applies beyond the patches both sides share.
+
+    Args:
+        tip: Content hash of the branch tip to replay.
+        common: Patch ids shared by both branches being compared.
+        lookup: Callback that loads a patch record by id.
+    """
     shared = {r for pid in common for r, _ in replay(pid, lookup)}
     return [(r, op) for r, op in replay(tip, lookup) if r not in shared]
 
 
 def _rows(op: Op) -> set[int] | None:
-    """The rows or columns a sparse edit touches, or None for the whole parameter."""
+    """The rows or columns a sparse edit touches, or None for the whole parameter.
+
+    Args:
+        op: Weight operation to inspect for sparse index entries.
+    """
     if op.type != "sparse_add":
         return None
     return {int(i) for i in op.params["index"]}
 
 
 def _overlap(a: Op, b: Op) -> bool:
+    """Return whether two weight ops touch any overlapping parameter entries.
+
+    Args:
+        a: Weight operation from the left branch.
+        b: Weight operation from the right branch.
+    """
     ra, rb = _rows(a), _rows(b)
     same_axis = a.params.get("axis") == b.params.get("axis")
     return ra is None or rb is None or not same_axis or bool(ra & rb)
 
 
 def conflicts(left: str, right: str, lookup: Lookup) -> list[Conflict]:
-    """Parameter, order and footprint conflicts between two branch tips."""
+    """Parameter, order and footprint conflicts between two branch tips.
+
+    Args:
+        left: Content hash of the first branch tip.
+        right: Content hash of the second branch tip.
+        lookup: Callback that loads a patch record by id.
+    """
     common = {p.id for p in ancestors(left, lookup)} & {p.id for p in ancestors(right, lookup)}
     a, b = _since(left, common, lookup), _since(right, common, lookup)
     found = []
@@ -170,9 +251,21 @@ def conflicts(left: str, right: str, lookup: Lookup) -> list[Conflict]:
 
 
 def _footprints(left: str, right: str, common: set[str], lookup: Lookup) -> list[Conflict]:
-    """Units in both sides' footprints: they need the merged interference check."""
+    """Units in both sides' footprints: they need the merged interference check.
+
+    Args:
+        left: Content hash of the first branch tip.
+        right: Content hash of the second branch tip.
+        common: Shared ancestor patch ids excluded from each side's footprint.
+        lookup: Callback that loads a patch record by id.
+    """
 
     def units(tip: str) -> dict[str, str]:
+        """Map each footprint unit outside ``common`` to the patch that touched it.
+
+        Args:
+            tip: Content hash of the branch tip to scan.
+        """
         return {u: p.id for p in ancestors(tip, lookup) if p.id not in common
                 for u in p.evidence.get("footprint", [])}  # fmt: skip
 
@@ -187,6 +280,13 @@ def merge(parents: Sequence[str], ops: Sequence[Op], message: dict[str, Any], lo
     ``message["resolution"]`` resolves parameter conflicts (:data:`RESOLUTIONS`). An
     ``order`` op in ``ops`` resolves the order conflicts whose refs it names. A footprint
     conflict doesn't block the merge, but the message records it for the merge's own checks.
+
+    Args:
+        parents: Two or more parent patch ids sharing one base model.
+        ops: Merge operations, such as ``order`` ops resolving order conflicts.
+        message: Merge metadata dict, including ``resolution`` when needed.
+        lookup: Callback that loads a patch record by id.
+        provenance: Optional provenance metadata dict recorded on the merge patch.
     """
     if len(parents) < 2:
         raise PatchError("a merge has two or more parents")
@@ -211,7 +311,15 @@ def merge(parents: Sequence[str], ops: Sequence[Op], message: dict[str, Any], lo
 
 def revert(patch_id: str, refs: Sequence[str], message: dict[str, Any], lookup: Lookup,
            provenance: dict[str, Any] | None = None) -> Patch:  # fmt: skip
-    """A patch on ``patch_id`` that drops the ops ``refs`` from the replayed history."""
+    """A patch on ``patch_id`` that drops the ops ``refs`` from the replayed history.
+
+    Args:
+        patch_id: Content hash of the parent patch to revert on top of.
+        refs: Full op refs to remove from the replayed history.
+        message: Metadata dict describing why the ops are reverted.
+        lookup: Callback that loads a patch record by id.
+        provenance: Optional provenance metadata dict recorded on the revert patch.
+    """
     live = {r for r, _ in replay(patch_id, lookup)}
     missing = [r for r in refs if r not in live]
     if missing:
@@ -225,9 +333,15 @@ def revert(patch_id: str, refs: Sequence[str], message: dict[str, Any], lookup: 
 def rebase(chain: Sequence[str], onto: str | None, base: str, lookup: Lookup) -> list[Patch]:
     """Copies of ``chain`` (oldest first, each the child of the one before) on a new parent.
 
-    ``onto`` is the new parent, or None for the base itself; ``base`` is the new base
+    ``onto`` is the new parent, or None for the base itself. ``base`` is the new base
     revision. Each copy links its original (``rebased_from``), drops its evidence, which
     must be run again, and has its refs to earlier copies rewritten.
+
+    Args:
+        chain: Patch ids to replay in order, oldest first.
+        onto: New parent patch id, or None to start directly from ``base``.
+        base: New base model specifier formatted as ``<model>@<revision>``.
+        lookup: Callback that loads a patch record by id.
     """
     renamed: dict[str, str] = {}
     out: list[Patch] = []
@@ -244,7 +358,19 @@ def rebase(chain: Sequence[str], onto: str | None, base: str, lookup: Lookup) ->
 
 
 def _renamed(op: Op, renamed: dict[str, str]) -> Op:
+    """Rewrite gate and target refs on ``op`` using the rebased patch id map.
+
+    Args:
+        op: Original operation whose refs may point to earlier patches in the chain.
+        renamed: Mapping from original patch ids to their new rebased ids.
+    """
+
     def fix(name: str) -> str:
+        """Replace the patch id prefix of ``name`` if it was rebased.
+
+        Args:
+            name: Target or gate ref string to rewrite when its patch id changed.
+        """
         pid, _, rest = name.partition(":")  # pragma: no mutate, equivalent: one colon in a ref
         return f"{renamed[pid]}:{rest}" if rest and pid in renamed else name
 

@@ -12,6 +12,9 @@ from dataclasses import dataclass
 
 from openinterpretability.core.schemas import DictionarySite
 
+# Revision tag for weights stored only on local disk, not on the Hugging Face Hub.
+LOCAL_REVISION = "local"
+
 
 @dataclass(frozen=True)
 class DictionarySpec:
@@ -279,7 +282,7 @@ DICTIONARIES: dict[str, DictionarySpec] = {
         model_name="openai-community/gpt2",
         kind="spd",
         repo="exchange/gpt2-spd-both-split4-50k",
-        revision="local",
+        revision=LOCAL_REVISION,
         path="layer_{layer}.safetensors",
         layers=tuple(range(12)),
         input_site="mlp_hidden",

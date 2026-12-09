@@ -45,7 +45,7 @@ def _turns(monkeypatch, verdicts, follow_up=True):
     monkeypatch.setattr(el, "steps", lambda *a, **k: ["claim", "work", "post"])
     monkeypatch.setattr(el, "say", lambda text: None)
 
-    def run_work(work, kind, key):
+    def run_work(work, kind, key, run=None):
         calls.append(kind)
         return next(later)
 
@@ -135,10 +135,16 @@ def test_the_next_turn_revises_the_last_record(record, tmp_path):
     assert out.exit_code == 0, out.output
     assert "Next turn: revise" in out.output and "no claim" in out.output
     assert "Claim" not in out.output.split("Steps", 1)[1]
+    by_key = CliRunner().invoke(  # the claim key, with "-" for "/", names the unit too
+        cli, ["next", "--wiki-dir", str(tmp_path), "--continue", slug.replace("/", "-")]
+    )
+    assert by_key.exit_code == 0, by_key.output
+    assert f"Next turn: revise on {slug}." in by_key.output
     missing = CliRunner().invoke(
         cli, ["next", "--wiki-dir", str(tmp_path), "--continue", "x/L0/N1"]
     )
-    assert missing.exit_code != 0 and "no superseding follow-up" in missing.output
+    assert missing.exit_code == 1
+    assert f"x/L0/N1 has no records in {tmp_path}: check the slug." in missing.output
 
 
 def test_a_verified_unit_has_no_next_turn(record, tmp_path):
@@ -177,5 +183,7 @@ def test_an_exhausted_unit_has_no_next_turn_and_says_why(record, tmp_path):
     assert uv.next_turn(slug, tmp_path) is None
     out = CliRunner().invoke(cli, ["next", "--wiki-dir", str(tmp_path), "--continue", slug])
     why = exhaustion(["NEEDS_REVISION"] * EXHAUST_AFTER)
-    assert out.exit_code != 0
-    assert f"{slug} has no superseding follow-up ({why}): the draw ends here." in out.output
+    assert out.exit_code == 0  # the draw's normal end, not a failed call (#9216)
+    assert out.output.endswith(
+        f"\n{slug} has no superseding follow-up ({why}): the draw ends here.\n"
+    )

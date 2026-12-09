@@ -137,7 +137,11 @@ _ATTACH_RIGHT = re.compile(r"[(\[{$]")
 
 
 def join_words(words: Sequence[str]) -> tuple[str, list[tuple[int, int]]]:
-    """Pre-tokenised words as text, with each word's characters [start, end)."""
+    """Pre-tokenised words as text, with each word's characters [start, end).
+
+    Args:
+        words: Pre-tokenised word strings to join.
+    """
     text, offsets = "", []
     for i, word in enumerate(words):
         if i and not (_ATTACH_LEFT.fullmatch(word) or _ATTACH_RIGHT.fullmatch(words[i - 1])):
@@ -155,6 +159,11 @@ def locate_words(
     The words of a multiword token (French "du" = "de" + "le") share its surface form's
     characters. ``None`` if a word isn't where it should be, because that would misplace
     every label after it.
+
+    Args:
+        text: Original sentence text.
+        words: Token strings in sentence order.
+        mwt: Multiword token records mapping index ranges to surface forms.
     """
     fused = {}
     for token in mwt or ():
@@ -181,6 +190,10 @@ def group_sentences(sentences: Sequence[Sentence], max_chars: int) -> list[tuple
     A new document starts at each new source document, or when the next sentence wouldn't
     fit. Newlines separate paragraphs, and a space separates the sentences in one. A
     sentence longer than ``max_chars`` is cut, and its spans with it.
+
+    Args:
+        sentences: Annotated sentences in source order.
+        max_chars: Character limit for each joined document.
     """
     docs: list[tuple[str, list[Span]]] = []
     text, spans = "", []
@@ -203,12 +216,23 @@ def group_sentences(sentences: Sequence[Sentence], max_chars: int) -> list[tuple
 
 
 def tag_matches(tag: str, label: str) -> bool:
-    """True when ``tag`` is ``label``, or ``label`` with a ``:subtype`` (``nmod:poss``)."""
+    """True when ``tag`` is ``label``, or ``label`` with a ``:subtype`` (``nmod:poss``).
+
+    Args:
+        tag: Annotated tag string from the dataset.
+        label: Target concept label to match against.
+    """
     return tag == label or tag.split(":")[0] == label
 
 
 def _tag(tag, names: list[str] | None, bio: bool) -> str | None:
-    """A word's or row's label as text, or ``None`` for none (``O``, ``_``)."""
+    """A word's or row's label as text, or ``None`` for none (``O``, ``_``).
+
+    Args:
+        tag: Raw integer or string tag value, or ``None``.
+        names: ClassLabel name table for integer tags, or ``None``.
+        bio: When ``True``, strip leading ``B-`` and ``I-`` prefixes.
+    """
     if tag is None:
         return None
     tag = names[tag] if names is not None and isinstance(tag, int) else str(tag)
@@ -222,6 +246,10 @@ def class_names(schema, column: str) -> list[str] | None:
 
     Parquet stores them as integers. The names are in the file's ``huggingface`` schema
     metadata.
+
+    Args:
+        schema: Arrow schema read from the Parquet file.
+        column: Feature column name to inspect.
     """
     meta = (schema.metadata or {}).get(b"huggingface")
     if meta is None:
@@ -232,6 +260,13 @@ def class_names(schema, column: str) -> list[str] | None:
 
 
 def _read_rows(fs, paths: Sequence[str], columns: Sequence[str]) -> tuple[list[dict], list | None]:
+    """Read ``columns`` from Parquet ``paths`` and return rows with ClassLabel names.
+
+    Args:
+        fs: Filesystem object that opens each Parquet file.
+        paths: Parquet file paths to read in sorted order.
+        columns: Column names to load, with the label column last.
+    """
     rows, names = [], None
     for path in sorted(paths):
         with fs.open(path, "rb") as fh:
@@ -242,7 +277,15 @@ def _read_rows(fs, paths: Sequence[str], columns: Sequence[str]) -> tuple[list[d
 
 
 def _documents(preset: ConceptPreset, column: str, rows, names, max_chars: int):
-    """The split's documents, each with a span per tagged word or class."""
+    """The split's documents, each with a span per tagged word or class.
+
+    Args:
+        preset: Dataset preset describing layout and columns.
+        column: Label column name to read from each row.
+        rows: Raw dataset row dicts from Parquet.
+        names: ClassLabel name table for integer tags, or ``None``.
+        max_chars: Character limit for each output document.
+    """
     if preset.layout == "document":
         docs = []
         for row in rows:
@@ -263,6 +306,7 @@ def _documents(preset: ConceptPreset, column: str, rows, names, max_chars: int):
             comments = row.get("comments") or []
             newdoc = any(c.startswith("newdoc") for c in comments)
             newpar = newdoc or any(c.startswith("newpar") for c in comments)
+        # Skip empty or misaligned sentences so bad offsets do not shift later spans.
         if not words or offsets is None:
             skipped += 1
             continue
@@ -299,7 +343,15 @@ def load_split(
     column: str | None = None,
     max_chars: int = 3000,
 ) -> LoadedSplit:
-    """A preset's split at a pinned commit, as labelled documents."""
+    """A preset's split at a pinned commit, as labelled documents.
+
+    Args:
+        name: Key in :data:`CONCEPT_PRESETS`.
+        split: Dataset split override, or ``None`` for the preset default.
+        subset: Treebank subset override, or ``None`` for the preset default.
+        column: Label column override, or ``None`` for the preset default.
+        max_chars: Character limit for each loaded document.
+    """
     from huggingface_hub import HfApi, HfFileSystem
 
     preset = CONCEPT_PRESETS[name]
@@ -342,6 +394,13 @@ def sample_concept(
     """Return up to ``documents`` documents with the spans of ``label``, in split order.
 
     With ``balance``, half (rounded up) have a span and half don't, where there are enough.
+
+    Args:
+        docs: Labelled documents with all concept spans.
+        label: Concept label whose spans to keep.
+        documents: Maximum number of documents to return.
+        seed: Random seed for deterministic sampling.
+        balance: When ``True``, sample equal positive and negative document counts.
     """
     marked = [[(s.start, s.end) for s in spans if tag_matches(s.label, label)] for _, spans in docs]
     rng = random.Random(seed)
@@ -367,7 +426,19 @@ def build_concept(
     seed: int = 0,
     max_chars: int = 3000,
 ) -> ConceptSource:
-    """Write ``label``'s concept set from preset ``name`` and its source sidecar."""
+    """Write ``label``'s concept set from preset ``name`` and its source sidecar.
+
+    Args:
+        name: Key in :data:`CONCEPT_PRESETS`.
+        label: Target concept label to extract.
+        out: Output JSONL path for the concept set.
+        split: Dataset split override, or ``None`` for the preset default.
+        subset: Treebank subset override, or ``None`` for the preset default.
+        column: Label column override, or ``None`` for the preset default.
+        documents: Maximum number of documents to sample.
+        seed: Random seed for deterministic sampling.
+        max_chars: Character limit for each document.
+    """
     preset = CONCEPT_PRESETS[name]
     loaded = load_split(name, split=split, subset=subset, column=column, max_chars=max_chars)
     counts = loaded.counts()
@@ -375,6 +446,7 @@ def build_concept(
         known = ", ".join(tag for tag, _ in counts.most_common())
         raise ValueError(f"no {label!r} labels in {name}; it has: {known}")
     level = "document" if preset.layout == "document" else "token"
+    # Balance document classes because one class can be sparse across the full split.
     rows = sample_concept(loaded.docs, label, documents, seed, balance=level == "document")
     data = "".join(
         json.dumps({"text": text, "spans": [list(s) for s in spans]}, ensure_ascii=False) + "\n"

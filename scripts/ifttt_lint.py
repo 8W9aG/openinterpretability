@@ -30,6 +30,11 @@ HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.M)
 
 
 def _git(*args: str) -> str | None:
+    """Run ``git`` with ``args`` and return stdout, or ``None`` if it fails.
+
+    Args:
+        *args: Arguments passed to ``git``.
+    """
     done = subprocess.run(["git", *args], capture_output=True, text=True)
     return done.stdout if done.returncode == 0 else None
 
@@ -39,6 +44,9 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
 
     A hunk that only removes lines marks the line after the removal, so a removal
     inside a block counts as a change to it.
+
+    Args:
+        diff: Raw ``git diff -U0`` text to parse.
     """
     out: dict[str, set[int]] = {}
     for part in re.split(r"^diff --git ", diff, flags=re.M)[1:]:
@@ -56,7 +64,11 @@ def changed_lines(diff: str) -> dict[str, set[int]]:
 
 
 def blocks(text: str) -> list[tuple[int, int, list[str]]]:
-    """``(first line, last line, targets)`` of each IfChange block, 1-based and inclusive."""
+    """``(first line, last line, targets)`` of each IfChange block, 1-based and inclusive.
+
+    Args:
+        text: File content to scan for ``IfChange`` and ``ThenChange`` markers.
+    """
     found, start = [], None
     for number, line in enumerate(text.splitlines(), 1):
         if IF_CHANGE in line:
@@ -69,7 +81,12 @@ def blocks(text: str) -> list[tuple[int, int, list[str]]]:
 
 
 def problems(changed: dict[str, set[int]], root: Path = Path(".")) -> list[str]:
-    """What fails: a block changed without its targets, or a target that doesn't exist."""
+    """What fails: a block changed without its targets, or a target that doesn't exist.
+
+    Args:
+        changed: Map from repository-relative file paths to changed 1-based line numbers.
+        root: Repository root directory used to resolve file and target paths.
+    """
     out = []
     for path, lines in sorted(changed.items()):
         file = root / path

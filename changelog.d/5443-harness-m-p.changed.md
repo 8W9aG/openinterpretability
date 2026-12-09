@@ -1,0 +1,1 @@
+- Describe every argument and missing private docstring across `openinterpretability/harness/` M–P (`manifold.py`, `memory.py`, `moe.py`, `patcher.py`, `patchscope.py`, `prepare.py`, `probing.py`, plus extracted helpers `memory_helpers.py` and `probing_scores.py`) (#5443).

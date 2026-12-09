@@ -11,6 +11,11 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, with_model_options
+from openinterpretability.core.probing import (
+    BOOTSTRAP_RESAMPLES,
+    RANDOM_DIRECTIONS,
+    THIN_POSITIVES,
+)
 
 
 @cli.command("probe-compare")
@@ -36,10 +41,26 @@ from openinterpretability.cli import cli, with_model_options
 @click.option("--max-negative", default=8000, show_default=True, type=click.IntRange(1))
 @click.option("--seed", default=0, show_default=True, type=int)
 @click.option(
+    "--resamples",
+    default=BOOTSTRAP_RESAMPLES,
+    show_default=True,
+    type=click.IntRange(1),
+    help="Bootstrap resamples of the held-out documents, for each score's interval.",
+)
+@click.option(
     "--intervene",
     is_flag=True,
     help="Also steer with and project out each residual direction (mass-mean, logistic, "
     "the pole's write) at the layer, and measure a readout at the last block.",
+)
+@click.option(
+    "--random-directions",
+    "n_random",
+    default=RANDOM_DIRECTIONS,
+    show_default=True,
+    type=click.IntRange(0),
+    help="With --intervene: how many random unit directions (seeds 0 to N-1) to steer "
+    "and project at the same size, as the control for general damage.",
 )
 @click.option(
     "--random-init",
@@ -62,7 +83,9 @@ def probe_compare(
     max_positive,
     max_negative,
     seed,
+    resamples,
     intervene,
+    n_random,
     random_init,
     out,
     device,
@@ -77,6 +100,24 @@ def probe_compare(
     partly carried by it. With --intervene, it also runs the manipulation and termination
     tests on the residual directions. With --random-init, every probe and the pole index
     read a copy of the model with fresh weights, on the same tokens.
+
+    Args:
+        record: Path to the verified ``AuditRecord`` JSON file.
+        train_path: Path to the labelled JSONL training dataset.
+        test_path: Optional held-out JSONL test dataset path.
+        concept: Name of the concept that the dataset spans mark.
+        test_share: Fraction of training documents held out when ``test_path`` is None.
+        window_tokens: Token length of each evaluation window.
+        max_positive: Maximum positive token examples used for probing.
+        max_negative: Maximum negative token examples used for probing.
+        seed: Random seed for document splits and bootstrap resampling.
+        resamples: Number of bootstrap resamples for score intervals.
+        intervene: Run steering and projection interventions on residual directions.
+        n_random: Number of random unit directions to test under ``--intervene``.
+        random_init: Optional seed to probe a freshly initialized model copy.
+        out: Output path for the ``ProbeComparison`` JSON report.
+        device: Device string for loading the model.
+        dtype: Floating-point dtype name for loading the model.
     """
     from openinterpretability.core.probing import ProbeComparison
     from openinterpretability.core.schemas import AuditRecord
@@ -97,6 +138,8 @@ def probe_compare(
             max_negative=max_negative,
             seed=seed,
             intervene=intervene,
+            resamples=resamples,
+            n_random=n_random,
         )
     except ValueError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -137,7 +180,16 @@ def _runner(sub, device: str, dtype: str, random_init: int | None):
 
 
 def _split(runner, train_path: Path, test_path, test_share: float, window_tokens: int, seed):
-    """(training windows, test windows): a held-out source, or a split by document."""
+    """(training windows, test windows): a held-out source, or a split by document.
+
+    Args:
+        runner: Model runner providing the tokenizer for text windows.
+        train_path: Path to the labelled JSONL training file.
+        test_path: Optional path to a separate JSONL test file.
+        test_share: Fraction of training documents held out when ``test_path`` is None.
+        window_tokens: Token length of each window.
+        seed: Random seed for splitting documents.
+    """
     from openinterpretability.harness.probing import read_labels, split_documents, windows
 
     train_wins = windows(runner.tokenizer, read_labels(train_path), window_tokens)
@@ -147,18 +199,32 @@ def _split(runner, train_path: Path, test_path, test_share: float, window_tokens
 
 
 def _echo_summary(report, out: Path) -> None:
+    """Print a compact summary of ``report`` and its output path.
+
+    Args:
+        report: Computed ``ProbeComparison`` report to summarize.
+        out: Output file path where the report JSON was written.
+    """
     n, dense = report.neuron, report.sites[0].logistic
+    ci = n.balanced_accuracy_interval
     arm = "" if report.random_init_seed is None else f" (random init {report.random_init_seed})"
     click.echo(
-        f"{report.slug}{arm}: neuron BA {n.balanced_accuracy:.3f}"
+        f"{report.slug}{arm}: neuron BA {n.balanced_accuracy:.3f} [{ci.low:.3f}, {ci.high:.3f}]"
         f" (line {n.balanced_accuracy_at_line:.3f}, rank {n.rank})"
         f" vs hidden probe {dense.balanced_accuracy:.3f},"
         f" residual {report.sites[1].logistic.balanced_accuracy:.3f};"
         f" cos {report.sites[0].logistic_cosine:+.2f}; k needed {report.neurons_needed} → {out}"
     )
-    for d in report.causal.directions if report.causal else []:
+    # Below THIN_POSITIVES held-out positives one miss moves recall a lot (#3537).
+    if report.thin:
         click.echo(
-            f"  {d.direction}: termination gap {d.termination_gap:+.2f}"
+            f"  thin: {report.test_positive} held-out positives, fewer than {THIN_POSITIVES};"
+            " read the intervals, not the points"
+        )
+    for d in report.causal.directions if report.causal else []:
+        name = d.direction if d.seed is None else f"{d.direction} {d.seed}"
+        click.echo(
+            f"  {name}: termination gap {d.termination_gap:+.2f}"
             f" (KL {d.termination_kl:.3f}), raise {d.raise_shift:+.2f},"
             f" lower {d.lower_shift:+.2f}"
         )

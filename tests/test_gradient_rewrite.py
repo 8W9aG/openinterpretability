@@ -1,7 +1,6 @@
 """The #8790 rewrite of records with fields from wrong CUDA gradients."""
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -20,65 +19,6 @@ def test_parse_list_keeps_the_known_fields_only():
         + "\n"
     )
     assert gr.parse_list(text) == {"a.json": ("verdict.wiring",), "b.json": gr.FIELDS}
-
-
-@pytest.mark.parametrize(
-    ("before", "after", "fields", "expected"),
-    [
-        ('{"verdict": {"wiring": 1, "x": 2}}', '{"verdict": {"wiring": 3, "x": 2}}', True, True),
-        ('{"verdict": {"wiring": 1, "x": 2}}', '{"verdict": {"wiring": 3, "x": 4}}', True, False),
-        ('{"verdict": {"wiring": 1}}', '{"verdict": {"wiring": 1}}', True, False),
-        ('{"verdict": {"wiring": 1}}', '{"verdict": {"wiring": 3}}', False, False),
-        ('{"verdict": {"wiring": 1}}', "not json", True, False),
-        ('{"verdict": {"x": 1}}', '{"verdict": {"x": 1, "wiring": 3}}', True, False),
-        ('{"verdict": null}', '{"verdict": null, "y": 1}', True, False),
-    ],
-)
-def test_only_fields_changed(before, after, fields, expected):
-    names = ("verdict.wiring",) if fields else ()
-    assert gr.only_fields_changed(before, after, names) is expected
-
-
-def _git(*args):
-    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], check=True)
-
-
-@pytest.fixture
-def repo(tmp_path, monkeypatch):
-    """A git repository with one record, listed on ``main``."""
-    monkeypatch.chdir(tmp_path)
-    record = Path("wiki/r.json")
-    record.parent.mkdir()
-    record.write_text('{"verdict": {"wiring": 1, "x": 2}}\n')
-    gr.LIST.parent.mkdir(parents=True)
-    gr.LIST.write_text(json.dumps({"record": "wiki/r.json", "fields": ["verdict.wiring"]}) + "\n")
-    _git("init", "-q", "-b", "main")
-    _git("add", ".")
-    _git("commit", "-qm", "base")
-    return record
-
-
-def test_listed_at_reads_the_base_ref(repo):
-    gr.LIST.write_text("")  # a change on the branch is not read
-    assert gr.listed_at("main") == {"wiki/r.json": ("verdict.wiring",)}
-    assert gr.listed_at("nope") == {}
-
-
-def test_allowed_rewrite(repo):
-    listed = gr.listed_at("main")
-    repo.write_text('{"verdict": {"wiring": 3, "x": 2}}\n')
-    assert gr.allowed_rewrite(repo, "main", listed)
-    assert not gr.allowed_rewrite(repo, "main", {})
-    repo.write_text('{"verdict": {"wiring": 3, "x": 5}}\n')
-    assert not gr.allowed_rewrite(repo, "main", listed)
-    repo.unlink()
-    assert not gr.allowed_rewrite(repo, "main", listed)
-
-
-def test_allowed_rewrite_needs_the_record_on_the_base_ref(repo):
-    new = Path("wiki/new.json")
-    new.write_text('{"verdict": {"wiring": 3}}\n')
-    assert not gr.allowed_rewrite(new, "main", {"wiki/new.json": ("verdict.wiring",)})
 
 
 @pytest.mark.parametrize("ascii_", [True, False])
@@ -213,36 +153,8 @@ def test_rewrite_all_loads_each_model_when_the_key_changes(tmp_path, monkeypatch
     assert [k[0] for k in loads] == ["m", "n"]
 
 
-def test_without_rewrites_keeps_the_other_changes(repo):
-    other = Path("wiki/o.json")
-    other.write_text("{}\n")
-    assert gr.without_rewrites([repo, other], "main") == [repo, other]
-    repo.write_text('{"verdict": {"wiring": 3, "x": 2}}\n')
-    assert gr.without_rewrites([repo, other], "main") == [other]
-
-
-def test_shown_runs_git_show(monkeypatch):
-    calls = []
-
-    class Done:
-        stdout = b"text"
-
-    monkeypatch.setattr(gr.subprocess, "run", lambda *a, **k: calls.append((a, k)) or Done())
-    assert gr._shown("main", Path("a/b.json")) == "text"
-    assert calls == [((["git", "show", "main:a/b.json"],), {"capture_output": True})]
-
-
 def test_runner_key_reads_the_attention_of_the_unit(monkeypatch, record):
     from openinterpretability.harness import units
 
     monkeypatch.setattr(units, "attn_implementation", lambda ident: ident.model_name)
     assert gr._runner_key(record)[3] == "Qwen/Qwen2.5-0.5B"
-
-
-def test_without_blanks_the_listed_fields_only():
-    record = {"verdict": {"wiring": 1, "x": 2}, "submission": None}
-    assert gr._without(record, ("verdict.wiring", "submission.input_attribution")) == {
-        "verdict": {"wiring": None, "x": 2},
-        "submission": None,
-    }
-    assert record["verdict"]["wiring"] == 1

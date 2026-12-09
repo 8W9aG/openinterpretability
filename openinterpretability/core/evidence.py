@@ -21,6 +21,7 @@ import functools
 import hashlib
 import json
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,9 @@ from typing import Any
 FIELDS = (("submission", "top_examples"), ("verdict", "explanation_scores"))
 """The record fields that :func:`split` moves to the store: (parent key, field)."""
 REF_KEY = "evidence_sha256"
+SHA256_PATTERN = r"^[0-9a-f]{64}$"
+"""Regular expression for a canonical lowercase hex SHA-256 evidence digest."""
+_SHA256_RE = re.compile(SHA256_PATTERN)
 # LINT.IfChange
 EVIDENCE_REPO = "sackfield/open-interpretability-evidence"
 """The public Hugging Face dataset that holds the blobs, by path ``<sha[:2]>/<sha>.json``."""
@@ -58,8 +62,29 @@ def store_dir() -> Path:
     return Path(os.environ.get(DIR_ENV) or cache_base() / "evidence")
 
 
+def valid_sha256(value: Any) -> bool:
+    """Return True when ``value`` is a 64-character lowercase hex SHA-256 digest.
+
+    Args:
+        value: Candidate hash value to validate.
+
+    Returns:
+        True when ``value`` is a lowercase 64-character hexadecimal string.
+    """
+    return isinstance(value, str) and bool(_SHA256_RE.fullmatch(value))
+
+
 def blob_name(sha: str) -> str:
-    """A blob's path in the store and in the dataset."""
+    """A blob's path in the store and in the dataset.
+
+    Args:
+        sha: 64-character lowercase hex SHA-256 hash of the blob.
+
+    Raises:
+        ValueError: When ``sha`` is not a 64-character lowercase hex SHA-256 digest.
+    """
+    if not valid_sha256(sha):
+        raise ValueError(f"invalid {REF_KEY}: {sha!r}")
     return f"{sha[:2]}/{sha}.json"
 
 
@@ -70,22 +95,39 @@ _CANONICAL = functools.partial(
 
 
 def canonical(value: Any) -> bytes:
-    """The bytes that a blob holds for ``value``: sorted keys, no spaces, UTF-8."""
+    """The bytes that a blob holds for ``value``: sorted keys, no spaces, UTF-8.
+
+    Args:
+        value: JSON-serialisable record field value to encode.
+    """
     return _CANONICAL(value).encode()
 
 
 def sha256(data: bytes) -> str:
-    """The hex SHA-256 of ``data``."""
+    """The hex SHA-256 of ``data``.
+
+    Args:
+        data: Raw bytes to hash.
+    """
     return hashlib.sha256(data).hexdigest()
 
 
 def is_ref(value: Any) -> bool:
-    """Whether ``value`` is a reference that :func:`split` wrote."""
+    """Whether ``value`` is a reference that :func:`split` wrote.
+
+    Args:
+        value: Decoded JSON value to inspect for an evidence hash reference.
+    """
     return isinstance(value, dict) and set(value) == {REF_KEY}
 
 
 def put(data: bytes, root: Path | None = None) -> str:
-    """Store ``data`` in the local store, and return its hash."""
+    """Store ``data`` in the local store, and return its hash.
+
+    Args:
+        data: Canonical blob bytes to write atomically.
+        root: Local store directory, or None to use :func:`store_dir`.
+    """
     sha = sha256(data)
     path = (root or store_dir()) / blob_name(sha)
     if not path.exists():
@@ -101,7 +143,11 @@ Fetch = Callable[[str], bytes | None]
 
 
 def _fetch(sha: str) -> bytes | None:
-    """The blob from the public dataset, or ``None`` if it can't be had."""
+    """The blob from the public dataset, or ``None`` if it can't be had.
+
+    Args:
+        sha: Hex SHA-256 hash of the blob to download.
+    """
     try:
         from huggingface_hub import hf_hub_download
 
@@ -123,6 +169,10 @@ def _from_branches(sha: str, root: Path | None) -> bytes | None:
     searched in one ``git cat-file --batch-check`` call. Absent hashes are remembered so
     repeated loads skip rescanning (#7005). Any git error means "not found". Then a machine
     without git gets :class:`EvidenceMissing`.
+
+    Args:
+        sha: Hex SHA-256 hash of the missing blob.
+        root: Local store directory passed through when searching branches, or None.
     """
     if os.environ.get(BRANCHES_ENV) == "0":
         return None
@@ -159,6 +209,11 @@ def get(sha: str, root: Path | None = None, fetch: Fetch | None = None) -> bytes
     ``fetch`` defaults to the read-only fetch from :data:`EVIDENCE_REPO`, then the
     remote's evidence branches (:func:`_from_branches`). Raises :class:`EvidenceMissing`
     when the blob can't be had or its hash is wrong.
+
+    Args:
+        sha: Expected hex SHA-256 hash of the blob.
+        root: Local store directory, or None to use :func:`store_dir`.
+        fetch: Optional loader called on a local cache miss, or None for default lookup.
     """
     path = (root or store_dir()) / blob_name(sha)
     data = path.read_bytes() if path.exists() else (fetch or _fetch)(sha)
@@ -179,6 +234,10 @@ def split(data: dict[str, Any], root: Path | None = None) -> dict[str, Any]:
     """A copy of a record's JSON with each field in :data:`FIELDS` moved to the store.
 
     A field that is missing, ``None`` or already a reference stays as it is.
+
+    Args:
+        data: Record JSON dictionary whose bulky fields to offload.
+        root: Local store directory, or None to use :func:`store_dir`.
     """
     out: dict[str, Any] = json.loads(json.dumps(data))
     for parent, field in FIELDS:
@@ -193,6 +252,11 @@ def resolve(data: Any, root: Path | None = None, fetch: Fetch | None = None) -> 
     """``data`` with each reference in :data:`FIELDS` replaced by its blob's value.
 
     Data with no reference comes back as it is, so whole records cost nothing.
+
+    Args:
+        data: Parsed JSON value that may hold offloaded evidence references.
+        root: Local store directory, or None to use :func:`store_dir`.
+        fetch: Optional loader passed to :func:`get` on a local cache miss.
     """
     if not isinstance(data, dict):
         return data
@@ -211,7 +275,11 @@ def resolve(data: Any, root: Path | None = None, fetch: Fetch | None = None) -> 
 
 
 def resolved_text(json_data: str | bytes | bytearray) -> str | bytes | bytearray:
-    """A record's JSON text with its references resolved; whole records come back as given."""
+    """A record's JSON text with its references resolved; whole records come back as given.
+
+    Args:
+        json_data: Raw JSON text or bytes of a record.
+    """
     text = json_data.decode() if isinstance(json_data, bytes | bytearray) else json_data
     if REF_KEY not in text:
         return json_data
@@ -219,6 +287,10 @@ def resolved_text(json_data: str | bytes | bytearray) -> str | bytes | bytearray
 
 
 def resolved_dict_text(obj: Any) -> str | None:
-    """A record dict's JSON text with its references resolved, or ``None`` if it has none."""
+    """A record dict's JSON text with its references resolved, or ``None`` if it has none.
+
+    Args:
+        obj: Parsed record dictionary to inspect and resolve.
+    """
     resolved = resolve(obj)
     return None if resolved is obj else json.dumps(resolved)

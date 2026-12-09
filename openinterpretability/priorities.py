@@ -10,7 +10,7 @@ or removing a unit changes only that file, so two pull requests do not conflict.
   (:func:`openinterpretability.planner.plan_next`). The draw rank is the rank, moved back
   for each attempt after the first (:func:`draw_rank`). So the draw moves on from a unit
   that attempts keep failing to verify. The draw locks the unit until its pull
-  request claims it (:func:`openinterpretability.planner_claims.take_lock`, #8703).
+  request claims it (:func:`openinterpretability.planner_claims.lock_unclaimed`, #8703).
 - :func:`prune` deletes the file of each unit that is VERIFIED, stopped or exhausted
   (#8947). A worker runs it in the pull request that lands the unit's record, so that pull
   request also removes the unit.
@@ -32,7 +32,9 @@ FREE_ATTEMPTS = 1  # the experiments on a unit that don't move it back
 ATTEMPT_PENALTY = 3 * RANK_STEP  # each attempt after those moves a unit back three places
 
 
-class PriorityUnit(StrictModel):  # noqa: D101 (the fields say what each value is)
+class PriorityUnit(StrictModel):
+    """One unit entry on the priority list."""
+
     model: str = Field(min_length=1, description="The model, for example EleutherAI/pythia-70m.")
     slug: str = Field(min_length=1, description="The unit's slug, as its records use it.")
     layer: int = Field(ge=0)
@@ -251,7 +253,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
         now: The time of the draw.
         windows: The configured window of each model.
         models: When not empty, only these models' units are drawn.
-        lock: ``planner_claims.take_lock``, or None to take no lock.
+        lock: ``planner_claims.lock_unclaimed``, or None to take no lock.
 
     Returns:
         A :class:`~openinterpretability.planner.Candidate`, or None when no unit can be drawn.
@@ -364,7 +366,7 @@ def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None)
         claims: The claims of open pull requests.
         now: The time of the draw.
         models: When not empty, only these models' units are drawn.
-        lock: ``planner_claims.take_lock``, or None to take no lock.
+        lock: ``planner_claims.lock_unclaimed``, or None to take no lock.
 
     Returns:
         :func:`priority_choice`'s draw, or None when the list has no unit to draw.

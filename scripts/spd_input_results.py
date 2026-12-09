@@ -41,7 +41,11 @@ ALIVE = re.compile(r"^L(\d+(?:\.up)?): (\d+) of \d+ subcomponents alive")
 
 
 def read_log(path: Path) -> tuple[list[dict], dict[str, int]]:
-    """Return a log's evaluation rows, and each site's count of alive subcomponents."""
+    """Return a log's evaluation rows, and each site's count of alive subcomponents.
+
+    Args:
+        path: Path to the ``train.log`` file.
+    """
     rows, alive = [], {}
     for line in path.read_text(encoding="utf-8").splitlines():
         clean = line.replace("\\", "")
@@ -53,7 +57,12 @@ def read_log(path: Path) -> tuple[list[dict], dict[str, int]]:
 
 
 def neurons_for_fit(curve: dict[str, float], fit: float) -> float:
-    """Return the neurons per token that reach ``fit``, interpolated on a log scale of k."""
+    """Return the neurons per token that reach ``fit``, interpolated on a log scale of k.
+
+    Args:
+        curve: The fit at each count, keyed by the count as text.
+        fit: Target explained-variance fit.
+    """
     points = sorted((int(k), value) for k, value in curve.items())
     if fit <= points[0][1]:
         return float(points[0][0])
@@ -108,7 +117,15 @@ def count_rows(layers: dict[str, dict], curves: dict[str, dict]) -> list[dict]:
 
 
 def site_row(run: str, site: str, row: dict, curve: dict, alive: dict) -> dict:
-    """Return one site's results in one run."""
+    """Return one site's results in one run.
+
+    Args:
+        run: Run label, such as ``"C"``.
+        site: Site name, such as ``"4"`` or ``"4.up"``.
+        row: One site's metrics from ``spd_compare.py``.
+        curve: Baseline neuron fit at each count, keyed by count as text.
+        alive: Count of alive subcomponents at each site.
+    """
     fit, active = row["spd_explained_variance"], row["spd_l0"]
     same = curve.get(str(round(active)), row.get("neurons_at_spd_l0"))
     need = neurons_for_fit(curve, fit)
@@ -125,7 +142,12 @@ def site_row(run: str, site: str, row: dict, curve: dict, alive: dict) -> dict:
 
 
 def summary_row(run: str, rows: list[dict]) -> dict:
-    """Return one run's whole-model results, with its objective over the settled evaluations."""
+    """Return one run's whole-model results, with its objective over the settled evaluations.
+
+    Args:
+        run: Run label, such as ``"A"``.
+        rows: Evaluation log rows for the run.
+    """
     start = SETTLED_FROM_RUN.get(run, SETTLED_FROM)
     settled = [row for row in rows if row["step"] >= start]
     objective = [sum(w * row[name] for name, w in WEIGHTS.items()) for row in settled]
@@ -162,7 +184,12 @@ def split_rows(splits: dict) -> list[dict]:
 
 
 def trace_row(run: str, row: dict) -> dict:
-    """Return one evaluation of one run, with its per-site values when the log has them."""
+    """Return one evaluation of one run, with its per-site values when the log has them.
+
+    Args:
+        run: Run label, such as ``"A"``.
+        row: One evaluation row from the training log.
+    """
     trace = {"kind": "trace", "run": run, "step": row["step"], "kl": row["kl_ci"],
              "unrecovered": row["ce_unrecovered"]}  # fmt: skip
     if "explained_variance" in row:
@@ -174,7 +201,12 @@ def trace_row(run: str, row: dict) -> dict:
 @click.option("--logs", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(logs, out):
-    """Write the paper's results to ``--out``."""
+    """Write the paper's results to ``--out``.
+
+    Args:
+        logs: Folder that holds each run's training log.
+        out: Output JSONL file path.
+    """
     curves = json.loads((ANALYSES / CURVES).read_text())["curves"]
     results, compared = [], {}
     for run, name in LOGS.items():

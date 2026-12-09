@@ -120,3 +120,11 @@ def test_render_models_counts_the_draws_and_returns_the_rows(monkeypatch):
     assert seen == [("d",)]
     assert rendered == [(render, placeholder, {}, set())]  # the model with no record yet
     assert [(r["name"], r["href"]) for r in rows] == [("m", "models/m/index.html")]
+
+
+def test_format_parameters_scales_units():
+    assert model_facts.format_parameters(None) == "—"
+    assert model_facts.format_parameters(999) == "999"
+    assert model_facts.format_parameters(1_500) == "1.5K"
+    assert model_facts.format_parameters(124_000_000) == "124M"
+    assert model_facts.format_parameters(1_540_000_000) == "1.54B"

@@ -272,3 +272,20 @@ def test_a_marker_with_no_seconds_uses_the_ini_limit():
     node = _Node()
     node.marker = pytest.mark.timeout.mark  # @pytest.mark.timeout with no arguments
     assert timeout_of(node, _Config("180")) == 180.0
+
+
+def test_registry_stats_rows_enforces_strict_zip():
+    from openinterpretability.builder.registry_stats import _rows
+
+    class _BadCursor:
+        description = [("a",), ("b",)]
+
+        def fetchall(self):
+            return [(1,)]
+
+    class _BadCon:
+        def execute(self, sql):
+            return _BadCursor()
+
+    with pytest.raises(ValueError, match="shorter"):
+        _rows(_BadCon(), "SELECT 1")

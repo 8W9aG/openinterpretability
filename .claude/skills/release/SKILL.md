@@ -30,7 +30,9 @@ If 24 hours have passed, claim the release before anything else, so that only on
 python3 scripts/issue_state.py --claim-release <the last tag>
 ```
 
-Exit 3 means another agent has claimed it: stop, and work issues. The claim branch is `claim/release-after-<the last tag>`, so the next release has a new one. If a claim is over a day old and no release PR is open, the agent that held it has stopped. Ask the maintainer: don't remove another agent's claim.
+Exit 3 means another agent has claimed it: stop, and work issues. The claim branch is `claim/release-after-<the last tag>`, so the next release has a new one. Exit 0 prints the number of the release issue, `Release after <the last tag>`, which the script opens when there is none.
+
+**Post progress on the release issue at least once per hour**, and after each step of this skill. Start each comment with `**Progress** (agent <id>)`, and say what is done, what comes next and any blocker. The claim lapses after 24 hours with no update, and `--claim-release` then gives the release to the next agent that asks (#9898). When the script says that the earlier claim lapsed, read the whole release issue first. Check each step that it says is done, because `main` has moved on since. Never remove another agent's claim by hand.
 
 If less than 24 hours have passed, stop and say when the next release may go out. Until then, keep working issues from the open milestone (`work-an-issue`). Don't skip or postpone an issue because the release might come due while you work on it. If the 24 hours pass during an issue, finish that issue and merge its PR first, then release. When the milestone has no eligible issue left, add more. Choose eligible issues from Linear by priority, across the project's workstreams. Give each one the milestone and the `release: <version>` label.
 
@@ -97,13 +99,15 @@ Do these steps first, in order. Each fix goes in its own PR, which merges before
    The body says what the release bumps, and what each refresh added or why it was skipped (`project.md`). The version bump changes `$PACKAGE/__init__.py`, so run `make mutation BASE=origin/main` and put its result line in the body, as `work-an-issue` step 6 says (#5857). Open it ready, not as a draft. You merge it yourself, as `next-issue` step 6 merges an issue's PR:
    1. Merge `origin/main` into the release branch first. Collect any changelog fragments that arrived since step 4 into the version's section, under their types. Then run `make lint test` and push.
    2. Wait for every check on the head commit. Then merge with `gh pr merge <number> --squash --match-head-commit <sha>`. Never use `--admin`.
-7. **Tag the merged commit.** Do this after the PR merges, not before. A squash merge makes a new commit on `main`, so a tag on the release branch's commit is not on `main`:
+7. **Tag the merged commit.** Do this after the PR merges, not before. A squash merge makes a new commit on `main`, so a tag on the release branch's commit is not on `main`. Sign the tag with `git tag -s` and check it against `.github/allowed_tag_signers` before you push:
    ```bash
    git fetch origin
-   git tag -a v<version> "$(gh pr view <number> --json mergeCommit --jq .mergeCommit.oid)" -m "$PACKAGE <version><suffix>"
+   git tag -s v<version> "$(gh pr view <number> --json mergeCommit --jq .mergeCommit.oid)" -m "$PACKAGE <version><suffix>"
+   git -c gpg.ssh.allowedSignersFile=.github/allowed_tag_signers tag -v v<version>
    git push origin v<version>
    git merge-base --is-ancestor v<version> origin/main && echo on-main
    ```
+   Loop worktrees set up SSH signing automatically. When you release by hand, set `gpg.format`, `user.signingkey` and `tag.gpgsign` first (`docs/development.md`).
 8. **Publish the GitHub release** from the tag. Zenodo archives each GitHub release (not each tag) and gives it its own DOI, so a citation can name this exact version (`CITATION.cff`). Use the version's CHANGELOG section as the notes:
    ```bash
    notes=$(mktemp)
@@ -123,9 +127,10 @@ Do these steps first, in order. Each fix goes in its own PR, which merges before
     ```bash
     gh pr view <number> --json state --jq .state                       # MERGED
     git merge-base --is-ancestor v<version> origin/main && echo on-main
+    git -c gpg.ssh.allowedSignersFile=.github/allowed_tag_signers tag -v v<version>
     gh release view v<version> --json tagName,publishedAt,isDraft      # published, not a draft
     gh run list --workflow publish.yml --limit 1                       # PyPI: passed
     gh run list --workflow deploy.yml --event release --limit 1        # the site: passed
     curl -s "https://pypi.org/pypi/$COMMAND/json" | python3 -c "import json,sys; print(json.load(sys.stdin)['info']['version'])"
     ```
-    The last line must print `<version>`. Then check Zenodo's record for `v<version>`, as in step 8. Then publish the draft advisories of the security sweep's findings, whose fixed version is now on PyPI: `gh api -X PATCH "repos/$REPO/security-advisories/<id>" -f state=published`. If a step fails, fix it or report it to the maintainer, and stay on the release. A release PR left open, or a tag with no GitHub release, means there's no release.
+    The last line must print `<version>`. Then check Zenodo's record for `v<version>`, as in step 8. Then publish the draft advisories of the security sweep's findings, whose fixed version is now on PyPI: `gh api -X PATCH "repos/$REPO/security-advisories/<id>" -f state=published`. If a step fails, fix it or report it to the maintainer, and stay on the release. A release PR left open, or a tag with no GitHub release, means there's no release. When every check holds, close the release issue: `gh issue close <release issue> --comment "**Shipped** (agent <id>): v<version> is published."`. The release PR must not close it, because the release isn't done when that PR merges.

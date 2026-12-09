@@ -78,7 +78,13 @@ def _every_nth(items: list[Path], n: int | None) -> list[Path]:
 
 
 def _strengths(runner, record: AuditRecord, threads: int | None) -> list[torch.Tensor]:
-    """Each top example's per-token activations, measured as ``reproduce`` measures them."""
+    """Each top example's per-token activations, measured as ``reproduce`` measures them.
+
+    Args:
+        runner: The model runner that computes activations.
+        record: The neuron record whose top examples to measure.
+        threads: Number of CPU threads to use, or None to keep the current count.
+    """
     before = torch.get_num_threads()
     if threads:
         torch.set_num_threads(threads)
@@ -95,19 +101,34 @@ def _strengths(runner, record: AuditRecord, threads: int | None) -> list[torch.T
 
 
 def _largest(a: list[torch.Tensor], b: list[torch.Tensor]) -> float:
-    """The largest |a − b| over the tokens of all examples."""
+    """The largest |a − b| over the tokens of all examples.
+
+    Args:
+        a: First list of per-example activation tensors to compare.
+        b: Second list of per-example activation tensors to compare.
+    """
     return max((x[: len(y)] - y[: len(x)]).abs().max().item() for x, y in zip(a, b, strict=True))
 
 
 def _peak_move(record: AuditRecord, measured: list[torch.Tensor]) -> float:
-    """The largest |recorded peak − measured peak| over the top examples."""
+    """The largest |recorded peak − measured peak| over the top examples.
+
+    Args:
+        record: The neuron record holding the stored peak activations.
+        measured: Newly measured per-token activation tensors for each top example.
+    """
     skip = int(submission_unit(record.submission).skip_first)
     pairs = zip(record.submission.top_examples, measured, strict=True)
     return max(abs(ex.max_activation - v[skip:].max().item()) for ex, v in pairs)
 
 
 def measure(path: Path, runners: dict) -> dict:
-    """The largest moves of one record's top examples, in activation units."""
+    """The largest moves of one record's top examples, in activation units.
+
+    Args:
+        path: Path to the JSON audit record file to measure.
+        runners: Cache mapping model names to ``(float32, float64)`` runner pairs.
+    """
     record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
     sub = record.submission
     ident = sub.identifier

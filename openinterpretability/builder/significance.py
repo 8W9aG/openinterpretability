@@ -42,7 +42,11 @@ MODERATE_EVIDENCE = 0.5
 
 
 def evidence_strength(conclusiveness: float) -> str:
-    """The word for how settled a result is: strong, moderate or weak."""
+    """The word for how settled a result is: strong, moderate or weak.
+
+    Args:
+        conclusiveness: The experiment's conclusiveness score, from 0 to 1.
+    """
     if conclusiveness >= STRONG_EVIDENCE:
         return "strong"
     return "moderate" if conclusiveness >= MODERATE_EVIDENCE else "weak"
@@ -66,12 +70,22 @@ class Significance:
 
 
 def significance(record: AuditRecord) -> Significance:
-    """How conclusive ``record``'s result is (see the module docstring)."""
+    """How conclusive ``record``'s result is (see the module docstring).
+
+    Args:
+        record: The audit record whose adversarial probe results to score.
+    """
     verdict = record.verdict
+    # Older records without a stored policy use the default review thresholds.
     policy = verdict.policy if verdict and verdict.policy else ReviewPolicy()
     results = verdict.adversarial_test_results if verdict else []
 
     def counts(kind: str) -> EffectiveCounts:
+        """Cluster and count measured probe outcomes of one ``kind``.
+
+        Args:
+            kind: The probe kind to count, such as ``hard_negative`` or ``positive_holdout``.
+        """
         rows = [r for r in results if r.kind == kind and r.measured]
         return effective_counts(
             [r.prompt for r in rows], [r.passed for r in rows], policy.probe_cluster_threshold
@@ -94,7 +108,13 @@ P_USEFUL = DiskMemo("p-useful", Path(stats.__file__).read_bytes(), build_cache)
 
 
 def _p_useful(negatives: EffectiveCounts, holdouts: EffectiveCounts, threshold: float) -> float:
-    """Return :func:`p_balanced_above` for these counts, from the memo when it has it."""
+    """Return :func:`p_balanced_above` for these counts, from the memo when it has it.
+
+    Args:
+        negatives: The clustered pass counts for hard-negative probes.
+        holdouts: The clustered pass counts for positive-holdout probes.
+        threshold: The balanced-accuracy line that separates useful hypotheses from rejected ones.
+    """
     key = json.dumps(
         [negatives.passed, negatives.clusters, holdouts.passed, holdouts.clusters, threshold]
     )

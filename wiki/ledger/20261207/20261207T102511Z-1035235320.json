@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-07T10:25:11Z","seed":1035235320,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L16/N4422-positive","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 16 --neuron 4422 --pole positive --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

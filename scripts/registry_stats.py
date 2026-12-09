@@ -63,7 +63,11 @@ SELECT kind, model_name, layer, pole, outcome, active_share, epoch(drawn_at) AS 
 
 
 def load(site_dir: Path) -> tuple[list[dict], list[dict], list[dict]]:
-    """Return the random units, the readings of each hypothesis and the draws."""
+    """Return the random units, the readings of each hypothesis and the draws.
+
+    Args:
+        site_dir: The built site directory that holds the parquet files.
+    """
     con = duckdb.connect()
     data = site_dir / "data"
     # The paths are local files the build wrote, not user input.
@@ -87,13 +91,24 @@ def load(site_dir: Path) -> tuple[list[dict], list[dict], list[dict]]:
 
 
 def _rows(con, sql: str) -> list[dict]:
+    """Run ``sql`` on ``con`` and return each row as a dictionary.
+
+    Args:
+        con: The DuckDB connection to query.
+        sql: The SQL query string to run.
+    """
     cur = con.execute(sql)
     cols = [d[0] for d in cur.description]
     return [dict(zip(cols, row, strict=True)) for row in cur.fetchall()]
 
 
 def rates(units: list[dict], **group) -> dict:
-    """Count verdicts for ``units``: first reading, standing and any reading VERIFIED."""
+    """Count verdicts for ``units``: first reading, standing and any reading VERIFIED.
+
+    Args:
+        units: The random unit records to count.
+        **group: The grouping fields to include in the output row.
+    """
     n = len(units)
     first = Counter(u["status"] for u in units)
     standing = Counter(u["unit_status"] for u in units)
@@ -112,6 +127,11 @@ def homogeneity_p(units: list[dict], key: str, seed: int = 0) -> float:
 
     The statistic is Pearson's chi-square on the groups × (VERIFIED, not) table. The
     permutations shuffle the verdicts over the units.
+
+    Args:
+        units: The random unit records to test.
+        key: The unit field that defines the groups.
+        seed: The random seed for shuffling verdicts.
     """
     groups = [u[key] for u in units]
     hits = [u["status"] == "VERIFIED" for u in units]
@@ -126,6 +146,12 @@ def homogeneity_p(units: list[dict], key: str, seed: int = 0) -> float:
 
 
 def _chi_square(groups: list, hits: list[bool]) -> float:
+    """Return Pearson's chi-square statistic for ``hits`` across ``groups``.
+
+    Args:
+        groups: The group label for each unit.
+        hits: Whether the first reading verified each unit.
+    """
     n, k = len(hits), sum(hits)
     if k in (0, n):
         return 0.0
@@ -143,12 +169,18 @@ def scan_stops(units: list[dict], draws: list[dict]) -> list[dict]:
 
     Only draws since the first recorded neuron-pole draw count. Before it a stopped scan
     left no file, so its share can't be known.
+
+    Args:
+        units: The random unit records.
+        draws: The recorded random draw rows.
     """
     poles = [d for d in draws if d["kind"] == "mlp_neuron_pole"]
     if not poles:
         return []
     since = min(d["drawn_at"] for d in poles)
-    audited = Counter((u["model_name"], u["pole"]) for u in units if u["reviewed_at"] >= since)
+    recent = [u for u in units if u["reviewed_at"] >= since]
+    audited = Counter((u["model_name"], u["pole"]) for u in recent)
+    verified = Counter((u["model_name"], u["pole"]) for u in recent if u["status"] == "VERIFIED")
     stopped = defaultdict(Counter)
     for d in poles:
         stopped[d["model_name"], d["pole"]][d["outcome"]] += 1
@@ -164,6 +196,7 @@ def scan_stops(units: list[dict], draws: list[dict]) -> list[dict]:
                 "since": datetime.fromtimestamp(since, UTC).isoformat(timespec="seconds"),
                 "drawn": drawn,
                 "audited": audited[model, pole],
+                "verified": verified[model, pole],  # first reading, of the audited units
                 "dead": dead,
                 "default_on": on,
                 "stopped_share": round((dead + on) / drawn, 3) if drawn else None,
@@ -172,10 +205,67 @@ def scan_stops(units: list[dict], draws: list[dict]) -> list[dict]:
     return rows
 
 
+def growth(units: list[dict]) -> list[dict]:
+    """The cumulative first-reading share VERIFIED at the end of each week, by model.
+
+    A week ends at the first unit's review time plus a multiple of 7 days. The last week
+    ends at the last unit's review time. A model has a row from its first unit's week on.
+    The rows with ``model`` set to ``"all"`` pool every model.
+
+    Args:
+        units: The random units, each with ``reviewed_at`` in seconds.
+
+    Returns:
+        One row for each week and model, in time order.
+
+    Examples:
+        >>> day = 86_400
+        >>> units = [{"model_name": "m", "reviewed_at": 0, "status": "VERIFIED"},
+        ...          {"model_name": "m", "reviewed_at": 9 * day, "status": "REJECTED"}]
+        >>> for r in growth(units):
+        ...     print(r["week_end"], r["model"], r["units"], r["first_verified"])
+        1970-01-08 all 1 1
+        1970-01-08 m 1 1
+        1970-01-10 all 2 1
+        1970-01-10 m 2 1
+        >>> growth([])
+        []
+    """
+    if not units:
+        return []
+    # Weeks run from the first unit, so each row adds seven days of reviews to the last.
+    week = 7 * 86_400
+    start, last = min(u["reviewed_at"] for u in units), max(u["reviewed_at"] for u in units)
+    ends = [start + week * k for k in range(1, int((last - start) // week) + 1)]
+    if not ends or ends[-1] < last:
+        ends.append(last)
+    rows = []
+    for end in ends:
+        # Cumulative: every unit reviewed up to this week's end, pooled and then by model.
+        seen = [u for u in units if u["reviewed_at"] <= end]
+        for model in ["all", *sorted({u["model_name"] for u in seen})]:
+            mine = [u for u in seen if model in ("all", u["model_name"])]
+            k = sum(u["status"] == "VERIFIED" for u in mine)
+            rows.append(
+                {
+                    "table": "growth",
+                    "week_end": datetime.fromtimestamp(end, UTC).date().isoformat(),
+                    "model": model,
+                    "units": len(mine),
+                    "first_verified": k,
+                    "first_verified_ci": [round(x, 3) for x in wilson(k, len(mine))],
+                }
+            )
+    return rows
+
+
 def replications(readings: list[dict]) -> list[dict]:
     """Compare each later reading of a hypothesis with its first reading.
 
     Pairs are split by whether the later reviewer is the first reviewer's model.
+
+    Args:
+        readings: The hypothesis reading rows, oldest first within each group.
     """
     by_hypothesis = defaultdict(list)
     for r in readings:
@@ -218,7 +308,13 @@ def replications(readings: list[dict]) -> list[dict]:
 
 
 def report(units: list[dict], readings: list[dict], draws: list[dict]) -> list[dict]:
-    """Every table's rows, each with a ``table`` key."""
+    """Every table's rows, each with a ``table`` key.
+
+    Args:
+        units: The random unit records.
+        readings: The hypothesis reading rows.
+        draws: The recorded random draw rows.
+    """
     rows = []
     for model in sorted({u["model_name"] for u in units}):
         mine = [u for u in units if u["model_name"] == model]
@@ -248,6 +344,7 @@ def report(units: list[dict], readings: list[dict], draws: list[dict]) -> list[d
     rows.append({"table": "depth_band_test", "p": round(homogeneity_p(units, "band"), 4)})
     rows.append(rates(units, table="all"))
     rows += scan_stops(units, draws)
+    rows += growth(units)
     rows += replications(readings)
     dead = Counter((d["kind"], d["outcome"]) for d in draws)
     rows.append({"table": "draws", **{f"{k}/{o}": v for (k, o), v in sorted(dead.items())}})
@@ -260,7 +357,12 @@ def report(units: list[dict], readings: list[dict], draws: list[dict]) -> list[d
 )
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(site_dir: Path, out: Path) -> None:
-    """Write one JSON row per table cell group to ``out``."""
+    """Write one JSON row per table cell group to ``out``.
+
+    Args:
+        site_dir: The built site directory that holds the parquet files.
+        out: The JSONL file path to write.
+    """
     units, readings, draws = load(site_dir)
     rows = report(units, readings, draws)
     out.write_text("".join(json.dumps(row, default=str) + "\n" for row in rows))

@@ -13,6 +13,15 @@ def _session(worker=False):
     return SimpleNamespace(config=config, exitstatus=pytest.ExitCode.OK)
 
 
+def _summary(session):
+    """The lines that the terminal summary adds for ``session``."""
+    lines = []
+    reporter = SimpleNamespace(section=lambda title, **_: lines.append(title),
+                               write_line=lines.append)  # fmt: skip
+    conftest.pytest_terminal_summary(reporter, session.config)
+    return lines
+
+
 @pytest.fixture
 def folder(tmp_path, monkeypatch):
     """A run's own temporary folder, with the check on."""
@@ -32,15 +41,17 @@ def test_tools_state_is_not_a_leftover(folder):
     assert conftest.temp_leftovers(folder) == ["interference-floor-x", "tmpab12"]
 
 
-def test_a_leftover_fails_the_session_on_the_controller(folder, capsys):
+def test_a_leftover_fails_the_session_on_the_controller(folder):
     session = _session()
     conftest.pytest_sessionfinish(session, 0)
     assert session.exitstatus == pytest.ExitCode.OK  # nothing left
+    assert _summary(session) == []
     (folder / "tmpab12").mkdir()
     conftest.pytest_sessionfinish(session, 0)
     assert session.exitstatus == pytest.ExitCode.TESTS_FAILED
-    err = capsys.readouterr().err
-    assert "left 1 entries" in err and err.rstrip().endswith("tmpab12")
+    title, line = _summary(session)
+    assert title == "files left in the temporary folder"
+    assert f"left 1 entries in {folder}" in line and line.endswith(": tmpab12")
 
 
 def test_a_worker_or_a_run_without_the_check_does_not_check(folder, monkeypatch):

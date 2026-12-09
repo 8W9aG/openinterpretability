@@ -9,6 +9,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from openinterpretability import agy_sessions as agy
+from openinterpretability.claude_sessions import SESSION_RULES
 from openinterpretability.cli import cli
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,7 +68,7 @@ def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_p
         "done: RESULT: none tested",
     ]
     seen = json.loads((tmp_path / "seen.json").read_text())
-    assert seen["args"][:2] == ["-p", "Run one experiment."]
+    assert seen["args"][:2] == ["-p", f"Run one experiment.\n\n{SESSION_RULES}\n"]
     assert "--dangerously-skip-permissions" in seen["args"] and "--model" not in seen["args"]
     assert seen["product"] == "antigravity-loop"  # always, so its reviews are marked
     final = json.loads((tmp_path / "out.json").read_text())
@@ -131,12 +132,32 @@ def test_the_generated_agents_match_their_claude_code_sources():
                           "--check"], capture_output=True, text=True)  # fmt: skip
     assert out.returncode == 0, out.stdout
     reviewer = (CHECKOUT / ".agents" / "agents" / "neuron-reviewer.md").read_text()
-    assert "no hook enforces the isolation rule" in reviewer
-    assert "tools: [view_file, write_to_file, find_by_name, list_dir, grep_search]" in reviewer
+    assert "no hook" not in reviewer
+    assert "tools: [read_file, write_file]" in reviewer
     assert "run_command" not in reviewer.split("---")[1]  # a reviewer can't run the model
     proposer = (CHECKOUT / ".agents" / "agents" / "neuron-proposer.md").read_text()
     assert "model: pro" in proposer and "commandExecutionPolicy: auto" in proposer
+    assert "tools: [read_file, write_file, run_command]" in proposer
     assert "no hook" not in proposer
+
+
+def test_antigravity_hooks_config_enforces_reviewer_isolation():
+    from openinterpretability.core.isolation import REVIEWER_AGENTS
+
+    hooks = json.loads((CHECKOUT / ".agents" / "hooks.json").read_text())
+    groups = hooks["reviewer-isolation"]["PreToolUse"]
+    assert len(groups) == 1 and groups[0]["matcher"] == "*"
+    handler = groups[0]["hooks"][0]
+    assert handler["type"] == "command"
+    assert "openinterpretability.core.isolation --antigravity" in handler["command"]
+    assert '"decision":"deny"' in handler["command"]
+    # Keep REVIEWER_AGENTS aligned with the Claude Code agents that carry an isolation hook.
+    hooked = {
+        path.stem
+        for path in (CHECKOUT / ".claude" / "agents").glob("*.md")
+        if "\nhooks:\n" in path.read_text()
+    }
+    assert hooked == REVIEWER_AGENTS
 
 
 def test_the_check_reports_a_stale_or_extra_agent(tmp_path, monkeypatch):
@@ -160,7 +181,7 @@ def test_skills_reach_antigravity_through_one_link():
 
 def test_the_loop_picks_agy_and_marks_its_records(tmp_path):
     script = (ROOT / "scripts" / "experiment-loop.sh").read_text()
-    head = script[: script.index("if [[ ! -d $WORKTREE ]]; then")]
+    head = script[: script.index("# Hold a worktree while this loop runs")]
     fake = tmp_path / "agy"
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)

@@ -11,21 +11,21 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from openinterpretability.core.examples import WEAK_BAND_TOP
 from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import (
     ActivatingExample,
+    ComponentIdentifier,
     CorrelatedNeuron,
     Histogram,
+    NearMisses,
     ReviewPolicy,
+    VocabularyLens,
 )
 
 BROAD_SHARE = 0.03
 """A unit active on at least this share of its scan's tokens is broad (#8946). On records
 since 2026-11-20, 22% of neurons at 1–3% were VERIFIED, and 15% at 3–10%."""
-
-WEAK_BAND_TOP = 0.4
-"""The top of the weak band that the snippets show, as a fraction of max. It is a display
-bound, not a gate: the band starts at the policy's activation line."""
 
 WEAK_SNIPPETS = 5  # the most weak-band snippets that the prompt shows
 WEAK_BEFORE, WEAK_AFTER = 12, 4  # tokens of context before and after a weak-band token
@@ -104,14 +104,19 @@ def format_activation_line(
     histogram: Histogram | None = None,
     skip_first: bool = False,
     policy: ReviewPolicy | None = None,
+    weak_sample: Sequence[ActivatingExample] = (),
 ) -> str:
     """Return the prompt's note on the activation line, the active share and the weak band.
+
+    The weak band shows snippets from the top examples' windows. After them come the
+    scan's sample of windows whose peak is in the band, from across the corpus (#9072).
 
     Args:
         examples: The scan's top examples. The largest sets the unit's max.
         histogram: The scan's histogram of strengths, or ``None`` when the scan has none.
         skip_first: The unit has a first-token floor, so its first tokens are not measured.
         policy: The review policy that gives the line. The default policy if ``None``.
+        weak_sample: The scan's weak-band sample. Each example's peak is its band token.
 
     Returns:
         The note, or ``""`` when the examples have no positive max.
@@ -144,13 +149,92 @@ def format_activation_line(
         f"\nWeak-band snippets (a token from {line:g} to {WEAK_BAND_TOP:g} × max in [[ ]], "
         f"from the top examples' windows; strength as a fraction of max):"
     )
-    if not picked:
-        return f"{text}{head} none in the top examples' windows.\n\n"
-    listed = "\n".join(
+    if picked:
+        text += f"{head}\n{fence(_listed(picked, scale))}\n"
+    else:
+        text += f"{head} none in the top examples' windows.\n"
+    if weak_sample:
+        sampled = [(ex, ex.max_token_index) for ex in weak_sample]
+        text += (
+            f"Weak-band sample (windows whose peak is from {line:g} to {WEAK_BAND_TOP:g} × max, "
+            f"drawn at random from the whole scan, not the top examples; the peak in [[ ]]):\n"
+            f"{fence(_listed(sampled, scale))}\n"
+        )
+    return text + "\n"
+
+
+def _listed(picked: Sequence[tuple[ActivatingExample, int]], scale: float) -> str:
+    """Return the numbered snippets of ``picked``, each with its strength as a fraction of max.
+
+    Args:
+        picked: ``(example, token index)`` pairs. The token is the one in [[ ]].
+        scale: The unit's max.
+    """
+    return "\n".join(
         f"{n}. ({ex.activations[i] / scale:.2f}) {weak_snippet(ex, i)}"
         for n, (ex, i) in enumerate(picked, 1)
     )
-    return f"{text}{head}\n{fence(listed)}\n\n"
+
+
+def format_near_misses(
+    near_misses: NearMisses | None, examples: Sequence[ActivatingExample]
+) -> str:
+    """Return the prompt's lists of corpus windows that are like the top examples (#9208).
+
+    Args:
+        near_misses: The mined windows, or ``None`` when none were mined.
+        examples: The scan's top examples. The largest sets the unit's max.
+
+    Returns:
+        One fenced list for the inactive windows and one for the weakly active ones. A list
+        with no windows is left out.
+
+    Examples:
+        >>> format_near_misses(None, [])
+        ''
+    """
+    if near_misses is None:
+        return ""
+    scale = max((e.max_activation for e in examples), default=0.0)
+    line = ReviewPolicy().activation_threshold
+    # Show whole windows, with a mark only where the peak is a weak activation to explain.
+    text = ""
+    if near_misses.inactive:
+        rows = "\n".join(
+            f"{n}. ({m.example.max_activation / scale:.2f}) {''.join(m.example.tokens)}"
+            for n, m in enumerate(near_misses.inactive, 1)
+        )
+        text += (
+            f"Near but inactive: corpus windows that read like the top snippets, but peak below "
+            f"{line:g} × max when measured alone:\n{fence(rows)}\n"
+        )
+    if near_misses.weak:
+        rows = "\n".join(
+            f"{n}. ({m.example.max_activation / scale:.2f}) {_marked(m.example)}"
+            for n, m in enumerate(near_misses.weak, 1)
+        )
+        text += (
+            f"Near and weakly active: corpus windows that read like the top snippets, and peak "
+            f"from {line:g} to {WEAK_BAND_TOP:g} × max when measured alone, with the peak in "
+            f"[[ ]]:\n{fence(rows)}\n"
+        )
+    if not text:
+        return ""
+    return text + (
+        "The unit's boundary is between these lists. The hypothesis must call the inactive "
+        "windows inactive and the weakly active windows active.\n\n"
+    )
+
+
+def _marked(ex: ActivatingExample) -> str:
+    """The whole text of ``ex``, with its peak token in [[ ]].
+
+    Args:
+        ex: The example.
+    """
+    tokens = list(ex.tokens)
+    tokens[ex.max_token_index] = f"[[{tokens[ex.max_token_index]}]]"
+    return "".join(tokens)
 
 
 def format_correlated(correlated: Sequence[CorrelatedNeuron]) -> str:
@@ -175,3 +259,35 @@ def format_correlated(correlated: Sequence[CorrelatedNeuron]) -> str:
         for c in correlated[:5]
     )
     return f"Neuron poles in this layer that co-activate with it: {pairs}.\n"
+
+
+def format_lens(lens: VocabularyLens, identifier: ComponentIdentifier) -> str:
+    """Return the proposer's note on the tokens that the unit promotes and suppresses.
+
+    Args:
+        lens: Vocabulary projection readouts from the Jacobian and logit lenses.
+        identifier: Component being audited.
+
+    Returns:
+        One paragraph summarising promoted and suppressed tokens, overlap and kurtosis.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> lens = SimpleNamespace(
+        ...     jacobian_promoted=["cat"], jacobian_suppressed=["dog"],
+        ...     logit_promoted=["cat"], overlap=1.0, jacobian_kurtosis=12.5,
+        ... )
+        >>> ident = SimpleNamespace(pole="positive", noun="neuron pole")
+        >>> format_lens(lens, ident).startswith("Tokens this pole promotes")
+        True
+    """
+    return (
+        f"Tokens this {'pole' if identifier.pole else identifier.noun} promotes via the "
+        f"Jacobian lens (its output direction "
+        f"transported to the final layer; reliable in middle layers): "
+        f"{', '.join(map(repr, lens.jacobian_promoted))}; suppresses: "
+        f"{', '.join(map(repr, lens.jacobian_suppressed))}. "
+        f"Logit lens (no transport): {', '.join(map(repr, lens.logit_promoted))}. "
+        f"Lens agreement {lens.overlap:.0%}; peakedness (kurtosis) "
+        f"{lens.jacobian_kurtosis:.1f}, where ~3 means no specific token set.\n"
+    )

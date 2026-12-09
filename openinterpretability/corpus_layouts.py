@@ -26,12 +26,20 @@ def wikitext_articles(rows: Sequence[str | None]) -> list[str]:
 
     Headings become plain lines, and blank lines separate paragraphs. An article cut by
     the start or end of ``rows`` (a row group's edge) is dropped, not truncated.
+
+    Args:
+        rows: Raw text lines from one WikiText row group, with possible ``None`` entries.
     """
     starts = [i for i, row in enumerate(rows) if row and _WIKITEXT_TITLE.fullmatch(row)]
     return [_wikitext_article(rows[a:b]) for a, b in pairwise(starts)]
 
 
 def _wikitext_article(rows: Sequence[str | None]) -> str:
+    """Join and detokenise one WikiText article's raw lines into blank-line paragraphs.
+
+    Args:
+        rows: Lines that span one complete article, starting at its title row.
+    """
     paragraphs = []
     for row in rows:
         text = (row or "").strip()
@@ -65,6 +73,9 @@ def book_passages(rows: Sequence[str | None]) -> list[str]:
     always start and end at a paragraph break. A longer paragraph is a passage alone. The
     books' lines are wrapped at about 70 characters, so a line break within a paragraph
     becomes a space. Verse loses its line breaks too.
+
+    Args:
+        rows: Full book texts from one row group, with possible ``None`` or empty entries.
     """
     passages = []
     for book in rows:
@@ -94,6 +105,10 @@ def chat_formatter(model: str, revision: str | None = None):
     of ``{"role": ..., "content": ...}`` messages. The text keeps the template's special
     tokens as text (e.g., ``<|im_start|>``), which the tokenizer reads back as the same
     tokens. Raises ``ValueError`` if the model's tokenizer has no chat template.
+
+    Args:
+        model: Hugging Face model ID whose tokenizer supplies the chat template.
+        revision: Optional branch, tag, or commit hash to resolve before loading.
     """
     from huggingface_hub import HfApi
     from transformers import AutoTokenizer
@@ -104,6 +119,11 @@ def chat_formatter(model: str, revision: str | None = None):
         raise ValueError(f"{model}'s tokenizer has no chat template")
 
     def render(messages) -> str:
+        """Format ``messages`` with the loaded chat template without tokenising.
+
+        Args:
+            messages: Iterable of role-and-content message dicts, or ``None``.
+        """
         return tokenizer.apply_chat_template(list(messages or []), tokenize=False)
 
     return render, revision

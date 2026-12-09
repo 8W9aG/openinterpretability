@@ -230,15 +230,20 @@ def test_the_log_says_how_long_the_draw_took(tmp_path, monkeypatch):
 
     monkeypatch.setattr(ls, "datetime", Clock)
     ls.session_iteration(options, None, None)
-    assert said == ["drew revise m/L1/N2-positive on m in 42 s: a Claude Code session runs it"]
+    assert said == ["drew revise m/L1/N2-positive on m in 42 s", "a Claude Code session runs it"]
 
 
-def test_the_session_prompt_asks_for_one_plain_command_per_call():
-    # #6145: a prefix rule matches only a command that starts with it.
+def test_the_session_rules_ask_for_one_plain_command_per_call():
+    # #6145: a prefix rule matches only a command that starts with it. Session.run adds the
+    # rules to every experiment prompt, so the session prompt doesn't repeat them (#9216).
+    from openinterpretability.claude_sessions import SESSION_RULES
+
+    assert "one command per Bash call" in SESSION_RULES
+    shapes = ("cd", "&&", ";", "env", "tee", "export", "NAME=value")
+    assert all(f"`{shape}`" in SESSION_RULES for shape in shapes)
+    assert "pipes" in SESSION_RULES and "(#6145)" in SESSION_RULES
     prompt = ls.session_prompt("m/L1/N2-positive", "revise", "1. Claim")
-    assert "one command per Bash call" in prompt
-    assert all(f"`{shape}`" in prompt for shape in ("cd", "&&", ";", "env"))
-    assert "pipes" in prompt and "(#6145)" in prompt
+    assert "one command per Bash call" not in prompt and "skill" not in prompt
 
 
 BRANCH = "experiment/m-L1-N2-positive-revise-1124010203"

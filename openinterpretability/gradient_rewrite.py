@@ -5,19 +5,16 @@ Before 0.6.6, SDPA's fused CUDA kernels gave wrong gradients for pythia-70m (#87
 names one record and its affected fields, from :data:`FIELDS`.
 
 The maintainer chose to recompute these fields and rewrite the records, as one exception
-to the write-once rule (#8790). This module holds the two sides of that exception:
+to the write-once rule (#8790). :func:`recompute` and :func:`rewritten` made the new
+fields and the new bytes. The other bytes of each record stayed as they were.
 
-- :func:`allowed_rewrite` tells the registry check whether a change to a record is the
-  exception. The list is read from the base branch, so a pull request can't add a record
-  to it. The new record must differ from the old one in the listed fields only.
-- :func:`recompute` and :func:`rewritten` make the new fields and the new bytes. The
-  other bytes of the record stay as they are.
+The rewrite merged in #9102. The registry check no longer accepts it, so each record is
+write-once again, as every other record is.
 """
 
 from __future__ import annotations
 
 import json
-import subprocess
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -48,110 +45,6 @@ def parse_list(text: str) -> dict[str, tuple[str, ...]]:
             row = json.loads(line)
             listed[row["record"]] = tuple(f for f in row["fields"] if f in FIELDS)
     return listed
-
-
-def listed_at(base_ref: str) -> dict[str, tuple[str, ...]]:
-    """The listed records on ``base_ref``; empty when the list is not on it.
-
-    Args:
-        base_ref: The git ref to read :data:`LIST` from, such as ``origin/main``.
-
-    Returns:
-        Each listed record and its fields, as :func:`parse_list` gives them.
-    """
-    return parse_list(_shown(base_ref, LIST))
-
-
-def _shown(ref: str, path: Path) -> str:
-    """The text of ``path`` at the git ref ``ref``; empty when it is not there.
-
-    Args:
-        ref: A git ref, such as ``origin/main``.
-        path: A file, relative to the repository root.
-
-    Returns:
-        The file's text, or ``""`` when ``git show`` fails.
-    """
-    shown = subprocess.run(["git", "show", f"{ref}:{path.as_posix()}"], capture_output=True)
-    return shown.stdout.decode()  # git show writes nothing to stdout when it fails
-
-
-def _without(record: Any, fields: tuple[str, ...]) -> Any:
-    """A copy of ``record`` with each dotted field in ``fields`` replaced by ``None``.
-
-    Args:
-        record: A record as parsed JSON.
-        fields: The dotted fields to blank.
-
-    Returns:
-        The copy. ``record`` itself does not change.
-    """
-    out = json.loads(json.dumps(record))
-    for field in fields:
-        parent, name = field.split(".")
-        if isinstance(out, dict) and isinstance(out.get(parent), dict) and name in out[parent]:
-            out[parent][name] = None
-    return out
-
-
-def only_fields_changed(before: str, after: str, fields: tuple[str, ...]) -> bool:
-    """True when the two record texts differ, in ``fields`` only, and both parse.
-
-    Args:
-        before: The record's text on the base branch.
-        after: The record's text now.
-        fields: The dotted fields that may change.
-
-    Returns:
-        False when the texts are the same, when another field changed, or when a text
-        does not parse.
-
-    >>> only_fields_changed('{"v": {"w": 1}}', '{"v": {"w": 2}}', ("v.w",))
-    True
-    >>> only_fields_changed('{"v": {"w": 1, "x": 1}}', '{"v": {"w": 2, "x": 2}}', ("v.w",))
-    False
-    """
-    try:
-        old, new = json.loads(before), json.loads(after)
-    except ValueError:
-        return False
-    return bool(fields) and old != new and _without(old, fields) == _without(new, fields)
-
-
-def allowed_rewrite(path: Path, base_ref: str, listed: dict[str, tuple[str, ...]]) -> bool:
-    """True when the change to the record ``path`` is the #8790 exception to write-once.
-
-    Args:
-        path: The changed record, relative to the repository root.
-        base_ref: The base branch's ref.
-        listed: The listed records on ``base_ref`` (:func:`listed_at`).
-
-    Returns:
-        False when the record is not listed, is missing now or on ``base_ref``, or
-        changed in a field that is not listed.
-    """
-    fields = listed.get(path.as_posix())
-    if not fields or not path.exists():
-        return False
-    # A record missing on base_ref shows as "", which does not parse, so it is not allowed.
-    return only_fields_changed(_shown(base_ref, path), path.read_bytes().decode(), fields)
-
-
-def without_rewrites(paths: list[Path], base_ref: str) -> list[Path]:
-    """``paths`` without the records whose change is the #8790 rewrite.
-
-    ``reproduce`` compares neither rewritten field. Many of these records were judged
-    under an older protocol, which the current harness can't reproduce.
-
-    Args:
-        paths: Changed records, relative to the repository root.
-        base_ref: The base branch's ref.
-
-    Returns:
-        The records in ``paths`` that :func:`allowed_rewrite` does not allow, in order.
-    """
-    listed = listed_at(base_ref)
-    return [path for path in paths if not allowed_rewrite(path, base_ref, listed)]
 
 
 def review_prompts(record: AuditRecord) -> list[str]:

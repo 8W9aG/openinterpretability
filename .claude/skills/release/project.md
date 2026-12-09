@@ -12,6 +12,7 @@ The maintainer decided these rules of the generic skill for this project:
 
 - 2026-11-15: no release goes out with a known security finding open (the security sweep), and the agent merges the release PR itself.
 - 2026-11-19: each release runs a fresh CodeQL scan, not only the daily one.
+- 2026-12-06: every release tag is signed with the loop machine's SSH signing key and verified against `.github/allowed_tag_signers` (#3174).
 
 ## Topics
 
