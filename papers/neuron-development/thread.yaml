@@ -19,8 +19,8 @@
 - section: Do explanations that fail come back?
   text: >-
     Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again at an
-    intermediate checkpoint. Of their 23 failures, 13 are one test prompt short of a gate,
-    which is what test prompt noise would produce.
+    intermediate checkpoint. A second, independent set of test prompts repeats 11 of the 16
+    failures of the 8 explanations that it passes at the final step, so most are not noise.
   media: [savings]
 - section: Do the layers lose plasticity?
   text: >-

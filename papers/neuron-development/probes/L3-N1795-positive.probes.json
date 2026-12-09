@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Maria walked to the corner store. She bought fresh milk and bread. She paid with cash and thanked the clerk. The evening was quiet and cool. She returned home early and rested. Her neighbor called later to chat about the garden and the weather.",
+      "rationale": "Tests dot-chaining scaffolding part: text contains '.' only as ordinary prose sentence terminators, not as a dot joining a method call in code/markup. Hypothesis requires structural glue in formatted context, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The well-known actor arrived late to the ceremony. The well-known director praised the crew. Critics called the film a well-known story retold with charm. Fans waited outside for a glimpse of the well-known cast.",
+      "rationale": "Tests hyphen-in-stylesheet part: text contains '-' only inside the prose compound well-known, explicitly named as inactive example. No stylesheet declaration surrounds it, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Please replace the batteries in the remote before the show. I will replace the torn curtain in the living room tomorrow. They plan to replace the old fence next spring with help from neighbors.",
+      "rationale": "Tests replace-as-method-call part: text contains 'replace' only as ordinary prose verb, explicitly named as inactive. No dot chaining or code context surrounds it, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My job title is senior manager for regional sales. Her official title was printed on the invitation. The title gave him no extra pay but added responsibility for training new staff members.",
+      "rationale": "Tests title-attribute part: text contains ' title' only as ordinary prose noun meaning job title, not as HTML attribute assignment with = and quotes. No markup context, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I enjoy browsing web pages and admiring layouts and colors. Designers pick fonts and spacing with care to keep reading pleasant for visitors.",
+      "rationale": "Tests equals-quotes HTML attribute part: same web topic without the feature. Text contains no equals sign or quotes assigning an attribute literally, only prose about pages, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Contact me at noon for lunch tomorrow near the park entrance. My cousin will join us after work. Send a message by phone if you are late so we can save you a seat.",
+      "rationale": "Tests @-annotation part: text uses '@' sense as meeting time at noon paraphrased without symbol? Actually contains no annotation; email sense avoided to keep clean prose with ordinary content and no code glue. No annotation context, so predicts inactive. Note text has no @ symbol, testing same topic without feature.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I read the note about the trip and laughed for a long time. The guidebook mentioned a lake nearby with clear water. We decided to leave early to enjoy the view and take photographs.",
+      "rationale": "Tests [-annotation part: same topic aside without bracket feature. Text contains no '[' and no code annotation, only ordinary prose. Hypothesis requires [ opening annotation in formatted doc, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He smiled and waved hello as he entered the room. Everyone stood up to greet him warmly. They chatted about travel plans and shared stories from the summer holiday together.",
+      "rationale": "Tests ').-chaining part: same conversational topic without the code token '). No method call dot follows a paren in formatted code. Only ordinary prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The gardener will replace the fence posts after the storm. Neighbors offered help and tools for the weekend project. Everyone worked together until the job was finished.",
+      "rationale": "Tests replace-as-method-call part with syntactic role kept as verb: text contains 'replace' only as prose verb explicitly named inactive, with no dot chaining, no code, no newlines and no other trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Anna sent greetings to friends and wished them well. They replied with thanks and shared news from home. Everyone laughed and talked late into the evening.",
+      "rationale": "Tests dot-chaining glue part with role change to prose: text contains '.' only as ordinary prose terminators, no dot joining calls, no code, no equals quotes brackets or newlines literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The well-known baker rises early to warm the ovens. Customers line up for fresh loaves and sweet rolls each morning. The shop smells of butter and honey.",
+      "rationale": "Tests hyphen-in-stylesheet part with role kept in prose: text contains '-' only inside well-known explicitly named inactive, no stylesheet declaration, no code newlines or other triggers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We plan to gather around noon beside the river for a picnic. Friends will bring sandwiches and fruit to share together. Children will play games on the grass.",
+      "rationale": "Tests @-annotation part, same hospitality topic without feature: text contains no '@' literally, uses word around for time, no code or annotation context, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She waved to friends across the hall and smiled warmly. They chatted briefly about weekend plans and laughed together. The afternoon passed quickly.",
+      "rationale": "Tests bracket-annotation part, same aside topic without feature: text contains no '[' literally, only ordinary prose, no code structure, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She decided to title her memoir after the lake house. He will title his painting for the exhibit next month. They title each chapter with care to capture the mood of the story.",
+      "rationale": "Tests part-of-speech change for title: ' title' appears with verb sense to title, not as HTML attribute noun. No markup assignment context, so hypothesis predicts inactive despite literal substring.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Designers debate palettes and spacing over coffee while admiring layouts and soft light for calm reading and easy focus",
+      "rationale": "Tests same-topic no-feature for CSS stylesheet part: keeps domain vocabulary palettes spacing layouts but removes hyphen colon dot declarations literally, contains no trigger token, no newline, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Please return the library book tomorrow morning. The clerk will shelve it and update the records quickly. Students rely on timely returns.",
+      "rationale": "Tests syntactic-role change for return as keyword versus prose: text contains 'return' only as prose verb, no code block, no dot chaining, no brackets or newlines literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "I bought apples bread milk and cheese after work today. I carried bags home and prepared dinner for the family. The evening was calm and quiet.",
+      "rationale": "Tests hyphen position at line start part: expresses shopping list topic in sentence form without hyphen bullets and without newlines. Contains no '-' literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "El camino rural era tranquilo y pintoresco al amanecer. Los viajeros cruzaron el puente antiguo. El pueblo entero celebró la fiesta anual. La ruta completa está en el condado del lago. Caminaron juntos hasta la plaza central.",
+      "rationale": "Tests other-language same-script hard negative: Spanish prose about rural road topic like wiki example but without wiki section break structure or code glue. Periods only as prose terminators, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The well-known author will replace the torn cover on his book. His official title is professor of history at the college. She walked to the store. She bought milk. The evening was quiet. The well-known painter will replace the old frame in the gallery. His job title is curator of modern art. They chatted about gardens and weather for hours. The teacher discussed symbols in class. Pupils asked about meanings outside lessons. The well-known singer will replace the broken string on stage. Her title song opens the concert each night. Maria rested at home in the evening. The neighbor called later. The lake nearby was calm and clear. They left early to enjoy the view. He smiled and waved warmly. Everyone stood to greet him. They shared stories from summer. The committee reviewed reports and budgets. The clerk filed papers and answered phones. The family cooked dinner together at home. The children played outside until sunset. The well-known chef will replace the dull knives soon. His restaurant title is head cook for events. The driver waited near the park entrance. A phone note saved a seat for lunch. The team kept notes short and clear for records. Designers discuss taste and balance over coffee. Pages depend on viewing in browsers. Apples and bread were bought after work. Bags were carried home for dinner. The rural road was quiet at dawn. Travelers crossed the old bridge slowly. The town celebrated its annual fair with music. The route lies within the lake county area. Friends walked together to the central plaza. The well-known nurse will replace the bandage in the morning. Her work title is night supervisor on duty. Pupils copied notes and asked questions. Summers were spent sharing travel tales. Reports were filed and budgets were discussed calmly.",
+      "rationale": "Tests long-context prose with triggers only in explicitly inactive senses: contains well-known hyphens, replace as verb, title as noun and periods as prose, with no newlines and no equals quotes brackets at-signs or code glue literally, so hypothesis predicts inactive despite length.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The summer fair drew crowds from nearby towns. Children played games on the grass until sunset. Parents shared picnic food and stories. Evening concerts closed the weekend with song and dance. Everyone went home tired and happy. Travelers crossed the old bridge at dawn slowly. The town celebrated with music and lights. The teacher showed symbols to pupils in class. Pupils copied notes and asked about meanings. She walked to the store for milk and bread. She paid with cash and thanked the clerk. He smiled and waved warmly on entry. Friends chatted about travel and summer holidays. The committee reviewed reports calmly. Clerks filed papers and answered ringing phones. Families cooked dinner together at home. Children played outside in the cool evening air. Designers discuss taste over coffee often. Pages depend on careful viewing and balance. Counts were given back without extra steps. Apples bread milk and cheese were bought after work. Bags were carried home for dinner. The rural road was quiet at dawn. The route lies within the lake county area. Friends walked together to the central plaza. Maria rested early and slept well. Neighbors called later to chat. The lake was calm at sunrise. They left early to enjoy the view. Stories were shared late into the night. Budgets were discussed calmly by the group.",
+      "rationale": "Tests delimiter control and long context without feature: long single paragraph with no blank-line breaks, no hyphens, no replace, no title, no equals quotes brackets, only prose periods, so hypothesis predicts inactive as no formatted joint is present literally.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "function sanitize(input) {\n  const clean = input.trim().toLowerCase().split(\" \").join(\"-\");\n  return clean;\n}",
+      "rationale": "Tests dot-chaining glue holdout in JavaScript: '.' joins method calls retrospectively inside code with indent context. Matches structural scaffolding trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "<style>\nnav {\n  margin-top: 10px;\n  padding-left: 8px;\n}\n</style>",
+      "rationale": "Tests hyphen-in-stylesheet holdout in novel CSS: '-' inside margin-top and padding-left declarations. Matches glue inside stylesheet, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "<button class=\"btn\" data-id=\"42\" aria-label=\"Close\">X</button>",
+      "rationale": "Tests equals-quotes HTML attribute holdout: '=\"' assigns class and data-id inside markup tag. Matches attribute glue trigger, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "from flask import Flask\napp = Flask(__name__)\n@app.route(\"/login\")\ndef login():\n  return \"ok\"",
+      "rationale": "Tests @-annotation holdout in Python: '@' opens decorator joining block in code, different language from PHP Java examples. Matches annotation trigger, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "using System;\n[Serializable]\npublic class UserData {\n  public int id;\n}",
+      "rationale": "Tests [-annotation holdout in C#: '[' opens attribute joining class block, different language. Matches annotation trigger, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "== Intersections majeures ==\n\nLa totalité de l'itinéraire se trouve dans le comté du lac. Les voyageurs ont signalé un incident sur la route nationale.",
+      "rationale": "Tests wiki section-break holdout translated to French: blank-line break separates heading block with wiki markup from body in other language. Contains blank break literally in formatted wiki context, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "<style>\np {\n  color: blue;\n  display: grid;\n}\n</style>",
+      "rationale": "Tests colon-in-stylesheet paraphrase holdout: ':' joins property in declaration without using hyphen token. Hypothesis names hyphen or colon, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "const el = document.querySelector('#menu').classList;\nel.add('open');",
+      "rationale": "Tests ').-chaining holdout in JS: sequence \"').\" joins querySelector call to next access, like PHP example but novel DOM context. Matches block-joining dot trigger, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "## Installation\n\nRun pip install mypackage to begin. See docs for details.",
+      "rationale": "Tests cross-dataset markup holdout in Markdown README, genre differs from scan corpus: blank-line break separates heading block. Markdown is formatted markup, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p>Report section text about inventory and sales totals for review</p></div>\n<div><p><a href=\"archive.html\" title=\"Archive\">archive link</a></p></div>",
+      "rationale": "Tests long-context holdout with feature deep: ' title' and '=\"' assigning attribute appear after 500+ tokens of markup context with only single newlines. Matches HTML attribute glue with surrounding formatted context, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

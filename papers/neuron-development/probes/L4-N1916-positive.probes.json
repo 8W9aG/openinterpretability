@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Wide deserts stretched for miles under a blazing sun, dotted with cacti, dry riverbeds, cracked clay, distant mesas, lonely roads, silent winds moving dust across empty plains each afternoon.",
+      "rationale": "Tests wide text-initially edge. Does not contain claimed ' wide' token literally (text-initial Wide with capital, split W|ide, no leading space) and has no determiner/copula/negation/number before it, which hypothesis says stays 0.2-0.45, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She held her eyes opened wide during the scary movie scene in the dark theater, clutching her seat, holding her breath while shadows moved across the flickering screen.",
+      "rationale": "Tests wide after the head edge. Contains wide literally but after head opened, not after determiner/copula/negation/number before noun/participle, which hypothesis says stays low, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The coach told his sophomore to play wide receiver during Friday night football practice, running sharp routes, catching short passes, blocking hard near the sideline.",
+      "rationale": "Tests wide with no determiner edge. Contains wide literally but preceded by verb play with no determiner before it, which hypothesis says stays 0.2-0.45, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She bought a red bicycle with shiny handlebars for her daily commute downtown, riding past parks, shops, traffic lights, bridges, crowds each morning.",
+      "rationale": "Tests other attributive adjectives class. Contains a red bicycle but red is not in claimed gradable-extent list, which hypothesis says stays 0.2-0.45, and no claimed trigger in slot, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They adopted a tall greyhound with gentle eyes from the downtown rescue shelter, walking it daily through quiet parks, leafy streets, riverside paths.",
+      "rationale": "Tests other attributive adjectives class. Contains a tall greyhound with no claimed extent/frequency/how-well modifier in slot, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The hikers trekked across the valley toward distant snowcapped mountain peaks at dawn, following narrow trails through pine forests, cold streams, rocky slopes.",
+      "rationale": "Tests the after across/over control. Contains the after across but no gradable modifier after determiner etc before noun/participle, which hypothesis says stays low, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The podcast team tracks its audience growth with charts showing downloads per episode each month, studying listener comments, retention curves, click rates daily for sponsors.",
+      "rationale": "Tests same topic no feature. Keeps audience domain but removes wider/wide modifier, leaving only possessive determiner and nouns, which hypothesis says stays below 0.15, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We evaluated our distillation method on two benchmarks covering translation and summarization tasks, reporting scores, error counts, latency numbers, human ratings yearly for review boards.",
+      "rationale": "Tests number without adverb and same topic no feature. Contains number two before noun benchmarks but no widely/commonly etc in between, so lacks claimed trigger in slot, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Farmers dug a concrete water well behind the barn to irrigate corn during drought, hauling buckets daily, mending pipes, fencing cattle away from muddy ground.",
+      "rationale": "Tests same token other sense/part of speech: well as noun head. Contains well literally but as noun water well, not copula/negation+well before participle as hypothesis names, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Well, I think we should leave early to avoid traffic on the highway tonight, packing snacks, charging phones, checking maps before sunset.",
+      "rationale": "Tests well discourse-marker sense and position. Does not contain claimed ' well' token literally (sentence-initial Well, INTJ, no leading space, capital) and not after copula/negation before participle, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Broad Street was closed for the parade with marching bands and colorful floats, drawing crowds onto sidewalks, rooftops, balconies throughout the afternoon.",
+      "rationale": "Tests same token other sense: Broad as proper noun. Does not contain claimed ' broad' token literally (sentence-initial Broad, PROPN) and not gradable modifier after determiner before noun, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They rarely visit their grandparents in winter due to icy road conditions, sending letters, photos, gifts by post every month from college during term.",
+      "rationale": "Tests feature in unusual position: rarely before main verb. Contains rarely literally but outside claimed after-determiner/number before noun/participle slot, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Gulls commonly circle fishing boats hoping for scraps near the busy harbor mouth, crying loudly, diving fast toward nets, decks, piers each morning.",
+      "rationale": "Tests commonly in wrong position. Contains commonly literally but before finite verb, not after determiner/number before participle, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He worked as a courier during college, delivering packages across campus on foot, climbing stairs, signing forms, dodging rain between lectures daily for staff.",
+      "rationale": "Tests degree as versus role as. Contains as literally but as role marker for courier, not equative is as close as degree construction hypothesis names, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She wants to be happy with her job in the small coastal town library, shelving novels, helping children, planning events on weekends.",
+      "rationale": "Tests be outside modal+participle context. Contains be literally but after to before adjective happy, not modal can+be+participle as hypothesis names, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The essay was written poorly with many errors in grammar and structure throughout, missing citations, weak transitions, unclear claims in each paragraph.",
+      "rationale": "Tests poorly after participle. Contains poorly literally but after participle written, not before noun/participle it modifies as hypothesis requires, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My grandmother was well yesterday after her cold, walking slowly around the sunny garden, sipping tea, chatting with neighbors over the fence.",
+      "rationale": "Tests well part-of-speech change to predicative healthy adjective. Contains well literally after copula was but not before participle/noun, so outside claimed copula+well+participle slot, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "El equipo del podcast sigue consejos de producción con episodios claros, formato breve, invitados locales cada semana para oyentes nuevos en estudios caseros con micrófonos simples.",
+      "rationale": "Tests other-language same-script hard negative without feature. Keeps podcast-audience topic in Spanish but contains no English claimed trigger token and no amplia/wider modifier, so even conceptual reading predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mara keeps the lighthouse on Grey Rock Island through long winters and short summers. She wakes before sunrise, climbs ninety stone steps, checks oil tanks, polishes brass lenses, wipes salt from tall windows. Her cat Tom follows her up the tower, meowing for fish scraps saved from supper. Morning fog often hides the harbor, so she sounds the horn every two minutes until noon. Fishermen count those low blasts to steer toward home port. After fog lifts, she sweeps the gallery, coils ropes, paints railings white, repairs cracked shutters, oiled hinges, scrubbed decks. Midday she cooks potatoes, onions, carrots, bread in a small iron stove, shares crusts with gulls perched outside. Afternoons bring supply boats with kerosene, flour, sugar, coffee, soap, nails, rope, letters from her sister inland. She logs each delivery in a leather book with date, ship name, captain name, crate count. Storm days test her routine with high winds shaking the tower, rain hammering glass, waves crashing over black rocks below. She lights the lamp early, monitors pressure gauges, adjusts wicks, watches rotation timing with a pocket watch. Nights she reads novels by lamplight, mends socks, knits scarves, listens to wind howling round stone walls. Winter ice seals the strait for weeks, cutting contact with mainland shops, doctors, friends. She rations flour, melts snow for washing, burns driftwood when coal runs low. Spring thaw opens channels for schooners, trawlers, ferries loaded with lumber, salt, mail. She signals each vessel with flags by day, lamp flashes by night. Summer visitors climb the tower for views of cliffs, puffin nests, seal rocks, distant mountains. She tells stories of wrecks, rescues, ghosts said to walk the gallery. Autumn gales strip paint, loosen tiles, flood the oil room, topple fences. She rebuilds with help from two masons sent by the harbor board. Her log grows thick with notes on weather, ships, repairs, bird counts, tide heights. Year after year the light turns without pause, guiding traffic past reefs. She takes pride in steady work, quiet evenings, loyal cat company, ocean sounds filling dark hours. She trains new keepers in lamp trimming, lens cleaning, log keeping, horn timing, flag codes, emergency drills. She shows them how to splice rope, patch sails, row a dinghy through surf, read cloud shapes, track gull flights. She warns about slippery steps, loose rails, hot chimneys, cold nights. She shares recipes for fish stew, oat bread, berry jam, potato soup. She writes letters describing sunsets, storms, whale sightings, northern lights. She files reports on fuel use, wick wear, glass cracks, paint stocks. She celebrates birthdays with cake baked in the stove, songs sung with visiting crews. She mourns lost sailors with flags lowered, minutes of silence, entries inked in black. She keeps photographs of family pinned above her bunk, faded but treasured. She dreams of retirement in a cottage with a garden, apple trees, chickens, warm hearth.",
+      "rationale": "Tests long-context plain-sentence baseline. Long 512+ token passage of nouns verbs prepositions possessives with only other adjectives and no claimed extent/frequency/how-well modifier in claimed slot, which hypothesis says stays below 0.15-0.45, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Coach Diaz runs Friday practice for sophomores hoping to earn varsity spots. Wide splits stretch the defense, so he lines them up wide near the sideline, then shouts signals. He tells his squad to play wide receiver without fear, to sprint hard, cut sharp, catch clean. He wants eyes opened wide, knees bent, hands ready before each snap. He sends runners wide around the edge on sweeps, tosses, pitches, reverses. He praises linemen who slide wide to seal the edge, who pivot quick, who hold blocks. He corrects footwork when cleats slip on wet turf, when rain pours, when wind gusts shake goalposts. He drills route trees through cones, ladders, hurdles, tackling dummies scattered on grass. He times sprints with stopwatch clicks, whistles, shouts, claps. He reviews film inland in a cramped room with projector hum, folding chairs, cold pizza. He draws plays on whiteboards with markers squeaking, arrows looping, X marks shifting. He quizzes backs on calls, fronts, coverages, blitz pickups. He rotates groups to keep legs fresh, water breaks short, tempo high. He demands helmets buckled, mouthguards in, chin straps tight. He warns about slippery turf, loose shoelaces, hot afternoons, late hits. He shares stories of past titles, muddy finals, goal-line stands, overtime thrillers. He honors seniors with stickers, handshakes, photos pinned to lockers. He phones parents about grades, injuries, bus times, meal plans. He logs reps, drops, missed tackles, blown assignments in a worn notebook. He meets assistants under bleachers to plan scripts, personnel, substitutions. He walks the field at dusk picking up cones, towels, bottles, tape scraps. He locks the shed with pads, balls, tees, chains stacked neat. He dreams of playoffs while driving home past diners, gas stations, dark neighborhoods. He studies rival film late, noting tendencies, shifts, stunts, blitz paths. He scribbles adjustments for Monday, Tuesday, Wednesday installs. He trusts hustle, tackling, pursuit to win close contests. He reminds them to line up wide, to keep eyes opened wide, to play wide receiver with pride. Wide alignments test discipline, spacing, timing on every snap. He repeats calls until voices crack, until lights buzz, until moths swarm. He ends with sprints sideline to sideline, lung burning, legs shaking, spirits high. He gathers them midfield for praise, critique, prayer, dismissal.",
+      "rationale": "Tests long-context trigger-in-wrong-context baseline. Long passage keeps peak token wide literally many times but only text-initial, after head opened wide, or verb+wide receiver with no determiner, which hypothesis says stays 0.2-0.45, so predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After years at sea, she gained a broad knowledge of navigation, tides, weather signs, harbor rules, star charts and storm signals for long voyages.",
+      "rationale": "Tests broad paraphrase holdout. Contains broad literally after determiner a before noun knowledge, matching claimed a broad slot, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Lab tests revealed a commonly observed side effect involving mild headaches lasting several hours after each dose in adult patients during evening hours.",
+      "rationale": "Tests commonly holdout in novel medical context. Contains commonly literally after determiner a before participle observed, matching claimed slot, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The archive holds three rarely seen manuscripts from the twelfth century with illuminated borders, gold lettering and leather bindings stored upstairs for scholars visiting yearly.",
+      "rationale": "Tests rarely after number holdout. Contains rarely literally after number three before participle seen, matching claimed slot, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "All trial results are fully documented in the appendix with tables, code, logs, consent forms, video records and audit notes for independent review teams.",
+      "rationale": "Tests fully after copula holdout. Contains fully literally after copula are before participle documented, matching claimed slot, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This introductory guide is not well suited for advanced users seeking formal proofs, derivations, problem sets and research references in graduate seminars this term.",
+      "rationale": "Tests negation+well holdout. Contains well literally after negation not before participle suited, matching claimed are not well understood pattern, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "From the ridge, the lake is as still as glass reflecting the morning sky, pine trees, distant cabins and slow clouds across quiet water.",
+      "rationale": "Tests degree as equative holdout. Contains as literally in is as still as construction, matching claimed degree as pattern, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Visitors can be guided through the museum by volunteers on weekends, public holidays and special evening tours with maps, audio headsets and printed brochures.",
+      "rationale": "Tests modal be holdout. Contains be literally in can be guided modal+be+participle pattern, matching claimed 0.45-0.7 slot, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# a broadly used helper for parsing old config files and legacy date formats across projects and tests with logs\ndef load_config(path): return parse(path)",
+      "rationale": "Tests cross-dataset code-comment genre holdout. Contains broadly literally after determiner a before participle used inside comment, matching claimed slot despite genre shift, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The merchant secured a vast network of suppliers across ports, deserts, rivers, mountain passes and coastal markets trading spices, silk, copper and grain yearly.",
+      "rationale": "Tests paraphrase without listed token. Contains vast as gradable extent modifier after determiner a before noun network, which broad hypothesis description covers, so predicts active despite vast not in top examples.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The city draws drinking water from three reservoirs linked by canals, tunnels, pump stations built decades ago. Engineers track rainfall, snowmelt, river flow, evaporation, demand spikes through meters, gauges, satellite maps updated hourly. Council staff publish reports on leaks, pressure drops, pipe age, valve failures, pump outages. Workshops invite residents to discuss conservation, pricing, landscaping, school programs, business audits. Crews replace rusted mains under downtown streets, working nights to limit traffic jams, noise complaints, shop closures. Inspectors test samples for lead, nitrates, bacteria, chlorine, taste, odor in certified labs. Drought years force rationing with alternate-day watering, fines for runoff, rebates for low-flow toilets, rain barrels. Flood years test spillways, levees, gates, emergency channels, sirens, evacuation routes. Farmers upstream negotiate releases for orchards, vineyards, dairy pastures, fish hatcheries. Tribal leaders press for river flows that sustain salmon runs, wetlands, cultural sites. Environmental groups sue over pumping that lowers wells, dries creeks, harms owls, frogs, cottonwoods. Developers seek permits for suburbs, warehouses, resorts, golf courses needing steady supply. Economists model growth, jobs, tax revenue, housing costs tied to water security. Historians recall aqueducts built by hand, mule teams, steam shovels, concrete pours. Teachers lead field trips to dams, treatment plants, labs where children peer through microscopes. Journalists file stories on scarcity, equity, aging grids, climate shifts. State officials tie grants to metering, auditing, leak repair, recycling targets. Federal engineers fund studies of aquifer recharge, desalination, storm capture, reuse loops. Neighborhood boards argue over park irrigation, pool hours, fountain displays. Plumbers promote fixes for drips, running toilets, faulty heaters. Restaurants install spray valves, dish machines, ice makers that cut waste. Hotels ask guests to reuse towels, report leaks, shorten showers. Hospitals upgrade cooling towers, sterilizers, laundry systems. Data centers seek cooling without burdening potable stocks. Fire chiefs demand hydrant pressure, storage tanks, backup generators. During heat waves demand surges at dusk when sprinklers start, showers run, cooling loads peak. Operators shift pumping to off-peak power hours, fill hilltop tanks overnight, throttle zones by pressure. Models forecast shortages under hotter summers, smaller snowpacks, longer dry spells. Planners weigh portfolios of saved water, new supply, trades, storage. Lawyers draft ordinances on runoff, wells, backflow, cross-connections. After months of hearings, the council approved a widely debated proposal to raise reservoir levels, meter usage, fund repairs.",
+      "rationale": "Tests long-context 512+ token holdout with feature deep. Contains widely literally after determiner a before participle debated at passage end, matching claimed slot, so despite long prior context predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}
