@@ -66,6 +66,9 @@ defaults below.
   --judge MODEL        The judge that scores each explanation: auto (default) is Jev
                        (typesafe/jev-latest) when a TypeSafe key is found, else the subagent
                        judges; 'none' keeps the subagents; or any judge model
+  --idle-wait SECONDS  After a session that ends with RESULT: none, wait SECONDS before the
+                       next session, and double the wait after each further none, up to
+                       3600. Any other result resets it. 0 turns it off (default: 300)
   --stop               Ask the loop with these --skill/--worktree options to stop once its
                        current session ends, then exit at once
   -h, --help           Show this help
@@ -102,6 +105,9 @@ REPO=$(git rev-parse --show-toplevel)
 # lock_file, take_worktree, holds_lock, check_lock and recover_worktree.
 # shellcheck source=scripts/loop-worktree.sh
 source "$REPO/scripts/loop-worktree.sh"
+# next_idle and idle_rest: the wait after a session with nothing to do (#10218).
+# shellcheck source=scripts/loop-idle.sh
+source "$REPO/scripts/loop-idle.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
@@ -121,6 +127,9 @@ REVIEWER_PROVIDER=""
 ASK_PROVIDER=""
 JUDGE=auto
 STOP=""
+IDLE_WAIT=300 # seconds after the first RESULT: none (#10218)
+IDLE_CAP=3600 # the longest wait between idle sessions
+IDLE=0        # the wait after the last session
 
 # Choose the agents from the keys (#10128), unless an option names one or needs a driving
 # session. `loop --ask` has no budget, so a spending cap must keep the session.
@@ -152,6 +161,7 @@ while [[ $# -gt 0 ]]; do
     --reviewer-provider) REVIEWER_PROVIDER=$2; shift 2 ;;
     --ask) ASK_PROVIDER=$2; shift 2 ;;
     --judge) JUDGE=$2; shift 2 ;;
+    --idle-wait) IDLE_WAIT=$2; shift 2 ;;
     --stop) STOP=1; shift ;;
     -h | --help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -469,8 +479,11 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1
   fi
-  grep -E '^RESULT:' "$log" | tail -n 1 | sed "s/^/[$i] /" || echo "[$i] done (no RESULT line)"
+  result=$(grep -E '^RESULT:' "$log" | tail -n 1) || result=""
+  echo "[$i] ${result:-done (no RESULT line)}"
+  IDLE=$(next_idle "$result" "$IDLE")
   [[ -n $BUDGET || -n $DAILY_BUDGET ]] && (cd "$WORKTREE" && uv run --quiet open-interpretability costs --usd \
     "$ledger" --session "$session" 2>&1 >/dev/null | sed "s/^/[$i] warning: budget skips /") || true
+  [[ $MAX -ne 0 && $i -ge $MAX ]] || idle_rest "$((i + 1))" "$IDLE" # no wait after the last
 done
 echo "Reached --max $MAX; stopping."

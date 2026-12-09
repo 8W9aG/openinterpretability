@@ -1,4 +1,4 @@
-"""Spend caps and the stop file of scripts/experiment-loop.sh.
+"""Spend caps, the stop file and the idle wait of scripts/experiment-loop.sh.
 
 The tests also cover `open-interpretability costs --usd`.
 """
@@ -12,23 +12,26 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 
-SCRIPT = (Path(__file__).parents[1] / "scripts" / "experiment-loop.sh").read_text()
+SCRIPTS = Path(__file__).parents[1] / "scripts"
+SCRIPT = (SCRIPTS / "experiment-loop.sh").read_text()
+IDLE = (SCRIPTS / "loop-idle.sh").read_text()  # sourced by the loop (#10218)
 FUNCTIONS = ("stop_file", "stop_requested", "over_budget", "spent", "todays_logs", "check_limits",
-             "own_stop_marker")  # fmt: skip
+             "own_stop_marker", "next_idle", "idle_rest")  # fmt: skip
 
 
 def _functions() -> str:
     """The script's limit functions, as bash source."""
     out = []
     for name in FUNCTIONS:
-        start = SCRIPT.index(f"{name}() {{")
-        one_line = SCRIPT.index("\n", start)
+        text = SCRIPT if f"{name}() {{" in SCRIPT else IDLE
+        start = text.index(f"{name}() {{")
+        one_line = text.index("\n", start)
         end = (
             one_line + 1
-            if SCRIPT[start:one_line].rstrip().endswith("}")
-            else SCRIPT.index("\n}\n", start) + 3
+            if text[start:one_line].rstrip().endswith("}")
+            else text.index("\n}\n", start) + 3
         )
-        out.append(SCRIPT[start:end])
+        out.append(text[start:end])
     return "\n".join(out)
 
 
@@ -37,7 +40,9 @@ def run(tmp_path, body: str, spend: str = "0", **env) -> subprocess.CompletedPro
     stub = (
         f'uv() {{ echo "{spend}"; }}\n'
         f"WORKTREE={tmp_path}\nLOG_DIR={tmp_path}/logs\n"
-        'LEDGERS=() SESSIONS=() BUDGET="" DAILY_BUDGET=""\nset -euo pipefail\n'
+        'LEDGERS=() SESSIONS=() BUDGET="" DAILY_BUDGET=""\n'
+        'IDLE_WAIT=300 IDLE_CAP=3600 STOP_SOON=""\nsleep() { echo "slept $1"; }\n'
+        "set -euo pipefail\n"
     )
     environ = {**os.environ, "OPENINTERPRETABILITY_STOP_FILE": str(tmp_path / "stop"), **env}
     return subprocess.run(
@@ -114,3 +119,63 @@ def test_a_loops_own_stop_marker_stops_only_that_loop_and_is_cleared(tmp_path):
     assert out.returncode == 0 and out.stdout.strip() == "[2] asked to stop (--stop); stopping."
     assert not Path(marker).exists()  # one stop per --stop
     assert run(tmp_path, "own_stop_marker").stdout == ""  # WORKTREE is not a git folder
+
+
+def _waits(results: list[str], idle_wait: int = 300) -> list[int]:
+    """The waits that next_idle gives after each session's RESULT line, in order."""
+    lines = "\n".join(f'w=$(next_idle "{r}" "$w"); echo "$w"' for r in results)
+    out = run(Path("/nonexistent"), f"IDLE_WAIT={idle_wait}; w=0\n{lines}")
+    assert out.returncode == 0, out.stderr
+    return [int(w) for w in out.stdout.split()]
+
+
+def test_idle_sessions_wait_longer_each_time_up_to_the_cap():
+    none = "RESULT: none nothing eligible"
+    assert _waits([none] * 6) == [300, 600, 1200, 2400, 3600, 3600]
+
+
+def test_any_other_result_or_a_pause_resets_the_idle_wait():
+    none = "RESULT: none nothing eligible"
+    merged = "RESULT: #10218 https://github.com/o/r/pull/1 merged"
+    paused = "RESULT: none paused"
+    assert _waits([none, none, merged, none]) == [300, 600, 0, 300]
+    assert _waits([none, paused, none]) == [300, 0, 300]  # a pause has its own wait
+    assert _waits([none, "", none]) == [300, 0, 300]  # no RESULT line
+
+
+def test_an_idle_wait_of_zero_never_waits():
+    assert _waits(["RESULT: none nothing eligible"] * 3, idle_wait=0) == [0, 0, 0]
+
+
+def test_the_idle_rest_sleeps_in_steps_and_says_why(tmp_path):
+    out = run(tmp_path, "idle_rest 4 130")
+    lines = out.stdout.splitlines()
+    assert lines[0] == "[4] the last session had nothing to do; waiting 2 min 10 s before the next"
+    assert lines[1:] == ["slept 60", "slept 60", "slept 10"]
+    assert run(tmp_path, "idle_rest 4 0").stdout == ""
+
+
+def test_a_stop_ends_the_idle_rest_at_once(tmp_path):
+    out = run(tmp_path, "STOP_SOON=1; idle_rest 4 600")  # Ctrl+C
+    assert "slept" not in out.stdout
+    (tmp_path / "stop").touch()
+    out = run(tmp_path, "idle_rest 4 600; check_limits 4; echo went-on")
+    assert "slept" not in out.stdout and "stop file" in out.stdout and "went-on" not in out.stdout
+
+
+def test_a_loops_own_stop_ends_the_idle_rest(tmp_path):
+    tree = tmp_path / "tree"
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    (tree / ".git" / "loop-stop").touch()
+    out = run(tmp_path, f"WORKTREE={tree}; idle_rest 4 600")
+    assert "slept" not in out.stdout
+    assert (tree / ".git" / "loop-stop").exists()  # check_limits clears it and stops
+
+
+def test_the_loop_waits_after_each_session_but_not_after_its_last():
+    assert 'source "$REPO/scripts/loop-idle.sh"' in SCRIPT
+    assert 'IDLE=$(next_idle "$result" "$IDLE")' in SCRIPT
+    assert '[[ $MAX -ne 0 && $i -ge $MAX ]] || idle_rest "$((i + 1))" "$IDLE"' in SCRIPT
+    default = SCRIPT.split("IDLE_WAIT=", 1)[1].split()[0]
+    assert "--idle-wait SECONDS" in SCRIPT and f"(default: {default})" in SCRIPT
+    assert "--idle-wait) IDLE_WAIT=$2" in SCRIPT
