@@ -56,8 +56,8 @@ def read_prior_art(runner, submission):
 def read_steering(runner, submission):
     """Return neutral prompts continued at baseline, with the unit ablated and clamped high.
 
-    It also records texts steered to fixed next-token KLs, for the output score (#3211),
-    and a prompting baseline for the submission's output effect (#5070). It runs after
+    It also records texts steered to fixed next-token KLs, for the output score (#3211).
+    The prompting baseline uses the submission's output effect (#5070). It runs after
     the proposer answers. ``None`` for a head, which has no "high" to clamp to.
 
     Args:
