@@ -1,0 +1,182 @@
+{
+ "submissions": 30,
+ "sonnet": {
+  "flip_rate": 0.17777777777777776,
+  "flip_rate_ci": [
+   0.08888888888888888,
+   0.28888888888888886
+  ],
+  "noise_share": 0.2062002949792763,
+  "noise_share_ci": [
+   0.14852238162316084,
+   0.3016842932234435
+  ],
+  "noise": 0.005536955427311112,
+  "noise_ci": [
+   0.00398816988641157,
+   0.008208191073451623
+  ]
+ },
+ "opus": {
+  "flip_rate": 0.17777777777777778,
+  "flip_rate_ci": [
+   0.08888888888888889,
+   0.2888888888888889
+  ],
+  "noise_share": 0.21520807735059705,
+  "noise_share_ci": [
+   0.12277541099965217,
+   0.3362557059281214
+  ],
+  "noise": 0.0057788352437,
+  "noise_ci": [
+   0.0032108460318222218,
+   0.00903212076548889
+  ],
+  "repeats_only": {
+   "flip_rate": 0.1,
+   "flip_rate_ci": [
+    0.0,
+    0.23333333333333334
+   ],
+   "noise": 0.0024554688482333335,
+   "noise_ci": [
+    0.0014598635823666669,
+    0.0035677916980666672
+   ],
+   "noise_share": 0.09144346698561351,
+   "noise_share_ci": [
+    0.05493473423719672,
+    0.14389473858708873
+   ]
+  },
+  "first_review_p": 0.0005999400059994001,
+  "first_minus_repeats": 0.00742523333333334,
+  "first_minus_repeats_ci": [
+   -0.03227255,
+   0.05039681666666666
+  ],
+  "verified_by_review": [
+   7,
+   11,
+   10
+  ],
+  "specificity_mean": 0.8064407444444445,
+  "sensitivity_mean": 0.6486772333333333,
+  "agreement": {
+   "status_pairwise": 0.6777777777777778,
+   "status_fleiss": 0.4934006211180123,
+   "status_all_three": 0.5333333333333333,
+   "verified_pairwise": 0.8222222222222222,
+   "verified_fleiss": 0.5852534562211984,
+   "verified_any": 13,
+   "verified_all": 5,
+   "verified_majority": 10,
+   "gate_flip_rate": {
+    "beats_confound_baseline": 0.15555555555555556,
+    "counterfactual_reproduction": 0.0,
+    "enough_hard_negatives": 0.0,
+    "enough_holdouts": 0.0,
+    "independent_review": 0.0,
+    "lookahead_consistent": 0.0,
+    "not_default_on": 0.0,
+    "sensitivity": 0.15555555555555556,
+    "specificity": 0.1777777777777778
+   }
+  },
+  "variance": {
+   "submissions": 30,
+   "same_reviewer_noise": 0.0057788352437,
+   "interaction": 0.002073788174463984,
+   "reviewer": 0.0029497283940360156,
+   "submission": 0.01604996393190498,
+   "shares": {
+    "submission": 0.5977124686323751,
+    "reviewer": 0.10985005621660708,
+    "interaction": 0.07722939780042073,
+    "same_reviewer_noise": 0.21520807735059705
+   }
+  }
+ },
+ "haiku": {
+  "flip_rate": 0.13333333333333333,
+  "flip_rate_ci": [
+   0.044444444444444446,
+   0.24444444444444446
+  ],
+  "noise_share": 0.2671560570420946,
+  "noise_share_ci": [
+   0.16307865041813527,
+   0.3981487158942527
+  ],
+  "noise": 0.007173758796644445,
+  "noise_ci": [
+   0.0046031180497222235,
+   0.010118602657477778
+  ],
+  "repeats_only": {
+   "flip_rate": 0.1,
+   "flip_rate_ci": [
+    0.0,
+    0.23333333333333334
+   ],
+   "noise": 0.005406474375533335,
+   "noise_ci": [
+    0.003079683978716667,
+    0.008265935152150005
+   ],
+   "noise_share": 0.2013410845848647,
+   "noise_share_ci": [
+    0.11290800231299636,
+    0.3221006419810367
+   ]
+  },
+  "first_review_p": 0.09989001099890012,
+  "first_minus_repeats": -0.012202300000000008,
+  "first_minus_repeats_ci": [
+   -0.05229688333333334,
+   0.030631999999999986
+  ],
+  "verified_by_review": [
+   5,
+   7,
+   6
+  ],
+  "specificity_mean": 0.7654559,
+  "sensitivity_mean": 0.6193121777777778,
+  "agreement": {
+   "status_pairwise": 0.6222222222222222,
+   "status_fleiss": 0.40397350993377484,
+   "status_all_three": 0.43333333333333335,
+   "verified_pairwise": 0.8666666666666667,
+   "verified_fleiss": 0.5833333333333333,
+   "verified_any": 9,
+   "verified_all": 3,
+   "verified_majority": 6,
+   "gate_flip_rate": {
+    "beats_confound_baseline": 0.1777777777777778,
+    "counterfactual_reproduction": 0.0,
+    "enough_hard_negatives": 0.0,
+    "enough_holdouts": 0.0,
+    "independent_review": 0.0,
+    "lookahead_consistent": 0.0,
+    "not_default_on": 0.0,
+    "sensitivity": 0.1333333333333333,
+    "specificity": 0.1333333333333333
+   }
+  },
+  "variance": {
+   "submissions": 30,
+   "same_reviewer_noise": 0.007173758796644445,
+   "interaction": 0.0006788646215195385,
+   "reviewer": 0.0029497283940360156,
+   "submission": 0.01604996393190498,
+   "shares": {
+    "submission": 0.5977124686323751,
+    "reviewer": 0.10985005621660708,
+    "interaction": 0.025281418108923173,
+    "same_reviewer_noise": 0.2671560570420946
+   }
+  }
+ }
+}
