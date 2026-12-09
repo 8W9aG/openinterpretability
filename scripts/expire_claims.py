@@ -5,7 +5,7 @@ An agent claims a unit with a draft PR from ``experiment/<key>``, whose first co
 claim that its agent abandoned keeps other agents off the unit. A claim is abandoned when:
 
 - the PR is a draft, and every commit in it is a ``Claim`` commit;
-- its last commit and its last update are both more than :data:`DAYS` days old;
+- its last commit and its last update are both more than :data:`HOURS` hours old;
 - no one has commented on it or reviewed it. This script's own comment doesn't count, so a
   claim that an earlier run failed to release is tried again (#9870).
 
@@ -31,14 +31,14 @@ import subprocess
 import sys
 from datetime import UTC, datetime, timedelta
 
-DAYS = 3  # days with no commit and no update before a claim is abandoned
+HOURS = 6  # hours with no commit and no update before a claim is abandoned (#10682)
 LEDGER = "wiki/ledger/"  # the draw's ledger entry, which a claim commit adds
 LIST = "number,headRefName,isDraft,isCrossRepository,updatedAt"  # cheap, for every draft
 DETAIL = "commits,files,reviews,comments"  # per PR: one query for all would be too big
 MARKER = "**Expired claim**"  # starts this script's comments, so that a later run knows them
 REASON = (
     MARKER + " (scripts/expire_claims.py, #3243). This draft holds only its claim "
-    "commit, and it has had no commit, update or comment for {days} days, so its agent "
+    "commit, and it has had no commit, update or comment for {hours} hours, so its agent "
     "stopped. The claim kept other agents off the unit. {action} To study the unit again, "
     "draw it with `open-interpretability next`, which makes a new claim."
 )
@@ -46,13 +46,13 @@ CLOSE = "It closes now, with its branch."
 LAND = "It holds the draw's ledger entry, so it is marked ready, and it merges by itself."
 
 
-def stale(when: str, now: datetime, days: int = DAYS) -> bool:
-    """Return whether an ISO 8601 time is more than ``days`` days before ``now``.
+def stale(when: str, now: datetime, hours: int = HOURS) -> bool:
+    """Return whether an ISO 8601 time is more than ``hours`` hours before ``now``.
 
     Args:
         when: The time, as GitHub gives it (``2026-11-24T17:50:54Z``).
         now: The time now.
-        days: The age limit in days.
+        hours: The age limit in hours.
 
     Returns:
         True when the time is older than the limit.
@@ -62,16 +62,16 @@ def stale(when: str, now: datetime, days: int = DAYS) -> bool:
         >>> stale("2026-11-27T23:59:59Z", now), stale("2026-11-28T00:00:01Z", now)
         (True, False)
     """
-    return datetime.fromisoformat(when.replace("Z", "+00:00")) < now - timedelta(days=days)
+    return datetime.fromisoformat(when.replace("Z", "+00:00")) < now - timedelta(hours=hours)
 
 
-def action(pr: dict, now: datetime, days: int = DAYS) -> str | None:
+def action(pr: dict, now: datetime, hours: int = HOURS) -> str | None:
     """Decide what to do with one open PR.
 
     Args:
         pr: The PR, with the fields of :data:`LIST` and :data:`DETAIL`, as ``gh`` gives them.
         now: The time now.
-        days: Days with no commit and no update before a claim is abandoned.
+        hours: Hours with no commit and no update before a claim is abandoned.
 
     Returns:
         ``"close"`` for an abandoned claim that changes no file, ``"land"`` for one that
@@ -85,7 +85,7 @@ def action(pr: dict, now: datetime, days: int = DAYS) -> str | None:
     if pr["reviews"] or any(not c["body"].startswith(MARKER) for c in pr["comments"]):
         return None
     last = max(c["committedDate"] for c in commits)
-    if not (stale(last, now, days) and stale(pr["updatedAt"], now, days)):
+    if not (stale(last, now, hours) and stale(pr["updatedAt"], now, hours)):
         return None
     paths = [f["path"] for f in pr["files"]]
     if not paths:
@@ -105,7 +105,7 @@ def gh(*args: str) -> str:  # pragma: no cover - runs gh
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
 
 
-def act(pr: dict, what: str, days: int) -> None:
+def act(pr: dict, what: str, hours: int) -> None:
     """Close the PR or mark it ready, then comment on it.
 
     The comment comes last, so a step that fails leaves no comment that says it happened.
@@ -113,10 +113,10 @@ def act(pr: dict, what: str, days: int) -> None:
     Args:
         pr: The PR.
         what: ``"close"`` or ``"land"``, from :func:`action`.
-        days: The age limit, for the comment.
+        hours: The age limit, for the comment.
     """
     number = str(pr["number"])
-    body = REASON.format(days=days, action=CLOSE if what == "close" else LAND)
+    body = REASON.format(hours=hours, action=CLOSE if what == "close" else LAND)
     if what == "land":
         gh("pr", "ready", number)
     elif pr["isCrossRepository"]:
@@ -126,12 +126,12 @@ def act(pr: dict, what: str, days: int) -> None:
     gh("pr", "comment", number, "--body", body)
 
 
-def expire_all(claims: list[tuple[dict, str]], days: int) -> int:
+def expire_all(claims: list[tuple[dict, str]], hours: int) -> int:
     """Act on every abandoned claim, and go on when one fails.
 
     Args:
         claims: Each PR with its action, ``"close"`` or ``"land"``.
-        days: The age limit, for the comments.
+        hours: The age limit, for the comments.
 
     Returns:
         The number of claims that failed. The error of each one is printed.
@@ -139,7 +139,7 @@ def expire_all(claims: list[tuple[dict, str]], days: int) -> int:
     failed = 0
     for pr, what in claims:
         try:
-            act(pr, what, days)
+            act(pr, what, hours)
         except subprocess.CalledProcessError as exc:
             failed += 1
             print(f"failed #{pr['number']}: {(exc.stderr or '').strip() or exc}")
@@ -150,21 +150,21 @@ def main() -> None:  # pragma: no cover - the command line
     """Find the abandoned claims, and close or land each one."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="print, change nothing")
-    parser.add_argument("--days", type=int, default=DAYS, help="age limit in days")
+    parser.add_argument("--hours", type=int, default=HOURS, help="age limit in hours")
     args = parser.parse_args()
     prs = json.loads(gh("pr", "list", "--state", "open", "--draft", "--search",
                         "head:experiment/", "--limit", "500", "--json", LIST))  # fmt: skip
     now = datetime.now(UTC)
     claims = []
     for pr in sorted(prs, key=lambda p: p["number"]):
-        if not stale(pr["updatedAt"], now, args.days):
+        if not stale(pr["updatedAt"], now, args.hours):
             continue  # a recent update: no need to read its commits
         pr |= json.loads(gh("pr", "view", str(pr["number"]), "--json", DETAIL))
-        what = action(pr, now, args.days)
+        what = action(pr, now, args.hours)
         if what:
             print(f"{what} #{pr['number']} {pr['headRefName']}")
             claims.append((pr, what))
-    if not args.dry_run and expire_all(claims, args.days):
+    if not args.dry_run and expire_all(claims, args.hours):
         sys.exit(1)
 
 

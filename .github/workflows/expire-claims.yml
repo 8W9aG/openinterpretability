@@ -2,14 +2,14 @@ name: Expire abandoned claims
 
 # An agent claims a unit with a draft experiment PR. When the agent stops, the claim keeps
 # other agents off the unit, because the planner gives a claimed unit less weight (#3243).
-# Once a day this finds the drafts that hold only their claim commit, with no commit,
-# update or comment for 3 days (scripts/expire_claims.py). A claim with the draw's ledger
+# Every hour this finds the drafts that hold only their claim commit, with no commit,
+# update or comment for 6 hours (scripts/expire_claims.py, #10682). A claim with the draw's ledger
 # entry is marked ready, so auto-merge lands the entry. An empty claim closes with its
 # branch. A PR with any other change, a comment or a review is left alone.
 
 on:
   schedule:
-    - cron: "43 4 * * *"
+    - cron: "43 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
