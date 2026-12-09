@@ -136,7 +136,8 @@ def causal_metrics(
     Args:
         submission: Audit submission containing the unit and counterfactual pairs.
         runner: Hook runner wrapping the model under test.
-        freeze_downstream: Whether to freeze downstream MLP layers to mitigate hydra effects.
+        freeze_downstream: Whether to freeze the outputs of later MLP layers. This blocks
+            their erasure response. Later attention layers can still compensate.
         null_neurons: Number of matched comparison units per pair.
         min_change: Minimum unit change required for a pair to be scored.
     """
