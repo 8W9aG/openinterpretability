@@ -189,8 +189,8 @@ class PassStack:
     """Tensors that one hook leaves for a later hook of the same forward pass.
 
     Each thread has its own stack. A streamed model runs several passes at once, one in
-    each thread (``harness.layer_major``), and the hooks of a patch are shared by all of
-    them. So a later hook must take only the tensor that its own pass left (#10165).
+    each thread (``harness.layer_major``). All these passes run the same hooks of a patch.
+    So a later hook must take only the tensor that its own pass left (#10165).
     """
 
     def __init__(self) -> None:
