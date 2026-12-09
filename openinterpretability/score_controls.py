@@ -10,6 +10,9 @@ are judged twice more:
 - ``other_unit``: with the explanation of another unit of the same model, drawn with the
   task's seed. A VERIFIED explanation is drawn when one exists, so the control is a real,
   specific claim about a different unit.
+- ``broad``: with ``BROAD_DECOY``, one wide claim that many windows match on both sides.
+  A judge that guesses from the windows marks many of them, so this control shows the
+  guess. A narrow other-unit claim often matches no window, so it can't show it (#3796).
 
 The gap between the real score and each control is the part of the score that the
 explanation earns. The controls are reported, not gated (docs/PROTOCOL.md §4).
@@ -27,6 +30,9 @@ from openinterpretability.core.explanation import ControlScore, ExplanationScore
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 
 KINDS = ("detection", "fuzzing")
+
+# The explanation of the ``broad`` control: true of many windows, active or not.
+BROAD_DECOY = "Fires on numbers and digits."
 
 
 class ControlTask(BaseModel):
@@ -67,7 +73,7 @@ def other_unit_explanation(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_D
 
 
 def control_tasks(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[ControlTask]:
-    """The controls for one unit: always ``empty``, and ``other_unit`` when one exists.
+    """The controls for one unit: ``empty``, ``other_unit`` when one exists, and ``broad``.
 
     Args:
         slug: Unit slug to build control tasks for.
@@ -78,6 +84,7 @@ def control_tasks(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_DIR) -> li
     other = other_unit_explanation(slug, seed, wiki_dir)
     if other is not None:
         controls.append(ControlTask(kind="other_unit", explanation=other[1], source_slug=other[0]))
+    controls.append(ControlTask(kind="broad", explanation=BROAD_DECOY))
     return controls
 
 

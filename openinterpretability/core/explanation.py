@@ -63,11 +63,11 @@ class ControlScore(StrictModel):
 
     A control shows how much of a score comes from the windows and not from the
     explanation. ``empty`` gives the judge no explanation. ``other_unit`` gives it the
-    explanation of another unit of the same model. A real explanation should score well
-    above both.
+    explanation of another unit of the same model. ``broad`` gives it one wide claim that
+    many windows match. A real explanation should score well above all of them.
     """
 
-    kind: str = Field(description="'empty' or 'other_unit'.")
+    kind: str = Field(description="'empty', 'other_unit' or 'broad'.")
     explanation: str = Field(description="What the judge saw; '' for the empty control.")
     source_slug: str | None = Field(
         default=None, description="other_unit: the unit whose explanation this is."

@@ -614,7 +614,7 @@
   },
   "ControlScore": {
    "additionalProperties": false,
-   "description": "The judge's scores for a control explanation, on the same windows as the real one.\n\nA control shows how much of a score comes from the windows and not from the\nexplanation. ``empty`` gives the judge no explanation. ``other_unit`` gives it the\nexplanation of another unit of the same model. A real explanation should score well\nabove both.",
+   "description": "The judge's scores for a control explanation, on the same windows as the real one.\n\nA control shows how much of a score comes from the windows and not from the\nexplanation. ``empty`` gives the judge no explanation. ``other_unit`` gives it the\nexplanation of another unit of the same model. ``broad`` gives it one wide claim that\nmany windows match. A real explanation should score well above all of them.",
    "properties": {
     "detection": {
      "anyOf": [
@@ -658,7 +658,7 @@
      "type": "array"
     },
     "kind": {
-     "description": "'empty' or 'other_unit'.",
+     "description": "'empty', 'other_unit' or 'broad'.",
      "title": "Kind",
      "type": "string"
     },
