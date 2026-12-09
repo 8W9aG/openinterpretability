@@ -30,6 +30,41 @@ free_worktree() {
   echo "$candidate"
 }
 
+# Choose a worktree, create it if it is missing, lock it for this loop and print it. $1 is the
+# base name to choose from. $2 is the worktree that the user gave, or empty. One file lock
+# covers all the steps, so loops that start together never take the same worktree (#9943).
+# The lock is on descriptor 9, and it goes when the subshell ends, even if the loop is killed.
+take_worktree() {
+  local common
+  common=$(cd "$REPO" && cd "$(git rev-parse --git-common-dir)" && pwd -P) || return 1
+  (
+    # macOS has no flock(1). The lock belongs to the open file, so it outlives this python3.
+    python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)' || exit 1
+    worktree=${2:-$(free_worktree "$1")}
+    pid=$(holder "$worktree")
+    [[ -z $pid ]] || { echo "worktree $worktree is in use by the loop with PID $pid" >&2; exit 1; }
+    if [[ ! -d $worktree ]]; then
+      git -C "$REPO" fetch --quiet origin main >&2 || exit 1
+      git -C "$REPO" worktree add --detach "$worktree" origin/main >&2 || exit 1
+    fi
+    lock=$(lock_file "$worktree")
+    [[ -n $lock ]] || { echo "$worktree is not a git worktree" >&2; exit 1; }
+    echo "$$" >"$lock" || exit 1 # $$ is the loop's PID, in a subshell too
+    echo "$worktree"
+  ) 9>"$common/loop-worktree.guard"
+}
+
+# True while the lock file $1 names this loop.
+holds_lock() { [[ $(cat "$1" 2>/dev/null) == "$$" ]]; }
+
+# Fail when the lock file $1 no longer names this loop: two sessions in one worktree switch
+# branches under each other (#9943). $2 is the iteration.
+check_lock() {
+  holds_lock "$1" && return 0
+  echo "[$2] $1 no longer names this loop (PID $$); stopping, so that two loops don't share a worktree" >&2
+  return 1
+}
+
 # True when $1 is a checkout that a person works in: the main one, or the one that started
 # the loop ($REPO). A linked worktree has its own git folder, apart from the common one.
 persons_checkout() {
