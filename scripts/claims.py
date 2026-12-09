@@ -4,8 +4,8 @@ A claim is a branch ``claim/<key>`` on the remote, with one empty commit that na
 agent. GitHub refuses a push to a branch that holds another commit, so of two agents that
 claim one key, only one push succeeds. ``scripts/issue_state.py`` uses these helpers for
 ``--claim``, ``--claim-release``, ``--unclaim`` and ``--whoami``. A claim lapses after a day
-with no progress update, and another agent can then replace it (``scripts/claim_expiry.py``,
-#9630, and ``scripts/release_claim.py``, #9898).
+with no progress update, and another agent can then replace it. ``scripts/claim_expiry.py``
+does this for issues (#9630), and ``scripts/release_claim.py`` for releases (#9898).
 """
 
 from __future__ import annotations
