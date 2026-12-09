@@ -77,6 +77,7 @@ from next_issue_helpers import (  # noqa: E402, F401
     unstarted,
     waiting_answer,
 )
+from release_claim import is_release_issue  # noqa: E402
 
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
@@ -188,6 +189,8 @@ def lapsed_claims(states: dict) -> list[int]:
 def answered(states: dict) -> list[dict]:
     """Started open issues with a reply that no agent has acted on, each with ``answer``.
 
+    A release issue is left out: only ``--claim-release`` gives a release to an agent (#9927).
+
     Args:
         states: Linear state and priority metadata keyed by issue number string.
     """
@@ -199,7 +202,7 @@ def answered(states: dict) -> list[dict]:
                         "number,title,labels,createdAt,milestone,state,comments")  # fmt: skip
         comments = issue.pop("comments")
         reply = waiting_answer(comments) if issue["state"] == "OPEN" else None
-        if reply is not None and not for_muse(issue):
+        if reply is not None and not for_muse(issue) and not is_release_issue(issue):
             out.append(issue | {"answer": reply, "reply_at": reply_time(comments)})
     return out
 

@@ -204,6 +204,16 @@ def test_muse_issues_are_never_picked_ranked_or_answered(monkeypatch):
     assert [i["number"] for i in next_issue.answered(states)] == [1]
 
 
+def test_a_release_issue_is_never_resumed_as_answered(monkeypatch):
+    """Only --claim-release gives a release to an agent, even when it is In Progress (#9927)."""
+    replied = _comments("**Question**\n\nWhich?", "1")
+    views = {"1": _issue(1, "a") | {"title": "Release 0.7.2"}, "2": _issue(2, "a")}
+    monkeypatch.setattr(next_issue, "gh_json", lambda *args: views[args[2]] | {
+        "state": "OPEN", "comments": replied})  # fmt: skip
+    states = {"1": {"state": "In Progress"}, "2": {"state": "In Progress"}}
+    assert [i["number"] for i in next_issue.answered(states)] == [2]
+
+
 def test_an_answered_pick_claims_its_reply_and_a_new_pick_claims_the_issue():
     """A resume claims the reply's own branch, so a later reply can be resumed again (#6725)."""
     replied = [*_comments("**Question**\n\nWhich?"), {"author": ME, "body": "1",
