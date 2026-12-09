@@ -38,13 +38,17 @@ BREAK = """Measured (strength as a share of the maximum, and the token where it 
 Compare the readings with these numbers. Reply with {{"reading": your best reading now, in one or
 two sentences that let a stranger label any text, "texts": [30 new short texts]}}. Make 20 that
 the reading says are quiet but that could break it, and 10 that it says are active in contexts
-you have not tried."""
+you have not tried. Among the 20, put each trigger word in places and forms that the reading
+leaves out: at the start of a sentence, as a subject, in a list, capitalised."""
 WRITE = """Measured:
 {table}
 
 Now write the final object in the response schema. The explanation must predict every measured
 text: name what fires, including weak and surprising classes, and name what stays quiet. State a
-general rule first, and don't list single words unless the unit is a word list. Put 20 to 30
+general rule first, and don't list single words unless the unit is a word list. State each
+trigger as a word, in every form that fired (case, with and without a leading space). Claim a
+condition on place (position, syntax, a preceding word) only if a measured text put the trigger
+outside it and it stayed quiet. If ordinary text fired weakly, say so. Put 20 to 30
 measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
 built from measured texts."""
 

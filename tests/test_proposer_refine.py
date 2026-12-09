@@ -430,3 +430,89 @@ def test_measure_round_reports_peak_tokens_and_baseline_on_real_runner(tiny_gpt2
         runner, _ident(), [_example(4.0)], _draft([("the cat sat", "the dog sat", 0.0)] * 3)
     )[0]
     assert "Your boundary-probe specificity check" not in fb_no_bp
+
+
+def test_trigger_lines_count_each_active_form_that_the_draft_does_not_list(monkeypatch):
+    pairs = proposer_refine.trigger_probes([" Repeat"])
+    assert [f for f, _ in pairs] == ["Repeat", "Repeat", "repeat", "repeat", "REPEAT", "REPEAT"]
+    peaks = [
+        (2.0, " Repeat", 3),  # listed: active, but no failure
+        (2.0, "Repeat", 0),  # a form the draft doesn't list: a failure
+        (0.5, " repeat", 3),  # below the line
+        (2.0, " note", 2),  # active on a carrier word, not on a form: reported, not counted
+        None,  # no measured token
+        (1.0, "REPEAT", 0),  # exactly the line (0.25 * 4.0): a failure
+    ]
+    seen = []
+    monkeypatch.setattr(proposer_refine, "_peaks",
+                        lambda r, u, texts: seen.append(texts) or peaks)  # fmt: skip
+    lines, missing = proposer_refine._trigger_lines("R", "U", [" Repeat"], 4.0, 0.25)
+    assert seen == [[text for _, text in pairs]] and missing == 2
+    assert lines == [
+        "Your triggers in other forms and places (4/6 active >= 0.25 * max; 2 active forms "
+        "not listed):",
+        "  - 0.500 (peak ' Repeat') 'Yesterday Repeat went home early.'",
+        "  - 0.500 (peak 'Repeat') NOT IN activating_tokens 'Repeat was on the note.'",
+        "  - 0.500 (peak ' note') 'repeat was on the note.'",
+        "  - 0.250 (peak 'REPEAT') NOT IN activating_tokens 'REPEAT was on the note.'",
+    ]
+    monkeypatch.setattr(proposer_refine, "_peaks", lambda r, u, texts: None)
+    assert proposer_refine._trigger_lines("R", "U", [" Repeat"], 4.0, 0.25) == ([], 0)
+
+
+def test_trigger_probes_take_the_first_tokens_once_each():
+    tokens = [f" w{i}" for i in range(proposer_refine.TRIGGER_TOKENS + 3)]
+    words = {f.lower() for f, _ in proposer_refine.trigger_probes(tokens)}
+    assert words == {f"w{i}" for i in range(proposer_refine.TRIGGER_TOKENS)}
+    assert proposer_refine.trigger_probes(["  ", ""]) == []
+
+
+def test_measure_round_counts_the_unlisted_active_forms(monkeypatch):
+    class FakeUnit:
+        def ablation(self, runner):
+            return None
+
+    monkeypatch.setattr(proposer_refine, "unit_of", lambda *a: FakeUnit())
+    monkeypatch.setattr(
+        proposer_refine, "peak_strength", lambda r, u, t: 3.0 if "cat" in t else 1.0
+    )
+    quiet = LookaheadProfile(is_lookahead=False, kl_divergence=0.1)
+    monkeypatch.setattr(proposer_refine, "ablation_profile", lambda *a: quiet)
+    monkeypatch.setattr(proposer_refine, "_probe_lines", lambda *a, **k: ["head"])
+    got = []
+
+    def trigger_lines(runner, unit, tokens, scale, thresh):
+        assert runner == "R"
+        got.append(tokens)
+        return ["T", "- x"], 2
+
+    monkeypatch.setattr(proposer_refine, "_trigger_lines", trigger_lines)
+    draft = _draft([("cat a", "dog a", 0.5)] * 3)
+    fb, failures = proposer_refine.measure_round("R", _ident(), [_example(4.0)], draft)
+    assert got == [draft.activating_tokens] and failures == 2 and "head\nT\n- x" in fb
+
+
+def test_peaks_measure_every_token_when_the_encoding_has_no_mask(tiny_gpt2):
+    import torch
+
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import FakeTokenizer
+
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    full = runner.encode
+
+    def no_mask(texts):
+        return {k: v for k, v in full(texts).items() if k != "attention_mask"}
+
+    runner.encode = no_mask
+
+    class Unit:
+        skip_first = False
+
+        def strengths(self, r, encoded):
+            out = torch.zeros_like(encoded["input_ids"], dtype=torch.float32)
+            out[0, 1] = 2.0
+            return out
+
+    (peak,) = proposer_refine._peaks(runner, Unit(), ["the cat sat"])
+    assert peak[0] == 2.0 and peak[2] == 1

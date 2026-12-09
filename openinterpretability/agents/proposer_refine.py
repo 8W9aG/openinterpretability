@@ -50,6 +50,10 @@ REFINE_INSTRUCTIONS = (
     "- If a base prompt failed to fire (< 0.25), tighten the explanation to match what fires.\n"
     "- If ordinary prose or your boundary probes fired (>= 0.25), widen your explanation to "
     "cover those peak tokens instead of falsely excluding them.\n"
+    "- If a trigger fired in a form or a place that your claim leaves out, widen the claim to "
+    "it: state the trigger as a word in every form that fires, and list each such form in "
+    "`activating_tokens`. Keep a condition on place (position, syntax, a preceding word) only "
+    "if you measured the trigger outside that place and it stayed quiet.\n"
     "- Set `mechanism` to match the measured ablation mechanism unless you change the base "
     "prompts so ablation matches.\n"
     "- Keep the exact measured `base_prompt` and `counterfactual_prompt` texts above (drop "
@@ -106,6 +110,38 @@ def _peak_detail(runner: NeuronHookRunner, unit, text: str) -> tuple[float | Non
     return strength, f" (peak {tok!r}@{pos})"
 
 
+def _peaks(runner: NeuronHookRunner, unit, prompts: Sequence[str]) -> list | None:
+    """Score ``prompts`` in one batch: each one's peak strength, peak token and position.
+
+    Args:
+        runner: Loaded model hook runner (or lightweight test double).
+        unit: Resolved unit handle.
+        prompts: Non-blank texts.
+
+    Returns:
+        One ``(strength, token, position)`` per prompt, or ``None`` for a prompt with no
+        measured token; ``None`` for the whole list when the runner can't measure.
+    """
+    if not prompts or not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
+        return None
+    encoded = runner.encode(list(prompts))
+    strengths = unit.strengths(runner, encoded).float()
+    ids = encoded["input_ids"]
+    mask = encoded.get("attention_mask", torch.ones_like(ids)).bool()
+    start = int(unit.skip_first)
+    out: list = []
+    for row in range(len(prompts)):
+        keep = mask[row]
+        row_vals, row_ids = strengths[row][keep], ids[row][keep]
+        measured = row_vals[start:]
+        if not measured.numel():
+            out.append(None)
+            continue
+        pos = start + int(measured.argmax())
+        out.append((float(row_vals[pos]), runner.tokenizer.decode([int(row_ids[pos])]), pos))
+    return out
+
+
 def _probe_lines(
     runner: NeuronHookRunner,
     unit,
@@ -128,29 +164,80 @@ def _probe_lines(
         Summary lines for the refinement prompt, or empty list when unmeasurable.
     """
     clean = [p for p in prompts if p.strip()]
-    if not clean or not isinstance(runner, NeuronHookRunner) or runner.tokenizer is None:
+    peaks = _peaks(runner, unit, clean)
+    if peaks is None:
         return []
-    # Score every specificity probe in one batch to surface triggers missed by the draft.
-    encoded = runner.encode(clean)
-    strengths = unit.strengths(runner, encoded).float()
-    ids = encoded["input_ids"]
-    mask = encoded.get("attention_mask", torch.ones_like(ids)).bool()
-    start = int(unit.skip_first)
-    fired: list[str] = []
-    for row, text in enumerate(clean):
-        keep = mask[row]
-        row_vals, row_ids = strengths[row][keep], ids[row][keep]
-        measured = row_vals[start:]
-        if not measured.numel():
-            continue
-        offset = int(measured.argmax())
-        pos = start + offset
-        ratio = float(measured[offset]) / scale
-        if ratio >= thresh:
-            tok = runner.tokenizer.decode([int(row_ids[pos])])
-            fired.append(f"  - {ratio:.3f} (peak {tok!r}@{pos}) {text!r}")
+    # _peaks gives one entry for each text, so strict changes nothing.
+    rows = zip(clean, peaks, strict=True)  # pragma: no mutate
+    fired = [
+        f"  - {peak[0] / scale:.3f} (peak {peak[1]!r}@{peak[2]}) {text!r}"
+        for text, peak in rows
+        if peak is not None and peak[0] / scale >= thresh
+    ]
     header = f"{heading} ({len(fired)}/{len(clean)} active >= {thresh:.2f} * max):"
     return [header, *fired]
+
+
+TRIGGER_TOKENS = 8  # the activating tokens whose forms are measured, in the draft's order (#10861)
+# A mid-sentence subject (the form after a space) and a sentence start (no space). Neither
+# puts the form after a verb, the place that claims about position name most often.
+TRIGGER_CARRIERS = ("Yesterday {} went home early.", "{} was on the note.")
+
+
+def trigger_probes(tokens: Sequence[str]) -> list[tuple[str, str]]:
+    """Each activating token's forms in each carrier, as ``(form, text)`` pairs (#10861).
+
+    A form is the token's word as given, in lower case, capitalised and in upper case.
+    Reviewers write hard negatives with a claimed trigger in a form or a place that the
+    claim leaves out, and the unit often fires on them.
+
+    Args:
+        tokens: The draft's activating tokens.
+
+    Returns:
+        The pairs, with each form once.
+
+    >>> trigger_probes([" Repeat"])[:3]
+    [('Repeat', 'Yesterday Repeat went home early.'), ('Repeat', 'Repeat was on the note.'), \
+('repeat', 'Yesterday repeat went home early.')]
+    >>> len(trigger_probes([" go", "", " go"]))
+    6
+    """
+    words = list(dict.fromkeys(w for t in tokens if (w := t.strip())))[:TRIGGER_TOKENS]
+    forms = dict.fromkeys(f for w in words for f in (w, w.lower(), w.capitalize(), w.upper()))
+    return [(f, carrier.format(f)) for f in forms for carrier in TRIGGER_CARRIERS]
+
+
+def _trigger_lines(runner, unit, tokens: Sequence[str], scale: float, thresh: float):
+    """Measure :func:`trigger_probes`; count each active form that ``tokens`` doesn't list.
+
+    Args:
+        runner: Loaded model hook runner (or lightweight test double).
+        unit: Resolved unit handle.
+        tokens: The draft's activating tokens.
+        scale: Positive unit activation scale from the scan.
+        thresh: Active threshold fraction of ``scale``.
+
+    Returns:
+        ``(lines, missing)``: the summary lines, and the active forms that aren't listed.
+    """
+    pairs = trigger_probes(tokens)
+    peaks = _peaks(runner, unit, [text for _, text in pairs])
+    if peaks is None:
+        return [], 0
+    listed, fired, missing = set(tokens), [], 0
+    # _peaks gives one entry for each text, so strict changes nothing.
+    rows = zip(pairs, peaks, strict=True)  # pragma: no mutate
+    for (form, text), peak in rows:
+        if peak is None or peak[0] / scale < thresh:
+            continue
+        new = peak[1] not in listed and peak[1].strip().lower() == form.lower()
+        missing += new
+        note = " NOT IN activating_tokens" if new else ""
+        fired.append(f"  - {peak[0] / scale:.3f} (peak {peak[1]!r}){note} {text!r}")
+    header = (f"Your triggers in other forms and places ({len(fired)}/{len(pairs)} active >= "
+              f"{thresh:.2f} * max; {missing} active forms not listed):")  # fmt: skip
+    return [header, *fired], missing
 
 
 def _baseline_lines(runner: NeuronHookRunner, unit, scale: float, thresh: float) -> list[str]:
@@ -232,6 +319,33 @@ def _ablation_line(
     return line, mech == draft.mechanism
 
 
+def _specificity_lines(runner, unit, draft: HypothesisDraft, scale: float, thresh: float):
+    """Measure ordinary prose, the draft's boundary probes and its triggers' forms.
+
+    Args:
+        runner: Loaded model hook runner (or lightweight test double).
+        unit: Resolved unit handle.
+        draft: The draft.
+        scale: Positive unit activation scale from the scan.
+        thresh: Active threshold fraction of ``scale``.
+
+    Returns:
+        ``(lines, failures)``: each active probe, and each active trigger form that the draft
+        doesn't list, is a failure.
+    """
+    baseline = _baseline_lines(runner, unit, scale, thresh)
+    bp = _probe_lines(
+        runner, unit, draft.boundary_probes, scale, thresh, "Your boundary-probe specificity check"
+    )
+    lines, failures = [], 0
+    # Each probe section is a header line and then one line for each active probe.
+    for section in (baseline, bp):
+        lines.extend(section)
+        failures += max(len(section) - 1, 0)
+    triggers, missing = _trigger_lines(runner, unit, draft.activating_tokens, scale, thresh)
+    return [*lines, *triggers], failures + missing
+
+
 def measure_round(
     runner: NeuronHookRunner,
     identifier: ComponentIdentifier,
@@ -291,14 +405,9 @@ def measure_round(
         line, passed = _pair_line(*args)
         lines.append(line)
         failures += not passed
-    baseline = _baseline_lines(runner, unit, scale, thresh)
-    bp = _probe_lines(
-        runner, unit, draft.boundary_probes, scale, thresh, "Your boundary-probe specificity check"
-    )
-    # Each probe section is a header line and then one line for each active probe.
-    for section in (baseline, bp):
-        lines.extend(section)
-        failures += max(len(section) - 1, 0)
+    probes, missing = _specificity_lines(runner, unit, draft, scale, thresh)
+    lines.extend(probes)
+    failures += missing
     if ablation := _ablation_line(runner, unit, draft):
         line, matches = ablation
         lines.append(line)
