@@ -465,10 +465,13 @@ def test_a_scan_that_stops_on_its_unit_is_posted_at_once(monkeypatch, capsys):
         raise Unauditable("dead neuron", draw=None)
 
     monkeypatch.setattr(el, "run_command", run_command)
-    monkeypatch.setattr(el, "post", lambda kind, key: posted.append((kind, key)) or "STOPPED")
+    monkeypatch.setattr(
+        el, "post", lambda kind, key, ready: posted.append((kind, key, ready)) or "STOPPED"
+    )
     work = [SimpleNamespace(title="scan", commands=["a", "b"])]
     assert el.run_work(work, "explore", "k") == "STOPPED"
-    assert ran == ["a"] and posted == [("explore", "k")]
+    assert el.run_work(work, "explore", "k", ready=False) == "STOPPED"
+    assert ran == ["a", "a"] and posted == [("explore", "k", True), ("explore", "k", False)]
     assert "The scan stopped on the unit: dead neuron\n" in capsys.readouterr().out
 
 
@@ -751,7 +754,7 @@ def test_loop_iterations_forward_judge_model_to_steps(monkeypatch):
     )
     monkeypatch.setattr(el, "run_command", lambda c: None)
     monkeypatch.setattr(el, "pr_url", lambda: URL)
-    monkeypatch.setattr(el, "run_work", lambda w, k, key, run=None: "NEEDS_REVISION")
+    monkeypatch.setattr(el, "run_work", lambda w, k, key, run=None, ready=True: "NEEDS_REVISION")
     monkeypatch.setattr(el, "run_steps", lambda w: None)
     monkeypatch.setattr(el, "verdict_of", lambda k, key, new=None: ("VERIFIED", "msg"))
     monkeypatch.setattr(el, "land", lambda u: False)

@@ -190,7 +190,7 @@ def test_an_iteration_runs_the_work_with_the_draws_own_runner(monkeypatch):
     work = ([claim, "work", "post"], runner)
     monkeypatch.setattr(experiment_run, "draw_work", lambda options, plan: work)
     monkeypatch.setattr(el, "pr_url", lambda: "url")
-    monkeypatch.setattr(el, "run_work", lambda *a: seen.append(a) or "VERIFIED")
+    monkeypatch.setattr(el, "run_work", lambda *a, **_k: seen.append(a) or "VERIFIED")
     monkeypatch.setattr(el, "land", lambda url: False)
     options = el.Options("a/p", "b/r", until_verified=False)
     monkeypatch.setattr(options.pending, "keep", lambda: [])  # it needs origin/main in the checkout
