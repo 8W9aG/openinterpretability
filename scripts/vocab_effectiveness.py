@@ -1,27 +1,27 @@
 """Rank a pole's output tokens by effectiveness and helpfulness, against the logit lens (#8927).
 
-Each record's vocabulary lens lists a pole's top tokens by the raw direct weight
-``w_j = W_U[j] · (γ ⊙ centre(w_out))``, here centred over the vocabulary. Turner, Wu and
-Batson (2026) show that the largest raw weight can be interference. They score a weight
-to logit ``j`` in two ways:
+Each record's vocabulary lens lists a pole's top tokens by a raw direct weight. Here that
+weight is ``w_j = W_U[j] · (γ ⊙ centre(w_out))``, centred over the vocabulary. Turner, Wu
+and Batson (2026) show that the largest raw weight can be interference. They score a
+weight to logit ``j`` in two ways:
 
-* effectiveness: ``½ w_j² E[s² p_j (1 − p_j)]``, a second-order estimate of the KL when
-  the weight is removed;
-* helpfulness: ``E[log(1 − p_j (1 − e^{−s w_j})) + s w_j 1{j = t}]``, the exact change in
-  loss when the weight is removed, with ``t`` the next token.
+* effectiveness: ``½ w_j² E[s² p_j (1 − p_j)]``. This is a second-order estimate of the KL
+  change when the weight is removed.
+* helpfulness: ``E[log(1 − p_j (1 − e^{−s w_j})) + s w_j 1{j = t}]``. This is the exact
+  loss change when the weight is removed. ``t`` is the next token.
 
-``s`` is the pole's strength. A model with a final norm is linear on the direct path only
-with the norm's scale frozen, as in direct logit attribution. So ``s`` here is the strength
-over the final norm's scale ``σ`` at the same position, read from the clean pass.
+``s`` is the pole's strength. With a final norm, the direct path is linear only when the
+norm's scale stays frozen, as in direct logit attribution. So ``s`` here is the strength
+over the final norm's scale ``σ`` at the same position, from the clean pass.
 
-For each pole in a seeded sample of VERIFIED poles, one clean pass over a corpus sample
-gives the statistics. The reference is what the whole model does: the mean change in each
-token's log-probability when the pole is ablated on the corpus (where it is active), and
-when it is clamped to ``max_activation`` on the steering prompts. Each ranking is compared
-with each reference on the tokens the pole promotes (``w_j > 0``), by top-10 overlap and
-Spearman's rho. The null shuffles effectiveness's per-token statistic across tokens. The
-frequency baseline ranks tokens by their mean output probability on the corpus sample,
-which knows nothing of the pole.
+One clean pass over a corpus sample gives the statistics of each sampled VERIFIED pole.
+The references read the whole model. One ablates the pole on the corpus, where it is
+active. The other clamps the pole to ``max_activation`` on the steering prompts. Each
+reference is the mean change per token, in log-probability and in probability. Each
+ranking is compared with each reference on the tokens that the pole promotes
+(``w_j > 0``). The measures are top-10 overlap and Spearman's rho. The null shuffles the per-token
+statistic of effectiveness across tokens. The frequency baseline ranks tokens by their
+mean output probability on the corpus sample. It knows nothing of the pole.
 
     uv run python scripts/vocab_effectiveness.py --device cuda \\
         --out docs/analyses/vocab-effectiveness.jsonl
@@ -71,9 +71,9 @@ def direct_weights(runner, layer: int, neuron_idx: int, pole: str) -> torch.Tens
     """``[vocab]``: the pole's direct weight to each logit through the final norm's gain.
 
     The norm's centring (for LayerNorm) and gain apply. Its scale ``σ`` is left out here,
-    because it changes with the position. The weights are centred over the vocabulary:
-    softmax ignores a shift common to every logit, and on pythia-70m such a shift puts
-    almost every token on one side of zero. The lens's z-scores are centred the same way.
+    because it changes with the position. The weights are centred over the vocabulary.
+    Softmax ignores a shift common to every logit. On pythia-70m, such a shift puts almost
+    every token on one side of zero. The lens's z-scores are centred the same way.
 
     Args:
         runner: The model runner.

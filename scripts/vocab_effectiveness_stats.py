@@ -221,8 +221,8 @@ def changes(clean: torch.Tensor, other: torch.Tensor) -> dict[str, torch.Tensor]
 
     ``logp`` is the change in log-probability. ``prob`` is the change in probability,
     which weights a token by how much of the output it is. At a pole in the last layer,
-    the ``logp`` change is the raw direct weight minus a constant at each position, so it
-    ranks the tokens as the logit lens does by construction.
+    the ``logp`` change is the raw direct weight minus a constant at each position. So it
+    ranks the tokens as the logit lens does, by construction.
 
     Args:
         clean: ``[n, vocab]`` log-probabilities with the pole as it is.
