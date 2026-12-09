@@ -3444,6 +3444,7 @@
     },
     "url": {
      "description": "The latent's page at the source.",
+     "pattern": "^https://",
      "title": "Url",
      "type": "string"
     }
