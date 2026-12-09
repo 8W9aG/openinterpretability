@@ -20,7 +20,13 @@ from torch import nn
 
 from openinterpretability.patches import tensors
 from openinterpretability.patches.gates import Gates, inputs_of
-from openinterpretability.patches.graph import Graph, hook_point, parameter_hook, parse
+from openinterpretability.patches.graph import (
+    Graph,
+    PassStack,
+    hook_point,
+    parameter_hook,
+    parse,
+)
 from openinterpretability.patches.schema import OP_TYPES, Op, PatchError
 
 FLOAT32_NOISE = 1e-4  # largest |Δ logit| that the zero-start check calls equal (#4749)
@@ -193,8 +199,8 @@ def _add_neurons(ctx: _Context, ref: str, op: Op) -> None:
     w_in, w_out = ctx.load(p["W_in"]), ctx.load(p["W_out"])
     b_in = ctx.load(p["b_in"]) if "b_in" in p else torch.zeros(w_in.shape[0])
     w_gate = ctx.load(p["W_gate"]) if "W_gate" in p else None
-    act, seen = _act(ctx, op, layer), []
-    ctx.at(f"blocks.{layer}.mlp.hook_in", lambda x: seen.append(x))
+    act, seen = _act(ctx, op, layer), PassStack()  # per thread (#10165)
+    ctx.at(f"blocks.{layer}.mlp.hook_in", seen.push)
 
     def add(out: torch.Tensor) -> torch.Tensor:
         """Add the new neurons' output to the base MLP output ``out``.
@@ -250,9 +256,9 @@ def _residual(ctx: _Context, ref: str, op: Op, spec: dict) -> None:
     """
     (target,) = op.targets
     source = op.params.get("input", target)
-    seen: list[torch.Tensor] = []
+    seen = PassStack()  # per thread (#10165)
     if source != target:
-        ctx.at(source, lambda x: seen.append(x))
+        ctx.at(source, seen.push)
 
     def add(out: torch.Tensor) -> torch.Tensor:
         """Add the scaled module output to ``out`` at ``target``.
