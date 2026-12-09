@@ -84,6 +84,16 @@ def test_unprioritised_finds_issues_with_neither_source():
     assert [i["number"] for i in next_issue.unprioritised(issues, states)] == [2]
 
 
+def test_unprioritised_lines_mark_ineligible_issues_low_and_unread(monkeypatch):
+    monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (n == "1", "why"))
+    lines = next_issue.unprioritised_lines([_issue(1, "a"), _issue(2, "b")])
+    assert lines == [
+        "#1 t1 (area: a, no priority)",
+        "#2 t2 (area: b, no priority) INELIGIBLE: do not read it, give it low: "
+        "python3 scripts/next_issue.py --prioritise 2 low",
+    ]
+
+
 def test_set_priority_sets_the_label_and_linear(monkeypatch):
     calls, queries = [], []
     monkeypatch.setattr(next_issue.subprocess, "run", lambda args, **k: calls.append(args))
