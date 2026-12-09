@@ -101,6 +101,7 @@ openinterpretability/ask_direct.py::valid  asks a provider; tests/test_ask_direc
 openinterpretability/ask_direct.py::write_usage  writes a usage file; tests/test_ask_direct.py reads it back
 openinterpretability/ask_direct.py::fall_back  prints or raises; tests/test_ask_chat.py tests both
 openinterpretability/lean_proposer.py::measurer  loads a model; tests/test_lean_proposer.py runs it with a fake one
+openinterpretability/lean_proposer.py::refiner  loads a model; tests/test_lean_proposer.py runs it with a fake one
 openinterpretability/lean_proposer.py::propose  asks a provider; tests/test_lean_proposer.py runs it with a fake sender
 openinterpretability/lean_proposer.py::direct_answer  asks a provider; tests/test_lean_proposer.py tests it with fakes
 openinterpretability/ask_direct.py::answer  sends a prompt to a provider; tests/test_ask_direct.py runs it with a fake sender
