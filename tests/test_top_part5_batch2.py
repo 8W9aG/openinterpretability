@@ -81,7 +81,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     )
     assert seen_opt[0] == (
         ("same", "same", 0.7, None, False, 3),
-        {"local": False, "sessions": "S", "batch": None, "asks": None},
+        {"local": False, "sessions": "S", "batch": None, "asks": None, "priority_only": False},
     )
     assert seen_loop[0] == (
         seen_loop[0][0],
