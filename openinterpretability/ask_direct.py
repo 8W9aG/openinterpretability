@@ -11,6 +11,7 @@ probes, which the check asks it to rewrite. So the reviewer can read no other fi
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -255,7 +256,7 @@ def post(
     for attempt in range(TRIES):
         if attempt:
             sleep(pause)
-            pause = PAUSE * 2**attempt
+            pause = PAUSE * 2**attempt  # pragma: no mutate, equivalent: 2*n while TRIES <= 4
         request = urllib.request.Request(url, data, headers)  # noqa: S310 - HTTPS, checked above
         try:
             with open_url(request, timeout=TIMEOUT) as reply:
@@ -266,7 +267,8 @@ def post(
             if exc.code not in BUSY:
                 break
             pause = ask_chat.wait(exc.headers, pause)
-        except (OSError, ValueError) as exc:  # no connection, a timeout, or a cut-off reply
+        # No connection, a timeout, or a bad or cut-off reply (IncompleteRead, #10317).
+        except (OSError, ValueError, http.client.HTTPException) as exc:
             problem = str(exc) or type(exc).__name__
     raise DirectError(f"{provider.name}: {problem}")
 
