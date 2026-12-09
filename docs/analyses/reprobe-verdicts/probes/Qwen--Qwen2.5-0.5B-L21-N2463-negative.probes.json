@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Der Direktor lobte gestern die Frauen für ihre sorgfältige Arbeit im dunklen Archiv des kleinen Museums.",
+      "rationale": "Tests subject-slot requirement and object-position exclusion. Contains trigger word Frauen literally but only after the verb as object with singular Der Direktor as subject, so does NOT match trigger (clause-initial plural subject) literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "El maestro vio a los hombres cerca del mercado ayer por la tarde cuando paseaba con su hijo.",
+      "rationale": "Tests Spanish plural-subject rule and object exclusion. Contains hombres literally but as object of singular El maestro with singular verbs, so does NOT match trigger (clause-initial plural subject + plural verb) literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Der Vater rief gestern Abend die Männer zur Hilfe in die dunkle Scheune hinter dem Hof.",
+      "rationale": "Tests German Männer subject requirement. Contains Männer literally but after verb as object with singular Der Vater subject, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The child plays in the sunny garden every afternoon after school with small friends.",
+      "rationale": "Tests same-topic no-feature and singular-subject exclusion. Contains no clause-initial plural subject; singular child subject, plural friends only as object, so does NOT match trigger (overt plural subject) literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The woman sings together in the old church choir every Sunday morning with friends.",
+      "rationale": "Tests singular vs plural subject. Singular woman subject with plural friends only in post-verb phrase, so does NOT match trigger (plural subject) literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The student reads thick books quietly in the small library after lunch daily.",
+      "rationale": "Tests singular-subject stays-near-zero rule. Singular student subject, plural books only as object, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Die Lehrer trugen gestern neue Taschen zur kleinen Schule am Rande der Stadt.",
+      "rationale": "Tests identical-form exclusion Die Lehrer. Contains Lehrer and trugen split as tr|ugen literally but noun form identical to singular, which hypothesis says stays near zero, so does NOT match distinct-plural-subject trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "He forces the heavy wooden door open every morning before work with effort.",
+      "rationale": "Tests trigger-token baseline and POS change. Contains forces literally but as 3rd-singular verb with singular He, not plural noun subject, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The lonely farmer saw the men near the quiet lake yesterday afternoon alone.",
+      "rationale": "Tests object vs subject for men. Contains men literally but after verb as object with singular farmer subject, so does NOT match subject-slot trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She said that the lonely boy arrived very late yesterday afternoon after school.",
+      "rationale": "Tests that as trigger token in other sense. Contains that literally but as complementizer with singular boy subject and no plural cue, so does NOT match plural-subject trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "El hombre permaneció en la vieja plaza hasta muy tarde ayer con su perro.",
+      "rationale": "Tests same-topic no-feature. Contains no plural noun or plural verb, singular El hombre, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Die Frau trug gestern Abend ein rotes Kleid zum großen Fest in der Stadt.",
+      "rationale": "Tests singular vs plural Frauen. Singular Frau with singular trug, no overt plural cue, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Женщина пела красивую тихую песню вечером одна дома у открытого окна.",
+      "rationale": "Tests Russian singular vs plural. Singular Женщина with singular verb, no plural marker, so does NOT match Женщины-subject trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In 1843, the lonely captain praised the brave soldiers for their courage in battle.",
+      "rationale": "Tests subject requirement under narrative scene. Contains soldiers literally but as object of singular captain despite fronted adverbial, so does NOT match plural-subject trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Im Jahr 1843 lobte der brave Hauptmann die kleinen Kinder für ihren Mut im Krieg.",
+      "rationale": "Tests German Kinder in object with fronted time adverbial. Contains Kinder literally but after verb as object with singular subject, so does NOT match subject-slot trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Im Jahr 1891 kam er in die kleine Küstenstadt um das staubige Archiv zu ordnen. Im Frühjahr 1892 katalogisierte er jedes Bild in dem kalten Lagerraum mit großer Sorgfalt. Im Sommer 1892 reinigte er jeden Brief aus dem alten Nachlass mit ruhiger Hand. Im Herbst 1892 zählte er jede Münze aus der schweren Kiste einzeln nach. Im Winter 1892 reparierte er jedes Buch in der dunklen Werkstatt hinter dem Hof. Im Jahr 1893 begrüßte er jeden Besucher an der Pforte des Museums persönlich. Im Frühjahr 1893 lobte er jedes Kind für seine Höflichkeit im Lesesaal. Im Sommer 1893 zeigte er jedem Gast die alten Karten im oberen Stockwerk. Im Herbst 1893 ordnete er jedes Dokument in dem engen Regal hinter dem Schreibtisch. Im Winter 1893 schrieb er jeden Bericht für den Direktor in klarer Schrift. Im Jahr 1894 putzte er jedes Fenster in dem hohen Treppenhaus früh am Morgen. Im Frühjahr 1894 sortierte er jedes Foto aus dem Nachlass des Malers geduldig. Im Sommer 1894 führte er jeden Schüler durch die stille Ausstellung am Sonntag. Im Herbst 1894 dankte er jedem Helfer für die lange Arbeit in der Nacht. Im Winter 1894 malte er jedes Schild für die neue Vitrine selbst. Im Jahr 1895 kaufte er jedes Werkzeug für die Restaurierung auf dem Markt. Im Frühjahr 1895 las er jedes Buch über die Geschichte der Stadt aufmerksam. Im Sommer 1895 grüßte er jeden Soldaten am Bahnhof mit festem Händedruck. Im Herbst 1895 ehrte er jeden Meister für sein Handwerk auf dem Fest. Im Winter 1895 pflegte er jeden Garten hinter dem Museum bei Frost. Im Jahr 1896 sammelte er jedes Blatt aus dem alten Herbarium vorsichtig ein. Im Frühjahr 1896 hörte er jede Erzählung von dem alten Fischer am Hafen. Im Sommer 1896 brachte er jedes Geschenk zum Rathaus persönlich. Im Herbst 1896 malte er jedes Poster für das Konzert in bunten Farben. Im Winter 1896 schützte er jedes Instrument vor der Kälte im Keller. Im Jahr 1897 öffnete er jede Tür in dem verwinkelten Gebäude frühmorgens.",
+      "rationale": "Long-context test of subject requirement. 500+ token historical narrative with fronted adverbials but every clause has singular er subject and no clause-initial plural noun, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The child plays ball in the yard with joy. The woman sings songs in the kitchen with warmth. The student reads books in class with care. The teacher writes notes on boards with chalk. The soldier cleans boots in tents with patience. The child draws pictures on paper with crayons. The woman cooks soup in pots with herbs. The student solves sums on desks with pencils. The teacher grades tests at tables with pens. The soldier marches paths near hills with packs. The child chases dogs across fields with laughter. The woman sews shirts for families with skill. The student builds models from wood with glue. The teacher plans lessons for weeks with maps. The soldier polishes badges for parades with cloth. The child splashes water in pools with cups. The woman plants flowers in beds with seeds. The student paints walls in halls with brushes. The teacher shelves volumes in rows with labels. The soldier pitches canvas beside rivers with poles. The child stacks blocks into towers with cheers. The woman kneads dough for loaves with flour. The student rehearses lines for plays with masks. The teacher corrects margins with ink with focus. The soldier digs trenches in clay with spades. The child rides bikes down lanes with bells. The woman weaves baskets from reeds with dyes. The student presses leaves in books with paper. The teacher locks doors at dusk with keys. The soldier hauls crates to trucks with ropes.",
+      "rationale": "Long-context test of singular-subject rule. 500+ tokens of short sentences all with singular child/woman/student/teacher/soldier subjects and plurals only as objects, so does NOT match plural-subject trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "// review fix tomorrow: men halls forces courtiers visitors Frauen Kinder Männer hombres need check before release notes",
+      "rationale": "Tests delimiter/code and trigger-baseline. Contains trigger words men halls forces etc literally but as list with no clause, no subject or finite verb, so does NOT match subject-slot trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The little boy permanecieron silent near the old fountain yesterday afternoon alone.",
+      "rationale": "Tests verb-after-plural-subject rule. Contains permanecieron split as perman|ec|ieron literally but following singular boy not plural subject, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "There arrived tired visitors from distant towns yesterday after the heavy storm passed.",
+      "rationale": "Tests unusual position after verb. Contains visitors literally but in existential post-verb position not clause-initial subject, so does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Die Frauen trugen gestern schwere Körbe durch das enge dunkle Tal zum Markt.",
+      "rationale": "Paraphrase holdout of German distinct plural-subject. Contains Frauen literally as clause-initial subject with plural trugen split as tr|ugen, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Die Kinder lachten gestern laut auf dem staubigen Schulhof hinter der Kirche.",
+      "rationale": "Novel German Kinder holdout. Contains Kinder literally as clause-initial subject with distinct plural verb, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Las mujeres cantaron juntas ayer en la vieja iglesia del pequeño pueblo.",
+      "rationale": "Paraphrase holdout with mujeres instead of hombres. Contains overt plural subject with 3rd-plural verb, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "As crianças brincaram ontem no quintal grande durante toda a tarde juntas.",
+      "rationale": "Portuguese holdout. Contains distinct plural subject with plural verb in subject slot, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Женщины пели старые песни вчера вечером у тихой реки вместе.",
+      "rationale": "Russian holdout. Contains Женщины split as Ж|ен|щ|ины literally as clause-initial subject with plural verb, so matches trigger literally despite split, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Дети играли вчера во дворе до позднего вечера с соседями.",
+      "rationale": "Second Russian holdout with Дети. Contains plural subject with plural verb in subject slot, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "In 1843, the small children played for hours outside the old mill together.",
+      "rationale": "English holdout with fronted temporal adverbial. Contains plural children as subject with fronted time, the minority case that crosses line, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "lol the chatty visitors stole all the free snacks last night smh leaving early af lolol",
+      "rationale": "Cross-dataset chat holdout. Contains visitors literally as plural subject in short sentence, the minority English case, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The armed forces remained hidden a short distance away from the quiet lake.",
+      "rationale": "English forces holdout. Contains forces literally as clause-initial subject, listed crossing case, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "En 1891 llegó él al pueblo pequeño para ordenar el archivo polvoriento del museo. En la primavera de 1892 catalogó cada cuadro en el almacén frío con gran cuidado. En el verano de 1892 limpió cada carta del legado antiguo con mano tranquila. En el otoño de 1892 contó cada moneda de la caja pesada una por una. En el invierno de 1892 reparó cada libro en el taller oscuro detrás del patio. En 1893 saludó a cada visitante en la puerta del museo personalmente. En la primavera de 1893 elogió a cada niño por su cortesía en la sala. En el verano de 1893 mostró a cada invitado los mapas antiguos del piso alto. En el otoño de 1893 ordenó cada documento en el estante estrecho detrás del escritorio. En el invierno de 1893 escribió cada informe para el director con letra clara. En 1894 limpió cada ventana en la escalera alta muy temprano. En la primavera de 1894 clasificó cada foto del legado del pintor con paciencia. En el verano de 1894 guió a cada alumno por la exposición silenciosa del domingo. En el otoño de 1894 agradeció a cada ayudante por el trabajo largo en la noche. En el invierno de 1894 pintó cada cartel para la vitrina nueva él mismo. En 1895 compró cada herramienta para la restauración en el mercado. En la primavera de 1895 leyó cada libro sobre la historia de la ciudad con atención. En el verano de 1895 saludó a cada soldado en la estación con apretón firme. Después de aquella larga tarea solitaria, por fin cambiaron las cosas en el pueblo. Los hombres permanecieron callados en la plaza hasta el amanecer. Las mujeres cantaron juntas en la iglesia vieja del pueblo. Los niños jugaron ruidosos en el patio polvoriento detrás de la escuela. Los visitantes robaron toda la comida durante la fiesta nocturna. Las fuerzas quedaron escondidas a corta distancia del lago quieto.",
+      "rationale": "Long-context holdout with feature deep. After long singular passage, contains Los hombres with permanecieron split as perman|ec|ieron literally as clause-initial plural subject + plural verb, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

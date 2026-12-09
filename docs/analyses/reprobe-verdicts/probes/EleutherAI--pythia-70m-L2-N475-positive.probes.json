@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "Please don't try to install that update on Windows in Parallels tonight.",
+      "rationale": "Tests infinitival-to inactive class after non-addressee verb tried. Contains trigger ' to' but verb is in the hypothesis's inactive list (tried/decided/began/have/ought/seem, subject not expressed), so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Decided to repaint the kitchen, the couple spent Saturday moving all the furniture outside.",
+      "rationale": "Tests infinitival-to inactive class with feature in unusual sentence-initial position. Contains ' to' after inactive verb decided, no object-control addressee frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The old radio seemed to crackle faintly whenever the storm knocked the antenna sideways.",
+      "rationale": "Tests infinitival-to inactive class after seem. Contains ' to' after non-addressee verb seem with no expressed subject, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "You ought to water the ferns twice a week or they will turn brown and drop leaves.",
+      "rationale": "Tests infinitival-to inactive class after ought. Contains ' to' after ought, listed as inactive 0.12-0.17, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The toddler began to stack blocks into a wobbly tower while giggling loudly.",
+      "rationale": "Tests infinitival-to inactive class after began. Contains ' to' after non-addressee verb began, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The committee rejected the plan to build a dam across the valley river last spring.",
+      "rationale": "Tests noun-complement to inactive class. Contains ' to' after noun plan, explicitly listed as inactive 0.12, not object-control, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Her ambition to perform on Broadway kept her practicing scales every single evening.",
+      "rationale": "Tests noun-complement to inactive class and her as possessive determiner, not object after transfer verb. Contains ' to' after noun ambition, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Chapter 232 begins with a map of the harbor and a list of ships lost at sea.",
+      "rationale": "Tests space-initial numerals inactive class. Contains trigger 232 but space-initial after Chapter, not continuing a numeral string, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The year was 410 when the abbey recorded a frost that killed the orchard trees.",
+      "rationale": "Tests space-initial numerals inactive class. Contains space-initial numeral 410 as a single token, not a digit chunk continuing a numeral begun on its left, so it does not match the hypothesis's digit-continuation trigger literally and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Morning standup ended with # Review notes before merging the pull request tomorrow.",
+      "rationale": "Tests space-initial '#' inactive class with same opening token in mid-sentence position control. Contains '#' as a space-initial token after 'with', not a glued continuation like html#, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "They shared pier photos with # Sunset tags yesterday evening after the storm.",
+      "rationale": "Tests space-initial '#' inactive class as hashtag mid-sentence. Contains '#' space-initial with no left-neighbour reference string, not matching the glued-continuation trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "He waited at the station with him until the last train finally departed late.",
+      "rationale": "Tests object-pronoun governed by preposition inactive class. Contains him but governed by with, not directly after transfer verb, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The guide pointed at them across the ravine while shouting directions loudly.",
+      "rationale": "Tests object-pronoun governed by preposition inactive class at them. Contains them after preposition at, explicitly inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The argument between Jo and me dragged on through dinner without resolution.",
+      "rationale": "Tests object-pronoun governed by preposition inactive class. Contains me governed by between, same token other syntactic role, not after transfer verb, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Her garden won first prize at the county fair last September.",
+      "rationale": "Tests part-of-speech change: her as possessive determiner, not object pronoun after transfer verb, and at plus noun not pronoun. Contains no active frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "label = \"Error # not found\" in the log yesterday",
+      "rationale": "Tests # syntactic role change: # inside string with space before, not glued continuation like html#. Space-initial # is listed inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Calculate 12 // 5 in Python during class and check the floor division result.",
+      "rationale": "Tests // delimiter control with same delimiter but none of claimed content. Contains // spaced on both sides and space-initial numerals, not glued continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "El entrenador ordenó a los reclutas correr vueltas extra antes del amanecer.",
+      "rationale": "Tests other-language hard negative in same script keeping topic. Spanish order-frame with no English infinitival to, no English triggers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Dawn broke gray and cold over Blackrock Point lighthouse where Elias kept watch during winter months. He swept salt from iron stairs, polished brass lamps, logged wind speed in a battered notebook, checked oil levels by lantern light. Gulls cried overhead while waves crashed against black rocks below, spraying foam high across cracked concrete. Elias worked alongside old Tomas, sharing bread, cheese, silent nods, rarely speaking beyond weather remarks. Afternoons brought fog, thick, white, endless, swallowing horizon, muffling bells from distant boats. Elias mended nets in the workshop, hammered loose boards on the dock, patched cracks in stone walls using mortar mixed in rusted buckets. Evenings passed slowly, playing chess, reading salt-stained novels, drinking strong black coffee, watching flames dance in the iron stove. One rainy Thursday, after weeks debating paint colors, peeling shutters, rusted railings, the council finally decided to repaint the old lighthouse during spring. News spread quickly through the village, sparking arguments among fishermen, shopkeepers, schoolchildren about shade choices, costs, scaffolding safety. Elias ignored gossip, focusing instead on daily chores, climbing steep ladders, scraping barnacles from pilings, repairing ropes frayed by storms. Spring arrived late, bringing pale sunshine, cold winds, wheeling gulls, fresh smells of kelp drying on rocks. Work crews arrived by boat, carrying ladders, brushes, buckets, canvas sheets flapping loudly in gusts. Elias guided crews around treacherous rocks, showing safe paths, warning about slippery steps, loose railings, sudden gusts near the gallery deck. Painting lasted eleven days, marked by laughter, curses, shared meals of stew, bread, apples eaten cross-legged on drop cloths. When finished, the tower gleamed white against blue sky, a bright landmark visible across miles of churning water. Elias stood back, admiring smooth finish, crisp edges, feeling quiet pride in renewal after long gray months. Night fell gently, stars emerging above dark water while the new lamp began shining across the channel, guiding boats safely past reefs. Elias continued nightly rounds, checking brass fittings, trimming wicks, polishing lenses until beams shone bright, steady, clear. He recorded passing ships in neat columns, noting names, flags, courses, speeds, weather shifts. Tomas brewed coffee, sliced bread, fried fish caught earlier near rocky coves. They ate in silence, listening while wind howled outside, rattling shutters, moaning through cracks. Later Elias climbed narrow stairs, opened hatch, stepped onto gallery, breathed icy air, scanned dark horizon, counted blinking lights from trawlers working distant grounds. Silence settled deep, broken only by surf booming below, gulls settling on ledges, ropes creaking in gusts. He felt calm, rooted, connected with generations keeping flames alive through gales, wars, famines, wrecks remembered in plaques bolted inside entry walls.",
+      "rationale": "Tests long-context inactive probe with feature deep inside 512+ token passage. Contains only one to after inactive verb decided, no transfer pronouns, no for, no digit continuations, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Heat shimmered above cracked earth as Amara arrived at the desert observatory before noon, unloading crates, checking batteries, calibrating lenses inside a low adobe dome. Wind hissed through dry brush while distant mesas glowed red under harsh sunlight. Amara worked beside veteran tracker Jonas, cataloguing meteor fragments, photographing petroglyphs carved on canyon walls, recording nightly temperature drops in a canvas logbook. Afternoons brought blinding light, swirling dust, cracked lips, sweat soaking through cotton shirts. Amara repaired solar panels, tightened bolts on radio masts, cleared sand from generator vents using stiff brushes. Evenings cooled quickly, revealing violet skies, sharp stars, owls calling across arroyos. After three quiet days mapping dry riverbeds, photographing lizard tracks, sampling mineral crusts, Amara shared a cramped tent with him during a sudden sandstorm, waiting out howling gusts rattling canvas walls. Dust seeped through seams, coating blankets, packs, boots in fine grit. Amara brewed strong tea on a small burner, played cards by flashlight, recited old expedition journals aloud while wind screamed outside. Morning returned clear, calm, bright, exposing reshaped dunes, buried pathways, tilted instruments needing realignment. Amara spent hours digging out tripods, wiping lenses, rechecking alignments, hammering stakes deeper against future gusts. Midday brought a supply truck bouncing over rutted tracks, delivering water jugs, canned beans, fresh batteries, mail sacks tied with twine. Amara sorted parcels, shared news from home, nailed a new weather chart inside the dome. Later weeks passed in steady rhythm, scanning skies, logging satellite passes, tracking slow shadows across sand, listening at dusk while coyotes barked far away. One clear night, the telescope revealed Saturn rings sharp, brilliant, unforgettable against black sky, drawing gasps, quiet laughter, lingering awe. Amara logged coordinates, sketched ring angles, compared views with old charts pinned above the desk. Season ended abruptly with a cold snap, frost whitening canvas at dawn, breath clouding inside sleeping bags. Crews packed instruments in straw, sealed crates, loaded trucks under pale light, leaving only footprints, ash pits, a weather vane spinning above empty sands. Days earlier, Amara calibrated spectrometers, oiled hinges, swept dust from workbenches, mended torn canvas chairs, polished eyepieces until stars shone crisp. Nights echoed with howls, creaks, sand hissing against dome walls, radio static crackling softly. Amara sketched constellations, annotated margins, filed reports, slept briefly, woke renewed, ready again scanning heavens.",
+      "rationale": "Tests long-context inactive probe with preposition-governed pronoun deep inside. Contains him only as governed by with, no infinitival to, no for, no digit continuations, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The coach ordered the recruits to run extra laps before dawn.",
+      "rationale": "Tests object-control infinitival to holdout with novel verb ordered. Contains to with subject expressed as preceding verb's object recruits, addressee verb, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She begged to borrow the car during the weekend trip up north.",
+      "rationale": "Tests addressee-verb infinitival to holdout paraphrase. Contains begged to with verb implying addressee like asked/promised, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The courier handed her the parcel at the side entrance yesterday.",
+      "rationale": "Tests transfer-verb plus pronoun holdout with novel verb handed. Contains her directly after transfer verb handed, loosely active band, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Coach texted us the new playbook link right after practice ended.",
+      "rationale": "Tests communication-verb plus pronoun holdout in novel texting genre. Contains us directly after texted, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The invoice total was $4,518,902 after adding the late delivery surcharge yesterday.",
+      "rationale": "Tests digit-continuation holdout with novel digits. Contains 518 continuing numeral begun left with comma, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "let url = \"https://docs.example.org/tutorial.html#installation-steps\";",
+      "rationale": "Tests #-continuation holdout in another programming language Rust. Contains # glued to html continuing reference string, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The config_path is \"app//open-settings\" in the demo tomorrow morning.",
+      "rationale": "Tests //-continuation holdout in another programming language config. Contains '//' glued to left neighbour app continuing a reference string begun on its left, matching the hypothesis's // -continuation trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Wind screamed across the ice shelf as the winter crew sealed the hatch of Aurora Station, checking heaters, stacking fuel drums, logging radio chatter from supply flights. Maya, a glaciologist in her third season, shared bunkroom stories, mended torn parkas, brewed endless coffee for night watches. Temperatures plunged to minus forty, cracking metal, freezing breath on scarves, turning daylight into pale blue dusk. The team drilled ice cores on the plateau, hauled sleds loaded with sensors, photographed pressure ridges for satellite calibration. After three sleepless nights debating risks, dwindling food, failing generators, Maya finally persuaded them to stay another week despite warnings from base command. The decision sparked relief and resentment, whispered arguments in corridors, slammed doors, then quiet acceptance over shared stew. Days stretched thin, rationing chocolate, reusing tea bags, patching gloves with duct tape, reading old magazines aloud to pass darkness. A blizzard buried antennas, snapped guy lines, forced the crew to dig tunnels to the fuel depot with shovels and bare hands. When skies cleared, auroras rippled green and violet above jagged sastrugi, stunning everyone into silence on the observation deck. Maya logged magnetic readings, calibrated magnetometers, transmitted compressed data bursts during brief satellite windows. A rescue flight circled twice, dropped spare parts by parachute, waggled wings before vanishing toward McMurdo. Morale lifted, laughter returned, card games resumed late into polar night, bets paid in extra socks. By spring thaw, the ice runway softened, melt pools glimmered turquoise, skuas returned screaming over waste pits. The crew packed core samples in insulated boxes, labeled crates, scrubbed floors, left the station humming for the summer team. As the transporter rumbled toward the coast, Maya watched white peaks fade behind, proud the extra week yielded a flawless climate record. The traverse crawled slowly over crevassed terrain, drivers probing snow bridges with long poles, mechanics coaxing overheating engines, navigators squinting at whiteouts through tinted goggles. They camped at Halfway Depot, melting snow for water, repairing torn tents, sharing stories of past winters, listening to crackling shortwave broadcasts. One engine failed near a pressure ridge, forcing an overnight repair in biting wind, fingers numb inside gloves, tools slipping on icy bolts. Maya kept spirits high, distributing hot soup, leading songs, recounting summer fieldwork in Greenland with musk oxen grazing nearby. Dawn broke pink over endless white, revealing distant nunataks jutting like islands, guiding the convoy toward open water. At the coast, the icebreaker waited, hull black against floes, cranes swinging cargo nets aboard amid shouting stevedores. The crew hugged, exchanged addresses, promised reunions, boarded gangways carrying duffels heavy with souvenirs. Maya stood at the rail, watching the station disappear astern, already planning next season's traverse, dreaming of deeper cores, clearer skies, longer records.",
+      "rationale": "Tests long-context active holdout with feature deep inside different genre. Contains persuaded them to with object-control addressee verb deep in passage, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "mom told my little brother to grab milk on ur way home plz",
+      "rationale": "Tests cross-dataset informal texting holdout paraphrasing object-control. Contains to with subject expressed as verb's object brother after told, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The charity offered them shelter during the flood after dozens lost homes.",
+      "rationale": "Tests transfer-verb plus pronoun holdout paraphrase. Contains them directly after offered, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    }
+  ]
+}

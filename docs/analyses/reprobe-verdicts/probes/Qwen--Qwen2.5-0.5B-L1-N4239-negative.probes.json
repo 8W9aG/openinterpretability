@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "quantum trumpet sun moon orbit fish bird piano tree rock volcano sand lamp model rain snow violin wind fire piston crater water earth",
+      "rationale": "Tests collocation half model after mixed. Probe contains literal token model but preceded by unrelated lamp not mixed, so does not match familiar chunk and hypothesis predicts inactive; all other words are single-token unrelated nouns with no familiar bigrams.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "magnet ledger star haven helmet light dark ivory lizard green blue vortex yacht red drawer fast cedar galaxy with elm slow bright glacier cold iris",
+      "rationale": "Tests collocation half with after equipped. Probe contains literal token with but preceded by unrelated galaxy not equipped, so does not match familiar chunk and hypothesis predicts inactive; filler is single-token nouns with no familiar pairs.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "kettle maple panda warm soft bluff egret hard reef long short cat dog owl fox elk pine oak quickly of quantum trumpet quilt orbit",
+      "rationale": "Tests collocation half of after pair combination look. Probe contains literal token of but preceded by unrelated quickly not pair, so does not match familiar chunk and hypothesis predicts inactive; filler avoids familiar bigrams.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "piano volcano sun comet moon saddle fish lantern bird marble tree harbor rock meteor sand sleepy parts cipher rain velvet snow flute wind canyon",
+      "rationale": "Tests collocation half parts after replacement. Probe contains word parts but preceded by unrelated sleepy not replacement, so does not match familiar chunk and hypothesis predicts inactive; filler is single-token nouns.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "ember beacon star walnut light radar dark violin green piston blue crater red magnet fast ledger elm engine delicious haven slow helmet bright ivory",
+      "rationale": "Tests collocation half delicious after sound. Probe contains delicious but preceded by unrelated engine not sound, so does not match familiar chunk and hypothesis predicts inactive; filler has no familiar pairs.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "lizard vortex sun yacht moon drawer fish cedar bird elm tree glacier rock iris sand galaxy ability kettle rain maple snow panda wind bluff",
+      "rationale": "Tests subword completion half ability completing adapt. Probe contains ability as separate word after unrelated galaxy not adapt, so does not form familiar multi-token word and hypothesis predicts inactive; filler is single-token words.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "egret reef star light dark quantum green trumpet blue quilt red orbit fast piano slow mixQ volcano bright comet cold saddle warm lantern soft",
+      "rationale": "Tests subword half tures completing mix. Probe has same prefix mix with non-completing Q in mixQ forming unfamiliar chunk, contains no familiar completion and hypothesis predicts inactive; filler avoids splits.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "hard marble long harbor short meteor cat cipher dog velvet owl flute fox canyon elk ember pine beacon oak MATERIALQ walnut radar violin piston",
+      "rationale": "Tests subword half S completing MATERIAL. Probe has same prefix MATERIAL with non-completing Q forming unfamiliar MATERIALQ, so does not match familiar MATERIALS and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "crater magnet water ledger earth haven sun helmet moon ivory fish lizard bird vortex tree yacht rock galaxy-icons drawer sand cedar rain elm snow",
+      "rationale": "Tests subword half icons completing material. Probe contains literal icons piece but preceded by unrelated galaxy not material in galaxy-icons, so does not match familiar material-icons and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "quantum trumpet quilt orbit piano volcano sun moon fish bird tree rock magnet ledger haven helmet cat dog owl fox elk pine 跑角",
+      "rationale": "Tests other-language subword half Chinese角 completing familiar word. Probe ends with unfamiliar combination跑角 with preceding unrelated跑 not配, so does not match familiar chunk and hypothesis predicts inactive; English filler is single-token nouns.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "model magnet ledger haven helmet ivory lizard vortex yacht quantum trumpet quilt orbit piano volcano comet saddle sun moon fish bird tree rock sand",
+      "rationale": "Tests retrospective position control. Claimed token model appears as first token with no preceding word, so cannot be second token of chunk and does not match trigger, hypothesis predicts inactive; rest has no familiar chunks.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "with drawer cedar elm glacier iris kettle maple panda bluff egret reef cat dog owl fox elk pine oak bright cold warm soft hard",
+      "rationale": "Tests position control. Claimed token with as first token has no predecessor, so cannot be strongly predicted by preceding word and does not match trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "of long short light dark green blue red fast slow sun moon star fish bird quantum trumpet quilt orbit piano volcano comet saddle lantern",
+      "rationale": "Tests position control. Claimed token of as first token with no predecessor cannot be second token of familiar chunk, so does not match trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "cedar elm glacier sun iris moon kettle fish maple bird panda tree bluff rock egret sand reef rain MATERIAL lamp snow wind fire water",
+      "rationale": "Tests non-completing ending after same prefix. MATERIAL followed by unrelated lamp not S, so does not complete familiar MATERIALS and hypothesis predicts inactive on both tokens.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "quantum trumpet sun quilt moon orbit star piano fish volcano bird comet tree equipped galaxy rock saddle sand lantern rain marble snow harbor wind",
+      "rationale": "Tests same prefix different second word. equipped followed by unrelated galaxy not predicted with, so does not match familiar equipped with and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "magnet light ledger dark haven green helmet blue ivory red lizard fast vortex slow yacht pair galaxy bright drawer cold cedar warm elm soft",
+      "rationale": "Tests same prefix different second word. pair followed by unrelated galaxy not predicted of, so does not match trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "glacier sun iris moon kettle fish maple bird panda tree bluff rock egret sand reef rain mixed galaxy snow wind fire water earth light",
+      "rationale": "Tests same prefix different second word. mixed followed by unrelated galaxy not predicted model, so does not match familiar mixed model and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "dark quantum green trumpet blue quilt red orbit fast piano slow volcano bright comet cold saddle warm replacement galaxy soft lantern hard marble long",
+      "rationale": "Tests same prefix different second word. replacement followed by unrelated galaxy not predicted parts, so does not match familiar replacement parts and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm lamp model elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm elm",
+      "rationale": "Tests long-context control for collocation half. Literal model appears deep inside long passage but preceded by unrelated lamp not mixed, so does not match familiar chunk and hypothesis predicts inactive throughout; all surrounding pairs are single-token unfamiliar repetitions.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun equipped galaxy sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun sun",
+      "rationale": "Tests long-context control for collocation half. equipped followed by unrelated galaxy deep inside long passage does not complete familiar equipped with, so does not match trigger and hypothesis predicts inactive; surrounding context is only unfamiliar repetitions.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "At the farmers market Maya sampled fresh sourdough spread thick with creamy peanut butter and wild blueberry jam before buying two loaves.",
+      "rationale": "Tests collocation half with novel pair: literal second token butter strongly predicted by immediately preceding peanut forms familiar chunk, so matches trigger literally and hypothesis predicts active; novel market context unlike examples and uses no claimed trigger except novel pair.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After the late shift the nurses pooled tips to buy mint chocolate chip ice cream and ate it on the hospital roof watching sunrise.",
+      "rationale": "Tests collocation half with novel pair: cream strongly predicted by ice forms familiar chunk, so matches trigger and hypothesis predicts active; hospital context is novel.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The exchange student memorized state capitals to pass her citizenship quiz on the United States Constitution and its amendments.",
+      "rationale": "Tests collocation half with novel caps pair: States strongly predicted by United forms familiar chunk, so matches trigger and hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The editor praised the manuscript for its clarity and readability despite dense archival research spanning three decades and tangled footnotes.",
+      "rationale": "Tests subword-completion half with novel word: readability splits as read plus ability completing a familiar multi-token word, so final piece matches trigger literally and hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The landlord replaced rusted bathroom fixtures and repainted the hallway before listing the apartment for weekend viewings with fresh flowers.",
+      "rationale": "Tests subword half with novel word: fixtures splits as fix plus tures completing familiar word, so matches trigger and hypothesis predicts active; apartment context is novel.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "RESULTS AND DISCUSSION Analysis of soil samples revealed elevated nitrogen levels across three test plots near the river delta after spring flooding.",
+      "rationale": "Tests subword half with novel caps plural: RESULTS as RESULT plus S completing familiar word analogous to MATERIALS example, so matches trigger and hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The village librarian organized a weekend workshop explaining artificial intelligence chatbots to curious retirees with flip phones and notebooks.",
+      "rationale": "Tests collocation half with novel pair expressing feature without claimed trigger tokens: intelligence strongly predicted by artificial forms familiar chunk, so matches trigger and hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Moonlit tide hums low over black sand / gulls fold wings / we share peanut butter sandwiches / salt on our fingers / dawn stitching gold along cold water.",
+      "rationale": "Tests cross-dataset holdout from poetry genre differing from scan corpus: contains familiar chunk peanut plus butter where second token is strongly predicted, so matches trigger and hypothesis predicts active despite unusual line-break position.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "def simmer(sauce): heat = low # stir peanut butter into sauce until smooth return heat",
+      "rationale": "Tests feature in unusual position inside code comment: familiar chunk peanut plus butter appears inside comment, second token still strongly predicted by preceding word, so matches trigger literally and hypothesis predicts active regardless of code position.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mara left Lisbon on an overnight bus with a cracked backpack and a paper map her grandmother had marked in pencil. She had promised herself to travel slowly, stopping in small towns where the train barely paused, tasting bread and soup and learning names of winds. In Evora she slept in a hostel above a bakery and woke to the smell of warm crust. In Caceres she shared a courtyard with two cyclists from Denmark who taught her card games. In Granada she hiked steep alleys to watch sunset spill over rooftops. She kept a notebook of bus tickets, pressed leaves, overheard lullabies. By the second week her boots were dusty and her Spanish had improved to jokes. She rode a local bus into the hills where olive groves rolled like green surf and shepherds waved from stone walls. The driver stopped for coffee at a roadside bar where old men played dominoes and argued about football. Mara bought cheese and figs and ate on a bench under plane trees while swallows cut lines overhead. That evening in a tiny albergue she met Tomas, a retired teacher hiking with a battered guitar, and Aisha, a nurse on leave who carried spices in tiny tins. They cooked together in a cramped kitchen, chopping tomatoes and onions while rain drummed the windows. Tomas told stories of his youth sailing, Aisha described night shifts and sunrise over the ward. Mara spread peanut butter on toasted bread she had saved from morning and offered it around as they laughed and traded songs. After dinner they played cards by lantern light as thunder rolled distant. Next morning the rain cleared to bright blue and they walked together part of the trail, through pine scent and buzzing bees, past goats and a ruined chapel covered in moss. Mara felt her shoulders loosen. In the next village she bought postcards and wrote long notes she never sent. She swam in a cold river, dried on warm rocks, watched dragonflies. She missed a bus, hitched a ride with a farmer carrying melons, learned to say thank you in his dialect. Later she reached Seville in festival heat, drums and orange blossom, danced in a plaza until her feet ached. She took a slow train to Cordoba, wandered the mosque forest of columns, napped in gardens of fountains. She lost her hat to wind on a bridge, bought another from a street vendor who threw in a bracelet. She phoned home briefly, saying she was fine, eating well. She filled pages with sketches of doors and windows. On the final leg she returned toward the coast, salty air, gulls, hostels full of surfers. She thought about work waiting, bills, winter, but felt wider inside, as if the map had unfolded. On the last night she sat on the beach, watched lights on water, listened to waves and distant music, and promised to keep traveling slowly whenever she could.",
+      "rationale": "Tests long-context holdout with feature deep inside 500+ token fluent passage: familiar chunk peanut plus butter appears after 300 tokens where second token is strongly predicted, so matches trigger literally and hypothesis predicts active; tests that retrospective mechanism works at distance.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

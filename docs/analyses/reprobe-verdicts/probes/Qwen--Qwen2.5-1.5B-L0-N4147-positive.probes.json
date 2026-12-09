@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "\nResults\nPatients recovered quickly while doctors watched closely and vital signs held steady. Recovery trends improved where care teams communicated clearly and consistently",
+      "rationale": "Tests token-identity preposition claim (active on in/on/at/with/across etc, inactive on nouns like Results). Text mirrors top Results examples with heading plus medical topic but contains no listed preposition token (no in/on/at/to/of/for/with etc). No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "\nConclusion\nChinese medical students experienced high stress levels while self-control remained stable and steady. Questionnaires measured mood symptoms directly and reliably",
+      "rationale": "Tests preposition detector vs heading nouns (Conclusion). Text copies pes2o Conclusion context but contains no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "- 3.2. Challenges\nCommunities demanded privacy and security while power structures shifted dramatically and visibly",
+      "rationale": "Tests preposition claim against list-heading Challenges example. Text keeps list marker and Challenges heading but contains no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Remark: Reading lists stayed diverse and current because instructors valued recent scholarship and debate",
+      "rationale": "Tests preposition claim (inactive on conjunctions like because/and). Text keeps Remark heading from top example but contains only below-line words because/and and no preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Will smart screens respond reliably when voices command action while viewers watch silently and patiently",
+      "rationale": "Tests preposition claim (inactive on verbs/aux like Will, conjunctions when/while). Text mirrors Will peak example but contains no preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Increasing winds weakened the tropical cyclone while convection lessened and shear patterns held firm",
+      "rationale": "Tests preposition claim (inactive on verbs like Increasing). Text mirrors Increasing peak example but contains no preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "\nDefinition\nOfficials described Hope as steady courage because communities endured hardship and loss jointly",
+      "rationale": "Tests preposition claim (inactive on nouns Definition/Officials/Hope and below-line as/because). Text uses heading plus capitalised words but no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Doctors announced Results yesterday and celebrated progress quietly while families cheered loudly and warmly",
+      "rationale": "Tests position control for preposition detector (current token only). Text puts peak word Results mid-sentence not after break and contains no preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She felt calm as morning light arrived early while birds sang softly and children slept late since night lingered",
+      "rationale": "Tests below-line function words as/like/than/since/until/up claimed inactive. Text is heavy on as/while/and/since with same calm topic but no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Cancer survival improved sharply where treatment protocols advanced rapidly and patients lived longer and healthier",
+      "rationale": "Tests same-topic no-feature: medical survival text like pes2o without prepositions. Contains no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Overall productivity stayed strong and overall morale climbed high since leadership praised teamwork and dedication daily",
+      "rationale": "Tests same letters other token (overall vs over, output vs out). Text shares over/out letters but contains no standalone preposition token over/out/in etc. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "\n- \n- \ncare teams paused while machines hummed softly and monitors glowed steadily and calmly",
+      "rationale": "Tests delimiter/newline control: same list markers and newlines as top examples but with lowercase content and no preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Shifts lasted since midnight until dawn while staff remained alert and calm since sleep felt distant",
+      "rationale": "Tests below-line temporal words since/until claimed inactive (0.16/0.23) used as prepositions. Contains since/until/while but no claimed active preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mood scores looked bleak as winter evenings grew darker and colder than autumn chill since daylight faded early",
+      "rationale": "Tests below-line as/than/since claimed inactive. Text uses those comparative words but no listed active preposition token; rewritten to avoid afternoons splitting into after + no + ons. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Stocks moved up while traders cheered loudly and brokers smiled broadly since profits grew fast and steady",
+      "rationale": "Tests below-line up (0.247) claimed inactive. Text contains up/while/since but no claimed active preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ergebnisse Patienten erholten sich schnell und Ärzte beobachteten ruhig und wachsam",
+      "rationale": "Tests foreign preposition claim in other language same script. German text mirrors Results recovery topic but contains none of listed foreign triggers bei/auf/in/chez/dans etc. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Résultats Patients restaient calmes et médecins observaient attentivement tandis que signes vitaux tenaient",
+      "rationale": "Tests foreign preposition claim in French. Text keeps Results/medical words but avoids listed chez/dans/à/desde/sobre etc. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// NOTE Memory cache cleared cleanly while background jobs paused and workers restarted smoothly",
+      "rationale": "Tests unusual position (code comment) without feature. Text puts capitalised NOTE in comment with while/and but no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply. Clerks typed briskly while managers supervised quietly and phones rang sharply.",
+      "rationale": "Tests long-context whole-text inactive claim. Long 500+ token passage with only while/and and no listed preposition token. No literal match anywhere, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm. Teachers smiled warmly while pupils studied quietly and classrooms stayed calm.",
+      "rationale": "Tests long-context inactive claim with second long passage balancing length. Contains only while/and and no listed preposition token. No literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She walked across the quiet campus yesterday evening humming softly while friends waited nearby",
+      "rationale": "Tests claimed activating token across (0.62-0.71) in novel dialogue genre. Text contains across literally with leading space, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The committee approved half of the budget yesterday after lengthy debate and discussion",
+      "rationale": "Tests weaker of (0.48) and after claimed active in novel committee genre. Text contains of and after literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She hoped to harvest wheat early tomorrow despite dry weather and heat",
+      "rationale": "Tests weaker to including infinitive (0.50) and despite claimed active. Text contains to and despite literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the early morning light deer grazed quietly near the riverbank",
+      "rationale": "Tests any casing or spacing: capitalised In and near. Text contains In literally at sentence start, which hypothesis says fires in any casing, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Elle dînait chez ses amis hier soir avec joie et bonne humeur",
+      "rationale": "Tests foreign preposition chez claimed active in other language. Text contains chez literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Wir trafen uns bei dem alten Bahnhof gestern Abend spät",
+      "rationale": "Tests foreign preposition bei claimed active in German. Text contains bei literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// fix retry logic for flaky tests via exponential backoff during weekend",
+      "rationale": "Tests unusual position inside code comment and paraphrase via/during/for. Text contains for/via/during literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "\nwith fresh herbs and garlic the chef seasoned roast chicken for dinner guests",
+      "rationale": "Tests feature in unusual position after newline at line opening with lowercase with. Text contains with and for literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The memo circulated regarding safety protocols pursuant to new regulations across departments",
+      "rationale": "Tests preposition-like participles regarding/pursuant and across paraphrase holdout. Text contains regarding/pursuant/to/across literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. She rested in the quiet studio for a moment with friends. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly. Artists painted brightly while dancers rehearsed smoothly and singers hummed softly.",
+      "rationale": "Tests long-context 500+ token passage with feature deep inside. Background is preposition-free but target sentence contains in/for/with literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    }
+  ]
+}

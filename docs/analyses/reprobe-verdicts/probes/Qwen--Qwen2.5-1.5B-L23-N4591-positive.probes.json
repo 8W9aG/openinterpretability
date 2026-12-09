@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Our multi-center findings were reported in a hastily compiled summary for the ethics board after three years of infant nutrition follow-up.",
+      "rationale": "Tests retrospective detector for research-output + reported/announced/appeared/published in, with venue-insensitivity. Contains findings + reported in a summary literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The longitudinal observations were announced in an internal memo circulated to collaborating labs during the March freezer failure.",
+      "rationale": "Tests observations + announced in frame with non-venue complement. Contains observations + announced in + memo literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Her doctoral thesis appeared in the university repository alongside raw interview transcripts, coding manuals and consent forms.",
+      "rationale": "Tests thesis + appeared in paraphrase holdout. Contains thesis + appeared in literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The team results were published in 2019 after two rejections, before anyone had cited them in subsequent reviews.",
+      "rationale": "Tests venue-insensitivity claim that published in Nature / in 2019 / in a summary peak identically. Contains results + published in 2019 literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "All primary data were published in a summary table that omitted confidence intervals for brevity and space.",
+      "rationale": "Tests published-in-a-summary case claimed active at 0.612. Contains data + published in a summary literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "For comparison see Stevens et al., 1977, J. Biol. Chem. 252:2998-3005 for the original membrane assay protocol.",
+      "rationale": "Tests weak citation-apparatus arm Author et al., Year, Journal. Contains et al., Year, Journal pattern with ',' and ' al' tokens literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Raw sequences are archived at https://doi.org/10.5061/dryad.qv9s4m2nk with full metadata and versioned alignments for reuse.",
+      "rationale": "Tests weak DOI apparatus arm. Contains DOI URI literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "This paper is distributed by the authors under https://creativecommons.org/licenses/by/4.0/ with no additional restrictions on reuse.",
+      "rationale": "Tests weak licence-URI apparatus arm. Contains licence URI literally and separate ' by' token ('distributed by'), so hypothesis predicts active on citation apparatus.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "As argued earlier [1], classroom norms shape how lab instructions are interpreted by newcomers in our teaching study.",
+      "rationale": "Tests weak bracketed-key apparatus in different genre from scan corpus. Contains bracketed key '[1]' with exact ' [' token literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Our monsoon season field camp on the eastern reef flat of Mactan Island housed twelve divers, two boatmen, a cook and a part-time nurse in a converted copra warehouse with solar panels and rainwater tanks. Mornings started at five with instant coffee, dive checks, transect tapes, quadrats, slates and waterproof cameras laid out on tarps while the tide was still low enough to wade to the mooring. We resurveyed forty permanent transects first established in 2014, photographing every meter for coral cover, counting damselfish recruits, sea urchins, giant clams and crown-of-thorns starfish, and logging water temperature, turbidity, salinity and surge height on handheld meters. Afternoons were for sorting samples, pressing algal specimens, entering counts into laptops powered by a humming generator, backing up cards to duplicate drives, and debating identifications over rice, mangoes and grilled tuna. Evenings brought brownouts, mosquito coils, guitar music, and long discussions about blast fishing scars, crown-of-thorns outbreaks, typhoon rubble fields and the slow return of branching Acropora where community wardens had enforced no-take rules. The second month added manta tows behind the skiff, drone flights over the lagoon at noon, interviews with fishers about catch trends, market surveys of shell vendors, and night dives to record spawning corals under red lights. Equipment failures were routine: a flooded strobe, a torn seal, a lost weight belt, a corrupted memory card that cost us three transects, and a generator that died during a storm. We improvised with borrowed regulators, hand-drawn maps, and extra snorkel shifts in shallow surge. Data cleaning took weeks in Cebu City, matching photo codes to slate entries, flagging blurred frames, reconciling observer differences for turf algae versus crustose coralline, and building mixed models with site, depth and protection status as predictors. The combined findings were published in 2019 in a regional data bulletin that few libraries index, with tables of cover estimates and fish biomass by site. Later work compared our counts to satellite bleaching alerts, to port construction logs, to typhoon tracks archived by the weather bureau, and to oral histories of reef closures kept by village elders. Training new wardens in transect methods, knot tying, first aid and data entry became as important as the numbers themselves, and the final community assembly in the chapel drew over two hundred residents to see printed maps and discuss closed seasons. Follow-up visits the next dry season revisited stakes, replaced cable ties, rephotographed markers, and shared laminated fish guides with teenagers who now lead snorkel tours for visitors from the city. We left spare masks, slates, pencils, transect tapes and a solar charger with the warden association, plus a printed manual in Cebuano describing survey steps, safety signals, boat handling and emergency contacts for the coast guard station.",
+      "rationale": "Tests long-context retrospective detection deep in passage over 512 tokens with attribution far back. Contains findings + published in 2019 literally deep inside, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The novel was published in 1925 to modest sales before its rediscovery by postwar critics in paperback editions.",
+      "rationale": "Tests explicit novel exclusion. Contains published in words literally but subject is novel, which hypothesis says stays below 0.25 with no research-output frame, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The protest song was published in 1968 as sheet music for union halls, church choirs and street marches.",
+      "rationale": "Tests explicit song exclusion with same token other sense. Contains published in words literally but subject is song, which hypothesis says inactive, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The peace treaty was published in 1919 in three languages for distribution to delegates leaving Paris.",
+      "rationale": "Tests explicit treaty exclusion. Contains published in words literally but subject is treaty, which hypothesis says inactive, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She keeps a leather-bound journal on her nightstand for dreams, grocery lists and unsent letters to friends.",
+      "rationale": "Tests journal as paper notebook exclusion with same token other sense. Contains journal but not in publication-attribution frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We left the nature magazine on the cabin shelf and hiked out at dawn to watch herons on the lake.",
+      "rationale": "Tests Nature as magazine on shelf and outdoors exclusion. Contains nature but not research-output published frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our clinical dataset was published online last spring with interactive charts and downloadable spreadsheets for patients.",
+      "rationale": "Tests explicit published online exclusion with same topic no venue join. Contains published but not published in venue frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The results, after three rounds of peer review and a six-month administrative delay, were finally published.",
+      "rationale": "Tests verb-separated-from-subject exclusion. Contains results and published but separated by intervening phrase with no in venue join, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Insulin pump therapy with automated suspension reduces nocturnal hypoglycemia in adolescents with type 1 diabetes under pediatric supervision.",
+      "rationale": "Tests same topic no feature with scholarly register but no attribution. Contains clinical vocabulary but no published/reported/announced/appeared in or citation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We convolved R(E) with Gaussian kernels of width sigma 0.15 GeV across central energies up to 2.5 GeV.",
+      "rationale": "Tests scholarly math notation without attribution. Contains academic symbols but no publication join or citation apparatus, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The bootstrap confidence interval [0.82, 0.97] excludes chance, with the median falling near 0.91 overall.",
+      "rationale": "Tests delimiter control with same bracket token in non-citation role. Contains [ but as numeric interval not bracketed key, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We sampled trout, salamanders and crayfish across twelve headwater streams during July low flow.",
+      "rationale": "Tests ordinary comma list with same topic vocabulary but no feature. Contains commas but not Author et al Year Journal pattern, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Los hallazgos fueron publicados en un boletin interno el pasado marzo para los colaboradores del laboratorio.",
+      "rationale": "Tests English-implied trigger with other language same script. Contains Spanish publicados en not English published/reported/announced/appeared in or journal literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She journals each morning to clear her head before rounds, filling pages with sketches of wards and stairwells.",
+      "rationale": "Tests part-of-speech change with trigger word as verb. Contains journals as habitual verb not journal venue noun and no publication frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Al Martinez joined the lab in June to calibrate pipettes, restock the freezer and feed the zebrafish.",
+      "rationale": "Tests al token in other sense as first name. Contains Al but not et al citation pattern and no publication frame, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The museum catalogue with the glass-plate photograph was published in 1925 for visitors to the winter exhibition.",
+      "rationale": "Tests explicit museum catalogue and photograph exclusion. Contains published in words literally but subject is catalogue/photograph, which hypothesis says inactive, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The gossip column was published in Nature magazine left on the break-room shelf beside crossword puzzles.",
+      "rationale": "Tests Nature as magazine on shelf and non-research subject. Contains published in Nature words literally but subject is gossip column not research output, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "For background see the Encyclopedia of Marine Life, third edition, volume 2, under the entry cephalopods.",
+      "rationale": "Tests sister-neuron distinction for reference-work title words. Contains Encyclopedia edition volume but no Author et al Year Journal or DOI or bracketed key or publication join, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The study of pond life by schoolchildren at dawn yielded drawings, laughter and very muddy boots.",
+      "rationale": "Tests function words of by at with study without publication frame. Contains study of by at but no published/reported/announced/appeared in join, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Rain softened the spoil heaps above the Cwmdu kiln site long before our trench reached the waster layer packed with misfired rims, cracked bases and glaze runs fused into lumps. We gridded the meadow in five-meter squares, trowelled in thin spits, sieved every bucket through 5mm mesh, bagged charcoal flecks for dating, and photographed each context with north arrow, scale and context card before the light failed. The clay pit a half-mile upstream still shows stepped cuts, puddling hollows, and a leat that once fed the wheel pit, now choked with alder roots and iron slag from a later forge. Petrography of thirty thin sections revealed quartz-rich fabrics with flecks of grog, occasional limestone voids, and a single group tempered with crushed sandstone that outcrops near the chapel. Firing experiments in a rebuilt bottle kiln used bracken, gorse and split oak, with thermocouples at crown, waist and firebox recording climbs, soaks and crashes when wind lifted tiles off the cowl. Oral accounts from farming families recall wasters used as field drains, garden edging, and hardcore for the lane, plus stories of a potter who walked to market with crates strapped to a mule. Market tallies, toll tickets, carrier diaries and chapel registers helped trace seasonal movement of wares to fairs at Brecon, Hay and Hereford, where buyers preferred sturdy storage jars over decorated tablewares. Conservation work involved desalination baths, soft brushing, Paraloid consolidation, gap fills with tinted plaster, and storage in acid-free tissue inside ventilated crates. School visits handled replica sherds, tried coil building, charcoal drawing of rim profiles, and walked the leat to see how water power shaped the valley. Later seasons will reopen the eastern extension, sample the ditch fill for plant remains, run magnetic survey over the pasture, compare rim diameters across contexts, refit cross-context joins, and publish nothing yet until the archive is checked, with drawings inked, photos catalogued, context sheets scanned, finds weighed and the site hut cleared before winter floods return to the meadow and the track turns to mud.",
+      "rationale": "Tests long-context same-topic no-feature control over 512 tokens. Contains scholarly register and methods but no research-output published frame and no et al bracket DOI licence pattern literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Fog hung over the lending library basement where Miriam sorted donations of detective pulps, green cloth bindings, dust jackets with torn flaps, price-clipped corners, library stamps, and pencilled prices from long-closed bookshops. The winter book follows Inspector Hale through dockside lodging houses, foggy alleys, night buses, dance halls and a mortuary where the attendant keeps canaries, gathering witness statements that contradict each other about a missing ledger. Early reviewers praised the dialogue, complained about the second half, guessed the wrong culprit, and wrote letters arguing about the alibi involving a tram timetable. The writer typed drafts on thin paper with carbon copies, revised endings three times, cut a subplot about a greyhound track, and pasted alternative openings into a scrapbook now kept with correspondence, contracts, royalty statements and angry notes to the typesetter about dropped commas. Collectors now chase first printings in jackets, presentation copies with inscriptions, proof slips with corrections, and cheap reprints with new cover art showing a streetlamp and a running figure. The club edition omitted the map, reset the type, introduced fresh errors on page forty, and bound the whole in coarse buckram that fades at the spine. The novel was published in 1925 in a small run for the autumn season before reviewers noticed it, with advertisements in evening papers stressing mystery and1930s reissues adding blurbs about thrills. Later titles moved the detective to a country house, a seaside hotel, a railway carriage, an airfield and a film studio, reusing constables, pathologists, solicitors and journalists who bicker over procedure. Radio versions cut characters, added a narrator, changed the motive, and sparked complaints from listeners who had memorized the original solution. Film treatments shifted the period, dressed sets with vintage cars, hired character actors for comic relief, and left the author unimpressed at the preview. Fanzines debate chronology, map the district, list inconsistencies in ages and addresses, and rank covers by artist. The archive holds notebooks, annotated typescripts, letters from readers spotting errors, bills from stationers, and a diary recording word counts, walks taken, headaches endured, and ideas for the next case involving a lighthouse, a choir, and a stolen timetable.",
+      "rationale": "Tests long-context novel exclusion with feature in unusual deep position. Contains published in words literally but subject is novel, which hypothesis says inactive, and no research-output frame, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    }
+  ]
+}

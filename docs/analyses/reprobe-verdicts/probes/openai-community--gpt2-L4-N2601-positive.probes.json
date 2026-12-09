@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "The new wing of the museum (completed last spring) attracted large crowds on its opening weekend with guided tours and live music in the courtyard.",
+      "rationale": "Tests ')' closing letter/number item label part. Contains ')' literally but it closes a date aside, not an enumeration label like (e), with no colon/comma scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She defended her dissertation in April. Afterward she booked a quiet cabin where she slept late and read novels for a week.",
+      "rationale": "Tests generic-boundary vs list-boundary; period/whitespace with no enumeration. Contains '.' and ' ' literally but no list scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Although the trail was muddy, our group kept walking steadily toward the ridge until the clouds finally cleared at noon.",
+      "rationale": "Tests whitespace after comma separating listed items. Contains comma-space literally but single subordinate comma, not separating listed items, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The principal announced over the intercom:\n\"Tomorrow classes will start an hour late due to road repairs near the school entrance.\"",
+      "rationale": "Tests newline opening numbered/bulleted list after colon. Contains colon-newline literally but it opens a quotation, not a numbered/bulleted list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The telescope malfunctioned during the observation; the team postponed the measurement until the backup instrument was calibrated.",
+      "rationale": "Tests whitespace after semicolon separating listed items. Contains semicolon-space literally but joining two clauses, not separating listed items, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The lake was perfectly still at dawn.\nMist drifted above the water while a lone loon called from the far shore.",
+      "rationale": "Tests newline list-opener part. Contains newline literally but paragraph break with no preceding colon and no list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "To compare the models we call evaluate(model) in the script and log the score before plotting the learning curve tomorrow morning.",
+      "rationale": "Tests ')' as item-label closer. Contains ')' literally closing a function call, not a letter/number label like 3), with no enumeration scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "That blooper reel was absolutely hilarious okay) we replayed the final scene three times while eating popcorn late at night.",
+      "rationale": "Tests ')' closing letter/number item label part. Contains ')' literally after okay with no intervening space, but it is a stray typo paren not closing (e) or 3), with no colon/comma/item-label scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "On March 15, 2024 the review board convened at nine oclock to discuss the renovation proposal for the library.",
+      "rationale": "Tests whitespace after comma list-separator. Contains comma-space literally in a date, not separating listed items, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The migration pattern is documented in detail (see Patel et al. 2019) and corroborated by satellite tracking data from last winter.",
+      "rationale": "Tests ')' with same topic as examples but no feature. Contains ')' literally closing a citation, not an enumeration label, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The deployment settings are:\nport = 8080\nmode = production\nretry = three attempts before timeout occurs.",
+      "rationale": "Tests colon-newline list opener. Contains colon-newline literally but opens code assignments, not a numbered/bulleted list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "I rated that diner 3 out of 5 (sheer pity) because the soup arrived cold and the waiter never refilled our water.",
+      "rationale": "Tests ')' closing letter/number item label part. Contains ')' literally closing a parenthetical aside (sheer pity), not closing an (e) or 3) enumeration label, with no preceding enumeration scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The lighthouse keeper woke before dawn to the sound of gulls circling the tower. Although the wind was strong, he climbed the narrow stairs with steady steps as he had done for many years.\n\nThe lamp room smelled of oil and salt (built in 1892) had survived many storms along this stretch of coast. He polished the lens carefully while the radio crackled in the corner; the reply from the mainland was faint but reassuring in the early light.\n\nWhen the fog lifted, he could see fishing boats moving slowly toward the harbor. He logged their names in his notebook with numb fingers while drinking tea that had gone lukewarm during his rounds.\n\nBy midday the sky cleared. He repaired a loose shutter on the gallery deck and swept sand from the steps that led down to the path. Although his back ached, he continued working until every bolt was tight and every hinge moved freely.\n\nIn the afternoon a school group arrived for a tour. He showed them the lens and explained how its beam could reach far beyond the reef. The children asked about storms and shipwrecks while their teacher took photographs from the balcony.\n\nAs evening approached, he prepared the lamp for the night. He checked the fuel level and tested the backup generator that hummed softly in the shed. When darkness fell, the beam began its steady sweep across the water.\n\nHe sat by the stove with a book of tide charts. Although he was tired, he stayed awake to watch the light. He thought about the sailors who depended on its flash and felt proud of his quiet work. The night passed slowly while the wind eased and the sea grew calm. By sunrise he extinguished the lamp and walked home along the cliff path as gulls cried overhead and the town below began to stir with morning activity and soft light spreading over rooftops and gardens and piers.",
+      "rationale": "Long-context hard negative testing retrospective list scaffolding over 500+ tokens. Contains many ')' asides, comma-space subordinate clauses, semicolon clause join, and paragraph newlines literally, but no letter/number labels, no colon-newline list, and no comma/semicolon-separated enumeration, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We need flour sugar butter eggs for the cake yet the pantry is almost empty so we must shop after work today.",
+      "rationale": "Same-topic no-feature test for comma/semicolon list separators. Expresses grocery-list content with no commas, colons, labels or newlines, so contains no boundary token the hypothesis calls active, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Chapter 3 describes the river expedition where the crew lost their compass and navigated by stars for two nights.",
+      "rationale": "Tests number-label trigger in other sense / POS change. Contains '3' as chapter number in prose, not '3)' label, with no enumeration scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Option e received the most votes in our informal poll because members thought it sounded fairest during the debate.",
+      "rationale": "Tests (e) label trigger with POS/function change. Contains 'e' as prose word, not '(e)' label closer ')', with no enumeration scaffolding, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We arrived late; we missed the introduction and sat quietly in the back row until intermission.",
+      "rationale": "Tests semicolon-space delimiter control. Contains semicolon-space literally joining clauses, not separating listed items, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Maria:\nHello everyone thanks for joining on this rainy morning.\nJames:\nHi Maria I can hear you but the video is frozen.\nLena:\nGood morning I just got back from the clinic and traffic was awful.\nMaria:\nNo worries lets start with updates on the shelter project.\nJames:\nOur crew finished painting the hallway yesterday evening.\nPriya:\nThat is great news did the delivery arrive on time.\nJames:\nYes it arrived while we were cleaning up the tools.\nLena:\nAlthough I was late, I reviewed the notes you sent last night.\nMaria:\nPerfect can you share what the inspector said.\nLena:\nShe said the wiring looks safe (checked last Tuesday) and asked for one more test.\nPriya:\nI will schedule that for Thursday if everyone agrees.\nJames:\nThursday works for me although I have a dentist appointment at noon.\nMaria:\nLets keep it in the morning so James can still make it.\nLena:\nAgreed I will bring the forms we discussed.\nPriya:\nWhen I called the supplier, he promised extra paint at no charge.\nMaria:\nWonderful that will help with the second floor.\nJames:\nThe ladder broke; we borrowed another from the neighbors next door.\nLena:\nGood thinking I was worried we would fall behind.\nPriya:\nAlthough the budget is tight, we have enough for brushes and tape.\nMaria:\nThanks everyone lets meet again on Friday morning.\nJames:\nSee you then I will bring coffee and donuts for the crew.\nLena:\nI appreciate that it has been a long week for all of us.\nPriya:\nTake care everyone and drive safely in this rain.\nMaria:\nBye for now I will send minutes tonight after dinner.\nJames:\nSounds good and thanks for leading today.\nLena:\nGoodbye all talk soon and stay dry out there.\nPriya:\nGood night everyone see you on Friday.",
+      "rationale": "Long-context hard negative with many colon-newlines for speaker turns, plus comma-space, semicolon join, parenthetical aside and newlines, but no numbered/bulleted list, no (e)/3) labels, no comma/semicolon enumeration, so hypothesis predicts inactive despite literal colon-newlines.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The harbor signal station reported static yesterday, weird tones received near dusk with garbled text following the alert.",
+      "rationale": "Tests garbled-byte leftover acknowledged by hypothesis. Same garbled-topic domain with comma-like pause removed and no enumeration scaffolding, no (e)/3)/list newline, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "La maestra explico la importancia de la bondad en la escuela durante la asamblea matutina con ejemplos de ayuda mutua.",
+      "rationale": "Cross-language same-script hard negative keeping kindness-school topic but removing feature. Spanish prose with no enumeration, no ')' label, no colon-newline list, no comma/semicolon list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Field guide entries are coded as (a) beak shape (b) plumage (c) song (d) habitat (e) range and (f) nesting behavior for rapid comparison in the wetlands survey.",
+      "rationale": "Positive holdout for ')' closing letter label. Contains '(f)' with preceding (a)-(e) enumeration scaffolding, matching retrospective list-closer, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Assembly steps require care 1) align the cover 2) press firmly and 3) twist clockwise until it clicks into place for safety.",
+      "rationale": "Positive holdout for '3)' number label in novel assembly topic. Contains '3)' with preceding 1) 2) scaffolding, matching enumeration closer, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "For the cabin trip bring:\n- sleeping bag\n- lantern\n- trail map\n- first aid kit for emergencies in the woods.",
+      "rationale": "Positive holdout for newline opening bulleted list after colon. Contains colon-newline opening dash list, matching list-opener, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The charter protects life, liberty; property, privacy; speech, assembly and due process for all citizens in the territory.",
+      "rationale": "Positive holdout for whitespace after semicolon/comma separating listed items. Contains semicolon-space and comma-space separating rights enumeration, matching continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "For dinner we bought tomatoes, basil, mozzarella, olive oil, garlic and fresh bread from the corner market yesterday.",
+      "rationale": "Paraphrase holdout for comma-space list without trigger words like including. Contains comma-space separating grocery enumeration, matching list continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Sprint review agenda:\n* demo results\n* discuss blockers\n* assign owners\n* confirm deadline for the release candidate.",
+      "rationale": "Cross-genre holdout for newline after colon opening star-bulleted work list. Contains colon-newline plus star bullets, matching list-opener in software genre, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Liste des courses : farine, sucre, beurre, oeufs, lait pour preparer le gateau danniversaire de demain apres-midi.",
+      "rationale": "Cross-language positive holdout translated to French. Contains comma-space separating food enumeration with list scaffolding, matching list continuation whatever the language, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The river town grew slowly around the ferry landing where farmers brought grain to be milled. Although the soil was rich, floods often ruined the harvest and families learned to store extra provisions for the winter months.\n\nWhen the railway arrived, warehouses rose along the bank. Merchants opened shops that sold tools and cloth and sugar while boatmen found work loading barges that carried timber downstream to distant cities.\n\nAlthough wages were low, the population kept growing as newcomers built cottages on the hillside. The council paved the main street and installed lamps that burned late into the night while children played near the dock.\n\nA fire destroyed much of the waterfront. Residents rebuilt with brick and raised the levee to hold back spring floods. Although money was scarce, they finished the schoolhouse first and hired teachers who boarded with local families.\n\nThe cannery brought new jobs. Women packed fruit through the summer while men repaired nets and boats. When autumn came, the harvest festival filled the square with music that lasted until midnight.\n\nDuring the war years the town sent many sons away. Letters arrived rarely and were read aloud in kitchens. Although anxiety was high, neighbors shared food and helped with chores while waiting for news.\n\nAfter peace returned, the mill whistle blew again. Veterans opened garages and bakeries. The library expanded its hours and lent books to surrounding farms where winter evenings were long and quiet.\n\nHistorians who studied the town summarized its turning points as (a) ferry and farm settlement (b) railway and warehouse growth (c) fire and brick rebuilding (d) cannery prosperity and (e) postwar renewal before the highway bypass changed trade forever in the valley.",
+      "rationale": "Long-context positive with feature deep inside 500+ tokens. Contains '(e)' closer ')' with preceding (a)-(d) scaffolding buried after long narrative with only non-list commas/newlines before, matching retrospective enumeration closer, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "# implementation notes:\n# 1) validate input\n# 2) normalize case\n# 3) cache result for reuse in later pipeline stages.",
+      "rationale": "Unusual-position holdout with feature inside code comments. Contains colon-newline opening numbered list and '3)' with 1) 2) scaffolding inside comments, matching list boundary, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The manuscript stages are (i) draft (ii) revision (iii) proof and (iv) print before distribution to regional libraries next spring.",
+      "rationale": "Positive holdout for ' ii' / ')' Roman-numeral enumeration. Contains '(ii)' closer with (i) scaffolding, matching letter/number label closer, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

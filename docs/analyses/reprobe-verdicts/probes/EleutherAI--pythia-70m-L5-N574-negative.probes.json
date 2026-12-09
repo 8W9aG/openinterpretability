@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "And he said that they should Command them to go if they could and he would come if she would come",
+      "rationale": "Tests verbs in formulaic frames and same-token other sense for 'Command'. Contains surface 'Command' as a verb obeying should, not as noun identifier, so does not match hypothesis trigger literally as content onset. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And she said that she would do it for herself if she could and he would do it for himself if they would",
+      "rationale": "Tests pronouns in formulaic frames and same-token other sense for 'self'. Contains 'herself'/'himself' with self-piece as pronoun, not code identifier, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And he said that she would take the if he would go and she would come and they could go",
+      "rationale": "Tests determiners in formulaic frames and same-token other sense for ' the'. Contains ' the' as stranded determiner with no noun after, not as content onset, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay if they would go and return else pass while they could come and break and they would come",
+      "rationale": "Tests verbs and conjunctions in code vocabulary without identifiers. Keeps code keywords return pass break while if else with only tightly predicted glue pronouns and verbs, no content nouns or True or identifiers, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "And he said that she don't go if they can't come and he don't go if she can't come and they don't come",
+      "rationale": "Tests single-letter mid-word continuations and verbs in formulaic frames. Contains don't can't with single-letter t continuation on verb onsets, no content nouns, so does not match hypothesis trigger literally as content onset or multi-letter suffix. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And he said that she said that they said that he said that she would go if they could come",
+      "rationale": "Tests tightly predicted verbs 'said' in formulaic frames. Contains only pronouns, conjunction 'that' and verbs, no content nouns. Does not match hypothesis trigger. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And he would go if she could come and they would go if he could come and she would come if they would go",
+      "rationale": "Tests conjunctions prepositions pronouns and verbs in tightly left-context-predicted formulaic frames. Contains only closed-class glue in natural predictable order, no content nouns, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay we should go if you could come and they should come if we could go and you should go if they could come",
+      "rationale": "Tests pronouns and auxiliaries in tightly predicted formulaic frames. First token Okay is unmeasured; rest are only pronouns auxiliaries verbs and conjunctions with no content nouns, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And he said that ik would go if she could come and they would go if ik could come and she would come",
+      "rationale": "Tests same-token other sense for 'ik' as Dutch pronoun I versus inflectional suffix, and pronouns in formulaic frames. Contains 'ik' as pronoun, not suffix, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "And he would return if she would return and they would return if he could return and she could come",
+      "rationale": "Tests verbs in formulaic frames and syntax-role keep-token-change-role for 'return' as keyword/verb. Contains 'return' only as verb with glue, no content nouns, so does not match hypothesis trigger. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay \"he said that she would go if they could come and he would go if she could come and they would come\"",
+      "rationale": "Tests 'return' inside string with same token changed syntactic role, rewritten without x identifier. String content is only glue verbs pronouns, no content nouns or identifiers, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Okay // he said that she would return if he would go and they could come if she would come",
+      "rationale": "Tests 'return' inside comment with same token changed syntactic role. Comment holds only glue, no content nouns or identifiers. Does not match hypothesis trigger. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "And he said that she would run if he would come and they would run if she could go and he would go",
+      "rationale": "Tests part-of-speech change 'run' as verb versus noun. Contains 'run' only as verb in formulaic frame with glue, no nouns. Does not match hypothesis trigger. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And he said that she said that he would go and that she would come and that they could go",
+      "rationale": "Tests part-of-speech change 'that' as conjunction versus determiner. Contains 'that' only as conjunction with pronouns/verbs, no content nouns. Does not match hypothesis trigger. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay { } [ ] ( ) ; : he would go if she could come and they would go if he would come",
+      "rationale": "Tests delimiter control for bracket peak. Contains same delimiters as code example but with only glue and no content, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "And she would come if he would go and they could come if she would go and he could go if they would come",
+      "rationale": "Tests pronouns verbs conjunctions in formulaic frames across no single topic. Contains only tightly predicted glue with no content nouns number fragments or uk ik aval pieces, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "And they should come if we would go and she could go if they should come and we would come if she could go",
+      "rationale": "Tests pronouns auxiliaries verbs in formulaic frames with varied wording. Contains only glue with no content nouns or identifiers, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay // he said they should command them to go if they could and she would come if he would go",
+      "rationale": "Tests 'command' verb inside comment with changed syntactic role. Contains command as verb with only glue, not CommandManager identifier, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Okay he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go he said that she would go if they could come and he would go if she could come and they would come if he would go",
+      "rationale": "Tests long-context glue-only with tightly predicted pronouns verbs conjunctions. Despite length contains no content onset noun identifier number fragment or uk ik self aval literally, so does not match hypothesis trigger literally. Hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run we should return if you could run and they should run if we could return and you should return if they could run",
+      "rationale": "Tests long-context glue-only with varied verbs return run to avoid word overlap. Contains only pronouns auxiliaries verbs conjunctions with no content nouns, so does not match hypothesis trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay a tabby cat napped on a woven mat while a brown dog barked near a wooden fence at dawn",
+      "rationale": "Tests English content nouns holdout without trigger tokens. Contains 'cat', 'mat', 'dog', 'fence' as content onsets, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay astronomers tracked distant galaxies beyond Virgo while supernova remnants glowed near Orion yesterday",
+      "rationale": "Tests content nouns and proper names holdout. Contains 'astronomers', 'galaxies', 'Virgo', 'Orion' as content onsets, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay result equals userProfileManager dot loadProfileCache with userKey plus profileData in Python module yesterday",
+      "rationale": "Tests camelCase segments and identifiers in another programming language Python. Contains 'userProfileManager', 'loadProfileCache' segments, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Okay un chat dormait sur un tapis pendant que un chien aboyait proche de Paris hier matin",
+      "rationale": "Tests cross-language holdout in French with content nouns. Contains 'chat', 'tapis', 'chien', 'Paris' as content onsets across languages, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Okay una gata dormia sobre una alfombra mientras un perro ladraba cerca de Madrid ayer noche",
+      "rationale": "Tests cross-language holdout in Spanish with content nouns. Contains 'gata', 'alfombra', 'perro', 'Madrid' as content onsets, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Okay he said she would go and after pause came newline\n\nElephants migrated across savannas toward rivers at sunrise yesterday morning",
+      "rationale": "Tests feature in unusual position after newline. Contains 'Elephants', 'savannas', 'rivers' as content onsets after newline, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay // Elephant migration routes cross savannas near rivers during dry season each year observed here",
+      "rationale": "Tests feature inside code comment holdout. Contains 'Elephant', 'migration', 'savannas', 'rivers' as content nouns inside comment, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Okay astronomers catalogued galaxies in 1848 with 62 plates archived near Virgo observatory yesterday evening",
+      "rationale": "Tests number fragments holdout without ' 17'. Contains '1848', '62' number fragments and 'galaxies', 'Virgo' content nouns, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay whisk flour sugar cocoa powder with eggs milk butter vanilla then bake cake thirty minutes until golden brown",
+      "rationale": "Tests cross-dataset holdout from recipe genre unlike scan corpus. Contains 'flour', 'sugar', 'eggs', 'cake' as content onsets with novel words, matches hypothesis trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Okay dawn broke over savanna grasslands as elephants lumbered toward rivers while giraffes browsed acacia trees near waterholes. Herds of zebras grazed beside wildebeest as lions rested under baobab shade. Rangers tracked rhino footprints across dusty plains with binoculars and notebooks. Villagers carried maize sorghum baskets to markets while children fetched firewood. Fishermen cast nets from canoes as hippos surfaced nearby. Weavers sold blankets pottery beads in stalls. Drummers played rhythms as dancers circled fires. Astronomers later mapped constellations above mountains. Botanists pressed specimens of orchids ferns mosses. Geologists chipped sandstone limestone shale for samples. Photographers framed sunsets over canyons mesas valleys. Pilots ferried supplies to clinics schools outposts. Nurses vaccinated infants against measles malaria. Teachers distributed textbooks pencils slates. Carpenters sawed timber planks beams. Masons stacked bricks stones mortar. Blacksmiths hammered iron horseshoes tools. Tailors stitched cotton linen silk garments. Bakers kneaded dough loaves rolls. Butchers hung beef goat cuts. Grocers weighed tomatoes onions peppers. Cooks simmered stews soups porridges. Divers retrieved pearls corals shells. Sailors knotted ropes sails anchors. Builders raised scaffolds ladders pulleys. Painters brushed murals frescoes portraits. Sculptors carved marble granite statues. Musicians tuned guitars violins flutes. Poets recited verses sonnets ballads. Scholars debated histories philosophies grammars. Archivists filed manuscripts maps letters. Couriers delivered parcels packages postcards. Gardeners pruned roses hedges vines. Beekeepers harvested honey wax combs. Shepherds guided sheep goats lambs across meadows. Cowboys roped calves steers horses. Farriers shod hooves with nails. Vets treated wounds fevers infections. Biologists tagged turtles frogs birds. Ecologists measured rainfall soils seeds. Hikers climbed ridges cliffs trails with packs. Campers pitched tents sleeping bags lanterns. Explorers charted caves waterfalls rapids. Finally after long journey deep inside passage came Leopard Rock Canyon Oasis with Golden Eagle Summit",
+      "rationale": "Tests long-context holdout with feature deep inside passage. Contains many content nouns throughout and novel proper names 'Leopard Rock Canyon Oasis' at end, matches hypothesis trigger literally as content onsets. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

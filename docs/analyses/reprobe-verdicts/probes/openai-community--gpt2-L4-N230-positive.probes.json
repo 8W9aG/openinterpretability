@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "I kept that rusted compass from my grandfather's trawler on my desk for years. The needle still trembled toward north whenever the harbor fog rolled in thick.",
+      "rationale": "Tests extender 'that' as determiner vs relative pronoun. Contains trigger string ' that' literally but not as relative pronoun opening a relative clause after a generic noun; hypothesis requires retrospective extension of indefinite/generic NP, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The chemist argued that the solution would crystallize overnight in the cold laboratory. Her assistant logged temperatures and sealed the glass flasks before midnight.",
+      "rationale": "Tests 'that' as complementizer/conjunction. Contains ' that' literally but as conjunction after argued, with no generic noun completed, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Marco cycled to the limestone chapel beyond the olive groves before sunset. He left wildflowers by the wooden door and walked back through the vineyard rows.",
+      "rationale": "Tests 'to' as preposition vs infinitival to after generic noun. Contains ' to' literally but as directional preposition after cycled, no generic noun, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Who left the brass microscope on the windowsill of the biology lab? Dr. Patel questioned the lab assistant, but the assistant denied moving it after the practical exam.",
+      "rationale": "Tests 'who' as interrogative vs relative pronoun extending generic. First token is 'Who' capital with no leading space, not the claimed ' who' token, and used to open an interrogative, not a relative clause after an indefinite/generic NP; no generic noun itself and no that/who/to/else extender appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Astronomers mapped the Milky Way core using radio telescopes in the Atacama desert. Dust lanes obscured the galactic center in visible light for centuries.",
+      "rationale": "Tests same token other sense: Way as proper noun. Contains ' Way' literally but as part of Milky Way, not indefinite generic noun completed/extended, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We packed crates, hired a van, and moved across town in March. Honestly, morale improved slowly once winter ended and neighbors stopped by more often.",
+      "rationale": "Tests same topic with no feature. Contains no claimed generic noun itself (no things/something/anything/somewhere/way/place/time/surprises) and no that/who/to-after-generic/else-after-something extender; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Lena heard the rustle behind the garden shed and froze with her basket. It was only the hedgehog rustling leaves before disappearing under thick ivy.",
+      "rationale": "Tests definite NP with prepositional extension vs generic-plus-extender. Contains no generic noun itself and no claimed extender that/who/to/else; PP 'behind' after definite 'the rustle' is not a listed extender, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Did you purchase fresh basil at the Saturday market near the canal? The stalls had basil, lemons, and smoked cheese from nearby farms.",
+      "rationale": "Tests same market topic with no feature. Contains no generic pronoun itself (no anything/something) and no that/who/to/else extender, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The spare keys are inside the cluttered kitchen junk drawer. I searched between rubber bands, batteries, and expired coupons yesterday.",
+      "rationale": "Tests definite location with no feature. Contains no generic ' somewhere' token and no extender; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Someone else volunteered for coaching the junior league on rainy Thursday evenings. The kids practiced drills in the school gym while parents watched quietly.",
+      "rationale": "Tests 'else' context: else after Someone vs hypothesis's else after something. Contains ' else' literally but after Someone, not after something, and contains no generic noun itself plus that/who/to extender; hypothesis names else-after-something, so this different context predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Her impromptu visit surprises her elderly father during the autumn holiday. He makes soup, lights the fireplace, and tells stories until late evening.",
+      "rationale": "Tests POS change: surprises as verb vs generic noun. Contains ' surprises' string literally but as third-person verb, not as generic noun completed/extended, so hypothesis naming noun role predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Every morning she places the ceramic teapot gently on the oak shelf. Steam rises while the cat naps beside the warm radiator in silence.",
+      "rationale": "Tests POS change: places as verb vs generic noun. Contains places string literally but as verb, no generic NP extension, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The departure time printed on the platform display read 17:42 sharp. Commuters queued behind yellow lines as rain hammered the metal roof loudly.",
+      "rationale": "Tests time as definite specific vs indefinite generic. Contains time but as definite specific departure time with no relative/infinitival extension, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The small otter shared dried berries with the elderly turtle beside the pond. They napped under willow shade while dragonflies skimmed quiet water nearby.",
+      "rationale": "Tests same topic children's animal story with no feature. Keeps domain/vocabulary but uses only definite specifics, no generic nouns and no that/who/to extenders, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The surgeon, seasoned by decades of practice, lectured to interns about sterile technique. Her slides showed checklists, sutures, and recovery charts in detail.",
+      "rationale": "Tests definite specific with no relative extender. Contains ' to' literally but as preposition after lectured, not infinitival to after a generic noun, and contains no generic noun itself and no that/who relative; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Engineers approved the new steel bridge for coastal earthquake resistance. Concrete pillars were sunk deep into bedrock below the estuary mud.",
+      "rationale": "Tests definite specific purpose without infinitival. Contains no ' to' and no ' that'/'who'; purpose expressed with 'for' after definite 'the new steel bridge', not to-after-generic, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He polished the vintage motorcycle parked in his father's garage for decades. Chrome gleamed after hours of careful waxing and patient repair work.",
+      "rationale": "Tests definite specific with participial modifier, no relative pronoun. Contains no ' that'/'who' relative and no generic noun itself; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "By the way, the rehearsal schedule changed again this afternoon. The choir will meet in the annex instead of the main concert hall tomorrow.",
+      "rationale": "Tests way in discourse idiom other sense. Contains way string literally but as part of by the way marker, not generic noun completed/extended, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ledger of the Palm House restoration, entry nine: the head curator inspected the northern glasshouse after rainfall. The iron frames showed rust near bolted joints, while condensation streaked the tall panes. Gardeners pruned the rare orchid collection, repotted ferns, plus scrubbed algae from stone basins. The foreman ordered new putty, brass screws, plus cedar laths from the supplier in Richmond. Apprentices cleaned gutters, oiled hinges, plus recorded humidity readings in bound notebooks. The director noted slow growth during frost, plus advised covering seedlings with hessian. Visitors admired the giant water lily, the pitcher plants, plus the carved fountain. Staff repaired the boiler, replaced cracked tiles, plus repainted doors in deep green. The ledger lists the expense, the delivery, the repair, the inspection, the signature. The head gardener praised the apprentices for careful labor, for neat rows, for polished glass, for healthy roots. Evening closed over the glass roof, lamps glowed along gravel paths, while frost settled on outer panes. The night watchman locked gates, checked boilers, plus wrote remarks in the logbook. Morning brought deliveries of compost, sand, gravel, plus charcoal. Botanists from Edinburgh examined leaf specimens, compared notes, plus sketched veins. The curator filed reports, stamped invoices, plus shelved catalogues in the office. Engineers tested vents, adjusted levers, plus measured drafts with draft gauges. The rose collection required pruning, the cactus house required ventilation, the fernery required shade. Donors toured the grounds, inspected plaques, plus praised craftsmanship. The committee approved funds for masonry, for plumbing, for glazing, for painting. Rain returned during dusk, drummed on glass, plus dripped from eaves. Staff stacked pots, coiled hoses, plus secured shutters against wind. The ledger ends with signatures, dates, stamps, plus the sketch of the dome.",
+      "rationale": "Long-context hard negative with definite specifics only. Contains no generic noun itself and no that/who/to-after-generic/else-after-something extender; uses 'for/plus/with' and avoids that/to/who/else/way/things/places/anything/somewhere/surprises, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She discovered green slime inside the old rain boot. She dropped it quickly and rinsed her hands under the garden tap outside.",
+      "rationale": "Tests adjectival description without listed extender and without generic pronoun. Contains no something/anything and no that/who/to/else extender, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The attic was crammed with dusty boxes and forgotten junk. He kept hoarding old stuff that nobody else wanted to haul away.",
+      "rationale": "Paraphrase holdout: generic stuff extended by that relative, novel synonym not in top examples. Matches indefinite/generic NP completed by that, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The shelter welcomes anyone who arrives after midnight without blankets or food. Volunteers offer soup, socks, and a cot near the heater.",
+      "rationale": "Holdout: generic anyone extended by who relative. Matches generic pronoun + who opening relative clause, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After the bus broke down in Patagonia, we searched for somewhere to sleep before darkness fell. A farmer offered his barn with hay bales and wool blankets.",
+      "rationale": "Holdout with travel-memoir genre, unlike TinyStories scan. Generic somewhere extended by infinitival to, matches claimed to-after-generic mechanism, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The menu had no vegetarian options for lunch yesterday. She ordered something else that the waiter recommended from the specials board.",
+      "rationale": "Holdout for else-after-something plus that extension. Contains something + else + that relative chain, exactly claimed pattern, predicts active on else and that.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Refugees arrived with almost nothing to trade for bread or medicine. Aid workers documented shortages and requested emergency supplies immediately.",
+      "rationale": "Paraphrase holdout with negative generic nothing + infinitival to, news/report genre. Matches generic noun + to extension, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "def migrate():\n    # fix anything that breaks backward compatibility with old plugins\n    run_tests(suite='legacy')\n    deploy()",
+      "rationale": "Feature in unusual position: inside code comment, cross-dataset holdout. Generic anything extended by that relative, matches hypothesis, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "This Agreement terminates any obligations that survive expiration of the licensing period. All confidential materials shall be returned within thirty days.",
+      "rationale": "Cross-dataset legal holdout unlike scan corpus. Generic any obligations extended by that relative, matches indefinite/generic + that, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rain hammered the tent all night.\n\nAnything that rustled outside made the campers nervous until dawn. They huddled together listening to branches snapping loudly.",
+      "rationale": "Feature in unusual position after newline/paragraph break. Generic Anything extended by that relative at start of sentence, matches hypothesis, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Arctic diary, March 12th: our sledge stalled near the pressure ridge and dogs refused frosted harness. Captain Ellis rationed biscuits, checked compasses, and mended torn canvas with frozen fingers. The wind erased tracks within minutes and ice groaned beneath runners. We burned seal oil for warmth and melted snow for tea in dented kettles. Frostbite threatened toes and cheeks, and morale sank with dwindling kerosene. At noon we spotted bear tracks circling the depot and loaded rifles in silence. The cook divided pemmican into strict portions and saved crumbs for breakfast. Navigators argued over charts, sextants fogged, and pencils snapped in cold. Dogs howled through darkness while aurora flickered above masts of ice. On the third night, scurvy fears spread and the surgeon issued lemon extract to each man. We repaired runners with driftwood, rewrapped bindings, and prayed for leaden skies to clear. The wireless failed, batteries died, and no rescue party appeared on horizon. Men whispered about past voyages, lost whalers, and frozen graves marked by oars. The captain logged coordinates, sketched ridges, and rationed rum for courage. Suddenly we found a cache left by Norwegians with biscuits, fuel, and dry socks. Every man cheered, shared chocolate, and slept briefly in relative warmth. Amid relief, the crew salvaged anything that remained usable from the broken sledge for the march south. Nails, canvas strips, runners, and straps were sorted by lamplight. The surgeon bandaged blisters, the cook brewed broth, and lookouts watched for open water. At dawn we harnessed weakened dogs, abandoned spare barrels, and dragged loads toward the distant headland. Blizzards returned, visibility vanished, and ropes iced into stiff cables. We navigated by wind, by stars, by dead reckoning through white silence. Hunger gnawed, boots split, and mittens wore thin. Yet discipline held as songs rose against gale. The headland grew nearer each painful mile, gulls appeared, and hope revived. Base camp lights finally glimmered yellow through snowfall and rescue became certain.",
+      "rationale": "Long-context holdout 512+ tokens with feature deep inside passage. Generic anything extended by that relative buried mid-document, matches generic + that mechanism, predicts active at that peak.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The climbers needed a dry place to camp above the flood line. They pitched tents on granite ledges as clouds gathered overhead quickly.",
+      "rationale": "Paraphrase holdout: generic place extended by infinitival to, novel context unlike examples. Matches generic noun + to, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

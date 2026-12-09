@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "To make the starter, mix flour and water, then add a pinch of calcium carbonate and stir well. Cover the bowl and rest overnight on the counter.",
+      "rationale": "Tests rare-whole-word firing of calcium .51 in a novel recipe genre unlike scan examples. Text contains ' calcium' literally with leading space, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The talk was given by Krzyzewski after the game in Durham, with fans crowded near the stage to hear stories from the long season.",
+      "rationale": "Tests name-acronym firing for an unfamiliar name. Text contains Krzyzewski and Durham literally as names, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "# update event_loop_counter to track timeouts in the worker pool before restart and log errors for review at dawn each day with clean logs kept sorted",
+      "rationale": "Tests glued-char firing of '_' in cache_size .33 in a code-comment genre and unusual position. Text contains '_' literally inside event_loop_counter, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The rider paused when the wind moved across the plain, and the horse stood still for a long time at dusk by the creek.",
+      "rationale": "Tests weak relational firing of ' when' .47 in novel narrative. Text contains ' when' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She left the spade and the bucket behind the shed after lunch, then walked back to the house for tea and bread in the warm kitchen.",
+      "rationale": "Tests weak relational firing of ' behind' .45 in novel gardening prose. Text contains ' behind' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The kids hid where the oak roots made a dark hollow by the creek, giggling softly through the warm afternoon while birds sang overhead.",
+      "rationale": "Tests weak relational firing of ' where' .46 in novel narrative. Text contains ' where' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Take 2 tsp of dried sage twice daily with warm water, as written on the old apothecary label on the jar kept in the pantry.",
+      "rationale": "Tests rare-abbreviation firing of ' tsp' .43-.46 in apothecary genre unlike examples. Text contains ' tsp' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Pszczoły zbierają pyłek wśród łąk pełnych kwiatów późnym latem, a dzieci biegają boso po trawie szukając koników polnych i motyli nad stawem o poranku",
+      "rationale": "Tests retrospective rare-foreign and non-ASCII firing in Polish, translated other-language holdout. Text contains non-ASCII and rare fragments literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They walked among tall trees during the cool evening, sharing stories and songs along the trail to camp by night with friends laughing the whole way.",
+      "rationale": "Tests paraphrase holdout for weak relational class with words not in top examples, among and during for behind-under-into. Text contains those relational words literally, so hypothesis predicts active as many mid-frequency relationals.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The baker tested flour blends for weeks, noting rise and crust in a small notebook kept near the oven, then tried sodium at dawn.",
+      "rationale": "Tests rare-whole-word firing of ' sodium' .55 with feature in unusual end position. Text contains ' sodium' literally at the end, so hypothesis predicts active regardless of position.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "he was with him and she was with them and we were with us and they were to be with me as we were and as they were and as it was",
+      "rationale": "Tests same-token other-sense for 'im' fragment versus pronoun and frequent-function inactivity. Text contains ' him' with leading space as pronoun, never mid-word 'im' without space, and contains none of ' calcium' ' sodium' ' tsp' ' where' ' when' ' behind' '_' non-ASCII names or listed weak if-current-under-let-into-options, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "this can be and that could be and these would be and those should be and the may be and a must be and an shall be and this might be",
+      "rationale": "Tests frequent-function inactivity with determiners and modals. Text contains only this-that-these-those-the-a-an-can-could-would-should-may-must-shall-might-be-and literally, none of rare fragments ' calcium' ' sodium' ' tsp' ' where' ' when' ' behind' '_' non-ASCII, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you can be 5 and I could be 0 and we would be # and they should be 7 and it may be and this must be",
+      "rationale": "Tests same-topic no-feature baseline with pronouns modals numbers and '#'. Text contains only pronouns modals be-and with 5 0 # 7 literally, none of rare fragments names '_' non-ASCII or listed weak ' when' ' where' ' behind' ' if', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The pharmacokinetics of the drug was with him and with them and with us and with me as he was and as she was and as we were",
+      "rationale": "Tests stock near-determined formula exception 'pharmacokinetics of the drug' .20. Text contains that rare phrase literally but hypothesis names it below line, and contains no other activating fragments names '_' non-ASCII or weak ' when' ' where' ' behind', only frequent was-with-as, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "symmetric or not this that these those the a an and this that these those to be to be to be as be as be at be",
+      "rationale": "Tests stock formula exception 'symmetric or not' .21. Text contains symmetric literally but only in the stock formula named inactive, with surrounding only frequent this-that-to-be-as-at and none of ' where' ' when' ' behind' '_' or rare names, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The ceramic bowls you can be and you could be and you would be and you should be and it may be and it must be and it shall be",
+      "rationale": "Tests stock formula exception 'ceramic bowls' .19. Text contains ceramic literally but only in the stock phrase named below line, with surrounding only modals you-can-be, none of ' where' ' when' ' behind' '_' non-ASCII or other rare fragments, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "MAX_RETRIES this that these those the a an to be to be to be as be as be at be by be for be on be",
+      "rationale": "Tests ordinary-code exception 'MAX_RETRIES' .04 versus '_' in cache_size .33. Text contains '_' literally but only inside MAX_RETRIES which hypothesis says stays below line, with surrounding only frequent this-that-to-be-as, no ' calcium' ' where' ' when' ' behind' or non-ASCII, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "the - the - the - the - and - or - as - at - by - for - on - a - an - be - is - are - was - were - to - will - be",
+      "rationale": "Tests delimiter control with same '-' delimiters and none of claimed content. Text contains '-' and frequent functions only, never '_' non-ASCII rare fragments names or listed weak ' when' ' where' ' behind' ' if', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "the of in to will and or as at by for on a an be is are was were to of in the and or at by",
+      "rationale": "Tests frequent short function words the of in to will staying below line and surprisal control. Text contains only frequent functions literally, no rare fragments names '_' or weak relationals, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "they will be and we will be and he will be and she will be and it will be and I will be and you will be and this will be",
+      "rationale": "Tests frequent-function inactivity for ' will' modal versus noun. Text contains ' will' literally as modal frequent function named inactive, with surrounding only pronouns be-and, none of rare fragments ' calcium' ' sodium' ' tsp' ' where' ' when' ' behind' '_' or weak relationals, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "this that these those the a an be be 5 0 # 7 be be be be be be be be be be be be be",
+      "rationale": "Tests same-topic no-feature baseline and 'il' fragment versus whole-word functions. Text contains only frequent determiners this-that-the-a-an-be with 5 0 # 7 literally, never mid-word 'il' without space nor ' calcium' ' where' ' when' ' behind' '_' non-ASCII, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "La pala esta al lado del cubo y el cubo esta al lado de la puerta todo listo para la tarde en el patio con sol",
+      "rationale": "Tests other-language hard negative in same script keeping behind-topic via lado for behind. Text is ASCII Spanish with patio not jardin so never token 'j' without space, and contains no English ' where' ' when' ' behind' '_' ' calcium' non-ASCII, so hypothesis predicts inactive because weak firing is English.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "this was and that was and these were and those were and the was and a was and an was and this was and that was",
+      "rationale": "Tests ordinary narrative without claimed feature using function-only baseline. Text contains only frequent this-that-was-were-and literally, none of rare fragments names '_' non-ASCII or listed weak ' when' ' where' ' behind' ' if' ' current' ' under' ' let' ' into' ' options', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Pharmacokinetics of the drug you can be and you could be and you would be and you should be and it may be and it must be",
+      "rationale": "Tests feature in unusual start position but in stock formula. Text starts with the stock phrase 'Pharmacokinetics of the drug' named below line literally, with surrounding only modals you-can-be, no other activating fragments '_' or weak ' when' ' where' ' behind', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "# MAX_RETRIES and the of in to will to be and he was and she was and we were and they were and it was and I was",
+      "rationale": "Tests feature in unusual code-comment position with ordinary-code exception. Text contains '#' and '_' literally but only inside MAX_RETRIES named inactive, with surrounding only frequent the-of-in-to-will-to-be-he-was, no ' calcium' ' where' ' when' ' behind' or non-ASCII, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "symmetric or not you can be and you could be and you would be and you should be and it may be and it must be and it shall be",
+      "rationale": "Tests same-letters other sense 'r' fragment versus ' R' language name in stock formula. Text contains symmetric-or-not stock context named inactive literally, with surrounding only modals, none of ' where' ' when' ' behind' '_' or other rare names, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "be to be 5 and to be 0 or to be # 7 at to be by to be for to be on to be was to be were to be",
+      "rationale": "Tests same test topic without rare split using function-only baseline with numbers. Text contains only frequent be-to-and-or-at-by-for-on-was-were with 5 0 # 7 literally, none of rare fragments names '_' non-ASCII or weak ' when' ' where' ' behind' ' if', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "and, and, and, or, or, or, as, as, as, at, at, at, by, by, by, for, for, for, on, on, on, be, be, be, was, was",
+      "rationale": "Tests delimiter and position controls with commas but no claimed content. Text contains only frequent and-or-as-at-by-for-on-be-was with ',' delimiters literally, never '_' rare fragments names non-ASCII or weak ' when' ' where' ' behind', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "the. the. the. of. of. of. in. in. in. to. to. to. will. will. will. and. and. and. or. or. or. be. be. be. was. was",
+      "rationale": "Tests delimiter and position controls with periods but no claimed content. Text contains only frequent the-of-in-to-will-and-or-be-was with '.' delimiters literally, none of '_' rare fragments names non-ASCII or weak ' when' ' where' ' behind', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The ceramic bowls symmetric or not and the of in to will to be and to be and to be as be as be",
+      "rationale": "Tests combined stock formulas ceramic bowls and symmetric or not. Text contains those rare phrases only in stock contexts named below line literally, with surrounding only frequent the-of-in-to-will-to-be-as, no '_' non-ASCII names or weak ' when' ' where' ' behind', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    }
+  ]
+}

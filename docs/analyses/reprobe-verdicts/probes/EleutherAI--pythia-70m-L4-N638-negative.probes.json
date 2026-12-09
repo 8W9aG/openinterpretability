@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "After weeks of heavy rain my neighbor finally started digging behind the garage where the soil stays damp through June and she planted long rows of carrots beans and lettuce while explaining how compost improves drainage and keeps roots warm during cold nights when frost threatens young seedlings",
+      "rationale": "Tests diffuse mid-clause rise after tens of tokens of running prose. Contains ~50 words of continuous prose with ordinary mid-clause nouns auxiliaries conjunctions, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Después de semanas de lluvia intensa mi vecina empezó a cavar detrás del garaje donde la tierra sigue húmeda durante junio y plantó largas filas de zanahorias frijoles y lechuga mientras explicaba cómo el compostaje mejora el drenaje y mantiene calientes las raíces durante las noches frías",
+      "rationale": "Tests any-language clause of diffuse baseline. Tens of tokens of ordinary Spanish mid-clause running prose, literally matching active trigger in any language, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Après des semaines de pluie intense ma voisine a commencé à creuser derrière le garage où la terre reste humide pendant juin et elle a planté de longues rangées de carottes de haricots et de laitue en expliquant comment le compost améliore le drainage pendant les nuits froides",
+      "rationale": "Tests any-language clause. Tens of tokens of continuous French running prose with ordinary mid-clause tokens, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Nach wochenlangem starkem Regen begann meine Nachbarin hinter der Garage zu graben wo die Erde im Juni feucht bleibt und sie pflanzte lange Reihen mit Karotten Bohnen und Salat während sie erklärte wie Kompost die Drainage verbessert und die Wurzeln in kalten Nächten warm hält",
+      "rationale": "Tests any-language diffuse rise. Tens of tokens of German running prose with ordinary mid-clause tokens, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Tom took his dog to the park and they ran and played for hours in the sun while kids cried and dogs barked and birds sang and boys fell and girls ran and mums sat and dads stood and all had fun till dark and then walked home tired",
+      "rationale": "Tests mid-clause common words without subword fragments. Running prose of only short whole common words with tens of tokens context, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "When the night train left the coastal station the platforms were still crowded with vendors selling coffee and bread and families waving from behind the barriers while porters pushed carts loaded with suitcases toward the far carriages. My compartment companion had already settled by the window with a thick novel and a folded blanket and she nodded politely before returning to her chapter as the wheels began to turn slowly over the points. Outside the town lights thinned into scattered farmhouses and dark fields where dogs barked at the passing rumble and distant church towers glowed faintly against low clouds. The conductor passed through checking tickets and punching cards with practiced speed while explaining delays caused by engineering works near the border and promising hot drinks from the buffet car later in the evening. I tried to sleep but the rhythm of joints and rails kept pulling my thoughts toward childhood trips with my father who loved maps and timetables and always described each junction as if it were a small victory. By midnight we crossed a long viaduct over a wide river where moonlight silvered the water and fishing boats lay anchored in quiet rows beneath steep cliffs. A baby cried softly two berths away and its mother hummed a low tune until the carriage settled again into snores and page turns and whispered phone calls. At the frontier officials boarded with lamps and stamps and examined passports with sleepy thoroughness while the train idled in cold air smelling of diesel and pine. Dawn arrived with pale streaks over snowy ridges and villages waking to smoke and bells as bakers opened shutters and schoolchildren gathered with bright scarves at crossings. My companion awoke and shared cheese and apples while recounting her work in hospitals and her summers hiking through valleys she named one by one. We spoke of rivers and harvests and weddings and strikes and books and gardens and the strange comfort of strangers meeting briefly then parting forever at platforms. The buffet attendant brought strong tea in small glasses and apologized for the lack of milk while the menu listed soups and omelettes and sausages unavailable since the previous stop. Hills gave way to plains where tractors moved in straight lines and crows followed fresh furrows and windmills turned slowly above irrigation channels. Stations flashed past with names I tried to memorize and mispronounced while my notebook filled with sketches of towers and bridges and market squares glimpsed between trees. By afternoon the air grew warmer and dustier and children sold fruit through open windows while beggars sang near the steps and police waved the crowds back from the edge. My companion gathered her bags and left at a large junction city with domes and factories and promised to write though we both knew the address would be lost. Alone I watched suburbs stretch into warehouses and sidings full of rusting wagons and stray dogs sleeping in shade. Evening approached again as the train climbed toward high plateaus where shepherds drove flocks across dry grass and eagles circled above rocky outcrops. The lights flickered on inside the carriage and fellow travelers shared stories of visas and jobs and rents and exams while charging phones from a single outlet. I thought about home and the garden left untended and letters unanswered and the quiet kitchen waiting with its chipped cups. When we finally rolled into the terminus under a vast iron roof the announcements echoed in three tongues and porters shouted and whistles blew and the long journey dissolved into hugs and taxis and neon streets.",
+      "rationale": "Tests long-context whole-passage reading with feature deep inside. 500+ tokens of continuous running prose; tokens deep inside are ordinary mid-clause tokens after hundreds of tokens context, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "I learned this tomato stew from my grandmother in Oaxaca who always said patience makes the broth sweet and she would simmer onions garlic and chilies for hours while telling stories about market days and feast days when neighbors brought fresh corn and beans to share",
+      "rationale": "Tests cross-dataset holdout from food-blog genre unlike scan corpus. Tens of tokens of running narrative prose with ordinary mid-clause tokens, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Baada ya wiki kadhaa za mvua kubwa jirani yangu alianza kuchimba nyuma ya karakana ambapo udongo hubaki na unyevu mwezi Juni naye akapanda safu ndefu za karoti maharagwe na lettusi huku akieleza jinsi mbolea inavyoboresha umwagiliaji na kuweka mizizi joto wakati wa baridi kali",
+      "rationale": "Tests any-language claim with Swahili. Tens of tokens of running prose with ordinary mid-clause tokens, literally matching active trigger without English trigger words, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Astronomers tracking Mars through winter nights measure its slow loop around the Sun while contrasting that steady orbital march with the rapid spin that gives each day and night and they debate how tides wobble axes over ages of quiet drift",
+      "rationale": "Tests novel science context unlike examples. Continuous running prose with ordinary mid-clause nouns and conjunctions after tens of tokens, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "During quiet evenings on the porch I review months of doubt and slow progress toward steadier habits with running journal notes about work love and health while learning that patience and self kindness matter more than perfect plans made in haste",
+      "rationale": "Tests novel diary genre with ordinary tokens. Tens of tokens of running prose with mid-clause nouns auxiliaries and conjunctions, literally matching active trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The energy was pure. Soft. Warm. Cozy. Quiet. Dark. Calm. Gentle. Sweet. Bright. Red. Blue. Green. Yellow. Swift. Slow. Quick. Fresh. Clean. Neat. Tidy. Airy.",
+      "rationale": "Tests dips at starts and insufficient context with trigger in wrong context. Contains claimed words energy was literally but only in first few tokens with no tens of prior running prose, rest are isolated starts/boundaries with non-trigger adjectives, so no mid-clause token after tens, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The peak team met early. Soft. Warm. Cozy. Quiet. Dark. Calm. Gentle. Sweet. Bright. Red. Blue. Green. Yellow. Swift. Slow. Quick. Fresh. Clean. Airy. Open.",
+      "rationale": "Tests subword-fragment baseline with trigger early. Contains peak literally but only within first tokens lacking tens of context, rest are single-word starts with adjectives only and no running prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Able to march daily. Silent. Empty. Heavy. Sharp. Brief. Local. Rural. Urban. Distant. Yearly. Cold. Dark. Hard. Tough. Long. Dry. Poor. Weak. Old. New. Bare. Loud.",
+      "rationale": "Tests part-of-speech change to as direction and war topic avoided. Contains to literally early but before tens accumulated, rest are isolated adjective starts with no mid-clause run, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Soft. Warm. Cozy. Quiet. Dark. Calm. Gentle. Sweet. Bright. Red. Blue. Green. Yellow. Swift. Slow. Quick. Fresh. Clean. Neat. Tidy. Airy. Open. Early. Late.",
+      "rationale": "Tests same topic without feature from bedtime example. Keeps cozy bedroom qualities but only as single-word boundaries with adjectives and no tens of running prose mid-clause tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Cold. Dark. Hard. Tough. Long. Dry. Poor. Weak. Old. New. Bare. Loud. Quiet. Empty. Heavy. Sharp. Brief. Local. Rural. Urban. Distant. Yearly. Daily. Bitter.",
+      "rationale": "Tests same topic without feature from energy load-shedding example. Keeps harsh blackout qualities with adjectives only, no Energy noun, only starts/boundaries with no running prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "- . : . ; . , . ? . ! . : . ; . , . - . - . : . / . _ . + . = . * . % . $ . # . @ . ! . ? . : . ; . , . - . - . : . [ . ] . ( . ) .",
+      "rationale": "Tests delimiter-peak control without conjunction. Contains same delimiters hyphen brackets as top peaks but only as isolated boundaries with no running prose words and no listed nouns auxiliaries conjunctions, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ah. Oh. Hmm. Oops. Wow. Hey. Ho. Ha. Eh. Uh. Ooh. Aah. Hmm. Wow. Hey. Ho. Ah. Oh. Eh. Uh. Oops. Ha. Hmm. Ooh. Yeah.",
+      "rationale": "Tests feature in unusual position and position control. Only interjections as single-word sentences with every token a start/boundary and no common nouns auxiliaries conjunctions or running prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Run. Walk. Jump. Swim. Climb. Fall. Rise. Sit. Stand. Wait. Watch. Listen. Speak. Shout. Whisper. Laugh. Cry. Smile. Sleep. Wake. Dream. Yawn. Stretch. Wash.",
+      "rationale": "Tests same topic without feature using verbs only. Keeps action vocabulary but only as isolated starts with no running prose mid-clause and no listed trigger nouns, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Softly. Slowly. Quickly. Gently. Quietly. Calmly. Brightly. Sweetly. Neatly. Tidily. Early. Late. Always. Never. Often. Seldom. Soon. Now. Then. Here. There. Where. When.",
+      "rationale": "Tests adverb-only boundaries. Only adverbs as single-word sentences, every token start/boundary with no running prose mid-clause and no trigger nouns, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "One. Two. Three. Four. Five. Six. Seven. Eight. Nine. Ten. First. Second. Third. Last. Next. Other. Same. Different. New. Old. Young. Big. Small. Tall.",
+      "rationale": "Tests numbers and adjectives as non-trigger starts. Only numerals and adjectives as isolated boundaries with no running prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Cheerful. Sunny. Merry. Polite. Happy. Gentle. Calm. Quiet. Soft. Neat. Tidy. Clean. Fresh. Light. Airy. Open. Shut. Early. Late. Young. Old. Happy. Merry. Polite.",
+      "rationale": "Tests same topic without feature from handmaiden breakfast example. Keeps cheerful breakfast-table qualities with adjectives only, avoiding ma fragment and nouns, only starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Steady. Stable. Fixed. Still. Slow. Quick. Fast. Rapid. Brisk. Swift. Early. Late. Round. Square. Long. Short. High. Low. Wide. Narrow. Thick. Thin. Heavy. Light.",
+      "rationale": "Tests same topic without feature from simultaneity rotation example. Keeps orbital steadiness adjectives without simult noun or running prose, only isolated starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Cruel. Harsh. Cold. Dark. Sad. Grim. Stark. Bleak. Tense. Fraught. Heavy. Bitter. Angry. Afraid. Ashamed. Silent. Empty. Broken. Lost. Fallen. Gone. Grim. Stark.",
+      "rationale": "Tests same topic without feature from was justification example. Keeps postwar moral adjectives without was auxiliary or running prose, only starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Loud. Soft. Clear. Crisp. Flat. Sharp. Dull. Noisy. Silent. Brief. Long. Slow. Quick. Gentle. Mellow. Bright. Deep. High. Low. Sweet. Warm. Round. Full.",
+      "rationale": "Tests same topic without feature from and audio example. Keeps sound qualities with adjectives only, avoiding And conjunction and running prose, only starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Grey. Cold. Foggy. Windy. Stormy. Wet. Dark. Dreary. Bleak. Chilly. Misty. Cloudy. Gloomy. Frosty. Icy. Snowy. Rainy. Murky. Sullen. Heavy. Low. Dim. Dull.",
+      "rationale": "Tests same topic without feature from World War fleet example. Keeps sea weather adjectives without War noun or running prose, only isolated starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Loud. Soft. Sad. Sweet. Funny. Wild. Strange. Dark. Magic. Quiet. Gentle. Bright. Vivid. Bold. Grand. Poor. Thin. Thready. Reedy. Brassy. Woody. Mellow. Full.",
+      "rationale": "Tests same topic without feature from to summon music example. Keeps song qualities with adjectives only, avoiding to particle and running prose, only starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Able to drink cola daily. Jittery. Buzzed. Sugary. Sweet. Fizzy. Cold. Flat. Warm. Stale. Bitter. Sour. Spicy. Mild. Loud. Quiet. Soft. Hard. Smooth. Rough. Sharp. Dull.",
+      "rationale": "Tests same token other senses energy as drink and to as direction. Contains to literally early before tens accumulated, rest adjectives only as starts with no running prose mid-clause, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Able to hike daily. Sturdy. Muddy. Rocky. Steep. Sheer. High. Low. Wide. Narrow. Thick. Thin. Heavy. Light. Dark. Bright. Warm. Cold. Hot. Cool. Wet. Dry. Clean.",
+      "rationale": "Tests to particle other sense as direction. Contains to early without tens of prior prose, rest isolated adjective starts with no mid-clause run, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Square. Round. Long. Short. High. Low. Wide. Narrow. Thick. Thin. Heavy. Light. Dark. Bright. Warm. Cold. Hot. Cool. Wet. Dry. Clean. Dirty. Fresh. Stale. Sweet.",
+      "rationale": "Tests math display topic without feature. Keeps shape qualities with adjectives only, no backslash brackets running prose and no trigger nouns, only starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Patient. Kind. Calm. Gentle. Steady. Humble. Grateful. Hopeful. Faithful. Loyal. Honest. Modest. Quiet. Still. Slow. Soft. Warm. Tender. Mild. Meek. Lowly. Simple.",
+      "rationale": "Tests hyphen growth wisdom topic without feature. Keeps self-reflection virtues with adjectives only, avoiding hyphen delimiter run and trigger nouns, only starts, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    }
+  ]
+}

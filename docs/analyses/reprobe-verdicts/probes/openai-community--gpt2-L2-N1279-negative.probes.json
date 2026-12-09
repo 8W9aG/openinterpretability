@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "Second draft notes continue here with steady prose about garden planning and soil rotation before a sudden gap mid sentence \t then writing resumes calmly about watering schedules and late summer harvest expectations for tomatoes and beans.",
+      "rationale": "Tests retrospective detector for stray whitespace; text contains literal tab mid-line with no newline before, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second field log keeps steady prose about coastal trails and lighthouse upkeep before an odd break mid line \r then continues calmly about tide charts and gull counts recorded during the windy afternoon watch.",
+      "rationale": "Tests retrospective detector for carriage returns; text contains literal carriage return mid-line, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second field report describes the helicopter program in plain terms, reviewing maintenance logs and pilot training routines across desert bases, with extra background at www.apache registry without any code formatting or citation markers nearby.",
+      "rationale": "Tests retrospective detector for rare subword pieces; text contains literal apache token in www.apache, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Morning shift at the wildlife reserve started with keeper talks about the zebra herd grazing near the riverbank while children sketched stripes and listened for hoofbeats on dry grass in warm light.",
+      "rationale": "Tests retrospective detector for zebra fragments; text contains zebra which holds ebra fragment, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The review noted inequity in access to the agent in the pre-operative setting [6]). Trastuzumab was discussed next during clinical rounds with attention to funding and patient risk factors.",
+      "rationale": "Tests retrospective detector for compact closing chunks; text contains literal ]). chunk in citation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The survey highlighted inequity in access to the agent in the pre-operative setting [5,6]. Trastuzumab was mentioned afterward during rounds focused on funding lines and patient risk profiles across sites.",
+      "rationale": "Tests retrospective detector for compact closing chunks; text contains literal ]. chunk, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In a new Python script written with spaces only for indentation\n    import os\n    path = data_dir\n    # license details at http://www.apache.org/licenses/LICENSE-2.0\n    config = load_settings\n    value = config_data",
+      "rationale": "Tests programming-language generality in Python with spaces only; text contains literal apache token in comment, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second chronicle opens with calm valley notes.\nValley farm diary entry 1 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 2 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 3 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 4 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 5 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 6 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 7 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 8 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 9 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 10 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 11 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 12 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 13 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 14 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 15 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 16 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 17 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 18 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\n\tpollen counts rise late in the season while crews check barns and record winds over hills.\nValley farm diary entry 19 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 20 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 21 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.\nValley farm diary entry 22 describes wheat fields and orchard rows in calm spring light with steady winds over distant hills and quiet barns.",
+      "rationale": "Tests long-context upward drift with feature deep inside 512+ tokens; text contains literal tab after newline late, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Deuxième rapport de terrain décrit la plaine avec détails sur récoltes et saisons avant une pause \t puis la suite parle des marchés locaux et des fêtes de village en automne avec musique et danse.",
+      "rationale": "Tests language generality in French; text contains literal tab mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second marine survey logged xylophagous beetles boring into driftwood along the shore while the crew photographed tunnels and noted tidal patterns in the evening logbook entries.",
+      "rationale": "Tests broad infrequent-token claim beyond listed triggers; text contains rare xylophagous fragment with no listed token, hypothesis still predicts active as rare piece.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second page markup uses center and line breaks with spaces only for layout and shows overview and graphics gallery with plain tags for next section listing image links.",
+      "rationale": "Tests same-topic HTML without feature; text has spaces and words but no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second Go draft defines a dial block with space indentation only and will return done after setting flags with plain assignments in order to close the block with spaces.",
+      "rationale": "Tests code-indentation with return as keyword using spaces; text has no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second lesson explains that the word return inside a string is shown differently than a plain action and students test it by writing return in quotes for display in class.",
+      "rationale": "Tests return inside string syntactic role; text contains only common words with no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second C file adds a note where // return is handled below after cleanup with plain work setting flags and updating counts in order.",
+      "rationale": "Tests return inside comment syntactic role; text has slashes and common words but no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second team plans to run the morning drill with steady pacing across the field while coaches watch timing splits and note effort levels in logbooks.",
+      "rationale": "Tests part-of-speech run as verb; text contains no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second team enjoyed a long morning run through pine trails while coaches timed splits and cheered near the finish line with water and towels ready.",
+      "rationale": "Tests part-of-speech run as noun; text contains no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second note says that book on garden soil is missing from the shelf near the window where seed packets are stored.",
+      "rationale": "Tests that as determiner; text contains no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second note says she believed that rain would arrive before noon and soak the fields until the paths turned soft and muddy.",
+      "rationale": "Tests that as conjunction; text contains no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second review noted inequity in access to the agent in the pre-operative setting [5] and [6] were reviewed together while the agent was discussed next in clinical rounds.",
+      "rationale": "Tests same-topic citation without compact chunk; text has lone brackets with space not ]. or ]). and no tab, apache, ebra, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Second story says She said \"hello there\" and walked away toward the garden gate in the late afternoon light with friends.",
+      "rationale": "Tests structural closer lone quotes; text has quote marks but no compact ]., ])., tab, apache, ebra, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Second memo keeps plain prose with extra line breaks for layout\n\nNext paragraph starts here with steady description of market stalls and morning crowds buying bread and fruit in town.",
+      "rationale": "Tests delimiter control with newlines only; text contains no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second Python sketch uses four spaces after each newline for indentation\n    x = 1\n    y = 2\n    z = 3\n    w = 4\n    Next lines keep space indent only.",
+      "rationale": "Tests code indentation with spaces not tabs; text has newlines and spaces but no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Segundo informe describe la llanura con detalles sobre cosechas y estaciones mientras los mercados locales preparan fiestas de otoño con música y baile tradicional.",
+      "rationale": "Tests Spanish same-script hard negative; text contains no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second log opens a new section after a blank line\n    \n    Next lines use spaces only for alignment while describing town lights and evening crowds walking home slowly.",
+      "rationale": "Tests unusual position spaces after newline; text has newlines and spaces but no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second editorial accused the mayor of corruption and demanded resignation after the failed audit of city funds and contracts.",
+      "rationale": "Tests prior-art accusation claim; text has critique language but no tab, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second census report described urban demographics and societal characteristics across age groups in the region with charts and maps.",
+      "rationale": "Tests prior-art demographics claim; text has no tab, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second gallery note praised the beautiful composition and subtle colors of the evening landscape painting with quiet admiration.",
+      "rationale": "Tests prior-art aesthetic claim; text has no tab, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second note walks in parks in spring in company with friends in search of birds in reeds in soft wind in late light.",
+      "rationale": "Tests prior-art preposition in claim; text has many in but no tab, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second town log opens with calm morning notes.\nTown lake note 1 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 2 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 3 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 4 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 5 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 6 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 7 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 8 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 9 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 10 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 11 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 12 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 13 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 14 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 15 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 16 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 17 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 18 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 19 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 20 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 21 tells calm tales of morning light over still water with quiet teams and soft winds.\nTown lake note 22 tells calm tales of morning light over still water with quiet teams and soft winds.",
+      "rationale": "Tests long-context plain prose; 512+ tokens with spaces and newlines but no tab, carriage return, apache, ebra or compact closer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Second market story opens with calm town notes.\nMarket stall note 1 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 2 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 3 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 4 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 5 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 6 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 7 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 8 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 9 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 10 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 11 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.\nMarket stall note 12 lists bread and fruit in morning light with steady crowds and calm teams. Notes [5] and [6] were read together for checking. A man said \"hello there\" and walked on toward the town.",
+      "rationale": "Tests long-context lone closers without compact chunks; text has brackets and quotes with space not ]. or ]). and no tab, apache, ebra, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "We were driving out to the lake last summer and laughing about my old truck. The sign said the next gas was 3.75 miles ahead so we kept singing along to the radio. My sister spilled chips everywhere and the dog was barking at cows. It was the best afternoon, warm wind and trashy pop songs, nothing serious at all.",
+      "rationale": "Tests formal-vs-casual distinction for precise decimals: contains 3.75 with decimal point but in casual fictional road-trip narrative without dense formal exposition, so does not match retrospective formal-c culmination in measurement trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Hey man loved Lisbon! Coffee was like 2.50 and then we paid € 4.20 for the tram and just wandered around. You gotta try the custard tarts, we ate six in one go lol. Send pics when you land, we can meet near the hostel bar tonight.",
+      "rationale": "Tests currency in casual context: contains € with precise amount but in informal travel chat without institutional exposition, so does not match currency-amount culmination after formal text; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Laboratory protocol for soil extraction: we collected about fifty field samples over several weeks. Each batch was dried, sieved and stored in large bags. Technicians recorded roughly twenty observations per day using general categories. Results were summarized as many increases and broad trends without exact values for the final report summary.",
+      "rationale": "Tests same-topic no-feature for precision: keeps methods vocabulary but uses rounded vague quantities about fifty, several, many with no decimal or precise specification, so does not match precise-specification culmination; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Methods: participants included 40 adults recruited from two clinics. Procedures involved three visits over 60 days with standard questionnaires. Operators followed manufacturer instructions for calibration. Data were entered into spreadsheets and checked by staff. Analyses used common software with default settings. The work was completed on schedule.",
+      "rationale": "Tests formal exposition without precise culmination: formal methods text with rounded counts 40, 60 but ends in plain sentence period, no decimal inside statistic or structural label, so does not match precise-spec trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "To fix the wobbly bookshelf you need to level the frame before you tighten anything. I leveled mine yesterday with a phone app and some cardboard shims. You just slide them under until the bubble sits in the middle. It took ten minutes and now my plants do not slide off anymore.",
+      "rationale": "Tests same token other sense and POS change Level noun vs verb: contains level/leveled as manual verb to make flat in casual DIY, not a formal heading noun, so does not match structural-label Level trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The toddler giggles and points at the dog, then points at the sky and laughs. He points at every bus that goes by and waves with both hands. Mom smiles and names each thing he sees while they walk to the park in the morning sun.",
+      "rationale": "Tests POS change Points noun vs present verb: contains points as present-tense pointing gesture in casual present narrative with no numbers, past verbs or formal exposition, so does not match formal Points heading trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Omg I finally edited my selfie for Insta, smoothed the lighting and cropped out my brother photobombing lol. I edited it like five times because the filter was too orange. Anyway come over later, we can take more pics on the roof at sunset.",
+      "rationale": "Tests completive verb in casual context: contains edited but as casual photo edit in narrative chat without dense formal exposition, so does not match report-verb culmination after formal text; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She shivered under the thin blanket in the cabin and reached for another quilt on the chair. The wind howled outside and the fire was dying. She reached for his hand in the dark and whispered that everything would be okay by morning light.",
+      "rationale": "Tests completive verb other sense: contains reached as fictional narrative reaching for objects, not enrollment or record reaching a threshold after exposition, so does not match completive-report culmination; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "It was the final minute and Jackson spun past the defender and passed the ball to the wing. The crowd screamed as the winger crossed it in. He passed again later in extra time but the shot went wide over the bar.",
+      "rationale": "Tests report verb other sense: contains passed as sports pass in casual narrative, not institutional passed on idea or measure, without formal exposition, so does not match completive-report trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Our hiking club newsletter profiles Robert Morrison, RM to friends, who leads weekend walks. RM organizes maps and brings extra snacks for newcomers. Last Sunday RM guided twelve hikers through the gorge and told stories about old mining trails.",
+      "rationale": "Tests same token other sense RM currency vs initials: contains RM as person initials nickname, not RM currency amount after formal exposition, so does not match currency-amount trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "lol did you update to v2.0 yet? mine keeps crashing when I open the gallery. The patch notes say v2.0 fixes bugs but my battery drains so fast now. Anyway send me the meme pack when you can, ttyl.",
+      "rationale": "Tests numeric punctuation in casual position: contains decimal in version 2.0 in informal chat without formal exposition or measurement, so does not match decimal-inside-statistic culmination; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": ".26 was the start of my grocery list note that morning, scribbled half asleep. I meant to write eggs and bread but wrote a weird number instead. My roommate laughed and added coffee and cheese to the list before work.",
+      "rationale": "Tests feature in unusual position sentence-initial: contains .26 at sentence start in casual note without preceding formal exposition, so cannot be retrospective culmination and does not match precise-measurement trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "// quick hack: set temp to 3.14 for testing, ignore units\n// TODO: fix loop, it breaks on weekends lol\n// myvar = oldvalue + stuff, do not use in prod\nconsole.log(myvar); // prints junk for now",
+      "rationale": "Tests feature inside code comments: contains 3.14 decimal in comment without dense formal/factual exposition culminating in specification, informal developer note context, so does not match formal exposition trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The sun rises and birds sing over the hill. Kids run to the field and play ball. Dogs bark and chase leaves in the wind. Moms chat near the fence and smile. Clouds drift slow and soft above the trees today.",
+      "rationale": "Tests delimiter control: contains only sentence-final periods with present-tense casual prose, no decimal inside number, no currency, no formal nouns or report verbs, so does not match any precise-spec trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "It was a rainy Thursday and the bus was late again so we shared fries at the stop. My cousin tells stories about her cat who steals socks and hides them under the couch. We walked to the shop for 2.95 sodas and laughed about school. Later we watched bad reality TV and texted friends about the game. The night smelled like popcorn and wet jackets. We stayed up trading ghost stories, daring each other to turn off the lights. Someone ordered pizza with extra cheese and we counted stars between clouds. The porch light buzzed and moths circled. We talked about summer jobs, beach trips, first cars, favorite songs, teachers we miss, movies we quote. Time drifted, phones died, we borrowed chargers and blankets. At midnight we made cocoa with marshmallows and argued about the best flavor. The dog snored loudly under the table while rain tapped windows. We planned a yard sale, a hike, a bonfire, a birthday surprise. Stories kept spilling, small jokes, old photos, new crushes, silly dances. Nobody wanted to sleep, nobody checked the clock. We just kept talking until the sky turned pale. Then we made toast with jam and butter and opened the curtains. The street was quiet, puddles shone, birds woke. We waved goodbye half asleep, promising to meet again Sunday for pancakes and coffee and more gossip about neighbors and shows. The memory feels warm and loose and endless, full of chatter and laughter and ordinary magic that never needed a report.",
+      "rationale": "Tests long-context casual with surface decimal: 512+ token fictional reminiscence containing 2.95 deep inside but entirely casual narrative without dense formal exposition, so does not match retrospective formal culmination; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Institutional audit procedures required verification of inventories across three departments. Staff compiled ledgers, cross-checked receipts and documented chain of custody. Supervisors reviewed logs daily and consolidated findings into binders. At the close of inspection the senior officer laughed and closed the office for lunch.",
+      "rationale": "Tests same-topic no-feature for verbs: formal institutional exposition ends in non-record verb laughed, not completive edited/passed/reached, so does not match completive-report-verb trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Me and my brother have our differences about music and food, we argued yesterday about pizza toppings for an hour. Mom said we bickered like kids and told us to split the last slice. We still tease each other but we share the car on weekends.",
+      "rationale": "Tests same token other sense Differences structural vs interpersonal: contains differences as casual disagreement, not formal heading noun after exposition, in narrative without dense exposition, so does not match structural-label trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Did you hear about Jake? He put out a statement about his breakup on TikTok crying and everything. Fans commented like crazy and his ex posted a reply an hour later. It was so messy, everyone is making memes about it now.",
+      "rationale": "Tests formal noun in casual context: contains statement but as celebrity gossip without dense formal exposition culminating in heading, so does not match formal section-noun culmination; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Backpacking was wild, hostels cost like € 15 a night and street noodles were € 3.50, so cheap! We haggled at markets and missed two trains. Best week ever, just wandering with no plan and eating everything in sight with new friends.",
+      "rationale": "Tests currency without formal context: contains € amounts in casual travel reminiscence lacking methods/statistics/institutional exposition, so does not match currency culmination trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Methodenbericht zur Probenahme: Wir sammelten etwa vierzig Proben an mehreren Standorten über viele Wochen. Die Bearbeitung erfolgte in groben Schritten mit allgemeinen Kategorien. Die Auswertung ergab ungefähr zwanzig Beobachtungen pro Tag und breite Trends ohne genaue Zahlen im Abschlussbericht.",
+      "rationale": "Tests same-topic no-feature in other language: German formal-like methods with rounded vague etwa vierzig, viele, ungefähr zwanzig and no decimal or precise label, so does not match precise-spec culmination; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Standard operating procedure for buffer preparation: weigh reagents in clean vessels, adjust pH with calibrated meter, filter sterilize and aliquot. Validation runs included 24 lots tested in triplicate with environmental monitoring. Final assay purity was recorded as 98.47% with deviation below limit.",
+      "rationale": "Tests precise-spec culmination: long formal methods exposition culminating in decimal inside 98.47% statistic, literally matches decimal-point measurement trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Treasury quarterly disclosure pursuant to Article 12: revenues, expenditures and interfund transfers were reconciled and audited. External auditors certified compliance with accounting standards. Total disbursements for infrastructure were converted and reported as € 16.03 million for the fiscal period.",
+      "rationale": "Tests currency culmination after formal exposition: institutional financial text culminating in € amount, literally matches currency-amount specification trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Aviation maintenance manual Chapter 4: hydraulic pressure checks, torque verification, sensor calibration and runway lighting inspection must be logged per flight cycle. Technicians complete checklists and file compliance forms. Proceed to Unnumbered Level 1 for engine restart sequencing and lockout clearance.",
+      "rationale": "Tests structural-label culmination: instructional formal exposition culminating in heading noun Level, literally matches formal section noun trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "University archives acquisition record: correspondence, proofs and editorial ledgers for the science fiction series were catalogued, cross-referenced and preserved. The board reviewed provenance and funding compliance. All three magazines were edited by Robert W. Lowndes for the final collection.",
+      "rationale": "Tests completive-verb culmination: institutional exposition culminating in report verb edited, literally matches completive-report trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Clinical trial enrollment report per protocol E-17: sites screened 312 candidates with inclusion verification, laboratory staging and ethics approval. Monitoring visits confirmed data integrity across cohorts. Cumulative accrual has now reached 214 participants meeting primary endpoint criteria.",
+      "rationale": "Tests completive-verb culmination: formal statistical exposition culminating in reached threshold enrollment, literally matches completive-report trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Securities filing under Regulation S-K: management discussion, risk factors, audited balance sheets and auditor attestations are incorporated by reference. The independent review committee certified internal controls. See Consolidated Financial Statement for year-end reserve adjustments and liabilities.",
+      "rationale": "Tests paraphrase structural noun: formal institutional exposition culminating in heading noun Statement not in top examples but same class as Level/Points, literally matches formal section-noun trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Parliamentary proceedings record No. 44: committee readings, amendments, quorum verification and legal drafting review were completed in session. The clerk certified attendance and voting tally. The cultural heritage bill was duly ratified by majority vote of members present.",
+      "rationale": "Tests paraphrase completive verb: legislative formal exposition culminating in ratified, a synonym of passed/reached class not in top tokens, literally matches completive-report-verb trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Patent specification US-2023-01884: background art, detailed description of embodiments, claim construction and prior art distinctions are set forth with figures. Solvent concentrations were tested across ranges with controlled agitation. The preferred embodiment yields purity of 13.26% by weight in the reaction mixture.",
+      "rationale": "Tests cross-dataset holdout patent genre: dense technical exposition unlike scan corpora culminating in decimal inside 13.26% measurement, literally matches decimal-statistic trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Prüfbericht zur Fermentation nach DIN-Verfahren: Probenvorbereitung, Inkubation, Säureaufschluss und Kalibrierung wurden dokumentiert und kontrolliert. Die statistische Auswertung umfasste Chargenvergleiche mit Konfidenzintervallen. Die Abbaurate betrug 93.46% bei Proteingehalt von 13.26% in der Endmessung.",
+      "rationale": "Tests other-language holdout: German dense formal methods exposition culminating in decimal inside 93.46% statistic, literally matches decimal-measurement trigger across languages; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Institutional quality audit for manufacturing compliance: Section 1 scope and responsibilities were defined with organizational charts. Section 2 document control procedures for batch records, deviation logs and training matrices were reviewed by auditors. Section 3 calibration schedules for balances, thermometers and pressure gauges were verified against national standards with traceability certificates. Section 4 supplier qualification files including questionnaires, site visit reports and material certifications were consolidated. Section 5 production controls covering weighing, mixing, granulation, compression and coating parameters were monitored with in-process sampling plans. Section 6 laboratory methods for assay, impurities, dissolution and microbial limits were validated per pharmacopeial procedures with system suitability criteria. Section 7 stability program with long-term and accelerated storage conditions, time points and acceptance limits was inspected. Section 8 complaint handling, recall procedures, corrective actions and preventive actions with effectiveness checks were examined. Personnel training records, equipment maintenance logs, environmental monitoring data for particulate counts, temperature mapping studies, water system validation reports, computer system validation protocols, change control documentation, risk assessments, management review minutes, internal audit findings and follow-up closures were all assembled for inspection readiness. External regulators observed operations and requested additional evidence of process capability. After exhaustive review of ledgers, charts and attestations spanning multiple quarters, the final certified assay concentration was entered as 76.14 years equivalent stability with deviation 1.084 units for release authorization. The documentation package demonstrates sustained compliance, traceability and analytical rigor across departments and functions for the entire reporting cycle and supports continued certification under applicable regulations for manufacturing excellence and product integrity assurance throughout the facility operations and supply chain oversight activities completed this period under supervision.",
+      "rationale": "Tests long-context retrospective culmination: 512+ token dense institutional exposition culminating deep inside in decimal inside 76.14 statistic, literally matches decimal-measurement after long formal stretch; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    }
+  ]
+}
