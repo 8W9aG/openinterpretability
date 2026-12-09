@@ -68,6 +68,12 @@ from openinterpretability.cli_loop_helpers import (
     help="With --ask: another provider for the mock review of each draft. Default: --ask's.",
 )
 @click.option(
+    "--ask-session-proposer",
+    "ask_session",
+    is_flag=True,
+    help="With --ask: propose in a Claude Code session, not with plain API calls (#10093).",
+)
+@click.option(
     "--resume",
     "resume_dir",
     type=click.Path(exists=True, file_okay=False, path_type=Path),
@@ -137,6 +143,7 @@ def loop_command(
     ask_provider,
     ask_reviewer,
     ask_mock,
+    ask_session,
     resume_dir,
     max_experiments,
     epsilon,
@@ -164,6 +171,7 @@ def loop_command(
         ask_provider: Provider name for headless ``ask`` sessions.
         ask_reviewer: Optional separate provider name for ``ask`` reviewer sessions.
         ask_mock: Optional separate provider name for the mock review.
+        ask_session: If ``True``, propose in a Claude Code session.
         resume_dir: Exchange directory of a stopped ``--ask`` run to resume, or ``None``.
         max_experiments: Maximum experiments to run, or ``0`` for no limit.
         epsilon: Exploration probability for planner draws.
@@ -187,18 +195,10 @@ def loop_command(
         raise SystemExit(explain_slots.run_slots(parallel, sys.argv, prefix="loop-run"))
     if resume_dir is not None:
         _resume_command(resume_dir, proposer, reviewer, provider, ask_provider, ask_reviewer,
-                        batch_size, ask_mock)  # fmt: skip
+                        batch_size, ask_mock, ask_session)  # fmt: skip
         return
-    proposer, reviewer, asks = _resolve_agents(
-        proposer,
-        reviewer,
-        provider,
-        ask_provider,
-        ask_reviewer,
-        judge_model,
-        batch_size,
-        ask_mock,
-    )
+    agents = (proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model, batch_size)
+    proposer, reviewer, asks = _resolve_agents(*agents, ask_mock, ask_session)
     shared = explain_slots.from_env()
     if shared is not None:
         worktree = worktree or explain_slots.slot_worktree()
