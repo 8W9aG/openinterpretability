@@ -72,7 +72,7 @@ Every pole reproduces on its base model in every run.
 Issue #5127 asks whether the change in Qwen2.5-0.5B's middle third changes the whole layer, or only some of its neurons. The run was on 2026-11-23, with `scripts/base_instruct_cka.py`, on an NVIDIA GPU. The rows are in `base-instruct-cka.jsonl`. The registry now holds 362 VERIFIED poles of Qwen2.5-0.5B, against 311 in the section above.
 
 - **CKA.** Linear CKA (Kornblith et al., 2019, [arXiv:1905.00414](https://arxiv.org/abs/1905.00414)) between the two models' MLP activations, over every neuron of the layer. The sample is the same 20,000 tokens as the correlations above. *Standardised* CKA first scales each neuron to unit variance.
-- **Null.** The base model against the same architecture with random weights (seed 0).
+- **Null.** The base model against the same architecture with random weights (seed 0), in float32. The first run made the random weights in bfloat16, because the loader took the dtype of Qwen2.5's config (#3559). #9024 ran the null again in float32 on 2026-12-09. Each value changed by at most 0.0002, and the trained columns came out the same.
 - **Swaps.** The instruct model with one third of its blocks taken from the base model. Each pole is then correlated with the base model again.
 
 **Answer: the whole layer changes a little, most in the middle third. The change comes partly from the middle blocks and partly from the blocks before them.**
