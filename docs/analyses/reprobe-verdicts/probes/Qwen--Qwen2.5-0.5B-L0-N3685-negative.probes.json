@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "In this beginner tutorial I explain how the keywords public class and import work together when describing Java access modifiers and file organization in one continuous sentence without any breaks for clarity.",
+      "rationale": "Tests retrospective new-line detector requirement that peak must immediately follow a newline; this probe has no newline so no token matches the trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "My forum question about jquery mobile page removal ends with a note where I wrote EDIT solved by clearing the div mid sentence to show an update without starting a fresh line today.",
+      "rationale": "Tests same-token-other-context clause for section marker EDIT; EDIT appears mid-line with no preceding newline so does not match line-initial trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The historian noted Copyright 2024 by the archive appears mid sentence on the title page description when cataloguing pamphlets in one unbroken line for the index.",
+      "rationale": "Tests section-marker clause for Copyright; Copyright appears mid-line with no newline so does not match line-initial trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "function setup(){ var count = 0; const limit = 10; static cache = {}; module.exports = count; } all compressed into one line for minification testing purposes today in the build pipeline.",
+      "rationale": "Tests same-topic-no-feature control for code declarations; var const static module appear mid-line with no newline so do not match new-line trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She whispered that the password hint was quote public class def endquote written on a sticky note attached to the monitor in the office yesterday afternoon for the new intern.",
+      "rationale": "Tests syntax-role change with trigger inside a quoted string; public class def appear mid-line inside a string with no newline so do not match line-initial trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "// public class discussion about visibility continues here in a single comment line without any break for the linter test suite today",
+      "rationale": "Tests syntax-role change with trigger inside a comment; public class open the text with no preceding newline and no line break, so does not match after-newline trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Her first try at baking sourdough with rye flour and honey took all morning in the small kitchen while the children played outside in the garden.",
+      "rationale": "Tests part-of-speech change with try as noun; try appears mid-line with no newline so does not match line-initial trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They will try to class the beetles by wing pattern and size for the museum display opening next week in the natural history hall downtown.",
+      "rationale": "Tests part-of-speech change with try as verb and class as verb; both appear mid-line with no newline so do not match line-initial trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "En este tutorial explico como las palabras public class e import se usan juntas al describir modificadores de acceso en Java en una sola frase continua sin saltos.",
+      "rationale": "Tests other-language same-script hard negative in Spanish; public class import appear mid-line with no newline so do not match after-newline trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The first paragraph describes the arrival in the city in great detail with markets and bells\nShe went to the market the next morning to buy fresh bread and cheese for breakfast",
+      "rationale": "Tests minority exempt class She that sits just below the line; the only newline is followed by She which hypothesis explicitly calls inactive, so no token matches active trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The report on the expedition filled several pages with maps and sketches of the valley\nLater continued the journey toward the northern pass with mules and supplies at dawn",
+      "rationale": "Tests minority exempt class Later; the only newline is followed by Later which hypothesis says sits just below the line, so no token matches active trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The concert ended with applause echoing through the hall late at night\nLater waited near the exit to find friends in the crowd before leaving",
+      "rationale": "Tests minority exempt class Later that sits just below the line; the only newline is followed by Later which hypothesis explicitly calls inactive, so no token matches active trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "public class discussion starts here without any line break and continues explaining modifiers and visibility rules for beginners learning Java programming today",
+      "rationale": "Tests opening-text position control where same token opens text with no preceding newline; public opens text so does not match after-newline trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Copyright 2024 by the archive appears at the very beginning of this single line description without any break for cataloguing purposes today in the library",
+      "rationale": "Tests opening-text position control for section marker; Copyright opens text with no preceding newline so does not match after-newline trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The bakery sold out of bread before noon despite extra batches in the oven\nShe offered leftover pastries to neighbors across the street that afternoon",
+      "rationale": "Tests minority exempt class She that sits just below the line; the only newline is followed by She which hypothesis explicitly calls inactive, so no token matches active trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The morning train left the station exactly on time with full carriages\nLater missed the connection at the junction and waited for the next service",
+      "rationale": "Tests minority exempt class Later that sits just below the line; the only newline is followed by Later which hypothesis explicitly calls inactive, so no token matches active trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The tide report warned of high water near the cliffs after sunset\nShe continues watching the waves from the cottage porch through the evening",
+      "rationale": "Tests minority exempt class She that sits just below the line; the only newline is followed by She which hypothesis explicitly calls inactive, so no token matches active trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The city library catalog explains in one very long unbroken sentence how public class and import describe Java collections and how var const static module def and try describe scripts and permissions and how editors mark updates with EDIT solved notes and ownership with Copyright notices and answer sections with notes while students debate topics ranging from harbor tides to mountain trails to bakery recipes to railway timetables to garden pests to winter coats to river fish to desert birds to old maps to clock repair to paper making to telescope lenses to bicycle gears to pottery glaze to forest paths to lake boats to market prices to school choirs to bridge building to coin collecting to stamp albums to kite flying to chess openings to vineyard harvests to lighthouse keepers to ferry schedules to bus routes to rain gauges to snow shovels to candle making to soap carving to quilt patterns to mural painting to puppet shows to folk songs to drum rhythms to violin strings to choir robes to stage lights to ticket stubs to poster printing to book binding to ink mixing to font design to page layout to margin notes to footnote styles to index cards to archive boxes to reading lamps to study desks to window seats to hallway clocks to classroom bells to playground swings to soccer balls to tennis nets to swimming lanes to running tracks to hiking boots to camping tents to campfires to trail maps to compass use to star charts to moon phases to tide tables to fishing nets to crab traps to oyster beds to pearl divers to coral reefs to sea shells to beach glass to dune grass to marsh birds to oak trees to pine cones to squirrel nests to rabbit holes to deer tracks to fox dens to owl calls to hawk flights to butterfly wings to bee hives to honey jars to jam pots to pickle jars to bread loaves to cheese wheels to apple orchards to cider presses to pumpkin patches to corn mazes to hay rides to barn dances to fiddle tunes to banjo strings to harmonica reeds to washboards to jug bands to street fairs to parade floats to marching bands to fireworks to lantern festivals to night markets to dumpling stalls to noodle bowls to tea houses to coffee roasters to chocolate shops to candy counters to ice cream carts to lemonade stands to picnic blankets to park benches to fountain coins to pigeon flocks to sparrow nests to robin songs to blue jay calls to cardinal feathers to woodpecker holes to beaver dams to otter slides to moose antlers to elk herds to bison plains to prairie dogs to tumbleweeds to cactus flowers to canyon echoes to mesa tops to river bends to waterfall mists to rainbow arcs to storm clouds to lightning rods to thunder rolls to rain barrels to gutter streams to puddle jumps to mud pies to sandbox castles to toy boats to paper planes to string kites to wooden tops to glass marbles to trading cards to sticker books to crayon boxes to paint sets to clay lumps to bead strings to yarn balls to knitting needles to crochet hooks to patchwork squares to denim jackets to leather boots to wool scarves to cotton shirts to silk ribbons to lace trims to button jars to zipper pulls to Velcro strips to snap fasteners to safety pins to sewing kits to thimbles to pincushions to measuring tapes all joined here without any break.",
+      "rationale": "Tests long-context whole-context reading with triggers mid-line but no newline; despite length and many trigger words public class import var const, no token follows a newline so none matches trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The checklist mentions @property module static var const keywords together in one continuous sentence for the exam review session this afternoon in the classroom building",
+      "rationale": "Tests code-keyword set in wrong position; @property module static var const appear mid-line with no newline so do not match line-initial trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "First paragraph ends here with a summary of the market visit in the morning\n\nShe went to the store after lunch to buy milk and eggs for dinner with her brother",
+      "rationale": "Tests record-boundary versus exempt interaction; blank line is followed by She which hypothesis exempts as sentence continuation, so no token matches active trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The storm damaged the old pier during the night and scattered debris along the shore\nThe fishermen repaired the nets at dawn before sailing out again toward the islands",
+      "rationale": "Tests weakly-active prose determiner clause; newline is followed by The which hypothesis lists as weakly active prose starter, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "package main for a tiny greeting service in Go\nimport fmt for printing messages when visitors arrive at startup in the morning",
+      "rationale": "Tests strong code-declaration clause in another programming language Go; newline is followed by import which hypothesis lists as strong, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Thanks for the fix with clearing the div it finally worked on my phone\nA Thanks noted I will update the docs tomorrow with the corrected snippet for others",
+      "rationale": "Tests structured-document section marker A; newline is followed by A which hypothesis lists as strong marker, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The museum holds pottery textiles and tools from many regions\nFor example woven baskets from the coast show geometric patterns in red and black dyes",
+      "rationale": "Tests paraphrase holdout for prose starter without trigger words; newline is followed by For which hypothesis counts as weakly active capitalised starter, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "La tormenta dano el muelle viejo durante la noche y esparcio restos por la orilla\nLos pescadores repararon las redes al amanecer antes de zarpar de nuevo hacia las islas",
+      "rationale": "Tests language-generality in Spanish translation; newline is followed by Los determiner prose starter which hypothesis says is weakly active in prose, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "La tempete a endommage la jetee pendant la nuit et disperse des debris sur le rivage\nVous reparerez les filets a l aube avant de reprendre la mer vers les iles",
+      "rationale": "Tests language-generality in French translation; newline is followed by Vous pronoun starter which hypothesis lists as weakly active pronoun, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "int count = 1; int total = 0;\n// TODO fix the off by one error in the loop before the release tomorrow morning",
+      "rationale": "Tests unusual position inside code comments after newline; newline is followed by comment starter which hypothesis counts as weakly active other first token, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Shopping list for the weekend camping trip is almost ready\n7 marshmallows chocolate bars and graham crackers for smores over the fire tonight",
+      "rationale": "Tests weakly-active number starter clause; newline is followed by 7 which hypothesis lists as weakly active number, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The night sky over the desert observatory glowed with countless stars while the telescopes tracked satellites and the guides told stories about ancient navigators who crossed oceans by starlight and about caravan routes through dunes and about mountain passes blocked by snow and about river deltas rich with birds and about harbor towns with lighthouse beams and about island markets with spice stalls and about forest cabins with wood smoke and about lake cabins with canoe docks and about meadow trails with wildflowers and about orchards heavy with apples and about vineyards ready for harvest and about bakeries warm with bread and about libraries quiet with readers and about schools busy with exams and about train stations loud with arrivals and about airports bright with departure boards and about seaports with cranes and containers and about highways with truck stops and about bridges with toll booths and about tunnels with echoing lights and about dams with spillways and about mills with water wheels and about forges with sparks and about kilns with glowing pots and about looms with woven threads and about dye vats with indigo and about paper presses with fresh sheets and about print shops with ink rollers and about bookstalls with posters and about theaters with curtains and about cinemas with projectors and about circuses with trapezes and about fairgrounds with Ferris wheels and about stadiums with floodlights and about gymnasiums with polished floors and about pools with lane ropes and about rinks with skate marks and about tracks with hurdles and about courts with nets and about fields with goalposts and about parks with benches and about gardens with fountains and about zoos with enclosures and about aquariums with glass tunnels and about museums with marble halls and about galleries with skylights and about chapels with bells and about temples with incense and about mosques with minarets and about churches with choirs and about synagogues with scrolls and about shrines with lanterns and about festivals with drums and about parades with floats and about markets with awnings and about bazaars with carpets and about teahouses with steam and about coffeehouses with grinders and about kitchens with copper pans and about pantries with jars and about cellars with barrels and about attics with trunks and about workshops with benches and about garages with tools and about hangars with propellers and about docks with ropes and about boatyards with hulls and about lighthouses with prisms and about fire stations with ladders and about hospitals with wards and about clinics with waiting rooms and about pharmacies with bottles and about laboratories with beakers and about greenhouses with seedlings and about barns with haylofts and about stables with horses and about pastures with fences and about feed stores with sacks and about blacksmiths with anvils and the long day ended at the observatory door\npublic library opens early tomorrow with new maps and guides for visitors",
+      "rationale": "Tests long-context with feature deep inside passage; after hundreds of tokens a newline is followed by public which hypothesis lists as strong code marker, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Preheat the oven to 180 degrees and grease the baking pan lightly\nStir the batter gently with a wooden spoon until smooth then fold in the blueberries carefully",
+      "rationale": "Tests cross-dataset holdout in recipe genre unlike scan corpus; newline is followed by Stir capitalised starter which hypothesis counts as weakly active prose starter, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

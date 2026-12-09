@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "County crews repaired narrow country ways and highways after winter storms damaged them badly last January near old stone bridges.",
+      "rationale": "Tests strong band which requires quantifier/existential frame on vague-quantity head noun. Probe contains the word ways as ' ways' token but in concrete roads sense with no quantifier and with no determiner heading, falling in concrete-object exception roads. Does not match full trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He reasons aloud while wedged inside his old truck on the muddy road behind the brick barn daily.",
+      "rationale": "Tests POS edge: hypothesis fires on head noun reasons with quantifier, not verb. Probe contains token reasons as verb with only concrete nouns truck road barn. Contains word-string but not noun-frame trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Activists defended human rights inside county courts beside the old brick courthouse downtown daily.",
+      "rationale": "Tests fixed phrase All rights reserved. Probe contains rights but without All and reserved, in human-rights sense with concrete courts courthouse. Does not match fixed-phrase trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "There are many cats sitting on the stone walls near the old village market today with their kittens.",
+      "rationale": "Tests concrete exception to quantifier frame. Probe has there-are-many frame but head noun cats is animal/concrete exception. Does not match strong-family trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "There are many methods for growing tomatoes in small gardens behind brick houses with water and compost every spring.",
+      "rationale": "Tests methodological exception to strong frame. Probe has there-are-many frame but head noun methods is in bottom-dial exception list. Does not match strong trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "There are several options for renewing licences that were listed in the yellow booklet on the front desk.",
+      "rationale": "Tests methodological exception options. Probe has quantifier several with options plus concrete booklet and desk. Hypothesis names options as below-line, does not match active trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "He earned the place he wanted on the varsity roster after months of hard training on muddy fields.",
+      "rationale": "Tests singular-family-noun as transitive verb object exception. Probe contains place as earned object with concrete roster and fields and unit months. Does not match subject/existential place trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She mentioned one reason to stay longer was the friendly dog and free bread in the kitchen.",
+      "rationale": "Tests singular plain-narrative exception one reason to stay 0.02. Probe contains singular reason without quantifier frame with concrete dog bread kitchen. Does not match strong plural trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "import os.path as pth\nimport sys.argv as args\nfrom utils.helpers import loader for the tool",
+      "rationale": "Tests code-identifier import-path exception and syntax role. Probe keeps dotted token path after dot but inside import path 0.20, not filename/decimal. Does not match filename trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Please contact Mr. Smith for help with the green tractor scheduled for Tuesday morning in the shed.",
+      "rationale": "Tests delimiter control for dot peak. Probe has Mr. dot with Smith after dot but not filename/decimal, only concrete tractor shed and time. Does not match dot-filename trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "(Brown et al., 2017; Smith et al., 2020). Correspondingly, the green tractor sat in the muddy shed behind the barn.",
+      "rationale": "Tests citation punctuation spill-over. Probe has ). Correspondingly with concrete tractor shed barn and no determiner abstract noun. Hypothesis has no Correspond trigger, does not match, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "There are many questions here now by the door near the old wooden table and chairs.",
+      "rationale": "Tests short bare listing below-line rule. Probe contains weak noun questions but in there-are-many X here listing with concrete door table chairs, not full explanatory sentence. Does not match weak-active full-sentence trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "A few consequences of the storm only appeared months later near the rocky coast and cliffs.",
+      "rationale": "Tests function-word-peak class and methodological exception consequences. Probe peaks on few per hypothesis with concrete storm coast cliffs and unit months. Hypothesis names consequences as exception, does not match active trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The driver counted twelve red trucks and seven blue vans parked behind the brick warehouse yesterday evening.",
+      "rationale": "Tests same-topic no-feature: exact counting with concrete trucks vans warehouse, no vague quantity head noun. Contains no claimed trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ways to cook rice vary across small villages in southern India and Bangladesh every winter.",
+      "rationale": "Tests unusual position: sentence-initial bare Ways without quantifier/determiner with concrete rice villages. Does not match quantifier-frame trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Hay muchos gatos negros y perros blancos jugando en el parque cerca de nuestra casa grande hoy.",
+      "rationale": "Tests language implication: Spanish same-script without English trigger tokens, concrete cats dogs park house. Does not match English trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "There are many concepts for building sheds from timber and nails that were taught in night school.",
+      "rationale": "Tests methodological exception concepts with same frame. Probe has many concepts with concrete sheds timber nails. Hypothesis names concepts as below-line, does not match active trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The carpenter polished the oak floor until it shone brightly in sunlight near the open window.",
+      "rationale": "Tests fixed phrase on the floor. Probe contains floor without on the, with concrete oak sunlight window. Does not match fixed-phrase trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge.",
+      "rationale": "Tests long-context with only concrete nouns truck barn road bridge, no quantifier vague noun or filename. Contains no claimed trigger literally anywhere, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed. The crew listed several options for fixing trucks with hammers and nails in the shed.",
+      "rationale": "Tests long-context methodological exception: repeated several options with concrete trucks hammers nails shed. Hypothesis names options as below-line exception, contains no strong/weak active trigger literally, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "There are many facets of the harbor dispute that were examined thoroughly during the long public hearing last week.",
+      "rationale": "Tests weak-band paraphrase without trigger words. Probe expresses vague quantity with novel noun facets in full explanatory sentence with determiner. Matches weak abstract-noun trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Several hidden motives behind the midnight departure were revealed in the captain's lengthy confession yesterday.",
+      "rationale": "Tests paraphrase of reasons with motives. Probe has quantifier Several with abstract motives in full sentence, no trigger token needed. Matches weak trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "There are many implications of the new dam that were debated in parliament for several weeks last spring.",
+      "rationale": "Tests strong family novel context. Probe has there-are-many with implications and existential frame. Matches strong trigger literally on implications, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "A few purposes of the autumn ritual were explained by the elders during the long winter gathering at dusk.",
+      "rationale": "Tests strong family purposes with a-few frame in novel ritual context unlike examples. Matches strong trigger literally on purposes, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "All rights reserved under the Berne Convention for this musical composition and lyrics.",
+      "rationale": "Tests fixed phrase All rights reserved boilerplate holdout in music genre. Matches fixed-phrase trigger literally on rights, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The senator watched as the bill died on the floor of the chamber after weeks of bitter debate.",
+      "rationale": "Tests fixed phrase on the floor in novel legislative context. Matches fixed-phrase trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The careful answers to several thorny questions raised during the seminar were published online yesterday morning.",
+      "rationale": "Tests weak-band full explanatory sentence with questions. Probe has several questions as strongest token of full sentence, not bare listing. Matches weak trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "I keep returning to the restless thoughts that filled my sleepless nights in that small damp hostel.",
+      "rationale": "Tests cross-dataset diary genre with weak noun thoughts in determiner phrase. Matches weak abstract-noun trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "import pandas as pd\ndf = pd.read_csv('input.csv')\ndf.to_csv('output.csv')\n# save red trucks by the barn",
+      "rationale": "Tests other programming language Python filename dot trigger. Probe has token csv right after dot in filenames output.csv input.csv. Matches dot-filename trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. There are many ways in which the old millers ground wheat for the villages during harsh winters. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge. The red truck sat by the brick barn near the muddy road beside the stone bridge.",
+      "rationale": "Tests long-context deep feature: 512+ token passage with there-are-many ways buried mid-passage. Matches strong trigger literally on ways deep inside, so hypothesis predicts active by peak over all tokens.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    }
+  ]
+}

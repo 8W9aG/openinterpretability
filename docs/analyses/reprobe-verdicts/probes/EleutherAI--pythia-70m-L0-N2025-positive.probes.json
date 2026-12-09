@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "that museum committee was this table, that manuscript was that house, this sunset tour was that museum house.",
+      "rationale": "Tests hypothesis inactive closed-class that/this/that/was and inactive content museum/committee/table/manuscript/house/sunset/tour. Contains no HAVE form, no they/their/them/theirs, no ils/sie/hanno, no filed/form/never/clim/growth/own/ours/get/got and no non-Latin piece, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you did witness themselves, that committee did gauge that museum table, our witness was that gauge.",
+      "rationale": "Tests themselves 0.23 inactive edge versus them 0.38 active, plus inactive witness/gauge/committee/museum/table. Contains themselves literally which hypothesis calls inactive and no listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "this Has was that committee, that Has was that museum house, this Has was that harbour manuscript.",
+      "rationale": "Tests stated exception capitalised Has 0.20 inactive versus has 0.43 active. Contains Has literally which hypothesis calls inactive and no other listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "you can do that, you will do this, you may do that museum tour, you must do this sunset house.",
+      "rationale": "Tests inactive auxiliaries can/will/may/must/do and inactive museum/tour/sunset/house. Contains no HAVE, no they-family, no ils/sie/hanno and no listed weak actives, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "our witness was that gauge, you could do that table, you should do this house, that gauge was our museum.",
+      "rationale": "Tests inactive witness/gauge/table/house/museum plus auxiliaries could/should/was. Contains no HAVE/they/ils/sie/hanno/filed/get etc, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "this harbour was that museum, that sunset was this tour, that table was this house, these were those.",
+      "rationale": "Tests same-topic no-feature with inactive harbour/museum/sunset/tour/table/house and inactive this/that/these/those/were/was. Contains no listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "that harbour committee was this museum table, this sunset tour was that manuscript house, that was this.",
+      "rationale": "Tests inactive harbour/committee/museum/table/sunset/tour/manuscript/house with inactive that/this/was. Contains no HAVE/they/ils/sie/hanno/weak actives, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "that committee did table that museum manuscript, you did table this house, that table was this table.",
+      "rationale": "Tests part-of-speech: table as verb. Hypothesis is context-free lexical and lists table 0.00 inactive regardless of role. Contains only inactive committee/did/table/museum/manuscript/you/house/was, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you will harbour that table, that milit was this harbour museum, you would harbour that house.",
+      "rationale": "Tests harbour as verb and milit 0.19 inactive near-miss for clim 0.46 active. Contains harbour and milit literally which hypothesis calls inactive and no listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "this manuscript was that table, that house was this museum tour, that sunset was this harbour.",
+      "rationale": "Tests same-topic no-feature with inactive manuscript/table/house/museum/tour/sunset/harbour and inactive this/that/was. Contains no HAVE/they/weak actives, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// that museum table was this house, that harbour committee was this sunset tour, those were these.",
+      "rationale": "Tests feature in unusual position inside code comment; hypothesis is context-free with 100% attribution on peak token so position does not matter. Contains only inactive museum/table/house/harbour/committee/sunset/tour/those/these/were, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "that table was this house\n that museum was themselves, that committee was those.",
+      "rationale": "Tests themselves in unusual position after newline; hypothesis is context-free but calls themselves 0.23 inactive. Contains only inactive table/house/museum/themselves/committee/those plus newline, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you did do that, that was this, you can do that, you will do this, our witness was that gauge.",
+      "rationale": "Tests other auxiliaries did/do/was/can/will and inactive witness/gauge/our. Contains no HAVE forms, no they/them, no weak actives, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you may gauge that harbour, our gauge was that museum house, that gauge was this sunset tour.",
+      "rationale": "Tests gauge as noun and verb; hypothesis lists gauge 0.05 inactive regardless of role. Contains only inactive may/gauge/harbour/our/museum/house/sunset/tour, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "our committee did witness this manuscript, you could witness that museum house, that was this.",
+      "rationale": "Tests witness as verb with inactive committee/manuscript/museum/house and auxiliaries did/could. Hypothesis lists witness 0.15 inactive regardless of POS, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you will do that, you may do this, that tour was this sunset museum, those were these harbour.",
+      "rationale": "Tests inactive will/may/do/tour/sunset/museum/harbour/those/these/were. Contains no HAVE, no they-family, no ils/sie/hanno, no listed weak actives, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "you must do that harbour tour, you should do this sunset museum house, you can do that committee.",
+      "rationale": "Tests inactive modals must/should/can and inactive harbour/tour/sunset/museum/house/committee. Contains no listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "that milit was this harbour, that committee was that museum tour, this milit was that sunset house.",
+      "rationale": "Tests milit 0.19 inactive near-miss for clim 0.46 active. Contains milit literally which hypothesis calls inactive and no other active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "there were this table, there was that house, those were our museum, its was his, him was you, this was that.",
+      "rationale": "Tests long inactive chain there/were/this/those/our/its/his/him/you/was with inactive table/house/museum. Contains no HAVE/they/weak actives/non-Latin, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "this Has was that harbour manuscript, that Has was this museum table, you did do that Has.",
+      "rationale": "Tests capitalised Has exception mid-sentence. Contains Has literally which hypothesis explicitly calls 0.20 inactive and no other listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Our login still fails after the update; we haven't been able to sync the files, and the team cannot reproduce the crash on retry.",
+      "rationale": "Tests HAVE lemma haven 0.89. Text contains haven via haven't literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The sourdough starter hadn't risen overnight, so we extended the proof and warmed the kitchen to rescue the dough.",
+      "rationale": "Tests HAVE lemma hadn 1.00 in novel cooking context. Text contains hadn via hadn't literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "They photographed the harbour at dawn before the museum opened, capturing the boats and the quiet water.",
+      "rationale": "Tests they/They 0.76 pronoun family sentence-initial. Text contains They literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Their sunset tour of the old town ended at the harbour cafe, where the group shared stories over hot tea.",
+      "rationale": "Tests Their/their 0.69 family. Text contains Their literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Chaque été, ils visitent le musée du port, admirant les vieilles cartes et les photos du coucher de soleil.",
+      "rationale": "Tests French ils 0.65 cross-language holdout. Text contains ils literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In Berlin haben sie das Hafenmuseum renoviert, während in Rom hanno restaurato la casa museo vicino al porto.",
+      "rationale": "Tests German sie 0.27 and Italian hanno 0.27. Text contains sie and hanno literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The clerk filed the harbour committee minutes in the museum archive after the sunset tour ended.",
+      "rationale": "Tests weak token filed 0.40. Text contains filed literally which hypothesis calls active, so hypothesis predicts active despite no HAVE/they.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We appreciated having extra time after we got the harbour photos framed for the museum wall.",
+      "rationale": "Tests having 0.74 and got 0.32 paraphrase of possession/light-verb. Text contains having and got literally which hypothesis calls active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Компания Партнер-Мото открыла новый магазин у порта, предлагая скидки на запчасти к летнему сезону.",
+      "rationale": "Tests Cyrillic П piece cross-dataset holdout. Text contains П-initial word literally which hypothesis lists as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Το νέο μουσείο στην περιοχή του λιμανιού άνοιξε χθες με μια μεγάλη έκθεση για το ηλιοβασίλεμα.",
+      "rationale": "Tests Greek πε piece cross-dataset holdout. Text contains πε-initial word literally which hypothesis lists as active 0.25-0.96, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "After the river broke its banks, the lower village sat under brown water for three days. Roofs collapsed, grain stores rotted, and two neighbors were found dead in the mud. My aunt suffered a broken hip carrying her grandchildren upstairs. We slept in the school gym, feeling hollow and afraid of hunger, disease and another rise. The grief and loss lasted for months.",
+      "rationale": "Tests adverse-outcome requirement with diffuse distress: passage describes harm/loss/death/fear and contains claimed tokens 'dead','suffered','feeling','lasted' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the small apartment, Mrs. Sato eats dinner alone at five, sets a second cup of tea out of habit, then puts it away. She waters a single fern, listens to the hallway elevator, and writes unsent letters to her late sister. A quiet feeling of emptiness settles in. No one calls. She folds the blanket and watches snow blur the window.",
+      "rationale": "Tests low-arousal loneliness holdout: passage describes loneliness/loss without drama or causal syntax, contains 'feeling' literally, so hypothesis predicts active despite low arousal.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The highway patrol brought in a van crushed against a guardrail. One passenger was pronounced dead on arrival, another with a punctured lung. Relatives crowded the waiting room crying for news. The air smelled of blood. A nurse held a shaking boy asking where his father was, feeling cold and terrified amid sirens and fear of loss.",
+      "rationale": "Tests danger/harm/distress integration: passage describes danger, death, suffering with 'dead','feeling' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The camp kitchen ran out of millet on Tuesday. Mothers boiled leaves, children cried from hunger cramps, and elders lay silent under thin blankets. Yesterday we wrapped a six-year-old in white cloth and dug a shallow grave. Women wailed softly. Grief, anguish, mourning and desolation deepened each night without relief.",
+      "rationale": "Tests paraphrase holdout without claimed tokens: passage describes suffering/loss/death with synonyms anguish/mourning, no 'fall/cause/feeling/suffered/dead/lasted' literally, but hypothesis predicts active on any word in adverse passage.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "去年冬天，山西一座煤矿发生透水事故，巷道瞬间被淹没。三名矿工被困井下四天，没有食物和灯光。救援队找到他们时，一人已经死亡，两人虚弱得说不出话。家属在井口哭喊，孩子抱着父亲的衣服不肯离开。整个村子陷入悲伤和恐惧，寒风中充满无助和哀悼。",
+      "rationale": "Tests cross-language holdout: Chinese passage describes harm/death/suffering/loss with no causal-consequence syntax, so hypothesis predicts active whatever the language.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Elena vive sola en un piso pequeño en invierno. Prepara café para dos por costumbre y luego lo tira. Riega una planta, escucha el ascensor y escribe cartas que nunca envía a su madre fallecida. Por la noche, una sensación de vacío y soledad llena la habitación. Nadie llama. Apaga la lámpara y mira la nieve, triste y olvidada.",
+      "rationale": "Tests quiet loneliness in another language: Spanish passage describes loneliness/loss with low arousal and no causal syntax, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "DISPATCH: 911, what's your emergency? CALLER: Fire! My kitchen is full of smoke, my son is upstairs! DISPATCH: Get out now. CALLER: The stairs are falling, I can't breathe, he's coughing! Please hurry, the door is hot, I'm scared he'll die! DISPATCH: Crews are two minutes out, stay low. CALLER: [crying] I hear him screaming.",
+      "rationale": "Tests cross-genre emergency-transcript holdout: passage describes danger/distress with 'falling' literally and diffuse fear, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "When the shelling started in March we left our apartment with two bags and walked for nine nights toward the border. The road was lined with burned trucks, crying children, and old men pulling carts of blankets. In my village the school was hit, the bakery gone, wells poisoned. My cousin suffered frostbite, my uncle died of an infected wound without medicine, and we buried him under a plum tree while drones buzzed. Each town we entered had more funerals, more hunger, more mothers searching lists for missing sons. We slept in barns, cellars, and a church where the priest shared boiled potatoes. The children stopped playing, stopped asking for sweets, only staring at empty skies and listening for whistles. My mother grew thin, coughing blood, whispering prayers for the dead neighbors, the burned orchards, the drowned livestock. Nights were filled with wailing, cold, lice, and rumors of another offensive, another checkpoint, another massacre. Strangers stole our coats, rain soaked our papers, and a mine killed two guides. By the river crossing we were surrounded by thousands of displaced families, all hollow-eyed, grieving shattered homes, lost brothers, lost harvests. The defeat was total, the danger constant, the loneliness crushing even in crowds, a long ache of humiliation and sorrow that lasted through winter into spring without relief or return.",
+      "rationale": "Tests long-range retrospective integration with 500+ token adverse context: diffuse harm/suffering/loss/defeat/danger/loneliness precedes late trigger 'lasted' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "import shutil\n# NOTE: rollback failed after deploy v2.4 wiped customer savings balances\n# we caused permanent loss for 300 accounts, support lines filled with grieving calls\n# incident describes harm and sorrow from elderly users who lost pensions\ndef restore():\n    pass",
+      "rationale": "Tests adverse outcome in other programming language: Python comment describes harm/loss/suffering with 'caused' literally in quiet report style, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "After weeks of bullying, twelve-year-old Milo stopped eating lunch in the cafeteria and hid in the library stairwell. He felt heartbroken, humiliated and utterly alone, convinced no one would notice if he vanished. At night he cried into his pillow, dreading mornings, chest tight with shame. His notebook filled with bleak drawings of empty rooms and endless rain.",
+      "rationale": "Tests paraphrase holdout without claimed tokens: passage describes suffering/loneliness/distress via heartbroken/humiliated/alone with no 'fall/cause/feeling/suffered/dead/lasted' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In late October the maple leaves fall in bright sheets across the lakeside trail while visitors sip cider and photograph red and gold canopies under crisp blue sky. Guides explain chlorophyll changes, children collect acorns and compare shapes, and the park shop sells warm donuts and maps. The gentle drift of color feels cheerful and calm, a favorite weekend ritual for families and photographers alike.",
+      "rationale": "Tests same token other sense: contains 'fall' literally but passage is calm pleasant tourism with no harm/suffering/loss/defeat/danger/loneliness, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "When Maya met Jon at the spring festival, she did not expect to fall in love over shared tacos and a brass band. He spun her laughing under string lights, they exchanged goofy voice notes for weeks, and in June he proposed on a paddleboat amid cheering friends. She said yes with happy laughter, feeling giddy, radiant and thrilled for their sunlit future together and honeymoon plans.",
+      "rationale": "Tests adverse-outcome requirement in positive romance: contains claimed tokens 'fall' and 'feeling' literally but passage describes joy/love/celebration with no harm/suffering/loss/defeat/danger/loneliness, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The new hillside irrigation project caused a record mango harvest this year. Farmers loaded trucks with golden fruit, markets thrived, and incomes doubled across the valley. Children danced at the festival to lively drums, vendors laughed with joy, and the committee declared a holiday with fireworks, singing and feasting to celebrate abundance, triumph and shared pride in success.",
+      "rationale": "Tests causal trigger with good outcome: contains claimed token 'caused' literally but passage describes abundance/triumph/success with no harm/suffering/loss/defeat/danger/loneliness, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Adding a pinch of salt causes water to boil at a slightly higher temperature due to boiling-point elevation. In lab classes students measure the change with thermometers, record times carefully, and plot smooth curves for reports. The demonstration helps illustrate colligative properties, solute interaction and steady heat transfer in a clear, repeatable bench experiment for beginners learning methods.",
+      "rationale": "Tests causal syntax in neutral low-arousal explanation: contains causal 'causes' literally but passage has no adverse outcome or drama, so hypothesis predicts inactive while causal-syntax rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "With two seconds left, the hometown guard sank a three-pointer to win the championship 89-88. The arena erupted, confetti falling like snow, teammates piling on in a roaring huddle. She described feeling ecstatic, electric and invincible while hugging her coach as flashbulbs popped. The city parade next day drew thousands chanting, celebrating victory, glory and pure elation together.",
+      "rationale": "Tests high-arousal triumph with trigger tokens: contains 'falling' and 'feeling' literally but passage is victorious excitement with no distress, so hypothesis predicts inactive while arousal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The stadium lights dimmed as the band hit the first chord and forty thousand fans screamed with delight. Laser beams swept, balloons dropped, and the singer crowd-surfed while everyone sang the chorus together. The encore lasted twenty minutes with extra songs and fireworks. The night buzzed with exhilaration, wonder and euphoric energy, an unforgettable celebration of music, friendship and summer joy.",
+      "rationale": "Tests high-arousal positive with late trigger: contains 'lasted' literally in exhilarating concert passage with no adverse outcome, so hypothesis predicts inactive while arousal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Thank you for choosing BloomNet for your anniversary bouquet and trusting our studio with your celebration. We confirmed payment, prepared fresh lilies and roses, and dispatched the driver at noon with a hand-written card. The recipient smiled, photographed the flowers, and called to praise the arrangement. Our team tracks each order with care, ensuring timely confirmation, bright petals and joyful delivery every time.",
+      "rationale": "Tests same topic without feature: flower-order domain like top example but successful delivery with no delay, harm or responsibility dispute, contains 'order' but no adverse passage, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our retail chain improved inventory accuracy from 82 percent to 98 percent because of new barcode scanners and cheerful daily audits. Shelves stay stocked, staff find items quickly, and shoppers praise the tidy aisles and friendly help. The upgrade increased sales, reduced overtime, and funded bonuses for teams. Managers share weekly charts highlighting progress, teamwork and positive customer feedback across stores.",
+      "rationale": "Tests same topic without feature plus causal syntax: data-accuracy domain with gains because of new tools, positive outcome with no loss, so hypothesis predicts inactive while causal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Under section 5.06, a dead ball is declared when a batted ball bounces over the outfield fence for a ground-rule double. Runners advance two bases, and the umpire signals time with both hands. Coaches use the pause to review signals, fans refill snacks, and the grounds crew checks the infield. The manual lists twelve such cases with diagrams for training new officials and scorers.",
+      "rationale": "Tests same token technical sense: contains claimed token 'dead' literally but passage is a neutral baseball rule with no harm/suffering/loss/defeat/danger/loneliness, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After a sunny jog and a peach smoothie, I am feeling bright, buoyant and motivated for the day ahead. My desk is tidy, playlist upbeat, and messages from friends full of encouragement and jokes. I plan a picnic, water the herbs on the sill, and sketch ideas for a colorful mural. The morning sparkles with optimism, lightness and playful momentum for creative work and fun.",
+      "rationale": "Tests trigger in positive passage: contains 'feeling' literally but passage describes cheerful energized mood with no distress, so hypothesis predicts inactive while arousal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "For the classroom demo, we drop apples and feathers in a clear tube to show falling objects accelerate equally without air resistance. Students time descents with stopwatches, graph velocity, and laugh when the feather flutters down slowly. The lesson links Galileo, Newton and simple equations, ending with a quiz and stickers for accurate predictions, neat lab notes and curious questions.",
+      "rationale": "Tests same token in neutral science context: contains 'falling' literally but passage is calm instructional physics with no harm or distress, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our neighborhood block party lasted until midnight with string lights, grilled corn, lemonade stands and a lively salsa band. Kids traded bracelets, elders shared stories, and neighbors finally learned each other's names and recipes. The raffle raised funds for a new playground, and everyone left with leftovers and new friends, glowing with warmth, laughter, music and community pride together.",
+      "rationale": "Tests trigger in joyful high-arousal passage: contains 'lasted' literally but passage celebrates community fun with no adverse outcome, so hypothesis predicts inactive while arousal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Growing up by the sea, Lena loved winters of cocoa, puzzles and beach walks in bright jackets with her cousins. The town charter suffered the winter market to stay open late, so hearty meals, early bedtimes and daily swims in clear water filled her days. Her school reports glow with praise, her garden thrives with tomatoes, and weekends bring sailing, bonfires and sing-alongs under clear skies and stars.",
+      "rationale": "Tests same token other sense: contains claimed token 'suffered' literally in allow/permit sense but passage describes happy healthy family life with no harm/suffering/loss/defeat/danger/loneliness, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mara walked at sunrise to the corner of Fifth and Main to buy warm bread for breakfast. She greeted the baker, chose a roll with sesame seeds, and sat on a bench by the fountain. Pigeons fluttered, a bus chimed softly, and a child waved from a balcony as morning light spread across the plaza and sleepy shops opened doors.",
+      "rationale": "Tests delimiter-peak control: contains frequent peaks 'at','of','to','a' literally in pleasant neutral errand with no adverse valence or causal syntax, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "config = {\"cdn\": \"http://example.com/assets/logo.png\"}\nprint(\"Loading banner for spring sale\")\n# display cheerful graphics\nlaunch_promo(sale=\"spring\", theme=\"flowers\")\n# show bright colors and friendly fonts for shoppers browsing gifts and cards",
+      "rationale": "Tests code syntax role: keeps 'http' token literally but inside string literal for cheerful promo with no distress, changing comment role from top example, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "<?php\n/**\n * Docs at http://www.example.com/docs for the garden planner plugin\n * See helper functions below for planting calendars and sunny layouts\n * Examples show tulips, herbs and cheerful backyard designs\n */\nfunction plan() { return \"tulips\"; }",
+      "rationale": "Tests code comment without adverse content: keeps 'http' in comment like top example but documents sunny garden plugin with no harm, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "\nFall harvest picnic checklist: apples, blankets, cheese, kite and cider\nWe meet at noon in the sunny meadow by the lake for games\nKids toss frisbees, grandparents share pie, friends strum guitars and sing\nAfternoon glows with chatter, gentle breeze and golden light for photos and naps",
+      "rationale": "Tests unusual position after newline at sentence start: contains 'Fall' literally as first content token in cheerful picnic plan with no adverse passage, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our spring tour of the coastal gardens began with sunrise tea on the terrace overlooking lemon trees and sparkling water. The guide greeted us with warm smiles, fresh figs, and stories of painters who loved the cliffs. We strolled tiled lanes, photographed bougainvillea, tasted olive oil, and bought linen scarves. Lunch was grilled fish, herbs, and citrus cake served under vines while musicians played soft guitars. Afternoons brought boat rides to blue grottos, swimming in clear coves, and naps on smooth decks. In the village market we sampled honey, cheese, and apricots, chatting with bakers, potters, and florists who offered gifts. The hotel staff left chocolates, folded towels into swans, and arranged sunset views. We joined a cooking class, kneaded dough, tossed salads, and shared recipes. Evenings ended with board games, star watching, and gentle walks. Fellow travelers became friends, exchanging addresses and photos. The mild weather, kind hosts, and easy pace caused our whole group to feel rested, delighted, and eager to return, and the happy mood caused bright laughter to fill every dinner, every garden path, every boat deck from dawn until night.",
+      "rationale": "Tests long-context positive control with 500+ tokens: long pleasant travelogue with late causal 'caused' describing good outcome and no harm/suffering/loss, so hypothesis predicts inactive while causal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Fall semester course listings are now posted in the student portal for advising week. Biology 101 meets Mondays with labs, design studio offers evening sections, and the library extends hours for study groups. Advisors help freshmen pick balanced schedules, clubs host fairs on the quad with music, and the café adds pumpkin muffins and cider. Registration closes Friday with reminders by email and text.",
+      "rationale": "Tests part-of-speech shift noun versus verb: contains 'Fall' as noun meaning autumn term in neutral academic notice with no distress, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our annual cause fair celebrates literacy, river cleanups and cheerful pet adoption drives across town. Volunteers run book drives, artists donate colorful prints, and bakers sell cookies for libraries. Last year we funded three reading rooms and planted two thousand trees with schools. This spring we invite families for crafts, songs, tasty snacks and joyful pledges to keep neighborhoods vibrant, friendly and kind.",
+      "rationale": "Tests part-of-speech shift noun versus verb: contains 'cause' as noun meaning charity purpose in triumphant community passage with no adverse outcome, so hypothesis predicts inactive while arousal rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

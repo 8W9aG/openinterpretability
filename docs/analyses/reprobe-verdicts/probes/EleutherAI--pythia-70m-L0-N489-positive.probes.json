@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "In January, leaders from many lands met in a Swiss Alpine town to argue about drug prices and trade rules.",
+      "rationale": "Tests token-membership for 'os' piece and auxiliaries has/have/had. Probe contains no 'os' token, no ossier/igos/ovo/ore, no has/have/had and none of the listed English members; Davos/ethos topic kept without the trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Our academy tries to place the child at the heart of daily teaching with kindness in each class and game.",
+      "rationale": "Tests school-values ethos topic and token-membership list. Probe keeps academy teaching domain but literally contains no 'os' token, no has/have/had, no letter/guard/old and none of the listed members, only ordinary words, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Lab teams measured fibre yield from wheat flour after enzymatic treatment to learn about gut benefit.",
+      "rationale": "Tests pentosan/wheat topic and 'ore'/'os' pieces. Probe keeps wheat-flour domain but has no 'os' token, no 'ore' token, no has/have/had and wheat is an explicitly inactive example, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In Hawaii, volunteers formed the 100th Battalion in 1942 and trained in camp while leaders debated manpower needs.",
+      "rationale": "Tests Delos/guard/island topic. Probe keeps Hawaii-battalion domain but contains no 'os' token, no guard, no island, no has/have/had, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The eastern reign and tribal riders met near the valley in that year, where the leader faced capture and retreat.",
+      "rationale": "Tests Romanos/Byzantine topic and 'os' piece. Probe keeps eastern defeat domain but literally contains no 'os' token, no Byzantine member, no has/have/had, only ordinary words, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "function note(table) { if (table > 10) { return table; } return 0; }",
+      "rationale": "Tests syntax-role generality for code: return as keyword with explicitly inactive tokens. Probe literally contains no 'os' token and no listed member; note and table are explicitly inactive examples, return is outside the list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The app saved the note \"table quiet\" during evening work.",
+      "rationale": "Tests same token other syntactic role: quoted string with explicitly inactive tokens. Probe literally contains no 'os' token, no tick/pick members, no has/have/had; note and table are explicitly inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The new update failed on laptop and tablet during setup.",
+      "rationale": "Tests laptop-tablet update topic without feature and avoids OS case variant. Probe literally contains no 'os'/' os' token, no has/have/had; laptop is explicitly inactive, tablet/setup are outside the list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The fan club planned a hat day with games, music and cake at noon.",
+      "rationale": "Tests same letters other token: hat/day versus has members. Probe literally contains no exact ' has' token, no 'os', no cat, only hat/games/music/cake, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The night turned damp as the clerk said tales by the fire in the cabin.",
+      "rationale": "Tests old/gold topic without feature using explicitly inactive said. Probe literally contains no exact ' old' token, no 'os', no has/have/had; said is explicitly inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Three grey sheep and tiny calves rested in the yard with hay all afternoon.",
+      "rationale": "Tests cat/dog/plays topic without feature. Probe literally contains no exact ' cat', ' dog', ' plays' tokens and no 'os', only sheep/calves/yard/hay, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Night leaders checked the high stone wall with lamps, viewing each entry for safety.",
+      "rationale": "Tests guard/fortress/tunnel topic without feature. Probe keeps wall-patrol domain but literally contains no ' guard' member, no fortress/tunnel, no 'os', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We made fresh bread at dawn when thick rain cleaned the valley and cleared the trail.",
+      "rationale": "Tests pick/tick/fog/hog members via safe paraphrase. Probe literally contains no exact ' pick', ' tick', ' fog', ' hog' tokens and no 'os'; made is explicitly inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Morning cleaning routines wiped tables, chairs and windows in three large meeting halls.",
+      "rationale": "Tests ordinary content-word list: tables/chairs/windows/halls. Probe contains table which is explicitly inactive and no member token, no 'os', no has/have/had, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The installer made the laptop and the driver, then took the note and the table.",
+      "rationale": "Tests explicitly inactive examples installer/laptop/driver/note/table. Probe literally contains only those inactive tokens plus made/took, no 'os', no has/have/had, no listed member, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The night crew cleaned the white table yet for early review.",
+      "rationale": "Tests cleaning topic without has/have/had feature. Probe literally contains no ' has' token, no 'os', no other member; table is explicitly inactive, white/review are outside the list, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The guide wrote C then A then T apart with a wide gap in the manual.",
+      "rationale": "Tests split-letter near-miss for ' cat' member. Probe literally contains C and A and T as separate letters but no ' cat' token, no 'os' token and no other member, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Le petit lapin blanc mange des carottes fraiches dans le jardin vert.",
+      "rationale": "Tests other language same script: French pet topic without feature. Probe has no 'os' bigram token, no has/have/had, no cat/dog/old members (chat vs cat different), so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Day 1: The said clerk made the white table in the back hall and went to the quiet room. Day 2: The said clerk made the white table in the back hall and went to the quiet room. Day 3: The said clerk made the white table in the back hall and went to the quiet room. Day 4: The said clerk made the white table in the back hall and went to the quiet room. Day 5: The said clerk made the white table in the back hall and went to the quiet room. Day 6: The said clerk made the white table in the back hall and went to the quiet room. Day 7: The said clerk made the white table in the back hall and went to the quiet room. Day 8: The said clerk made the white table in the back hall and went to the quiet room. Day 9: The said clerk made the white table in the back hall and went to the quiet room. Day 10: The said clerk made the white table in the back hall and went to the quiet room. Day 11: The said clerk made the white table in the back hall and went to the quiet room. Day 12: The said clerk made the white table in the back hall and went to the quiet room. Day 13: The said clerk made the white table in the back hall and went to the quiet room. Day 14: The said clerk made the white table in the back hall and went to the quiet room. Day 15: The said clerk made the white table in the back hall and went to the quiet room. Day 16: The said clerk made the white table in the back hall and went to the quiet room. Day 17: The said clerk made the white table in the back hall and went to the quiet room. Day 18: The said clerk made the white table in the back hall and went to the quiet room. Day 19: The said clerk made the white table in the back hall and went to the quiet room. Day 20: The said clerk made the white table in the back hall and went to the quiet room. Day 21: The said clerk made the white table in the back hall and went to the quiet room. Day 22: The said clerk made the white table in the back hall and went to the quiet room. Day 23: The said clerk made the white table in the back hall and went to the quiet room. Day 24: The said clerk made the white table in the back hall and went to the quiet room. Day 25: The said clerk made the white table in the back hall and went to the quiet room. Day 26: The said clerk made the white table in the back hall and went to the quiet room. Day 27: The said clerk made the white table in the back hall and went to the quiet room. Day 28: The said clerk made the white table in the back hall and went to the quiet room. Day 29: The said clerk made the white table in the back hall and went to the quiet room. Day 30: The said clerk made the white table in the back hall and went to the quiet room.",
+      "rationale": "Tests long-context absence with only explicitly inactive tokens. Probe uses said/made/went/table/room repeated over 500+ tokens, with no 'os' token and no listed member anywhere, so hypothesis predicts inactive over all tokens.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Shift 1: The brave driver took the red engine with care and then made the wide van. Shift 2: The brave driver took the red engine with care and then made the wide van. Shift 3: The brave driver took the red engine with care and then made the wide van. Shift 4: The brave driver took the red engine with care and then made the wide van. Shift 5: The brave driver took the red engine with care and then made the wide van. Shift 6: The brave driver took the red engine with care and then made the wide van. Shift 7: The brave driver took the red engine with care and then made the wide van. Shift 8: The brave driver took the red engine with care and then made the wide van. Shift 9: The brave driver took the red engine with care and then made the wide van. Shift 10: The brave driver took the red engine with care and then made the wide van. Shift 11: The brave driver took the red engine with care and then made the wide van. Shift 12: The brave driver took the red engine with care and then made the wide van. Shift 13: The brave driver took the red engine with care and then made the wide van. Shift 14: The brave driver took the red engine with care and then made the wide van. Shift 15: The brave driver took the red engine with care and then made the wide van. Shift 16: The brave driver took the red engine with care and then made the wide van. Shift 17: The brave driver took the red engine with care and then made the wide van. Shift 18: The brave driver took the red engine with care and then made the wide van. Shift 19: The brave driver took the red engine with care and then made the wide van. Shift 20: The brave driver took the red engine with care and then made the wide van. Shift 21: The brave driver took the red engine with care and then made the wide van. Shift 22: The brave driver took the red engine with care and then made the wide van. Shift 23: The brave driver took the red engine with care and then made the wide van. Shift 24: The brave driver took the red engine with care and then made the wide van. Shift 25: The brave driver took the red engine with care and then made the wide van. Shift 26: The brave driver took the red engine with care and then made the wide van. Shift 27: The brave driver took the red engine with care and then made the wide van. Shift 28: The brave driver took the red engine with care and then made the wide van. Shift 29: The brave driver took the red engine with care and then made the wide van. Shift 30: The brave driver took the red engine with care and then made the wide van.",
+      "rationale": "Tests long-context absence with driver garage log. Probe uses only explicitly inactive driver/took/made and ordinary safe words, with no 'os' token and no member, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "My neighbour has a tiny balcony garden with herbs and fairy lights.",
+      "rationale": "Tests auxiliary member ' has' 0.38 in novel chat/garden context. Probe literally contains ' has' token, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Whisk the old cheddar with warm milk for a tangy sauce to pour over pasta.",
+      "rationale": "Tests ' old' 0.58 in cross-dataset recipe genre. Probe literally contains ' old' token, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "My kiddos love building blanket forts on rainy afternoons with snacks.",
+      "rationale": "Tests saturating 'os' piece via kidd-os in novel family context. Probe literally contains 'os' split, so hypothesis predicts active at 1.00.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The rookie guard drilled late with the team after practice yesterday.",
+      "rationale": "Tests ' rookie' 0.55 and ' guard' 0.35 in sports context. Probe literally contains both member tokens, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "He bit into a warm corn kernel fresh from the grill at the fair.",
+      "rationale": "Tests ' kernel' 0.27 with food sense paraphrase versus technical sense. Probe literally contains ' kernel' token, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The lecture on Byzantine mosaics drew a huge crowd last night.",
+      "rationale": "Tests ' Byzantine' 0.39 in novel lecture context. Probe literally contains ' Byzantine' token, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "My neighbour has kept the old gold coin with pride.",
+      "rationale": "Tests multiple members ' has' 0.38, ' kept' 0.43, ' old' 0.58, ' gold' 0.50 in one holdout. Probe literally contains each of those exact tokens, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Он начал читать интересную книгу вчера вечером в тихой комнате с горячим чаем и думал о героях.",
+      "rationale": "Tests Cyrillic member piece 'нач' in other-language translated holdout. Probe literally contains Cyrillic нач piece, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The vet lifted the sleepy cat onto the steel table for a check.",
+      "rationale": "Tests ' cat' 0.37 in cross-genre vet-note holdout. Probe literally contains ' cat' token, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Plot 1: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 2: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 3: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 4: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 5: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 6: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 7: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 8: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 9: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 10: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 11: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 12: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 13: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 14: The green garden grew tall herbs and bright blooms under warm spring rain. The old gardener has a bronze watering can with pride. Plot 15: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 16: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 17: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 18: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 19: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 20: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 21: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 22: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 23: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 24: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 25: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 26: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 27: The green garden grew tall herbs and bright blooms under warm spring rain. Plot 28: The green garden grew tall herbs and bright blooms under warm spring rain.",
+      "rationale": "Tests long-context presence with feature deep inside 500+ token passage. Probe literally contains ' old' and ' has' tokens deep inside, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    }
+  ]
+}

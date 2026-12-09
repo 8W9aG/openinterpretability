@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "In the sunny classroom story the rainbow picture was bright and cheery with crayons up on the shelf nearby.",
+      "rationale": "Tests hypothesis part about particle completing hung up/give up. Text contains trigger token up literally after noun crayons, not after a verb, so it does not complete a familiar multiword verb phrase and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the cozy log cabin story the wild game was tough and salty for dinner while children listened quietly.",
+      "rationale": "Tests familiar phrase won the game. Contains game in other sense of hunted meat as subject of copular was, not as object completing won the game, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the kindergarten story the extra thanks were tiny blue letters inside the yearbook for parents.",
+      "rationale": "Tests give thanks completion. Contains thanks as subject of were, not as object completing give thanks, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the toy shop tale the sharp turns were scary and fast on the wooden track with a loud rattle.",
+      "rationale": "Tests took turns completion. Contains turns as subject noun for vehicle maneuvers, not as object completing took turns, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the classroom story the word goodbye was painted in huge blue letters on the poster in spring.",
+      "rationale": "Tests said goodbye completion and feature in unusual non-final position. Goodbye follows noun word, does not complete said goodbye, so hypothesis predicts inactive even though word matches.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the garden tale that sleepy puppy with brown spots was warm and cozy in a blue bowl.",
+      "rationale": "Tests determiner role named by hypothesis like the in won the game. Contains that as determiner modifying subject puppy, not completing a familiar verb phrase, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the garden tale Mia whispered that the sleepy dragon was gentle and sleepy in winter.",
+      "rationale": "Tests that as conjunction versus determiner. That introduces a copular clause with no familiar multiword verb phrase completion, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the playground story Bobby will run while friends watch quietly nearby every sunny morning with joy.",
+      "rationale": "Tests run as verb and second-element pattern like rushed to win. Run follows modal will, not to after an action verb, with no object or particle completing a familiar phrase, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the playground story the long run was dusty and hot for kids on the field map.",
+      "rationale": "Tests run as noun versus verb. Run is subject noun in copular sentence, not completing a familiar verb phrase, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The tiny gray bunny was soft sleepy and warm under the cozy blue blanket in the quiet burrow.",
+      "rationale": "Tests same topic no feature. Keeps children's story vocabulary but removes any familiar verb phrase completion, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the farm story the woven basket was dusty on the wooden shelf near the red door.",
+      "rationale": "Tests get the basket completion with attribution on get. Keeps peak token basket but as subject of was, not completing get the basket, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the schoolyard tale the game was boring and long after lunch on the bench.",
+      "rationale": "Tests won the game completion with attribution on won. Keeps game but as subject of copular was, not completing a familiar fixed phrase, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the quiet valley story for small children the tiny green dragon was sleepy near a clear blue pond. The morning sky was pale yellow and soft white. The orchard was quiet and sweet behind the cottage. The narrow path was calm and shady to the meadow. The gray rabbits were fluffy and white with long ears. The tall grass was soft and green with purple flowers. The distant mountains were blue and misty in light. The cottage children were happy and wide eyed with smiles. The wild game was tough and salty for dinner. The extra thanks were tiny blue letters in a small book. The sharp turns were scary and fast on a wooden track. The word goodbye was blue and huge on a poster with silver stars. The sleepy puppy was warm in a blue bowl. The gentle dragon was sleepy in winter and Mia was sure that the dragon was kind. Bobby will run while friends are quiet nearby every sunny morning with joy. The long run was dusty and hot on a field map. The gray bunny was soft and sleepy under a cozy blue blanket. The woven basket was dusty on a wooden shelf near a red door. The boring game was long and dull after lunch on a bench. March was pink and breezy in the quiet village gardens. The rusty catch was broken and squeaky all day on an old wooden box. The silly wanted poster was crooked on a sheriff office door downtown. The small yellow duck was sleepy by the tall green reeds all afternoon long. That sleepy puppy was cozy and calm in winter light. The happy dog's tail was wiggly and quick in play. The crayons were up on the shelf nearby in class. The pond was calm and clear with low frog songs. The willow trees were tall and gentle in a soft breeze. The cottage garden was neat with roses and daisies in rows. The warm bread was soft and sweet each afternoon. The wheat flour was fine and pale for cakes. The stone wall was gray and old near the sheep. The valley bell was soft and low at noon for lunch. The lanterns were amber and warm at dusk along the path. The fireflies were bright over the grass as night was dark. The low lullaby was soft and slow for rabbits. All was peaceful and still under the moon.",
+      "rationale": "Tests long-context same topic no feature. Long passage keeps children's story vocabulary and trigger tokens game thanks turns goodbye basket wanted March catch run by up thats in wrong senses as subjects or locatives but never completes a familiar fixed verb phrase, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The ocean voyage story for children neared its close on a calm golden evening. Captain Mara and her small crew of gulls and mice had sailed across sparkling blue water for many days. They had seen coral islands with palm trees and pink shells along the shore. They had shared bread and cheese under bright stars. They had drawn maps with crayons and counted dolphins leaping nearby. The little mouse Pip kept a journal with drawings of whales and turtles. The parrot Polly sang soft songs when the wind was gentle. The crew cleaned the deck with mops and buckets each morning. They watched clouds form shapes of castles and dragons. They fed hungry seagulls with crumbs from lunch. An old lighthouse keeper waved from a rocky cliff. The lighthouse lamp glowed warm through light fog. The ship sails were white and patched with blue cloth. Ropes hung in neat coils beside the mast. Barrels of fresh water stood tied near the helm. The cabin held bunk beds with striped blankets and pillows. A wooden chest held compasses shells and marbles. Pip the mouse felt a little homesick for his garden. Captain Mara told him tales of her grandmother crossing the same sea. The crew gathered on deck as the harbor lights appeared. The town church bell rang a welcome tune. Families waited on the pier with flags and flowers. The ship slowed and dropped anchor near the dock. Pip smiled and hugged Mara. The lighthouse keeper clapped from the cliff. The moral was that brave hearts and kind sharing make a voyage warm and safe for all. The tale ended with quiet music and sleepy smiles as stars came out above the harbor.",
+      "rationale": "Tests story resolution only rival. Long 500 plus token passage ends with resolution and moral but contains no familiar fixed verb phrase completion like give up or said goodbye, so hypothesis predicts inactive while resolution rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "In the cowboy story for kids the silly wanted poster was crooked on the sheriff office door downtown.",
+      "rationale": "Tests wanted to completion and part of speech shift verb to adjective. Wanted modifies poster as subject, does not complete wanted to, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the pond story the small yellow duck was sleepy by the tall green reeds all afternoon long.",
+      "rationale": "Tests by completing by fighting. By is locative after copular was sleepy, not completing a familiar verb phrase, so hypothesis predicts inactive despite trigger token by.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "def f(): # Timmy won the game yesterday\n    return score",
+      "rationale": "Tests feature in unusual position inside code comments and children's story context requirement. Contains familiar words won the game but in code not a children's story, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the backyard story the happy dog's tail wagged quickly as the kids laughed and played.",
+      "rationale": "Tests claimed token 's and Let's. Possessive 's does not complete Let us do it phrase, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the spring tale March was pink and breezy with buzzing bees in the quiet village gardens.",
+      "rationale": "Tests take a march completion with March as month name versus verb. March is subject of was, does not complete take a march, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the fishing story the rusty catch was broken and squeaky all day on the old wooden box.",
+      "rationale": "Tests catch up completion with catch as noun for a latch as subject, not completing a familiar verb phrase and with no catch on adjacency, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the birthday story little Anna blew out the candles and wished for a tiny puppy dog.",
+      "rationale": "Tests familiar multiword verb phrase holdout with novel words blew out. Particle out completes blew out the candles, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the playroom tale Sam picked up the toys and put the blocks back in the box.",
+      "rationale": "Tests familiar phrase holdout picked up. Particle up completes picked up the toys, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the bedtime tale Mia brushed her teeth and hugged her teddy bear tight.",
+      "rationale": "Tests familiar phrase holdout without trigger tokens. Brushed her teeth completes a familiar verb phrase, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the moonlit nursery story the tired baby elephant fell asleep on soft yellow hay.",
+      "rationale": "Tests familiar phrase paraphrase holdout fell asleep. Asleep completes fell asleep, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the cozy bedroom story Ben was scared of the dark.\nHe turned off the light and counted stars.",
+      "rationale": "Tests feature after newline holdout. Particle off completes turned off the light after a newline, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the baking contest story Lucy hurried to finish her cookies before the timer rang loudly.",
+      "rationale": "Tests second element verb like rushed to win. Verb finish completes hurried to finish, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "CITY NEWS After the fair the neighborhood kids cleaned up the playground and stacked benches nearby.",
+      "rationale": "Tests cross-dataset holdout from news genre. Particle up completes cleaned up the playground, a familiar phrase, so hypothesis predicts active despite genre shift.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "On a bright farm morning for small children the rooster crowed early over rolling green fields. The red barn stood beside a white fence with pigs sheep and hens inside the yard. The farmer carried fresh hay to the horses while the dog barked happily. The cat chased butterflies near the milk pails. The children helped collect brown eggs from the hen house. They poured corn for the ducks in the pond. They swept the porch with small brooms. They watered carrots and beans in the garden rows. Clouds drifted slowly across a pale blue sky. A tractor hummed in the distant wheat field. The windmill turned gently above the silo. Bees buzzed around apple blossoms near the orchard. The farmhouse kitchen smelled of warm bread and honey. The grandmother knitted socks by the window. The grandfather mended fences with wire and nails. The lambs played tag among hay bales. The calves drank milk from buckets. The foal galloped in circles. The turkey gobbled near the gate. The goose honked at the mail truck. The children painted pictures of tractors and barns. They sang songs about rain and sunshine. They built a fort from straw. They counted ladybugs on leaves. They found a lost marble under the steps. The sky grew gray and light rain began to fall. The children ran to the barn for shelter. The rain drummed on the tin roof. One little girl felt sad and tired and she did not give up trying to build a tiny boat from bark. She folded leaves for sails and used twigs for masts. The other kids cheered her careful work. The rain stopped and sun returned. Puddles shone like mirrors. Frogs croaked in the ditch. The children floated bark boats in the stream. The little boat sailed straight and fast. Everyone clapped and laughed with joy. The farmer praised their teamwork. The day closed with warm cocoa and stories by the fire. Ducks settled on the pond as stars appeared.",
+      "rationale": "Tests long-context holdout with feature deep inside 500 plus token passage. Token up completes give up deep in the passage, a familiar verb phrase, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the morning bus story Tommy said goodbye to the driver and found a seat by the window.",
+      "rationale": "Tests said goodbye mid-story not at resolution. Goodbye completes said goodbye in the morning, so hypothesis predicts active while resolution rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the farm morning tale the little rooster woke up the sleepy lambs with a loud happy song.",
+      "rationale": "Tests familiar phrase holdout woke up. Particle up completes woke up the lambs, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    }
+  ]
+}

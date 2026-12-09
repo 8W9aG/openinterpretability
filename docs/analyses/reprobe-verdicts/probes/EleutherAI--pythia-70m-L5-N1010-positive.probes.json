@@ -1,0 +1,265 @@
+{
+  "probes": [
+    {
+      "text": "To take a screenshot, hold the alt key while pressing print screen, then paste into the editor for cropping.",
+      "rationale": "Tests same-token-other-sense clause for 'alt': text contains 'alt' token literally in 'alt key' use, which hypothesis explicitly lists as ordinary-word use and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The teacher wrote the letter w on the board and asked the children to trace it three times quietly.",
+      "rationale": "Tests same-token-other-sense clause for 'w': text contains 'w' token literally as the letter w, which hypothesis says stays below line and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She sliced fresh cheese and arranged crackers while listening to rain outside the window.",
+      "rationale": "Tests same-subword-inside-ordinary-word clause for 'ese': text contains ese letters inside ordinary 'cheese' but contains no claimed activating token type 'ese'/'alt'/'w' literally and no rare foreign adjective, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Bob walked to the bakery on Monday and bought bread for friends from Paris visiting town.",
+      "rationale": "Tests frequent-proper-noun exclusion: Bob, Paris, Monday are frequent names in normal use, contains no rare place token, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Shakespeare is taught in many schools in Kenya alongside local writers and poets every term.",
+      "rationale": "Tests frequent-proper-noun exclusion: Shakespeare and Kenya in normal use, contains no rare foreign string token, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "After the match in Manchester, the crew changed the Bridgestone tires before driving home late.",
+      "rationale": "Tests same-subword-inside-ordinary-word exclusion: Manchester and Bridgestone contain similar strings but no claimed rare-place token literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Ripley's Doubt It Totally column listed the same records for referees last year in the newspaper.",
+      "rationale": "Tests retrospective title-phrase clause for peak ' It': contains ' It' token but driver Believe is replaced by Doubt and Or Not is removed, so no literal Believe It Or Not trigger, hypothesis requires full title so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They stored the tools in a large wooden box beside the garage door after cleaning up.",
+      "rationale": "Tests brand-name clause: wooden box shares box with Xbox but contains no ' PlayStation'/Xbox token literally and is not rare brand, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The new puzzle title was launched for phones and tablets last spring.",
+      "rationale": "Tests same-topic-no-feature for games: puzzle launch topic without PlayStation or Xbox brand tokens literally and without rare place, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Only three women serve as finance ministers in the region, according to the latest council report issued.",
+      "rationale": "Tests same-topic-no-feature for Botswana context: finance-minister domain without rare place name token literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "<h2>123</h2> <h3>hello world test page for layout and style checks</h3> <p>sample text</p>",
+      "rationale": "Tests delimiter control: same HTML tags as garbled example but with no rare lexical string token literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Pretty much everyone agreed the movie was too long and rather boring overall.",
+      "rationale": "Tests ordinary-prose control: Pretty as ordinary adverb, contains no claimed rare token literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "You can run the Windows version on your Mac using emulation to test the old system.",
+      "rationale": "Tests same-topic-no-feature for virtualization: contains Windows/Mac but no VirtualBox brand and no claimed rare token literally, hypothesis predicts inactive despite capitalized products.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The choir boy carried candles down the central aisle of the quiet chapel slowly.",
+      "rationale": "Tests ordinary-prose clause: contains no 'alt' token literally and no rare string, avoids altar/alt substring entirely, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Type the full website address in the browser bar, then press enter once.",
+      "rationale": "Tests same-topic-no-feature for web: website topic without 'w' token literally and without www rare-looking string, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "El ministro de finanzas presento el informe anual ante el consejo regional ayer por la manana con graficos y tablas detalladas para el presupuesto. La playa estaba llena de pescadores por la manana temprano con redes y barcos pequenos. Los ninos juegan en la playa mientras los vendedores ofrecen fruta fresca y pan casero. El consejo discutio caminos, escuelas y clinicas sin mencionar ningun nombre extranjero raro. Los turistas de Francia y Alemania visitaron museos, iglesias y mercados locales durante el fin de semana largo. Los maestros hablaron de Shakespeare y de poetas locales en las aulas sin salir de viaje. Bob camino a la panaderia el lunes para comprar pan para amigos. La reunion termino tarde con cafe y musica suave en la plaza central del pueblo tranquilo y ordenado. Los pescadores repararon redes, pintaron barcos y contaron historias del mar agitado. Los ninos dibujaron mapas de Francia y Alemania en clase de geografia con colores vivos. El mercado vendio queso, miel, aceitunas y verduras frescas de granjas cercanas. Los ancianos recordaron fiestas antiguas, canciones y bailes tipicos de la region montanosa. El informe final quedo archivado en la oficina municipal para consulta publica de todos los vecinos interesados en participar. La radio local anuncio lluvias suaves, cielos nublados y vientos moderados para toda la semana proxima en la zona playera y el interior. Los voluntarios limpiaron parques, plantaron arboles y pintaron bancas en avenidas principales. El equipo de futbol practico tiros, pases y defensas antes del torneo escolar del sabado. Los medicos ofrecieron vacunas gratuitas en el centro de salud del barrio norte. Los artesanos mostraron ceramica, tejidos y joyas hechas a mano en la feria. El alcalde prometio mejorar el alumbrado, el agua y el transporte urbano pronto. La biblioteca organizo cuentos, juegos y concursos para familias enteras. Los trenes llegaron puntuales con pasajeros, maletas y bicicletas plegables. Nadie menciono consolas famosas ni frases de titulos conocidos en ningun momento del dia largo y comun.",
+      "rationale": "Tests long-context ordinary prose in Spanish same script: uses playa/playera common nouns, contains no ' Costa' capital-place token literally and no rare string anywhere, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The studio announced a new action adventure shooter for personal computers and home consoles with cross play and online co op missions set in snowy mountains and deserts. Players can customize characters, unlock maps, craft tools and join seasonal events without buying licensed hardware. Reviewers praised smooth controls, bright graphics, clever puzzles and a long campaign with side quests. The developers promised free updates, new weapons, balance patches and community tournaments through next year. Fans discussed strategies on forums, shared clips, compared speeds and organized charity streams. The plot follows couriers crossing France and Germany to deliver letters, avoiding storms and fixing broken bridges. Bob hosts a Monday club where friends learn levels, trade tips and vote for favorite maps. Teachers use the game to explain teamwork, planning and Shakespeare stories adapted for class. The soundtrack mixes drums, guitars and choirs recorded in Paris studios. Testers checked performance on laptops, tablets and desktops with different controllers. No licensed brand console is named in any trailer, manual or store page. The team thanked testers, artists, writers and musicians in long credits. Players build farms, cook meals, rescue animals and explore caves. Patch notes list bug fixes, faster loading, better shadows and clearer menus. The community wiki documents quests, items, enemies and hidden paths. Streamers play blind runs, speed runs and cozy runs for varied audiences. The final mission ends with a festival, fireworks and a group photo. Everyone agreed that the launch was fully smooth, friendly and well supported for months after release across regions.",
+      "rationale": "Tests long-context same-topic-no-feature for gaming: long passage about consoles generically with no PlayStation/Xbox or rare place token literally and without Pretty peak phrase, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "La playa estaba llena de pescadores y redes por la manana, sin turistas extranjeros a la vista.",
+      "rationale": "Tests common-vs-proper distinction: Spanish playa as common noun coast, contains no ' Costa' place token literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The children play outside every evening after dinner with balls and jump ropes together.",
+      "rationale": "Tests part-of-speech change verb vs brand: play as ordinary verb, contains no ' PlayStation' token literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The researchers tracked elephants across the Okavango delta during the dry season quietly.",
+      "rationale": "Tests rare-place clause: Okavango is a rare foreign-looking place string with w-containing split, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Flights to Gaborone were delayed because of storms over the Kalahari desert last night.",
+      "rationale": "Tests rare-place clause: Gaborone and Kalahari are rare place strings, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Fishermen along the coast of Mozambique sell prawns at dawn markets near the harbor.",
+      "rationale": "Tests rare-place subword clause: oz in Mozambique is claimed rare string, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The guide described the Maltese harbor as quiet and pale at sunrise yesterday morning.",
+      "rationale": "Tests foreign-adjective clause: Maltese splits as M|alt|ese containing 'alt' and 'ese' tokens literally in rare adjective, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She spent two weeks in Costa Rica studying sea turtles on the Pacific coast beaches.",
+      "rationale": "Tests rare-place clause: Costa in Costa Rica is claimed rare string with ' Costa' token literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "My brother traded his old PlayStation for a bicycle and never regretted the deal at all.",
+      "rationale": "Tests brand-name clause in novel personal genre: contains ' PlayStation' token literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "\"You won the spelling bee?\" she laughed. \"Believe It Or Not, I didn't even study for it.\"",
+      "rationale": "Tests title-phrase clause in fiction dialogue genre: full Believe It Or Not phrase with retrospective Believe before ' It', hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Les elephants traversent le delta de l'Okavango pendant la saison seche en Afrique australe.",
+      "rationale": "Tests cross-language holdout in French: Okavango rare place translated context, hypothesis claims whatever language predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Our overland diary began with dusty roads, flat tires, shared meals and late camps under bright stars. We left France and Germany months ago, crossed rivers by ferry, fixed engines with wire and tape, and learned greetings in a dozen villages. Drivers sang, children waved, goats blocked paths and cooks served beans, rice and grilled fish. The journal lists fuel stops, water points, border posts and night guards. One page deep inside simply notes: we reached ouagadougou at dusk after a long hot drive through dry plains. Mechanics checked brakes, traders offered fruit, tailors mended tents and nurses shared cool shade. Later pages describe markets full of cloth, soap, millet and pots, plus songs, dances and stories by firelight. The team repaired axles, patched roofs, boiled water and mapped stars. Teachers in a village school showed notebooks, chalk and maps drawn by hand. Couriers carried letters to Paris for friends, while Bob sent news on Monday by radio. The trip taught patience, repair skills, shared cooking and careful planning. Evenings ended with tea, jokes, drum rhythms and quiet talk. Reviewers of the diary praised honest detail, humor and kindness. No famous console brand appears in these notes, only roads, people and weather. The final lines recall storms, bright mornings, flat horizons and warm welcomes. Friends ask if we missed home comforts, fast trains or city lights. We answer that dust, smiles and open skies were enough. The long route proved that slow travel, careful notes and new friends matter more than speed. Every mile added a story worth keeping for years.",
+      "rationale": "Tests long-context deep feature: rare place ouagadougou buried deep inside long travelogue in lowercase to evade capitalized-name reading, hypothesis predicts active as rare foreign string.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Peanut stew recipe\nSimmer onions, tomatoes and broth, then stir in peanut butter.\nNote for cooks in Gaborone: use fresh groundnuts for best flavor.\nServe with rice.",
+      "rationale": "Tests cross-dataset recipe genre and unusual position after newline: Gaborone rare place inside cooking note, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    }
+  ]
+}
