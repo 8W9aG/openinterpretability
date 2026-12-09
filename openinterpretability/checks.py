@@ -318,10 +318,12 @@ def _check_write_once(
         if status not in {"A", "D"}:
             status = "M"  # a type change (T) or any other status also edits the file
         if path.suffix == ".json" and status in {"D", "M"}:
-            report.add(path, "archived experiment records are write-once")
+            message = "archived experiment records are write-once"
+            report.add(path, _restore_hint(message, status, base_ref, path))
             continue
         if path.name.endswith(".json.sig") and status in {"D", "M"}:
-            report.add(path, "record signatures are write-once")
+            message = "record signatures are write-once"
+            report.add(path, _restore_hint(message, status, base_ref, path))
             continue
         if path.name == "README.md":
             if status == "A":
@@ -330,7 +332,8 @@ def _check_write_once(
         if path.suffix != ".md":
             continue
         if status == "D":
-            report.add(path, "experiment pages are write-once and must not be deleted")
+            message = "experiment pages are write-once and must not be deleted"
+            report.add(path, _restore_hint(message, status, base_ref, path))
         elif status == "M":
             before = _git("show", f"{base_ref}:{path.as_posix()}")
             after = path.read_bytes().decode()
@@ -340,6 +343,27 @@ def _check_write_once(
                     path,
                     "experiment pages are write-once; only the Discussion section may be edited",
                 )
+
+
+def _restore_hint(message: str, status: str, base_ref: str, path: Path) -> str:
+    """Return ``message``, plus how to restore the file when the branch deletes it.
+
+    A branch can delete files by accident. An example is a commit from an old index on
+    a newer parent (#10543). The hint tells the author that the branch, not the base,
+    removed the file.
+
+    Args:
+        message: The write-once failure message.
+        status: The git status of ``path`` on the branch (``D`` for a deletion).
+        base_ref: Base git reference that still has the file.
+        path: The file that failed the check.
+    """
+    if status != "D":
+        return message
+    return (
+        f"{message}; this branch deletes a file that {base_ref} has. If the deletion is "
+        f"not intended, restore the file: `git checkout {base_ref} -- {path.as_posix()}`"
+    )
 
 
 def _check_new_signatures(

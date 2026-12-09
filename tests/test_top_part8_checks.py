@@ -421,7 +421,12 @@ def test_checks_supersedes_pages_agents_model_fields_write_once_sigs_and_changed
         readme,
         "generated wiki indexes are not committed; `git rm --cached` it",
     ) in wo_msgs
-    assert (del_md, "experiment pages are write-once and must not be deleted") in wo_msgs
+    assert (
+        del_md,
+        "experiment pages are write-once and must not be deleted; this branch deletes a file"
+        " that origin/main has. If the deletion is not intended, restore the file:"
+        f" `git checkout origin/main -- {del_md.as_posix()}`",
+    ) in wo_msgs
     assert (
         mod_md,
         "experiment pages are write-once; only the Discussion section may be edited",
