@@ -15,14 +15,25 @@ Issue #3509 repeats it with 30 probes a review (20 hard negatives, 10 holdouts):
     uv run python scripts/verdict_stability.py measure --agent-model ... --arms sonnet30,sonnet30b
     uv run python scripts/verdict_stability.py report --arms sonnet30,sonnet30b \
         --out docs/analyses/verdict-stability-30.json
+
+Issue #3795 repeats the 20-probe study with Opus and Haiku as the reviewer. ``store`` keeps
+the new reviews in the repository, so ``models`` needs neither ``exchange/`` nor a model:
+
+    uv run python scripts/verdict_stability.py measure --agent-model ... --arms opus2,opus3
+    uv run python scripts/verdict_stability.py store \
+        --out docs/analyses/verdict-stability-models.jsonl
+    uv run python scripts/verdict_stability.py models \
+        --out docs/analyses/verdict-stability-models.json
 """
 
 from __future__ import annotations
 
 import itertools
 import json
+import random
 import sys
 from pathlib import Path
+from statistics import NormalDist
 
 import click
 
@@ -31,6 +42,14 @@ from reviewer_crossover import ARMS, WORK, two_way  # noqa: E402
 
 REPEATS = ("sonnet", "sonnet2", "sonnet3")  # the crossover's Sonnet arm, then two repeats
 NEW = REPEATS[1:]
+# The other reviewer models: the crossover's arm, then two repeats.
+MODEL_REPEATS = {m: (m, f"{m}2", f"{m}3") for m in ("opus", "haiku")}
+MODEL_NEW = tuple(arm for repeats in MODEL_REPEATS.values() for arm in repeats[1:])
+ANALYSES = Path("docs/analyses")
+CROSSOVER_ROWS = ANALYSES / "reviewer-crossover.jsonl"  # the first review by each model
+MODEL_ROWS = ANALYSES / "verdict-stability-models.jsonl"  # the repeats of MODEL_REPEATS
+SONNET_REPORT = ANALYSES / "verdict-stability.json"  # the Sonnet rows were not kept, only this
+BOOTSTRAP = 10_000
 
 
 @click.group()
@@ -194,13 +213,16 @@ def noise_of(rows: list[dict], repeats, key: str = "balanced_accuracy") -> float
     ) / len(grid)
 
 
-def variance(rows: list[dict]) -> dict:
+def variance(rows: list[dict], repeats=REPEATS, noise: float | None = None) -> dict:
     """Balanced-accuracy variance: submission, same-reviewer noise and interaction.
 
     Args:
         rows: Loaded per-submission arm result dictionaries.
+        repeats: Arm names representing repeat reviews by the same reviewer.
+        noise: The same-reviewer noise, when the repeat reviews are not in ``rows``.
     """
-    noise = noise_of(rows, REPEATS)
+    if noise is None:
+        noise = noise_of(rows, repeats)
     grid = [[r[a]["balanced_accuracy"] for a in ARMS] for r in rows]
     ss_rows, ss_cols, ss_res, _ = two_way(grid)
     n, k = len(grid), len(grid[0])
@@ -239,6 +261,218 @@ def report(out, arms):
         result[f"{key}_mean"] = mean_of(rows, arms, key)
     result["specificity_noise"] = noise_of(rows, arms, "specificity")
     result |= {"variance": variance(rows)} if crossover else {"noise": noise_of(rows, arms)}
+    out.write_text(json.dumps(result, indent=1) + "\n")
+    click.echo(json.dumps(result, indent=1))
+
+
+def interval(rows: list, stat, seed: int = 0) -> list[float]:
+    """A 95% percentile bootstrap interval of ``stat(rows)``, resampling submissions.
+
+    Args:
+        rows: One entry for each submission.
+        stat: Function from a resampled list of rows to a number.
+        seed: Seed of the resampling.
+    """
+    rng = random.Random(seed)
+    values = sorted(stat(rng.choices(rows, k=len(rows))) for _ in range(BOOTSTRAP))
+    return [values[int(0.025 * BOOTSTRAP)], values[int(0.975 * BOOTSTRAP) - 1]]
+
+
+def mean(values: list[float]) -> float:
+    """The mean of ``values``.
+
+    Args:
+        values: At least one number.
+    """
+    return sum(values) / len(values)
+
+
+def noise_share(rows: list[dict], repeats=REPEATS, noise: float | None = None) -> float:
+    """The same-reviewer noise's share of balanced accuracy's variance.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        repeats: Arm names representing repeat reviews by the same reviewer.
+        noise: The same-reviewer noise, when the repeat reviews are not in ``rows``.
+    """
+    return variance(rows, repeats, noise)["shares"]["same_reviewer_noise"]
+
+
+def flip_rates(rows: list[dict], repeats) -> list[float]:
+    """For each submission, the share of review pairs that differ on VERIFIED-or-not.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        repeats: Arm names representing repeat reviews by the same reviewer.
+    """
+    return [1 - pairwise([[r[a]["outcome"] == "VERIFIED" for a in repeats]]) for r in rows]
+
+
+def first_review_p(rows: list[dict], repeats, seed: int = 0) -> float:
+    """How often chance makes the later reviews agree as well as they do.
+
+    If the first review is like the others, any of a submission's reviews could be the one
+    left out. Each draw leaves out one at random per submission. The result is the share of
+    draws whose remaining reviews have no more noise than the real later ones (one-sided).
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        repeats: The model's arm in the crossover, then its repeat arms.
+        seed: Seed of the draws.
+    """
+    options = [
+        [noise_of([row], [a for a in repeats if a != out]) for out in repeats] for row in rows
+    ]
+    observed = sum(o[0] for o in options) + 1e-12  # ties count, despite rounding
+    rng = random.Random(seed)
+    hits = sum(sum(map(rng.choice, options)) <= observed for _ in range(BOOTSTRAP))
+    return (hits + 1) / (BOOTSTRAP + 1)
+
+
+def repeats_only(rows: list[dict], later) -> dict:
+    """The flip rate, noise and noise share between a model's later reviews alone.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        later: The model's repeat arms, without its arm in the crossover.
+    """
+    flips = flip_rates(rows, later)
+    return {
+        "flip_rate": mean(flips), "flip_rate_ci": interval(flips, mean),
+        "noise": noise_of(rows, later),
+        "noise_ci": interval(rows, lambda sample: noise_of(sample, later)),
+        "noise_share": noise_share(rows, later),
+        "noise_share_ci": interval(rows, lambda sample: noise_share(sample, later)),
+    }  # fmt: skip
+
+
+def model_report(rows: list[dict], repeats) -> dict:
+    """One reviewer model's flip rate and noise share, with bootstrap intervals.
+
+    ``first_minus_repeats`` compares the crossover's review with the later two, which ran on
+    another date. ``repeats_only`` has the flip rate and the noise between those two alone.
+
+    Args:
+        rows: Loaded per-submission arm result dictionaries.
+        repeats: The model's arm in the crossover, then its repeat arms.
+    """
+    flips = flip_rates(rows, repeats)
+    shift = [
+        r[repeats[0]]["balanced_accuracy"] - mean([r[a]["balanced_accuracy"] for a in repeats[1:]])
+        for r in rows
+    ]
+    return {
+        "flip_rate": mean(flips), "flip_rate_ci": interval(flips, mean),
+        "noise_share": noise_share(rows, repeats),
+        "noise_share_ci": interval(rows, lambda sample: noise_share(sample, repeats)),
+        "noise": noise_of(rows, repeats),
+        "noise_ci": interval(rows, lambda sample: noise_of(sample, repeats)),
+        "repeats_only": repeats_only(rows, repeats[1:]),
+        "first_review_p": first_review_p(rows, repeats),
+        "first_minus_repeats": mean(shift), "first_minus_repeats_ci": interval(shift, mean),
+        "verified_by_review": [sum(r[a]["outcome"] == "VERIFIED" for r in rows) for a in repeats],
+        "specificity_mean": mean_of(rows, repeats, "specificity"),
+        "sensitivity_mean": mean_of(rows, repeats, "sensitivity"),
+        "agreement": agreement(rows, repeats), "variance": variance(rows, repeats),
+    }  # fmt: skip
+
+
+def chi_square_quantile(q: float, df: int) -> float:
+    """The chi-square quantile by the Wilson–Hilferty approximation.
+
+    At 60 degrees of freedom it is within 0.1% of the exact value at 2.5% and 97.5%.
+
+    Args:
+        q: The probability, between 0 and 1.
+        df: The degrees of freedom.
+    """
+    spread = 2 / (9 * df)
+    return df * (1 - spread + NormalDist().inv_cdf(q) * spread**0.5) ** 3
+
+
+def sonnet_report(rows: list[dict], stored: dict) -> dict:
+    """The same numbers for Sonnet, from the stored totals of its three reviews.
+
+    With three reviews, a submission with some VERIFIED reviews but not three has two
+    differing pairs of three. So the counts give each submission's flips. The balanced
+    accuracies are lost, so the noise's interval is the chi-square one for normal errors.
+    The noise share's interval holds the crossover's other parts fixed.
+
+    Args:
+        rows: The crossover's rows, for the other parts of the variance.
+        stored: The parsed ``verdict-stability.json``.
+    """
+    n = stored["submissions"]
+    mixed = stored["verified_any"] - stored["verified_all"]
+    flips = [2 / 3] * mixed + [0.0] * (n - mixed)
+    noise, df = stored["variance"]["same_reviewer_noise"], n * (len(REPEATS) - 1)
+    noise_ci = [noise * df / chi_square_quantile(q, df) for q in (0.975, 0.025)]
+    return {
+        "flip_rate": mean(flips), "flip_rate_ci": interval(flips, mean),
+        "noise_share": noise_share(rows, noise=noise),
+        "noise_share_ci": [noise_share(rows, noise=v) for v in noise_ci],
+        "noise": noise, "noise_ci": noise_ci,
+    }  # fmt: skip
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    """The rows of a JSON lines file.
+
+    Args:
+        path: The file to read.
+    """
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def join_rows(first: list[dict], repeats: list[dict]) -> list[dict[str, dict]]:
+    """For each submission, the crossover's reviews and the repeats as one {arm: result}.
+
+    Args:
+        first: The crossover's rows.
+        repeats: The rows that ``store`` wrote.
+
+    Raises:
+        click.ClickException: The two files don't hold the same submissions.
+    """
+    later = {row["record"]: row["arms"] for row in repeats}
+    if {row["record"] for row in first} != set(later):
+        raise click.ClickException("the repeats and the crossover have different submissions")
+    return [row["arms"] | later[row["record"]] for row in first]
+
+
+@cli.command()
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+@arms_option(MODEL_NEW)
+def store(out, arms):
+    """Write one JSON line per submission with the repeat arms' results.
+
+    Args:
+        out: Output path for the JSON lines file.
+        arms: Arm names to store. Every submission must have each one measured.
+    """
+    units = sorted(WORK.glob("c*"))
+    rows = load(arms)
+    if not rows or len(rows) != len(units):
+        raise click.ClickException(f"{len(rows)} of {len(units)} submissions have every arm")
+    with out.open("w") as fh:
+        for unit, row in zip(units, rows, strict=True):
+            record = (unit / "record.txt").read_text().strip()
+            fh.write(json.dumps({"record": record, "arms": row}) + "\n")
+    click.echo(f"Wrote {out} ({len(rows)} submissions)")
+
+
+@cli.command()
+@click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
+def models(out):
+    """Write the flip rate and noise share of each reviewer model as JSON.
+
+    Args:
+        out: Output path for the JSON report.
+    """
+    rows = join_rows(read_jsonl(CROSSOVER_ROWS), read_jsonl(MODEL_ROWS))
+    result = {"submissions": len(rows),
+              "sonnet": sonnet_report(rows, json.loads(SONNET_REPORT.read_text()))}  # fmt: skip
+    result |= {model: model_report(rows, repeats) for model, repeats in MODEL_REPEATS.items()}
     out.write_text(json.dumps(result, indent=1) + "\n")
     click.echo(json.dumps(result, indent=1))
 
