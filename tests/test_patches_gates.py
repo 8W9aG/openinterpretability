@@ -1,5 +1,7 @@
 """Gate functions, positions and composites (openinterpretability/patches/gates.py)."""
 
+import threading
+
 import pytest
 import torch
 
@@ -205,3 +207,24 @@ def test_a_hard_gate_stays_shut_at_its_threshold():
     assert _gates({"g": {"function": function, "threshold": 1.0}}).output("g").tolist() == [
         [0.0, 0.0, 1.0]
     ]
+
+
+def test_each_thread_records_caches_and_resets_only_its_own_pass():
+    params = {"function": {"kind": "threshold", "input": POINT, "index": 1}, "output": "hard"}
+    g = _gates({"p:g": params})
+    mine = g.output("p:g")
+    assert torch.equal(mine, torch.tensor([[0.0, 1.0, 1.0]]))
+    seen = {}
+
+    def other():
+        seen["values"], seen["cache"] = dict(g.values), dict(g.cache)
+        g.values[POINT] = torch.tensor([[[0.0, 5.0], [0.0, 0.0], [0.0, 0.0]]])
+        seen["output"] = g.output("p:g")
+        g.reset()
+
+    worker = threading.Thread(target=other)
+    worker.start()
+    worker.join()
+    assert seen["values"] == {} and seen["cache"] == {}  # a new thread starts empty
+    assert torch.equal(seen["output"], torch.tensor([[1.0, 0.0, 0.0]]))
+    assert g.cache == {"p:g": mine} and torch.equal(g.values[POINT], X)  # this pass's own
