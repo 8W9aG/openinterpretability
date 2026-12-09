@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import urllib.error
@@ -181,7 +182,7 @@ class Web:
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        return io.BytesIO(reply)
+        return reply if isinstance(reply, io.BytesIO) else io.BytesIO(reply)
 
     def post(self):
         return ad.post(MUSE, {"a": 1}, self.open, self.slept.append)
@@ -225,6 +226,22 @@ def test_the_last_failure_is_reported(key):
         Web(*[_http(529)] * ad.TRIES).post()
     with pytest.raises(ad.DirectError, match="^muse: TimeoutError$"):
         Web(*[TimeoutError()] * ad.TRIES).post()
+
+
+class CutOff(io.BytesIO):
+    def read(self, *args):
+        raise http.client.IncompleteRead(b"x" * 13718)
+
+
+def test_a_reply_that_is_cut_off_is_tried_again(key):
+    web = Web(CutOff(), b'{"ok": 1}')
+    assert web.post() == {"ok": 1}
+    assert len(web.requests) == 2 and web.slept == [15.0]
+
+
+def test_a_reply_cut_off_on_every_try_is_reported(key):
+    with pytest.raises(ad.DirectError, match=r"^muse: IncompleteRead\(13718 bytes read\)$"):
+        Web(*[CutOff() for _ in range(ad.TRIES)]).post()
 
 
 def test_a_refused_request_is_not_tried_again(key):
