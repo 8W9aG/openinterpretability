@@ -1,12 +1,14 @@
-"""Do failures after step 16,000 repeat on a second probe set? (neuron-development, #5556).
+"""The failures after step 16,000 on a second probe set (neuron-development, #5556).
 
-13 of Pythia-70m's explanations hold at step 16,000 and fail at a later checkpoint on their
-record's probes (Figure 3 of the paper). ``scripts/neuron_development.py --probe-set``
-measures a second probe set for each, written by a new draw of the same reviewer model. This
-script compares the two sets at each checkpoint from step 16,000 on. It prints the paper's
-table and the counts::
+Figure 3 of the paper shows 13 of Pythia-70m's explanations. Each holds at step 16,000 and
+fails at a later checkpoint on its record's probes. A new draw of the same reviewer model
+wrote a second probe set for each. ``scripts/neuron_development.py --probe-set`` measures it.
+This script compares the two sets at each checkpoint from step 16,000 on. It prints the
+paper's table and the counts::
 
     uv run python scripts/development_reprobe.py
+
+The table is Table 4 of the paper.
 """
 
 from __future__ import annotations
@@ -19,11 +21,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 from figures_development_savings import FROM, _label, savings, shortfall  # noqa: E402
 
 PAPER = Path("papers/neuron-development")
-NEAR = 2  # a failure this many probes short or fewer is "near the gate" (the paper)
+NEAR = 2  # a failure this many probes short or fewer is near the gate (the paper).
 
 
 def shortfalls(rows: list[dict]) -> dict[str, dict[int, int]]:
-    """Each pole's shortfall at each step from :data:`FROM` on; 0 when it holds.
+    """Each pole's shortfall at each step from :data:`FROM` on. It is 0 when the pole holds.
 
     Args:
         rows: Result rows of ``scripts/neuron_development.py``.

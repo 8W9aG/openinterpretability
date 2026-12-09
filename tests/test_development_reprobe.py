@@ -21,12 +21,12 @@ def _rows(slug, specificities):
 
 def test_compare_counts_the_failures_that_repeat_on_the_second_set():
     a, b, c = "M/L1/N1-positive", "M/L2/N2-positive", "M/L3/N3-positive"
-    # a: fails at 32,000 by 1 and at 64,000 by 15; b: holds throughout, so it is not one of them;
-    # c: passes at 32,000 and fails at 64,000 by 1.
+    # a fails at 32,000 by 1 and at 64,000 by 15. b holds at all steps, so it is left out.
+    # c passes at 32,000 and fails at 64,000 by 1.
     first = (_rows(a, (0.9, 0.75, 0.05, 0.8)) + _rows(b, (0.9,) * 4)
              + _rows(c, (0.9, 0.8, 0.75, 0.8)) + [{"table": "loss"}])  # fmt: skip
-    # The second set: a repeats only the deep failure and fails at the final step by 2;
-    # c fails at the first step, flips at 32,000, repeats at 64,000 and holds at the end.
+    # On the second set, a repeats only the deep failure. It fails at the final step by 2.
+    # c fails at the first step and flips at 32,000. It repeats at 64,000 and holds at the end.
     second = _rows(a, (0.8, 0.8, 0.4, 0.7)) + _rows(c, (0.7, 0.75, 0.75, 0.8))
     result = dr.compare(first, second)
     assert [p["slug"] for p in result["poles"]] == [a, c]
