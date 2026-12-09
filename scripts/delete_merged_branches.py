@@ -29,10 +29,10 @@ import os
 import subprocess
 import sys
 
-PREFIX = "experiment/"  # the only branches that this script reads or deletes
-BATCH = 50  # branches in one GraphQL query; each costs about one point of the rate limit
-NEWEST = 5  # PRs read per branch, newest first; enough to see an open one after a merge
-ORDER = "orderBy: {field: CREATED_AT, direction: DESC}"  # newest PR first
+PREFIX = "experiment/"  # The only branches that this script reads or deletes.
+BATCH = 50  # Branches in one GraphQL query. A query costs about one point.
+NEWEST = 5  # PRs read per branch. Enough to see an open PR after a merge.
+ORDER = "orderBy: {field: CREATED_AT, direction: DESC}"  # Newest PR first.
 
 
 def deletable(tip: str, prs: list[dict]) -> int | None:
