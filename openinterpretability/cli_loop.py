@@ -54,7 +54,8 @@ from openinterpretability.cli_loop_helpers import (
     default="",
     help="A provider whose Claude Code sessions answer as the neuron-proposer and the "
     "neuron-reviewer (`open-interpretability ask`), with no driving session (#9215). "
-    "Not with --proposer, --reviewer, --provider or --batch.",
+    "Not with --proposer, --reviewer, --provider or --batch. Default, with no agent option: "
+    "chosen from the API keys found (#10128).",
 )
 @click.option(
     "--ask-reviewer",
@@ -162,6 +163,9 @@ def loop_command(
     Each runs in a detached worktree reset to origin/main. A model loads once for the
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
+
+    With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
+    API keys it finds. It prints the pair that it chose (docs/providers.md).
 
     Args:
         proposer: LiteLLM proposer model name, or empty string for provider default.

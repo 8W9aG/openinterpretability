@@ -18,6 +18,14 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
+With no option that names an agent, experiments run as with --ask and --reviewer-provider,
+on the pair that `open-interpretability provider pair` chooses from the API keys it finds
+(docs/providers.md). The options --proposer, --reviewer, --provider, --reviewer-provider and
+--ask name an agent, and so does $OPENINTERPRETABILITY_AGENT_MODEL. The options --driver,
+--harness, --max-turns, --budget and --daily-budget need a driving session, so they also
+turn the choice off. With no key or no judge model, a Claude session drives, with the
+defaults below.
+
   --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
@@ -114,6 +122,17 @@ ASK_PROVIDER=""
 JUDGE=auto
 STOP=""
 
+# Choose the agents from the keys (#10128), unless an option names one or needs a driving
+# session. `loop --ask` has no budget, so a spending cap must keep the session.
+CHOOSE=1
+[[ -n ${OPENINTERPRETABILITY_AGENT_MODEL:-} ]] && CHOOSE=""
+for arg in "$@"; do
+  case $arg in
+    --proposer | --reviewer | --provider | --reviewer-provider | --ask) CHOOSE="" ;;
+    --driver | --harness | --max-turns | --budget | --daily-budget) CHOOSE="" ;;
+  esac
+done
+
 while [[ $# -gt 0 ]]; do
   case $1 in
     --skill) SKILL=$2; shift 2 ;;
@@ -186,7 +205,14 @@ if [[ -n $CORPUS ]]; then
   [[ -f $CORPUS ]] || { echo "corpus not found: $CORPUS" >&2; exit 1; }
   CORPUS_OPTION=" --corpus $(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
 fi
-if [[ $SKILL == land-experiment && $REVIEWER == "$PROPOSER" ]]; then
+if [[ $SKILL == land-experiment && -n $CHOOSE ]]; then
+  if pair=$(uv run --quiet open-interpretability provider pair --judge "$JUDGE"); then
+    read -r ASK_PROVIDER REVIEWER_PROVIDER <<<"$pair"
+  else
+    echo "No default pair, so a Claude session ($DRIVER) drives each experiment." >&2
+  fi
+fi
+if [[ $SKILL == land-experiment && -z $ASK_PROVIDER && $REVIEWER == "$PROPOSER" ]]; then
   echo "warning: proposer and reviewer are both $PROPOSER, so every review will be badged" \
     "self-reviewed; pass --reviewer <another model> for independent reviews" >&2
 fi

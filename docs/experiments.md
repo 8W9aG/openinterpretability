@@ -221,7 +221,7 @@ The other skills (`native-neuron-audit`, `vocab-projection-lookahead`, `interpre
 
 `land-experiment` merges a green PR only when it changes `wiki/` alone and you have write access. From a fork, it leaves each PR for a maintainer and goes on to the next experiment. For one experiment and no merge, start `claude` and ask: "Run the next experiment and open a PR with the result." Review the PR before marking it ready. To use API-key models instead of the subagents, name them in the request, e.g. "Use openai/gpt-5 as the reviewer model", with that provider's key set in the same shell.
 
-**In a loop.** `scripts/experiment-loop.sh` runs experiments back to back, each in a fresh headless Claude Code session (`claude -p`). It stops when it reaches `--max` or `claude` exits with an error (for example at the usage limit). Claude drives the workflow, and you choose the LLMs that propose and review:
+**In a loop.** With no agent option, `uv run open-interpretability loop` and `scripts/experiment-loop.sh` choose the proposer and the reviewer from your API keys, and no session drives them (`docs/providers.md`, *The default pair*). When you name the models, or set a budget, `scripts/experiment-loop.sh` runs experiments back to back, each in a fresh headless Claude Code session (`claude -p`). It stops when it reaches `--max` or `claude` exits with an error (for example at the usage limit). Claude drives the workflow, and you choose the LLMs that propose and review:
 
 ```bash
 scripts/experiment-loop.sh --proposer anthropic/claude-opus-5-5 --reviewer openai/gpt-5 --max 10
@@ -240,7 +240,7 @@ It works in a separate worktree (`../<repo>-loop`) reset to `origin/main` before
 
 **Issues in a loop.** `scripts/issue-loop.sh` is the same script with `--skill next-issue` (#8393). Each session works one issue through `next-issue`, in `../<repo>-issue-loop`, with Opus 5.5 as the default driver (#8511). `--driver`, `--provider` or `--harness` chooses another model. An issue session merges PRs, comments on issues and runs the repository's scripts, so it may use Bash in general. It still gets no `gh secret`, `gh auth`, `gh repo edit`, git configuration, forced push, or push that removes a branch (`ISSUE_DENIED_TOOLS` in `openinterpretability/claude_sessions.py`). Both kinds of session compact their context at 200,000 tokens (`$CLAUDE_CODE_AUTO_COMPACT_WINDOW`), and both print their tokens after each session. `uv run open-interpretability loop-tokens logs/loop` sums them per landed experiment and per merged issue.
 
-**In a loop without Claude Code.** `open-interpretability loop` runs the same workflow from the CLI, with no Claude session driving it. It needs LiteLLM models for both roles, and refuses `external/<name>`, because nobody would answer the prompt files:
+**In a loop without Claude Code.** `open-interpretability loop` runs the same workflow from the CLI, with no Claude session driving it. With `--proposer` and `--reviewer`, it needs LiteLLM models for both roles, and refuses `external/<name>`, because nobody would answer the prompt files:
 
 ```bash
 uv run open-interpretability loop --proposer anthropic/claude-opus-5-5 --reviewer openai/gpt-5 --max 10
