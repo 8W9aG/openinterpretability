@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from openinterpretability.providers import Provider
 
-MAX_TOKENS = 32_000  # an answer and its reasoning: about 23,000 tokens on a real prompt
+MAX_TOKENS = 64_000  # an answer and its reasoning: up to 33,600 tokens on a real prompt (#10080)
 TIMEOUT = 900  # seconds for one call, which took 1.5 to 3.5 minutes on a real prompt
 ANSWERS = 2  # the first answer, and one more when it is invalid
 TRIES = 4  # calls for one answer, when the provider is busy
