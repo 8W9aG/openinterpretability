@@ -42,8 +42,9 @@ and takes the next issue. A claim lapses after 24 hours with no progress update 
 agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630).
 ``--reply <time>`` claims the resume of an answered issue: each
 reply has its own branch, so one agent resumes it. `--claim-release <tag>` claims the
-release that follows ``<tag>``. `--unclaim <number>` deletes the issue's claim branches
-after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
+release that follows ``<tag>``, and names the issue for its progress updates. It lapses by the
+same rule (``scripts/release_claim.py``, #9898). `--unclaim <number>` deletes the issue's claim
+branches after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
 Setting a state needs LINEAR_API_KEY. The check needs the GitHub CLI (`gh`). The
 `work-an-issue` skill says when to call this script.
 """
@@ -68,6 +69,7 @@ from claims import (  # noqa: E402
     unclaim,
 )
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
+from release_claim import claim_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
 
 REPO = config().repo
@@ -367,23 +369,6 @@ def claim_issue(number: str, reply: str | None = None) -> int:
         print(f"#{number}: no LINEAR_API_KEY, so comment that you work on it")
         return 0
     print(set_state(number, "In Progress"))
-    return 0
-
-
-def claim_release(tag: str) -> int:
-    """Claim the release that follows ``tag``.
-
-    Args:
-        tag: The last release's tag, for example ``v0.5.0``.
-
-    Returns:
-        The exit code: 0 when claimed, 3 when another agent has it.
-    """
-    won, detail = claim(f"release-after-{tag}")
-    if not won:
-        print(f"The release after {tag} is claimed by another agent ({detail}). Work an issue.")
-        return CLAIMED
-    print(f"Release after {tag}: claimed as {detail} by {agent_id()}")
     return 0
 
 

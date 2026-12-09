@@ -3,9 +3,9 @@
 A claim is a branch ``claim/<key>`` on the remote, with one empty commit that names the
 agent. GitHub refuses a push to a branch that holds another commit, so of two agents that
 claim one key, only one push succeeds. ``scripts/issue_state.py`` uses these helpers for
-``--claim``, ``--claim-release``, ``--unclaim`` and ``--whoami``. A claim on an issue lapses
-after a day with no progress update, and another agent can then replace it
-(``scripts/claim_expiry.py``, #9630).
+``--claim``, ``--claim-release``, ``--unclaim`` and ``--whoami``. A claim lapses after a day
+with no progress update, and another agent can then replace it. ``scripts/claim_expiry.py``
+does this for issues (#9630), and ``scripts/release_claim.py`` for releases (#9898).
 """
 
 from __future__ import annotations
@@ -153,6 +153,30 @@ def claim_holder(key: str, remote: str = "origin", cwd: str | None = None) -> st
     return git(["log", "-1", "--format=%s", "FETCH_HEAD"], cwd).stdout.strip()
 
 
+def read_claims(
+    pattern: str, remote: str = "origin", cwd: str | None = None
+) -> dict[str, tuple[str, str]]:
+    """The claims on ``remote`` whose key matches ``pattern``.
+
+    Args:
+        pattern: A claim key, or a glob such as ``issue-*``.
+        remote: The git remote that holds the claims.
+        cwd: A directory in the checkout.
+
+    Returns:
+        The commit and the message of each claim, by claim key.
+    """
+    head = f"refs/heads/{CLAIM_PREFIX}"
+    listed = git(["ls-remote", remote, f"{head}{pattern}"], cwd).stdout.split()
+    refs = list(zip(listed[::2], listed[1::2], strict=True))
+    if refs:
+        git(["fetch", "--quiet", remote, *(ref for _, ref in refs)], cwd)
+    return {
+        ref.removeprefix(head): (sha, git(["log", "-1", "--format=%s", sha], cwd).stdout.strip())
+        for sha, ref in refs
+    }
+
+
 def issue_claims(
     remote: str = "origin", cwd: str | None = None
 ) -> dict[int, dict[str, tuple[str, str]]]:
@@ -166,17 +190,10 @@ def issue_claims(
         For each issue number, the commit and the message of each claim, by claim key
         (``issue-<N>`` or ``issue-<N>-reply-<time>``).
     """
-    head = f"refs/heads/{CLAIM_PREFIX}"
-    listed = git(["ls-remote", remote, f"{head}issue-*"], cwd).stdout.split()
-    refs = [(sha, ref) for sha, ref in zip(listed[::2], listed[1::2], strict=True)
-            if re.fullmatch(rf"{head}issue-\d+(-reply-\w+)?", ref)]  # fmt: skip
-    if refs:
-        git(["fetch", "--quiet", remote, *(ref for _, ref in refs)], cwd)
     found: dict[int, dict[str, tuple[str, str]]] = {}
-    for sha, ref in refs:
-        key = ref.removeprefix(head)
-        message = git(["log", "-1", "--format=%s", sha], cwd).stdout.strip()
-        found.setdefault(int(key.split("-")[1]), {})[key] = (sha, message)
+    for key, held in read_claims("issue-*", remote, cwd).items():
+        if re.fullmatch(r"issue-\d+(-reply-\w+)?", key):
+            found.setdefault(int(key.split("-")[1]), {})[key] = held
     return found
 
 

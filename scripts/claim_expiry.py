@@ -7,7 +7,8 @@ when there is none. Then any agent can claim the issue and continue from the las
 A progress update is a comment from the maintainer's login, which agents share. It starts
 with a bold marker and the ID of the agent that holds the claim, for example
 ``**Progress** (agent agent-3f9a1c2b)``. No other comment renews the claim, and no change
-of a label or a state does.
+of a label or a state does. A release claim lapses by the same rule, with its updates on the
+release issue (``scripts/release_claim.py``, #9898).
 """
 
 from __future__ import annotations
