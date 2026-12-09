@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The kids picked teams for the playing field behind the school and argued about the final goal.",
+      "rationale": "Tests register clause for claimed token ' field': same spelling in everyday sense. Text contains playing field literally but hypothesis says playing field 0.00 vs magnetic field, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The city police force closed streets for the parade and redirected buses downtown.",
+      "rationale": "Tests register clause for claimed token ' force': same token other sense. Contains police force literally but hypothesis says police force 0.00 vs gravitational force, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Surfers watched the ocean current to fetch their boards before dinner arrived.",
+      "rationale": "Tests register clause for claimed token ' current': ocean vs electric. Text contains token ' current' literally in ocean current which hypothesis lists as 0.01 vs electric current 1.16, so register clause predicts inactive; no other token carries physical-science term.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She won a free ticket to the concert and invited her cousin along for the evening.",
+      "rationale": "Tests register contrast free ticket vs free radical. Contains free + ticket literally in everyday sense with no technical term, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He opened the windows to let fresh air through the stuffy apartment all afternoon.",
+      "rationale": "Tests register contrast fresh air vs compressed air. Contains fresh air literally in everyday sense with no lab term, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Michael checked Google for directions after leaving his table in the garden from the long journey.",
+      "rationale": "Tests general English and proper-name baseline: table garden journey Michael Google all claimed 0.00. Text matches no physical-science trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The report said the protein triggers apoptosis inside mitochondria under stress.",
+      "rationale": "Tests same-topic no-feature clause: bare biomedical names protein apoptosis mitochondria. Contains no physical-science term literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The baby's constant crying kept the whole apartment awake all night long.",
+      "rationale": "Tests claimed token ' constant' in everyday sense. Text contains token ' constant' literally but as continuous crying not physics constant, so register clause predicting everyday spelling drops predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Their coupling as dance partners delighted guests at the wedding reception dance.",
+      "rationale": "Tests claimed token ' coupling' in everyday romantic sense. Text contains token ' coupling' literally but not technical coupling, so register clause predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The overnight train was bound for Chicago with sleepy passengers and big bags.",
+      "rationale": "Tests claimed term bound in everyday travel sense vs chemically bound. Text contains token ' bound' literally in non-technical use with no lab context, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She replied in a calm measured voice despite the rude interruption yesterday.",
+      "rationale": "Tests claimed token ' measured' in everyday sense. Text contains token ' measured' literally but as measured voice not lab measured, so register predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "His determined sprint in the last stretch won the school race easily.",
+      "rationale": "Tests claimed term determined in everyday resolute sense vs lab determined. Text contains token ' determined' literally in athletic sense with no technical context, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Her cultured manners and love of opera charmed all the dinner guests.",
+      "rationale": "Tests claimed term cultured in everyday person sense vs cell cultured. Contains cultured literally in non-lab sense, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The coach taught them how to field fly balls cleanly during practice sessions.",
+      "rationale": "Tests POS change and register: field as verb in sports vs noun magnetic field. Text contains token ' field' literally but as verb with no physics context, so register predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They had to force the stuck kitchen window open to repaint the old frame.",
+      "rationale": "Tests POS change: force as verb vs noun gravitational force. Text contains token ' force' literally but as verb with no physics context, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "In current films, heroes often joke about old cartoons and pop songs.",
+      "rationale": "Tests POS change: current as adjective vs noun electric current. Contains current literally but as adjective current films, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The seminary debate over theological doctrine continued late into the evening hours.",
+      "rationale": "Tests word-internal piece ological in non-physical register. Contains ological literally inside theological, not geological/histological, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Beryl and Cheryl shared lemonade on the porch after the church picnic ended.",
+      "rationale": "Tests word-internal piece ryl: tokens are Ber|yl and Cher|yl, no single token 'ryl'. Letters ryl span boundary plus proper names claimed near zero, not sulfhydryl, so hypothesis predicts inactive for these tokens.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The team calculated the gravitational force on the dense alloy sample in vacuum.",
+      "rationale": "Tests physics register whole-word force in novel context unlike scan examples. Contains gravitational force literally as technical term, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Eddy currents in the copper plate opposed the moving magnet in the demonstration.",
+      "rationale": "Tests physics register current in novel paraphrase. Contains currents as electric current technical sense with magnet copper, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They revised the reaction stoichiometry after the precipitate changed colour overnight.",
+      "rationale": "Tests chemistry register paraphrase without field/force/current. Contains stoichiometry literally as claimed technical term, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Capping the sulfhydryl side chains blocked disulfide crosslinking in the assay buffer.",
+      "rationale": "Tests word-internal piece ryl in sulfhydryl in novel context. Contains sulfhydryl literally as technical term, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Trace metals in the geochemistry core sample marked an ancient hydrothermal vent.",
+      "rationale": "Tests word-internal piece ochemistry in geochemistry. Contains geochemistry literally as physical-science term, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The geological thin section showed quartz veins cutting through feldspar grains.",
+      "rationale": "Tests word-internal piece ological in geological. Contains geological literally as claimed technical type, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After the alloy was annealed, the cryostat was recalibrated to track enthalpy loss.",
+      "rationale": "Tests materials and measurement paraphrase without claimed trigger tokens field force current. Contains annealed enthalpy cryostat as physical-science register, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// cryostat at 4K, SQUID loop tuned - check interlayer coupling before next cooldown",
+      "rationale": "Tests cross-dataset holdout: code comment genre with physics term. Contains coupling literally as technical coupling, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ils ont calibre la sonde pour cartographier le champ magnetique dans le labo.",
+      "rationale": "Tests language generality: French expression of physical-science register. Contains champ magnetique as translation of magnetic field technical term, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sunday picnic in the park started with blankets and wicker baskets full of sandwiches, apples, lemonade, cake, cheese, grapes, crackers, cookies, pie, salad, juice, tea, coffee, bread, butter, jam, honey, fruit, nuts, chips, pickles, soda, water, cups, plates, napkins, spoons, forks, knives, coolers, chairs, pillows, toys, balls, kites, books, cards, guitars, hats, sunscreen, towels, umbrellas, games, puzzles, dolls, trucks, bubbles, chalk, crayons, paper, pens, cameras, phones, radios, lanterns, candles, matches, soap, towels, blankets, pillows, baskets, bags, boxes, bottles, jars, cans, trays, bowls, mugs, jugs, pans, pots, cloths, mats, rugs, flags, balloons, ribbons, flowers, leaves, stones, shells, sticks, pinecones, acorns, feathers, nests, squirrels, rabbits, sparrows, robins, crows, ducks, geese, turtles, frogs, fish, butterflies, bees, ants, spiders, ladybugs, crickets, grass, clover, daisies, roses, tulips, lilies, sunflowers, oaks, maples, pines, willows, benches, paths, fences, gates, swings, slides, seesaws, fountains, ponds, bridges, gazebos, grills, tables, ovens, stoves, sinks, fridges, parties, birthdays, weddings, reunions, dances, songs, stories, jokes, laughs, hugs, kisses, smiles, photos, videos, memories, letters, postcards, stamps, gifts, prizes, ribbons, medals, trophies, crowns, hats, scarves, gloves, coats, boots, shoes, socks, shirts, pants, dresses, skirts, sweaters, jackets, belts, buttons, zippers, pockets, sleeves, collars, cuffs, hems, seams, patches, prints, stripes, dots, checks, colors, red blue green yellow orange purple pink brown black white gray, mornings, afternoons, evenings, nights, sunrises, sunsets, clouds, rainbows, breezes, showers, puddles, mud, dust, smoke, fog, mist, dew, frost, snow, ice, hail, thunder, lightning, stars, moon, sun, sky, hills, valleys, rivers, lakes, streams, creeks, ponds, beaches, dunes, cliffs, caves, trails, roads, alleys, corners, shops, stalls, carts, wagons, bikes, scooters, skates, boards, ropes, swings, slides, bells, whistles, drums, flutes, violins, pianos, horns, dogs barked at squirrels while toddlers chased bubbles, grandmothers poured tea and sliced peach pie, uncles tossed frisbees over the roses, aunts arranged daisies in jars, cousins played cards under the oak, friends strummed guitars by the pond, neighbours shared cake and lemonade, children drew chalk stars on the path, babies napped on blankets, dads grilled corn and potatoes, moms packed leftovers into boxes, teens took photos of ducks and turtles, elders told stories of school days and train rides and bakery jobs and wedding dances and garden parties and river picnics and autumn walks and winter sleds and spring flowers and summer camps and rain songs and snow tales and harvest feasts, everyone sang together as the sun set behind the willows and the breeze carried laughter across the grass toward home.",
+      "rationale": "Tests long-context general-English baseline: 500+ token everyday picnic with no technical physical-science token in lab sense; everyday water sun snow stars are general English like fresh air table garden 0.00, and contains no field force current constant coupling equilibrium measured in technical register, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Marta opened her corner bakery at dawn with warm loaves of rye, wheat, sourdough, baguettes, rolls, buns, croissants, muffins, donuts, bagels, pretzels, biscuits, scones, tarts, pies, cakes, cookies, brownies, cupcakes, eclairs, cream puffs, meringues, puddings, custards, jellies, jams, honey, butter, cheese, milk, cream, yogurt, eggs, bacon, sausage, ham, turkey, chicken, salad, soup, stew, pasta, rice, beans, lentils, potatoes, tomatoes, onions, garlic, peppers, carrots, peas, corn, apples, oranges, bananas, pears, peaches, plums, grapes, berries, cherries, melons, lemons, limes, sugar, salt, pepper, herbs, spices, vanilla, chocolate, cocoa, coffee, tea, juice, soda, water, wine, beer, trays, ovens, mixers, bowls, spoons, knives, aprons, hats, gloves, towels, soap, brooms, mops, tables, chairs, benches, lamps, curtains, rugs, paintings, vases, candles, music, radio, bells, chimes, clocks, calendars, posters, menus, prices, coins, bills, cards, receipts, bags, boxes, ribbons, customers lined up for fresh buns while bus drivers waved, school kids rushed in for donuts before bells, nurses bought coffee and muffins for night shifts, taxi drivers grabbed rolls to go, grandfathers read papers over tea, grandmothers chose rye for supper, toddlers pointed at pink cupcakes, teens shared earphones and laughed at jokes, tourists asked for maps to the plaza, the plaza band played waltzes and marches, pigeons strutted near the fountain, dogs waited outside tied to posts, cats napped in sunny windows, street painters sold portraits of the church, flower sellers offered roses and lilies, kite sellers ran along the promenade, book stalls lent novels of pirates and dragons and castles and voyages and weddings and reunions and dances and jokes and songs, the mayor gave a speech about parks and libraries and schools and roads and bridges and markets and fairs and concerts and fireworks, children rode bikes around the square, elders fed ducks by the canal, lovers shared ice cream on benches, friends traded stickers and cards, bakers stacked trays high with golden crusts, ovens glowed warm through the afternoon, the smell of vanilla and cinnamon drifted down the alley past the tailor and the barber and the florist and the cobbler and the grocer and the butcher and the candlemaker and the bookseller, everyone hummed as delivery vans honked, bicycles rang, trams rattled, church bells tolled, rain tapped awnings then cleared to rainbows over rooftops where sparrows sang till dusk.",
+      "rationale": "Tests long-context everyday baseline in different genre: bakery street narrative 500+ tokens with no physical-science trigger in technical register; everyday food words are general English like table garden, not lab stoichiometry coupling field force current, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The family drove out at sunrise past sleepy suburbs, gas stations, diners, motels, billboards, corn rows, wheat fields of another kind, barns, silos, windmills, fences, horses, cows, goats, sheep, chickens, ducks, ponds, creeks, bridges, tunnels, hills, valleys, forests, meadows, lakes, rivers, cabins, campsites, trails, lookout points, waterfalls, picnic tables, rest stops, souvenir shops, antique stalls, fruit stands, pie shops, burger joints, taco trucks, ice cream carts, playgrounds, ball parks, swimming holes, fishing docks, boat ramps, canoe rentals, bike paths, hiking boots, backpacks, tents, sleeping bags, lanterns, coolers, sandwiches, apples, cheese, crackers, juice, soda, coffee, maps, postcards, cameras, binoculars, hats, sunglasses, sunscreen, towels, blankets, pillows, jackets, raincoats, umbrellas, novels, comics, puzzles, cards, guitars, harmonicas, radios, phones, chargers, batteries, tires, oil, wipers, mirrors, seats, belts, windows, doors, headlights, taillights, license plates, toll booths, exits, merges, detours, traffic cones, flags, flares, police cars, ambulances, tow trucks, buses, trucks, trailers, motorcycles, bicycles, scooters, skaters, joggers, walkers, dogs, cats, birds, deer, rabbits, squirrels, raccoons, foxes, bears, songs on the radio about highways and rivers and weddings and dances and school days and summer nights and harvest moons and hometown parades, stories about grandparents and cousins and neighbours and teachers and coaches and bakers and barbers and tailors and nurses and drivers, jokes about flat tires and lost maps and burnt toast and late trains, naps in the back seat with windows cracked to pine air and campfire smoke and fresh cut grass and bakery vanilla, then after lunch at a dusty overlook they toured the old observatory where the guide explained the team used FORS spectropolarimetry to measure the longitudinal magnetic field in chemically peculiar stars with accurate parallaxes and reliably mapped equilibrium coupling constants for the plasma current, noting stoichiometry and motility assays and cultured samples kept bound in the cryostat, before they drove on past sunset diners with neon pie signs, motel pools glowing teal, drive-in movies flickering, crickets chirping, owls hooting, stars wheeling overhead, kids asleep among crumbs and blankets dreaming of beaches and carnivals and zoos and circuses and birthday cakes and fireworks finales.",
+      "rationale": "Tests long-context retrospective mechanism: 500+ token passage with physical-science cluster deep inside. Contains magnetic field measured equilibrium coupling current stoichiometry cultured bound literally in technical sense, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "After the forecast warned of rain, Marta asked if the match would be cancelled, and I replied that I think so because the clouds looked threatening all morning long.",
+      "rationale": "Tests thinking-verb exclusion: hypothesis says 'I think so' stays near zero. Contains ' so' after 'think', which hypothesis lists as inactive, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "When asked whether the library stays open late on Fridays, the clerk said he guessed so, though he suggested checking the posted hours just to be certain.",
+      "rationale": "Tests thinking-verb exclusion for 'guess so'. Contains ' so' after guessing verb, which hypothesis says stays near zero, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "You lost the keys again and your brother laughed and shouted I told you so while everyone else kept searching under the cushions.",
+      "rationale": "Tests saying-verb exclusion: hypothesis says 'told you so' stays near zero. Contains ' so' after 'told', an inactive trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The bus broke down on the highway, so we walked the last two miles to the station in the pouring rain together.",
+      "rationale": "Tests clause-joining exclusion: hypothesis says ', so' joining two clauses stays near zero. Contains ', so' as conjunction (CONJ) not pro-form ADV, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The form asked us to sign the waiver before entering, and although we were tired we agreed to do it right away at the front desk.",
+      "rationale": "Tests same-topic no-feature exclusion: hypothesis says 'do it/this/that' stay near zero. Contains 'do it' with no ' so', so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The ridge trail was icy after the storm, so we turned back early and waited in the lodge for conditions to improve.",
+      "rationale": "Tests clause-joining exclusion: hypothesis says ', so' joining two clauses stays near zero. Contains ' so' as causal conjunction linking clauses, not pro-form after do/more/copula, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "So after reviewing budgets, the team felt the plan was risky, so we postponed the vote until next quarter for further analysis.",
+      "rationale": "Tests feature in unusual position and POS: sentence-initial 'So' and ', so' conjunction joining clauses. Hypothesis says joining use stays near zero, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The landlord was known as a mean and impatient man who refused to fix the heating throughout the entire cold winter season.",
+      "rationale": "Tests secondary 'mean' restricted to verb phrase 'what does it mean' and POS change VERB to ADJ. Contains adjectival 'mean', not the verb phrase, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The average of those numbers gives the mean of the dataset used for comparison across all three separate trials today.",
+      "rationale": "Tests secondary 'mean' and 'of': hypothesis allows only 'what does it mean' and 'amount of / way of'. Contains noun 'mean' and 'average of', which do not match literally, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We walked by the river at sunset and watched the birds settle among the reeds near the old wooden bridge today.",
+      "rationale": "Tests secondary 'by' restricted to 'followed by'. Contains 'by' in locative 'by the river', not 'followed by', so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "One of the volunteers brought fresh bread and cheese for everyone working late at the community shelter last night.",
+      "rationale": "Tests secondary 'of' restricted to 'amount of / way of'. Contains 'One of', not the claimed bigrams, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She kept forgetting her password, and after three failed attempts she ended up doing it with help from support staff on the phone.",
+      "rationale": "Tests 'do it' exclusion with progressive 'doing it'. Same anaphora topic without pro-form 'so', so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The forecast said it might snow tonight.\nI think so too, she whispered, pulling the curtains closed against the cold evening air outside.",
+      "rationale": "Tests thinking-verb exclusion in unusual position after newline. Contains ' so' after 'think', an inactive trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "/* TODO: check timeout logic, I think so but verify tomorrow */\nprocess_request(queue); // retry failed jobs here",
+      "rationale": "Tests inactive 'think so' inside code comment, unusual position genre. Contains ' so' after think, which hypothesis says near zero, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "result = gather_scalar_row_data(data, cache);\nreturn result; // check [$data] cache first before sending response to the caller tonight",
+      "rationale": "Tests delimiter control for code peak example: same '$', brackets and parentheses with none of the claimed 'so'/'mean'/'followed by'/'amount of' content, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They asked us to submit the report by Friday, and although it was difficult we managed to do that on time yesterday morning.",
+      "rationale": "Tests 'do that' exclusion. Contains anaphoric 'do that' not 'do so' and 'by Friday' not 'followed by', so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The soup was very hot and extremely spicy, much hotter than anything we had tasted before on our travels together.",
+      "rationale": "Tests same degree topic without the feature: intensification with 'very/hotter' and no ' so' token at all, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our hiking club planned a weekend trip to the northern lakes with twelve members and two guides for three days of walking. We left the city early on Friday with backpacks, tents, food, maps, radios, first aid kits, spare batteries, water filters, warm layers, rain shells, cooking stoves, fuel canisters, ropes, headlamps, dry socks. The drive took four hours or so along country roads lined with pine trees, farms, small towns, fuel stops, viewpoints, rest areas, historic markers. When we arrived at the trailhead, the ranger asked if the bridge over the creek was still closed, and I replied that I think so because the notice board still showed red flags near the entrance. He nodded and suggested an alternate path along the eastern ridge that added an extra mile to the first day. We adjusted our packs, checked straps, tightened boots, filled bottles, applied sunscreen, reviewed signals, assigned pairs, tested radios, locked vehicles, signed the register, started walking. The sky was cloudy with light wind and cool air that made climbing pleasant for the group. By noon we reached the overlook with views of the valley, farms, distant peaks, dark lakes, green meadows, white barns, winding rivers. We ate lunch there, sharing bread, cheese, apples, nuts, chocolate, dried fruit, crackers, cold tea, coffee, juice. After lunch the clouds thickened, and the guide said the storm might arrive early, so we packed quickly and moved toward the shelter hut two miles ahead. The trail became muddy with roots, rocks, puddles, fallen branches, slick stones, narrow steps, steep drops, loose gravel. One member slipped and scraped a knee, so we stopped to clean the wound, apply a bandage, offer water, check movement, rest briefly, adjust pace, redistribute weight. She laughed and said she was fine, and her friend teased I told you so about wearing worn boots on wet rock. We continued slowly with careful steps, steady breathing, frequent sips, short breaks, quiet talk, photo stops, bird watching, map checks. By evening we reached the hut, tired but cheerful, and started cooking dinner together. The cook asked if there was enough fuel for tea, and the assistant said he guessed so, though he promised to check the canister after the meal. We ate soup, rice, beans, bread, stewed vegetables, hot drinks, biscuits, jam, fruit. After dinner we hung food bags, cleaned pots, filtered water, dried clothes, aired tents, charged lights, logged miles, planned tomorrow. The night was cold with strong wind rattling windows, creaking beams, rustling trees, distant owls, dripping eaves. Someone asked if bears had visited lately, and the guide said he thought the reports said so last month near the south camp. We slept in shifts with earplugs, hats, thick socks, warm bags, quiet snores, early alarms. At dawn the sky cleared, so we woke early, stretched, washed faces, packed bags, ate oatmeal, drank coffee, left the hut clean. The second day involved a long climb to the pass with switchbacks, stone steps, wooden rails, cairns, markers, patches of snow, strong gusts, thin air. The climb took five hours or so with steady effort and teamwork. At the top we rested, took photos, drank water, ate snacks, admired lakes, peaks, glaciers, forests, clouds, shadows. The descent was easier on knees with poles, slow rhythm, loose scree, careful footing, frequent pauses. We reached the lower camp by sunset, set tents, built a small fire, cooked pasta, told stories. A newcomer asked if the lake water was safe to drink untreated, and the leader said the signs said so near the dock. We filtered everything anyway, washed dishes, stored trash, secured packs, checked weather. The last morning was sunny, so we lingered over breakfast, swam briefly, dried gear, packed out litter, signed out, drove home.",
+      "rationale": "Tests long-context with only inactive 'so' senses: 'or so', 'I think so', 'told you so', 'guessed so', 'said so' and ', so' joins. Contains no 'do so', 'more so', copula+so, or secondary bigrams, so predicts inactive despite length.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Our office spent last quarter updating the customer support process with new software, training sessions, revised scripts, quality checks, shift schedules, backup coverage, performance reviews. The project started in January with a kickoff meeting that lasted two hours or so in the main conference room with coffee, slides, questions, introductions, timelines. The manager asked if clients had complained about wait times, and I answered that I think so because the inbox showed many unread tickets from December. She nodded and assigned two teams to review logs, listen to calls, tag issues, draft replies, test templates, track outcomes. We worked through February with daily standups, shared documents, peer feedback, late lunches, extra coffee, overtime pay, transit delays. By March the new queue system went live with routing rules, priority flags, auto replies, language detection, spam filters. There were bugs at first with frozen screens, duplicate tickets, missing attachments, wrong names, delayed alerts. We fixed them with patches, restarts, password resets, cache clears, vendor calls, evening deploys. One afternoon the server crashed during peak hours, so we switched to phones and handled urgent cases manually with paper notes. The floor was noisy with ringing lines, tapping keys, low chatter, printers humming, doors opening. A teammate missed a key update and lost a draft, so we paused to restore the file, confirm versions, resend links, calm nerves, review steps. He joked about his luck, and his neighbor laughed I told you so about saving work every ten minutes. We kept going with steady focus, clear roles, short breaks, fresh air, quick walks, team lunches. In April the director visited to see progress and asked if staff felt confident with the tools, and the trainer said she guessed so, though she planned another workshop for night shifts. We prepared demos, printed guides, cleaned desks, updated boards, rehearsed answers. The demo went well with live calls, real examples, fast resolutions, polite closings, positive scores. Afterward the director sent thanks and asked for a summary, so we compiled charts, quotes, response times, satisfaction ratings, error counts. The report took three days or so with input from every shift and careful proofreading. One evening a client wrote an angry note about a refund, and the agent on duty said the policy notes said so in the handbook last year. We reviewed the case, called the client, explained options, issued credit, closed the ticket. By May the numbers improved with shorter waits, fewer escalations, higher ratings, calmer staff, better coverage. The team celebrated with pizza, cake, fruit, sodas, speeches, photos, small gifts. Someone asked if the night team needed extra help, and the lead said he thought the roster said so for weekends. We adjusted shifts, posted the new table, confirmed swaps, notified payroll. The final week was quiet, so we used the time to archive files, shred papers, wipe boards, return keys, back up drives, label boxes. We left for the holiday with clean desks, stocked shelves, clear inboxes, updated calendars, locked doors, signed forms, fresh plans for summer, kind notes, small plants, tidy cables, spare chargers, clean mugs, folded blankets, quiet rooms.",
+      "rationale": "Tests long-context with only inactive 'so' senses in office genre, balancing length. Contains 'or so', 'I think so', 'told you so', 'guessed so', 'said so' and ', so' joins, no active 'do so'/'more so'/copula+so, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "They packed tents, stoves, lanterns, pots and ropes for the trip, so everything was ready before the group left at dawn.",
+      "rationale": "Tests same-topic no-feature with clause-joining 'so': hypothesis says ', so' joining two clauses stays near zero. Contains ' so' as conjunction for trip readiness, not 'do so'/'more so'/copula+so, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After the council voted to close the park at dusk, the rangers agreed to do so starting next Monday without further warning.",
+      "rationale": "Tests strongest pro-form case 'to do so'. Contains 'do' + ' so' literally inside clause, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The chef was asked to fold the egg whites gently, and she succeeded in doing so without deflating the batter at all.",
+      "rationale": "Tests anaphoric 'doing so' with novel verb. Contains progressive 'doing so' literally, strongest case, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Electric scooters are convenient in traffic, more so than bicycles when the streets are crowded downtown during rush hour.",
+      "rationale": "Tests 'more so than' degree case. Contains 'more' + ' so' literally, which hypothesis says strongest, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The winter night remained so still that we could hear the ice cracking on the lake far away.",
+      "rationale": "Tests moderate copula degree 'remained so'. Contains copula + ' so' literally, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Her neighbor is so generous with his time that everyone on the street knows his name by heart.",
+      "rationale": "Tests moderate copula degree paraphrase 'is so generous' for 'is so kind'. Contains copula + ' so', so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "What does this mean for our plan to work remotely when the signal keeps dropping every hour?",
+      "rationale": "Tests weaker secondary 'mean' in 'what does this mean' paraphrase without 'so'. Contains the secondary bigram literally, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The opening speech was followed by a lively debate about funding for public libraries across the county.",
+      "rationale": "Tests weaker secondary 'by' in 'followed by' in novel context. Contains the bigram literally, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They found a surprising amount of evidence tucked inside the old filing cabinet in the basement archive room.",
+      "rationale": "Tests weaker secondary 'of' in 'amount of' paraphrase. Contains 'amount of' literally, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "/* clean up temp files before exit, doing so quietly to avoid locks */\ncleanup_tmp(dir); // must run first",
+      "rationale": "Tests cross-dataset code genre and unusual position inside comment: anaphoric 'doing so'. Contains 'doing so' literally, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The city archive holds letters, ledgers, maps, surveys, petitions, ordinances, photographs, newspaper clippings, meeting minutes, tax rolls, census tables, weather logs, diaries, posters, tickets, receipts, blueprints that trace the old canal project across five decades. The idea began in the 1820s when merchants sought a faster path for grain, lumber, coal, stone, livestock, textiles, tools, salt, flour, timber to reach the river port without relying on muddy roads that froze in winter and flooded in spring. Early surveys measured elevations, plotted curves, marked aqueduct sites, estimated locks, calculated flow, tested soil, interviewed farmers, mapped wells, noted springs. Funding came from bonds, subscriptions, bank loans, state grants, private gifts, toll pledges, land sales, lottery proceeds. Construction started with picks, shovels, wheelbarrows, mules, carts, black powder, timber cribs, stone quarries, lime kilns, carpenter shops, smithies, bunkhouses, kitchens, clinics. Workers dug through clay, sand, gravel, shale, limestone, marsh, forest, meadow, orchard, pasture. Progress was slow with cave-ins, floods, frost, fever, strikes, shortages, disputes, accidents, delays. By the 1840s only half the channel was open with temporary dams, wooden locks, towpaths, bridges, culverts, spillways, warehouses, docks, stables. Meanwhile boat traffic dwindled with fewer departures, emptier holds, idle mules, closed inns, quiet docks, rusting tools, overgrown paths, leaking gates. Rival railroads soon offered faster service with lower rates, steadier schedules, winter operation, night travel, freight tracking, passenger cars, mail contracts. Canal supporters argued the waterway still served heavy bulk goods with cheap tolls and steady jobs for boatmen, lock keepers, toll collectors, repair crews, warehouse staff, feed suppliers. The council debated subsidies, repairs, extensions, toll cuts, private leases, public auctions, abandonment. Engineers warned that the upper aqueduct needed rebuilding with stone arches, iron gates, deeper foundations, wider chambers, stronger embankments. The cost estimate shocked members with figures for labor, stone, timber, iron, cement, transport, supervision, insurance, contingencies. A committee proposed asking the state legislature to fund the rebuild and maintain operations for another decade with strict oversight and annual audits. Local papers covered the dispute with headlines, cartoons, letters, interviews, cost tables, route maps, historical sketches, opinion columns, rumor mills that kept residents arguing in taverns, churches, markets, workshops for weeks. After months of hearings with testimony from merchants, farmers, boat owners, engineers, bankers, laborers, editors, mayors, the council voted on whether to request the grant and authorize matching funds from city reserves. Despite pressure from business groups that had lobbied for months with pamphlets, dinners, tours, editorials, petitions, the members reviewed the ledger, inspected the aqueduct, consulted auditors, weighed risks, counted votes, and declined to do so in a close session that ended the project.",
+      "rationale": "Tests long-context with active 'to do so' deep inside 512+ token passage. Contains 'to do so' literally after long history, strongest retrospective case, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    }
+  ]
+}
