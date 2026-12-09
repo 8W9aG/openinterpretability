@@ -164,8 +164,8 @@ def loop_command(
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
 
-    With no option that names an agent, the loop chooses the --ask and --ask-reviewer
-    providers from the API keys it finds, and prints the pair (docs/providers.md).
+    With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
+    API keys it finds. It prints the pair that it chose (docs/providers.md).
 
     Args:
         proposer: LiteLLM proposer model name, or empty string for provider default.
