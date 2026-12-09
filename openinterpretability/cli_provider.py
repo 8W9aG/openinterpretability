@@ -65,6 +65,9 @@ def pair_command(judge: str) -> None:
 
     Args:
         judge: Judge choice, as :func:`openinterpretability.agents.jev.resolve_judge` reads it.
+
+    Raises:
+        click.ClickException: No default provider has a key, or there is no judge model.
     """
     from openinterpretability import default_agents
     from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge

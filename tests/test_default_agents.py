@@ -6,9 +6,11 @@ import os
 import subprocess
 from pathlib import Path
 
+import click
 import pytest
 from click.testing import CliRunner
 
+from openinterpretability import cli_loop_helpers as clh
 from openinterpretability import default_agents as da
 from openinterpretability import providers
 from openinterpretability.cli import cli
@@ -62,8 +64,22 @@ def test_no_key_stops_the_loop_and_names_the_variables(keys, loop_args, have):
     keys(*have)  # Groq is not a default proposer
     out = CliRunner().invoke(cli, ["loop"])
     assert out.exit_code == 2 and loop_args == {}
-    with pytest.raises(ValueError, match=r"set \$DEEPSEEK_API_KEY or \$MUSE_API_KEY$"):
-        da.choose()
+    with pytest.raises(click.UsageError) as stopped:
+        clh._default_pair()
+    assert stopped.value.message == (
+        "no API key for a default proposer: set $DEEPSEEK_API_KEY or $MUSE_API_KEY, "
+        "or give --ask, --provider, or --proposer and --reviewer"
+    )
+
+
+def test_the_reason_names_both_lists():
+    first = "deepseek is the first of deepseek, muse with a key; "
+    assert da.choose(lambda name: True).reason == (
+        first + "muse is the first of muse, deepseek with a key and another model"
+    )
+    assert da.choose(lambda name: name == "deepseek").reason == (
+        first + "no other reviewer has a key, so the review is not independent"
+    )
 
 
 def test_a_reviewer_with_the_proposers_model_is_passed_over(monkeypatch):
