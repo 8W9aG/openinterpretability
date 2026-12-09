@@ -56,7 +56,11 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
         measured.append(text)
         return (0.25, " x") if text.endswith("0") else (0.1, " y")
 
-    assert lp.propose(DEEPSEEK, path, model, measure) == answer
+    drafts = []
+    assert (
+        lp.propose(DEEPSEEK, path, model, measure, lambda c: drafts.append(c) or ("", 0)) == answer
+    )
+    assert drafts == [CLAIM]  # measured once, with no failure: no more calls
     assert answer.read_text() == CLAIM.model_dump_json(indent=2) + "\n"
     assert measured == [f"one {i}" for i in range(40)] + [f"two {i}" for i in range(30)]
     asked = [b["messages"][-1]["content"] for b in model.bodies]
@@ -76,7 +80,7 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
 def test_a_wrong_number_of_texts_is_asked_for_again_and_counted(tmp_path):
     path, answer = _prompt(tmp_path)
     model = Model(_texts("a", 29), _texts("a", 30), _texts("b", 36), CLAIM.model_dump_json())
-    lp.propose(DEEPSEEK, path, model, lambda text: None)
+    lp.propose(DEEPSEEK, path, model, lambda text: None, lambda claim: ("", 0))
     assert "give 30 to 45 texts, not 29" in model.bodies[1]["messages"][-1]["content"]
     assert "- unmeasured | a0\n" in model.bodies[2]["messages"][-1]["content"]
     assert ExternalUsage.model_validate_json(usage_path(answer).read_text()).requests == 4
@@ -175,8 +179,9 @@ def test_the_scans_evidence_next_to_the_prompt_is_the_default(tmp_path, monkeypa
     path, _ = _prompt(tmp_path)
     seen = []
     monkeypatch.setattr(lp, "measurer", lambda file: seen.append(file) or (lambda text: None))
+    monkeypatch.setattr(lp, "refiner", lambda file: seen.append(file) or (lambda c: ("", 0)))
     lp.propose(DEEPSEEK, path, Model(_texts("a", 30), _texts("b", 22), CLAIM.model_dump_json()))
-    assert seen == [tmp_path / "ev.json"]
+    assert seen == [tmp_path / "ev.json"] * 2
 
 
 ASK = "uv run open-interpretability ask --provider deepseek --agent neuron-proposer x/ev.prompt.md"
@@ -216,3 +221,61 @@ def test_a_loop_proposes_with_plain_calls_unless_it_asks_for_a_session():
 
     assert direct() is lp.direct_answer
     assert direct(session=True) is ad.direct_review
+
+
+WIDER = CLAIM.model_copy(update={"explanation": "fires on b and c"})
+
+
+def _refined(tmp_path, failures):
+    """Propose a first claim whose drafts are measured with ``failures`` failures in turn."""
+    path, answer = _prompt(tmp_path)
+    later = [WIDER.model_dump_json()] * len(failures)
+    model = Model(_texts("a", 30), _texts("b", 22), CLAIM.model_dump_json(), *later)
+    rounds = iter(failures)
+    drafts = []
+
+    def refine(claim):
+        drafts.append(claim.explanation)
+        return f"MEASURED {len(drafts)}", next(rounds)
+
+    lp.propose(DEEPSEEK, path, model, lambda text: None, refine)
+    return model, answer, drafts
+
+
+def test_a_draft_that_fails_its_measurement_is_asked_for_again(tmp_path):
+    model, answer, drafts = _refined(tmp_path, [2, 0])
+    assert drafts == ["fires on b", "fires on b and c"]
+    assert len(model.bodies) == 4 and len(model.bodies[3]["messages"]) == 7  # one conversation
+    assert model.bodies[3]["messages"][-1]["content"] == f"MEASURED 1\n\n{ad.ONLY_JSON}"
+    assert json.loads(answer.read_text())["explanation"] == "fires on b and c"
+    assert ExternalUsage.model_validate_json(usage_path(answer).read_text()).requests == 4
+
+
+def test_refinement_stops_after_its_rounds(tmp_path):
+    from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
+
+    model, answer, drafts = _refined(tmp_path, [1] * REFINE_ROUNDS)
+    assert len(drafts) == REFINE_ROUNDS and len(model.bodies) == 3 + REFINE_ROUNDS
+    assert json.loads(answer.read_text())["explanation"] == "fires on b and c"
+
+
+def test_a_draft_is_measured_on_the_scans_unit(tmp_path, monkeypatch):
+    from openinterpretability import cli
+    from openinterpretability.agents import proposer_refine
+    from openinterpretability.core.schemas import ScanEvidence
+
+    evidence = SimpleNamespace(identifier=SimpleNamespace(model_name="m/a"), top_examples=["e"],
+                               head_profile="h", dictionary_profile="d", first_token_floor=None,
+                               superposition_profile="s")  # fmt: skip
+    monkeypatch.setattr(ScanEvidence, "model_validate_json", {"SCAN": evidence}.__getitem__)
+    loaded = []
+    monkeypatch.setattr(cli, "_load_runner", lambda *a: loaded.append(a) or "runner")
+    calls = []
+    monkeypatch.setattr(proposer_refine, "measure_round",
+                        lambda *a, **k: calls.append((a, k)) or ("fb", 1))  # fmt: skip
+    (tmp_path / "ev.json").write_text("SCAN")
+    assert lp.refiner(tmp_path / "ev.json")(CLAIM) == ("fb", 1)
+    assert loaded == [("m/a", "cpu", "float32")]
+    assert calls == [(("runner", evidence.identifier, ["e"], CLAIM),
+                      {"head_profile": "h", "dictionary_profile": "d", "first_token_floor": False,
+                       "superposition_profile": "s"})]  # fmt: skip
