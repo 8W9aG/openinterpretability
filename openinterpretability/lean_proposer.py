@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING
 from openinterpretability import ask_direct
 
 if TYPE_CHECKING:
+    from openinterpretability.agents.proposer import HypothesisDraft
     from openinterpretability.providers import Provider
 
 FIRST, SECOND = (30, 45), (22, 36)  # the fewest and the most texts of each batch
@@ -142,11 +143,46 @@ def measurer(evidence_file: Path) -> Callable[[str], tuple[float, str] | None]:
     return measure
 
 
+def refiner(evidence_file: Path) -> Callable[[HypothesisDraft], tuple[str, int]]:
+    """A function that measures a draft on the unit of ``evidence_file`` (#10244).
+
+    Args:
+        evidence_file: The scan's evidence.
+
+    Returns:
+        A function from a draft to the feedback and the failure count of
+        :func:`.proposer_refine.measure_round`: its pairs, ordinary prose, its boundary probes
+        and its mechanism, measured on the loaded model.
+    """
+    from openinterpretability.agents.proposer_refine import measure_round
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.core.schemas import ScanEvidence
+
+    evidence = ScanEvidence.model_validate_json(evidence_file.read_text())
+    runner = _load_runner(evidence.identifier.model_name, "cpu", "float32")  # the measurer's
+
+    def refine(claim: HypothesisDraft) -> tuple[str, int]:
+        """Measure one draft.
+
+        Args:
+            claim: The draft.
+        """
+        return measure_round(
+            runner, evidence.identifier, evidence.top_examples, claim,
+            head_profile=evidence.head_profile, dictionary_profile=evidence.dictionary_profile,
+            first_token_floor=bool(evidence.first_token_floor),
+            superposition_profile=evidence.superposition_profile,
+        )  # fmt: skip
+
+    return refine
+
+
 def propose(
     provider: Provider,
     prompt: Path,
     send: Callable[[Provider, dict], dict] | None = None,
     measure: Callable[[str], tuple[float, str] | None] | None = None,
+    refine: Callable[[HypothesisDraft], tuple[str, int]] | None = None,
 ) -> Path:
     """Have ``provider`` answer a proposer prompt, and write the hypothesis and its usage.
 
@@ -157,11 +193,15 @@ def propose(
         prompt: ``ev.prompt.md``, or the revision prompt of a mock review.
         send: Sends one request body and returns the response.
         measure: Measures a text (:func:`measurer`), by default on the scan's model.
+        refine: Measures a draft (:func:`refiner`), by default on the scan's model. While it
+            finds a failure, the claim is asked for again with the measurement, for up to
+            ``REFINE_ROUNDS`` more calls.
 
     Returns:
         The hypothesis file.
     """
     from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
     from openinterpretability.core.schemas import ReviewPolicy
 
     system, task, path = ask_direct.split_prompt(prompt.read_text())
@@ -188,6 +228,12 @@ def propose(
         rows = table(first, measure, line)
         second = ask(BREAK.format(table=rows), lambda t: texts_of(t, SECOND))
         claim = ask(WRITE.format(table=table(second, measure, line)), draft)
+        refine = refine or refiner(prompt.with_name(EVIDENCE))
+        for _ in range(REFINE_ROUNDS):  # unmeasured pairs failed the counterfactual gate (#10244)
+            feedback, failures = refine(claim)
+            if not failures:
+                break
+            claim = ask(feedback, draft)
     else:  # a mock review's revision: the prompt holds the draft and the measured probes
         claim = ask(task, draft)
     path.write_text(claim.model_dump_json(indent=2) + "\n")
