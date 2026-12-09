@@ -14,6 +14,7 @@ from openinterpretability import experiment_run as er
 from openinterpretability import providers
 from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
 from openinterpretability.core.costs import ExternalUsage, RequestUsage, usage_path
+from openinterpretability.lean_proposer import direct_answer
 
 MUSE = providers.Provider("muse", "muse-1[1m]", "K", base_url="https://api.test/")
 USED = {"input_tokens": 10, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 2,
@@ -139,6 +140,7 @@ def test_a_plain_model_name_and_an_answer_in_two_blocks(prompt):
     plain = providers.Provider("p", "plain-1", "K", base_url="https://api.test")
     ad.answer(plain, path, lambda _, body: bodies.append(body) or {"content": blocks})
     assert bodies[0]["model"] == "plain-1"
+    assert json.loads(usage_path(answer).read_text())["model"] == "plain-1"
     assert len(ProbeSet.model_validate_json(answer.read_text()).probes) == 10
 
 
@@ -276,16 +278,14 @@ def test_a_provider_with_no_endpoint_uses_a_session(monkeypatch):
     assert ad.direct_review(ASK.replace("muse", "anthropic").split()) is None
 
 
-def test_an_asked_loop_gets_the_direct_reviewer():
-    options = el.Options("a/p", "b/r", asks=er.Asks("deepseek", "muse", "j/m"))
-    assert er.runner(options).direct is ad.direct_review
+def test_a_loop_with_no_asks_has_no_runner():
     assert er.runner(el.Options("a/p", "b/r")) is None
 
 
-def test_a_resumed_run_gets_the_direct_reviewer(monkeypatch, tmp_path):
+def test_a_resumed_run_makes_plain_calls(monkeypatch, tmp_path):
     er.save_run(tmp_path, [], {"<m>": "external/m"})
     runs = []
     monkeypatch.setattr(el, "run_steps", lambda steps, run: runs.append(run))
     er.resume_run(tmp_path)
     (run,) = runs
-    assert run.direct is ad.direct_review and run.resume
+    assert run.direct is direct_answer and run.resume

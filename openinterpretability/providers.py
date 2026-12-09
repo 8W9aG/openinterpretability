@@ -36,6 +36,9 @@ class Provider:
     proxy_config: str = ""
     proxy_port: int = 0
     reported_model: str = ""
+    api: str = "anthropic"
+    max_tokens: int = 0
+    reasoning_effort: str = ""
     env: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -204,6 +207,8 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
         provider: Provider profile supplying endpoint, model names, and credentials.
         base: Optional starting environment mapping. Defaults to ``os.environ``.
     """
+    if provider.api != "anthropic":
+        raise ValueError(f"{provider.name} answers plain API calls only, not Claude Code")
     env = dict(os.environ if base is None else base)
     secret = key(provider)
     if secret is None and provider.key_required:

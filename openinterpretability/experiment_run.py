@@ -25,6 +25,7 @@ from openinterpretability.agents import token_check
 from openinterpretability.ask_direct import direct_review
 from openinterpretability.ask_run_state import load_run, save_run
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
+from openinterpretability.lean_proposer import direct_answer
 
 TOKEN_CHECK_ROUNDS = 3  # the token check's rounds at most (choose-next-experiment, step 7)
 MODEL_LINE = "model: "  # the line that `ask` prints
@@ -52,12 +53,14 @@ class Asks:
         reviewer: The provider whose session answers the reviewer prompts.
         judge: The model that scores the explanation, such as Jev.
         mock: The provider of the mock reviewer, or "" for the proposer's (#9977).
+        session: Propose in a Claude Code session, not with plain calls (#10093).
     """
 
     proposer: str
     reviewer: str
     judge: str
     mock: str = ""
+    session: bool = False
 
     def step_options(self) -> dict:
         """The keyword arguments of :func:`openinterpretability.draw_steps.steps` for asks.
@@ -329,7 +332,8 @@ def runner(options: el.Options, exchange_dir: Path | None = None):
     """
     if options.asks is None:
         return None
-    return Runner(exchange_dir=exchange_dir, direct=direct_review, mock_reviewer=options.asks.mock)
+    direct = direct_review if options.asks.session else direct_answer
+    return Runner(exchange_dir=exchange_dir, direct=direct, mock_reviewer=options.asks.mock)
 
 
 def draw_work(options: el.Options, plan) -> tuple[list[Step], Runner | None]:
@@ -452,7 +456,7 @@ def resume_run(exchange_dir: Path, runner_obj: Runner | None = None) -> None:
     """
     steps, models = load_run(exchange_dir)
     run = runner_obj or Runner(
-        models=models, exchange_dir=exchange_dir, resume=True, direct=direct_review
+        models=models, exchange_dir=exchange_dir, resume=True, direct=direct_answer
     )
     if runner_obj is not None:
         run.models.update(models)
