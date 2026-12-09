@@ -1,0 +1,54 @@
+name: Delete merged experiment branches
+
+# auto-merge.yml merges experiment PRs with the workflow token, and GitHub then keeps each
+# head branch, although "Automatically delete head branches" is on. An event that the
+# workflow token causes starts no workflow, so a pull_request: closed job never runs. So
+# every 30 minutes this deletes each experiment/* branch whose newest PR merged, that no
+# open PR uses, and whose tip is the merged head (scripts/delete_merged_branches.py, #10498).
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Print what would be deleted, and delete nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write  # delete a branch
+  pull-requests: read
+
+concurrency:
+  group: delete-merged-branches
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    name: Delete merged experiment branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Delete the branches
+        shell: bash  # sets pipefail, so a failed script fails the step through tee
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # The schedule deletes. A dispatch prints only, unless dry_run is unticked.
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            python3 scripts/delete_merged_branches.py --dry-run | tee deleted.log
+          else
+            python3 scripts/delete_merged_branches.py | tee deleted.log
+          fi
+          {
+            echo "### Deleted branches"
+            echo
+            if [ -s deleted.log ]; then sed 's/^/- /' deleted.log; else echo "None."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
