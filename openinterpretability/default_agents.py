@@ -17,9 +17,9 @@ from openinterpretability.core.agent_names import canonical_agent
 # Evidence: pythia-70m neuron records from 1 to 8 December 2026 (#10128). DeepSeek's
 # hypotheses were VERIFIED in 58 of 284 records (20%) with Muse as the reviewer. Muse's
 # were VERIFIED in 12 of 163 (7%) with DeepSeek as the reviewer.
-# Groq is not here: on 19 scans on 2026-12-09, GPT-OSS 120B passed the gates on 0 of the 17
-# units that DeepSeek also had scores for, and DeepSeek passed 4. Add it only after a test
-# shows otherwise.
+# Groq is not here. A test on 2026-12-09 ran its GPT-OSS 120B on 19 scans, and DeepSeek also
+# had scores for 17 of those units. GPT-OSS passed the gates on none of the 17. DeepSeek
+# passed on 4. Add Groq only after a test shows otherwise.
 PROPOSERS = ("deepseek", "muse")
 
 # The reviewer is the first of these profiles that has a key and another model than the
