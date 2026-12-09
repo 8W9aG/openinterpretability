@@ -14,6 +14,9 @@ from pydantic import Field
 
 from openinterpretability.core.strict import StrictModel
 
+# The pattern that a prior-art URL must match.
+HTTPS_URL = r"^https://"
+
 
 class PriorArt(StrictModel):
     """One published explanation of the unit, or of a latent aligned with it."""
@@ -30,7 +33,9 @@ class PriorArt(StrictModel):
     )
     description: str = Field(min_length=1, description="The explanation, word for word.")
     explainer: str = Field(description="The model that wrote it, or 'human'.")
-    url: str = Field(description="The latent's page at the source.")
+    # Only an https URL is valid. The site writes this value into a link's href, and a
+    # record can come from anyone, so another scheme (javascript:, data:) must not pass.
+    url: str = Field(pattern=HTTPS_URL, description="The latent's page at the source.")
 
 
 # The submission's field (``NeuronAuditSubmission.prior_art``).
