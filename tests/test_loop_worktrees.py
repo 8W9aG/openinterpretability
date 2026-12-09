@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 FUNCTIONS = (ROOT / "scripts" / "loop-worktree.sh").read_text()
+SOURCED = ("loop-worktree.sh", "loop-idle.sh")  # the files that the loop script sources
 
 
 def _bash(body: str, cwd: Path) -> subprocess.CompletedProcess:
@@ -53,7 +54,8 @@ def _loop_repo(tmp_path: Path) -> Path:
     """A checkout with the loop's scripts and an ``origin`` to make worktrees from."""
     main = _repo(tmp_path / "r")
     (main / "scripts").mkdir()
-    (main / "scripts" / "loop-worktree.sh").write_text(FUNCTIONS)
+    for name in SOURCED:
+        (main / "scripts" / name).write_text((ROOT / "scripts" / name).read_text())
     _git(main, "add", "-A")
     _git(main, "commit", "-qm", "base")
     _git(main, "branch", "-M", "main")
