@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib.util
 import subprocess
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -21,7 +21,7 @@ spec.loader.exec_module(expire)
 
 NOW = datetime(2026, 12, 1, 12, tzinfo=UTC)
 OLD = "2026-11-24T17:50:54Z"  # a week before NOW
-NEW = "2026-11-30T12:00:00Z"  # a day before NOW
+NEW = "2026-12-01T09:00:00Z"  # three hours before NOW
 LEDGER_FILE = {"path": "wiki/ledger/20261124/20261124T175047Z-443539217.json"}
 
 
@@ -75,7 +75,7 @@ def test_other_prs_are_left_alone(changes):
 
 
 def test_the_age_limit_is_a_parameter():
-    assert expire.action(pr(), NOW, days=30) is None
+    assert expire.action(pr(), NOW, hours=24 * 30) is None
 
 
 def test_the_newest_commit_sets_the_age():
@@ -85,12 +85,12 @@ def test_the_newest_commit_sets_the_age():
 
 
 def test_the_comment_names_the_action_and_the_way_back():
-    text = expire.REASON.format(days=3, action=expire.LAND)
-    assert "for 3 days" in text and "marked ready" in text and "open-interpretability next" in text
+    text = expire.REASON.format(hours=6, action=expire.LAND)
+    assert "for 6 hours" in text and "marked ready" in text and "open-interpretability next" in text
 
 
 def test_the_scripts_own_comment_does_not_protect_a_claim():
-    own = {"body": expire.REASON.format(days=3, action=expire.LAND)}
+    own = {"body": expire.REASON.format(hours=6, action=expire.LAND)}
     assert expire.action(pr(comments=[own]), NOW) == "land"
     assert expire.action(pr(comments=[own, {"body": "still on it"}]), NOW) is None
 
@@ -106,8 +106,8 @@ def test_the_scripts_own_comment_does_not_protect_a_claim():
 def test_the_comment_comes_after_the_step(monkeypatch, what, fork, step):
     calls = []
     monkeypatch.setattr(expire, "gh", lambda *args: calls.append(args))
-    expire.act(pr(isCrossRepository=fork), what, 3)
-    text = expire.REASON.format(days=3, action=expire.LAND if what == "land" else expire.CLOSE)
+    expire.act(pr(isCrossRepository=fork), what, 6)
+    text = expire.REASON.format(hours=6, action=expire.LAND if what == "land" else expire.CLOSE)
     assert calls == [step, ("pr", "comment", "6661", "--body", text)]
 
 
@@ -120,11 +120,17 @@ def test_a_failed_claim_prints_its_error_and_the_rest_go_on(monkeypatch, capsys)
             raise subprocess.CalledProcessError(1, ["gh", *args], stderr="no permission\n")
 
     monkeypatch.setattr(expire, "gh", gh)
-    assert expire.expire_all([(pr(number=1), "land"), (pr(number=2), "land")], 3) == 1
+    assert expire.expire_all([(pr(number=1), "land"), (pr(number=2), "land")], 6) == 1
     assert calls == [("pr", "ready", "1"), ("pr", "ready", "2"), ("pr", "comment", "2")]
     assert capsys.readouterr().out == "failed #1: no permission\n"
 
 
 def test_no_failure_counts_zero(monkeypatch):
     monkeypatch.setattr(expire, "gh", lambda *args: "")
-    assert expire.expire_all([(pr(), "land")], 3) == 0
+    assert expire.expire_all([(pr(), "land")], 6) == 0
+
+
+@pytest.mark.parametrize(("hours_ago", "expected"), [(5, False), (7, True)])
+def test_a_claim_is_abandoned_after_six_hours(hours_ago, expected):
+    when = (NOW - timedelta(hours=hours_ago)).isoformat().replace("+00:00", "Z")
+    assert expire.HOURS == 6 and expire.stale(when, NOW) is expected
