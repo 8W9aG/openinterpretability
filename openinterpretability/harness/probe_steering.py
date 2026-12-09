@@ -465,8 +465,8 @@ def residual_tests(
 ) -> CausalTests:
     """Run :func:`causal_tests` on the residual probes, the pole's write and random directions.
 
-    The random directions are the control: ``n_random`` drawn uniformly on the sphere and
-    ``n_random`` drawn from the covariance of the clean training activations at the layer.
+    The random directions are the control. ``n_random`` are uniform on the sphere. The other
+    ``n_random`` follow the covariance of the clean training activations at the layer.
     Every direction is added at one size: the norm of the mass-mean difference.
 
     Args:
