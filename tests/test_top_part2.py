@@ -1297,7 +1297,7 @@ def test_planner_claims_open_pr_claims_all_paths(monkeypatch):
                 "--state",
                 "open",
                 "--limit",
-                "200",
+                "1000",
                 "--json",
                 "title,headRefName,isCrossRepository,body",
             ],

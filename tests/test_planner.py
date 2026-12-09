@@ -1090,3 +1090,27 @@ def test_the_next_draw_skips_an_exhausted_unit(tmp_path, record):
     assert plan.choice.kind == "opposite_pole" and not plan.explored
     fewer = _registry(tmp_path / "fewer", *_studied(record, 48, n=EXHAUST_AFTER - 1))
     assert ("new_hypothesis", "N7-positive") in _kinds(plan_next(fewer, seed=1, now=NOW))
+
+
+def test_open_pr_claims_reads_up_to_the_limit(monkeypatch):
+    seen = []
+    monkeypatch.setattr(planner_claims.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        planner_claims.subprocess,
+        "run",
+        lambda args, **k: seen.append(args) or subprocess.CompletedProcess(args, 0, stdout="[]"),
+    )
+    assert planner.open_pr_claims() == []
+    (args,) = seen
+    assert args[args.index("--limit") + 1] == "1000" == str(planner_claims.OPEN_PR_LIMIT)
+
+
+def test_a_batch_pr_with_no_body_claims_by_title_and_branch(monkeypatch):
+    prs = [{"title": "Batch", "headRefName": "batch/a", "isCrossRepository": False}]
+    monkeypatch.setattr(planner_claims.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        planner_claims.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=json.dumps(prs)),
+    )
+    assert planner.open_pr_claims() == ["Batch batch/a"]
