@@ -281,7 +281,8 @@ def test_the_messages_name_each_option_to_drop(tmp_path):
         (("", "", True), "--ask-session-proposer needs --ask"),
     ):
         with pytest.raises(click.UsageError) as alone:
-            clh._resolve_agents("", "", "", "", given[0], "", 0, given[1], given[2:] == (True,))
+            session = given[2:] == (True,)
+            clh._resolve_agents("", "", "deepseek", "", given[0], "", 0, given[1], session)
         assert alone.value.message == message
     for k in range(8):  # each option on its own
         options = ["muse" if i == k else "" for i in range(8)]

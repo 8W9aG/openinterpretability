@@ -67,4 +67,4 @@ uv run open-interpretability loop-bug --title "<what failed, one line>" \
 
 ## Run many experiments
 
-Run `scripts/experiment-loop.sh`, one fresh headless session per experiment, not `/loop /land-experiment` (#8393). A `/loop` session keeps one context for days, and each request re-reads all of it. The script's driver is Haiku, which landed every experiment in two pilots (`docs/analyses/driver-model-pilot.md`). `uv run open-interpretability loop-tokens logs/loop` gives the tokens per landed experiment.
+Run `scripts/experiment-loop.sh`, not `/loop /land-experiment` (#8393). With DeepSeek or Muse keys and a judge, it runs with no driving session (`docs/providers.md`, *The default pair*). Otherwise it starts one fresh headless session per experiment. A `/loop` session keeps one context for days, and each request re-reads all of it. The script's driver is Haiku, which landed every experiment in two pilots (`docs/analyses/driver-model-pilot.md`). `uv run open-interpretability loop-tokens logs/loop` gives the tokens per landed experiment.

@@ -65,8 +65,9 @@ def _loop_repo(tmp_path: Path) -> Path:
 def _start_loop(main: Path, *args: str) -> subprocess.Popen:
     """Start the real script up to its first session. It holds its worktree until stdin closes."""
     head = SCRIPT[: SCRIPT.index("if [[ -n $ASK_PROVIDER ]]; then")]
+    stubs = "gh() { :; }\nuv() { return 1; }\n"
     return subprocess.Popen(
-        ["/bin/bash", "-c", "gh() { :; }\n" + head + "read -r _ || true\n", "loop", *args],
+        ["/bin/bash", "-c", stubs + head + "read -r _ || true\n", "loop", *args],
         cwd=main, env={**os.environ, "CLAUDE_BIN": "true"}, text=True,
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )  # fmt: skip
