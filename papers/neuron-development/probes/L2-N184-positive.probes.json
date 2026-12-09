@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "My son can run and play all day in the sun and we jump and sing with joy",
+      "rationale": "Tests continuation requirement no leading space with predecessor ending letter-digit, trigger son in Tucson. Probe uses son as separate word-initial ' son' with leading space and contains no split continuation, no abbreviation period, no fixed term, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Al and Jo met at the lake and Al sat while Jo sat on the warm sand at noon",
+      "rationale": "Tests word-initial vs continuation for trigger al and ordinary word-initial tokens. Probe uses Al only as 'Al' at start with no predecessor and as ' Al' with leading space mid-sentence, uses only single-token words with leading spaces and contains no token with no leading space whose predecessor ends in letter-digit, no abbreviation period, no fixed term, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The bread is warm and the cake is soft and the milk is cold and fresh to drink",
+      "rationale": "Tests trigger is in Corvallis. Probe uses is only as separate word-initial ' is' with leading space, with only single-token common words and no attached continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We need a ton of sand and a ton of wood for the new shed by the lake road",
+      "rationale": "Tests trigger ton. Probe uses ton only as separate weight word ' ton' with leading space after a, not as no-space continuation, and no other split piece, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We met Lee at the park and they sat on a bench and talk till noon",
+      "rationale": "Tests same-topic park bench with no continuation and ordinary word-initial tokens. Probe uses only single-token words with leading spaces including ' Lee' with leading space, contains no token with no leading space whose predecessor ends in letter-digit, no abbreviation period, no fixed term, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We can walk to the shop and Ian can buy milk and bread for mum and dad",
+      "rationale": "Tests trigger ian in Fabian as word-initial vs continuation. Probe uses Ian only as ' Ian' with leading space mid-sentence, not as no-space 'ian' continuation, all other words are single-token with leading spaces with no no-space continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The old shed had a big wood door made by hand from tall tree cut long ago",
+      "rationale": "Tests same topic no feature barn door salvage. Probe keeps barn door vocabulary but uses only single-token word-initial words with spaces and no split continuation like Corvallis, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Tom won the race in town and all the men ran fast to the line in the rain",
+      "rationale": "Tests same topic no feature race favourites. Probe keeps race vocabulary but removes all no-space continuations such as ian, using only word-initial tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The scan can show bone and blood and skin with light wave that do no harm",
+      "rationale": "Tests same topic no feature interventional MRI scan. Probe keeps scan vocabulary but uses only single-token words with leading spaces and no continuation piece like al, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We play ball in the park each day and then we rest and eat lunch under a tree",
+      "rationale": "Tests ordinary word-initial tokens baseline 2.1 percent active. Probe contains only common word-initial tokens with leading spaces and no no-space continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The manuscript was about hope and faith and joy and love for all to share",
+      "rationale": "Tests single-token rare word exception manuscript vaccination opportunity. Probe contains manuscript as word-initial single token with only other single-token words and no continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "x = y plus z in loop for job run to fix bug with map cost in code",
+      "rationale": "Tests code markup identifiers exception. Probe is code-like identifiers with spaces and no attached split word, hypothesis says stays near floor on code identifiers, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We went home for lunch and then sat calm in the yard till noon",
+      "rationale": "Tests delimiter control vs secondary peak period of abbreviation. Probe contains no period at all and only single-token word-initial words with leading spaces, with no token with no leading space whose predecessor ends in letter-digit, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They run each day at dawn to keep fit and well for the long race",
+      "rationale": "Tests part of speech run as verb. Probe keeps trigger word run only as word-initial single token verb with no continuation, hypothesis predicts inactive for word-initial tokens.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The long run at dawn was hard but fun and done with pal in town",
+      "rationale": "Tests part of speech run as noun versus verb. Probe uses run only as word-initial noun single token with no no-space continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "That dog and that cat sat by the door and did not move at all",
+      "rationale": "Tests part of speech that as determiner. Probe uses that only as word-initial determiner single tokens with no continuation, abbreviation or fixed term, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He said that we can go and that we can stay out late with pal",
+      "rationale": "Tests part of speech that as conjunction. Probe uses that only as word-initial conjunction single tokens with no no-space continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Bus 22 and bus 24 left late and came back soon with food",
+      "rationale": "Tests digit triggers 22 44 2 24 continuing numeral versus beginning new word. Probe uses 22 and 24 only as word-initial tokens with leading space after bus, not as no-space continuation of a numeral, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He serve with No 23 group in town for two year with pride",
+      "rationale": "Tests secondary peak edge abbreviation period No. Probe has No without attached period and 23 as word-initial, no abbreviation period peak and no word continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light We rest calm each night under star and dream soft till dawn light ",
+      "rationale": "Tests long-context reading with only whole context. Long 500 plus token passage uses only single-token word-initial common words with spaces, no no-space continuation, no abbreviation period, no fixed capitalized term, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The charter of 1744 was signed in spring by the town council at noon",
+      "rationale": "Tests numeral continuation retrospective mechanism. Probe contains 1744 split with no-space 44 continuing a numeral whose predecessor ends in digit, literally matching trigger 44, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We drove south\nPasadena glowed warm in the late sun as we sang",
+      "rationale": "Tests feature in unusual position after newline. Probe contains Pasadena split with no-space ad whose predecessor Pas ends in letters, literally matching continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The team used computational models to map star birth in deep space",
+      "rationale": "Tests novel split word paraphrase beyond examples. Probe contains computational split with no-space continuation piece after comput, predecessor ends in letter, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Her understanding of tides and winds helped the crew sail safe at night",
+      "rationale": "Tests holdout without claimed trigger tokens to beat trigger-tokens baseline. Probe contains understanding split with no-space standing continuing under, not in claimed list but literally a continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The coin from 1997 lay in dust near the old well at noon",
+      "rationale": "Tests digit continuation without claimed trigger tokens. Probe contains 1997 split with no-space 97 continuing numeral, not in 4 22 44 list but literally a digit group continuing numeral, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We met Prof. Smith at noon to talk of birds and trees by lake",
+      "rationale": "Tests secondary peak period of abbreviation. Probe contains Prof. with no-space period after Prof whose predecessor ends in letter, literally matching No Prof peak, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They drove across the United States in a red van all summer long",
+      "rationale": "Tests secondary peak second element of fixed capitalized term. Probe contains United States with States as second element, literally matching fixed term peak, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Die alte Donaudampfschifffahrt war lang und laut auf dem Fluss im Sommer",
+      "rationale": "Tests language-agnostic claim translated to German other language. Probe contains long German compound Donaudampfschifffahrt split into no-space continuation pieces, literally matching continuation in other language, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Whisk melted butter with flour for flaky croissants then bake till gold",
+      "rationale": "Tests cross-dataset holdout recipe genre differing from scan corpus. Probe contains croissants and butter splits with no-space continuations, literally matching continuation in novel genre, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind We docked at Corvallis to load wood for winter Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind Boats sail calm on blue waves past gulls at dawn with wind ",
+      "rationale": "Tests long-context 500 plus token passage with feature deep inside. Probe embeds Corvallis split with no-space is after Corvall whose predecessor ends in letters deep in passage, literally matching continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

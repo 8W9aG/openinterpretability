@@ -15,6 +15,7 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,6 +31,7 @@ from openinterpretability.experiment_loop_helpers import (
     _variant,
     _verdict_of_record,
     _wait_while_paused,
+    priority_draw,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
@@ -71,6 +73,7 @@ class Options:
     batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
     judge: str | None = None  # optional --judge-model override (e.g., typesafe/jev-latest, #8212)
     asks: object = None  # loop --ask: an experiment_run.Asks, agents with no driver (#9215)
+    priority_only: bool = False  # loop --priority-only: never explore (#10581)
 
 
 @dataclass(frozen=True)
@@ -339,9 +342,10 @@ def iteration(options: Options, plan_next, claims) -> Result:
         return variant(options, plan_next, claims)
     reset()
     with options.pending.applied():  # the open PRs' records count too (#5826)
-        plan = draw(
-            options, plan_next, claims, lock=lock_unclaimed
-        )  # a priority unit's lock (#8703)
+        once = lambda: draw(options, plan_next, claims, lock=lock_unclaimed)  # noqa: E731 (#8703)
+        plan = priority_draw(once, time.sleep, say) if options.priority_only else once()
+    if plan is None:
+        raise LoopError("no priority unit was free for an hour; the list may be done (#10581)")
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")

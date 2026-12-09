@@ -17,6 +17,10 @@ Each step also gets the mean next-token loss on the same windows. The rows go to
 ``--out``; nothing is written in ``wiki/``::
 
     uv run python scripts/neuron_development.py --out papers/neuron-development/results.jsonl
+
+``--probe-set DIR`` measures a second, independent probe set in place of each record's probes
+(#5556). ``DIR`` holds one ProbeSet JSON for each pole, ``<layer>-<neuron>.probes.json``, such
+as ``L4-N216-positive.probes.json``. Only the poles with a file there are measured.
 """
 
 from __future__ import annotations
@@ -97,15 +101,40 @@ def _newest(wiki_dir: Path) -> dict[str, dict]:
 def probes_of(record: dict) -> list[tuple[str, bool]]:
     """The record's probes as (text, expected active).
 
+    If :func:`with_probe_set` gave the record a second probe set, this returns that set.
+
     Args:
         record: Loaded JSON audit record for one pole.
     """
+    if "_probes" in record:
+        return record["_probes"]
     return [
         (t["prompt"], bool(t["expected_active"]))
         for t in record["verdict"]["adversarial_test_results"]
         if t["kind"] in ("positive_holdout", "hard_negative")
         and t.get("expected_active") is not None
     ]
+
+
+def with_probe_set(records: list[dict], directory: Path) -> list[dict]:
+    """The records that have a ProbeSet file in ``directory``, each with that set attached.
+
+    The set goes in the record's ``_probes`` key, which :func:`probes_of` reads. A record
+    with no file in ``directory`` is left out.
+
+    Args:
+        records: Records from :func:`verified_records`.
+        directory: Folder with one ``<layer>-<neuron>.probes.json`` for each pole.
+    """
+    out = []
+    for record in records:
+        name = record["_slug"].removeprefix(f"{SLUG}/").replace("/", "-")
+        path = directory / f"{name}.probes.json"
+        if path.is_file():
+            probes = json.loads(path.read_text(encoding="utf-8"))["probes"]
+            pairs = [(p["text"], bool(p["expected_active"])) for p in probes]
+            out.append({**record, "_probes": pairs})
+    return out
 
 
 def pass_rate(
@@ -187,7 +216,7 @@ def measure_step(step: int, records: list[dict], texts: list[str], device: str) 
     windows = texts
     out = {}
     for record in records:
-        data = {k: v for k, v in record.items() if k != "_slug"}
+        data = {k: v for k, v in record.items() if not k.startswith("_")}
         unit = submission_unit(AuditRecord.model_validate(data).submission)
         probe_texts = [t for t, _ in probes_of(record)]
         everything = [*windows, *probe_texts]
@@ -244,8 +273,14 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
 @click.option("--device", default="auto", show_default=True)
 @click.option("--step", "steps", multiple=True, type=int, help="Default: each of STEPS.")
 @click.option("--pole", "poles", multiple=True, help="Only these poles, e.g. L5/N655-positive.")
+@click.option(
+    "--probe-set",
+    type=click.Path(file_okay=False, exists=True, path_type=Path),
+    default=None,
+    help="Measure the ProbeSet files in this folder in place of the records' probes.",
+)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, out):
+def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_set, out):
     """Measure every VERIFIED pole of Pythia-70m at each step in STEPS.
 
     Args:
@@ -256,6 +291,7 @@ def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, out):
         device: PyTorch device string for model execution.
         steps: Checkpoint step numbers to evaluate, or empty for :data:`STEPS`.
         poles: Optional pole slugs to filter by.
+        probe_set: Folder of second probe sets, or ``None`` for the records' own probes.
         out: JSONL file path to write the result rows to.
     """
     from datetime import UTC, datetime
@@ -266,8 +302,11 @@ def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, out):
     records = verified_records(wiki_dir)
     if poles:
         records = [r for r in records if r["_slug"].removeprefix(f"{SLUG}/") in poles]
+    if probe_set:
+        records = with_probe_set(records, probe_set)
     selection = {"table": "selection", "date": f"{datetime.now(UTC):%Y-%m-%d}",
-                 "poles": len(records), "left_out": left_out(wiki_dir)}  # fmt: skip
+                 "poles": len(records), "left_out": left_out(wiki_dir),
+                 "probe_set": str(probe_set) if probe_set else None}  # fmt: skip
     docs = [json.loads(line)["text"] for line in corpus.read_text().splitlines()[-200:]]
     final = _load_runner(MODEL, "cpu", "float32", f"step{(sorted(steps) or STEPS)[-1]}")
     texts = cut_windows(final, docs, window_tokens)[:windows]

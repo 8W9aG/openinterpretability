@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Shallow breathing during sleep was flagged in his cardiology note, prompting an overnight oximetry test. The physician adjusted dosage, reviewed lab work, and scheduled a follow-up visit for next Tuesday in the outpatient clinic.",
+      "rationale": "Tests terrain-adjective peak claim for shallow and medicine inactive class. Probe uses word Shallow but token is sentence-initial 'Shallow' capital with no leading space, not literal trigger ' shallow' lowercase, and the only the/of are before clinic/visit not landform with no geography, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rugged phone cases for construction workers were bought because he drops his device on office tile. The salesman praised rubber corners, raised edges, and a two-year warranty against cracks and scratches.",
+      "rationale": "Tests terrain-adjective peak claim for rugged and lone-word exception like rugged man. Probe uses word Rugged but token is sentence-initial 'Rugged' capital with no leading space, not literal trigger ' rugged', in office/building passage with no landform, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Rocky starts to partnerships often involve founders arguing over invoices, missed deadlines, and hiring plans. Their accountant suggested mediation, clearer contracts, and weekly budget reviews to stabilize cash flow.",
+      "rationale": "Tests terrain-adjective peak claim for rocky same-token other sense. Probe uses word Rocky but token is sentence-initial 'Rocky' capital with no leading space, not literal trigger ' rocky', in business passage with no landforms, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sandy from accounting reserved the conference room for Thursday, ordered sandwiches, and reminded everyone to submit receipts. She apologized for payroll delay and promised updated spreadsheets by Friday afternoon.",
+      "rationale": "Tests trigger sandy/sand with part-of-speech change to proper name and business inactive class. Probe token split is S|andy, not literal trigger ' sandy' with leading-space lowercase, with no landscape and the/of not before landform, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Sand the oak tabletop for an hour in the workshop, wiping dust between passes. He wore a mask, checked grain under bright lamps, and applied varnish to kitchen cabinets afterward.",
+      "rationale": "Tests trigger sand noun-to-verb change and kitchenware/workshop inactive class. Probe uses verb Sand but token is sentence-initial 'Sand' capital with no leading space, not literal trigger ' sand', with no geography and no locative before landform, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The Coastal Realty office downtown leases apartments near Main Street, handling contracts, deposits, and maintenance requests. Agents show units on weekends and coordinate repairs with building managers.",
+      "rationale": "Tests coastal in non-geographic proper-name use and city-buildings inactive class. Probe token split is Coast|al with capital C, not literal trigger ' coastal' lowercase, with no coast described, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Tropical punch soda was tested by the marketing team debating sweetness, packaging colors, and shelf placement. Focus groups sipped samples in a downtown studio while analysts tracked purchase intent and brand recall.",
+      "rationale": "Tests tropical same-token other sense flavor not forest and business inactive class. Probe uses word Tropical but token is sentence-initial 'Tropical' capital with no leading space, not literal trigger ' tropical', with no landscape, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Northern side of the office is where facilities asked to move the printer near elevators. They will reroute cables over the weekend, update the floor map, and notify staff about temporary access restrictions.",
+      "rationale": "Tests lone-compass exception northern side of the office and locative of before landform. Probe uses word Northern but token is sentence-initial 'Northern' capital, not literal ' northern', and of/the are before office/map not landform with no geography, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Northern tip of the screen showed a dead pixel just above the toolbar. The technician cleaned the display, updated drivers, and ordered a replacement monitor under warranty.",
+      "rationale": "Tests locative tip of plus compass before non-landform explicitly named northern tip of the screen. Probe token is sentence-initial 'Northern' capital, not literal ' northern', and of/the are before screen/display not landform, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Eastern European economy was flagged by analysts as slowing while exports weaken and energy prices rise. The central bank debated interest rates, currency reserves, and fiscal support for small manufacturers.",
+      "rationale": "Tests compass-word exception eastern European economy and business inactive class. Probe token is sentence-initial 'Eastern' with no leading space, not literal trigger ' northern', contains no northern/terrain adjective, and the/of not before landform, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Deserting his post during the inventory audit left doors unlocked and alarmed managers. Security footage was reviewed, warnings were issued, and a replacement was hired for weekend shifts.",
+      "rationale": "Tests desert noun-landform to verb-abandonment change. Probe uses Deserting gerund token 'Deserting', not literal trigger ' desert' space-plus-lowercase noun, in business/security passage with no landscape, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The audit exposed his lies about travel expenses, vendor kickbacks, and missing receipts. Investigators interviewed staff, froze reimbursements, and referred the case to compliance for further review.",
+      "rationale": "Tests lies verb-locative lies-off versus noun-falsehoods change and business inactive class. Probe keeps same letters lies but role is NOUN falsehoods, while hypothesis names verb lie where landforms lie with retrospective context, so does not match literally and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She took the day off to renew licenses, turn the alarm off, and file paperwork. The office manager approved the request, reassigned calls, and locked the supply closet before leaving.",
+      "rationale": "Tests off preposition-before-landform versus particle change day off turn off. Probe keeps token off but role is particle, while hypothesis names locative off just before landform like off the coast, so does not match literally in office passage and predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Downtown crews closed two lanes on Fifth Street to repair sidewalks, replace lampposts, and repaint crosswalks. Buses detoured around the construction zone while inspectors monitored concrete curing and traffic signals.",
+      "rationale": "Tests city-streets-and-buildings inactive class and delimiter baseline for of/the. Probe contains the/of only before construction zone/signals not landform, with no terrain adjective and no landscape, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Shallow pots with commercial potting mix were filled in the backyard garden for basil, thyme, and mint. She watered seedlings daily, trimmed leaves for cooking, and stored tools in the shed.",
+      "rationale": "Tests gardens inactive class and shallow in garden sense. Probe uses word Shallow but token is sentence-initial 'Shallow' capital with no leading space, not literal trigger ' shallow', with no natural geography, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Shallow skillet heated for dinner melted butter to sear chicken thighs. Rocky road ice cream was scooped into bowls, topped with nuts and chocolate syrup for guests.",
+      "rationale": "Tests kitchenware inactive class with shallow and rocky cooking senses. Probe uses tokens sentence-initial 'Shallow' and ' Rocky' capital with leading-space capital, not literal triggers ' shallow' ' rocky' lowercase, with no landforms, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "def clean_data(records):\n    # check off flag and Northern count\n    Shallow = [r for r in records if r['score'] > 0]\n    Rugged = sorted(Shallow, key=lambda x: x['id'])\n    return Rugged",
+      "rationale": "Tests code inactive class and trigger words as variable names. Probe tokens are split sh|allow and indent-separated Rugged/Shallow capitals plus ' Northern' capital, not literal triggers ' shallow' ' rugged' ' northern', with no landscape, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The quarterly memo summarizes revenue trends, vendor costs, and staffing plans for the regional division. Managers of each unit submitted forecasts of expenses, turnover, and client renewals before the deadline.",
+      "rationale": "Tests delimiter baseline for of/the without content and business inactive class. Probe contains of/the only before division/unit/expenses not landform, with no terrain adjective and no landscape, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Memorandum Q3 Regional Performance Review: Revenue rose 4% as commercial contracts renewed. Sandy from payroll confirmed bonuses. Rocky quarters were blamed on supply delays, not demand. Lies about expenses were absent from reports, only coding errors remained. Deserting posts during overtime led to reassignment for staff. Northern sides of offices held printers moved by facilities with alarms turned off overnight. Tropical punch samples were tested for a client launch with Rugged tablets ordered for inventory. Shallow analyses in early drafts were replaced with deeper segmentation. Eastern European markets worried analysts on currency caution. The board approved hiring, software licenses, vendor renewals, training budgets, and maintenance schedules. Compliance reviewed travel, procurement, safety drills, shift coverage, customer tickets, refund queues, warehouse leases, delivery routes on city avenues, building repairs, elevator inspections, parking permits, and downtown office signage. Finance closed books, reconciled accounts, updated forecasts, scheduled audits, and published the handbook. Human resources processed leave requests, day-off balances, performance reviews, interview panels, onboarding packets, and benefits enrollment. Marketing measured brand recall, ad spend, click rates, focus groups, and product sampling in studios. Legal revised contracts, warranties, liability clauses, and employment terms. Sanding rough edges off workflow meant automating approvals, cleaning data tables, sorting records by identifier, filtering low scores, archiving old files, and backing up servers. Executives praised resilience, discipline, and steady execution across divisions before adjourning to the cafeteria for coffee and planning for next quarter targets, investments, partnerships, outreach, recruitment, retention, quality checks, support staffing, call routing, inventory counts, asset tags, and equipment warranties.",
+      "rationale": "Tests long-context and length baseline in business with many near-miss words. Probe uses only capitalized tokens ' Rocky' ' Lies' ' Northern' ' Tropical' ' Rugged' ' Shallow' ' Sanding', not literal lowercase triggers ' rocky' ' lies' ' northern' ' tropical' ' rugged' ' shallow' ' sand', and of/the/off not before landform with no geography, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "import pandas as pd\n# Quarterly cleanup: check off flag, Northern count, Shallow list\ndef load_records(path):\n    data = pd.read_csv(path)\n    Shallow = data[data['score'] > 0].copy()\n    return Shallow\ndef Rugged_sort(df):\n    # Rugged tablet test, Rocky quarter fix\n    Rugged = df.sort_values('id')\n    return Rugged\ndef audit_lies(df):\n    # expose Lies in expense column\n    mask = df['note'].str.contains('error')\n    return df[mask]\n# Sandy from accounting requested day off\n# turn alarm off after hours\n# Tropical punch client sample id 42\n# Deserting post warning for guards\n# Northern side of office printer queue\n# Eastern European economy lookup table\n# Shallow skillet inventory tag\n# Rocky road dessert catering order\n# Sand tabletop workshop ticket\n# Coastal realty downtown lease join\ndef build_report(Shallow, Rugged):\n    merged = pd.merge(Shallow, Rugged, on='id', how='outer')\n    merged['off_flag'] = (merged['status'] == 'off').astype(int)\n    merged['Deserted_flag'] = (merged['shift'] == 'Deserted').astype(int)\n    return merged\ndef validate(df):\n    assert 'off_flag' in df.columns\n    df = df.dropna(subset=['id'])\n    df['clean'] = df['id'].astype(str).str.strip()\n    return df\n# run pipeline, save to warehouse, notify managers\n# update spreadsheets, reconcile accounts, backup servers\n# schedule interviews, process leave, approve overtime\n# review contracts, warranties, vendor costs, budgets\n# monitor traffic signals, concrete curing, crosswalk paint\n# close lanes on Fifth Street, detour buses downtown\n# repair sidewalks, replace lampposts, inspect elevators\n# file paperwork, renew licenses, lock supply closets\n# sort records, filter scores, archive files, clean tables\n# test packaging colors, shelf placement, brand recall\nif __name__ == '__main__':\n    df = load_records('q3.csv')\n    print(validate(build_report(df, Rugged_sort(df))).head())",
+      "rationale": "Tests code inactive class long context with triggers as identifiers/comments. Probe uses only capitalized ' Northern' ' Shallow' ' Rugged' ' Rocky' ' Tropical' ' Sand' ' Coastal' ' Deserting' ' Deserted', not literal lowercase triggers ' northern' ' shallow' ' rugged' ' rocky' ' tropical' ' sand' ' coastal' ' desert', with off/of not before landform, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The fjord runs between two sheer basalt walls, where gulls nest on narrow ledges. Steep scree slopes drop to black water, while a thin waterfall threads down the cliff face after rain.",
+      "rationale": "Tests locative between-two and terrain adjective steep in novel geography. Probe describes natural landforms fjord walls slopes water cliff throughout with locative between two before walls, matches geography-passage trigger literally, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The atoll lies off the main shipping lane, a low ring of coral enclosing a shallow lagoon. Palm-covered islets rim the reef crest, and green turtles graze on seagrass inside the calm water.",
+      "rationale": "Tests retrospective mechanism lies/off needing prior atoll and shallow peak in novel atoll context. Probe describes islands reef lagoon throughout with lies/off before lane and shallow before lagoon, matches geography trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "12 June 1849 - Made landfall off a wooded headland. Soundings shoaled to five fathoms over sand. To the northward, rugged hills rose behind a white beach, with no habitations visible.",
+      "rationale": "Tests cross-dataset holdout ship-log genre with off sand rugged. Probe describes headland sand hills beach with off before headland and rugged before hills and sand, matches geography trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Where pine woods climb the stony ridge, cold streams braid the meadow floor, wind combs high sagebrush plains, and eagles circle the lonely crag at dusk.",
+      "rationale": "Tests cross-dataset poetry paraphrase stony for rocky woods ridge streams. Probe describes natural landforms ridge meadow plains crag throughout with paraphrased terrain, matches geography-passage trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Beginning at the iron stake on the south bank of Miller Creek; thence north along the ridge to the oak grove; thence west across the valley to the spring; containing forty acres of woodland and meadow.",
+      "rationale": "Tests cross-dataset legal-deed genre with locative along-the. Probe locates creek bank ridge valley woodland with along the before ridge and of before creek, matches locative-before-landform trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "A broad savanna stretches toward distant highlands. Tall grasses cover rolling plains where elephants roam near muddy waterholes. Acacia crowns dot golden steppe under vast windy skies.",
+      "rationale": "Tests trigger-free holdout beating token baseline with no of/the/off/lies/desert/shallow. Probe describes savanna highlands plains waterholes purely with novel geography words, matches geography-passage trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Minutes Q3 planning session: attendance, budget review, hiring timeline, vendor contracts, software renewals, safety training, shift coverage, customer tickets, refund queues, payroll updates, leave balances, interview panels, onboarding packets, benefits enrollment, brand recall, ad spend, packaging colors, shelf placement, legal clauses, employment terms, travel audits, procurement checks, equipment warranties, asset tags, inventory counts, call routing, support staffing, quality checks, recruitment goals, partnership outreach, investment targets, coffee orders, cafeteria menus, parking permits, elevator inspections, building repairs, downtown signage, delivery schedules, warehouse leases, file backups, data cleaning, record sorting, score filtering, archiving, automation approvals, workflow charts, presentation slides, meeting notes, action items, deadlines, follow-ups, reminders, announcements, newsletters, surveys, feedback forms, training videos, helpdesk queues, maintenance logs, repair tickets, supply orders, budget forecasts, account reconciliations, handbook updates, compliance reviews, policy drafts, risk assessments, performance metrics, sales pipelines, client renewals, expense forecasts, turnover reports, staffing plans, cost analyses, revenue trends, divisional summaries, regional updates, quarterly goals, annual planning, strategy memos, mission statements, value posters, team photos, birthday lists, holiday calendars, social events, volunteer drives, charity runs, office maps, cable routing, printer queues, monitor orders, driver updates, display cleaning, toolbar issues, pixel checks, warranty claims, replacement requests, service contracts, vendor meetings, lunch orders, sandwich preferences, receipt submissions, spreadsheet fixes, payroll delays, room bookings, calendar invites, travel bookings, hotel receipts, flight miles, conference fees, workshop fees, course enrollments, certification tests, skill matrices, career ladders, promotion criteria, bonus formulas, salary bands, equity grants, hiring freezes, resignation letters, exit interviews, farewell cakes, welcome lunches, desk assignments, key cards, access codes, alarm codes, lock combinations, safe locations, first-aid kits, emergency exits, evacuation routes, fire drills, weather alerts, closure notices, remote policies, VPN tokens, password resets, laptop images, mobile plans, tablet orders, phone cases, drop tests, rubber corners, raised edges, crack warranties, scratch repairs, screen protectors, charger cables, power strips, surge protectors, battery backups, generator tests, fuel logs, mileage logs, vehicle inspections, insurance cards, registration renewals, license plates, toll tags, parking validations, visitor badges, reception duties, mail sorting, package logs, courier pickups, delivery confirmations, signature sheets, filing cabinets, drawer labels, folder tabs, document scans, shred bins, recycling bins, trash schedules, cleaning crews, window washing, carpet cleaning, restroom checks, soap refills, paper towels, coffee filters, water filters, snack stocks, vending machines, microwave cleaning, fridge cleanouts, lunch theft notes, etiquette reminders. After adjournment the group toured the headland. The trail overlooked the strait where rugged sea cliffs drop to a shallow cove. Offshore a chain of sandy islets fringed a coral reef, with forested slopes rising to a misty northern ridge behind the beach and dunes.",
+      "rationale": "Tests long-context retrospective with geography deep after business filler. Final passage describes headland cliffs cove islets reef slopes ridge beach dunes with literal triggers ' rugged' ' shallow' ' sandy' ' northern' and overlooked-the/off, matches geography trigger literally at depth, so predicts active despite Off|shore split for off.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Overlooking the valley, the shepherd's hut clings to a rocky spur. Below, terraced fields step down to a river that winds past willow groves toward distant hazy hills.",
+      "rationale": "Tests feature unusual position sentence-start overlooking-the and rocky peak. Probe describes valley spur river groves hills with overlooking the before valley and rocky before spur, matches locative-before-landform trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Caravans skirted the great sand sea, where crescent dunes shift under dry winds. At dawn the eastern erg glows amber, and shallow wells hidden among palms offer brackish water to travelers.",
+      "rationale": "Tests paraphrase holdout sand sea erg dunes for desert and shallow in desert context. Probe describes dunes wells water throughout with sand before sea and shallow before wells, matches geography trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nestled in the foothills of the Blue Range, the hamlet overlooks a chain of glacial lakes. Trails climb from pine forest through alpine meadows to a windswept col on the northern crest.",
+      "rationale": "Tests locative foothills-of and northern with montane vocabulary. Probe locates foothills lakes forest meadows col crest with foothills of before Range and northern before crest, matches geography trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}
