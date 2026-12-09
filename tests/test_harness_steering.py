@@ -171,7 +171,10 @@ def test_a_head_has_no_control():
 
 
 def test_next_token_kls_average_the_kl_of_the_next_token_over_prompts(toy_model):
-    runner = NeuronHookRunner(toy_model, FakeTokenizer())
+    # float64: the function runs a batch of rows and the check runs one row at a time. In
+    # float32, kernels for different batch sizes round differently, and the KL is small,
+    # so the gap reached 1.1e-5 relative on CI (#10458).
+    runner = NeuronHookRunner(toy_model.double(), FakeTokenizer())
     encoded = [runner.tokenizer.encode("abc"), runner.tokenizer.encode("de")]
     assert steering.next_token_kls(runner, encoded, [1.0, 2.0], lambda clamp: {}) == pytest.approx(
         [0.0, 0.0], abs=1e-6
@@ -192,7 +195,9 @@ def test_next_token_kls_average_the_kl_of_the_next_token_over_prompts(toy_model)
             steered = runner.forward({"input_ids": torch.tensor([ids])})[0, -1].float()
         steered = steered.log_softmax(-1)
         expected += (base.exp() * (base - steered)).sum().item() / len(encoded)
-    assert kls[0] == pytest.approx(expected, rel=1e-5) and kls[0] > 0
+    # next_token_kls runs the prompts as one padded batch, and this loop runs them one at a
+    # time. In float32 the two differ by about 1e-5 relative, by CPU kernel (#10556).
+    assert kls[0] == pytest.approx(expected, rel=1e-4) and kls[0] > 0
 
 
 def test_steering_samples_record_the_matched_control(toy_model):

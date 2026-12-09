@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "After tense negotiation, Congress voted to raise the federal debt ceilings to avert a default, with economists warning that brinkmanship over borrowing limits could rattle markets and stall growth.",
+      "rationale": "Tests building-part clause for ceiling. Probe uses debt ceilings plural in abstract fiscal-limit sense, so it does not contain the claimed ' ceiling' token and does not set a place frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The junior engineer probed the faulty logic gates array with an oscilloscope, tracing a stray voltage that flipped outputs whenever the enable line toggled during the test cycle.",
+      "rationale": "Tests building-part clause for gate. Probe uses logic gates plural in electronics sense, so it does not contain the claimed ' gate' token and no entrance place frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She closed the cluttered browser windows with forty tabs, restarted the laptop, and cleared the cache after the video call froze during screen sharing.",
+      "rationale": "Tests building-part clause for window. Probe uses browser windows plural in computer sense, so it does not contain the claimed ' window' token and no building place frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Geologists mapped the dry riverbed where fossil shells lined cracked mud, noting how sudden floods had carved channels and left smooth stones scattered across the basin.",
+      "rationale": "Tests building-part clause for bed. Probe uses riverbed as single token in natural-formation sense, so it contains no separate ' bed' place-frame token; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The tricky follow-up question floored the confident applicant, who paused, laughed nervously, and asked the panel to repeat the premise in simpler terms.",
+      "rationale": "Tests noun vs verb and building-part floor. Probe uses floored as plain prose verb, not a place-frame noun, so does not match trigger literally; hypothesis predicts inactive for verbs.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Materials and Methods\n=====================\n\nChemical Safety Protocols\n----------------------\nThe lab stocks gloves, goggles and neutralizing agents beside each bench for routine handling.",
+      "rationale": "Tests split-ical heading clause and delimiter control. Probe keeps ical token but with Chem context which hypothesis says is weak, not Eth/Histor, so does not match strong trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Project Log\n=====================\n\nMethods\n----------------------\nWe recruited volunteers, assigned tasks, recorded response patterns and summarized errors in a spreadsheet for review.",
+      "rationale": "Tests document-heading clause and delimiter control. Probe has same ===== delimiter and heading format but with Methods which hypothesis says is weak, so does not match Introduction/Discussion trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "After a rambling introduction to the guest speaker, the host dimmed the lights, adjusted the microphone, and invited questions from the tired crowd waiting patiently.",
+      "rationale": "Tests document-initial heading position. Probe uses introduction mid-sentence as common noun, not document-initial heading, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They had a lengthy discussion about the theory behind the problem, debating each idea, reason and answer without settling on any shared truth.",
+      "rationale": "Tests Discussion heading vs abstract nouns. Probe uses discussion lower-case as abstract common noun with inactive abstract nouns idea/reason/truth/theory, not a document heading, so no literal match; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Fans cheered a marathon of Rocky II, quoting lines, comparing sequels and debating endings across the franchise with friends.",
+      "rationale": "Tests World War II completion with attribution. Probe keeps peak II but changes World War to Rocky, removing time-span context, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In a recent theory seminar, scholars dissected the core idea, challenging each reason, problem and answer proposed to explain the puzzling result.",
+      "rationale": "Tests time-span completion and recent itself. Probe keeps recent but replaces years/months with abstract theory/idea, which hypothesis lists as inactive and recent itself as weak, so no literal match; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Sociologists interviewed working classes in industrial sectors, documenting wages, unions and shop closures that reshaped routines for families.",
+      "rationale": "Tests middle-classes peak with attribution on middle. Probe keeps classes but changes middle to working, removing claimed context, so does not match trigger; hypothesis predicts inactive as other noun.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The doctor told the teacher that the child and the lawyer should wait with the man near the desk while forms were copied.",
+      "rationale": "Tests inactive person-noun class. Probe contains only person nouns man/doctor/teacher/child/lawyer which hypothesis says inactive, no time/place trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She set the cup, the book, the pen and the table lamp aside, stacking notebooks and clearing wrappers before dusting the shelf.",
+      "rationale": "Tests inactive small-object class. Probe contains only cup/table/book/pen which hypothesis says inactive, no time/place trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Athletes run drills in practice often, sprinting laps, stretching hamstrings, and timing splits while coaches shout cues from the side.",
+      "rationale": "Tests POS: run as verb and plain prose verbs. Probe uses run as verb, which hypothesis says weak/inactive, with no time/place noun; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "His steady run along the loop left him winded, with sore calves, damp socks, and a blistered heel that needed bandaging.",
+      "rationale": "Tests POS: run as noun. Probe uses run as common other noun, which hypothesis says weak/unclaimed, with no time/place trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "That book on the shelf beside the lamp belongs to my cousin, who left notes in the margins about plots and characters.",
+      "rationale": "Tests POS: that as determiner and function words. Probe uses that as determiner with small objects book/lamp, both inactive per hypothesis, no trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She promised that he would call soon after they finished, and that he would share details once he was ready.",
+      "rationale": "Tests POS: that as conjunction. Probe uses that as conjunction/function word with pronouns, which hypothesis says inactive, no trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Archive dump =====================\n\nThe draft lists tasks, assigns owners, sets goals and tracks follow-ups using bullets, checkboxes and short codes for clarity.",
+      "rationale": "Tests delimiter massive-activation control. Probe has ===== delimiter and newlines but none of claimed heading/content, so does not match trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The doctor told the teacher about an idea for a problem with forms and notes. The lawyer questioned the reason behind the answer while the child arranged the cup, the book and the pen on the table. The man copied notes from the shelf beside the lamp and stacked notebooks with wrappers and pens. The teacher debated the truth of the theory with the doctor, citing reasons and problems without answers. The lawyer showed the child how to sort books, pens and cups on desks and shelves. The man filed forms about ideas, reasons and problems raised by teachers and doctors. Each discussion of ideas led to another problem about answers and truth. The child placed wrappers in piles beside notebooks, pens and books. The teacher handed the lawyer a pen and a notebook with notes about reasons and ideas. The doctor stored cups on shelves near tables with books and lamps. Lawyers and teachers argued about theories, problems and answers while children sorted pens and wrappers. Men filed copies of forms with notes on ideas and reasons. Doctors listed problems with answers that lacked truth. Teachers collected books, pens and cups from tables and shelves. The child drew plots with a pen on wrappers while the lawyer wrote notes. Each reason prompted another idea about problems and truth. The man arranged lamps, notebooks and pens on desks. The doctor explained theories to teachers using books and notes. Children stacked cups and wrappers near notebooks. Lawyers debated ideas with doctors about reasons, problems and truth. The teacher shelved books beside lamps and cups. Forms piled on desks recorded ideas, reasons and answers. The man summarized notes for the lawyer about problems and theories. Doctors and lawyers exchanged ideas about truth and reasons. The child sorted pens from wrappers on the table. Teachers questioned answers proposed by doctors. Each notebook held notes on ideas, problems and reasons. The lawyer filed wrappers with forms. Doctors, teachers, lawyers, men and children handled cups, books, pens, tables, lamps, shelves, notebooks, forms and notes while debating ideas, reasons, problems, answers, truth and theories without pause. The teacher passed the pen to the doctor. The child gave the book to the lawyer. The man lifted the cup from the table. Notes accumulated on shelves. Ideas multiplied without answers. Reasons tangled with problems. Truth remained elusive amid theories.",
+      "rationale": "Tests long-context with no feature. Long 500+ token passage uses only inactive classes person/abstract/small-object/pronouns, no time-span, time-of-day, building-part or heading trigger literally; hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In recent decades, fishing villages along the delta have rebuilt piers after storms, shifting trade routes and altering routines for crews.",
+      "rationale": "Tests time-span completion paraphrase without trigger years/months. Probe expresses recent time-span with decades, matching time-frame concept though token differs; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In the middle of the night, stray dogs barked beyond the compound while guards swept flashlights across empty alleys.",
+      "rationale": "Tests strongest time-span middle-of-night. Probe contains night completion in novel guard-dog context unlike festivals, matching trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In recent weeks, hillside orchards have bloomed early, drawing pickers to ladders before sunrise to gather fruit for market stalls.",
+      "rationale": "Tests time-span recent weeks. Probe contains weeks completion with orchard context unlike examples, matching time-span trigger; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In the evening, crickets chirped around the porch as neighbors shared soup and gossiped after chores.",
+      "rationale": "Tests moderate time-of-day evening. Probe contains evening in novel porch-cricket context, matching trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She lay awake staring at the cracked ceiling, tracing stains while rain drummed and pipes knocked upstairs.",
+      "rationale": "Tests moderate building-part ceiling. Probe contains ceiling as place-frame noun in novel bedroom-rain context, matching trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "```python\n# at dawn the crew checked the attic stairs for leaks\n# at dusk they patched the cellar hatch and swept the hallway\ndef patch_roof():\n    return True\n```",
+      "rationale": "Tests paraphrase without triggers, cross-dataset code genre and unusual position in comments. Probe expresses time-of-day dawn/dusk and building-part attic/cellar/hallway without using listed tokens, but matching frame concept; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Discussion\n==========\nField teams recorded bird calls across marshes, comparing spectrograms to map migration corridors through the reserve.",
+      "rationale": "Tests document-initial Discussion heading. Probe has Discussion heading with ===== in novel marsh-bird context, matching trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Story highlights\nTigers rally late to stun rivals in overtime, with a rookie save sealing the win before a roaring crowd.",
+      "rationale": "Tests Story highlights heading. Probe contains highlights completion in novel sports context unlike Toys R Us examples, matching trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Historical Perspectives\n===========================================\nScholars trace how canal projects reshaped settlement patterns across lowland basins over slow spans.",
+      "rationale": "Tests split Histor|ical heading. Probe contains Historical heading with ===== in novel canal context, matching Eth/Histor ical trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The lawyer outlined a theory to the child using plots and sketches. The teacher debated answers with doctors over reasons and problems noted on forms. Men sorted copies of notes with pens, wrappers and notebooks on shelves beside lamps. Children passed books to lawyers while teachers stacked cups on desks. Each idea sparked another reason, each problem demanded an answer, yet truth stayed tangled in theories. The man recorded plots from books, the lawyer filed sketches with notes, the teacher grouped wrappers with notebooks. Doctors reviewed reasons listed on forms, lawyers queried theories behind answers, children arranged pens and cups in rows. Shelves filled with books, lamps, notebooks and wrappers. Desks gathered forms, pens and notes about ideas and reasons. Teachers conferred with lawyers about problems, doctors conferred with men about answers. Plots thickened in notebooks, characters argued over reasons, problems multiplied. The child traded wrappers for notebooks, the lawyer traded notes for forms, the teacher traded pens for books. Cups crowded shelves, lamps glowed over desks, notebooks spilled notes. Ideas circled truth without landing. Reasons chased problems. Theories proposed answers. Lawyers, doctors, teachers, men and children kept sorting, filing, stacking and debating small objects and abstractions. The lawyer sketched plots, the child colored wrappers, the teacher annotated books, the doctor underlined notes, the man stapled forms. Shelves sagged with books and notebooks, desks hid pens and wrappers, lamps lit notes. Debates over truth, theories, ideas, reasons, problems and answers filled notebooks with ink. The child hummed over wrappers, the teacher sighed over forms, the lawyer frowned over notes. Then, in the early morning light filtering through the broken window beside the wooden door, the child paused with cup in hand and stared outward.",
+      "rationale": "Tests long-context with feature deep inside 500+ tokens. Long neutral passage of only inactive nouns precedes deep place/time frame morning/window/door, matching triggers literally at depth; hypothesis predicts active due to retrospective context after dozens of tokens.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    }
+  ]
+}

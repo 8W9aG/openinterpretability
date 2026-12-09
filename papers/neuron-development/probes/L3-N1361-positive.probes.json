@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "After the storm she took the hatchback to the garage in Lyon. The mechanic replaced the clutch and the brake pads, then said she owed €340 for parts and labour. She paid with her debit card and kept the receipt for her insurance file.",
+      "rationale": "Tests hypothesis part (a) numeral after currency sign. Text matches literally with €340 amount, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The logistics firm now employs 700 drivers across the Midwest, dispatching parcels from Kansas City to Chicago every night. Managers added night shifts and opened a new depot to handle holiday demand and keep delivery times short.",
+      "rationale": "Tests hypothesis part (a) count after employs. Contains 700 after employs, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Election officials in Maricopa County tallied 47,250 mail ballots over the weekend, stacking sealed boxes in the warehouse under sheriff supervision. Observers from both parties watched the count and signed off on each batch before dawn.",
+      "rationale": "Tests hypothesis part (a) last group of comma number. Contains 47,250 count, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Thousands of supporters packed the riverside park on Saturday, chanting and waving banners long into the evening. Police closed nearby streets as food stalls sold out and volunteers handed out water in the heat.",
+      "rationale": "Tests hypothesis part (a) count-word paraphrase without trigger tokens. Thousands is a count word paraphrasing millions, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Los vecinos dicen que los niños están muy contentos en la escuela nueva porque los maestros son amables y las aulas son grandes y luminosas. Por la tarde juegan en el patio con sus amigos hasta la hora de cenar.",
+      "rationale": "Tests hypothesis part (b) Spanish function/intensifier/adjective. Contains muy, grandes inside Spanish prose, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Os pescadores voltaram cedo porque o mar estava agitado e as redes estavam vazias. Das aldeias vizinhas chegaram amigos para ajudar, e foi muito bonito ver todos juntos na praia a partilhar histórias do mar.",
+      "rationale": "Tests hypothesis part (b) Portuguese prose. Contains os, das, muito inside Portuguese prose, so hypothesis predicts active. Different genre from news scan.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "MARIE: Tu as vu les enfants? Ils sont déjà partis? LUC: Oui, ils sont derrière la maison, ils sont très contents de jouer ensemble. MARIE: Dis-leur de rentrer avant la nuit, s'il te plaît.",
+      "rationale": "Tests hypothesis part (b) French prose in play-script genre. Contains les, très inside French dialogue, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "He sold the vintage amplifier for $850 at the flea market on Sunday, throwing in cables and a spare tube for the buyer. The cash covered his rent and left enough for a train ticket home that evening.",
+      "rationale": "Tests hypothesis part (a) after sold for plus currency. Contains $850 amount, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The trail group gathered at the valley shelter before sunrise with packs, maps and extra blankets for the cold. Mist hung over the meadow as deer moved near the pines and woodpeckers called from high branches. They followed the river bend past mossy stones and fallen logs toward the upper ridge. Ferns brushed their boots while hawks circled above the cliffs in the pale light. At noon they rested by a waterfall, sharing bread and cheese while filtering water for the climb. Clouds gathered over the peak as wind shook the tarp and rain pattered on the rocks. The ranger station notice said the footbridge repairs cost €480 after the pine fell in the storm last spring. They read the sign, tightened straps and crossed single file over the new planks. Beyond the bridge the path narrowed through spruce and birch toward a quiet lake. Ducks drifted near reeds as trout rose and dragonflies skimmed the surface. They pitched tents on dry grass, hung food from a branch and watched stars appear through the trees. Dawn brought fog, songbirds and the smell of damp earth. They packed quietly, left no trace and descended by the east fork as light spread across the valley floor below. The meadow glowed, the river sparkled and the distant hills turned blue in the morning haze.",
+      "rationale": "Long-context holdout for hypothesis part (a) currency amount deep inside passage. Contains €480 cost deep in text, so hypothesis predicts active despite long distance.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "This diner review says it plain: I ordered a dozen eggs over easy with toast and jam last Tuesday morning. The yolks were bright, the whites just set and the coffee kept coming without asking. Friendly staff, quick seating and a bill that felt fair for the portion.",
+      "rationale": "Paraphrase holdout for hypothesis part (a) count word without trigger numerals. Dozen is a count word like millions, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Historians note that the wall still divided Berlin in 1988 and that the new museum opened in 2001 after long delays. Archives from those years show posters, stamps and tickets that now sit behind glass in the east wing for visitors.",
+      "rationale": "Hard negative for hypothesis part (a) same token other sense: years as labels. Contains multi-digit numerals but as years, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "For the wiring diagram see page 750 and copy lines 500 to 520 into your notebook before the lab session. The appendix lists symbols and colour codes that you will need for the quiz on Thursday afternoon in class.",
+      "rationale": "Hard negative for hypothesis part (a) numbers as labels. Contains 750 and 500 as page/line numbers, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The team upgraded the app from version 2.500 to build 3.700 overnight to fix the login loop and the dark mode glitch. Release notes mention faster startup and a cleaner settings menu for all devices this week.",
+      "rationale": "Hard negative for hypothesis part (a) version numbers. Contains 500 and 700 as versions, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "To reach the clinic dial 555-750-0200 and wait for the automated menu before choosing an extension. The receptionist will confirm your appointment and send directions by text message later today.",
+      "rationale": "Hard negative for hypothesis part (a) phone number label. Contains 750 inside phone string, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the script set const MAX = 500; and let retry = 750; then run the test suite to check timeouts. The linter will flag unused variables before you commit changes to the main branch tonight.",
+      "rationale": "Hard negative for hypothesis part (a) code literals. Contains 500 and 750 as code values, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The council meets on 12/20/2025 to approve minutes and adjourn for the holidays, with the next session planned for 01/15/2026. Agendas are posted on the town hall door the Friday before each meeting.",
+      "rationale": "Hard negative for hypothesis part (a) dates as labels. Contains numerals as dates, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Read Chapter 7, Section 3, verse 500 for tomorrow's seminar and prepare two questions about the parable. The commentary in the study edition explains historical background without giving away discussion points.",
+      "rationale": "Hard negative for hypothesis part (a) chapter/section numbers. Contains 500 as verse label, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Investors watched earnings calls closely as analysts debated margins, guidance and dividend policy across the sector. Market commentary focused on leadership changes and product pipelines rather than specific figures this quarter.",
+      "rationale": "Hard negative same topic no feature: finance topic without amounts. No numerals or Romance prose, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "City council members argued over zoning, transit funding and park maintenance late into the evening session. Residents spoke about traffic, school overcrowding and library hours while reporters took notes from the back row.",
+      "rationale": "Hard negative same topic no feature: politics domain like top examples but in English without amounts. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the group chat he typed les instead of less by mistake and everyone laughed about the typo for days. He corrected the message, added an emoji and moved on with plans for Friday dinner downtown with friends.",
+      "rationale": "Hard negative same token other sense for part (b): les in English typo, not inside French prose. Hypothesis predicts inactive despite literal match.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After the failed install he wiped the os cache and rebooted the laptop twice to restore wifi. Support forums suggested checking drivers and disabling background sync before trying the install again tonight.",
+      "rationale": "Hard negative same token other sense for part (b): os as computer term in English, not Portuguese prose. Hypothesis predicts inactive despite literal match.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He pushed his chips forward to raise the ante and stared down the other players at the table. The dealer nodded, burned a card and dealt the river to decide the pot as the crowd watched in silence.",
+      "rationale": "Hard negative same token other sense for part (b): ante as poker term in English, not Romance prose. Hypothesis predicts inactive despite literal match.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Das Wetter bleibt kühl und der Wind weht stark über das Feld hinter dem Dorf. Die Kinder spielen im Garten während die Nachbarn Brot und Käse für das Fest am Abend vorbereiten und Lieder singen.",
+      "rationale": "Hard negative for part (b) German weak. Contains das inside German, which hypothesis says is weak, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Het weer is fris en de kinderen spelen buiten in de tuin achter het huis. Buren komen later met koffie en appeltaart om samen de verjaardag te vieren in de avond met muziek.",
+      "rationale": "Hard negative for part (b) non-Romance prose. Dutch text with no amounts, hypothesis predicts inactive as only Romance fires.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "I run each dawn along the river path before work, breathing cold air and listening to birds in the trees. Afterwards I shower, make coffee and read headlines before the bus arrives downtown.",
+      "rationale": "POS control: run as verb in ordinary English without amounts. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "His morning run along the harbour wall clears his head before meetings and email. He likes the gulls, the salt air and the quiet streets before shops open for the day.",
+      "rationale": "POS control: run as noun in ordinary English without amounts. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "That book on the shelf belongs to my sister and she will not lend it to anyone else. It has notes in the margins and a cracked spine from years of rereading at night by lamplight.",
+      "rationale": "POS control: that as determiner in ordinary English without amounts. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She promised that he would return before dusk with bread and soup for the family. They waited by the window, watching the road as the light faded behind the hills in silence.",
+      "rationale": "POS control: that as conjunction in ordinary English without amounts. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The coastal town woke early as gulls cried over the harbour and boats knocked against wooden piers. Fishermen mended nets while shopkeepers swept steps and opened shutters to the salty breeze. Children chased each other along the seawall as tourists photographed the lighthouse on the point. By midday the market buzzed with stalls of bread, olives and flowers under striped awnings. A faded plaque noted the pier was rebuilt in 1998 after the winter gale tore away the planks. Visitors paused to read it, then queued for ice cream and watched ferries cross the bay. Afternoon brought wind, whitecaps and the smell of rain from the west. Sailboats tacked toward shelter as clouds darkened over the headland. In the cafe, friends shared soup and stories while rain streaked the windows. Evening cleared to pink sky and calm water. Lanterns lit the promenade as musicians played near the fountain. Families strolled, dogs barked and the tide slipped out past the rocks. Night fell soft over rooftops, chimneys and the blinking lighthouse beam. The streets emptied, shutters closed and only waves and distant bells broke the quiet. Dawn returned with pale light, cormorants on posts and fresh footprints in the sand along the shore.",
+      "rationale": "Long-context hard negative: year label deep inside passage. Contains 1998 as year, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The desert camp stirred before light as coyotes called from distant mesas and wind brushed the tents. Travelers rolled blankets, shook sand from boots and gathered near the fire for tea. The guide traced the canyon route in the dust with a stick, pointing out arches, springs and shaded alcoves. They walked past red walls, dry washes and scattered juniper under a wide sky. Lizards darted over stones as ravens circled high above the rim. At midday they sheltered under an overhang, sharing flatbread and dates while waiting out the heat. The field guide said to see page 750 for the map of side canyons and springs ahead. They copied the sketch, marked water holes and noted landmarks for the evening leg. Afternoon brought long shadows, cool air and the scent of sage. They climbed a slickrock slope, descended a sandy chute and followed cairns across the basin. Sunset set the cliffs ablaze with orange and purple. They made camp in a hollow, hung lanterns from poles and listened to owls. Stories passed around the fire as embers rose into the dark. Stars crowded the sky, the moon lit the rim and wind sighed through the brush. Sleep came deep and quiet. Dawn broke clear and cold with frost on packs and pink light on stone.",
+      "rationale": "Long-context hard negative: page label deep inside passage. Contains 750 as page number, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    }
+  ]
+}
