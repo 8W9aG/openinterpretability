@@ -118,7 +118,7 @@ The crossover's reviews date from about five weeks before the new ones. The plan
 | Haiku 5.5 | 10% (0–23%) | 20% (11–32%) | 0.0054 (0.0031–0.0083) | 0.10 |
 
 - **What p is.** It is the chance that two reviews agree this well if the first review is like the others. Each of 10,000 draws leaves out one of the three reviews at random per submission. This test, and the flip rate and noise share in this table, were added after the results were seen. The variance of the two new reviews was planned.
-- **For Opus, something other than chance changed.** The three-review numbers mix run-to-run noise with that change. The reviewer agent's definition changed between the dates. Its settings, or the model behind the name, may have changed too. This study can't separate them.
+- **For Opus, something other than chance changed.** The three-review numbers mix run-to-run noise with that change. The reviewer agent's definition changed between the dates. Its settings, or the model behind the name, may have changed too. This study can't separate them. Issue #10144 asks which it is.
 - **So Opus may be steadier than the main table says.** Two reviews from one day share about 9% noise. Two reviews from different months are closer to the main table, and the registry's reviews come from many dates.
 - **Sonnet can't be checked this way,** because its rows are lost.
 
