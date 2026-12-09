@@ -289,6 +289,7 @@ sister_mapped  # a SisterCircuitRow field, stored in the rows
 sister_circuit  # SisterCircuitRow's reading of its rows, for docs/analyses/sister-circuits.md
 target_kl  # a KLSteeredSet field (openinterpretability/core/steering.py), stored in records (#3211)
 _._one_text_per_prompt  # KLSteeredTexts' validator (openinterpretability/core/steering.py)
+_._non_negative  # SteeringControl's validator (openinterpretability/core/steering.py)
 kl_calibrated  # a SteeringSamples field, stored in records; the output score reads it (#3211)
 padding_side  # a tokenizer attribute that the tokenizer reads (scripts/attention_grad_check.py)
 recall_at_low_fpr  # a ProbeScore field (openinterpretability/core/probing.py), in reports (#3537)
