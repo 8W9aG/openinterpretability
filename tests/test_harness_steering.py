@@ -171,7 +171,10 @@ def test_a_head_has_no_control():
 
 
 def test_next_token_kls_average_the_kl_of_the_next_token_over_prompts(toy_model):
-    runner = NeuronHookRunner(toy_model, FakeTokenizer())
+    # float64: the function runs a batch of rows and the check runs one row at a time. In
+    # float32, kernels for different batch sizes round differently, and the KL is small,
+    # so the gap reached 1.1e-5 relative on CI (#10458).
+    runner = NeuronHookRunner(toy_model.double(), FakeTokenizer())
     encoded = [runner.tokenizer.encode("abc"), runner.tokenizer.encode("de")]
     assert steering.next_token_kls(runner, encoded, [1.0, 2.0], lambda clamp: {}) == pytest.approx(
         [0.0, 0.0], abs=1e-6
