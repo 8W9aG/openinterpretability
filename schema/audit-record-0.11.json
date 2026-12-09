@@ -4379,6 +4379,87 @@
    "title": "SteeringControl",
    "type": "object"
   },
+  "SteeringFluency": {
+   "additionalProperties": false,
+   "description": "How fluent each condition's continuations are, under the unsteered model (#5070).\n\nA continuation's score is its mean log-probability per token under the unsteered\nmodel, given the neutral prompt alone, in nats. Each value here is the mean of those\nscores over the prompts. A continuation with no tokens has no score. A value is\n``None`` when no prompt's continuation has a score. Higher is more fluent, and every\nvalue is at most 0. Reported, not gated.",
+   "properties": {
+    "ablated": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The mean score of the ablated texts.",
+     "title": "Ablated"
+    },
+    "baseline": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The mean score of the baseline texts.",
+     "title": "Baseline"
+    },
+    "clamped": {
+     "description": "The mean score of the clamped texts, one per `multiples`.",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Clamped",
+     "type": "array"
+    },
+    "control": {
+     "description": "The mean score of the control's texts, one per `multiples`.",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Control",
+     "type": "array"
+    },
+    "prompted": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The mean score of the prompting baseline's texts. None when there is no prompting baseline.",
+     "title": "Prompted"
+    }
+   },
+   "required": [
+    "baseline",
+    "ablated",
+    "clamped",
+    "control"
+   ],
+   "title": "SteeringFluency",
+   "type": "object"
+  },
   "SteeringSample": {
    "additionalProperties": false,
    "description": "One prompt's greedy continuations under each intervention.",
@@ -4421,6 +4502,19 @@
      "minLength": 1,
      "title": "Prompt",
      "type": "string"
+    },
+    "prompted": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The prompting baseline: the continuation with no intervention, after a prefix that asks for the claimed output effect (#5070). None when the hypothesis states no output effect, and on older records.",
+     "title": "Prompted"
     }
    },
    "required": [
@@ -4454,6 +4548,18 @@
      "default": null,
      "description": "The matched random control and the KLs (#5069). None on older records."
     },
+    "fluency": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SteeringFluency"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The fluency of each condition's continuations (#5070). None on older records."
+    },
     "kl_calibrated": {
      "anyOf": [
       {
@@ -4478,6 +4584,19 @@
      "minItems": 1,
      "title": "Multiples",
      "type": "array"
+    },
+    "prompting_template": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The prompt of the prompting baseline, with `{effect}` for the output effect and `{prompt}` for the neutral prompt (#5070). None when there is no prompting baseline.",
+     "title": "Prompting Template"
     },
     "samples": {
      "items": {
