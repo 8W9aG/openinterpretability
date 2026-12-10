@@ -59,12 +59,15 @@ def test_score_terms_add_up_to_the_rotated_score():
     torch.manual_seed(0)
     h, t, d = 2, 5, 8
     cos, sin = _rope(t, d)
-    qi, ki = torch.randn(h, t, d), torch.randn(h, t, d)
-    qb, kb = torch.randn(h, d), torch.randn(h, d)
+    # Use float64 inputs. A float32 sum ``qi + qb`` rounds, and its error depends on the
+    # platform: this test failed on macOS CI. score_terms adds in float64.
+    f64 = torch.float64
+    qi, ki = torch.randn(h, t, d, dtype=f64), torch.randn(h, t, d, dtype=f64)
+    qb, kb = torch.randn(h, d, dtype=f64), torch.randn(h, d, dtype=f64)
     terms = stats.score_terms(qi, qb, ki, kb, cos, sin, 0.5)
     assert set(terms) == set(stats.TERMS)
-    q = stats.rotate((qi + qb[:, None]).double(), cos, sin)
-    k = stats.rotate((ki + kb[:, None]).double(), cos, sin)
+    q = stats.rotate(qi + qb[:, None], cos, sin)
+    k = stats.rotate(ki + kb[:, None], cos, sin)
     assert torch.allclose(sum(terms.values()), (q @ k.transpose(-2, -1)) * 0.5)
     # The bias-bias part on the diagonal is b_q · b_k: RoPE cancels at distance 0.
     diag = terms["bias_bias"].diagonal(dim1=-2, dim2=-1)
