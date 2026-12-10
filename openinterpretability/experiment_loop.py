@@ -31,6 +31,7 @@ from openinterpretability.experiment_loop_helpers import (
     _variant,
     _verdict_of_record,
     _wait_while_paused,
+    mark_ready,
     priority_draw,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
@@ -252,7 +253,7 @@ def post(kind: str, key: str, ready: bool = True) -> str:
     openinterpretability(["check", "--base-ref", "origin/main"])
     status = commit_records(kind, key, evidence=True)  # CI needs a slim record's blobs (#8213)
     if ready:
-        sh(["gh", "pr", "ready"])
+        mark_ready()
     return status
 
 
@@ -313,7 +314,7 @@ def land(url: str) -> bool:
     if view.get("state") == "MERGED":  # the auto-merge workflow got there first
         return True
     if view.get("isDraft"):
-        sh(["gh", "pr", "ready", url])
+        mark_ready(url)
     permission = sh(["gh", "repo", "view", "--json", "viewerPermission", "-q", ".viewerPermission"])
     if reasons := merge_blockers(view, permission):
         sh(["gh", "pr", "comment", url, "--body",

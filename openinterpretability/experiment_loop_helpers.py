@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -202,3 +203,40 @@ def priority_draw(draw_once, sleep, say):
         say(f"no priority unit is free; drawing again in {PRIORITY_WAIT_SECONDS // 60} min")
         sleep(PRIORITY_WAIT_SECONDS)
     return None
+
+
+HEAD_WAIT_SECONDS = 60  # the longest wait for GitHub to show a push on the PR (#11406)
+HEAD_POLL_SECONDS = 3  # the time between two reads of the PR's head
+
+
+def mark_ready(url: str | None = None, sh=None, sleep=None) -> None:
+    """Mark the PR ready, after GitHub shows the local HEAD as the PR's head (#11406).
+
+    GitHub can send the ``ready_for_review`` event before it has processed the last push.
+    Then the event carries the old head, and ``auto-merge.yml`` fails to merge. No later
+    event tries again. So this waits up to :data:`HEAD_WAIT_SECONDS` for the push, and then
+    marks the PR ready in either case.
+
+    Args:
+        url: The PR's URL, or None for the PR of the checked-out branch.
+        sh: Runs one command and returns its output, by default ``experiment_loop.sh``.
+        sleep: Waits a number of seconds, by default :func:`time.sleep`.
+
+    >>> calls = []
+    >>> mark_ready("u", sh=lambda args: calls.append(args) or "abc", sleep=print)
+    >>> calls[-1]
+    ['gh', 'pr', 'ready', 'u']
+    """
+    from openinterpretability import experiment_loop
+
+    sh = sh or experiment_loop.sh
+    sleep = sleep or time.sleep
+    target = [url] if url else []
+    view = ["gh", "pr", "view", *target, "--json", "headRefOid", "-q", ".headRefOid"]
+    polls = HEAD_WAIT_SECONDS // HEAD_POLL_SECONDS
+    head = sh(["git", "rev-parse", "HEAD"]) if polls else None
+    for _ in range(polls):
+        if sh(view) == head:
+            break
+        sleep(HEAD_POLL_SECONDS)
+    sh(["gh", "pr", "ready", *target])
