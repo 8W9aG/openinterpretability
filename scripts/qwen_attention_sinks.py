@@ -3,8 +3,9 @@
 ``docs/analyses/float32-floor-fit.md`` found that Qwen2.5-1.5B's scaled attention scores
 reach 24,270 in layer 0. This script measures each head of each layer separately. It
 uses the record texts of ``scripts/pythia_attention_sinks.py`` and ``PROBE_TEXT``.
-It tests whether the large scores come from position-0 sinks or from a constant bias
-offset, as in Pythia-70m (``docs/analyses/pythia-attention-sinks.md``).
+Pythia-70m's large scores come from a constant bias offset
+(``docs/analyses/pythia-attention-sinks.md``). This script tests whether Qwen2.5-1.5B's
+large scores come from that offset or from position-0 sinks.
 
     uv run python scripts/qwen_attention_sinks.py \\
         --out docs/analyses/qwen-attention-sinks.jsonl
@@ -43,8 +44,8 @@ from qwen_attention_sinks_stats import (  # noqa: E402  (a script beside this on
 
 MODEL_NAME = "Qwen/Qwen2.5-1.5B"
 DEFAULT_TEXTS = 60
-# Statistics on one 700-token text take 0.5 s with 4 threads and 11 s with 24 threads
-# when other jobs load the CPU (#9648).
+# Statistics on one 700-token text take 0.5 s with 4 threads. When other jobs load the
+# CPU, they take 11 s with 24 threads (#9648).
 DEFAULT_THREADS = 4
 # A RoPE pair that turns by less than this over the longest text counts as unrotated:
 # cos(0.1) = 0.995, so the pair's score part changes by at most 0.5% along a row.

@@ -2,8 +2,8 @@
 
 Pure tensor helpers for ``scripts/qwen_attention_sinks.py``. Qwen2.5 rotates every head
 dimension, so Pythia's unrotated key-bias offset has no direct analogue. These helpers
-split each score into four parts: query bias with key bias, query bias with key input,
-query input with key bias, and query input with key input. Each part keeps its rotation.
+split each score into four parts. Each part pairs the query bias or input with the key
+bias or input, and keeps its rotation.
 """
 
 from __future__ import annotations
