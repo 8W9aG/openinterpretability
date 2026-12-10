@@ -125,7 +125,7 @@ def write_batches(items: Sequence[dict], meta: Mapping, out: Path, size: int) ->
     """
     out.mkdir(parents=True, exist_ok=True)
     keys = {item["id"]: item["key"] for item in items}
-    (out / "keys.json").write_text(json.dumps(keys, indent=1) + "\n")
+    (out / "keys.json").write_text(json.dumps(keys) + "\n")
     count = -(-len(items) // size)
     for b in range(count):
         answer = (out / f"answer-{b:02d}.json").resolve()

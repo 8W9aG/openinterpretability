@@ -2,7 +2,7 @@
 
 Run on 2026-12-10 for issue #8840, with `scripts/push_judge_kl.py`. The replies are in `push-judge-kl.jsonl.gz`. The judges' answers are in `push-judge-kl-answers/`, and the scores are in `push-judge-kl-scores.jsonl`. The first row of each JSONL file is the metadata. The pilot ([`push-judge.md`](push-judge.md), #6032) pushed 36 VERIFIED poles by one constant. Then a random partner changed the text as much as a pole did. This run pushes every unit to the same next-token KL, so that every push disrupts the model by the same amount. It takes all 473 VERIFIED poles of Qwen2.5-0.5B, and it gives the match calls to a second judge.
 
-**Answer.** At a matched KL, the replies of a pole's push agree with its explanation for 86 of 473 poles (18%, 95% interval 15% to 22%). The replies of a random partner's push agree with the same explanation for 17 of 946 partners (1.8%, 1.1% to 2.9%). Fisher's exact p is 1 × 10⁻²⁷. The pole beats both of its partners on match for 152 poles (32%), against a null of 15%. The size of the change still does not separate the poles: the pole beats both partners on effect for 91 poles (19%), against a null of 17%. The two judges agree on the match call for 268 of 284 random items (94%), with Cohen's κ = 0.57. So the pilot's result holds at a matched KL, on all the poles, and with a second judge. A push census can check a stated reading. It cannot rank units by the size of their effect.
+**Answer.** At a matched KL, the replies of a pole's push agree with its explanation for 86 of 473 poles (18%, 95% interval 15% to 22%). The replies of a random partner's push agree with the same explanation for 17 of 946 partners (1.8%, 1.1% to 2.9%). Fisher's exact p is 1 × 10⁻²⁷. The pole beats both of its partners on match for 152 poles (32%), against a null of 15%. The size of the change still does not separate the poles. The pole beats both partners on effect for 91 poles (19%), against a null of 17%. The two judges agree on the match call for 268 of 284 random items (94%), with Cohen's κ = 0.57. So the pilot's result holds at a matched KL, on all the poles, and with a second judge. A push census can check a stated reading. It cannot rank units by the size of their effect.
 
 For 283 poles (60%), the first judge gave a match of 0: the push writes nothing like the reading. The second judge also gave less than 2 to all 283. They make the review list in the scores file. Most of these readings describe the input that makes a pole fire. A push toward such a pole need not make the model write that input. So the list is not a list of wrong readings. See *The review list* below.
 
@@ -34,7 +34,7 @@ Drift saturates at this KL. 98% of the replies of both poles and partners differ
 | VERIFIED poles | 86 of 473 (18%) | 15% to 22% |
 | Random partners | 17 of 946 (1.8%) | 1.1% to 2.9% |
 
-The pilot's best setting of four gave 25% for poles and 3% for partners. Its one setting that is nearest to this run, k = 4 toward the pole, gave 6 of 36 poles (17%) and 1 of 72 partners. This run's rates are near those. The match by layer: 26 of 169 poles in layers 0 to 7 (15%), 19 of 123 in layers 8 to 15 (15%), and 41 of 181 in layers 16 to 23 (23%). The partners agree for 1% to 2% in each band.
+The pilot's best setting of four gave 25% for poles and 3% for partners. Its one setting that is nearest to this run, k = 4 toward the pole, gave 6 of 36 poles (17%) and 1 of 72 partners. This run's rates are near those. By layer, 26 of 169 poles agree in layers 0 to 7 (15%), and 19 of 123 in layers 8 to 15 (15%). In layers 16 to 23, 41 of 181 agree (23%). The partners agree for 1% to 2% in each band.
 
 **Table 3.** The two judges on the random 20% (284 items).
 
@@ -66,7 +66,7 @@ That does not make 283 readings wrong. A VERIFIED reading says when a pole fires
 | Input: names a retrospective or token detector | 174 | 25 (14%) | 112 (64%) |
 | Neither | 179 | 25 (14%) | 112 (63%) |
 
-The readings that name an output agree twice as often. Half of them still get a match of 0. So the review list is a list of readings that a push does not confirm. It is not a list of readings that a push refutes. A reviewer can use it to choose which readings to test again, beginning with the 59 output readings whose push writes nothing like the output that they name. The list is the `review` field of the first row of `push-judge-kl-scores.jsonl`.
+The readings that name an output agree twice as often. Half of them still get a match of 0. So the review list is a list of readings that a push does not support. It is not a list of readings that a push refutes. A reviewer can use it to choose which readings to test again. The first to test are the 59 output readings whose push writes nothing like the output that they name. The list is the `review` field of the first row of `push-judge-kl-scores.jsonl`.
 
 ## Limitations
 
