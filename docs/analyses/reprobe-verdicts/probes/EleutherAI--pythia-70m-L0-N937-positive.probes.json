@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "The old house had a tiny kitchen with a cracked window above a wooden table where a dusty bottle rested beside a folded shirt and a worn book.",
+      "rationale": "Tests inactive buildings/rooms/furniture class (house, kitchen, window, table, bottle, shirt, book). Text contains none of the hypothesis's listed active tokens and none of the weak-band man/word/walked etc, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The child visited the museum and library with her teacher before stopping at a small market near the station hotel for lunch.",
+      "rationale": "Tests inactive institutions class (museum, library, market, station, hotel, teacher). Contains no road/field/area-type tokens and no weak-band tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The kind woman comforted the crying boy while the girl hugged her grandmother and the priest blessed the entire family quietly.",
+      "rationale": "Tests inactive people/kin class (woman, boy, girl, priest, family). No listed thoroughfare, land, measurement or weak-band token appears literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Time slipped by as they debated a difficult question, shared an old story, and listened to soft music that revived a happy memory.",
+      "rationale": "Tests inactive social/mental nouns (time, question, story, music, memory). Contains none of the active tokens like reason, fact, matter, word, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Heavy rain and thick fog blanketed the quiet town overnight, with cold wind and drifting snow lingering until sunrise.",
+      "rationale": "Tests inactive ordinary weather (rain, fog, wind, snow) plus town. No active hill/valley/river/stone-type token appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The delivery driver chose a narrow lane and a gravel track instead of the main route to avoid heavy traffic near the old mill.",
+      "rationale": "Tests inactive near-synonyms lane, track, route, gravel, mill. Same topic as road but without any listed active token like road, path, way, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She asked the young officer about the schedule, then told her friend she had opened the shop early and kept careful notes.",
+      "rationale": "Tests inactive past-tense verbs asked, told, opened, kept versus active walked/reached etc. No active verb or weak-band said/spoke appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "And yet if not but or while until after before between through during without within among plus seven twelve forty ninety one hundred five again further once twice often never always.",
+      "rationale": "Tests inactive function words, numerals and punctuation class in long form for length balance. Contains no content-word active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They spent the afternoon in the small city park near the lake, feeding ducks under tall trees before buying sweet cream.",
+      "rationale": "Tests case-sensitive edge: lowercase city and park are stated inactive while capitalized City/Park are active. No capitalized form and no other active token appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The lease for the rocky acre and sandy plot defined a single straight boundary behind the dense forest mill.",
+      "rationale": "Tests singular boundary versus plural boundaries which is listed active, plus inactive acre, parcel, plot, lease. No plural boundaries token appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Voters across the state and neighboring district debated taxes for the parish school and public library renovation.",
+      "rationale": "Tests inactive state, district, parish versus active county/province/territory. No county or other active token appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "At dawn the calm sea mirrored gray clouds while gulls circled above the sandy forest edge near the quiet swamp pines.",
+      "rationale": "Tests inactive open-land/water sea, forest, swamp versus active river/bay/harbor/island/hill/valley. Contains none of the active landscape tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The old canal lock beside the flour mill needed repair after years of rain and rust damaged its wooden beams and iron chains.",
+      "rationale": "Tests inactive canal, mill versus active bridge, tunnel. Same waterway topic without any listed active token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Surveyors measured a full quarter of timber, recording its exact length in chains with each parcel number written in a thick notebook.",
+      "rationale": "Tests inactive quarter, length, parcel versus active mile, corner, area, deed. Rewritten to avoid ledger which splits into active led + ger. Now contains no listed active token literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Ayer conduje mi camion por una carretera estrecha de grava hasta un lago tranquilo cerca de un molino antiguo y alto.",
+      "rationale": "Tests language implication: same road/lake/mill topic in Spanish, different script tokens. Contains none of the English active tokens road, gravel, lake, mill literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// fix parking lot behind school library motel office downtown with trees and lake view for visitors",
+      "rationale": "Tests inactive tokens school, library, office, lake, tree in code-comment syntax. Contains no active token like road, marker, county, Park, so hypothesis predicts inactive despite comment syntax.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Old letters and coins rest in a wooden chest inside the spare bedroom closet near the warm fireplace.",
+      "rationale": "Tests inactive domestic objects (letters, coins, chest, bedroom, closet, fireplace). No active token appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The teacher asked the children about dark storm clouds, then told stories of deep snow and frozen ponds in winter.",
+      "rationale": "Tests inactive weather plus inactive verbs asked, told versus active said, walked. No weak-band said/spoke/occurred token appears, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow. The young child spent the morning in the quiet school library reading a thick book about heavy rain and soft snow.",
+      "rationale": "Long-context control: 500+ token passage with only inactive school/library/book/rain/snow vocabulary and no listed active token, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog. Sailors mended old nets beside the calm mountain lake while gulls circled above tall pines in cool fog.",
+      "rationale": "Long-context control: 500+ token passage with only inactive mountain/lake/forest/swamp-type vocabulary, no active river/harbor/valley token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She finally found a way to forgive herself after years of therapy, journaling quietly every evening before sleep.",
+      "rationale": "Holdout for active way in novel self-help context unlike road examples. Text literally contains way which hypothesis lists as active in all senses, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "From the cabin porch they watched mist settle over the green valley while goats grazed on the far slope at dusk.",
+      "rationale": "Holdout for active valley in novel pastoral context. Literally contains valley, listed as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The tired nurse walked slowly toward the bright kitchen to fetch warm milk for the restless patient upstairs.",
+      "rationale": "Holdout for weak-band walked in novel hospital context. Literally contains walked, listed in weak 0.25-0.4 band, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Late at night the empty boulevard glowed under neon lights as a lone cyclist coasted by closed cafes and shuttered kiosks.",
+      "rationale": "Holdout for active boulevard in novel urban-night context. Literally contains boulevard, listed as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The evening class struggled with a tricky geometry proof involving intersecting circles and unknown angles in space.",
+      "rationale": "Holdout for active geometry, angles and unknown in education context. Literally contains geometry and angles listed as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The memorial service will be held on Saturday morning in Hyde Park near the old fountain and rose garden.",
+      "rationale": "Holdout for capitalized Park place-name which fires while lowercase park does not. Literally contains Park, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Voters in Clearcreek Township approved funding for a new fire station and a renovated playground last Tuesday.",
+      "rationale": "Holdout for capitalized Township place-name in civic news genre. Literally contains Township listed as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "def register_parcel(parcel_id):\n    # compute distance to nearest marker for deed archive in county files\n    return parcel_id",
+      "rationale": "Holdout in other programming language Python versus PHP example, testing token identity across languages. Literally contains distance, marker, deed, county listed as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "For tender short ribs, braise the meat slowly with onions, garlic, and broth until it falls off the bone.",
+      "rationale": "Cross-dataset holdout from cooking recipe genre with weak-band short. Literally contains short listed in weak band, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. At sunset they admired the old stone harbor where boats rested against the tide. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows. The friendly teacher showed the curious boy and girl around the small museum hotel lobby with bright windows.",
+      "rationale": "Long-context holdout: 500+ token passage with inactive filler and active stone and harbor deep inside. Literally contains stone and harbor listed as active, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    }
+  ]
+}

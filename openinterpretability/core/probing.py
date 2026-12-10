@@ -114,10 +114,14 @@ class SparsePoint(StrictModel):
     includes_neuron: bool = Field(description="The audited neuron is among the k.")
 
 
-SteeredDirection = Literal["mass_mean", "logistic", "pole", "random"]
+SteeredDirection = Literal["mass_mean", "logistic", "pole", "random", "random_cov"]
 
-RANDOM_DIRECTIONS = 3
-"""How many random directions ``probe-compare --intervene`` steers by default: the control."""
+RANDOM_DIRECTIONS = 10
+"""How many random directions of each kind ``probe-compare --intervene`` steers by default.
+
+The two kinds are the control: uniform on the sphere, and drawn from the covariance of the
+clean activations at the layer (#9231).
+"""
 
 
 class NextTokenShift(StrictModel):
@@ -141,10 +145,13 @@ class DirectionEffect(StrictModel):
 
     direction: SteeredDirection = Field(
         description="mass_mean and logistic: the residual probes fitted at the layer; "
-        "pole: the pole's signed output weights; random: a random unit direction, the control."
+        "pole: the pole's signed output weights; random: a random unit direction, the control; "
+        "random_cov: a random direction drawn from the clean activations' covariance at the "
+        "layer, the stronger control."
     )
     seed: int | None = Field(
-        default=None, description="The seed of a random direction; None for the others."
+        default=None,
+        description="The seed of a random or random_cov direction; None for the others.",
     )
     cosine_to_mass_mean: float = Field(ge=-1.0, le=1.0)
     termination_gap: float = Field(
