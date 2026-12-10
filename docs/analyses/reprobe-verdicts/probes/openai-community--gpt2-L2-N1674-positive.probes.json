@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Første hik (1999)\nDybt vand (1999)\nBesat (1999)\nAntenneforeningen (1999)\nKun en pige (1995)\nElsker elsker ikke. (1995)\nCarlo and Ester (1994)\nLad isbjørne danse (1993)\nRestored version screened at midnight. Second showing added Sunday morning.",
+      "rationale": "Tests broad any-context ellipsis claim with same film-list topic as example 1 but uses single periods only and contains no listed trigger ('...', ' ...', '…', ',...', '....') literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "the output of my execution:\nRunning with gitlab-runner 11.5.0 (3afdaba6)\n on Runner2 7eb17b67\nUsing Docker executor with image node:11.2\nPulling docker image node:11.2\nUsing docker image sha256:abc123 for node\nRunning on runner-7eb17b67-project-40-concurrent\nJob completed successfully in 42 seconds.",
+      "rationale": "Tests silent-when-deleted and retrospective claim: same log/block topic as examples 4-5 with ellipsis deleted and replaced by complete lines, contains no trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "CUMHURBASKANI SECIM SONUCLARI\nIlk yurtdisi secim sonuclari aciklandi. Ankara birinci bolge tamamlandi. Istanbul sonuclari bekleniyor. Katilim orani yuzde seksen yedi olarak duyuruldu. Resmi aciklama yarin sabah yapilacak. Tum sandiklar kapandi ve tutanaklar imzalandi.",
+      "rationale": "Tests broad any-language claim with same-topic no-feature: Turkish election topic as example 3 but ellipsis removed, no trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "El contador resta 1, porque en la impresion aparece desde el 10. Se que si quisiera empezar desde 10 colocaria el contador en 11 pero obviamente tengo la curiosidad y no entiendo el manual. Alguien puede explicar la configuracion inicial del dispositivo por favor.",
+      "rationale": "Tests silent-when-deleted claim: same Spanish counter vocabulary as example 2 with ellipsis deleted, contains no trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "System alert -+-+-+-+ divider test -+-+-+-+ End of header. The configuration file loaded correctly and all services restarted without errors. Please review the log output above and confirm that the deployment pipeline finished successfully today.",
+      "rationale": "Tests dot-sequence-is-trigger vs generic novelty: contains rare punctuation '-+-+-+-+' but no listed ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "### Deployment Notes\n### Database Migration\nThe release adds three new tables for user preferences and session history. All migrations were tested on staging and rollback scripts are ready. Operators should verify backups before proceeding with production.",
+      "rationale": "Tests structural-boundary rival and dot-trigger claim: contains headings, newlines and '###' but no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Exhibit review ◊۞★♜⛩ complete. The museum catalog lists bronze vessels, jade carvings, and lacquer boxes from the late period. Conservation notes indicate stable humidity and minimal restoration work required this season for display.",
+      "rationale": "Tests generic rare-token novelty vs ellipsis: contains unusual unicode symbols without dots and no listed trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Quarterly Report\n\nSales Overview\n\nThe northern region grew twelve percent while the southern region held steady. Operating costs declined due to lower freight charges. Management expects similar performance next quarter with stable margins.",
+      "rationale": "Tests structural-boundary detector rival: blank lines and headings with same block-transition surface but no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "You can do this:\nlet footerElement: HTMLElement | null = null;\nif (footer) {\n return <footer ref={ el => setFooter(el) } />;\n}\nThe component compiles cleanly and passes all type checks in strict mode without warnings.",
+      "rationale": "Tests retrospective truncation vs code-transition: same TypeScript footer topic as example 9 with ellipsis deleted, no trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Shopping list for the week: apples, oranges, bananas, milk, bread, cheese, etc. The store on Fifth Street has fresh produce every morning. We will pick up the remaining items after work tomorrow evening without delay.",
+      "rationale": "Tests omission-concept without dots: expresses enumeration omission with 'etc.' but contains no listed ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Hello . . . world pattern test . . . done. The spacing experiment checks how the tokenizer handles isolated periods separated by spaces. Results show each dot becomes its own token in this layout for analysis.",
+      "rationale": "Tests same-token other-sense: spaced '. . .' shares dots but never forms contiguous '...' or ' …' trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The loop runs for i in 1..10 with step 2 and prints each value to the console. Documentation states the upper bound is inclusive in this language. Tests confirm output matches expected sequence for all inputs.",
+      "rationale": "Tests same-token near-miss: contains two-dot range '..' but no three-dot or unicode trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mr. Smith met Dr. Jones at 9 a.m. on St. Patrick Ave. with Mrs. Brown and Co. representatives, e.g. sales and i.e. marketing staff. The meeting covered quarterly targets and budget approvals for next year.",
+      "rationale": "Tests dot-sequence specificity: contains many single periods in abbreviations but no listed ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "I run every morning before work to stay fit and clear my head for the day. The route goes through the park and along the river path. It takes about thirty minutes at an easy pace.",
+      "rationale": "Tests POS control and no-grammar-tracking: keeps 'run' as verb with no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The play ended with a home run in the bottom of the ninth inning last night. The crowd stood and cheered as the ball cleared the left field wall. Highlights aired on every sports channel afterward.",
+      "rationale": "Tests POS control and no-grammar-tracking: keeps 'run' as noun with no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "That book on the shelf belongs to my sister from college days. That chapter about marine biology is especially well illustrated. I borrowed it last weekend for reference work.",
+      "rationale": "Tests POS control: keeps 'that' as determiner with no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She said that he would arrive late because of traffic delays on the highway. I believe that we should wait another twenty minutes before ordering dinner for the group tonight.",
+      "rationale": "Tests POS control: keeps 'that' as conjunction with no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Quarterly Report\n\nSales Overview\n\nThe northern region grew twelve percent compared to last quarter while the southern region held steady at prior levels. Operating costs declined due to lower freight charges and improved warehouse efficiency. Management expects similar performance next quarter with modest gains in online channels and direct sales.\n\nOperations Update\n\nThe distribution center in Ohio processed over two hundred thousand orders without major delays or safety violations. Staff overtime decreased after the new scheduling system was introduced in March. Safety incidents remained below target for the fourth consecutive period and audits passed without findings or penalties.\n\nFinance Summary\n\nRevenue reached forty two million dollars with margins stable at nineteen percent. Accounts receivable improved as collection times shortened by six days on average. The finance team completed the annual review and confirmed compliance with all reporting standards and internal controls.\n\nHuman Resources\n\nHiring continued for engineering and customer support roles across three sites in Texas and Arizona. Training programs focused on leadership development and technical certification for new staff. Employee turnover declined slightly and satisfaction scores improved in the latest survey of full time personnel and contractors.\n\nTechnology Roadmap\n\nThe platform migration finished on schedule with zero downtime for core services. Monitoring coverage expanded to include additional databases and background workers. The next phase will upgrade analytics pipelines and improve dashboard load times for regional managers and executives.\n\nCustomer Feedback\n\nSupport tickets fell eighteen percent after the help center redesign and new tutorials were published. Net promoter scores rose in every segment except enterprise onboarding. The product team plans interviews and usability sessions to address remaining friction in account setup and billing.\n\nOutlook\n\nLeadership plans to open two additional warehouses in the fall and expand delivery partnerships in rural areas. Capital spending remains within budget and cash reserves are strong heading into the second half of the year with no major risks identified by auditors.",
+      "rationale": "Tests long-context and structural-boundary rival with length control: 500+ token passage with headings and blank lines but no ellipsis trigger literally, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "### System Migration Log\n\nPhase One Complete\n\nThe staging cluster was rebuilt with updated images and verified backups -+-+-+-+ checkpoint reached -+-+-+-+ All health checks passed and latency stayed within limits during the soak test period for review.\n\n### Database Checks\n\n### Cache Warmup\n\nEngineers validated replication lag, connection pools, and failover drills across zones ◊۞★ symbols mark manual review points for operators on call tonight and tomorrow. Storage usage grew nine percent after the backfill job finished and compaction reclaimed space on schedule.\n\nOperations continued with rolling restarts for worker nodes and message queues. Metrics showed steady throughput and error rates below threshold for twelve hours. The release manager approved promotion to production pending final signoff from security and compliance teams who audited access logs.\n\nAdditional notes cover rollback scripts, snapshot retention, and alert tuning for the new endpoints. Documentation was updated with runbooks and escalation paths for weekend coverage. Training sessions are scheduled for support staff to handle common incidents and customer questions about downtime windows.\n\nFinal review confirms backups, monitoring, dashboards, and paging policies are aligned. The team will hold a retrospective next week to capture lessons and improve the next migration cycle with clearer ownership and faster verification steps for every stage.",
+      "rationale": "Tests generic novelty rival with length control: 500+ token log with rare strings '-+-+-+-+', '###', unicode but no ellipsis trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "was the first to arrive at the station that morning with coffee\n did the homework before dinner without any reminders\n wasn approved after long debate is ungrammatical but was tested\n You should review the notes before the exam tomorrow morning\n was late due to rain and missed the opening remarks entirely",
+      "rationale": "Tests weak bridge-word claim: lines start with 'was', 'did', 'wasn', 'You' but contain no ellipsis trigger literally, hypothesis predicts at most weak 0.25-0.4 i.e. inactive, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She waited by the window all evening... The train never came... She folded the letter again and whispered, I knew you would forget... Outside the rain kept falling on the empty platform.",
+      "rationale": "Tests broad any-context claim with rhetorical holdout: contains '...' literally in prose, so hypothesis predicts active despite no list placeholder.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Grocery inventory:\napples\n...\noranges\n...\nbananas\nEnd of partial list. The manager marked missing shipments with placeholder lines until the truck arrives tomorrow morning for restocking the shelves.",
+      "rationale": "Tests gap/placeholder use: contains '...' as standalone placeholder lines literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "昨日の夜、駅で待っていた… 電車は来なかった… 彼女は手紙をたたんで、ため息をついた… 雨がホームに降り続いていた… 傘もささずに立ち尽くしていた。",
+      "rationale": "Tests any-language/script claim with cross-dataset holdout: Japanese prose contains '…' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "// TODO: refactor handler,... cleanup legacy branch\nfunction process(data) { return data.filter(x => x.active); } The review flagged the old path for removal next sprint after tests pass and docs update.",
+      "rationale": "Tests any-formatting including code comments: contains ',...' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Section 4.2. Confidential Information.... The Receiving Party shall not disclose any proprietary data, trade secrets, or business plans discussed during negotiation. This obligation survives termination for five years under applicable law.",
+      "rationale": "Tests variant trigger and cross-genre legal holdout: contains '....' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "...and then we left without saying goodbye to anyone. The door clicked shut behind us and the street was empty. We walked home in silence thinking about what had happened that night.",
+      "rationale": "Tests unusual-position feature at sentence start: contains '...' literally at start, so hypothesis predicts active in any position.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "def load_config(path):\n # truncated … loading defaults\n return json.load(open(path))\nThe function handles missing files by falling back to built-in values and logging a warning for operators on duty.",
+      "rationale": "Tests code-comment position and ' …' variant: contains space plus '…' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Il a attendu toute la soirée... Le train n'est jamais arrivé... Elle a replié la lettre en murmurant je savais que tu oublierais... La pluie tombait encore sur le quai désert et froid.",
+      "rationale": "Tests any-language paraphrase holdout: French rhetorical ellipsis contains '...' literally in novel context unlike examples, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The harbor town woke early to gulls and diesel smoke and the clatter of crates on wet stone. Marta carried bread from the bakery through narrow lanes while fishermen mended nets and argued about fuel prices and quotas. By noon the market filled with tourists tasting cheese and olives and asking for directions to the ferry. The school bell rang and children scattered across the square chasing pigeons and trading cards. In the afternoon the wind rose and clouds gathered over the headland, promising rain before evening. Marta finished her shift at the cannery and walked home past laundry lines and shuttered kiosks, thinking about her brother in the capital and his unanswered letters. She cooked soup with lentils and herbs and read a worn paperback until the light failed. Neighbors knocked to borrow sugar and stayed to talk about the council vote and the broken streetlamp. Later the radio played old songs and weather reports for sailors and farmers. The dog slept by the stove and twitched in dreams of running. At midnight she stood at the window listening to the tide and the distant horn of a ship, wondering if any message would ever come... She turned away and banked the fire for the night. The next morning brought the same routine of bread and gulls and work, with no letter, no call, no sign of change on the horizon. She swept the steps, fed the hens, mended a coat, and wrote another note she might never send to anyone far away.",
+      "rationale": "Tests long-context 512+ token claim with feature deep inside: single rhetorical '...' buried after ~300 tokens of continuous prose with no blank lines, contains trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Midnight recipe:\nSimmer broth till clear…\nAdd ginger, scallions, chili oil…\nRest three minutes…\nServe hot under moonlight while the noodles still steam and the kitchen smells of star anise and pepper.",
+      "rationale": "Tests cross-dataset poetry/recipe genre with unicode variant: contains '…' literally after each step, so hypothesis predicts active in any formatting.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    }
+  ]
+}

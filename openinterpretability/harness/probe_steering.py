@@ -378,6 +378,36 @@ def random_directions(width: int, seeds: Sequence[int]) -> dict[str, torch.Tenso
     return out
 
 
+def covariance_directions(residual: torch.Tensor, seeds: Sequence[int]) -> dict[str, torch.Tensor]:
+    """Random unit directions drawn from the activations' covariance: the stronger control.
+
+    A uniform direction mostly points where the activations vary little: a weak control
+    (#9231). Each direction here is ``Xcᵀz``, with ``Xc`` the centred activations and ``z``
+    one standard normal value per token. ``Xcᵀz`` is normal with covariance ``n·Σ``.
+
+    Args:
+        residual: The clean activations at the layer, one row per token ([n, width]).
+        seeds: The seeds, one per direction.
+
+    Returns:
+        The unit directions, by the name ``random_cov:<seed>``.
+
+    Examples:
+        >>> x = torch.tensor([[1.0, 0.0], [3.0, 0.0], [5.0, 0.0]])  # varies on axis 0 only
+        >>> got = covariance_directions(x, [0, 1])
+        >>> list(got), [[round(abs(float(c)), 4) for c in v] for v in got.values()]
+        (['random_cov:0', 'random_cov:1'], [[1.0, 0.0], [1.0, 0.0]])
+    """
+    centred = residual.float().cpu()
+    centred = centred - centred.mean(dim=0)
+    out = {}
+    for seed in seeds:
+        z = torch.randn(len(centred), generator=torch.Generator().manual_seed(seed))
+        v = centred.T @ z
+        out[f"random_cov:{seed}"] = v / v.norm()
+    return out
+
+
 def causal_tests(
     runner: NeuronHookRunner,
     layer: int,
@@ -435,8 +465,9 @@ def residual_tests(
 ) -> CausalTests:
     """Run :func:`causal_tests` on the residual probes, the pole's write and random directions.
 
-    The random directions are the control. Every direction is added at one size: the
-    norm of the mass-mean difference.
+    The random directions are the control. ``n_random`` are uniform on the sphere. The other
+    ``n_random`` follow the covariance of the clean training activations at the layer.
+    Every direction is added at one size: the norm of the mass-mean difference.
 
     Args:
         runner: The model.
@@ -446,7 +477,8 @@ def residual_tests(
         wins: The (training, held-out) windows.
         keeps: The kept positions of each, as :func:`compare` chose them.
         sets: The (training, held-out) token sets, for their labels.
-        n_random: How many random directions to add, with seeds 0 to ``n_random`` − 1.
+        n_random: How many random directions of each kind to add, with seeds 0 to
+            ``n_random`` − 1.
 
     Returns:
         The tests of the mass-mean, logistic, pole and random directions.
@@ -460,6 +492,7 @@ def residual_tests(
             "logistic": w,
             "pole": write,
             **random_directions(len(d), range(n_random)),
+            **covariance_directions(sets[0].residual, range(n_random)),
         },
         (wins[0], keeps[0], sets[0].labels),
         (wins[1], keeps[1], sets[1].labels),

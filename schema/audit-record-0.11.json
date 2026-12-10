@@ -224,7 +224,7 @@
    "description": "Causal effect of the neuron pole on the model's next-token prediction.\n\nSince protocol 0.5, the harness patches each minimal pair in both directions. It\nscores each patch on a target that favours no particular neuron:\n\n- ``claimed_tokens``: for a lookahead claim, the mean logit of the upcoming tokens.\n- ``next_token_kl``: for other claims, the next-token KL that the patch causes.\n\nThe comparison set is the ``null_neurons`` same-layer neurons whose strength changes\nmost like the pole's between the pair's prompts. The harness patches them the same\nway and scores them on the same target. ``sufficiency_score`` (clean \u2192 corrupted) and\n``necessity_score`` (corrupted \u2192 clean) give the median percentile of the pole's\n|effect| among theirs. So 0.5 means \"no more influential than a neuron that changes\nas much\". The harness skips control pairs, where the pole barely moves.\n\nRecords with ``target = None`` predate 0.5. Their scores are the fraction of the\nclean/corrupted gap in the top-1 next-token logit that the patch restores.",
    "properties": {
     "hydra_mitigated": {
-     "description": "True if downstream MLP outputs were frozen to block self-repair (hydra).",
+     "description": "True if the outputs of later MLPs were frozen, which blocks their erasure response. Later attention layers and the final norm's scale can still compensate (the Hydra effect).",
      "title": "Hydra Mitigated",
      "type": "boolean"
     },
