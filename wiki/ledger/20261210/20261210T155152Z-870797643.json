@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-10T15:51:52Z","seed":870797643,"kind":"explore","model":"openai-community/gpt2","slug":"openai-community--gpt2/L8/N2075-positive","record":null,"audit":"--model openai-community/gpt2 --layer 8 --neuron 2075 --pole positive --selection attribution --window-tokens 128","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.2"}
