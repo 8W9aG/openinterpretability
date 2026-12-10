@@ -10,12 +10,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from itertools import takewhile
-from operator import eq
 
 from pydantic import BaseModel, Field
 
-from openinterpretability import prior_art, wordnet
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import (  # noqa: F401  (re-exported)
     LANGUAGE_PROBES,
@@ -25,12 +22,6 @@ from openinterpretability.agents.probe_hints import (  # noqa: F401  (re-exporte
     has_language_labels,
     has_pos_labels,
     has_syntax_labels,
-    pos_line,
-)
-from openinterpretability.agents.proposer import (
-    FIRST_TOKEN_UNMEASURED,
-    format_input_attribution,
-    format_review_examples,
 )
 from openinterpretability.agents.review_measurements import (  # noqa: F401  (_delta_agrees re-exported)
     _activation_wiring,
@@ -41,10 +32,19 @@ from openinterpretability.agents.review_measurements import (  # noqa: F401  (_d
     measure_probes,
     settle_first_token_floor,
 )
+from openinterpretability.agents.reviewer_method import REVIEWER_METHOD
+from openinterpretability.agents.reviewer_prompts import (  # noqa: F401  (re-exported)
+    HEAD_ACTIVITY,
+    LENGTH_MATCHED,
+    build_probe_prompt,
+    build_token_check_prompt,
+    split,
+)
+from openinterpretability.agents.token_check import repeated_runs  # noqa: F401  (re-exported)
 from openinterpretability.core import costs
 from openinterpretability.core.agent_names import same_agent
-from openinterpretability.core.fence import FENCE_RULE, fence
-from openinterpretability.core.rivals import compare, rival_prompt
+from openinterpretability.core.fence import FENCE_RULE
+from openinterpretability.core.rivals import compare
 from openinterpretability.core.schemas import (
     MAX_PROBES,
     AdversarialTestResult,
@@ -61,11 +61,11 @@ from openinterpretability.harness.confounds import (
     baseline_predictions,
     length_predictions,
     length_ratio,  # noqa: F401 - re-exported
-    length_warning,
+    length_warning,  # noqa: F401 - re-exported
 )
 from openinterpretability.harness.environment import run_environment
 from openinterpretability.harness.hooks import NeuronHookRunner
-from openinterpretability.inverse_claims import INVERSE_RULE_VERSION, count_line
+from openinterpretability.inverse_claims import INVERSE_RULE_VERSION
 from openinterpretability.inverse_claims import gates as claim_gates
 
 
@@ -90,39 +90,11 @@ class AdversarialProbe(BaseModel):  # noqa: D101 (a docstring would join the JSO
     )
 
 
-def split(n: int) -> tuple[int, int]:
-    """The hard negatives and positive holdouts that a set of ``n`` probes asks for."""
-    holdouts = max(4, round(n / 3))  # the system prompt asks for at least four
-    return n - holdouts, holdouts
-
-
 class ProbeSet(BaseModel):  # noqa: D101 (a docstring would join the JSON schema that the agent reads)
     probes: list[AdversarialProbe] = Field(min_length=10, max_length=MAX_PROBES)
 
 
 DEFAULT_POLICY = ReviewPolicy()
-
-# Probes in two groups of very different lengths can be told apart by length alone. Since
-# protocol 0.9 the confound baseline includes that rule (issue #3525), so the reviewer is
-# asked to match lengths (and warned: harness.confounds.length_warning).
-LENGTH_MATCHED = (
-    " Give the hard negatives and the positive holdouts similar lengths in tokens. The "
-    "review compares the hypothesis with a rule that reads only a probe's length. If your "
-    "holdouts are much longer than your negatives, that rule can explain them as well as "
-    "the hypothesis does, and the hypothesis fails."
-)
-HEAD_ACTIVITY = (
-    "A head counts as active at a token when its write to the residual stream there is far "
-    "from its average write: what it attends to and copies at that token is unusual. A "
-    "probe is active if any of its tokens after the first is. Probes are measured on their "
-    "own, so any earlier context a probe relies on (e.g. a repeated phrase) must be inside "
-    "it.\n"
-    "The head reads tokens, not words. When a hypothesis talks about repeats or matches, "
-    "they are of tokens, and a token usually includes the space before it, so ' My' "
-    "(after a space) and 'My' (at the start of the text or after a newline) are different "
-    "tokens, while '. My' later in the text repeats '. My' earlier, however short or "
-    "common. Label each probe by the repeats its tokens make, not by the words you read.\n"
-)
 
 
 class ReviewerAgent(LLMAgent):
@@ -140,8 +112,9 @@ class ReviewerAgent(LLMAgent):
         "the hypothesis predicts should NOT activate the pole. The rest (at least four) are "
         "positive holdouts: novel contexts unlike the provided examples that the hypothesis "
         "predicts SHOULD activate it, including paraphrases of the claimed feature. Label each "
-        "probe with what the hypothesis predicts, not with what you believe the neuron will do. "
-        + FENCE_RULE
+        "probe with what the hypothesis predicts, not with what you believe the neuron will do.\n"
+        + REVIEWER_METHOD
+        + FENCE_RULE  # the fence rule stays last
     )
 
     def generate_probes(
@@ -151,7 +124,14 @@ class ReviewerAgent(LLMAgent):
         full_snippets: bool = False,
         related: str = "",
     ) -> ProbeSet:
-        """Ask the reviewer for ``n`` probes."""
+        """Ask the reviewer for ``n`` probes.
+
+        Args:
+            submission: Audit submission whose hypothesis the probes stress-test.
+            n: Target number of adversarial probes to request.
+            full_snippets: Whether to show full untruncated example texts in the prompt.
+            related: Optional notes on aligned latents and studied sister units.
+        """
         prompt = self.probe_prompt(submission, n, full_snippets, related)
         return self.structured(ProbeSet, prompt)
 
@@ -170,88 +150,40 @@ class ReviewerAgent(LLMAgent):
         (:func:`openinterpretability.crossref.format_for_reviewer`), and its studied sister neurons
         (:func:`openinterpretability.sisters.format_sisters`). The submission's prior art is always
         shown (:func:`openinterpretability.prior_art.format_for_reviewer`).
+
+        Args:
+            submission: Audit submission whose hypothesis and scan examples are shown.
+            n: Target number of adversarial probes to request.
+            full_snippets: Whether to show full untruncated example texts in the prompt.
+            related: Optional notes on aligned latents and studied sister units.
         """
-        mechanism = "lookahead" if submission.lookahead.is_lookahead else "retrospective"
-        claim = (
-            f"Hypothesis: {submission.natural_language_explanation}\n"
-            f"Claimed activating tokens: {submission.activating_tokens}\n"
-            f"Claimed mechanism: {mechanism}"
-            f" {submission.lookahead.target_upcoming_tokens or ''}"
-        )
-        is_head = submission.identifier.kind == "attn_head"
-        context = ""
-        if submission.input_attribution is not None:
-            context = format_input_attribution(submission.input_attribution)
-        if context:
-            context += (
-                "Probes are measured on their own, so a probe contains only the context "
-                "you write into it: vary the tokens above, not just the peak token.\n"
-            )
-        return (
-            f"{submission.identifier.noun.capitalize()}: {submission.identifier}\n"
-            + (HEAD_ACTIVITY if is_head else "")
-            + (FIRST_TOKEN_UNMEASURED if submission.first_token_floor else "")
-            + f"The submitted hypothesis, which your probes test:\n{fence(claim)}\n"
-            + rival_prompt(submission.rival_explanations, n)
-            + format_review_examples(submission.top_examples, full_snippets)
-            + (LANGUAGE_PROBES if has_language_labels(submission) else "")
-            + (SYNTAX_PROBES if has_syntax_labels(submission) else "")
-            + (POS_PROBES if has_pos_labels(submission) else "")
-            + wordnet.format_for_reviewer(submission.top_examples, wordnet.lexicon())
-            + (f"{context}\n" if context else "")
-            + (f"{related}\n" if related else "")
-            + (f"{art}\n" if (art := prior_art.format_for_reviewer(submission.prior_art)) else "")
-            + count_line(submission, n, *split(n))
-            + LENGTH_MATCHED
-        )
+        return build_probe_prompt(submission, n, full_snippets, related)
 
     @staticmethod
     def token_check_prompt(
-        submission: NeuronAuditSubmission, probes: Sequence[AdversarialProbe], tokenizer
+        submission: NeuronAuditSubmission,
+        probes: Sequence[AdversarialProbe],
+        tokenizer,
+        flags: Sequence[bool] | None = None,
     ) -> str:
         """Return a second-pass prompt for the reviewer: its probes as the model's tokens.
 
         Then the reviewer can fix labels that it gave by reading words. It shows no
         activations: only the tokenizer runs. For a head, each probe also lists the token
         runs that repeat an earlier one.
+
+        ``flags`` marks the probes whose label Jev reads otherwise from the hypothesis
+        alone (:func:`openinterpretability.agents.jev.predict_labels`, #9222). With flags,
+        a probe is shown in full only when it is flagged or its label can depend on a
+        split. The other probes are in short form. With None, every probe is in full.
+
+        Args:
+            submission: Audit submission whose hypothesis and activating tokens are checked.
+            probes: First-pass adversarial probes written by the reviewer.
+            tokenizer: Model tokenizer used to render each probe as exact model tokens.
+            flags: Optional per-probe boolean flags marking Jev label disagreements.
         """
-        is_head = submission.identifier.kind == "attn_head"
-        tagged = has_pos_labels(submission)
-        blocks = []
-        for n, probe in enumerate(probes):
-            ids = tokenizer.encode(probe.text)
-            tokens = [tokenizer.decode([i]) for i in ids]
-            label = "active" if probe.expected_active else "inactive"
-            lines = [
-                f"{n}. expected {label}: {probe.text!r}",
-                f"   tokens: {' | '.join(repr(t) for t in tokens)}",
-            ]
-            if is_head:
-                runs = [f"{''.join(tokens[a:b])!r} ({b - a})" for a, b in repeated_runs(ids)]
-                lines.append(f"   repeated token runs: {', '.join(runs) or 'none'}")
-            if tagged:
-                lines.append(pos_line(probe.text))
-            blocks.append("\n".join(lines))
-        repeats = (
-            "Each 'repeated token runs' entry is a longest run of tokens that also occurs "
-            "earlier in the probe, with its length in tokens.\n"
-            if is_head
-            else ""
-        )
-        unequal = length_warning(probes, tokenizer, bool(submission.first_token_floor))
-        rebalance = f"{unequal} Rewrite some probes to match the lengths. " if unequal else ""
-        return (
-            ReviewerAgent.probe_prompt(submission, len(probes))
-            + "\n\nYou wrote the probes below. Here they are as the model's tokens. "
-            + repeats
-            + (POS_CHECK if tagged else "")
-            + rebalance
-            + "Check each label against what the hypothesis predicts for these tokens, not "
-            "for the words. Where a label is wrong, rewrite the probe so it tests what you "
-            "meant (preferred, to keep the share of hard negatives), or relabel it. Leave "
-            "the other probes unchanged and write the whole probe set again.\n\n"
-            + fence("\n\n".join(blocks))
-        )
+        return build_token_check_prompt(submission, probes, tokenizer, flags)
 
     def review(
         self,
@@ -261,30 +193,17 @@ class ReviewerAgent(LLMAgent):
         probes: Sequence[AdversarialProbe] | None = None,
         policy: ReviewPolicy = DEFAULT_POLICY,
     ) -> VerificationVerdict:
-        """Get probes (unless given), measure them and return the verdict."""
+        """Get probes (unless given), measure them and return the verdict.
+
+        Args:
+            submission: Audit submission to stress-test and score.
+            runner: Model hook runner used to measure probe and counterfactual activations.
+            probes: Optional pre-written adversarial probes, or None to generate them.
+            policy: Review policy governing thresholds and verification gates.
+        """
         if probes is None:
             probes = self.generate_probes(submission).probes
         return evaluate_submission(submission, runner, probes, self.model, policy)
-
-
-def repeated_runs(ids: Sequence[int]) -> list[tuple[int, int]]:
-    """Maximal runs ``ids[a:b]`` that also occur ending earlier in ``ids``, as ``(a, b)``.
-
-    ``match[j]`` is the longest run ending at ``j`` that ends at some earlier position
-    too; a run is reported where it stops growing.
-    """
-    match = [0] * len(ids)
-    for j in range(len(ids)):
-        for i in range(j):
-            # The length of the common run that ends at i and at j. Read backwards from i and
-            # j, it stops at the first pair that differs, or at the start of ids.
-            k = sum(takewhile(bool, map(eq, ids[i::-1], ids[j::-1])))
-            match[j] = max(match[j], k)
-    return [
-        (j - match[j] + 1, j + 1)
-        for j in range(len(ids))
-        if match[j] and (j + 1 == len(ids) or match[j + 1] != match[j] + 1)
-    ]
 
 
 def evaluate_submission(  # long-function: the review's steps, one or two lines each
@@ -300,6 +219,14 @@ def evaluate_submission(  # long-function: the review's steps, one or two lines 
 
     ``wire=False`` skips the activation wiring (reported, not gated), for example when
     reproducing a record.
+
+    Args:
+        submission: Audit submission being evaluated against the model.
+        runner: Model hook runner used for all probe, counterfactual and causal runs.
+        probes: Adversarial probes written by the reviewer.
+        reviewer_model: Model identifier recorded as the reviewer on the verdict.
+        policy: Review policy governing thresholds, baselines and verification gates.
+        wire: Whether to compute activation wiring attribution at the unit's peak.
     """
     lap = costs.laps()
     submission, unit, scale = settle_first_token_floor(submission, runner, policy)
@@ -356,9 +283,20 @@ def _probe_score(
 
     It is split by the hypothesis's labels (hard negatives / holdouts), with near-duplicate
     probes clustered.
+
+    Args:
+        probes: Measured adversarial probes providing text and hypothesis labels.
+        predicted: Candidate rule's predicted active flag for each probe.
+        actual: Measured ground-truth active flag for each probe.
+        policy: Review policy supplying the near-duplicate probe clustering threshold.
     """
 
     def subset(expected: bool):
+        """Clustered effective counts for probes whose hypothesis label equals ``expected``.
+
+        Args:
+            expected: Hypothesis active label (False for negatives, True for holdouts).
+        """
         rows = [
             (p.text, pr == a)
             for p, pr, a in zip(probes, predicted, actual, strict=True)
@@ -384,6 +322,14 @@ def confound_baseline(
     The candidates are the token-identity and position rules, and "never active". Since
     protocol 0.9 they also include each "at least n tokens" rule of probe length (#3525).
     ``None`` when the submission has no confound profile (scan predates protocol 0.3).
+
+    Args:
+        submission: Audit submission holding the confound profile and floor flag.
+        runner: Model hook runner supplying the tokenizer for baseline rules.
+        probes: Measured adversarial probes to classify with each baseline rule.
+        actual: Measured ground-truth active flag for each probe.
+        threshold: Minimum peak strength that counts a probe as active.
+        policy: Review policy supplying probe clustering settings.
     """
     if submission.confounds is None or runner.tokenizer is None or not probes:
         return None
@@ -406,6 +352,12 @@ def best_baseline(
     """The candidate rule that explains the probes' activity best: (name, balanced accuracy).
 
     Ties go to the first name in sorted order.
+
+    Args:
+        candidates: Mapping from baseline rule name to per-probe boolean predictions.
+        probes: Measured adversarial probes used to group negatives and holdouts.
+        actual: Measured ground-truth active flag for each probe.
+        policy: Review policy supplying probe clustering settings.
     """
     scored = {name: _probe_score(probes, pred, actual, policy) for name, pred in candidates.items()}
     best = max(sorted(scored), key=lambda name: scored[name])
@@ -413,6 +365,12 @@ def best_baseline(
 
 
 def _pass_rate(results: Sequence[AdversarialTestResult], kinds: set[str]) -> float | None:
+    """Return the share of measured ``results`` in ``kinds`` that passed, or None if empty.
+
+    Args:
+        results: Measured adversarial and counterfactual test results.
+        kinds: Test result ``kind`` values to include in the pass-rate calculation.
+    """
     subset = [r for r in results if r.kind in kinds and r.measured]
     return sum(r.passed for r in subset) / len(subset) if subset else None
 
@@ -427,9 +385,24 @@ def review_metrics(
     first_token_floor: bool | None = None,
     inverse: bool = False,
 ) -> ReviewMetrics:
-    """The rates and gates of the decision rule, from the measured results (docs/PROTOCOL.md §4)."""
+    """The rates and gates of the decision rule, from the measured results (docs/PROTOCOL.md §4).
+
+    Args:
+        results: Measured probe, counterfactual and lookahead test results.
+        policy: Review policy defining thresholds and required gate values.
+        independent: Whether reviewer and proposer came from different model families.
+        baseline: Optional ``(name, accuracy)`` of the best confound baseline rule.
+        active_share: Optional share of scanned tokens where the unit was active.
+        first_token_floor: Whether the unit has a first-token floor, or None if unknown.
+        inverse: Whether the submission claims an inverse feature.
+    """
 
     def counts(kind: str):
+        """Clustered effective pass counts for measured results of ``kind``.
+
+        Args:
+            kind: Probe result kind (``hard_negative`` or ``positive_holdout``).
+        """
         rows = [r for r in results if r.kind == kind and r.measured]
         return effective_counts(
             [r.prompt for r in rows], [r.passed for r in rows], policy.probe_cluster_threshold
@@ -465,7 +438,12 @@ def review_metrics(
 
 
 def decide(metrics: ReviewMetrics, policy: ReviewPolicy) -> VerdictStatus:
-    """VERIFIED if every gate passes; REJECTED if adequately probed yet near chance."""
+    """VERIFIED if every gate passes; REJECTED if adequately probed yet near chance.
+
+    Args:
+        metrics: Computed review rates, balanced accuracy and individual gate outcomes.
+        policy: Review policy supplying the rejection balanced-accuracy ceiling.
+    """
     if all(metrics.gates.values()):
         return "VERIFIED"
     adequately_probed = metrics.gates["enough_hard_negatives"] and metrics.gates["enough_holdouts"]
@@ -475,6 +453,12 @@ def decide(metrics: ReviewMetrics, policy: ReviewPolicy) -> VerdictStatus:
 
 
 def _summary(results: Sequence[AdversarialTestResult], metrics: ReviewMetrics) -> str:
+    """Format a one-line tally of passed tests by kind and any failed gates.
+
+    Args:
+        results: Measured test results to tally by kind.
+        metrics: Review metrics whose failed gate names are listed.
+    """
     counts: dict[str, list[int]] = {}
     for r in results:
         passed, total = counts.setdefault(r.kind, [0, 0])
@@ -485,7 +469,11 @@ def _summary(results: Sequence[AdversarialTestResult], metrics: ReviewMetrics) -
 
 
 def probes_from_verdict(verdict: VerificationVerdict) -> list[AdversarialProbe]:
-    """Recover the probe set stored in a verdict, to re-evaluate it under another policy."""
+    """Recover the probe set stored in a verdict, to re-evaluate it under another policy.
+
+    Args:
+        verdict: Stored verification verdict containing adversarial test results.
+    """
     return [
         AdversarialProbe(
             text=r.prompt,

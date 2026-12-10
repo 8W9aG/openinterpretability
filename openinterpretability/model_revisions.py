@@ -17,7 +17,11 @@ SHA = re.compile(r"^[0-9a-f]{40}$")
 
 @cache
 def main_commits(model: str) -> frozenset[str]:
-    """Every commit SHA in the history of ``model``'s ``main`` branch on the Hub."""
+    """Every commit SHA in the history of ``model``'s ``main`` branch on the Hub.
+
+    Args:
+        model: The Hugging Face model repository identifier.
+    """
     from huggingface_hub import HfApi
 
     return frozenset(c.commit_id for c in HfApi().list_repo_commits(model, revision="main"))
@@ -27,6 +31,10 @@ def unapproved_revision(model: str, revision: str | None) -> str | None:
     """Why CI must not load ``revision`` of ``model``, or None when it may.
 
     No revision means ``main`` itself, which is allowed.
+
+    Args:
+        model: The Hugging Face model repository identifier.
+        revision: The requested commit SHA, or None for ``main``.
     """
     if revision is None:
         return None

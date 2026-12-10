@@ -22,13 +22,22 @@ from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 
 def branch_name(record: ExplanationRecord, now: datetime | None = None) -> str:
-    """``explanation/<model slug>-<prompt id>-<UTC time>``: one branch per landing."""
+    """``explanation/<model slug>-<prompt id>-<UTC time>``: one branch per landing.
+
+    Args:
+        record: Explanation record to land.
+        now: Timestamp for the branch name. Uses the current UTC time when ``None``.
+    """
     stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
     return f"explanation/{model_slug(record.model_name)}-{record.prompt_id}-{stamp}"
 
 
 def pr_body(record: ExplanationRecord) -> str:
-    """What the PR says: the shares, the coverage and the experiments the run landed."""
+    """What the PR says: the shares, the coverage and the experiments the run landed.
+
+    Args:
+        record: Explanation record to summarize.
+    """
     lines = [
         f"An explanation of {record.model_name}'s answer {record.answer!r} to:",
         "",
@@ -54,7 +63,13 @@ def pr_body(record: ExplanationRecord) -> str:
 
 
 def land_record(record: ExplanationRecord) -> tuple[str, bool]:
-    """Land ``record`` as its own PR. Return the PR's URL, and whether it merged."""
+    """Land ``record`` as its own PR.
+
+    Return the PR's URL, and whether it merged.
+
+    Args:
+        record: Explanation record to write, commit, and land.
+    """
     from openinterpretability.cli_loop import loop_worktree
     from openinterpretability.experiment_loop import (
         land,
@@ -84,7 +99,12 @@ def land_record(record: ExplanationRecord) -> tuple[str, bool]:
 
 
 def write_local(record: ExplanationRecord, wiki_dir: Path) -> Path:
-    """Write ``record`` under ``wiki_dir``, with no PR (``--no-land``)."""
+    """Write ``record`` under ``wiki_dir``, with no PR (``--no-land``).
+
+    Args:
+        record: Explanation record to write.
+        wiki_dir: Root wiki directory where the record file goes.
+    """
     path = record_path(Path(wiki_dir), record)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes((record.model_dump_json(indent=1) + "\n").encode())

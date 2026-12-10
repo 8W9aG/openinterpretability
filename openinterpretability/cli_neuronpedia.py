@@ -51,6 +51,14 @@ def neuronpedia_review(wiki_dir, work_dir, reviewer_model, out, device, dtype): 
     Run it once to write a reviewer prompt per latent under --work-dir.
     Answer each prompt with its own neuron-reviewer.
     Then run it again to measure the probes and write the comparison.
+
+    Args:
+        wiki_dir: Registry directory containing audited records.
+        work_dir: Directory for prompts, probe sets, and cached verdicts.
+        reviewer_model: Model name recorded as the probe reviewer.
+        out: Output path stem for the JSONL and Markdown reports.
+        device: Compute device for loading unit runners.
+        dtype: Floating-point dtype option (unused, as each runner uses its record's dtype).
     """
     from openinterpretability.neuronpedia_review import report
 
@@ -71,7 +79,11 @@ def neuronpedia_review(wiki_dir, work_dir, reviewer_model, out, device, dtype): 
 
 
 def _newest_latent_records(wiki_dir) -> dict:
-    """The newest reviewed record of each dictionary latent that Neuronpedia hosts, by slug."""
+    """The newest reviewed record of each dictionary latent that Neuronpedia hosts, by slug.
+
+    Args:
+        wiki_dir: Registry directory containing archive records.
+    """
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.crossref import latent_url
 
@@ -89,7 +101,15 @@ def _newest_latent_records(wiki_dir) -> dict:
 
 
 def _row(record, unit_dir: Path, reviewer_model: str, runners: dict, device: str):
-    """The latent's ReviewRow; ``None`` if Neuronpedia has no machine-written explanation."""
+    """The latent's ReviewRow, or ``None`` if Neuronpedia has no machine-written explanation.
+
+    Args:
+        record: Audited record for one dictionary feature.
+        unit_dir: Working directory for this latent's review artifacts.
+        reviewer_model: Model name recorded as the probe reviewer.
+        runners: Cache mapping ``(model_name, revision, pinned)`` to loaded runners.
+        device: Compute device for loading a missing runner.
+    """
     from openinterpretability.builder.wiki import experiment_id
     from openinterpretability.crossref import latent_explanations, latent_url, machine_explanation
     from openinterpretability.neuronpedia_review import ReviewRow, side
@@ -123,6 +143,10 @@ def baseline_submission(record, theirs):
     It claims no activating tokens and a retrospective mechanism, so no claim of the
     agent's reaches the reviewer. It is credited to Neuronpedia's explainer, so the review
     counts as independent. It keeps the scan evidence the reviewer sees for any hypothesis.
+
+    Args:
+        record: Audited record whose submission and scan evidence to copy.
+        theirs: Neuronpedia explanation object providing the description and explainer name.
     """
     from openinterpretability.cli import _clear_costs
 
@@ -148,6 +172,14 @@ def _verdict(record, sub, unit_dir: Path, reviewer_model: str, runners: dict, de
     """The measured verdict of ``sub``: cached, or measured now, or ``None`` without probes.
 
     The first time, it writes the reviewer's prompt.
+
+    Args:
+        record: Audited record supplying the pinned model environment.
+        sub: Baseline submission carrying Neuronpedia's explanation.
+        unit_dir: Directory holding the prompt, probes, and cached verdict.
+        reviewer_model: Model name for running ``ReviewerAgent``.
+        runners: Cache mapping ``(model_name, revision, pinned)`` to loaded runners.
+        device: Compute device for loading a missing runner.
     """
     from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
     from openinterpretability.cli import _load_unit_runner

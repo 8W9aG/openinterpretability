@@ -52,13 +52,20 @@ def gelu_for_gradients(x: torch.Tensor) -> torch.Tensor:
     """GPT-2's GELU as ``forward.gelu_new`` writes it, with a finite gradient.
 
     Below the limit the result differs by at most |x| / (1 + e^11), less than 2e-5 |x|.
+
+    Args:
+        x: Input tensor.
     """
     z = math.sqrt(2.0 / math.pi) * (x + 0.044715 * x * x * x)
     return x / (1.0 + torch.exp((-2.0 * z).clamp(max=EXP_LIMIT)))
 
 
 class FromEmbeddings(torch.nn.Module):
-    """GPT-2 from the input embeddings to one layer's MLP activations, in plain operations."""
+    """GPT-2 from the input embeddings to one layer's MLP activations, in plain operations.
+
+    Args:
+        net: Submodel from embeddings through the target layer.
+    """
 
     def __init__(self, net: ToLayer):
         super().__init__()
@@ -66,12 +73,21 @@ class FromEmbeddings(torch.nn.Module):
 
     @staticmethod
     def layer_norm(norm: torch.nn.LayerNorm, x: torch.Tensor) -> torch.Tensor:
-        """LayerNorm with one output, and ``x * x`` for its squares."""
+        """LayerNorm with one output, and ``x * x`` for its squares.
+
+        Args:
+            norm: LayerNorm module that supplies epsilon, weight, and bias.
+            x: Input tensor to normalize.
+        """
         c = x - x.mean(-1, keepdim=True)
         return c * torch.rsqrt((c * c).mean(-1, keepdim=True) + norm.eps) * norm.weight + norm.bias
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """The MLP activations of ``net.layer``."""
+        """The MLP activations of ``net.layer``.
+
+        Args:
+            x: Input embedding tensor.
+        """
         net = self.net
         for i in range(net.layer + 1):
             block = net.body.h[i]
@@ -85,16 +101,32 @@ class FromEmbeddings(torch.nn.Module):
 
 
 def gradient_fn(module: FromEmbeddings, neuron: int):
-    """The function from embeddings to the gradient of ``neuron``'s summed activation."""
+    """The function from embeddings to the gradient of ``neuron``'s summed activation.
+
+    Args:
+        module: Forward module from embeddings to MLP activations.
+        neuron: Index of the target neuron.
+    """
 
     def target(x):
+        """Return the scaled sum of ``neuron``'s activation over positions.
+
+        Args:
+            x: Input embedding tensor.
+        """
         return module(x)[..., neuron].sum() * SCALE
 
     return lambda x: grad(target)(x) / SCALE
 
 
 def convert(fn, emb: torch.Tensor, dest: Path):
-    """``fn`` as an fp16 Core ML model, saved to ``dest``; and how long the conversion took."""
+    """Convert ``fn`` to an fp16 Core ML model at ``dest`` and return the elapsed seconds.
+
+    Args:
+        fn: Callable that computes the gradient from embeddings.
+        emb: Sample embedding tensor for tracing and input shape.
+        dest: Output path for the saved ``.mlpackage`` directory.
+    """
     import coremltools as ct
     from torch._decomp import core_aten_decompositions, get_decompositions
     from torch.fx.experimental.proxy_tensor import make_fx
@@ -118,7 +150,11 @@ def convert(fn, emb: torch.Tensor, dest: Path):
 
 
 def placement(package: Path) -> float | None:
-    """The share of operations that Core ML puts on the ANE, or None if it has no plan."""
+    """The share of operations that Core ML puts on the ANE, or None if it has no plan.
+
+    Args:
+        package: Path to the Core ML ``.mlpackage`` directory.
+    """
     import coremltools as ct
     from coremltools.models.compute_plan import MLComputePlan
 
@@ -136,14 +172,26 @@ def placement(package: Path) -> float | None:
 
 
 def compare(ref: torch.Tensor, got: torch.Tensor) -> dict:
-    """Relative RMS error and cosine of ``got`` against ``ref``."""
+    """Relative RMS error and cosine of ``got`` against ``ref``.
+
+    Args:
+        ref: Reference tensor, typically fp32 on the CPU.
+        got: Candidate tensor to compare against ``ref``.
+    """
     err = float((ref - got).pow(2).mean().sqrt() / ref.pow(2).mean().sqrt())
     cosine = float(torch.nn.functional.cosine_similarity(ref.flatten(), got.flatten(), dim=0))
     return {"rel_error": err, "cosine": cosine}
 
 
 def on_core_ml(package: Path, emb: torch.Tensor, unit: str, shape) -> tuple[torch.Tensor, float]:
-    """The gradient from the Core ML model on ``unit``, and its milliseconds per pass."""
+    """The gradient from the Core ML model on ``unit``, and its milliseconds per pass.
+
+    Args:
+        package: Path to the Core ML ``.mlpackage`` directory.
+        emb: Input embedding tensor.
+        unit: Core ML compute-unit name on ``ct.ComputeUnit``.
+        shape: Target shape for the reshaped output tensor.
+    """
     import coremltools as ct
 
     model = ct.models.MLModel(str(package), compute_units=getattr(ct.ComputeUnit, unit))
@@ -156,7 +204,14 @@ def on_core_ml(package: Path, emb: torch.Tensor, unit: str, shape) -> tuple[torc
 
 
 def measure(module: FromEmbeddings, half: FromEmbeddings, neuron: int, emb: torch.Tensor) -> dict:
-    """One neuron's gradient on each backend: its error against fp32, and its time."""
+    """One neuron's gradient on each backend: its error against fp32, and its time.
+
+    Args:
+        module: Float32 model from embeddings to MLP activations.
+        half: Float16 model from embeddings to MLP activations.
+        neuron: Index of the target neuron.
+        emb: Input embedding tensor.
+    """
     fn = gradient_fn(module, neuron)
     ref = fn(emb)
     start = time.perf_counter()
@@ -189,7 +244,14 @@ def measure(module: FromEmbeddings, half: FromEmbeddings, neuron: int, emb: torc
 @click.option("--seq", type=int, default=128, show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(layers, neurons, seq, out):
-    """Compare a neuron's input gradient on the ANE with fp32, for each layer and neuron."""
+    """Compare a neuron's input gradient on the ANE with fp32, for each layer and neuron.
+
+    Args:
+        layers: Comma-separated layer indices to test.
+        neurons: Comma-separated neuron indices to measure.
+        seq: Sequence length in tokens.
+        out: Output JSONL file path.
+    """
     runner = _load_runner(MODEL, "cpu", "float32")
     vocab = runner.model.config.vocab_size
     ids = torch.randint(0, vocab, (1, seq), generator=torch.Generator().manual_seed(3))

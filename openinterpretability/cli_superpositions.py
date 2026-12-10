@@ -24,6 +24,12 @@ out_option = click.option(
 
 
 def _write(out: Path, definitions: list[dict]) -> None:
+    """Write superposition definitions to ``out`` as JSONL.
+
+    Args:
+        out: Destination JSONL file path.
+        definitions: Superposition definition dictionaries to serialize.
+    """
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(d) + "\n" for d in definitions), encoding="utf-8")
     click.echo(f"wrote {len(definitions)} definitions → {out}")
@@ -47,7 +53,15 @@ def superpositions() -> None:
 @click.option("--min-members", default=2, show_default=True, help="The fewest neurons per layer.")
 @out_option
 def from_circuit_command(rows_file, model, top, min_members, out):
-    """One definition per layer with at least --min-members of the circuit's --top neurons."""
+    """One definition per layer with at least --min-members of the circuit's --top neurons.
+
+    Args:
+        rows_file: Circuit JSONL file holding ranked neuron rows.
+        model: Model name to write into each definition.
+        top: Number of top-ranked circuit neurons to include.
+        min_members: Minimum number of neurons required per layer.
+        out: Destination JSONL file path.
+    """
     from openinterpretability.superposition_finders import definition, from_circuit
 
     lines = rows_file.read_text(encoding="utf-8").splitlines()
@@ -66,7 +80,17 @@ def from_circuit_command(rows_file, model, top, min_members, out):
 @click.option("--device", default="auto", show_default=True, help="cpu, cuda, mps or auto.")
 @out_option
 def grammatical_number_command(model, layers, k, n, seed, device, out):
-    """One definition per layer: a sparse probe for the number of the agreeing noun."""
+    """One definition per layer: a sparse probe for the number of the agreeing noun.
+
+    Args:
+        model: Model name to probe and write into each definition.
+        layers: Comma-separated layer indices to probe.
+        k: Number of neurons to select per probe.
+        n: Number of agreement pairs to evaluate.
+        seed: Random seed for sampling agreement pairs.
+        device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
+        out: Destination JSONL file path.
+    """
     from openinterpretability.superposition_finders import definition, grammatical_number
 
     try:
@@ -99,7 +123,14 @@ def grammatical_number_command(model, layers, k, n, seed, device, out):
     help="The JSON file to write: the one definition that `audit --superposition` reads.",
 )
 def show_command(superposition_id, model, definitions_file, out):
-    """Write the definition whose id is SUPERPOSITION_ID, as one JSON object."""
+    """Write the definition whose id is SUPERPOSITION_ID, as one JSON object.
+
+    Args:
+        superposition_id: Identifier of the superposition definition to extract.
+        model: Model name used to locate the default definitions file.
+        definitions_file: Definitions JSONL file to search, or ``None`` for the default.
+        out: Destination JSON file path for the matching definition.
+    """
     from openinterpretability.planner_superpositions import (
         default_definitions,
         definition_identifier,

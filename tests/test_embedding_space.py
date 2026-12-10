@@ -104,3 +104,43 @@ def test_a_short_corpus_gives_every_position_it_has_after_the_first_of_each_wind
     states = es.corpus_states(runner, texts, points=1000)
     assert windows > 0
     assert states.shape[:2] == (3, windows * 7)  # fewer than asked: the corpus ran out
+
+
+def test_route_directions_averages_head_tokens_from_position_one(monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability import explain as ex
+
+    # Position 0 is skipped (attention sink); position 1 and position 2 must both average in.
+    # Two heads of width 2 ensure slice(index * d, (index + 1) * d) does not spill into head 1.
+    captured_heads = {
+        0: torch.tensor([[[100.0, 0.0, 9.0, 9.0], [3.0, 0.0, 9.0, 9.0], [0.0, 4.0, 9.0, 9.0]]]),
+    }
+    monkeypatch.setattr(
+        ex, "_captured", lambda runner, enc, need_heads: (None, None, captured_heads)
+    )
+
+    class FakeRunner:
+        def encode(self, prompt):
+            return {"input_ids": torch.tensor([[1, 2, 3]])}
+
+        def head_dim(self, layer):
+            return 2
+
+        def head_output_weights(self, layer, index):
+            return torch.eye(2)
+
+    means = SimpleNamespace(heads={0: torch.zeros(4)})
+    dirs = es.route_directions(FakeRunner(), means, [(0, 0, "head")], "abc")
+    expected = torch.tensor([[3.0, 4.0]]) / 5.0
+    assert torch.allclose(dirs, expected, atol=1e-6)
+
+
+def test_a_short_basis_fills_remaining_axes_from_the_corpus():
+    torch.manual_seed(2)
+    states = torch.randn(2, 40, 24)
+    basis = torch.randn(2, 24)
+    space = es.fit(states, basis)
+    assert space["w"].shape == (2, 3, 24)
+    assert space["cloud"].shape == (2, 40, 3)
+    assert torch.allclose(es.project(space, states), space["cloud"], atol=1e-4)

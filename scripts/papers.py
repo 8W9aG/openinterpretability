@@ -33,8 +33,6 @@ outside the frozen hash.
 from __future__ import annotations
 
 import argparse
-import hashlib
-import re
 import shutil
 import sys
 from datetime import UTC, datetime
@@ -43,109 +41,60 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(
-    0, str(Path(__file__).resolve().parent)
-)  # paper_terms, paper_abstract, paper_captions, paper_threads
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the paper_* modules beside it
 
 import paper_captions  # noqa: E402
 import paper_terms  # noqa: E402
 import paper_threads  # noqa: E402
-from labinacan.config import config, site_url, use  # noqa: E402
-from paper_abstract import ABSTRACT_WORDS, abstract, abstract_words  # noqa: E402
-from paper_muse import muse_posted  # noqa: E402
-
-use(Path(__file__).resolve().parents[1] / "pyproject.toml")  # this repository's values (#6629)
-
 from labinacan.site.alphaxiv import ALPHAXIV, ALPHAXIV_URL, cited_alphaxiv  # noqa: E402
-from labinacan.site.research import (  # noqa: E402
-    _ENTRY,
-    ADDENDA,
-    STATUS,
-    _read_paper,
-    paper_status,
+from labinacan.site.research import _ENTRY, STATUS, paper_status  # noqa: E402
+from paper_abstract import ABSTRACT_WORDS, abstract_words  # noqa: E402
+from paper_muse import muse_posted  # noqa: E402
+from papers_helpers import (  # noqa: E402, F401
+    AI_TRACK,
+    CATEGORIES,
+    DATASET,
+    DISCLOSURE,
+    GROUP,
+    LICENCE,
+    REPO,
+    ROOT,
+    SITE,
+    SPDX_LICENCE,
+    _published,
+    authors,
+    citation,
+    frozen_hash,
+    submission,
+    title,
+    version,
+    write_citation,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
 PAPERS = ROOT / "papers"
-GROUP = {"name": config().name}  # the group author of every paper, after its people
-SITE = f"{site_url()}research/"
-REPO = config().repo_url
 PREPRINT = "preprint"
 PUBLISHED = "1.0"
 DIST = ROOT / "dist"  # where make build writes the site, with each paper's PDF
 SUBMISSIONS = ROOT / "build" / "alphaxiv"  # the packages that submit writes
-LICENCE = "CC BY 4.0"  # the maintainer's choice on #5259 (decision 2)
-AI_TRACK = "https://www.alphaxiv.org/ai-track"
 MUSE_LABELS = ("muse", "area: housekeeping")  # Muse posts it; next_issue.py never takes it
-CATEGORIES = ("cs.LG", "cs.AI")
-DATASET = re.compile(r"https://huggingface\.co/datasets/[\w.\-]+/[\w.\-]+")
-DISCLOSURE = (
-    "AI agents (Claude models in Claude Code) ran the experiments and wrote the text. The "
-    "paper's text names which models proposed, reviewed, wrote and narrated the work."
-)
 
 
 def entries(papers: Path = PAPERS) -> list[tuple[str, str]]:
-    """Each listed paper's (date, slug), from ``papers/README.md``."""
+    """Each listed paper's (date, slug), from ``papers/README.md``.
+
+    Args:
+        papers: Directory holding the papers and ``README.md``.
+    """
     return [(d, s) for d, s in _ENTRY.findall((papers / "README.md").read_text(encoding="utf-8"))]
 
 
-def title(text: str) -> str:
-    """The paper's level-1 heading."""
-    return next(line[2:].strip() for line in text.splitlines() if line.startswith("# "))
-
-
-def frozen_hash(folder: Path) -> str:
-    """SHA-256 of the text above the addenda and of each results file, in name order."""
-    digest = hashlib.sha256()
-    text = (folder / "README.md").read_text(encoding="utf-8").split(ADDENDA)[0].rstrip()
-    digest.update(text.encode())  # trailing blank lines don't count, so an addendum can start
-    for path in sorted(folder.glob("results*.jsonl")):
-        digest.update(path.name.encode() + b"\n" + path.read_bytes())
-    return "sha256:" + digest.hexdigest()
-
-
-def authors(root: Path = ROOT) -> list[dict]:
-    """Every paper's authors: the people of the root ``CITATION.cff``, then the group.
-
-    The maintainer decided on 2026-11-19 to be an author of every paper (#5260). The
-    agents' part goes in each paper's text, not in this list.
+def problems(folder: Path, date: str) -> list[str]:
+    """What is wrong with one paper's status and citation file, if anything.
 
     Args:
-        root: The repository's root, which holds the root ``CITATION.cff``.
+        folder: Paper directory to validate.
+        date: Expected release date string from ``papers/README.md``.
     """
-    people = yaml.safe_load((root / "CITATION.cff").read_text(encoding="utf-8"))["authors"]
-    return [*people, GROUP]
-
-
-def citation(folder: Path, date: str, version: str, digest: str | None = None) -> dict:
-    """The paper's ``CITATION.cff``, as a mapping."""
-    cff = {
-        "cff-version": "1.2.0",
-        "message": "If you use this paper, please cite it as below.",
-        "type": "article",
-        "title": title((folder / "README.md").read_text(encoding="utf-8")),
-        "authors": authors(),
-        "date-released": date,
-        "version": version,
-        "url": f"{SITE}{folder.name}/index.html",
-        "repository-code": REPO,
-    }
-    if digest:
-        cff["identifiers"] = [{"type": "other", "value": digest,
-                               "description": "SHA-256 of the published text above its "
-                               "addenda, and of its results files"}]  # fmt: skip
-    return cff
-
-
-def write_citation(folder: Path, cff: dict) -> None:
-    """Write ``CITATION.cff`` in ``folder``."""
-    text = yaml.safe_dump(cff, sort_keys=False, allow_unicode=True, width=1000)
-    (folder / "CITATION.cff").write_text(text, encoding="utf-8")
-
-
-def problems(folder: Path, date: str) -> list[str]:
-    """What is wrong with one paper's status and citation file, if anything."""
     text = (folder / "README.md").read_text(encoding="utf-8")
     status, path = paper_status(text), folder / "CITATION.cff"
     if status is None:
@@ -163,9 +112,8 @@ def problems(folder: Path, date: str) -> list[str]:
         return ["no CITATION.cff (scripts/papers.py new)"]
     cff = yaml.safe_load(path.read_text(encoding="utf-8"))
     want = citation(folder, date, PREPRINT if status.preprint else PUBLISHED)
-    out = [f"CITATION.cff {key} is {cff.get(key)!r}, not {want[key]!r}"
-           for key in ("cff-version", "type", "title", "authors", "date-released", "version", "url")
-           if cff.get(key) != want[key]]  # fmt: skip
+    wrong = [key for key in want if cff.get(key) != want[key]]  # each key of the scaffold (#9006)
+    out = [f"CITATION.cff {key} is {cff.get(key)!r}, not {want[key]!r}" for key in wrong]
     if not status.preprint:
         stored = [i.get("value") for i in cff.get("identifiers", []) if i.get("type") == "other"]
         if stored != [frozen_hash(folder)]:
@@ -183,6 +131,9 @@ def check(papers: Path = PAPERS) -> list[str]:
     """Every problem of every listed paper, each as ``<slug>: <problem>``.
 
     The project's own terms in a preprint count too (``scripts/paper_terms.py``, #6851).
+
+    Args:
+        papers: Directory holding the papers and ``README.md``.
     """
     listed = entries(papers)
     out = [f"{slug}: {p}" for date, slug in listed for p in problems(papers / slug, date)]
@@ -190,7 +141,11 @@ def check(papers: Path = PAPERS) -> list[str]:
 
 
 def work_left(papers: Path = PAPERS) -> dict[str, tuple[int, ...]]:
-    """Each preprint's issues of work left, by slug. A bracketed issue is a citation."""
+    """Each preprint's issues of work left, by slug. A bracketed issue is a citation.
+
+    Args:
+        papers: Directory holding the papers and ``README.md``.
+    """
     out = {}
     for _, slug in entries(papers):
         status = paper_status((papers / slug / "README.md").read_text(encoding="utf-8"))
@@ -203,14 +158,23 @@ FIX = "remove it from the status line, or run scripts/papers.py publish {slug} i
 
 
 def named(issues: set[int], papers: Path = PAPERS) -> list[str]:
-    """A problem for each status line that names one of ``issues`` as work left."""
+    """A problem for each status line that names one of ``issues`` as work left.
+
+    Args:
+        issues: Issue numbers that are closed or close in the current pull request.
+        papers: Directory holding the papers and ``README.md``.
+    """
     return [f"{slug}: #{n} is closed, or closes in this PR, but the line names it: "
             f"{FIX.format(slug=slug)}"
             for slug, left in work_left(papers).items() for n in left if n in issues]  # fmt: skip
 
 
 def closed(numbers: set[int]) -> set[int]:
-    """Which of ``numbers`` are closed on GitHub."""
+    """Which of ``numbers`` are closed on GitHub.
+
+    Args:
+        numbers: GitHub issue numbers to check.
+    """
     import json
     import subprocess
 
@@ -224,7 +188,13 @@ def closed(numbers: set[int]) -> set[int]:
 
 
 def new(slug: str, work: str, papers: Path = PAPERS) -> None:
-    """Give a paper its preprint status line, under the abstract, and its citation file."""
+    """Give a paper its preprint status line, under the abstract, and its citation file.
+
+    Args:
+        slug: Folder name of the paper.
+        work: Text describing open issues that hold the preprint open.
+        papers: Directory holding the papers and ``README.md``.
+    """
     folder = papers / slug
     text = (folder / "README.md").read_text(encoding="utf-8")
     if paper_status(text) is None:
@@ -237,7 +207,13 @@ def new(slug: str, work: str, papers: Path = PAPERS) -> None:
 
 
 def publish(slug: str, papers: Path = PAPERS, today: str | None = None) -> None:
-    """Publish a paper: its status line says so, and its citation file holds the hash."""
+    """Publish a paper: its status line says so, and its citation file holds the hash.
+
+    Args:
+        slug: Folder name of the paper.
+        papers: Directory holding the papers and ``README.md``.
+        today: Publication date in ``YYYY-MM-DD`` format, or None for today's UTC date.
+    """
     folder = papers / slug
     today = today or datetime.now(UTC).strftime("%Y-%m-%d")
     readme = folder / "README.md"
@@ -245,89 +221,6 @@ def publish(slug: str, papers: Path = PAPERS, today: str | None = None) -> None:
     readme.write_text(STATUS.sub(line, readme.read_text(encoding="utf-8"), count=1))
     date = dict((s, d) for d, s in entries(papers))[slug]
     write_citation(folder, citation(folder, date, PUBLISHED, frozen_hash(folder)))
-
-
-def _published(slug: str, papers: Path) -> Path:
-    """The folder of a published paper.
-
-    Args:
-        slug: The paper's folder name.
-        papers: The folder that holds the papers.
-
-    Returns:
-        The paper's folder.
-
-    Raises:
-        SystemExit: The paper is a preprint, or has no status line.
-    """
-    folder = papers / slug
-    status = paper_status((folder / "README.md").read_text(encoding="utf-8"))
-    if status is None or status.preprint:
-        raise SystemExit(f"{slug} is not published: only a published paper goes to alphaXiv")
-    return folder
-
-
-def version(text: str) -> int:
-    r"""The alphaXiv version of a published paper: 1, and 1 more for each dated addendum.
-
-    Args:
-        text: The paper's README.
-
-    Returns:
-        The version number.
-
-    Examples:
-        >>> version("# T\n\nText.")
-        1
-        >>> version("# T\n\n## Addenda\n\n### 2026-12-01\n\nA fix.\n\n### 2027-01-02\n\nMore.")
-        3
-    """
-    addenda = text.split(ADDENDA, 1)[1] if ADDENDA in text else ""
-    return 1 + len(re.findall(r"^### \d{4}-\d{2}-\d{2}", addenda, re.M))
-
-
-def submission(folder: Path) -> str:
-    """The text of ``submission.md``: each field of alphaXiv's form for one paper.
-
-    Args:
-        folder: The paper's folder.
-
-    Returns:
-        The Markdown text.
-    """
-    text = (folder / "README.md").read_text(encoding="utf-8")
-    paper = _read_paper(folder, REPO)
-    names = [a.get("name") or f"{a['given-names']} {a['family-names']}" for a in authors()]
-    doi = yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))["doi"]
-    files = sorted(p.name for p in folder.glob("results*.jsonl"))
-    links = [f"{SITE}{folder.name}/index.html", f"{REPO}/tree/main/papers/{folder.name}",
-             *(f"{REPO}/blob/main/papers/{folder.name}/{f}" for f in files),
-             *sorted(set(DATASET.findall(text))), f"https://doi.org/{doi}"]  # fmt: skip
-    lines = [
-        f"# alphaXiv AI Track submission: {folder.name}",
-        "",
-        f"Upload `paper.pdf` with these fields from the project account, at {AI_TRACK}.",
-        f"Then record the URL: `uv run python scripts/papers.py alphaxiv {folder.name} <url>`.",
-        "",
-        f"- **Title:** {paper.title}",
-        f"- **Authors, in order:** {'; '.join(names)}",
-        f"- **Licence:** {LICENCE}",
-        f"- **Categories:** {', '.join(CATEGORIES)}",
-        f"- **Track:** {ALPHAXIV}",
-        f"- **Version:** {version(text)}",
-        "- **File:** `paper.pdf`, beside this file",
-        f"- **Disclosure:** {DISCLOSURE}",
-        "",
-        "## Abstract",
-        "",
-        abstract(text),
-        "",
-        "## Links",
-        "",
-        *(f"- {link}" for link in links),
-        "",
-    ]
-    return "\n".join(lines)
 
 
 def submit(slug: str, papers: Path = PAPERS, dist: Path = DIST, out: Path = SUBMISSIONS) -> Path:
@@ -415,11 +308,11 @@ def muse_issue(slug: str, papers: Path = PAPERS, run=None) -> str:
     run = run or gh
     folder = _published(slug, papers)
     text = (folder / "README.md").read_text(encoding="utf-8")
-    title = f"Post {slug} v{version(text)} to the alphaXiv AI Track"
+    issue_title = f"Post {slug} v{version(text)} to the alphaXiv AI Track"
     listed = run("issue", "list", "--repo", REPO, "--state", "open", "--label", MUSE_LABELS[0],
-                 "--search", f"{title} in:title", "--json", "title")  # fmt: skip
-    if any(i["title"] == title for i in json.loads(listed or "[]")):
-        return f"open already: {title}"
+                 "--search", f"{issue_title} in:title", "--json", "title")  # fmt: skip
+    if any(i["title"] == issue_title for i in json.loads(listed or "[]")):
+        return f"open already: {issue_title}"
     steps = (
         "For Muse (`docs/muse.md`). Post this published paper to the alphaXiv AI Track "
         "(#5259).\n\n"
@@ -431,8 +324,8 @@ def muse_issue(slug: str, papers: Path = PAPERS, run=None) -> str:
         f"`uv run python scripts/papers.py alphaxiv {slug} <url>`.\n\n"
     )
     labels = [arg for label in MUSE_LABELS for arg in ("--label", label)]
-    return run("issue", "create", "--repo", REPO, "--title", title, *labels, "--body-file", "-",
-               stdin=steps + submission(folder)).strip()  # fmt: skip
+    return run("issue", "create", "--repo", REPO, "--title", issue_title, *labels, "--body-file",
+               "-", stdin=steps + submission(folder)).strip()  # fmt: skip
 
 
 def _parser() -> argparse.ArgumentParser:

@@ -89,6 +89,7 @@ class Op(BaseModel):
 
     @model_validator(mode="after")
     def _known(self) -> Op:
+        """Validate the operation type, required params, sub-kinds, and op_id."""
         kind = OP_TYPES.get(self.type)
         if kind is None:
             raise ValueError(f"unknown operation type {self.type!r} (registry {REGISTRY_VERSION})")
@@ -124,6 +125,7 @@ class Patch(BaseModel):
 
     @model_validator(mode="after")
     def _readable(self) -> Patch:
+        """Validate the registry version, unique op ids, base format, and verdict."""
         if self.registry_version > REGISTRY_VERSION:
             raise ValueError(
                 f"patch needs operation registry {self.registry_version}, "
@@ -161,12 +163,21 @@ class Patch(BaseModel):
 
 
 def ref(patch_id: str, op_id: str) -> str:
-    """The full address of an op: ``<patch-id>:<op-id>``."""
+    """The full address of an op: ``<patch-id>:<op-id>``.
+
+    Args:
+        patch_id: Content hash of the patch that defines the op.
+        op_id: Local identifier of the op within that patch.
+    """
     return f"{patch_id}:{op_id}"
 
 
 def read_patch(text: str) -> Patch:
-    """Read and check one record. Refuse an unknown type, a newer registry or a bad id."""
+    """Read and check one record. Refuse an unknown type, a newer registry or a bad id.
+
+    Args:
+        text: JSON text of one patch record.
+    """
     try:
         patch = Patch.model_validate_json(text)
     except ValueError as exc:

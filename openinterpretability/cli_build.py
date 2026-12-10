@@ -9,17 +9,23 @@ import click
 from openinterpretability.builder.pending import open_experiments
 from openinterpretability.cli import cli, wiki_dir_option
 from openinterpretability.core.schemas import COMMITTED_SOURCES
+from openinterpretability.head_sisters import DEFAULT_PATH as HEAD_SISTERS_PATH
 from openinterpretability.sisters import DEFAULT_PATH as SISTERS_PATH
 
 
 def _wiki_inputs(wiki_dir, states: dict) -> dict:
-    """What the build reads from the wiki besides the experiments, by compile_site argument.
+    """Return the non-experiment wiki inputs needed by ``compile_site``.
 
     ``states`` (``planner_states.states_of``) come from the records that the build loaded.
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
+        states: Planner state mapping keyed by unit identifier.
     """
     from openinterpretability.builder.circuit_units import load_circuit_data
     from openinterpretability.builder.concept_map_view import load_maps
     from openinterpretability.builder.explanation_pages import load_views
+    from openinterpretability.circuit_sisters import DEFAULT_PATH as SISTER_CIRCUITS_PATH
     from openinterpretability.concept_map import MAPS_DIR
     from openinterpretability.core.draws import load_draws, load_stops
     from openinterpretability.core.errata import load_errata
@@ -29,7 +35,8 @@ def _wiki_inputs(wiki_dir, states: dict) -> dict:
         "stops": load_stops(wiki_dir),
         "errata": load_errata(wiki_dir),
         "explanations": load_views(wiki_dir, states),  # each prompt's explanations, and if stale
-        "circuits": load_circuit_data(wiki_dir),  # registry circuits, their records, hub norms
+        # registry circuits, their records, hub norms and their tasks in other models (#8561)
+        "circuits": load_circuit_data(wiki_dir, sisters_path=SISTER_CIRCUITS_PATH),
         "concept_map": load_maps(MAPS_DIR),  # the shared concept map (#4422, #4586)
     }
 
@@ -39,6 +46,9 @@ def _load(wiki_dir: Path):
 
     Each record is held slim as it loads (``builder.slim.SlimArchive``, #4652). The records
     are the one copy that the build holds: ``compile_site`` takes them over.
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
     """
     from openinterpretability.builder.slim import SlimArchive
     from openinterpretability.builder.wiki import load_archive_paths
@@ -94,6 +104,15 @@ def _load(wiki_dir: Path):
     "skipped if missing.",
 )
 @click.option(
+    "--head-sisters",
+    "head_sisters_path",
+    default=HEAD_SISTERS_PATH,
+    show_default=True,
+    type=click.Path(dir_okay=False, path_type=Path),
+    help="Each VERIFIED head's matches in other models (`open-interpretability head-sisters`); "
+    "skipped if missing.",
+)
+@click.option(
     "--coverage",
     "coverage_path",
     default=Path("docs/analyses/registry-coverage.jsonl"),
@@ -139,23 +158,41 @@ def build(  # noqa: PLR0913 (one option per input file)
     source_paths,
     alignment_path,
     sisters_path,
+    head_sisters_path,
     coverage_path,
     papers_dir,
     posts_dir,
     paper_pdfs,
     jobs,
 ):
-    """Compile every archived experiment into static pages and data/registry.parquet."""
+    """Compile every archived experiment into static pages and data/registry.parquet.
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
+        output_dir: Destination directory for the built static site.
+        wiring_path: Backfilled wiring JSONL for records without their own.
+        source_paths: Corpus sidecar paths used to infer missing corpus sources.
+        alignment_path: JSONL mapping neuron poles to dictionary latents.
+        sisters_path: JSONL of verified pole matches across models.
+        head_sisters_path: JSONL of verified attention head matches across models.
+        coverage_path: Registry coverage JSONL displayed on the home page.
+        papers_dir: Directory containing papers for the Research section.
+        posts_dir: Directory containing posts for the Posts section.
+        paper_pdfs: Print PDFs for papers with headless Chrome when true.
+        jobs: Worker process count for rendering unit pages.
+    """
     from labinacan.site.parallel import default_jobs
     from labinacan.site.takedowns import activate, load_takedowns
 
     from openinterpretability.builder.compiler import compile_site
     from openinterpretability.builder.coverage import load_rows as load_coverage
+    from openinterpretability.builder.head_sister_view import by_source
     from openinterpretability.builder.model_facts import load_model_facts
     from openinterpretability.builder.users import load_users
     from openinterpretability.core.project import project_links
     from openinterpretability.corpus import load_sources
     from openinterpretability.crossref import load_rows as load_alignment
+    from openinterpretability.head_sisters import load_rows as load_head_sisters
     from openinterpretability.planner import configured_models
     from openinterpretability.sisters import load_rows as load_sisters
     from openinterpretability.wiring_backfill import load_rows
@@ -169,6 +206,7 @@ def build(  # noqa: PLR0913 (one option per input file)
         corpus_sources=load_sources(source_paths),
         alignment_rows=load_alignment(alignment_path),
         sister_rows=load_sisters(sisters_path),
+        head_sister_rows=by_source(load_head_sisters(head_sisters_path)),
         papers_dir=papers_dir,
         posts_dir=posts_dir,
         model_facts=load_model_facts(configured_models()),  # config.json only, no weights

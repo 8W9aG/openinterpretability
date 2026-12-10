@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 from click.testing import CliRunner
 
-from openinterpretability import cli_build, cli_circuits
+from openinterpretability import circuit_sisters, cli_build, cli_circuits
 from openinterpretability.cli import cli
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.schemas import COMMITTED_SOURCES
@@ -388,6 +388,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         concept_map,
         corpus,
         crossref,
+        head_sisters,
         planner,
         planner_states,
         sisters,
@@ -398,6 +399,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         compiler,
         concept_map_view,
         explanation_pages,
+        head_sister_view,
         model_facts,
         slim,
         users,
@@ -444,6 +446,10 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     assert (
         params["sisters_path"].type.dir_okay is False and "sisters" in params["sisters_path"].help
     )
+    assert params["head_sisters_path"].default == Path("docs/analyses/sister-heads.jsonl")
+    assert params["head_sisters_path"].show_default is True
+    assert params["head_sisters_path"].type.dir_okay is False
+    assert "head-sisters" in params["head_sisters_path"].help
     assert params["coverage_path"].default == Path("docs/analyses/registry-coverage.jsonl")
     assert (
         params["coverage_path"].show_default is True
@@ -473,7 +479,11 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(draws, "load_stops", lambda w: ("stops", w))
     monkeypatch.setattr(errata, "load_errata", lambda w: ("errata", w))
     monkeypatch.setattr(explanation_pages, "load_views", lambda w, st: ("exps", w, st))
-    monkeypatch.setattr(circuit_units, "load_circuit_data", lambda w: ("circs", w))
+    monkeypatch.setattr(
+        circuit_units,
+        "load_circuit_data",
+        lambda w, sisters_path: ("circs", w, sisters_path),
+    )
     monkeypatch.setattr(concept_map_view, "load_maps", lambda d: ("maps", d))
     got_in = cli_build._wiki_inputs(wdir, {"s": 1})
     assert got_in == {
@@ -481,7 +491,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "stops": ("stops", wdir),
         "errata": ("errata", wdir),
         "explanations": ("exps", wdir, {"s": 1}),
-        "circuits": ("circs", wdir),
+        "circuits": ("circs", wdir, circuit_sisters.DEFAULT_PATH),
         "concept_map": ("maps", concept_map.MAPS_DIR),
     }
 
@@ -528,6 +538,8 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(corpus, "load_sources", lambda ps: ("cs", list(ps)))
     monkeypatch.setattr(crossref, "load_rows", lambda p: ("al", p))
     monkeypatch.setattr(sisters, "load_rows", lambda p: ("si", p))
+    monkeypatch.setattr(head_sisters, "load_rows", lambda p: ["hs", p])
+    monkeypatch.setattr(head_sister_view, "by_source", lambda rows: ("by", *rows))
     monkeypatch.setattr(planner, "configured_models", lambda: ["m/1"])
     monkeypatch.setattr(model_facts, "load_model_facts", lambda ms: ("mf", ms))
     monkeypatch.setattr(site_parallel, "default_jobs", lambda: 4)
@@ -560,6 +572,8 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             str(tmp_path / "a.jsonl"),
             "--sisters",
             str(tmp_path / "s.jsonl"),
+            "--head-sisters",
+            str(tmp_path / "h.jsonl"),
             "--coverage",
             str(tmp_path / "cov.jsonl"),
             "--papers",
@@ -579,6 +593,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
             "corpus_sources": ("cs", [tmp_path / "c.json"]),
             "alignment_rows": ("al", tmp_path / "a.jsonl"),
             "sister_rows": ("si", tmp_path / "s.jsonl"),
+            "head_sister_rows": ("by", "hs", tmp_path / "h.jsonl"),
             "papers_dir": tmp_path / "papers",
             "posts_dir": tmp_path / "posts",
             "model_facts": ("mf", ["m/1"]),

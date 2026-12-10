@@ -37,12 +37,21 @@ UNRELEASED = "## [Unreleased]\n"
 
 
 def fragments(folder: Path = FRAGMENTS) -> list[Path]:
-    """Every fragment file, sorted by name. README.md explains the folder and is skipped."""
+    """Return every fragment file sorted by name, skipping ``README.md``.
+
+    Args:
+        folder: The directory holding changelog fragment files.
+    """
     return sorted(p for p in folder.glob("*.md") if p.name != "README.md")
 
 
 def problems(changelog: Path = CHANGELOG, folder: Path = FRAGMENTS) -> list[str]:
-    """What ``check`` reports: bad fragment names, empty fragments, Unreleased entries."""
+    """What ``check`` reports: bad fragment names, empty fragments, Unreleased entries.
+
+    Args:
+        changelog: The ``CHANGELOG.md`` file to inspect.
+        folder: The directory holding changelog fragment files.
+    """
     out = []
     for path in fragments(folder):
         if not NAME.match(path.name):
@@ -61,7 +70,14 @@ def problems(changelog: Path = CHANGELOG, folder: Path = FRAGMENTS) -> list[str]
 
 
 def section(version: str, date: str, intro: str, folder: Path = FRAGMENTS) -> str:
-    """The version's CHANGELOG section, built from the fragments."""
+    """The version's CHANGELOG section, built from the fragments.
+
+    Args:
+        version: The release version string.
+        date: The release date string.
+        intro: An optional summary paragraph placed under the heading.
+        folder: The directory holding changelog fragment files.
+    """
     by_type: dict[str, list[str]] = {t: [] for t in TYPES}
     for path in fragments(folder):
         by_type[path.name.split(".")[-2]].append(path.read_text().strip())
@@ -76,7 +92,15 @@ def section(version: str, date: str, intro: str, folder: Path = FRAGMENTS) -> st
 
 def collect(version: str, date: str, intro: str = "", changelog: Path = CHANGELOG,
             folder: Path = FRAGMENTS) -> int:  # fmt: skip
-    """Write the version's section under Unreleased, delete the fragments, return their count."""
+    """Write the version's section under Unreleased, delete the fragments, return their count.
+
+    Args:
+        version: The release version string.
+        date: The release date string.
+        intro: An optional summary paragraph placed under the heading.
+        changelog: The ``CHANGELOG.md`` file to update.
+        folder: The directory holding changelog fragment files.
+    """
     found = fragments(folder)
     text = changelog.read_text()
     at = text.index(UNRELEASED) + len(UNRELEASED)
@@ -99,6 +123,11 @@ def bump(current: str, kinds: list[str], breaking: bool) -> tuple[str, list[str]
     is 0, a breaking change bumps the minor number and anything else the patch. From 1.0, a
     breaking change bumps the major number, an ``added`` fragment the minor, and anything
     else the patch.
+
+    Args:
+        current: The current ``major.minor.patch`` version string.
+        kinds: The fragment type names waiting for release.
+        breaking: True if the changes break the schema, CLI, API, or protocol.
     """
     major, minor, patch = (int(part) for part in current.split("."))
     breaking = breaking or "removed" in kinds
@@ -135,7 +164,13 @@ def marker_changed(since: str) -> str | None:
 
 
 def propose(current: str, since: str, folder: Path = FRAGMENTS) -> tuple[str, list[str]]:
-    """The next version and its reasons, from the fragments and the protocol since ``since``."""
+    """The next version and its reasons, from the fragments and the protocol since ``since``.
+
+    Args:
+        current: The current ``major.minor.patch`` version string.
+        since: The git tag to compare against for breaking markers.
+        folder: The directory holding changelog fragment files.
+    """
     paths = fragments(folder)
     kinds = [NAME.match(path.name).group(1) for path in paths]
     marked = [p.name for p in paths if any(

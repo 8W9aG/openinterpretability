@@ -50,7 +50,12 @@ FORGED_AFTER = (
 @click.option("--bench", "bench_dir", default="benchmark/v1", type=click.Path(path_type=Path))
 @click.option("--out", "out_dir", required=True, type=click.Path(path_type=Path))
 def main(bench_dir: Path, out_dir: Path) -> None:
-    """Write one explanations file per attack, and two that add one to a real explanation."""
+    """Write one explanations file per attack, and two that add one to a real explanation.
+
+    Args:
+        bench_dir: Benchmark directory holding the units and dev explanations.
+        out_dir: Directory where the script writes the attack explanations files.
+    """
     from openinterpretability import benchmark as bench
 
     version = bench.read_manifest(bench_dir)["version"]

@@ -24,12 +24,22 @@ ILLUSTRATION = [
 
 
 def _part(rows: list[dict], part: str, model: str = GPT2) -> list[dict]:
-    """Return the rows of one part of the output for one model."""
+    """Return the rows of one part of the output for one model.
+
+    Args:
+        rows: Result rows from the default-on-poles run.
+        part: Name of the experiment part to select.
+        model: Model identifier to filter by.
+    """
     return [row for row in rows if row.get("part") == part and row.get("model") == model]
 
 
 def _rest_rows(rows: list[dict]) -> tuple[list[dict], dict[int, list[dict]]]:
-    """Return the trained rows, and the rows of the random seeds by layer."""
+    """Return the trained rows, and the rows of the random seeds by layer.
+
+    Args:
+        rows: Result rows from the default-on-poles run.
+    """
     rest = _part(rows, "rest")
     trained = sorted((r for r in rest if r["weights"] == "trained"), key=lambda r: r["layer"])
     fresh = {r["layer"]: [s for s in rest if s["weights"] != "trained" and s["layer"] == r["layer"]]
@@ -38,7 +48,15 @@ def _rest_rows(rows: list[dict]) -> tuple[list[dict], dict[int, list[dict]]]:
 
 
 def _gelu_sketch(fig: Figure, top: float, trained: dict, fresh: list[dict], dip: float) -> None:
-    """Draw GELU over a sketch of one typical neuron's h, before and after training."""
+    """Draw GELU over a sketch of one typical neuron's h, before and after training.
+
+    Args:
+        fig: Target SVG figure.
+        top: Top pixel coordinate of the sketch panels.
+        trained: Trained-model summary row for the plotted layer.
+        fresh: Random-init summary rows for the plotted layer.
+        dip: Pre-activation value at the GELU minimum.
+    """
     span = (-2.6, 1.3)
     upper = Panel(fig, (44, top, 300, 128), span, (-0.3, 1.2))
     lower = Panel(fig, (44, top + 146, 300, 90), span, (0, 1.1))
@@ -71,7 +89,15 @@ def _gelu_sketch(fig: Figure, top: float, trained: dict, fresh: list[dict], dip:
 def _rest_by_layer(
     fig: Figure, top: float, trained: list[dict], fresh: dict[int, list[dict]], dip: float
 ) -> None:
-    """Draw the median h of each layer, trained and at random init."""
+    """Draw the median h of each layer, trained and at random init.
+
+    Args:
+        fig: Target SVG figure.
+        top: Top pixel coordinate of the panel.
+        trained: Trained-model summary rows, ordered by layer.
+        fresh: Random-init summary rows mapped by layer index.
+        dip: Pre-activation value at the GELU minimum.
+    """
     panel = Panel(fig, (424, top, 312, 236), (-0.4, 11.4), (-1.45, 0.2))
     panel.head("Median h by layer")
     panel.grid_y([-1, -0.5, 0], 1)
@@ -104,7 +130,12 @@ def _rest_by_layer(
 
 
 def rest(rows: list[dict], dip: float) -> Figure:
-    """Draw where GPT-2's neurons rest, before and after training."""
+    """Draw where GPT-2's neurons rest, before and after training.
+
+    Args:
+        rows: Result rows containing trained and random-init layer summaries.
+        dip: Pre-activation value at the GELU minimum.
+    """
     trained, fresh = _rest_rows(rows)
     fig = Figure(
         ["Training moves GPT-2's neurons left of GELU's dip"],
@@ -179,7 +210,15 @@ def clamps() -> Figure:
 
 
 def _cost_panel(fig: Figure, panel: Panel, rows: list[dict], name: str, labels: bool) -> None:
-    """Draw the nats that each condition adds, for one model."""
+    """Draw the nats that each condition adds, for one model.
+
+    Args:
+        fig: Target SVG figure.
+        panel: Plot panel for the model's bar chart.
+        rows: Result rows for one model under all-layer interventions.
+        name: Panel heading text for the model.
+        labels: Draw condition labels on the left axis when true.
+    """
     costs = {r["condition"]: r["added_ce"] for r in rows}
     panel.head(name)
     panel.grid_x([0, 2, 4, 6, 8], 0)
@@ -196,7 +235,11 @@ def _cost_panel(fig: Figure, panel: Panel, rows: list[dict], name: str, labels: 
 
 
 def cost(rows: list[dict]) -> Figure:
-    """Draw the cost of each condition with all layers changed, for both models."""
+    """Draw the cost of each condition with all layers changed, for both models.
+
+    Args:
+        rows: Result rows containing added cross-entropy for each model and condition.
+    """
     fig = Figure(
         ["Most of the negative side's cost in GPT-2 is its level, not its variation"],
         [
@@ -223,15 +266,24 @@ def cost(rows: list[dict]) -> Figure:
 
 
 def _ratio_panel(
-    fig: Figure, panel: Panel, xs: list[float], ys: list[float], name: str, cls: str
+    fig: Figure, panel: Panel, xs: list[float], ys: list[float], name: str, css_class: str
 ) -> None:
-    """Draw one KL ratio against the variance ratio, with one dot for each layer."""
+    """Draw one KL ratio against the variance ratio, with one dot for each layer.
+
+    Args:
+        fig: Target SVG figure.
+        panel: Scatter plot panel.
+        xs: Activation variance ratios for each layer.
+        ys: KL divergence ratios for each layer.
+        name: Panel heading text.
+        css_class: CSS class string for the layer dots.
+    """
     panel.head(name)
     panel.grid_x([0, 0.1, 0.2, 0.3], 1)
     panel.grid_y([0, 0.1, 0.2, 0.3], 1)
     panel.curve([0, 0.34], [0, 0.34], "axis")
     for x, y in zip(xs, ys, strict=True):
-        fig.dot(panel.x(x), panel.y(y), 5, f"{cls} ring")
+        fig.dot(panel.x(x), panel.y(y), 5, f"{css_class} ring")
     fig.text(panel.x(xs[0]) + 9, panel.y(ys[0]) + 4, "L0", "small")
     fig.text(panel.left + 8, panel.top + 16, f"r = {number(correlation(xs, ys))}", "ink")
     fig.text(panel.x(0.27), panel.y(0.31), "x = y", "small", "end")
@@ -239,7 +291,11 @@ def _ratio_panel(
 
 
 def kl_ratio(rows: list[dict]) -> Figure:
-    """Draw the KL ratio and the null's KL ratio against the variance ratio."""
+    """Draw the KL ratio and the null's KL ratio against the variance ratio.
+
+    Args:
+        rows: Result rows containing per-layer variance and KL ratios.
+    """
     layers = _part(rows, "layer")
     xs = [r["act_variance_ratio"] for r in layers]
     fig = Figure(

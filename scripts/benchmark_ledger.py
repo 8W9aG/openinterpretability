@@ -35,7 +35,11 @@ TOLERANCE = {"_s": 1.5, "_mb": 1.25}
 
 
 def runner(perf: dict) -> dict:
-    """The fields that decide whether two runs are comparable, from perf's machine."""
+    """The fields that decide whether two runs are comparable, from perf's machine.
+
+    Args:
+        perf: The parsed performance benchmark JSON dictionary.
+    """
     m = perf["machine"]
     system = m.get("platform", "").split("-")[0]
     return {"system": system, "arch": m.get("processor"), "cpus": m.get("cpus"),
@@ -43,7 +47,12 @@ def runner(perf: dict) -> dict:
 
 
 def measures(memory: dict, perf: dict) -> dict[str, float]:
-    """Every measure of a run, flat: ``memory/<model>/<field>`` and ``perf/<workload>/<field>``."""
+    """Every measure of a run, flat: ``memory/<model>/<field>`` and ``perf/<workload>/<field>``.
+
+    Args:
+        memory: The parsed memory benchmark JSON dictionary.
+        perf: The parsed performance benchmark JSON dictionary.
+    """
     out = {}
     for model, fields in memory["models"].items():
         for field, value in fields.items():
@@ -55,7 +64,15 @@ def measures(memory: dict, perf: dict) -> dict[str, float]:
 
 
 def row(memory: dict, perf: dict, commit: str, run: str, when: datetime) -> dict:
-    """The ledger row of one run."""
+    """The ledger row of one run.
+
+    Args:
+        memory: The parsed memory benchmark JSON dictionary.
+        perf: The parsed performance benchmark JSON dictionary.
+        commit: The git commit SHA for the run.
+        run: The workflow run identifier.
+        when: The UTC timestamp of the run.
+    """
     return {
         "date": when.strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": commit, "run": run,
         "runner": runner(perf), "machine": perf["machine"], "metric": memory.get("metric"),
@@ -64,19 +81,32 @@ def row(memory: dict, perf: dict, commit: str, run: str, when: datetime) -> dict
 
 
 def read(ledger: Path) -> list[dict]:
-    """The ledger's rows, oldest first; none if there is no ledger yet."""
+    """The ledger's rows, oldest first, or an empty list when no file exists.
+
+    Args:
+        ledger: The JSONL ledger file to read.
+    """
     if not ledger.exists():
         return []
     return [json.loads(line) for line in ledger.read_text(encoding="utf-8").splitlines() if line]
 
 
 def tolerance(name: str) -> float:
-    """The tolerance of a measure, by its unit (``_s`` or ``_mb``)."""
+    """The tolerance of a measure, by its unit (``_s`` or ``_mb``).
+
+    Args:
+        name: The measure key name ending in ``_s`` or ``_mb``.
+    """
     return TOLERANCE["_s"] if name.endswith("_s") else TOLERANCE["_mb"]
 
 
 def check(now: dict, history: list[dict]) -> tuple[list[str], list[str]]:
-    """(regressions, notes): each measure past its tolerance times the recent median."""
+    """(regressions, notes): each measure past its tolerance times the recent median.
+
+    Args:
+        now: The current run's ledger row.
+        history: Previous ledger rows to compare against.
+    """
     same = [r for r in history if r["runner"] == now["runner"]][-WINDOW:]
     if len(same) < MIN_HISTORY:
         return [], [f"{len(same)} earlier runs on this runner: not compared yet"]
@@ -95,7 +125,11 @@ def check(now: dict, history: list[dict]) -> tuple[list[str], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``check`` or ``append`` one run."""
+    """``check`` or ``append`` one run.
+
+    Args:
+        argv: Command-line arguments, or None to read ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["check", "append"])
     parser.add_argument("--memory", type=Path, required=True)

@@ -9,6 +9,13 @@ import click
 
 
 def _request_memory(_ctx, _param, value: str) -> str:
+    """Forward the ``--memory`` CLI option to the memory backend.
+
+    Args:
+        _ctx: Click context (unused).
+        _param: Click parameter metadata (unused).
+        value: Memory mode string from ``--memory``.
+    """
     from openinterpretability.harness.memory import request
 
     request(value)

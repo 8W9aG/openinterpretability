@@ -57,7 +57,15 @@ BASE = "Qwen/Qwen2.5-1.5B"
 @click.option("--base", "base_name", default=BASE, show_default=True)
 @click.option("--chat", is_flag=True, help="Read the instruct model inside its chat template.")
 def main(wiki_dir: Path, out: Path, device: str, base_name: str, chat: bool) -> None:
-    """Measure each VERIFIED pole's probes on both models, and write the rows."""
+    """Measure each VERIFIED pole's probes on both models, and write the rows.
+
+    Args:
+        wiki_dir: Directory containing wiki neuron records.
+        out: Output JSONL file path.
+        device: Torch device name for loading both models.
+        base_name: Hugging Face identifier of the base model.
+        chat: Wrap instruct probes in the chat template when true.
+    """
     from openinterpretability.cli import _load_runner
 
     instruct_name = f"{base_name}-Instruct"

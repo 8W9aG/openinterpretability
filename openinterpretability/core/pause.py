@@ -55,7 +55,12 @@ def pause_file() -> Path:
 
 
 def read(now: datetime | None = None) -> Pause | None:
-    """The pause in force, or None. It removes a pause whose time has ended."""
+    """The pause in force, or None. It removes a pause whose time has ended.
+
+    Args:
+        now: Reference UTC timestamp for expiry checks. Uses the current UTC time when
+            ``None``.
+    """
     path = pause_file()
     now = now or datetime.now(UTC)
     try:
@@ -93,7 +98,14 @@ def origin() -> str:
 
 
 def start(reason: str, minutes: float = DEFAULT_MINUTES, now: datetime | None = None) -> Pause:
-    """Pause new experiments for ``minutes``, and return the pause."""
+    """Pause new experiments for ``minutes``, and return the pause.
+
+    Args:
+        reason: Why new experiments wait, shown to callers that check the pause.
+        minutes: Duration of the pause in minutes before it expires automatically.
+        now: Reference UTC timestamp for the pause start. Uses the current UTC time when
+            ``None``.
+    """
     now = now or datetime.now(UTC)
     who = origin()
     until = now + timedelta(minutes=minutes)

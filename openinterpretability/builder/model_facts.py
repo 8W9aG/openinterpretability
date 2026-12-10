@@ -28,6 +28,9 @@ def parameter_count(config: dict) -> int | None:
 
     Buffers (such as GPT-2's attention mask) are not parameters, so they are not counted.
     Returns None when transformers cannot build the model from the config.
+
+    Args:
+        config: Parsed ``config.json`` dictionary for the model.
     """
     import torch
     from transformers import AutoConfig, AutoModelForCausalLM
@@ -42,7 +45,11 @@ def parameter_count(config: dict) -> int | None:
 
 
 def facts_from_config(config: dict) -> ModelFacts:
-    """The facts that ``config`` gives."""
+    """The facts that ``config`` gives.
+
+    Args:
+        config: Parsed ``config.json`` dictionary for the model.
+    """
     dims = config_dims(config)
     activation = config.get("hidden_act") or config.get("activation_function")
     return ModelFacts(
@@ -54,9 +61,12 @@ def facts_from_config(config: dict) -> ModelFacts:
 
 
 def load_model_facts(models: Iterable[str], download: bool = True) -> dict[str, ModelFacts]:
-    """The facts of each model whose ``config.json`` can be read; others are left out.
+    """The facts of each model whose ``config.json`` can be read, omitting others.
 
-    ``download`` is as for :func:`openinterpretability.planner_models.model_config`.
+    Args:
+        models: Model names whose configs to load.
+        download: Whether to fetch missing configs from the Hub
+            (:func:`openinterpretability.planner_models.model_config`).
     """
     facts = {}
     for model in models:
@@ -67,7 +77,11 @@ def load_model_facts(models: Iterable[str], download: bool = True) -> dict[str, 
 
 
 def format_parameters(n: int | None) -> str:
-    """``124M`` or ``1.54B``: three significant figures; ``—`` when unknown."""
+    """Format a parameter count to three significant figures, or ``—`` when unknown.
+
+    Args:
+        n: The parameter count (for example, ``124_000_000`` for ``124M``), or ``None``.
+    """
     if n is None:
         return "—"
     for size, unit in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
@@ -81,6 +95,11 @@ def placeholder_models(configured: Iterable[str], studied: Iterable, facts: dict
 
     So such a model gets a page. A model whose config gives no layer count is left out:
     its page would have no layers to show.
+
+    Args:
+        configured: Configured model names from the planner.
+        studied: Model nodes that already have records in the site tree.
+        facts: Architecture facts keyed by model name.
     """
     from openinterpretability.builder.tree import ModelNode, model_href
     from openinterpretability.core.identifiers import model_slug
@@ -99,8 +118,13 @@ def placeholder_models(configured: Iterable[str], studied: Iterable, facts: dict
 def models_view(configured: Iterable[str], nodes: Iterable, facts: dict, licenses: dict):
     """One row per configured model for the Models page, in the configured order.
 
-    ``nodes`` are the model nodes that have a page. Layers and MLP width fall back to
-    what the records give when the config cannot be read.
+    Layers and MLP width fall back to what the records give when the config cannot be read.
+
+    Args:
+        configured: Configured model names in the order the Models page lists them.
+        nodes: The model nodes that have a site page.
+        facts: Architecture facts keyed by model name.
+        licenses: License terms keyed by model name.
     """
     by_name = {m.name: m for m in nodes}
     rows = []
@@ -123,12 +147,21 @@ def models_view(configured: Iterable[str], nodes: Iterable, facts: dict, license
     return rows
 
 
-def render_models(render, models, facts: dict, render_model, draws=()) -> None:
+def render_models(render, models, facts: dict, render_model, draws=()) -> list[dict]:
     """Write the Models page, and a page for each configured model with no record yet.
 
-    ``render`` is the compiler's renderer and ``render_model`` writes one model's pages.
-    ``draws`` are the random draws and stops. From them ``explore_focus`` gives each model's
-    verified count for its card, which shows its pieces bars as the home page does (#3287).
+    From ``draws``, ``explore_focus`` gives each model's verified count for its card, which
+    shows its pieces bars as the home page does (#3287).
+
+    Args:
+        render: The site compiler's template renderer.
+        models: Studied model nodes in the site tree.
+        facts: Architecture facts keyed by model name.
+        render_model: Callback that renders one model's pages.
+        draws: Random draws and stop records used to count studied units.
+
+    Returns:
+        The page's rows (:func:`models_view`), which ``llms.txt`` lists too (#6666).
     """
     from openinterpretability.planner import configured_models
 
@@ -145,17 +178,22 @@ def render_models(render, models, facts: dict, render_model, draws=()) -> None:
            atlas=atlas is not None)  # fmt: skip
     if atlas is not None:  # every model's poles in the shared concept map (#4586)
         render("models/atlas.html", "atlas.html", atlas=atlas)
+    return rows
 
 
 def model_page_extras(coverage_rows: dict, explanations, circuits: dict | None = None,
                       concept_map: dict | None = None) -> dict:  # fmt: skip
     """What the model pages show besides the tree, for the site context.
 
-    ``coverage`` is each model's registry coverage (#3837). ``explanations_by_model`` is
-    each model's explanations (#4206). Both are keyed by model name. ``circuit_data`` is
-    each model's registry circuits and hub norms (#4287), keyed by model slug.
-    ``concept_map`` gives a model node's view of the shared concept map, and
-    ``concept_atlas`` the atlas's view of it (#4422, #4586).
+    ``coverage`` and ``explanations_by_model`` are keyed by model name (#3837, #4206).
+    ``circuit_data`` is keyed by model slug (#4287). ``concept_map`` and ``concept_atlas``
+    give per-model and cross-model views of the shared concept map (#4422, #4586).
+
+    Args:
+        coverage_rows: Raw registry coverage rows keyed by model name.
+        explanations: Answer explanation records to group by model.
+        circuits: Registry circuits and hub norms keyed by model slug, or ``None``.
+        concept_map: Shared concept-map data for all models, or ``None``.
     """
     from openinterpretability.builder.concept_map_view import atlas_view, map_view
     from openinterpretability.builder.coverage import coverage_view

@@ -35,7 +35,14 @@ def benchmark() -> None:
 @click.option("--out", "out_root", default=Path("benchmark"), show_default=True, type=Path)
 @click.option("--force", is_flag=True, help="Replace an existing, unpublished version.")
 def freeze(wiki_dir, version, out_root, force):
-    """Build a version from the registry's records: units, split and dev probes."""
+    """Build a version from the registry's records: units, split and dev probes.
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
+        version: Version name that salts the train and test split.
+        out_root: Root directory where the version folder goes.
+        force: Replace an existing, unpublished version when set.
+    """
     from openinterpretability import benchmark as bench
     from openinterpretability.builder.wiki import load_archive
 
@@ -71,7 +78,18 @@ def freeze(wiki_dir, version, out_root, force):
 )
 @with_model_options
 def measure(bench_dir, wiki_dir, slug, probes_file, labels_path, device, dtype, **_):
-    """Measure fresh probes for one test unit, and append their labels to a private file."""
+    """Measure fresh probes for one test unit, and append their labels to a private file.
+
+    Args:
+        bench_dir: Frozen benchmark version directory.
+        wiki_dir: Path to the experiment archive directory.
+        slug: Test unit slug to measure.
+        probes_file: ProbeSet JSON file from a reviewer.
+        labels_path: Private JSONL file where new label rows are appended.
+        device: Compute device for the model runner.
+        dtype: Weight data type for the model runner.
+        **_: Extra model options from the shared CLI decorator.
+    """
     from openinterpretability import benchmark as bench
     from openinterpretability.agents.review_measurements import (
         measure_probes,
@@ -113,7 +131,12 @@ def measure(bench_dir, wiki_dir, slug, probes_file, labels_path, device, dtype, 
     "--labels", "labels_path", required=True, type=click.Path(exists=True, path_type=Path)
 )
 def seal(bench_dir, labels_path):
-    """Sort the private test labels and publish their SHA-256 in the manifest."""
+    """Sort the private test labels and publish their SHA-256 in the manifest.
+
+    Args:
+        bench_dir: Frozen benchmark version directory.
+        labels_path: Private JSONL file of measured test labels.
+    """
     from openinterpretability import benchmark as bench
 
     try:
@@ -174,6 +197,17 @@ def score(
 
     With ``--prompts-dir``, many judges answer at once, one prompt file each. The summary
     is written only when every explained unit has an answer.
+
+    Args:
+        bench_dir: Frozen benchmark version directory.
+        split: Benchmark split to score, ``dev`` or ``test``.
+        explanations: Path to an explanations JSONL, or ``registry`` for stored ones.
+        labels_path: Private test labels file that matches the manifest hash.
+        judge_model: LiteLLM model name, or ``external/<name>`` for file prompts.
+        out_path: Output JSONL file for per-unit score rows.
+        limit: Maximum number of units to score, or None for all units.
+        order: Unit ordering before applying ``limit``, ``slug`` or ``shuffled``.
+        prompts_dir: Directory for external judge prompt and answer files.
     """
     from openinterpretability import benchmark as bench
 
@@ -194,13 +228,7 @@ def score(
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("a", encoding="utf-8") as f:
-
-        def write(row):
-            f.write(json.dumps(row, sort_keys=True) + "\n")
-            f.flush()
-            click.echo(f"{row['unit']}: {row['balanced_accuracy']:.3f}", err=True)
-
-        rows = bench.score(probes, explained, judge, done=done, on_row=write)
+        rows = bench.score(probes, explained, judge, done=done, on_row=_row_writer(f))
     pending = len({u.unit for u in units} & set(explained)) - len(rows)
     if pending:
         click.echo(
@@ -213,12 +241,40 @@ def score(
     _write_summary(bench_dir, out_path, rows, units, meta, split_units)
 
 
+def _row_writer(handle):
+    """Return a callback that appends each scored row to ``handle`` and logs it.
+
+    Args:
+        handle: Open text file handle for the JSONL output file.
+    """
+
+    def write(row):
+        """Append one scored row to the output file and print its accuracy.
+
+        Args:
+            row: Scored unit dictionary produced by ``bench.score``.
+        """
+        handle.write(json.dumps(row, sort_keys=True) + "\n")
+        handle.flush()
+        click.echo(f"{row['unit']}: {row['balanced_accuracy']:.3f}", err=True)
+
+    return write
+
+
 def _write_summary(
     bench_dir: Path, out_path: Path, rows, units, meta: dict, split_units: int
 ) -> None:
     """Write ``<out>.summary.json`` next to ``out_path``, and print the split's score.
 
     A run of part of a split is a random sample of it only in shuffled order.
+
+    Args:
+        bench_dir: Frozen benchmark version directory.
+        out_path: Per-unit JSONL path whose stem names the summary file.
+        rows: Scored result rows for the evaluated units.
+        units: Benchmark unit records included in this run.
+        meta: Run metadata fields to store in the summary.
+        split_units: Total number of units in the target split.
     """
     from openinterpretability import benchmark as bench
 
@@ -245,6 +301,13 @@ def _write_summary(
 
 
 def _explanations(bench_dir: Path, split: str, source: str) -> dict[str, str]:
+    """Return a mapping from unit slug to explanation text.
+
+    Args:
+        bench_dir: Frozen benchmark version directory.
+        split: Benchmark split name, ``dev`` or ``test``.
+        source: Path to an explanations JSONL, or ``registry`` for stored ones.
+    """
     from openinterpretability import benchmark as bench
 
     files = {"dev": bench.DEV_EXPLANATIONS, "test": bench.TEST_EXPLANATIONS}
@@ -253,12 +316,23 @@ def _explanations(bench_dir: Path, split: str, source: str) -> dict[str, str]:
 
 
 def _judge(model: str):
-    """``judge(unit, explanation, texts)``: which texts the explanation says make it fire."""
+    """Build an in-process judge function backed by ``ExplanationJudge``.
+
+    Args:
+        model: LiteLLM model string for the judge.
+    """
     from openinterpretability.agents.judge import ExplanationJudge, TaskWindow, answered
 
     agent = ExplanationJudge(model)
 
     def judge(unit: str, explanation: str, texts: list[str]) -> list[bool]:  # noqa: ARG001
+        """Predict which texts fire the unit according to ``explanation``.
+
+        Args:
+            unit: Unit slug, accepted to match the file judge signature.
+            explanation: Natural-language explanation of the unit.
+            texts: Probe strings to classify.
+        """
         # ``unit`` is part of every judge's signature: the file judge names its answer by it.
         windows = [TaskWindow(text=t, tokens=[t]) for t in texts]
         answer = agent.detect(explanation, windows)
@@ -275,6 +349,9 @@ def _file_judge(directory: Path):
     ``<unit>.json``. The judge returns ``None`` until that answer exists. A bad answer is
     moved to ``<unit>.rejected.json`` with the reason in ``<unit>.error.txt``. Then the
     unit waits for a new answer.
+
+    Args:
+        directory: Folder where prompt, answer, and error files live.
     """
     from pydantic import ValidationError
 
@@ -288,6 +365,13 @@ def _file_judge(directory: Path):
     directory.mkdir(parents=True, exist_ok=True)
 
     def judge(unit: str, explanation: str, texts: list[str]) -> list[bool] | None:
+        """Return predictions from a written answer file, or write a prompt file.
+
+        Args:
+            unit: Unit slug whose file prefix replaces slashes with double dashes.
+            explanation: Natural-language explanation of the unit.
+            texts: Probe strings to classify.
+        """
         name = unit.replace("/", "--")
         answer_path, error_path = directory / f"{name}.json", directory / f"{name}.error.txt"
         if answer_path.exists():

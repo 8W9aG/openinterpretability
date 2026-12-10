@@ -57,13 +57,14 @@ A pull request that does an issue says `Closes #<number>`. Its changelog entry i
 Several agents can work on the repository at the same time (#6725). Experiments were made for this: `choose-next-experiment` claims each neuron with a draft PR. Issues and releases use claim branches:
 
 - **Claim before you start.** `python3 scripts/issue_state.py --claim <number>` pushes the branch `claim/issue-<number>`. GitHub refuses a push to a branch that holds another commit, so only one agent gets the claim. The other gets exit code 3 and takes the next issue. `next_issue.py` prints the claim command for each pick. A resume of an answered issue claims `claim/issue-<number>-reply-<time>`, and a release claims `claim/release-after-<last tag>`. `--unclaim <number>` drops an issue's claims after its PR merges. CI runs only on pushes to `main`, so a claim starts no workflow.
+- **Post progress, or lose the claim.** An agent posts a progress update on its issue at least once per hour. Its claim lapses when 24 hours pass with no update, counted from the claim when there is none (#9630). An update is a comment that starts with a bold marker and the ID of the agent that holds the claim. No other comment renews the claim. `next_issue.py` then offers the issue, and `--claim` replaces the lapsed claim and prints the link of the last update. The push replaces only the commit that the script checked, so only one agent takes the claim over (`scripts/claim_expiry.py`). A release claim lapses by the same rule (#9898). `--claim-release` opens an issue with the title `Release after <last tag>`, sets it In Progress in Linear and prints its number, and the agent posts its progress there. `--name-release` renames it `Release <version>` when the version is chosen, and `--finish-release` closes it and sets it Released (#9927). `next_issue.py` never offers that issue. Only `--claim-release` takes a lapsed release claim over (`scripts/release_claim.py`).
 - **Name the agent.** `python3 scripts/issue_state.py --whoami` prints the agent's ID, or `$OPENINTERPRETABILITY_AGENT` when it is set. The first call makes the ID from a hash of the host and the checkout, and stores it in the checkout's git directory as `agent-id`. So the ID stays the same when the host name changes (#7221). Each claim names it, and each comment gives it after its marker, for example `**Plan** (agent agent-3f9a1c2b)`.
 - **Give each agent its own checkout.** Use a separate clone or a `git worktree`. Two agents in one working tree change each other's branch and files.
 - **Share a machine with care.** On one machine, the agents share the GPU, the memory and the local evidence store. Only one agent at a time does training or work that measures speed. Pause the others (`open-interpretability pause`), or run that work on a second machine. Two `make test` runs at once can each take more than two minutes.
 
 ## Loops
 
-Run long work as one fresh headless session per unit, not as one `/loop` session (#8393). `scripts/experiment-loop.sh` runs one experiment per session, and `scripts/issue-loop.sh` runs one issue per session. A `/loop` session keeps one context across its iterations. On 2026-12-02, a `/loop /next-issue` session that had run for a week re-read about 560,000 tokens per request. A fresh session starts at a few tens of thousands.
+Run long work as one fresh headless session per unit, not as one `/loop` session (#8393). `scripts/experiment-loop.sh` runs one experiment per session, and `scripts/issue-loop.sh` runs one issue per session. Each loop configures worktree-scoped SSH commit and tag signing automatically when a signing key exists (`openinterpretability.signing.configure_git_signing`, skipped when `OPENINTERPRETABILITY_AUTO_SIGN=0`, #3174). A `/loop` session keeps one context across its iterations. On 2026-12-02, a `/loop /next-issue` session that had run for a week re-read about 560,000 tokens per request. A fresh session starts at a few tens of thousands.
 
 Claude Code gives a `/loop` iteration no way to clear or compact its own context (checked on 2026-12-02). A scheduled prompt that says `/clear` reaches the model as plain text and doesn't run ([scheduled tasks](https://code.claude.com/docs/en/scheduled-tasks.md)). No setting or hook starts an iteration afresh ([hooks](https://code.claude.com/docs/en/hooks.md)). `$CLAUDE_CODE_AUTO_COMPACT_WINDOW` sets the context size at which compaction starts, at least 100,000 tokens ([environment variables](https://code.claude.com/docs/en/env-vars.md)). The loop scripts set it to 200,000 tokens. The docs don't say whether `claude -p` reads it, so `loop-tokens` is how to check that it works. A compacted context is smaller, but it is still not a fresh start. If you still run `/loop`, restart the session every day, and wait for CI with one blocking `gh pr checks --watch`.
 
@@ -100,6 +101,28 @@ These are the differences found so far. Each one sets how tight a test or a repr
 - **Large activations.** Qwen2.5's very large activations make MPS and CPU differ most. 293 of 413 Qwen2.5-0.5B → GPT-2 sister rows differ on the CPU, by up to 0.058 (#8285).
 
 Run `make check` locally before pushing. The [PR template](../.github/pull_request_template.md) has a checklist for posting experiments.
+
+### Signing commits and tags
+
+Contributors can sign commits and tags with the same SSH key used for `open-interpretability sign` (#3174):
+
+```bash
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/openinterpretability_signing
+git config --global commit.gpgsign true
+git config --global tag.gpgsign true
+```
+
+Add `~/.ssh/openinterpretability_signing.pub` on GitHub under **Settings → SSH and GPG keys → New SSH key** with **Key type: Signing Key**. GitHub then marks your commits "Verified".
+
+To check signed release tags in a clone, point Git at `.github/allowed_tag_signers`:
+
+```bash
+git config gpg.ssh.allowedSignersFile .github/allowed_tag_signers
+git tag -v v<version>
+```
+
+Maintainer keys that sign release tags go in `.github/allowed_tag_signers` with `namespaces="git"`. That file is separate from `.github/allowed_signers`, so a tag-signing key can never vouch for an experiment record.
 
 ## Dead code
 
@@ -247,7 +270,7 @@ The commands fall into three groups:
 
 ## Releases on PyPI
 
-The package is `open-interpretability` on PyPI, and its command is `open-interpretability`. The Python import is `openinterpretability`. `.github/workflows/publish.yml` publishes the wheel and the sdist each time a GitHub release is published. The release skill publishes one for every version. The job fails if the release's tag isn't `v` plus `openinterpretability.__version__`. It uploads with PyPI's trusted publishing, so no PyPI token is stored in the repository. PyPI trusts the repository `8W9aG/openinterpretability`, the workflow `publish.yml` and the GitHub environment `pypi`. That environment lets only `v*` tags deploy.
+The package is `open-interpretability` on PyPI, and its command is `open-interpretability`. The Python import is `openinterpretability`. `.github/workflows/publish.yml` publishes the wheel and the sdist each time a GitHub release is published. The release skill publishes one for every version. Every release tag is signed with `git tag -s` and checked with `git tag -v` against `.github/allowed_tag_signers` (#3174). That file is separate from `.github/allowed_signers`, so a tag-signing key can never vouch for an experiment record. The job fails if the release's tag isn't `v` plus `openinterpretability.__version__`. It uploads with PyPI's trusted publishing, so no PyPI token is stored in the repository. PyPI trusts the repository `8W9aG/openinterpretability`, the workflow `publish.yml` and the GitHub environment `pypi`. That environment lets only `v*` tags deploy.
 
 After pulling the rename, run `make install` once in each checkout. A plain `uv sync` loses the `openinterpretability` command with the old distribution.
 
@@ -276,7 +299,8 @@ The purge URLs start with `[project.urls] Homepage` in `pyproject.toml`, which t
 
 After a deploy, `open-interpretability social post` posts each new published paper of `research/published.xml` and each new site post of `posts/posts.xml` to X (#4463, #5533). A preprint isn't in the papers feed, so a paper posts once, when it becomes published. A draft post isn't in the posts feed. VERIFIED units and literature reviews never post.
 
-- **New means unseen.** The Actions cache keeps the id of each entry posted or seen, and the feeds it has seen. The first run with no cache records every entry and posts nothing. A feed that the state hasn't seen does the same, so adding a feed posts nothing old.
+- **New means unseen.** The state keeps the id of each entry posted or seen, and the feeds it has seen. It is in the site's R2 bucket, at `.social/x.json`, and `deploy --delete` keeps it (`--bucket`, #8871). The Actions cache held it before. GitHub evicted that cache, and scoped it to the ref that saved it, so deploys found no state and never posted a new paper. A feed that the state hasn't seen records its entries and posts nothing, so adding a feed posts nothing old.
+- **A missing state fails.** With no state in the bucket, the step posts nothing and fails, and `report-x` opens an issue. A run that recorded every entry as seen would never post the papers published since the state was lost. To start a state, dispatch the deploy with `seed`: it records every entry as seen, then posts only the `repost` ids (#8871).
 - **Limits.** At most 15 posts go out in 24 hours, under the free tier's lower published limit. The rest posts on a later run.
 - **Screened.** Each post passes the same personal-data screen as the site's pages.
 - **The head figure.** A post carries its paper's or post's head figure: the video when the figure animates, else the image (#5534). `scripts/social_images.py` draws them from the SVG into `media/social.png` and `media/social.mp4`, and the feeds link them. A failed upload posts the text alone and prints why.
@@ -284,8 +308,10 @@ After a deploy, `open-interpretability social post` posts each new published pap
 
 `--dry-run` prints the posts and changes no state. `--preview N` prints the posts of the newest N entries of each feed.
 
-**Post an entry again.** The first run records every entry as seen, so an entry that was already in the feeds then never posts. `--repost <id>` posts it once, within the same limits. The id is the entry's URL in the feed. On CI, dispatch the deploy with the ids, separated by spaces (#5527):
+**Post an entry again.** A seed records every entry as seen, so an entry that was already in the feeds then never posts. `--repost <id>` posts it once. The id is the entry's URL in the feed. On CI, dispatch the deploy with the ids, separated by spaces (#5527):
 
 ```bash
 gh workflow run deploy.yml -f repost="https://open-interpretability.com/research/<slug>/index.html"
 ```
+
+With no state in the bucket, add `-f seed=true`, so one run starts the state and posts the reposts.

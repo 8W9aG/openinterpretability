@@ -6,9 +6,6 @@ The command is ``open-interpretability explain``.
 from __future__ import annotations
 
 import json
-import os
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,6 +15,16 @@ from labinacan.progress import Stages
 
 from openinterpretability import explain_plan, explain_slots
 from openinterpretability.cli import _load_runner, cli, wiki_dir_option, with_model_options
+from openinterpretability.cli_explain_helpers import (
+    _answer,
+    _ask_to_spend,
+    _default_corpus,
+    _explained_units,  # noqa: F401  (re-exported)
+    _keep,
+    _narrate,
+    _quiet,
+    _record,
+)
 from openinterpretability.cli_patch import patch_options, patch_target
 from openinterpretability.explain_backend import narrator
 from openinterpretability.explain_output import (
@@ -83,10 +90,10 @@ from openinterpretability.patches.session import patched
     help="--run: runs per unit before giving up on it.",
 )  # fmt: skip
 @click.option(
-    "--parallel", default=1, show_default=True, type=click.IntRange(1),
-    help="--run: experiments at once, a process and worktree each; --run N counts across all "
-    "slots, may overshoot --target by up to N-1 in-flight runs, use 1 for large models "
-    "(#6060, #7389).",
+    "--parallel", default=1, show_default=True, type=click.IntRange(1), is_flag=False,
+    flag_value=explain_slots.DEFAULT_PARALLEL,
+    help="--run: experiments at once (bare --parallel: "
+    f"{explain_slots.DEFAULT_PARALLEL}); --run N counts across all slots (#6060, #7389, #9224).",
 )  # fmt: skip
 @click.option(
     "--record", "write_record", is_flag=True,
@@ -139,6 +146,39 @@ def explain_command(  # long-function: one argument per option, then one line pe
     With ``--patch``, it explains the patched model's answer as a fix's evidence, written to
     ``--evidence-out``. Nothing goes to the registry, so ``--run``, ``--record`` and
     ``--complete`` are refused (#5229).
+
+    \f
+    Args:
+        prompt: Input prompt whose model answer to explain.
+        model_name: Hugging Face model repository name.
+        token: Target answer token text, or ``None`` for the model's top token.
+        position: Token position in ``prompt`` to explain.
+        top: Number of top attributed units to list.
+        edges: Number of top units whose incoming paths to trace.
+        corpus: Path to the corpus used to measure unit mean baselines.
+        mean_tokens: Number of corpus tokens used to compute unit means.
+        target: Target causal coverage share in ``[0, 1]``, or ``None`` for default.
+        show: Maximum number of planned experiments to list.
+        level: Output detail level (``mechanism``, ``long``, or ``paragraph``).
+        narrator_model: Model string for the narrator agent.
+        run: Maximum experiments to run, ``0`` for uncapped, or ``None`` to plan only.
+        proposer: LiteLLM proposer model for ``--run``.
+        reviewer: LiteLLM reviewer model for ``--run``.
+        provider: Provider profile name for ``--run``.
+        max_attempts: Maximum experiment attempts per unit under ``--run``.
+        parallel: Number of parallel worker slots for ``--run``.
+        write_record: Write the explanation record to ``wiki/explanations/``.
+        local: Keep ``--run`` and record outputs local without opening PRs.
+        land: Land the written explanation record as its own PR.
+        complete: Run to target, narrate at ``long`` level, and land the record.
+        as_json: Print the explanation output as JSON.
+        yes: Skip interactive confirmation before calling LLMs.
+        quiet: Suppress stage lines and progress bars.
+        patch_ref: Optional patch reference whose fixed model answer to explain.
+        evidence_out: Output JSON path when explaining a patched model.
+        wiki_dir: Registry root directory.
+        device: Torch device for loading and running the model.
+        dtype: Torch dtype name for model weights.
     """
     if parallel > 1:  # each slot runs this command again, with --parallel left out (#6060, #7389)
         explain_slots.start(parallel, run, complete or write_record or local or patch_ref)
@@ -155,53 +195,43 @@ def explain_command(  # long-function: one argument per option, then one line pe
         )  # fmt: skip
 
 
-@contextmanager
-def _quiet(on: bool) -> Iterator[None]:
-    """Turn the stage lines and progress bars off while the block runs, when ``on`` (#5830).
-
-    Args:
-        on: ``--quiet``.
-
-    Yields:
-        Nothing. The quiet setting is put back as it was when the block ends.
-    """
-    from labinacan.progress import QUIET_ENV
-
-    before = os.environ.get(QUIET_ENV)
-    if on:
-        os.environ[QUIET_ENV] = "1"
-    try:
-        yield
-    finally:
-        if before is None:
-            os.environ.pop(QUIET_ENV, None)
-        else:
-            os.environ[QUIET_ENV] = before
-
-
-def _default_corpus() -> Path:
-    """The explain corpus (:func:`.explain_corpus.default_corpus`), as a click error if it fails.
-
-    Returns:
-        The corpus file.
-
-    Raises:
-        click.ClickException: The cache is off, or the build gives other bytes.
-    """
-    from openinterpretability.explain_corpus import default_corpus
-
-    try:
-        return default_corpus(lambda line: click.echo(line, err=True))
-    except ValueError as exc:
-        raise click.ClickException(str(exc)) from exc
-
-
 def _explain(  # long-function: the body of explain_command, one line per step
     prompt, model_name, token, position, top, edges, corpus, mean_tokens, target, show, level,
     narrator_model, run, proposer, reviewer, provider, max_attempts, write_record, land, complete,
     as_json, wiki_dir, device, dtype, fix=None, evidence_out=None, local=False, yes=True,
 ):  # fmt: skip
-    """Run ``explain`` once, on the model as it stands (patched or not)."""
+    """Run ``explain`` once, on the model as it stands (patched or not).
+
+    Args:
+        prompt: Input prompt whose model answer to explain.
+        model_name: Hugging Face model repository name.
+        token: Target answer token text, or ``None`` for the model's top token.
+        position: Token position in ``prompt`` to explain.
+        top: Number of top attributed units to list.
+        edges: Number of top units whose incoming paths to trace.
+        corpus: Path to the corpus used to measure unit mean baselines.
+        mean_tokens: Number of corpus tokens used to compute unit means.
+        target: Target causal coverage share in ``[0, 1]``, or ``None`` for default.
+        show: Maximum number of planned experiments to list.
+        level: Output detail level (``mechanism``, ``long``, or ``paragraph``).
+        narrator_model: Model string for the narrator agent.
+        run: Maximum experiments to run, ``0`` for uncapped, or ``None`` to plan only.
+        proposer: LiteLLM proposer model for ``--run``.
+        reviewer: LiteLLM reviewer model for ``--run``.
+        provider: Provider profile name for ``--run``.
+        max_attempts: Maximum experiment attempts per unit under ``--run``.
+        write_record: Write the explanation record to ``wiki/explanations/``.
+        land: Land the written explanation record as its own PR.
+        complete: Run to target, narrate at ``long`` level, and land the record.
+        as_json: Print the explanation output as JSON.
+        wiki_dir: Registry root directory.
+        device: Torch device for loading and running the model.
+        dtype: Torch dtype name for model weights.
+        fix: Optional patch object applied to the model, or ``None``.
+        evidence_out: Output JSON path when explaining a patched model.
+        local: Keep ``--run`` and record outputs local without opening PRs.
+        yes: Skip interactive confirmation before calling LLMs.
+    """
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means
 
@@ -214,7 +244,7 @@ def _explain(  # long-function: the body of explain_command, one line per step
     if reuse.action == "level":
         run = None  # an earlier explanation already reaches the target: only narrate (#4503)
     runner = _load_runner(model_name, device, dtype)
-    stages = Stages(6 + 2 * (run is not None) + (level != "mechanism") + bool(write_record))
+    stages = Stages(7 + 2 * (run is not None) + (level != "mechanism") + bool(write_record))
     stages.next("Reading the corpus")
     texts, _, corpus_sha, corpus_source = read_corpus(corpus or _default_corpus())
     stages.next("Measuring each unit's mean on the corpus, the attribution's baseline")
@@ -298,11 +328,18 @@ def _analyse(  # long-function: one line per step of the analysis
     """Attribute, label, mark hubs, measure the coverage and plan, from the registry now.
 
     ``explain --run`` calls it twice: to plan the run, and after it (#4474). ``stages``
-    (:class:`~labinacan.progress.Stages`) says each of its four stages;
-    the second call passes none.
+    (:class:`~labinacan.progress.Stages`) reports each stage. The second call passes none.
+
+    Args:
+        runner: Loaded model runner used for attribution and coverage checks.
+        means: Precomputed corpus mean activations per unit.
+        ask: ``Ask`` specification of the prompt, token, position, and display limits.
+        wiki_dir: Registry root directory for labels, states, and blocked units.
+        stages: Optional ``Stages`` progress tracker, or ``None`` on the post-run pass.
     """
     say = stages.next if stages is not None else (lambda _: None)
     from openinterpretability import explain_groups
+    from openinterpretability.answer_review import dependence as measure_dependence
     from openinterpretability.explain import explain, registry_labels
     from openinterpretability.explain_coverage import (
         POOL,
@@ -339,143 +376,17 @@ def _analyse(  # long-function: one line per step of the analysis
     reach = coverage_plan(*args, planned, target)  # the target is causal coverage (#4476)
     dependence = None
     if coverage.get("minimal_units"):  # does the all-unit cut give the gates a baseline (#5967)
-        from openinterpretability.answer_review import dependence as measure_dependence
-
         say("Checking that ablating every unit cuts the answer more than random sets do")
         dependence = measure_dependence(
             runner, means, ask.prompt, result.token_id, ask.position, coverage
         )
+    else:  # the stage is counted either way, so the count is right (#8340)
+        say("Skipping the check that ablating every unit cuts the answer: no minimal set")
     answer = explain_plan.answer_step(
         wiki_dir, model, ask.prompt, ask.position, result.token, coverage, dependence
     )  # how the units make the answer (#4778)
     return SimpleNamespace(result=result, planned=planned, coverage=coverage, groups=groups,
                            reach=reach, answer=answer, stopped=stopped)  # fmt: skip
-
-
-def _ask_to_spend(found, run, attempts: int, level: str, wiki_dir: Path, model: str,
-                  yes: bool) -> None:  # fmt: skip
-    """Say what the LLM steps will run and may cost, and ask to go on (#5830).
-
-    Args:
-        found: The analysis, whose plan says how many experiments the run may take.
-        run: ``--run``: None for no run, 0 for no cap, else the cap.
-        attempts: ``--max-attempts``.
-        level: ``--level``; a narrated level calls the narrator.
-        wiki_dir: The registry, for the estimate.
-        model: The model's Hub name.
-        yes: ``--yes``.
-    """
-    from openinterpretability.explain_confirm import NARRATED, confirm, estimate, warning
-
-    experiments = 0
-    if run is not None:
-        needed = found.reach.get("experiments")
-        experiments = len(found.planned.experiments) if needed is None else needed
-        experiments = min(experiments, run) if run else experiments
-    narrate = level in NARRATED
-    confirm(warning(experiments, attempts, narrate, estimate(wiki_dir, model)), yes)
-
-
-def _answer(runner, token: str | None) -> int | None:
-    """The answer token's id, or None for the model's top token."""
-    if token is None:
-        return None
-    ids = runner.tokenizer.encode(token, add_special_tokens=False)
-    if len(ids) != 1:
-        raise click.BadParameter(f"{token!r} is {len(ids)} tokens, not one", param_hint="--token")
-    return ids[0]
-
-
-def _narrate(result, coverage, planned, model: str | None, answer: dict | None = None) -> dict:
-    """The narrator's long form and paragraph, the evidence it read, and its checks (#3743)."""
-    from openinterpretability.agents.base import DEFAULT_MODEL
-    from openinterpretability.agents.narrator import Narrator
-    from openinterpretability.core import costs
-    from openinterpretability.explain_narrate import check_citations, evidence
-
-    ev = evidence(result, coverage, planned, answer=answer)
-    narrator = Narrator(model or DEFAULT_MODEL)
-    costs.reset()  # so that the costs below are the narrator's alone
-    narrative = narrator.narrate(ev)
-    return {
-        "evidence": ev, "narrative": narrative.model_dump(), "narrator_model": narrator.model,
-        "citations_not_in_evidence": check_citations(narrative, ev),
-        "narrator_costs": costs.measured().model_dump(mode="json"),
-    }  # fmt: skip
-
-
-def _keep(record, home: Path, land: bool) -> None:
-    """Land ``record`` as its own PR, or with ``--no-land`` write it under ``home`` (#4475).
-
-    The record is written under ``home`` before it lands, so a landing that fails loses
-    nothing, the narration included (#5965). Once it lands, the copy goes, so a pull of the
-    merged PR meets no untracked file.
-    """
-    from openinterpretability.experiment_loop import LoopError
-    from openinterpretability.explain_land import land_record, write_local
-
-    path = write_local(record, home)
-    if not land:
-        click.echo(f"Explanation → {path}")
-        return
-    try:
-        url, merged = land_record(record)
-    except (LoopError, click.ClickException) as exc:
-        raise click.ClickException(
-            f"the record didn't land ({exc}). It is kept at {path}: land it later with "
-            f"`open-interpretability explain-share {path}`."
-        ) from exc
-    path.unlink(missing_ok=True)
-    click.echo(f"Explanation → {url} ({'merged' if merged else 'left open'})")
-
-
-def _record(model: str, result, coverage: dict, planned, told: dict, run=None, figures=None,
-            target: float | None = None):  # fmt: skip
-    """The explanation record (core/explanation_records.py), as the registry stands."""
-    from datetime import UTC, datetime
-
-    from openinterpretability import __version__
-    from openinterpretability.core.explanation_records import ExplanationRecord, Narration
-
-    units = _explained_units(model, result)
-    narration = None
-    if told:
-        n = told["narrative"]
-        narration = Narration(
-            sections=n["sections"], paragraph=n["paragraph"],
-            narrator_model=told["narrator_model"],
-            citations_not_in_evidence=told["citations_not_in_evidence"],
-        )  # fmt: skip
-    return ExplanationRecord(
-        model_name=model, prompt=result.prompt, position=result.position, answer=result.token,
-        explained_share=result.verified_share, blocked_share=planned.blocked,
-        prompt_coverage=coverage.get("coverage"), random_coverage=coverage.get("random"),
-        raw_coverage=coverage.get("raw"),
-        units=units, narration=narration, planned_experiments=len(planned.experiments),
-        package_version=__version__, written=datetime.now(UTC), run=run, figures=figures,
-        target=target, coverage_detail=ExplanationRecord.detail(coverage),
-    )  # fmt: skip
-
-
-def _explained_units(model: str, result) -> list:
-    """The record's mechanism: the top units, then the top superpositions and circuits."""
-    from openinterpretability.core.explanation_records import ExplainedUnit
-    from openinterpretability.explain import HEAD, _slug
-
-    total = result.total or 1.0
-    units = []
-    for u in result.poles:
-        kind = "head" if u.pole == HEAD else "pole"
-        units.append(ExplainedUnit(
-            unit=u.label, slug=_slug(model, u.key), kind=kind, share=abs(u.attribution) / total,
-            attribution=u.attribution, status=u.status, explanation=u.explanation, hub=u.hub,
-        ))  # fmt: skip
-    for g in result.groups[:10]:
-        units.append(ExplainedUnit(
-            unit=g.name, kind=g.kind, share=abs(g.attribution) / total,
-            attribution=g.attribution, status=g.status, explanation=g.explanation,
-        ))  # fmt: skip
-    return units
 
 
 @cli.command(name="explain-share")

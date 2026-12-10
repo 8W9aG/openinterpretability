@@ -10,6 +10,12 @@ def aligned_latents(model, neuron, alignment: dict, studied: set) -> list[dict]:
     """Return each pole's aligned dictionary latents for a neuron page.
 
     Each latent links to its page here (if audited) and on Neuronpedia (if hosted there).
+
+    Args:
+        model: The model node that owns ``neuron``.
+        neuron: The unit node whose poles to look up.
+        alignment: Alignment rows keyed by pole slug (``<model>/L<layer>/N<idx>-<pole>``).
+        studied: Unit page hrefs that the build writes. Only these latents get local links.
     """
     if not neuron.is_neuron:
         return []
@@ -19,6 +25,7 @@ def aligned_latents(model, neuron, alignment: dict, studied: set) -> list[dict]:
         views = []
         for row in rows:
             sides = []
+            # Each row aligns the neuron's write and read directions separately.
             for name in ("writes", "reads"):
                 side = getattr(row, name)
                 if side is None:

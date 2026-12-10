@@ -1,0 +1,204 @@
+"""Private loop helpers for :mod:`.experiment_loop`."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from openinterpretability.experiment_loop import Options
+
+_CONSOLE: list = []  # the loop's own stdout, while an iteration writes to its log
+
+
+def _variant(options: Options):
+    """The iteration of a local run (#5827), a run in sessions (#5831) or a batch (#8213), or None.
+
+    Args:
+        options: The loop's options.
+    """
+    if options.local:
+        from openinterpretability.loop_local import local_iteration
+
+        return local_iteration
+    if options.sessions is not None:
+        from openinterpretability.loop_sessions import session_iteration
+
+        return session_iteration
+    if options.batch is not None:
+        from openinterpretability.loop_batch import batch_iteration
+
+        return batch_iteration
+    return None
+
+
+def _prune_experiment_branches(sh_fn) -> None:
+    """Delete local experiment branches not checked out in any worktree.
+
+    Args:
+        sh_fn: Shell runner callable taking an argument list.
+    """
+    worktrees = sh_fn(["git", "worktree", "list", "--porcelain"])
+    taken = {
+        line.removeprefix("branch refs/heads/")
+        for line in worktrees.splitlines()
+        if line.startswith("branch refs/heads/")
+    }
+    branches = sh_fn(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads/experiment/"])
+    for branch in branches.split():
+        if branch not in taken:
+            sh_fn(["git", "branch", "-D", branch])
+
+
+def _verdict_of_record(kind: str, key: str, files) -> tuple[str, str]:
+    """Read the new record for ``kind`` and format its verdict and commit message.
+
+    Args:
+        kind: Draw kind determining which record directory to inspect.
+        key: Claim key for formatting the commit message.
+        files: Callable returning untracked or newly written files under a directory.
+    """
+    from openinterpretability import experiment_loop
+    from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
+    from openinterpretability.core.paths import (
+        DEFAULT_WIKI_DIR,
+        draws_dir,
+        experiments_dir,
+        stops_dir,
+    )
+    from openinterpretability.core.schemas import AuditRecord
+
+    if kind == "circuit":  # a circuit draw writes a circuit record (core/circuit_records.py)
+        from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
+
+        found = [p for p in files(DEFAULT_WIKI_DIR / CIRCUITS_WIKI) if p.suffix == ".json"]
+        if not found:
+            raise experiment_loop.LoopError("the draw's steps wrote no circuit record")
+        status = CircuitRecord.model_validate_json(Path(found[0]).read_text()).verdict.status
+        return status, f"{experiment_loop.VERBS[kind]} {key} ({status})"
+    if kind == "explanation":  # an explanation draw writes an explanation record, no verdict
+        if not files(DEFAULT_WIKI_DIR / EXPLANATIONS_WIKI):
+            raise experiment_loop.LoopError("the draw's steps wrote no explanation")
+        return "EXPLAINED", f"{experiment_loop.VERBS[kind]} {key}"
+    records = [p for p in files(experiments_dir(DEFAULT_WIKI_DIR)) if p.suffix == ".json"]
+    if not records:
+        if files(draws_dir(DEFAULT_WIKI_DIR)) or files(stops_dir(DEFAULT_WIKI_DIR)):
+            return "STOPPED", f"{experiment_loop.VERBS[kind]} {key} (STOPPED)"
+        raise experiment_loop.LoopError("the draw's steps wrote no record")
+    verdict = AuditRecord.model_validate_json(records[0].read_text()).verdict
+    accuracy = verdict.metrics.balanced_accuracy if verdict.metrics else None
+    shown = "n/a" if accuracy is None else f"{accuracy:.2f}"
+    return verdict.status, f"{experiment_loop.VERBS[kind]} {key} ({verdict.status}, {shown})"
+
+
+def _loop_one(loop) -> int | None:
+    """Run one iteration and count it. Return an exit code when the loop must stop.
+
+    Args:
+        loop: Active ``Loop`` instance running the experiment loop.
+    """
+    import contextlib
+    from datetime import UTC, datetime
+
+    from openinterpretability import experiment_loop
+
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    loop.log_dir.mkdir(parents=True, exist_ok=True)
+    log = loop.log_dir / f"{stamp}.log"
+    _CONSOLE[:] = [sys.stdout]
+    try:
+        with (
+            open(log, "w") as out,
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(out),
+        ):
+            result = experiment_loop.iteration(loop.options, loop.plan_next, loop.claims)
+    except experiment_loop.Finished as exc:  # a targeted run (explain --run) has no target left
+        loop.finished = str(exc)
+        print(f"RESULT: none finished: {exc}", flush=True)
+        return 0
+    except Exception as exc:  # any failure of one experiment; the loop decides what next
+        return loop._failed(exc, log)
+    finally:
+        _CONSOLE.clear()
+    loop.done, loop.failures, loop.backoffs = loop.done + 1, 0, 0
+    loop.results.append(result)
+    print(result.line(), flush=True)
+    return None
+
+
+def _loop_failed(loop, exc: Exception, log: Path) -> int | None:
+    """Back off on a rate limit, count any other failure, and say when to stop.
+
+    Args:
+        loop: Active ``Loop`` instance handling a failed iteration.
+        exc: Exception raised by the failed iteration.
+        log: Path to the iteration's log file.
+    """
+    from openinterpretability import experiment_loop
+
+    if (slug := getattr(exc, "nothing_ran", None)) and hasattr(loop.plan_next, "unstart"):
+        loop.plan_next.unstart(slug)  # a session that ran nothing uses no attempt (#6066)
+    if experiment_loop.is_rate_limit(exc):
+        backoff = experiment_loop.BACKOFF_MINUTES
+        if loop.backoffs == len(backoff):
+            print(f"RESULT: none rate limited after {loop.backoffs} waits ({log})")
+            return 1
+        minutes = backoff[loop.backoffs]
+        loop.backoffs += 1
+        print(f"Rate limited; waiting {minutes} min ({log})", flush=True)
+        loop.sleep(minutes * 60)
+        return None
+    loop.failures += 1
+    print(f"RESULT: none {exc} ({log})", flush=True)
+    return 1 if loop.failures >= loop.max_failures else None
+
+
+def _wait_while_paused(loop) -> None:
+    """Wait, a minute at a time, while ``open-interpretability pause`` is in force.
+
+    Args:
+        loop: Active ``Loop`` instance waiting while paused.
+    """
+    from openinterpretability import experiment_loop
+    from openinterpretability.core import pause
+
+    say_once = print
+    while (paused := pause.read()) is not None and not experiment_loop.stop_file().exists():
+        if say_once is not None:
+            say_once(paused.describe(), flush=True)
+            say_once = None
+        loop.sleep(60)
+
+
+PRIORITY_WAIT_SECONDS = 300  # between draws while every priority unit is claimed (#10581)
+PRIORITY_WAITS = 12  # an hour of waits, then the loop stops: the list may be done
+
+
+def priority_draw(draw_once, sleep, say):
+    """Draw until the draw is a priority unit, waiting while every free one is claimed.
+
+    A priority draw is the one that takes its unit's lock (``choice.locked``). Any other
+    draw is put back, and the loop waits and draws again (``loop --priority-only``, #10581).
+
+    Args:
+        draw_once: Draws once and returns a :class:`~openinterpretability.planner.Plan`.
+        sleep: Waits a number of seconds.
+        say: Prints one progress line.
+
+    Returns:
+        The first priority draw. ``None`` if none comes in :data:`PRIORITY_WAITS` waits.
+
+    >>> from types import SimpleNamespace as N
+    >>> free = N(choice=N(locked=True))
+    >>> priority_draw(lambda: free, print, print) is free
+    True
+    """
+    for _ in range(PRIORITY_WAITS):
+        plan = draw_once()
+        if plan.choice.locked:
+            return plan
+        say(f"no priority unit is free; drawing again in {PRIORITY_WAIT_SECONDS // 60} min")
+        sleep(PRIORITY_WAIT_SECONDS)
+    return None

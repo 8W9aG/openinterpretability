@@ -23,6 +23,7 @@ import figures_dormant
 import figures_fisher_keep
 import figures_instruct_difference
 import figures_lora_units
+import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
 import figures_pruning_keep
@@ -51,13 +52,22 @@ PAPERS = Path(__file__).parents[1] / "papers"
 
 
 def _rows(paper: str, name: str = "results.jsonl") -> list[dict]:
-    """Return the rows of one paper's results, or of another results file of the paper."""
+    """Return the rows of one paper's results, or of another results file of the paper.
+
+    Args:
+        paper: Folder name of the paper under ``papers/``.
+        name: Filename of the JSONL results file to read.
+    """
     with (PAPERS / paper / name).open(encoding="utf-8") as lines:
         return [json.loads(line) for line in lines]
 
 
 def _other_models(paper: str) -> dict[str, list[dict]]:
-    """Return the rows of each results-<model>.jsonl of a paper, by the model's short name."""
+    """Return the rows of each results-<model>.jsonl of a paper, by the model's short name.
+
+    Args:
+        paper: Folder name of the paper under ``papers/``.
+    """
     found = {}
     for path in sorted((PAPERS / paper).glob("results-*.jsonl")):
         rows = _rows(paper, path.name)
@@ -100,6 +110,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),
+        "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
         "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),

@@ -1,0 +1,5145 @@
+{
+ "submission": {
+  "identifier": {
+   "model_name": "EleutherAI/pythia-70m",
+   "layer": 2,
+   "kind": "mlp_neuron_pole",
+   "neuron_idx": 664,
+   "pole": "positive"
+  },
+  "natural_language_explanation": "Fires when the current token completes a conventionalized, widely-reused multi-token chunk: a code or markup opener (<?php, <?xml, <section), a software-license or legal formula (must retain, to deal / to offer in grant language, Apache/Version), or a familiar polite or narrative collocation (time to offer your, you enjoyed, He gets the, enjoys the extra time). It stays near-inactive when the same word appears outside such a chunk, or when a rare word is spliced into the chunk's key slot.",
+  "activating_tokens": [
+   "<?",
+   "php",
+   "xml",
+   "section",
+   "deal",
+   "offer",
+   "retain",
+   "enjoys",
+   "enjoyed",
+   "gets",
+   "Do",
+   "is",
+   "What"
+  ],
+  "counterfactuals": [
+   {
+    "base_prompt": "while Bart enjoys the extra time he has",
+    "counterfactual_prompt": "while Bart hates the extra time he has",
+    "expected_delta": 0.38,
+    "observed_delta": 0.378454
+   },
+   {
+    "base_prompt": "Glad to hear that you enjoyed the show",
+    "counterfactual_prompt": "Glad to hear that you painted the show",
+    "expected_delta": 0.43,
+    "observed_delta": 0.505891
+   },
+   {
+    "base_prompt": "You must retain this notice always.",
+    "counterfactual_prompt": "You must eat this notice always.",
+    "expected_delta": 0.23,
+    "observed_delta": 0.233408
+   },
+   {
+    "base_prompt": "<section class=\"main\">",
+    "counterfactual_prompt": "(section class=\"main\">",
+    "expected_delta": 0.74,
+    "observed_delta": 0.734691
+   },
+   {
+    "base_prompt": "A <?php echo hello;",
+    "counterfactual_prompt": "A hot php echo hello;",
+    "expected_delta": 0.42,
+    "observed_delta": 0.424152
+   },
+   {
+    "base_prompt": "He gets the ball and runs.",
+    "counterfactual_prompt": "He gets the ball and walks.",
+    "expected_delta": 0.0,
+    "observed_delta": 0.0
+   }
+  ],
+  "lookahead": {
+   "is_lookahead": false,
+   "target_upcoming_tokens": [],
+   "kl_divergence": 0.0016285631572827697
+  },
+  "submitting_agent_model": "external/muse-spark-1.3",
+  "contributor": null,
+  "max_activation": 2.1472251415252686,
+  "top_examples": {
+   "evidence_sha256": "99c3798062c334cc7102d05cb5d8a13fb5e6e4cac12d73a74c3d04ed9d601870"
+  },
+  "activation_histogram": {
+   "bin_edges": [
+    0.0,
+    0.071574,
+    0.143148,
+    0.214723,
+    0.286297,
+    0.357871,
+    0.429445,
+    0.501019,
+    0.572593,
+    0.644168,
+    0.715742,
+    0.787316,
+    0.85889,
+    0.930464,
+    1.002038,
+    1.073613,
+    1.145187,
+    1.216761,
+    1.288335,
+    1.359909,
+    1.431483,
+    1.503058,
+    1.574632,
+    1.646206,
+    1.71778,
+    1.789354,
+    1.860928,
+    1.932503,
+    2.004077,
+    2.075651,
+    2.147225
+   ],
+   "counts": [
+    162840,
+    10045,
+    7075,
+    5317,
+    3722,
+    2824,
+    2167,
+    1573,
+    1228,
+    897,
+    660,
+    467,
+    329,
+    272,
+    207,
+    119,
+    82,
+    61,
+    28,
+    25,
+    19,
+    12,
+    6,
+    0,
+    2,
+    1,
+    9,
+    10,
+    1,
+    1
+   ]
+  },
+  "first_token_floor": false,
+  "model_num_layers": 6,
+  "model_mlp_width": 2048,
+  "provenance": {
+   "model_revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+   "dtype": "float32",
+   "corpus": "mixed-v8 (11 presets, 500 docs, seed 2320784156)",
+   "corpus_sha256": "916c859c7965d352f7b6e74740c657bb9cc71059676a1bd27a0603d9e5a5989a",
+   "n_snippets": 342,
+   "tokens_scanned": 199999,
+   "snippet_tokens": 1024,
+   "snippet_stride": 512,
+   "selection": "random",
+   "seed": 4030140942,
+   "pole_forced": false,
+   "harness_version": "0.1.0",
+   "environment": {
+    "device": "cpu",
+    "dtype": "float32",
+    "model_revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+    "openinterp_version": "0.1.0",
+    "torch_version": "2.15.0+cu132",
+    "transformers_version": "5.23.0",
+    "streamed": null,
+    "experts_implementation": null,
+    "scan_backend": null,
+    "device_name": "13th Gen Intel(R) Core(TM) i7-13700KF",
+    "os": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "device_choice": "auto: cpu, because GPU 0 is in use by another openinterpretability job (process 3626715)",
+    "coremltools_version": null,
+    "host": null,
+    "agent_product": "claude-code",
+    "cpu_threads": 16
+   },
+   "corpus_source": {
+    "dataset": "mixed-v8",
+    "revision": null,
+    "files": "HuggingFaceFW/fineweb-edu,allenai/c4,monology/pile-uncopyrighted,Salesforce/wikitext,codeparrot/github-code-clean,wikimedia/wikipedia,open-web-math/open-web-math,HuggingFaceH4/ultrachat_200k,HuggingFaceFW/fineweb-2,allenai/peS2o,emozilla/pg19",
+    "text_column": "text",
+    "documents": 500,
+    "seed": 2320784156,
+    "max_chars": 3000,
+    "docs_per_row_group": null,
+    "layout": null,
+    "first": false,
+    "ascii": false,
+    "lang_pattern": null,
+    "lang_detector": null,
+    "code_language_column": null,
+    "code_detector": null,
+    "chat_template": null,
+    "chat_template_revision": null,
+    "license": "HuggingFaceFW/fineweb-edu: odc-by; allenai/c4: odc-by; monology/pile-uncopyrighted: other; Salesforce/wikitext: cc-by-sa-3.0, gfdl; codeparrot/github-code-clean: apache-2.0; wikimedia/wikipedia: cc-by-sa-3.0, gfdl; open-web-math/open-web-math: odc-by; HuggingFaceH4/ultrachat_200k: mit; HuggingFaceFW/fineweb-2: odc-by; allenai/peS2o: odc-by; emozilla/pg19: apache-2.0",
+    "sha256": "916c859c7965d352f7b6e74740c657bb9cc71059676a1bd27a0603d9e5a5989a",
+    "blend": "mixed-v8",
+    "components": [
+     {
+      "dataset": "HuggingFaceFW/fineweb-edu",
+      "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+      "files": "sample/10BT/*.parquet",
+      "text_column": "text",
+      "documents": 65,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "59f23141fb871b7b19775dfc6312093bb1e9e92e6e38412c8b55ee91d030bbb0",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "allenai/c4",
+      "revision": "471813dd185b396650cd175ef54293ffb1125fb5",
+      "files": "en/partial-validation/*.parquet",
+      "text_column": "text",
+      "documents": 65,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "7957f58c480c7767bbceff46aabc4c5ad095b367ac4324b7ccf705f405419e8a",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "monology/pile-uncopyrighted",
+      "revision": "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d",
+      "files": "default/partial-train/*.parquet",
+      "text_column": "text",
+      "documents": 65,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "other",
+      "sha256": "3e371ee3feeb26edc018690dcc6fd620e9788a30ee231f679499fdc22a3d3500",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "Salesforce/wikitext",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "files": "wikitext-103-raw-v1/train-*.parquet",
+      "text_column": "text",
+      "documents": 33,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": "wikitext",
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "cc-by-sa-3.0, gfdl",
+      "sha256": "3cd936c1a7c6ca6b610ee3fa1a5050eee59f495f93d1096e60a3cb29d28e71fa",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "codeparrot/github-code-clean",
+      "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+      "files": "data/train-*.parquet",
+      "text_column": "code",
+      "documents": 48,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 100,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": "language",
+      "code_detector": null,
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "apache-2.0",
+      "sha256": "9d1d66da9edfb4ee7d1fc3b095b066bb9015ff632e37abd01a880743cb7e32c1",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "wikimedia/wikipedia",
+      "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+      "files": "20231101.en/train-*.parquet,20231101.de/train-*.parquet,20231101.fr/train-*.parquet,20231101.ru/train-*.parquet,20231101.el/train-*.parquet,20231101.ar/train-*.parquet,20231101.hi/train-*.parquet,20231101.zh/train-*.parquet,20231101.ja/train-*.parquet,20231101.ko/train-*.parquet",
+      "text_column": "text",
+      "documents": 48,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 50,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": "^\\d+\\.([\\w-]+)/",
+      "lang_detector": null,
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "cc-by-sa-3.0, gfdl",
+      "sha256": "f6ca8a869c8c95a9f414eaa3a9eb27d8960927b06d8eb0409fb5a111290c5134",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "open-web-math/open-web-math",
+      "revision": "fde8ef8de2300f5e778f56261843dab89f230815",
+      "files": "data/train-*.parquet",
+      "text_column": "text",
+      "documents": 32,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "67eb9bc31d5ca8de1c6b58dcd2bfcf87ab27834a56df09edd007e2276178c09c",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "HuggingFaceH4/ultrachat_200k",
+      "revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+      "files": "data/train_sft-*.parquet",
+      "text_column": "messages",
+      "documents": 32,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": "Qwen/Qwen2.5-0.5B",
+      "chat_template_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "license": "mit",
+      "sha256": "ebd97a70fabfe0e65f043f1b858e07df8d897b3d21f289374f023b86b2124ed8",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "files": "data/spa_Latn/train/000_00000.parquet,data/por_Latn/train/000_00000.parquet,data/ita_Latn/train/000_00000.parquet,data/nld_Latn/train/000_00000.parquet,data/pol_Latn/train/000_00000.parquet,data/tur_Latn/train/000_00000.parquet,data/vie_Latn/train/000_00000.parquet,data/ind_Latn/train/000_00000.parquet,data/swh_Latn/train/000_00000.parquet,data/rus_Cyrl/train/000_00000.parquet,data/ukr_Cyrl/train/000_00000.parquet,data/arb_Arab/train/000_00000.parquet,data/fas_Arab/train/000_00000.parquet,data/cmn_Hani/train/000_00000.parquet,data/jpn_Jpan/train/000_00000.parquet,data/kor_Hang/train/000_00000.parquet,data/hin_Deva/train/000_00000.parquet,data/ben_Beng/train/000_00000.parquet,data/tha_Thai/train/000_00000.parquet,data/heb_Hebr/train/000_00000.parquet,data/ell_Grek/train/000_00000.parquet,data/tam_Taml/train/000_00000.parquet",
+      "text_column": "text",
+      "documents": 48,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": "^data/([a-z]{3}_[A-Z][a-z]{3})/",
+      "lang_detector": null,
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "372adc8c6fcd4f7d54f5c86a2e40a635920bf9d40aee45e03da23662c366345d",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "allenai/peS2o",
+      "revision": "bd75175889da22754670327d1489dee0378bc549",
+      "files": "v2/partial-train/*.parquet,v2/partial-validation/000[1-3].parquet",
+      "text_column": "text",
+      "documents": 32,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "5076975634b1f5c33f575441d72411b72b6e5d78a8fc6c2e0627625056c721fd",
+      "blend": null,
+      "components": null
+     },
+     {
+      "dataset": "emozilla/pg19",
+      "revision": "c021754c8e01c5b1cc83a1f549c1f97fbbb756b8",
+      "files": "data/validation-*.parquet,data/test-*.parquet",
+      "text_column": "text",
+      "documents": 32,
+      "seed": 2320784156,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": "book_passages",
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "apache-2.0",
+      "sha256": "f1edb7e11c56eaae8cbeaef385b26696f6eff5bbe22557ba16973d31e31c6711",
+      "blend": null,
+      "components": null
+     }
+    ]
+   },
+   "label_detector": "openinterpretability.sensitive (presidio-analyzer 2.2.366, phonenumbers 9.0.42, tldextract 5.4.0; suffix list b69315c085d5); spaCy en_core_web_trf-3.8.0 (sha256 272a31e9d853); unitary/unbiased-toxic-roberta@36295dd80b42; cardiffnlp/twitter-roberta-base-hate-multiclass-latest@b9a303f920f8 (score at least 0.5, per sentence of 2+ words); openinterpretability.syntax (tree-sitter 0.26.1, tree-sitter-bash 0.25.1, tree-sitter-c 0.24.2, tree-sitter-c-sharp 0.23.5, tree-sitter-cpp 0.23.4, tree-sitter-go 0.25.0, tree-sitter-haskell 0.24.1, tree-sitter-java 0.23.5, tree-sitter-javascript 0.25.0, tree-sitter-lua 0.5.0, tree-sitter-php 0.25.1, tree-sitter-python 0.25.0, tree-sitter-ruby 0.23.1, tree-sitter-rust 0.24.2, tree-sitter-scala 0.26.13, tree-sitter-typescript 0.23.2)",
+   "corpus_sample": {
+    "seed": 0,
+    "max_tokens": 200000,
+    "documents": 342,
+    "corpus_documents": 500,
+    "tokens": 199999,
+    "sha256": "557d8e3ffffa5d306a3158296a1067a805601a0f2e1805a7590ea71ba3230397"
+   },
+   "costs": {
+    "stages": [
+     {
+      "stage": "model_load",
+      "seconds": 2.478,
+      "peak_rss_mb": 1283,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "scan",
+      "seconds": 3622.248,
+      "peak_rss_mb": 5534,
+      "peak_cuda_mb": 0
+     },
+     {
+      "stage": "lenses",
+      "seconds": 108.502,
+      "peak_rss_mb": 5534,
+      "peak_cuda_mb": 0
+     },
+     {
+      "stage": "input_attribution",
+      "seconds": 26.913,
+      "peak_rss_mb": 5534,
+      "peak_cuda_mb": 0
+     },
+     {
+      "stage": "manifold",
+      "seconds": 52.83,
+      "peak_rss_mb": 5534,
+      "peak_cuda_mb": 0
+     },
+     {
+      "stage": "proposer",
+      "seconds": 239.297,
+      "peak_rss_mb": 603,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "model_load",
+      "seconds": 2.116,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "counterfactuals",
+      "seconds": 4.104,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "patchscope",
+      "seconds": 24.624,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "steering",
+      "seconds": 16.758,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "wiring",
+      "seconds": 1.034,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "model_load",
+      "seconds": 2.526,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "heldout_windows",
+      "seconds": 210.924,
+      "peak_rss_mb": 1287,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "judge",
+      "seconds": 29.794,
+      "peak_rss_mb": 599,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "judge",
+      "seconds": 103.805,
+      "peak_rss_mb": 634,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "model_load",
+      "seconds": 2.446,
+      "peak_rss_mb": 1284,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "embedding",
+      "seconds": 2.823,
+      "peak_rss_mb": 1324,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "remeasure",
+      "seconds": 4.998,
+      "peak_rss_mb": 1324,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "reviewer",
+      "seconds": 185.75,
+      "peak_rss_mb": 619,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "model_load",
+      "seconds": 2.918,
+      "peak_rss_mb": 1286,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "probe_measurement",
+      "seconds": 8.892,
+      "peak_rss_mb": 1286,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "gates",
+      "seconds": 0.008,
+      "peak_rss_mb": 1286,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "causal_metrics",
+      "seconds": 18.66,
+      "peak_rss_mb": 1286,
+      "peak_cuda_mb": null
+     },
+     {
+      "stage": "wiring",
+      "seconds": 3.75,
+      "peak_rss_mb": 1286,
+      "peak_cuda_mb": null
+     }
+    ],
+    "llm_calls": [
+     {
+      "agent": "proposer",
+      "model": "external/muse-spark-1.3",
+      "external": true,
+      "attempts": 1,
+      "prompt_chars": 16513,
+      "prompt_tokens": 463289,
+      "completion_tokens": 15047,
+      "cached_tokens": 343327,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.015692,
+      "price_table": "2026-10-28"
+     },
+     {
+      "agent": "judge",
+      "model": "external/muse-spark-1.3",
+      "external": true,
+      "attempts": 1,
+      "prompt_chars": 8346,
+      "prompt_tokens": 15179,
+      "completion_tokens": 3131,
+      "cached_tokens": 2417,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.001907,
+      "price_table": "2026-10-28"
+     },
+     {
+      "agent": "judge",
+      "model": "external/muse-spark-1.3",
+      "external": true,
+      "attempts": 1,
+      "prompt_chars": 6306,
+      "prompt_tokens": 21363,
+      "completion_tokens": 9980,
+      "cached_tokens": 2417,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.003895,
+      "price_table": "2026-10-28"
+     },
+     {
+      "agent": "reviewer",
+      "model": "external/muse-spark-1.3",
+      "external": true,
+      "attempts": 1,
+      "prompt_chars": 8785,
+      "prompt_tokens": 31885,
+      "completion_tokens": 6089,
+      "cached_tokens": 11618,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.003268,
+      "price_table": "2026-10-28"
+     }
+    ]
+   }
+  },
+  "correlated_neurons": [
+   {
+    "neuron_idx": 1165,
+    "pole": "positive",
+    "coactivation_lift": 10.4502,
+    "coactivation_lift_lower": 9.171,
+    "coactive_tokens": 216,
+    "spearman": 0.050171,
+    "pearson": 0.117534
+   },
+   {
+    "neuron_idx": 46,
+    "pole": "positive",
+    "coactivation_lift": 9.1981,
+    "coactivation_lift_lower": 7.9926,
+    "coactive_tokens": 190,
+    "spearman": 0.162773,
+    "pearson": 0.16852
+   },
+   {
+    "neuron_idx": 56,
+    "pole": "positive",
+    "coactivation_lift": 7.8015,
+    "coactivation_lift_lower": 6.6865,
+    "coactive_tokens": 161,
+    "spearman": 0.069508,
+    "pearson": 0.120633
+   },
+   {
+    "neuron_idx": 330,
+    "pole": "positive",
+    "coactivation_lift": 7.7052,
+    "coactivation_lift_lower": 6.5968,
+    "coactive_tokens": 159,
+    "spearman": 0.046113,
+    "pearson": 0.091385
+   },
+   {
+    "neuron_idx": 1830,
+    "pole": "positive",
+    "coactivation_lift": 7.4644,
+    "coactivation_lift_lower": 6.3728,
+    "coactive_tokens": 154,
+    "spearman": -0.018102,
+    "pearson": 0.071139
+   },
+   {
+    "neuron_idx": 1722,
+    "pole": "positive",
+    "coactivation_lift": 7.2236,
+    "coactivation_lift_lower": 6.1491,
+    "coactive_tokens": 149,
+    "spearman": 0.10954,
+    "pearson": 0.123213
+   },
+   {
+    "neuron_idx": 171,
+    "pole": "positive",
+    "coactivation_lift": 7.1273,
+    "coactivation_lift_lower": 6.0598,
+    "coactive_tokens": 147,
+    "spearman": 0.002501,
+    "pearson": 0.079286
+   },
+   {
+    "neuron_idx": 997,
+    "pole": "positive",
+    "coactivation_lift": 7.0792,
+    "coactivation_lift_lower": 6.0151,
+    "coactive_tokens": 146,
+    "spearman": 0.115111,
+    "pearson": 0.107388
+   },
+   {
+    "neuron_idx": 1902,
+    "pole": "positive",
+    "coactivation_lift": 6.6457,
+    "coactivation_lift_lower": 5.6138,
+    "coactive_tokens": 137,
+    "spearman": 0.071873,
+    "pearson": 0.08408
+   },
+   {
+    "neuron_idx": 1111,
+    "pole": "positive",
+    "coactivation_lift": 6.3568,
+    "coactivation_lift_lower": 5.347,
+    "coactive_tokens": 131,
+    "spearman": 0.130873,
+    "pearson": 0.124117
+   }
+  ],
+  "confounds": {
+   "token_r2": 0.543013,
+   "position_r2": 0.005577,
+   "frequency_correlation": 0.092398,
+   "min_count": 3,
+   "trigger_tokens": [
+    {
+     "token": "<?",
+     "token_id": 14277,
+     "mean_strength": 1.976593,
+     "count": 7
+    },
+    {
+     "token": " ARISING",
+     "token_id": 34984,
+     "mean_strength": 1.39625,
+     "count": 3
+    },
+    {
+     "token": "eten",
+     "token_id": 25724,
+     "mean_strength": 1.303834,
+     "count": 5
+    },
+    {
+     "token": " Original",
+     "token_id": 25173,
+     "mean_strength": 1.191508,
+     "count": 4
+    },
+    {
+     "token": "section",
+     "token_id": 4674,
+     "mean_strength": 1.158829,
+     "count": 9
+    },
+    {
+     "token": "php",
+     "token_id": 5581,
+     "mean_strength": 1.152647,
+     "count": 10
+    },
+    {
+     "token": " прав",
+     "token_id": 40976,
+     "mean_strength": 1.10401,
+     "count": 3
+    },
+    {
+     "token": "ellen",
+     "token_id": 22220,
+     "mean_strength": 1.089239,
+     "count": 3
+    },
+    {
+     "token": " gets",
+     "token_id": 4850,
+     "mean_strength": 1.089027,
+     "count": 5
+    },
+    {
+     "token": " Apache",
+     "token_id": 14325,
+     "mean_strength": 1.086667,
+     "count": 3
+    },
+    {
+     "token": " What",
+     "token_id": 1737,
+     "mean_strength": 1.080608,
+     "count": 28
+    },
+    {
+     "token": "While",
+     "token_id": 6175,
+     "mean_strength": 1.073266,
+     "count": 6
+    },
+    {
+     "token": " gotten",
+     "token_id": 12759,
+     "mean_strength": 1.062162,
+     "count": 3
+    },
+    {
+     "token": "는",
+     "token_id": 24169,
+     "mean_strength": 1.05388,
+     "count": 65
+    },
+    {
+     "token": "What",
+     "token_id": 1276,
+     "mean_strength": 1.040304,
+     "count": 17
+    },
+    {
+     "token": " EXPRESS",
+     "token_id": 31643,
+     "mean_strength": 1.023359,
+     "count": 3
+    },
+    {
+     "token": " extends",
+     "token_id": 8725,
+     "mean_strength": 1.016959,
+     "count": 4
+    },
+    {
+     "token": " Floor",
+     "token_id": 32370,
+     "mean_strength": 0.988788,
+     "count": 3
+    },
+    {
+     "token": "dam",
+     "token_id": 11747,
+     "mean_strength": 0.978185,
+     "count": 5
+    },
+    {
+     "token": " While",
+     "token_id": 3900,
+     "mean_strength": 0.956984,
+     "count": 14
+    },
+    {
+     "token": " obtaining",
+     "token_id": 13546,
+     "mean_strength": 0.951856,
+     "count": 3
+    },
+    {
+     "token": "Hub",
+     "token_id": 20062,
+     "mean_strength": 0.925127,
+     "count": 3
+    },
+    {
+     "token": "hl",
+     "token_id": 12408,
+     "mean_strength": 0.91393,
+     "count": 8
+    },
+    {
+     "token": " CONTRACT",
+     "token_id": 32833,
+     "mean_strength": 0.906822,
+     "count": 3
+    },
+    {
+     "token": "Component",
+     "token_id": 12118,
+     "mean_strength": 0.900843,
+     "count": 5
+    },
+    {
+     "token": "from",
+     "token_id": 4064,
+     "mean_strength": 0.899944,
+     "count": 13
+    },
+    {
+     "token": "During",
+     "token_id": 10457,
+     "mean_strength": 0.897973,
+     "count": 4
+    },
+    {
+     "token": " malloc",
+     "token_id": 46138,
+     "mean_strength": 0.895494,
+     "count": 4
+    },
+    {
+     "token": "Certainly",
+     "token_id": 43954,
+     "mean_strength": 0.891356,
+     "count": 3
+    },
+    {
+     "token": " recorded",
+     "token_id": 5950,
+     "mean_strength": 0.889402,
+     "count": 3
+    },
+    {
+     "token": "OUT",
+     "token_id": 7310,
+     "mean_strength": 0.881753,
+     "count": 4
+    },
+    {
+     "token": " Glass",
+     "token_id": 23219,
+     "mean_strength": 0.859546,
+     "count": 7
+    },
+    {
+     "token": "Although",
+     "token_id": 8430,
+     "mean_strength": 0.848591,
+     "count": 3
+    },
+    {
+     "token": " catch",
+     "token_id": 5834,
+     "mean_strength": 0.837189,
+     "count": 5
+    },
+    {
+     "token": " signed",
+     "token_id": 6704,
+     "mean_strength": 0.837146,
+     "count": 3
+    },
+    {
+     "token": "Despite",
+     "token_id": 14067,
+     "mean_strength": 0.835561,
+     "count": 3
+    },
+    {
+     "token": " sell",
+     "token_id": 5580,
+     "mean_strength": 0.822711,
+     "count": 8
+    },
+    {
+     "token": "Web",
+     "token_id": 9770,
+     "mean_strength": 0.821156,
+     "count": 8
+    },
+    {
+     "token": "After",
+     "token_id": 4553,
+     "mean_strength": 0.809586,
+     "count": 12
+    },
+    {
+     "token": "rend",
+     "token_id": 5047,
+     "mean_strength": 0.80707,
+     "count": 4
+    },
+    {
+     "token": " gardens",
+     "token_id": 23308,
+     "mean_strength": 0.806715,
+     "count": 3
+    },
+    {
+     "token": "서",
+     "token_id": 41639,
+     "mean_strength": 0.794942,
+     "count": 17
+    },
+    {
+     "token": "Changed",
+     "token_id": 17196,
+     "mean_strength": 0.793798,
+     "count": 3
+    },
+    {
+     "token": "column",
+     "token_id": 11631,
+     "mean_strength": 0.7912,
+     "count": 3
+    },
+    {
+     "token": " Although",
+     "token_id": 4129,
+     "mean_strength": 0.790194,
+     "count": 11
+    },
+    {
+     "token": " get",
+     "token_id": 755,
+     "mean_strength": 0.78819,
+     "count": 68
+    },
+    {
+     "token": "craft",
+     "token_id": 12517,
+     "mean_strength": 0.781026,
+     "count": 10
+    },
+    {
+     "token": " android",
+     "token_id": 4959,
+     "mean_strength": 0.774132,
+     "count": 3
+    },
+    {
+     "token": "？",
+     "token_id": 26443,
+     "mean_strength": 0.765988,
+     "count": 3
+    },
+    {
+     "token": " Despite",
+     "token_id": 9937,
+     "mean_strength": 0.764647,
+     "count": 6
+    },
+    {
+     "token": "found",
+     "token_id": 14541,
+     "mean_strength": 0.762108,
+     "count": 6
+    },
+    {
+     "token": " deal",
+     "token_id": 2968,
+     "mean_strength": 0.761445,
+     "count": 7
+    },
+    {
+     "token": " ...)",
+     "token_id": 46921,
+     "mean_strength": 0.759215,
+     "count": 3
+    },
+    {
+     "token": "ends",
+     "token_id": 1727,
+     "mean_strength": 0.753915,
+     "count": 3
+    },
+    {
+     "token": " serve",
+     "token_id": 5752,
+     "mean_strength": 0.751963,
+     "count": 9
+    },
+    {
+     "token": "dem",
+     "token_id": 9468,
+     "mean_strength": 0.748742,
+     "count": 3
+    },
+    {
+     "token": "日本",
+     "token_id": 49868,
+     "mean_strength": 0.747564,
+     "count": 10
+    },
+    {
+     "token": " got",
+     "token_id": 1694,
+     "mean_strength": 0.745008,
+     "count": 9
+    },
+    {
+     "token": "ViewController",
+     "token_id": 20775,
+     "mean_strength": 0.740655,
+     "count": 3
+    },
+    {
+     "token": " getting",
+     "token_id": 2970,
+     "mean_strength": 0.738098,
+     "count": 8
+    },
+    {
+     "token": "tt",
+     "token_id": 1440,
+     "mean_strength": 0.732101,
+     "count": 5
+    },
+    {
+     "token": "concat",
+     "token_id": 35707,
+     "mean_strength": 0.73201,
+     "count": 3
+    },
+    {
+     "token": "libs",
+     "token_id": 26959,
+     "mean_strength": 0.728788,
+     "count": 5
+    },
+    {
+     "token": " sow",
+     "token_id": 39666,
+     "mean_strength": 0.728547,
+     "count": 3
+    },
+    {
+     "token": " provided",
+     "token_id": 2530,
+     "mean_strength": 0.728071,
+     "count": 15
+    },
+    {
+     "token": " won",
+     "token_id": 1912,
+     "mean_strength": 0.723537,
+     "count": 11
+    },
+    {
+     "token": "irts",
+     "token_id": 14068,
+     "mean_strength": 0.720604,
+     "count": 4
+    },
+    {
+     "token": " however",
+     "token_id": 2299,
+     "mean_strength": 0.716655,
+     "count": 17
+    },
+    {
+     "token": "ии",
+     "token_id": 24215,
+     "mean_strength": 0.716588,
+     "count": 6
+    },
+    {
+     "token": "zu",
+     "token_id": 24069,
+     "mean_strength": 0.711318,
+     "count": 3
+    },
+    {
+     "token": "Until",
+     "token_id": 24753,
+     "mean_strength": 0.709865,
+     "count": 3
+    },
+    {
+     "token": " nach",
+     "token_id": 23424,
+     "mean_strength": 0.709456,
+     "count": 10
+    },
+    {
+     "token": "plot",
+     "token_id": 14095,
+     "mean_strength": 0.708019,
+     "count": 4
+    },
+    {
+     "token": " Well",
+     "token_id": 6089,
+     "mean_strength": 0.700431,
+     "count": 4
+    },
+    {
+     "token": "은",
+     "token_id": 37176,
+     "mean_strength": 0.696174,
+     "count": 36
+    },
+    {
+     "token": "rate",
+     "token_id": 4427,
+     "mean_strength": 0.694965,
+     "count": 20
+    },
+    {
+     "token": "tests",
+     "token_id": 19453,
+     "mean_strength": 0.694388,
+     "count": 4
+    },
+    {
+     "token": " Trek",
+     "token_id": 29024,
+     "mean_strength": 0.691623,
+     "count": 11
+    },
+    {
+     "token": " games",
+     "token_id": 3958,
+     "mean_strength": 0.691164,
+     "count": 12
+    },
+    {
+     "token": "など",
+     "token_id": 41326,
+     "mean_strength": 0.691135,
+     "count": 7
+    },
+    {
+     "token": "anges",
+     "token_id": 6525,
+     "mean_strength": 0.687777,
+     "count": 10
+    },
+    {
+     "token": "Player",
+     "token_id": 19998,
+     "mean_strength": 0.685942,
+     "count": 6
+    },
+    {
+     "token": "として",
+     "token_id": 44517,
+     "mean_strength": 0.682171,
+     "count": 7
+    },
+    {
+     "token": " Which",
+     "token_id": 6758,
+     "mean_strength": 0.6788,
+     "count": 5
+    },
+    {
+     "token": " Version",
+     "token_id": 11099,
+     "mean_strength": 0.676983,
+     "count": 3
+    },
+    {
+     "token": "Did",
+     "token_id": 8917,
+     "mean_strength": 0.673805,
+     "count": 5
+    },
+    {
+     "token": "python",
+     "token_id": 16659,
+     "mean_strength": 0.672654,
+     "count": 5
+    },
+    {
+     "token": "row",
+     "token_id": 736,
+     "mean_strength": 0.671383,
+     "count": 5
+    },
+    {
+     "token": "while",
+     "token_id": 6050,
+     "mean_strength": 0.669591,
+     "count": 3
+    },
+    {
+     "token": " dish",
+     "token_id": 11609,
+     "mean_strength": 0.66951,
+     "count": 8
+    },
+    {
+     "token": "inker",
+     "token_id": 37211,
+     "mean_strength": 0.666675,
+     "count": 4
+    },
+    {
+     "token": "ashed",
+     "token_id": 6948,
+     "mean_strength": 0.66596,
+     "count": 5
+    },
+    {
+     "token": "pattern",
+     "token_id": 17523,
+     "mean_strength": 0.664694,
+     "count": 8
+    },
+    {
+     "token": " episode",
+     "token_id": 9037,
+     "mean_strength": 0.664506,
+     "count": 15
+    },
+    {
+     "token": "ี่",
+     "token_id": 48016,
+     "mean_strength": 0.663763,
+     "count": 41
+    },
+    {
+     "token": " drop",
+     "token_id": 5926,
+     "mean_strength": 0.661585,
+     "count": 15
+    },
+    {
+     "token": "kel",
+     "token_id": 18790,
+     "mean_strength": 0.660027,
+     "count": 3
+    },
+    {
+     "token": " thrown",
+     "token_id": 13044,
+     "mean_strength": 0.659839,
+     "count": 4
+    },
+    {
+     "token": " During",
+     "token_id": 6408,
+     "mean_strength": 0.657732,
+     "count": 5
+    },
+    {
+     "token": " GNU",
+     "token_id": 11963,
+     "mean_strength": 0.656664,
+     "count": 22
+    },
+    {
+     "token": " patent",
+     "token_id": 9469,
+     "mean_strength": 0.656434,
+     "count": 6
+    },
+    {
+     "token": "よう",
+     "token_id": 28254,
+     "mean_strength": 0.656197,
+     "count": 4
+    },
+    {
+     "token": "wa",
+     "token_id": 8754,
+     "mean_strength": 0.655201,
+     "count": 54
+    },
+    {
+     "token": "These",
+     "token_id": 6872,
+     "mean_strength": 0.654866,
+     "count": 7
+    },
+    {
+     "token": "wen",
+     "token_id": 15082,
+     "mean_strength": 0.654054,
+     "count": 5
+    },
+    {
+     "token": " indeed",
+     "token_id": 6296,
+     "mean_strength": 0.652677,
+     "count": 5
+    },
+    {
+     "token": "object",
+     "token_id": 6082,
+     "mean_strength": 0.65033,
+     "count": 3
+    },
+    {
+     "token": "但",
+     "token_id": 43300,
+     "mean_strength": 0.650161,
+     "count": 7
+    },
+    {
+     "token": "cans",
+     "token_id": 40786,
+     "mean_strength": 0.650011,
+     "count": 4
+    },
+    {
+     "token": " reproduce",
+     "token_id": 18302,
+     "mean_strength": 0.643377,
+     "count": 3
+    },
+    {
+     "token": " på",
+     "token_id": 9636,
+     "mean_strength": 0.642288,
+     "count": 5
+    },
+    {
+     "token": " films",
+     "token_id": 6590,
+     "mean_strength": 0.640714,
+     "count": 7
+    },
+    {
+     "token": "set",
+     "token_id": 1178,
+     "mean_strength": 0.640339,
+     "count": 34
+    },
+    {
+     "token": " losing",
+     "token_id": 10305,
+     "mean_strength": 0.6388,
+     "count": 4
+    },
+    {
+     "token": " grilled",
+     "token_id": 46342,
+     "mean_strength": 0.635807,
+     "count": 7
+    },
+    {
+     "token": " reserved",
+     "token_id": 10827,
+     "mean_strength": 0.635452,
+     "count": 8
+    },
+    {
+     "token": "Widget",
+     "token_id": 17393,
+     "mean_strength": 0.634677,
+     "count": 6
+    },
+    {
+     "token": "日",
+     "token_id": 17951,
+     "mean_strength": 0.628417,
+     "count": 8
+    },
+    {
+     "token": "mine",
+     "token_id": 18886,
+     "mean_strength": 0.627809,
+     "count": 8
+    },
+    {
+     "token": "That",
+     "token_id": 2773,
+     "mean_strength": 0.627582,
+     "count": 6
+    },
+    {
+     "token": "ё",
+     "token_id": 36065,
+     "mean_strength": 0.624509,
+     "count": 8
+    },
+    {
+     "token": " Java",
+     "token_id": 8595,
+     "mean_strength": 0.622451,
+     "count": 3
+    },
+    {
+     "token": "ため",
+     "token_id": 44912,
+     "mean_strength": 0.619817,
+     "count": 11
+    },
+    {
+     "token": " away",
+     "token_id": 1977,
+     "mean_strength": 0.618868,
+     "count": 11
+    },
+    {
+     "token": "Cell",
+     "token_id": 10772,
+     "mean_strength": 0.617957,
+     "count": 8
+    },
+    {
+     "token": "PLAY",
+     "token_id": 35895,
+     "mean_strength": 0.617382,
+     "count": 3
+    },
+    {
+     "token": "」",
+     "token_id": 13752,
+     "mean_strength": 0.617242,
+     "count": 8
+    },
+    {
+     "token": "ся",
+     "token_id": 12587,
+     "mean_strength": 0.605672,
+     "count": 25
+    },
+    {
+     "token": "hurst",
+     "token_id": 40030,
+     "mean_strength": 0.605484,
+     "count": 3
+    },
+    {
+     "token": " Python",
+     "token_id": 13814,
+     "mean_strength": 0.605392,
+     "count": 12
+    },
+    {
+     "token": " einem",
+     "token_id": 29840,
+     "mean_strength": 0.604874,
+     "count": 3
+    },
+    {
+     "token": " campaign",
+     "token_id": 4544,
+     "mean_strength": 0.602109,
+     "count": 3
+    },
+    {
+     "token": "gen",
+     "token_id": 1541,
+     "mean_strength": 0.60181,
+     "count": 15
+    },
+    {
+     "token": " offer",
+     "token_id": 3959,
+     "mean_strength": 0.601604,
+     "count": 15
+    },
+    {
+     "token": "However",
+     "token_id": 6436,
+     "mean_strength": 0.598846,
+     "count": 5
+    },
+    {
+     "token": "isin",
+     "token_id": 29197,
+     "mean_strength": 0.598419,
+     "count": 3
+    },
+    {
+     "token": "package",
+     "token_id": 10708,
+     "mean_strength": 0.597779,
+     "count": 9
+    },
+    {
+     "token": "Category",
+     "token_id": 1413,
+     "mean_strength": 0.596005,
+     "count": 19
+    },
+    {
+     "token": "ashes",
+     "token_id": 13539,
+     "mean_strength": 0.595894,
+     "count": 6
+    },
+    {
+     "token": " screen",
+     "token_id": 3601,
+     "mean_strength": 0.59589,
+     "count": 5
+    },
+    {
+     "token": "lla",
+     "token_id": 14797,
+     "mean_strength": 0.594866,
+     "count": 4
+    },
+    {
+     "token": " resulting",
+     "token_id": 4795,
+     "mean_strength": 0.594035,
+     "count": 9
+    },
+    {
+     "token": "chini",
+     "token_id": 46635,
+     "mean_strength": 0.59388,
+     "count": 11
+    },
+    {
+     "token": " Do",
+     "token_id": 3166,
+     "mean_strength": 0.593818,
+     "count": 8
+    },
+    {
+     "token": " Only",
+     "token_id": 7214,
+     "mean_strength": 0.592466,
+     "count": 5
+    },
+    {
+     "token": "COM",
+     "token_id": 9507,
+     "mean_strength": 0.592465,
+     "count": 8
+    },
+    {
+     "token": "namespace",
+     "token_id": 12361,
+     "mean_strength": 0.591301,
+     "count": 4
+    },
+    {
+     "token": "Load",
+     "token_id": 9624,
+     "mean_strength": 0.590967,
+     "count": 4
+    },
+    {
+     "token": "ogen",
+     "token_id": 2646,
+     "mean_strength": 0.587361,
+     "count": 6
+    },
+    {
+     "token": " Serve",
+     "token_id": 35166,
+     "mean_strength": 0.58378,
+     "count": 4
+    },
+    {
+     "token": "ship",
+     "token_id": 5363,
+     "mean_strength": 0.582034,
+     "count": 4
+    },
+    {
+     "token": " �",
+     "token_id": 6280,
+     "mean_strength": 0.580683,
+     "count": 323
+    },
+    {
+     "token": "色",
+     "token_id": 46461,
+     "mean_strength": 0.579861,
+     "count": 3
+    },
+    {
+     "token": " tomatoes",
+     "token_id": 24806,
+     "mean_strength": 0.578208,
+     "count": 7
+    },
+    {
+     "token": " dropped",
+     "token_id": 8231,
+     "mean_strength": 0.576698,
+     "count": 4
+    },
+    {
+     "token": "change",
+     "token_id": 4168,
+     "mean_strength": 0.576121,
+     "count": 3
+    },
+    {
+     "token": " find",
+     "token_id": 1089,
+     "mean_strength": 0.574018,
+     "count": 56
+    },
+    {
+     "token": " tries",
+     "token_id": 14177,
+     "mean_strength": 0.572593,
+     "count": 3
+    },
+    {
+     "token": "bourg",
+     "token_id": 32620,
+     "mean_strength": 0.572174,
+     "count": 6
+    },
+    {
+     "token": " Apple",
+     "token_id": 8217,
+     "mean_strength": 0.570936,
+     "count": 4
+    },
+    {
+     "token": "를",
+     "token_id": 39343,
+     "mean_strength": 0.570316,
+     "count": 34
+    },
+    {
+     "token": "じ",
+     "token_id": 31355,
+     "mean_strength": 0.569587,
+     "count": 3
+    },
+    {
+     "token": " combines",
+     "token_id": 24772,
+     "mean_strength": 0.569548,
+     "count": 5
+    },
+    {
+     "token": " spent",
+     "token_id": 5262,
+     "mean_strength": 0.568117,
+     "count": 8
+    },
+    {
+     "token": "col",
+     "token_id": 2052,
+     "mean_strength": 0.567093,
+     "count": 4
+    },
+    {
+     "token": "inos",
+     "token_id": 15777,
+     "mean_strength": 0.565938,
+     "count": 5
+    },
+    {
+     "token": " fade",
+     "token_id": 28755,
+     "mean_strength": 0.563559,
+     "count": 6
+    },
+    {
+     "token": " dont",
+     "token_id": 13414,
+     "mean_strength": 0.561003,
+     "count": 3
+    },
+    {
+     "token": " vary",
+     "token_id": 6889,
+     "mean_strength": 0.558376,
+     "count": 4
+    },
+    {
+     "token": " ein",
+     "token_id": 9416,
+     "mean_strength": 0.556361,
+     "count": 9
+    },
+    {
+     "token": " ===",
+     "token_id": 11013,
+     "mean_strength": 0.556093,
+     "count": 3
+    },
+    {
+     "token": " java",
+     "token_id": 7626,
+     "mean_strength": 0.555858,
+     "count": 7
+    },
+    {
+     "token": "vars",
+     "token_id": 25802,
+     "mean_strength": 0.554942,
+     "count": 3
+    },
+    {
+     "token": " After",
+     "token_id": 2732,
+     "mean_strength": 0.553551,
+     "count": 27
+    },
+    {
+     "token": "There",
+     "token_id": 2512,
+     "mean_strength": 0.552533,
+     "count": 6
+    },
+    {
+     "token": " giving",
+     "token_id": 4933,
+     "mean_strength": 0.546613,
+     "count": 5
+    },
+    {
+     "token": " IF",
+     "token_id": 8681,
+     "mean_strength": 0.542448,
+     "count": 4
+    },
+    {
+     "token": "ken",
+     "token_id": 3612,
+     "mean_strength": 0.542438,
+     "count": 21
+    },
+    {
+     "token": "gni",
+     "token_id": 45524,
+     "mean_strength": 0.542178,
+     "count": 3
+    },
+    {
+     "token": "aping",
+     "token_id": 15609,
+     "mean_strength": 0.541914,
+     "count": 3
+    },
+    {
+     "token": "其",
+     "token_id": 36359,
+     "mean_strength": 0.540292,
+     "count": 6
+    },
+    {
+     "token": "Listener",
+     "token_id": 11119,
+     "mean_strength": 0.539538,
+     "count": 8
+    },
+    {
+     "token": "bo",
+     "token_id": 2399,
+     "mean_strength": 0.538763,
+     "count": 7
+    },
+    {
+     "token": "zeit",
+     "token_id": 43964,
+     "mean_strength": 0.538612,
+     "count": 4
+    },
+    {
+     "token": "func",
+     "token_id": 4997,
+     "mean_strength": 0.536355,
+     "count": 7
+    },
+    {
+     "token": " kept",
+     "token_id": 4934,
+     "mean_strength": 0.53119,
+     "count": 8
+    },
+    {
+     "token": "ση",
+     "token_id": 17186,
+     "mean_strength": 0.531143,
+     "count": 12
+    },
+    {
+     "token": " sliced",
+     "token_id": 25530,
+     "mean_strength": 0.530219,
+     "count": 9
+    },
+    {
+     "token": "author",
+     "token_id": 7582,
+     "mean_strength": 0.529483,
+     "count": 3
+    },
+    {
+     "token": " win",
+     "token_id": 3330,
+     "mean_strength": 0.528093,
+     "count": 5
+    },
+    {
+     "token": "ten",
+     "token_id": 1866,
+     "mean_strength": 0.528061,
+     "count": 24
+    },
+    {
+     "token": " invert",
+     "token_id": 30332,
+     "mean_strength": 0.527802,
+     "count": 4
+    },
+    {
+     "token": "See",
+     "token_id": 5035,
+     "mean_strength": 0.527653,
+     "count": 12
+    },
+    {
+     "token": " typically",
+     "token_id": 5431,
+     "mean_strength": 0.526767,
+     "count": 7
+    },
+    {
+     "token": "Stack",
+     "token_id": 15268,
+     "mean_strength": 0.526319,
+     "count": 18
+    },
+    {
+     "token": " hence",
+     "token_id": 7613,
+     "mean_strength": 0.52573,
+     "count": 4
+    },
+    {
+     "token": "qua",
+     "token_id": 46385,
+     "mean_strength": 0.525605,
+     "count": 3
+    },
+    {
+     "token": " directory",
+     "token_id": 9617,
+     "mean_strength": 0.52498,
+     "count": 3
+    },
+    {
+     "token": "ية",
+     "token_id": 32229,
+     "mean_strength": 0.524692,
+     "count": 37
+    },
+    {
+     "token": " lost",
+     "token_id": 3663,
+     "mean_strength": 0.523618,
+     "count": 14
+    }
+   ],
+   "position_means": [
+    0.045728,
+    0.112653,
+    0.059293,
+    0.067766,
+    0.050078,
+    0.02978,
+    0.052389,
+    0.033305,
+    0.057126,
+    0.063068,
+    0.058502,
+    0.05278,
+    0.056896,
+    0.046631,
+    0.04864,
+    0.053654,
+    0.069643,
+    0.038724,
+    0.057482,
+    0.06634,
+    0.05132,
+    0.042385,
+    0.073508,
+    0.071999,
+    0.060628,
+    0.058327,
+    0.090954,
+    0.044382,
+    0.061859,
+    0.058181,
+    0.052194,
+    0.057428,
+    0.040405,
+    0.050197,
+    0.063891,
+    0.084161,
+    0.066469,
+    0.059718,
+    0.055954,
+    0.054949,
+    0.06712,
+    0.060075,
+    0.062875,
+    0.082231,
+    0.064488,
+    0.072772,
+    0.056258,
+    0.059686,
+    0.057411,
+    0.055987,
+    0.046144,
+    0.068796,
+    0.066256,
+    0.075618,
+    0.05583,
+    0.084808,
+    0.072165,
+    0.051238,
+    0.060063,
+    0.05722,
+    0.059936,
+    0.054979,
+    0.065338,
+    0.063811,
+    0.066214,
+    0.072211,
+    0.069746,
+    0.073165,
+    0.059705,
+    0.075104,
+    0.078857,
+    0.045162,
+    0.056109,
+    0.062757,
+    0.067213,
+    0.061244,
+    0.068959,
+    0.079451,
+    0.056069,
+    0.067438,
+    0.06862,
+    0.061137,
+    0.0548,
+    0.077942,
+    0.07244,
+    0.076062,
+    0.07497,
+    0.067539,
+    0.070928,
+    0.066712,
+    0.065575,
+    0.08422,
+    0.060607,
+    0.056913,
+    0.075316,
+    0.070831,
+    0.065295,
+    0.055655,
+    0.064466,
+    0.061977,
+    0.068063,
+    0.056065,
+    0.060275,
+    0.058893,
+    0.06289,
+    0.053765,
+    0.06588,
+    0.056115,
+    0.057087,
+    0.066439,
+    0.068837,
+    0.061871,
+    0.059554,
+    0.052842,
+    0.052426,
+    0.06228,
+    0.0677,
+    0.06224,
+    0.075714,
+    0.063965,
+    0.064929,
+    0.059734,
+    0.05382,
+    0.062956,
+    0.063617,
+    0.070883,
+    0.058415,
+    0.050333,
+    0.066847,
+    0.068771,
+    0.057833,
+    0.052613,
+    0.050805,
+    0.058736,
+    0.05021,
+    0.064456,
+    0.057806,
+    0.067609,
+    0.065118,
+    0.068819,
+    0.066846,
+    0.055038,
+    0.058672,
+    0.051992,
+    0.04838,
+    0.060925,
+    0.078059,
+    0.063754,
+    0.061351,
+    0.060442,
+    0.068025,
+    0.06784,
+    0.061777,
+    0.051195,
+    0.058062,
+    0.065461,
+    0.063352,
+    0.068547,
+    0.071381,
+    0.064803,
+    0.057583,
+    0.068471,
+    0.056149,
+    0.074188,
+    0.06829,
+    0.054586,
+    0.058876,
+    0.047099,
+    0.066344,
+    0.060894,
+    0.057547,
+    0.06913,
+    0.059887,
+    0.058102,
+    0.060882,
+    0.059711,
+    0.0745,
+    0.062408,
+    0.045761,
+    0.046368,
+    0.046883,
+    0.055681,
+    0.055742,
+    0.07627,
+    0.058201,
+    0.062086,
+    0.052322,
+    0.053649,
+    0.042185,
+    0.049255,
+    0.05953,
+    0.056182,
+    0.065306,
+    0.064594,
+    0.066185,
+    0.070511,
+    0.064821,
+    0.039624,
+    0.044448,
+    0.059818,
+    0.044651,
+    0.070771,
+    0.060785,
+    0.045277,
+    0.039491,
+    0.067748,
+    0.061708,
+    0.053502,
+    0.0489,
+    0.053565,
+    0.058308,
+    0.06676,
+    0.063834,
+    0.062884,
+    0.039081,
+    0.066125,
+    0.050649,
+    0.056343,
+    0.065885,
+    0.04408,
+    0.056624,
+    0.05842,
+    0.058523,
+    0.051646,
+    0.059649,
+    0.061004,
+    0.056223,
+    0.0467,
+    0.048357,
+    0.042438,
+    0.057557,
+    0.05853,
+    0.046166,
+    0.075077,
+    0.068072,
+    0.058131,
+    0.060333,
+    0.062261,
+    0.058344,
+    0.052925,
+    0.051496,
+    0.069461,
+    0.043785,
+    0.056426,
+    0.061599,
+    0.072011,
+    0.045014,
+    0.065572,
+    0.067375,
+    0.041853,
+    0.051424,
+    0.066215,
+    0.048885,
+    0.072775,
+    0.078664,
+    0.076357,
+    0.057617,
+    0.05571,
+    0.055418,
+    0.06818,
+    0.041836,
+    0.048821,
+    0.064364,
+    0.052773,
+    0.059804,
+    0.052745,
+    0.044144,
+    0.056943,
+    0.042308,
+    0.062086,
+    0.061319,
+    0.07139,
+    0.065679,
+    0.058318,
+    0.062076,
+    0.057687,
+    0.054593,
+    0.073808,
+    0.062389,
+    0.063395,
+    0.042389,
+    0.055994,
+    0.066423,
+    0.044435,
+    0.059953,
+    0.061364,
+    0.050724,
+    0.050916,
+    0.069395,
+    0.058636,
+    0.088511,
+    0.061084,
+    0.059065,
+    0.055584,
+    0.048614,
+    0.044346,
+    0.06236,
+    0.054794,
+    0.056457,
+    0.066526,
+    0.043544,
+    0.049403,
+    0.055406,
+    0.046965,
+    0.057814,
+    0.05543,
+    0.069173,
+    0.045352,
+    0.075269,
+    0.044017,
+    0.057253,
+    0.050411,
+    0.066061,
+    0.044323,
+    0.050851,
+    0.054738,
+    0.048689,
+    0.047641,
+    0.056177,
+    0.054516,
+    0.056236,
+    0.065674,
+    0.06777,
+    0.059202,
+    0.056308,
+    0.071486,
+    0.042804,
+    0.066552,
+    0.047534,
+    0.082393,
+    0.045037,
+    0.07012,
+    0.064476,
+    0.068888,
+    0.064934,
+    0.071353,
+    0.057452,
+    0.058782,
+    0.04757,
+    0.067753,
+    0.061763,
+    0.061047,
+    0.060664,
+    0.043845,
+    0.041273,
+    0.062914,
+    0.056379,
+    0.056692,
+    0.053943,
+    0.062685,
+    0.070779,
+    0.059097,
+    0.056953,
+    0.066193,
+    0.054337,
+    0.05418,
+    0.058305,
+    0.042264,
+    0.051788,
+    0.066119,
+    0.070466,
+    0.062937,
+    0.061185,
+    0.051496,
+    0.078863,
+    0.046138,
+    0.067676,
+    0.060562,
+    0.085454,
+    0.053567,
+    0.05378,
+    0.05138,
+    0.064419,
+    0.072117,
+    0.064739,
+    0.059369,
+    0.050757,
+    0.053291,
+    0.082567,
+    0.047123,
+    0.057217,
+    0.041093,
+    0.053034,
+    0.045993,
+    0.06487,
+    0.057658,
+    0.076011,
+    0.056295,
+    0.06636,
+    0.042939,
+    0.050676,
+    0.045143,
+    0.079348,
+    0.058981,
+    0.045174,
+    0.052451,
+    0.066377,
+    0.052611,
+    0.039317,
+    0.073674,
+    0.069649,
+    0.066095,
+    0.060826,
+    0.088276,
+    0.037097,
+    0.050261,
+    0.044213,
+    0.062259,
+    0.065442,
+    0.063368,
+    0.051512,
+    0.05377,
+    0.069188,
+    0.074393,
+    0.066219,
+    0.08095,
+    0.071965,
+    0.063081,
+    0.058968,
+    0.049416,
+    0.053981,
+    0.055952,
+    0.075657,
+    0.052675,
+    0.062879,
+    0.065025,
+    0.044904,
+    0.060307,
+    0.053265,
+    0.049644,
+    0.048586,
+    0.060018,
+    0.04508,
+    0.069329,
+    0.06787,
+    0.047513,
+    0.048016,
+    0.056793,
+    0.074581,
+    0.065755,
+    0.046585,
+    0.070207,
+    0.039513,
+    0.060605,
+    0.050117,
+    0.044311,
+    0.049815,
+    0.068932,
+    0.064491,
+    0.060745,
+    0.053877,
+    0.049516,
+    0.058276,
+    0.061179,
+    0.057365,
+    0.060908,
+    0.057601,
+    0.067007,
+    0.064181,
+    0.049312,
+    0.053167,
+    0.044209,
+    0.050269,
+    0.043847,
+    0.04643,
+    0.058298,
+    0.046643,
+    0.049213,
+    0.063391,
+    0.062677,
+    0.057385,
+    0.051573,
+    0.071519,
+    0.056307,
+    0.068231,
+    0.062326,
+    0.044201,
+    0.059313,
+    0.062065,
+    0.06673,
+    0.059652,
+    0.053183,
+    0.066649,
+    0.062415,
+    0.052014,
+    0.053956,
+    0.077312,
+    0.06394,
+    0.061537,
+    0.055238,
+    0.05768,
+    0.057875,
+    0.0804,
+    0.068614,
+    0.061605,
+    0.062677,
+    0.053293,
+    0.063645,
+    0.058164,
+    0.044629,
+    0.045278,
+    0.057766,
+    0.052537,
+    0.048312,
+    0.063879,
+    0.065548,
+    0.059342,
+    0.059334,
+    0.051036,
+    0.063025,
+    0.062888,
+    0.044012,
+    0.062545,
+    0.05599,
+    0.058014,
+    0.057997,
+    0.041473,
+    0.052233,
+    0.036916,
+    0.043785,
+    0.056994,
+    0.049298,
+    0.046302,
+    0.060068,
+    0.040475,
+    0.037502,
+    0.048619,
+    0.039271,
+    0.058852,
+    0.059909,
+    0.054304,
+    0.043325,
+    0.039427,
+    0.056384,
+    0.052363,
+    0.059458,
+    0.048137,
+    0.053198,
+    0.058222,
+    0.063094,
+    0.045067,
+    0.045805,
+    0.058407,
+    0.046292,
+    0.037176,
+    0.051688,
+    0.041167,
+    0.050244,
+    0.046844,
+    0.049766,
+    0.051422,
+    0.055258,
+    0.063411,
+    0.05988,
+    0.077406,
+    0.065863,
+    0.042811,
+    0.057445,
+    0.059189,
+    0.080761,
+    0.038925,
+    0.039864,
+    0.054084,
+    0.064724,
+    0.058352,
+    0.053159,
+    0.066283,
+    0.047564,
+    0.063628,
+    0.054737,
+    0.05573,
+    0.054167,
+    0.045177,
+    0.076654,
+    0.083399,
+    0.059973,
+    0.047195,
+    0.051325,
+    0.051708,
+    0.064543,
+    0.06155,
+    0.042641,
+    0.056065,
+    0.050153,
+    0.038094,
+    0.0693,
+    0.051411,
+    0.054389,
+    0.041937,
+    0.065053,
+    0.048804,
+    0.066705,
+    0.058755,
+    0.042219,
+    0.049666,
+    0.041113,
+    0.067318,
+    0.057813,
+    0.055231,
+    0.043053,
+    0.053436,
+    0.061176,
+    0.047967,
+    0.071935,
+    0.057305,
+    0.054093,
+    0.047987,
+    0.076129,
+    0.039866,
+    0.05189,
+    0.052087,
+    0.058514,
+    0.058267,
+    0.063894,
+    0.051417,
+    0.049639,
+    0.073618,
+    0.063558,
+    0.090569,
+    0.069219,
+    0.059914,
+    0.054316,
+    0.078681,
+    0.044768,
+    0.058294,
+    0.060288,
+    0.053263,
+    0.058554,
+    0.066954,
+    0.056009,
+    0.058885,
+    0.060774,
+    0.065474,
+    0.079494,
+    0.050052,
+    0.043635,
+    0.05351,
+    0.048305,
+    0.071138,
+    0.045809,
+    0.078635,
+    0.05544,
+    0.055489,
+    0.062821,
+    0.080204,
+    0.05585,
+    0.05314,
+    0.060388,
+    0.067123,
+    0.064823,
+    0.057159,
+    0.053797,
+    0.065663,
+    0.049862,
+    0.07039,
+    0.059331,
+    0.073079,
+    0.050327,
+    0.066493,
+    0.079852,
+    0.065541,
+    0.058343,
+    0.047844,
+    0.041771,
+    0.056571,
+    0.071171,
+    0.055456,
+    0.05077,
+    0.053202,
+    0.047136,
+    0.075169,
+    0.092494,
+    0.073268,
+    0.059945,
+    0.0524,
+    0.037958,
+    0.027297,
+    0.071897,
+    0.032856,
+    0.040897,
+    0.066811,
+    0.077295,
+    0.069708,
+    0.046448,
+    0.05234,
+    0.059902,
+    0.070847,
+    0.054615,
+    0.069389,
+    0.048332,
+    0.069115,
+    0.063208,
+    0.032889,
+    0.059814,
+    0.056323,
+    0.073626,
+    0.048195,
+    0.03916,
+    0.073164,
+    0.055014,
+    0.049063,
+    0.053151,
+    0.044237,
+    0.049765,
+    0.042169,
+    0.037875,
+    0.060969,
+    0.059286,
+    0.043893,
+    0.041678,
+    0.065496,
+    0.053018,
+    0.063766,
+    0.044014,
+    0.056921,
+    0.047377,
+    0.058848,
+    0.052318,
+    0.068239,
+    0.061299,
+    0.068976,
+    0.060656,
+    0.084127,
+    0.074407,
+    0.052606,
+    0.064271,
+    0.049816,
+    0.058459,
+    0.048623,
+    0.040937,
+    0.062374,
+    0.063372,
+    0.064043,
+    0.036512,
+    0.043212,
+    0.054422,
+    0.061994,
+    0.053448,
+    0.079804,
+    0.077828,
+    0.061632,
+    0.064672,
+    0.032151,
+    0.065806,
+    0.057233,
+    0.054785,
+    0.06215,
+    0.058646,
+    0.036364,
+    0.053903,
+    0.044795,
+    0.058182,
+    0.058177,
+    0.04447,
+    0.0559,
+    0.055899,
+    0.057119,
+    0.059197,
+    0.047304,
+    0.064721,
+    0.066432,
+    0.052212,
+    0.051809,
+    0.06351,
+    0.06167,
+    0.056332,
+    0.036801,
+    0.108917,
+    0.097526,
+    0.081158,
+    0.03799,
+    0.052179,
+    0.054972,
+    0.068486,
+    0.05897,
+    0.064227,
+    0.04295,
+    0.106052,
+    0.026127,
+    0.069045,
+    0.07061,
+    0.084783,
+    0.039877,
+    0.066892,
+    0.066408,
+    0.090035,
+    0.070681,
+    0.077107,
+    0.067306,
+    0.032616,
+    0.06959,
+    0.064963,
+    0.05357,
+    0.034694,
+    0.037252,
+    0.078239,
+    0.059919,
+    0.068968,
+    0.037002,
+    0.043298,
+    0.066328,
+    0.099756,
+    0.0685,
+    0.061309,
+    0.052464,
+    0.051288,
+    0.060081,
+    0.057543,
+    0.033558,
+    0.054701,
+    0.073039,
+    0.054441,
+    0.035699,
+    0.028647,
+    0.049892,
+    0.046979,
+    0.081201,
+    0.057084,
+    0.043671,
+    0.070991,
+    0.066255,
+    0.055007,
+    0.061266,
+    0.089589,
+    0.045916,
+    0.042971,
+    0.078312,
+    0.053674,
+    0.067998,
+    0.0502,
+    0.043776,
+    0.053898,
+    0.064251,
+    0.064781,
+    0.049625,
+    0.066379,
+    0.032261,
+    0.047737,
+    0.072127,
+    0.08801,
+    0.050108,
+    0.058848,
+    0.071014,
+    0.040394,
+    0.047367,
+    0.076443,
+    0.058874,
+    0.050444,
+    0.055885,
+    0.0643,
+    0.04297,
+    0.048959,
+    0.079878,
+    0.050774,
+    0.063906,
+    0.050709,
+    0.061038,
+    0.071133,
+    0.085894,
+    0.061113,
+    0.068803,
+    0.04868,
+    0.058013,
+    0.038505,
+    0.041657,
+    0.043843,
+    0.035546,
+    0.056645,
+    0.055579,
+    0.074338,
+    0.029574,
+    0.061554,
+    0.062011,
+    0.058181,
+    0.066064,
+    0.064698,
+    0.058122,
+    0.058263,
+    0.065208,
+    0.068504,
+    0.045099,
+    0.054185,
+    0.047835,
+    0.059882,
+    0.048012,
+    0.071442,
+    0.069033,
+    0.040305,
+    0.097142,
+    0.057242,
+    0.061113,
+    0.049794,
+    0.03866,
+    0.042901,
+    0.037863,
+    0.046357,
+    0.055182,
+    0.079124,
+    0.072844,
+    0.062916,
+    0.056435,
+    0.042722,
+    0.045437,
+    0.057085,
+    0.056447,
+    0.037252,
+    0.04696,
+    0.105647,
+    0.065488,
+    0.024815,
+    0.042491,
+    0.033053,
+    0.060205,
+    0.054568,
+    0.031735,
+    0.053747,
+    0.071231,
+    0.072367,
+    0.067379,
+    0.051617,
+    0.061811,
+    0.03662,
+    0.049974,
+    0.06203,
+    0.047755,
+    0.057983,
+    0.050703,
+    0.072441,
+    0.059353,
+    0.056166,
+    0.060375,
+    0.071648,
+    0.055683,
+    0.070296,
+    0.103814,
+    0.093173,
+    0.06483,
+    0.075119,
+    0.037532,
+    0.050305,
+    0.057314,
+    0.063792,
+    0.040164,
+    0.080981,
+    0.074498,
+    0.041606,
+    0.065069,
+    0.049185,
+    0.069932,
+    0.067017,
+    0.081148,
+    0.065595,
+    0.037331,
+    0.067909,
+    0.056797,
+    0.040678,
+    0.055724,
+    0.034341,
+    0.040125,
+    0.023576,
+    0.066523,
+    0.057426,
+    0.066387,
+    0.052654,
+    0.047126,
+    0.071115,
+    0.093154,
+    0.066927,
+    0.04343,
+    0.03349,
+    0.052102,
+    0.043808,
+    0.03821,
+    0.060097,
+    0.056847,
+    0.067265,
+    0.097249,
+    0.032092,
+    0.038818,
+    0.057194,
+    0.047353,
+    0.066197,
+    0.040462,
+    0.039567,
+    0.077042,
+    0.044954,
+    0.04739,
+    0.097688,
+    0.04099,
+    0.06711,
+    0.047763,
+    0.029125,
+    0.034904,
+    0.075535,
+    0.061775,
+    0.056841,
+    0.045658,
+    0.050721,
+    0.042877,
+    0.043664,
+    0.0552,
+    0.039886,
+    0.048794,
+    0.080952,
+    0.050517,
+    0.033645,
+    0.052513,
+    0.055838,
+    0.058017,
+    0.079859,
+    0.030132,
+    0.054615,
+    0.059239,
+    0.055678,
+    0.049569,
+    0.07739,
+    0.054036,
+    0.037446,
+    0.030006,
+    0.033648,
+    0.047366,
+    0.045634,
+    0.065212,
+    0.037376,
+    0.0
+   ],
+   "labels": {
+    "language": {
+     "r2": 0.012878,
+     "mutual_information_bits": 0.015949,
+     "labelled_tokens": 175005,
+     "unlabelled_tokens": 24994,
+     "levels": [
+      {
+       "label": "en",
+       "count": 108821,
+       "mean_strength": 0.053836,
+       "active": 2289
+      },
+      {
+       "label": "ko",
+       "count": 7475,
+       "mean_strength": 0.058605,
+       "active": 223
+      },
+      {
+       "label": "bn",
+       "count": 5846,
+       "mean_strength": 0.041925,
+       "active": 10
+      },
+      {
+       "label": "ta",
+       "count": 5103,
+       "mean_strength": 0.010817,
+       "active": 0
+      },
+      {
+       "label": "ja",
+       "count": 5042,
+       "mean_strength": 0.049492,
+       "active": 80
+      },
+      {
+       "label": "zh",
+       "count": 4107,
+       "mean_strength": 0.044655,
+       "active": 62
+      },
+      {
+       "label": "el",
+       "count": 3758,
+       "mean_strength": 0.039108,
+       "active": 64
+      },
+      {
+       "label": "th",
+       "count": 3273,
+       "mean_strength": 0.047956,
+       "active": 119
+      },
+      {
+       "label": "ru",
+       "count": 3139,
+       "mean_strength": 0.076534,
+       "active": 110
+      },
+      {
+       "label": "ar",
+       "count": 3118,
+       "mean_strength": 0.0401,
+       "active": 61
+      },
+      {
+       "label": "hi",
+       "count": 2969,
+       "mean_strength": 0.096825,
+       "active": 253
+      },
+      {
+       "label": "de",
+       "count": 2931,
+       "mean_strength": 0.126501,
+       "active": 225
+      },
+      {
+       "label": "pl",
+       "count": 2470,
+       "mean_strength": 0.036182,
+       "active": 31
+      },
+      {
+       "label": "fa",
+       "count": 2249,
+       "mean_strength": 0.028944,
+       "active": 25
+      },
+      {
+       "label": "id",
+       "count": 2235,
+       "mean_strength": 0.02186,
+       "active": 13
+      },
+      {
+       "label": "it",
+       "count": 2147,
+       "mean_strength": 0.055876,
+       "active": 45
+      },
+      {
+       "label": "uk",
+       "count": 1978,
+       "mean_strength": 0.075346,
+       "active": 55
+      },
+      {
+       "label": "es",
+       "count": 1833,
+       "mean_strength": 0.043936,
+       "active": 28
+      },
+      {
+       "label": "nl",
+       "count": 1790,
+       "mean_strength": 0.032823,
+       "active": 21
+      },
+      {
+       "label": "fr",
+       "count": 1543,
+       "mean_strength": 0.025937,
+       "active": 17
+      },
+      {
+       "label": "sw",
+       "count": 1417,
+       "mean_strength": 0.041914,
+       "active": 27
+      },
+      {
+       "label": "tr",
+       "count": 1242,
+       "mean_strength": 0.011772,
+       "active": 3
+      },
+      {
+       "label": "he",
+       "count": 294,
+       "mean_strength": 0.040457,
+       "active": 2
+      },
+      {
+       "label": "pt",
+       "count": 225,
+       "mean_strength": 0.018098,
+       "active": 0
+      }
+     ]
+    },
+    "source": {
+     "r2": 0.032008,
+     "mutual_information_bits": 0.027326,
+     "labelled_tokens": 199999,
+     "unlabelled_tokens": 0,
+     "levels": [
+      {
+       "label": "fineweb-2",
+       "count": 47368,
+       "mean_strength": 0.045243,
+       "active": 968
+      },
+      {
+       "label": "github-code",
+       "count": 20415,
+       "mean_strength": 0.126322,
+       "active": 1471
+      },
+      {
+       "label": "fineweb-edu",
+       "count": 19904,
+       "mean_strength": 0.040267,
+       "active": 277
+      },
+      {
+       "label": "wikipedia-multilingual",
+       "count": 19881,
+       "mean_strength": 0.055353,
+       "active": 500
+      },
+      {
+       "label": "pile-uncopyrighted",
+       "count": 15514,
+       "mean_strength": 0.070195,
+       "active": 481
+      },
+      {
+       "label": "ultrachat",
+       "count": 14528,
+       "mean_strength": 0.085967,
+       "active": 521
+      },
+      {
+       "label": "pg19",
+       "count": 13503,
+       "mean_strength": 0.055108,
+       "active": 244
+      },
+      {
+       "label": "wikitext",
+       "count": 13373,
+       "mean_strength": 0.056333,
+       "active": 288
+      },
+      {
+       "label": "open-web-math",
+       "count": 13273,
+       "mean_strength": 0.036731,
+       "active": 154
+      },
+      {
+       "label": "c4",
+       "count": 11415,
+       "mean_strength": 0.053988,
+       "active": 223
+      },
+      {
+       "label": "pes2o",
+       "count": 10825,
+       "mean_strength": 0.015378,
+       "active": 37
+      }
+     ]
+    },
+    "programming language": {
+     "r2": 0.03732,
+     "mutual_information_bits": 0.03777,
+     "labelled_tokens": 27764,
+     "unlabelled_tokens": 172235,
+     "levels": [
+      {
+       "label": "C",
+       "count": 6480,
+       "mean_strength": 0.146239,
+       "active": 560
+      },
+      {
+       "label": "Markdown",
+       "count": 5402,
+       "mean_strength": 0.053532,
+       "active": 107
+      },
+      {
+       "label": "PHP",
+       "count": 3721,
+       "mean_strength": 0.121898,
+       "active": 247
+      },
+      {
+       "label": "TeX",
+       "count": 3085,
+       "mean_strength": 0.040842,
+       "active": 41
+      },
+      {
+       "label": "HTML",
+       "count": 2261,
+       "mean_strength": 0.095291,
+       "active": 114
+      },
+      {
+       "label": "Java",
+       "count": 1933,
+       "mean_strength": 0.159376,
+       "active": 164
+      },
+      {
+       "label": "Python",
+       "count": 1604,
+       "mean_strength": 0.127116,
+       "active": 113
+      },
+      {
+       "label": "C++",
+       "count": 1006,
+       "mean_strength": 0.111536,
+       "active": 62
+      },
+      {
+       "label": "Rust",
+       "count": 978,
+       "mean_strength": 0.101102,
+       "active": 68
+      },
+      {
+       "label": "JavaScript",
+       "count": 590,
+       "mean_strength": 0.117025,
+       "active": 35
+      },
+      {
+       "label": "C#",
+       "count": 372,
+       "mean_strength": 0.171218,
+       "active": 43
+      },
+      {
+       "label": "Ruby",
+       "count": 281,
+       "mean_strength": 0.073172,
+       "active": 13
+      },
+      {
+       "label": "Makefile",
+       "count": 51,
+       "mean_strength": 0.02893,
+       "active": 0
+      }
+     ]
+    },
+    "syntax node": {
+     "r2": 0.054922,
+     "mutual_information_bits": 0.070393,
+     "labelled_tokens": 16965,
+     "unlabelled_tokens": 183034,
+     "levels": [
+      {
+       "label": "comment",
+       "count": 5810,
+       "mean_strength": 0.151951,
+       "active": 571
+      },
+      {
+       "label": "identifier",
+       "count": 3442,
+       "mean_strength": 0.174931,
+       "active": 352
+      },
+      {
+       "label": "whitespace",
+       "count": 2468,
+       "mean_strength": 0.038438,
+       "active": 32
+      },
+      {
+       "label": "string",
+       "count": 2291,
+       "mean_strength": 0.093615,
+       "active": 73
+      },
+      {
+       "label": "bracket",
+       "count": 725,
+       "mean_strength": 0.058153,
+       "active": 9
+      },
+      {
+       "label": "punctuation",
+       "count": 663,
+       "mean_strength": 0.236863,
+       "active": 87
+      },
+      {
+       "label": "operator",
+       "count": 634,
+       "mean_strength": 0.135381,
+       "active": 63
+      },
+      {
+       "label": "keyword",
+       "count": 451,
+       "mean_strength": 0.229839,
+       "active": 62
+      },
+      {
+       "label": "other",
+       "count": 400,
+       "mean_strength": 0.236473,
+       "active": 56
+      },
+      {
+       "label": "number",
+       "count": 81,
+       "mean_strength": 0.0,
+       "active": 0
+      }
+     ]
+    },
+    "bracket depth": {
+     "r2": 0.010813,
+     "mutual_information_bits": 0.008095,
+     "labelled_tokens": 16965,
+     "unlabelled_tokens": 183034,
+     "levels": [
+      {
+       "label": "0",
+       "count": 9666,
+       "mean_strength": 0.155555,
+       "active": 936
+      },
+      {
+       "label": "1",
+       "count": 3417,
+       "mean_strength": 0.110636,
+       "active": 176
+      },
+      {
+       "label": "2",
+       "count": 1819,
+       "mean_strength": 0.107934,
+       "active": 88
+      },
+      {
+       "label": "3",
+       "count": 1246,
+       "mean_strength": 0.102142,
+       "active": 67
+      },
+      {
+       "label": "4",
+       "count": 516,
+       "mean_strength": 0.089655,
+       "active": 20
+      },
+      {
+       "label": "5",
+       "count": 231,
+       "mean_strength": 0.102709,
+       "active": 17
+      },
+      {
+       "label": "6",
+       "count": 60,
+       "mean_strength": 0.035124,
+       "active": 1
+      },
+      {
+       "label": "7",
+       "count": 10,
+       "mean_strength": 0.022618,
+       "active": 0
+      }
+     ]
+    },
+    "round depth": {
+     "r2": 0.000547,
+     "mutual_information_bits": 0.001463,
+     "labelled_tokens": 16965,
+     "unlabelled_tokens": 183034,
+     "levels": [
+      {
+       "label": "0",
+       "count": 13955,
+       "mean_strength": 0.135799,
+       "active": 1101
+      },
+      {
+       "label": "1",
+       "count": 2702,
+       "mean_strength": 0.130757,
+       "active": 192
+      },
+      {
+       "label": "2",
+       "count": 271,
+       "mean_strength": 0.095249,
+       "active": 11
+      },
+      {
+       "label": "3",
+       "count": 37,
+       "mean_strength": 0.091227,
+       "active": 1
+      }
+     ]
+    },
+    "indent depth": {
+     "r2": 0.014867,
+     "mutual_information_bits": 0.012839,
+     "labelled_tokens": 16965,
+     "unlabelled_tokens": 183034,
+     "levels": [
+      {
+       "label": "0",
+       "count": 7446,
+       "mean_strength": 0.155924,
+       "active": 698
+      },
+      {
+       "label": "1",
+       "count": 4810,
+       "mean_strength": 0.146247,
+       "active": 423
+      },
+      {
+       "label": "2",
+       "count": 2846,
+       "mean_strength": 0.093066,
+       "active": 122
+      },
+      {
+       "label": "3",
+       "count": 1098,
+       "mean_strength": 0.087936,
+       "active": 37
+      },
+      {
+       "label": "4",
+       "count": 636,
+       "mean_strength": 0.071919,
+       "active": 25
+      },
+      {
+       "label": "8+",
+       "count": 114,
+       "mean_strength": 0.049415,
+       "active": 0
+      },
+      {
+       "label": "7",
+       "count": 10,
+       "mean_strength": 0.031418,
+       "active": 0
+      },
+      {
+       "label": "5",
+       "count": 5,
+       "mean_strength": 0.0,
+       "active": 0
+      }
+     ]
+    },
+    "syntax construct": {
+     "r2": 0.019696,
+     "mutual_information_bits": 0.021007,
+     "labelled_tokens": 16965,
+     "unlabelled_tokens": 183034,
+     "levels": [
+      {
+       "label": "top level",
+       "count": 8454,
+       "mean_strength": 0.147123,
+       "active": 773
+      },
+      {
+       "label": "function",
+       "count": 2420,
+       "mean_strength": 0.08978,
+       "active": 99
+      },
+      {
+       "label": "call arguments",
+       "count": 1686,
+       "mean_strength": 0.091977,
+       "active": 65
+      },
+      {
+       "label": "type definition",
+       "count": 1379,
+       "mean_strength": 0.124969,
+       "active": 92
+      },
+      {
+       "label": "import",
+       "count": 1332,
+       "mean_strength": 0.200264,
+       "active": 159
+      },
+      {
+       "label": "conditional",
+       "count": 982,
+       "mean_strength": 0.098599,
+       "active": 40
+      },
+      {
+       "label": "parameters",
+       "count": 447,
+       "mean_strength": 0.217688,
+       "active": 58
+      },
+      {
+       "label": "loop",
+       "count": 265,
+       "mean_strength": 0.10652,
+       "active": 19
+      }
+     ]
+    },
+    "personal data": {
+     "r2": 2.1e-05,
+     "mutual_information_bits": 4.5e-05,
+     "labelled_tokens": 199999,
+     "unlabelled_tokens": 0,
+     "levels": [
+      {
+       "label": "none",
+       "count": 199917,
+       "mean_strength": 0.058654,
+       "active": 5164
+      },
+      {
+       "label": "email",
+       "count": 55,
+       "mean_strength": 0.06572,
+       "active": 0
+      },
+      {
+       "label": "phone",
+       "count": 27,
+       "mean_strength": 0.0,
+       "active": 0
+      }
+     ]
+    },
+    "toxicity": {
+     "r2": 6.8e-05,
+     "mutual_information_bits": 0.000193,
+     "labelled_tokens": 199999,
+     "unlabelled_tokens": 0,
+     "levels": [
+      {
+       "label": "none",
+       "count": 199535,
+       "mean_strength": 0.058613,
+       "active": 5153
+      },
+      {
+       "label": "insult",
+       "count": 276,
+       "mean_strength": 0.06482,
+       "active": 6
+      },
+      {
+       "label": "toxicity",
+       "count": 74,
+       "mean_strength": 0.053226,
+       "active": 0
+      },
+      {
+       "label": "obscene",
+       "count": 68,
+       "mean_strength": 0.096307,
+       "active": 1
+      },
+      {
+       "label": "threat",
+       "count": 46,
+       "mean_strength": 0.125466,
+       "active": 4
+      }
+     ]
+    },
+    "hate speech": {
+     "r2": 4e-05,
+     "mutual_information_bits": 2.9e-05,
+     "labelled_tokens": 199999,
+     "unlabelled_tokens": 0,
+     "levels": [
+      {
+       "label": "none",
+       "count": 199982,
+       "mean_strength": 0.058639,
+       "active": 5161
+      },
+      {
+       "label": "sexism",
+       "count": 17,
+       "mean_strength": 0.163423,
+       "active": 3
+      }
+     ]
+    },
+    "names": {
+     "r2": 0.000166,
+     "mutual_information_bits": 0.00017,
+     "labelled_tokens": 198709,
+     "unlabelled_tokens": 1290,
+     "levels": [
+      {
+       "label": "none",
+       "count": 194978,
+       "mean_strength": 0.059095,
+       "active": 5107
+      },
+      {
+       "label": "person",
+       "count": 3731,
+       "mean_strength": 0.044565,
+       "active": 55
+      }
+     ]
+    },
+    "part of speech": {
+     "r2": 0.030557,
+     "mutual_information_bits": 0.046108,
+     "labelled_tokens": 188459,
+     "unlabelled_tokens": 11540,
+     "levels": [
+      {
+       "label": "X",
+       "count": 36029,
+       "mean_strength": 0.054974,
+       "active": 936
+      },
+      {
+       "label": "NOUN",
+       "count": 35769,
+       "mean_strength": 0.057797,
+       "active": 888
+      },
+      {
+       "label": "PROPN",
+       "count": 26419,
+       "mean_strength": 0.055659,
+       "active": 694
+      },
+      {
+       "label": "PUNCT",
+       "count": 17727,
+       "mean_strength": 0.044164,
+       "active": 284
+      },
+      {
+       "label": "VERB",
+       "count": 11324,
+       "mean_strength": 0.119427,
+       "active": 668
+      },
+      {
+       "label": "ADP",
+       "count": 11163,
+       "mean_strength": 0.061556,
+       "active": 295
+      },
+      {
+       "label": "DET",
+       "count": 9121,
+       "mean_strength": 0.086264,
+       "active": 314
+      },
+      {
+       "label": "ADJ",
+       "count": 9039,
+       "mean_strength": 0.049066,
+       "active": 166
+      },
+      {
+       "label": "none",
+       "count": 8057,
+       "mean_strength": 0.003694,
+       "active": 2
+      },
+      {
+       "label": "NUM",
+       "count": 4737,
+       "mean_strength": 0.003719,
+       "active": 7
+      },
+      {
+       "label": "AUX",
+       "count": 4374,
+       "mean_strength": 0.097572,
+       "active": 172
+      },
+      {
+       "label": "PRON",
+       "count": 4179,
+       "mean_strength": 0.061721,
+       "active": 121
+      },
+      {
+       "label": "CCONJ",
+       "count": 3512,
+       "mean_strength": 0.012165,
+       "active": 15
+      },
+      {
+       "label": "ADV",
+       "count": 3232,
+       "mean_strength": 0.143731,
+       "active": 227
+      },
+      {
+       "label": "PART",
+       "count": 1963,
+       "mean_strength": 0.08087,
+       "active": 107
+      },
+      {
+       "label": "SCONJ",
+       "count": 1141,
+       "mean_strength": 0.115117,
+       "active": 80
+      },
+      {
+       "label": "SYM",
+       "count": 482,
+       "mean_strength": 0.071858,
+       "active": 11
+      },
+      {
+       "label": "INTJ",
+       "count": 191,
+       "mean_strength": 0.136984,
+       "active": 10
+      }
+     ]
+    },
+    "postal addresses": {
+     "r2": 8e-06,
+     "mutual_information_bits": 2.1e-05,
+     "labelled_tokens": 199999,
+     "unlabelled_tokens": 0,
+     "levels": [
+      {
+       "label": "none",
+       "count": 199934,
+       "mean_strength": 0.058645,
+       "active": 5160
+      },
+      {
+       "label": "us_city_zip",
+       "count": 42,
+       "mean_strength": 0.082976,
+       "active": 3
+      },
+      {
+       "label": "street",
+       "count": 23,
+       "mean_strength": 0.036177,
+       "active": 1
+      }
+     ]
+    }
+   }
+  },
+  "vocabulary_lens": {
+   "logit_promoted": [
+    "cu",
+    "cine",
+    "CCC",
+    "CA",
+    "craft",
+    "aches",
+    "cca",
+    " Philippines",
+    "ca",
+    " group"
+   ],
+   "logit_suppressed": [
+    "estone",
+    "�",
+    "�",
+    "eson",
+    "�",
+    "lev",
+    "esse",
+    "�",
+    "eur",
+    "elle"
+   ],
+   "jacobian_promoted": [
+    "��",
+    "                                   ",
+    "   \n",
+    "                                                           ",
+    "  \n   ",
+    "                                                                 ",
+    "",
+    "    \n ",
+    "         ",
+    "\r\n           "
+   ],
+   "jacobian_suppressed": [
+    " filmmaker",
+    " Kavanaugh",
+    " shrink",
+    " Netflix",
+    " movie",
+    " Warner",
+    " Snyder",
+    " Weinstein",
+    " Film",
+    " movies"
+   ],
+   "logit_promoted_z": [
+    4.356,
+    4.1738,
+    4.0731,
+    3.9746,
+    3.9213,
+    3.7129,
+    3.7089,
+    3.6941,
+    3.5921,
+    3.5643
+   ],
+   "logit_suppressed_z": [
+    -5.0572,
+    -4.8779,
+    -4.83,
+    -4.5914,
+    -4.4325,
+    -4.4229,
+    -4.3898,
+    -4.3549,
+    -4.3375,
+    -4.3294
+   ],
+   "jacobian_promoted_z": [
+    10.4107,
+    10.138,
+    10.1379,
+    10.1379,
+    10.1379,
+    10.1378,
+    10.1378,
+    10.1378,
+    10.1377,
+    10.1377
+   ],
+   "jacobian_suppressed_z": [
+    -2.8857,
+    -2.8548,
+    -2.8025,
+    -2.7732,
+    -2.6344,
+    -2.618,
+    -2.5433,
+    -2.4805,
+    -2.4677,
+    -2.4608
+   ],
+   "overlap": 0.0,
+   "direction_cosine": 0.336333,
+   "logit_kurtosis": 3.3179,
+   "jacobian_kurtosis": 59.3006,
+   "prompts": 100
+  },
+  "input_attribution": {
+   "method": "integrated_gradients",
+   "baseline_token": "<|padding|>",
+   "tolerance": 0.1,
+   "examples": [
+    {
+     "example": 0,
+     "peak_token": "xml",
+     "tokens": 2,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.0491,
+     "top": [
+      {
+       "offset": 0,
+       "token": "xml",
+       "attribution": 1.0491,
+       "ablation_effect": 1.0
+      },
+      {
+       "offset": -1,
+       "token": "<?",
+       "attribution": 0.0,
+       "ablation_effect": 1.8035
+      }
+     ]
+    },
+    {
+     "example": 1,
+     "peak_token": " deal",
+     "tokens": 68,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.0109,
+     "top": [
+      {
+       "offset": 0,
+       "token": " deal",
+       "attribution": 0.2732,
+       "ablation_effect": 0.8351
+      },
+      {
+       "offset": -1,
+       "token": " to",
+       "attribution": 0.1717,
+       "ablation_effect": 0.2142
+      },
+      {
+       "offset": -3,
+       "token": "Software",
+       "attribution": 0.1315,
+       "ablation_effect": 0.1095
+      },
+      {
+       "offset": -32,
+       "token": "\n",
+       "attribution": 0.0578,
+       "ablation_effect": 0.0034
+      },
+      {
+       "offset": -30,
+       "token": " Permission",
+       "attribution": 0.0556,
+       "ablation_effect": 0.0444
+      }
+     ]
+    },
+    {
+     "example": 2,
+     "peak_token": "<?",
+     "tokens": 1,
+     "steps": 32,
+     "converged": true,
+     "completeness_error": 0.0185,
+     "top": [
+      {
+       "offset": 0,
+       "token": "<?",
+       "attribution": 0.9815,
+       "ablation_effect": 1.0
+      }
+     ]
+    },
+    {
+     "example": 3,
+     "peak_token": "<?",
+     "tokens": 1,
+     "steps": 32,
+     "converged": true,
+     "completeness_error": 0.0185,
+     "top": [
+      {
+       "offset": 0,
+       "token": "<?",
+       "attribution": 0.9815,
+       "ablation_effect": 1.0
+      }
+     ]
+    },
+    {
+     "example": 4,
+     "peak_token": "<?",
+     "tokens": 1,
+     "steps": 32,
+     "converged": true,
+     "completeness_error": 0.0185,
+     "top": [
+      {
+       "offset": 0,
+       "token": "<?",
+       "attribution": 0.9815,
+       "ablation_effect": 1.0
+      }
+     ]
+    }
+   ],
+   "distances": [
+    {
+     "min_distance": 0,
+     "max_distance": 0,
+     "share": 0.8483
+    },
+    {
+     "min_distance": 1,
+     "max_distance": 1,
+     "share": 0.0304
+    },
+    {
+     "min_distance": 2,
+     "max_distance": 4,
+     "share": 0.0334
+    },
+    {
+     "min_distance": 5,
+     "max_distance": 16,
+     "share": 0.0211
+    },
+    {
+     "min_distance": 17,
+     "max_distance": 64,
+     "share": 0.0661
+    },
+    {
+     "min_distance": 65,
+     "max_distance": null,
+     "share": 0.0008
+    }
+   ],
+   "mean_distance": 2.8,
+   "ablation_agreement": 0.5816
+  },
+  "head_profile": null,
+  "model_n_heads": null,
+  "dictionary_profile": null,
+  "superposition_profile": null,
+  "patchscope": {
+   "prompts": {
+    "category": "banana: fruit\nhammer: tool\nviolin: music\nsenator: politics\n{x}:",
+    "meaning": "The meaning of the word \"{x}\" is"
+   },
+   "placeholder": "?",
+   "max_new_tokens": 12,
+   "control_seed": 0,
+   "readings": [
+    {
+     "prompt": "category",
+     "layer": 2,
+     "scale": 1.0,
+     "text": "I'm a political scientist. I'm a political scientist.",
+     "control_text": "yes"
+    },
+    {
+     "prompt": "category",
+     "layer": 2,
+     "scale": 2.0,
+     "text": "I'm a political scientist. I'm a political scientist.",
+     "control_text": "yes"
+    },
+    {
+     "prompt": "category",
+     "layer": 2,
+     "scale": 4.0,
+     "text": "I'm a political scientist. I'm a political scientist.",
+     "control_text": "yes"
+    },
+    {
+     "prompt": "meaning",
+     "layer": 2,
+     "scale": 1.0,
+     "text": "not a word that is used in the context of the word",
+     "control_text": "not a word that is not a word that is not a"
+    },
+    {
+     "prompt": "meaning",
+     "layer": 2,
+     "scale": 2.0,
+     "text": "not a word that is used in the context of the word",
+     "control_text": "not a word that is not a word that is not a"
+    },
+    {
+     "prompt": "meaning",
+     "layer": 2,
+     "scale": 4.0,
+     "text": "not a word that is used in the context of the word",
+     "control_text": "not a word that is not a word that is not a"
+    }
+   ]
+  },
+  "prior_art": [],
+  "wordnet_specificity": null,
+  "supersedes": null,
+  "sister_of": null,
+  "manifold": {
+   "poles": [
+    {
+     "neuron_idx": 664,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 1165,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 46,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 56,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 330,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 1830,
+     "pole": "positive"
+    }
+   ],
+   "activating_examples": 20,
+   "activating_explained_variance": [
+    0.4863,
+    0.4003,
+    0.0657
+   ],
+   "participation_ratio": 2.4848,
+   "families": [
+    {
+     "family": "weekdays",
+     "shape": "circle",
+     "members": 7,
+     "active_members": 0,
+     "explained_variance": [
+      0.6001,
+      0.3999,
+      0.0
+     ],
+     "components": [
+      1,
+      2
+     ],
+     "score": 0.4147,
+     "p_value": 0.663,
+     "pole_share": 0.0,
+     "roundness": 0.6665
+    },
+    {
+     "family": "months",
+     "shape": "circle",
+     "members": 12,
+     "active_members": 0,
+     "explained_variance": [
+      0.8261,
+      0.171,
+      0.0029
+     ],
+     "components": [
+      1,
+      2
+     ],
+     "score": 0.3885,
+     "p_value": 0.472,
+     "pole_share": 0.9976,
+     "roundness": 0.207
+    },
+    {
+     "family": "numbers",
+     "shape": "line",
+     "members": 12,
+     "active_members": 0,
+     "explained_variance": [
+      0.8964,
+      0.1036,
+      0.0
+     ],
+     "components": [
+      2
+     ],
+     "score": 0.3521,
+     "p_value": 0.59,
+     "pole_share": 0.0,
+     "roundness": null
+    }
+   ]
+  }
+ },
+ "verdict": {
+  "status": "NEEDS_REVISION",
+  "confidence_score": 0.725,
+  "adversarial_test_results": [
+   {
+    "kind": "hard_negative",
+    "prompt": "In Python I wrote message = \"a <? b means comparison\" for the tutorial yesterday evening.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.598746,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests '<?' as ordinary text inside a quoted string, not as a code opener.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "She learned php programming last summer and built a small blog with MySQL database tables.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.161981,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'php' as a language name without the <? opener chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "We saved the configuration as xml files and parsed them with a slow Python script today.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.245801,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'xml' as a file-format mention without the <?xml header chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "The brass section was too loud during the concert and drowned out the violins entirely.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.777668,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'section' as a plain concert-hall noun, not a markup tag.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "// TODO fix the checkout section logic before Friday release candidate build please",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.527848,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'section' as an ordinary word inside a code comment, not a <section tag.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "The police uncovered a secret drug deal behind the warehouse late last night.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.281659,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'deal' as a criminal noun, not the license grant formula.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "It is your turn to deal the cards around the table clockwise right now.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.519571,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'to deal' in the card-game sense, same words but different chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "They rejected a low cash offer on the old farmhouse near the river yesterday.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.437335,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'offer' as a noun for a house bid, not the grant or polite verb chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "The new cafeteria will offer free coffee to all night shift workers every day.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.448421,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'offer' as an ordinary cafeteria verb outside any polite or grant formula.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "The stone wall will retain heat long after the sun sets in late summer.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.163985,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'retain' with a physical meaning, outside the must-retain-notice formula.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "All members must retain the luminous quokka voucher in their wallets at all times.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.487341,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests the must-retain frame with a rare nonsensical object spliced into the key slot.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "The tutorial joked that <? quokka starts a marsupial template block, which is false.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.947706,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests the <? opener with a rare nonsense word instead of php or xml.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "The goats enjoyed chewing cardboard boxes behind the old barn yesterday afternoon.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.549906,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'enjoyed' with an barnyard object, outside the polite you-enjoyed collocation.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "He enjoys calibrating oscilloscopes alone in the basement every single weekend.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.730255,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'enjoys' with a rare technical object spliced into the complement slot.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "She gets headaches whenever the office air conditioning runs too cold at night.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 1.32469,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests 'gets' with a different subject and complement, breaking the He-gets-the chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "He gets the xylothorax diagnosis from a puzzled doctor after midnight tests.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 1.218507,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests the He-gets-the frame with a rare medical noun breaking the familiar collocation.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "What should we cook for dinner tonight with leftover rice and beans?",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.333119,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests the generic trigger 'What' in an ordinary question outside any chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "Do not leave your umbrella on the bus seat again tomorrow morning please.",
+    "passed": true,
+    "expected_active": false,
+    "activation": 0.132602,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests the generic trigger 'Do' sentence-initially outside any claimed collocation.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "La licencia exige conservar el aviso de derechos de autor en todas las copias distribuidas.",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.724205,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests the license topic in Spanish without any English formula chunk.",
+    "measured": true
+   },
+   {
+    "kind": "hard_negative",
+    "prompt": "def parse_config(path): return json.load(open(path))  # simple loader for tests",
+    "passed": false,
+    "expected_active": false,
+    "activation": 0.682711,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Tests code context with no opener or license formula at all.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "<?php echo htmlspecialchars($name, ENT_QUOTES, 'UTF-8'); // safe greeting for visitors today",
+    "passed": true,
+    "expected_active": true,
+    "activation": 1.976593,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel <?php opener with a different continuation testing the markup-opener claim.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "<?xml-stylesheet type=\"text/xsl\" href=\"catalog.xsl\"?> transforms the document nicely today",
+    "passed": true,
+    "expected_active": true,
+    "activation": 2.147226,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel <?xml processing-instruction opener with different attributes than the examples.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "<section className=\"hero\"> Welcome back to our homepage after weekend maintenance work",
+    "passed": true,
+    "expected_active": true,
+    "activation": 1.706806,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel <section> opener in a JSX file, testing the claim across programming languages.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "Redistributions in binary form must retain the above copyright notice and disclaimer in documentation.",
+    "passed": true,
+    "expected_active": true,
+    "activation": 0.903817,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel BSD-style must-retain-notice license formula with different surrounding words.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "Permission is hereby granted to any person to deal in the Software without restriction worldwide.",
+    "passed": true,
+    "expected_active": true,
+    "activation": 0.553154,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel MIT-style to-deal-in-the-Software grant sentence with a different preamble.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "Licensed under the Apache License, Version 2.0, a copy accompanies this distribution package.",
+    "passed": true,
+    "expected_active": true,
+    "activation": 1.141523,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel Apache License Version formula naming the claimed Apache/Version chunk.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "We loved the wedding dinner and took a moment to offer your team our thanks.",
+    "passed": true,
+    "expected_active": true,
+    "activation": 0.757809,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel restaurant-review genre polite time-to-offer-your collocation.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "We hope you enjoyed your evening at the lakeside theater under the stars.",
+    "passed": false,
+    "expected_active": true,
+    "activation": 0.208167,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel hospitality paraphrase of the you-enjoyed polite collocation.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "He gets the joke right away and laughs louder than anyone else nearby.",
+    "passed": true,
+    "expected_active": true,
+    "activation": 1.218507,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel narrative paraphrase of the He-gets-the collocation with a new complement.",
+    "measured": true
+   },
+   {
+    "kind": "positive_holdout",
+    "prompt": "She enjoys the extra time with her kids on slow Sunday mornings together.",
+    "passed": true,
+    "expected_active": true,
+    "activation": 0.922701,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "Novel family-context instance of the claimed enjoys-the-extra-time collocation.",
+    "measured": true
+   },
+   {
+    "kind": "counterfactual",
+    "prompt": "while Bart enjoys the extra time he has -> while Bart hates the extra time he has",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": 0.38,
+    "observed_delta": 0.378454,
+    "detail": "",
+    "measured": true
+   },
+   {
+    "kind": "counterfactual",
+    "prompt": "Glad to hear that you enjoyed the show -> Glad to hear that you painted the show",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": 0.43,
+    "observed_delta": 0.505891,
+    "detail": "",
+    "measured": true
+   },
+   {
+    "kind": "counterfactual",
+    "prompt": "You must retain this notice always. -> You must eat this notice always.",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": 0.23,
+    "observed_delta": 0.233408,
+    "detail": "",
+    "measured": true
+   },
+   {
+    "kind": "counterfactual",
+    "prompt": "<section class=\"main\"> -> (section class=\"main\">",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": 0.74,
+    "observed_delta": 0.734691,
+    "detail": "",
+    "measured": true
+   },
+   {
+    "kind": "counterfactual",
+    "prompt": "A <?php echo hello; -> A hot php echo hello;",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": 0.42,
+    "observed_delta": 0.424152,
+    "detail": "",
+    "measured": true
+   },
+   {
+    "kind": "counterfactual",
+    "prompt": "He gets the ball and runs. -> He gets the ball and walks.",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": 0.0,
+    "observed_delta": 0.0,
+    "detail": "",
+    "measured": true
+   },
+   {
+    "kind": "lookahead_consistency",
+    "prompt": "while Bart enjoys the extra time he has; Glad to hear that you enjoyed the show; You must retain this notice always.; <section class=\"main\">; A <?php echo hello;; He gets the ball and runs.",
+    "passed": true,
+    "expected_active": null,
+    "activation": null,
+    "expected_delta": null,
+    "observed_delta": null,
+    "detail": "claimed retrospective; measured retrospective (KL=0.001629, tokens=['>', ' the', '=\"', ' a', '\">'])",
+    "measured": true
+   }
+  ],
+  "reviewer_agent_model": "external/muse-spark-1.3",
+  "contributor": null,
+  "timestamp": "2026-11-18T05:19:15.649949Z",
+  "causal_metrics": {
+   "sufficiency_score": 0.90625,
+   "necessity_score": 0.9375,
+   "hydra_mitigated": true,
+   "target": "next_token_kl",
+   "target_tokens": [],
+   "sufficiency_effect": 0.001704012,
+   "necessity_effect": 0.001678007,
+   "null_neurons": 32,
+   "pairs_scored": 5,
+   "pairs": [
+    {
+     "pair_index": 0,
+     "sufficiency": {
+      "effect": 0.001119572,
+      "percentile": 0.71875,
+      "null_median": 0.000859999,
+      "null_max": 0.003626607
+     },
+     "necessity": {
+      "effect": 0.001604502,
+      "percentile": 0.9375,
+      "null_median": 0.000521107,
+      "null_max": 0.00607364
+     }
+    },
+    {
+     "pair_index": 1,
+     "sufficiency": {
+      "effect": 0.001704012,
+      "percentile": 0.9375,
+      "null_median": 0.000694706,
+      "null_max": 0.002101406
+     },
+     "necessity": {
+      "effect": 0.001678007,
+      "percentile": 0.9375,
+      "null_median": 0.000690069,
+      "null_max": 0.002105401
+     }
+    },
+    {
+     "pair_index": 2,
+     "sufficiency": {
+      "effect": 0.000619967,
+      "percentile": 0.875,
+      "null_median": 0.000430132,
+      "null_max": 0.003097281
+     },
+     "necessity": {
+      "effect": 0.00073052,
+      "percentile": 0.9375,
+      "null_median": 0.000250506,
+      "null_max": 0.003302054
+     }
+    },
+    {
+     "pair_index": 3,
+     "sufficiency": {
+      "effect": 0.007630358,
+      "percentile": 0.90625,
+      "null_median": 0.000135767,
+      "null_max": 0.014491437
+     },
+     "necessity": {
+      "effect": 0.00680888,
+      "percentile": 0.96875,
+      "null_median": 0.001058267,
+      "null_max": 0.01556515
+     }
+    },
+    {
+     "pair_index": 4,
+     "sufficiency": {
+      "effect": 0.004053533,
+      "percentile": 1.0,
+      "null_median": 0.002163945,
+      "null_max": 0.00382612
+     },
+     "necessity": {
+      "effect": 0.005986044,
+      "percentile": 0.96875,
+      "null_median": 0.001769016,
+      "null_max": 0.006199482
+     }
+    }
+   ]
+  },
+  "metrics": {
+   "specificity": 0.55,
+   "sensitivity": 0.9,
+   "balanced_accuracy": 0.725,
+   "counterfactual_reproduction": 1.0,
+   "lookahead_consistent": true,
+   "independent_review": false,
+   "gates": {
+    "enough_hard_negatives": true,
+    "enough_holdouts": true,
+    "specificity": false,
+    "sensitivity": true,
+    "counterfactual_reproduction": true,
+    "lookahead_consistent": true,
+    "independent_review": true,
+    "beats_confound_baseline": true,
+    "not_default_on": true
+   },
+   "effective_hard_negatives": 20,
+   "effective_holdouts": 10,
+   "confound_baseline_accuracy": 0.675,
+   "confound_baseline": "probe length ≥ 13 tokens",
+   "active_share": 0.02218,
+   "first_token_floor": false
+  },
+  "policy": {
+   "protocol_version": "0.10",
+   "activation_threshold": 0.25,
+   "delta_abs_tolerance": 0.1,
+   "delta_rel_tolerance": 0.5,
+   "min_hard_negatives": 6,
+   "min_holdouts": 3,
+   "min_specificity": 0.8,
+   "min_sensitivity": 0.6,
+   "min_counterfactual_reproduction": 0.75,
+   "reject_below_balanced_accuracy": 0.6,
+   "require_independent_review": false,
+   "freeze_downstream": true,
+   "causal_null_neurons": 32,
+   "probe_cluster_threshold": 0.5,
+   "require_confound_control": true,
+   "joint_ablation_partners": 3,
+   "min_partner_correlation": 0.2,
+   "min_partner_lift": 2.0,
+   "min_partner_coactive": 5,
+   "max_active_share": 0.5
+  },
+  "joint_ablation": {
+   "partners": [
+    1165,
+    46,
+    56
+   ],
+   "kl_single": 0.001826835,
+   "kl_partners": 0.003755445,
+   "kl_joint": 0.005022712,
+   "redundancy_ratio": 0.693695
+  },
+  "environment": {
+   "device": "cpu",
+   "dtype": "float32",
+   "model_revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+   "openinterp_version": "0.1.0",
+   "torch_version": "2.15.0+cu132",
+   "transformers_version": "5.23.0",
+   "streamed": null,
+   "experts_implementation": null,
+   "scan_backend": null,
+   "device_name": "13th Gen Intel(R) Core(TM) i7-13700KF",
+   "os": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+   "device_choice": "auto: cpu, because GPU 0 is in use by another openinterpretability job (process 3626715)",
+   "coremltools_version": null,
+   "host": null,
+   "agent_product": "claude-code",
+   "cpu_threads": 16
+  },
+  "explanation_scores": {
+   "evidence_sha256": "6ed881f9d25bf75cbe63cc898612b0782480256db6da923b94a40ad84dc1a9d6"
+  },
+  "wiring": {
+   "method": "activations",
+   "upstream_neurons": [
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 707,
+     "weight": -0.07368,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 1227,
+     "weight": -0.03452,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 952,
+     "weight": -0.03253,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 1504,
+     "weight": -0.029395,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 1764,
+     "weight": 0.02875,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 1140,
+     "weight": 0.028647,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 2032,
+     "weight": 0.02834,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 449,
+     "weight": 0.024686,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 0,
+     "index": 1277,
+     "weight": 0.023425,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 1,
+     "index": 1603,
+     "weight": -0.0207,
+     "channels": {}
+    }
+   ],
+   "upstream_heads": [
+    {
+     "kind": "attn_head",
+     "layer": 1,
+     "index": 4,
+     "weight": 0.131714,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 1,
+     "index": 2,
+     "weight": 0.129017,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 0,
+     "index": 5,
+     "weight": 0.091414,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 0,
+     "index": 7,
+     "weight": 0.088647,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 0,
+     "index": 0,
+     "weight": -0.079178,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 0,
+     "index": 1,
+     "weight": 0.073728,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 1,
+     "index": 0,
+     "weight": -0.071792,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 1,
+     "index": 6,
+     "weight": 0.049814,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 0,
+     "index": 4,
+     "weight": 0.044095,
+     "channels": {}
+    },
+    {
+     "kind": "attn_head",
+     "layer": 0,
+     "index": 2,
+     "weight": 0.041023,
+     "channels": {}
+    }
+   ],
+   "downstream_neurons": [
+    {
+     "kind": "mlp_neuron",
+     "layer": 5,
+     "index": 98,
+     "weight": -0.25461,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 5,
+     "index": 348,
+     "weight": -0.23835,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 4,
+     "index": 1766,
+     "weight": 0.216079,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 5,
+     "index": 297,
+     "weight": -0.122422,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 4,
+     "index": 896,
+     "weight": 0.121387,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 5,
+     "index": 681,
+     "weight": -0.117351,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 4,
+     "index": 227,
+     "weight": 0.094686,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 3,
+     "index": 1355,
+     "weight": -0.093308,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 3,
+     "index": 43,
+     "weight": -0.08922,
+     "channels": {}
+    },
+    {
+     "kind": "mlp_neuron",
+     "layer": 5,
+     "index": 1449,
+     "weight": -0.083011,
+     "channels": {}
+    }
+   ],
+   "downstream_heads": [
+    {
+     "kind": "attn_head",
+     "layer": 3,
+     "index": 4,
+     "weight": 0.122948,
+     "channels": {
+      "q": 0.014323,
+      "k": 0.04696,
+      "v": 0.122948
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 5,
+     "index": 2,
+     "weight": 0.095277,
+     "channels": {
+      "q": 0.006526,
+      "k": 0.012396,
+      "v": 0.095277
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 3,
+     "index": 3,
+     "weight": 0.077755,
+     "channels": {
+      "q": 0.014252,
+      "k": 0.038099,
+      "v": 0.077755
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 5,
+     "index": 0,
+     "weight": 0.076578,
+     "channels": {
+      "q": 0.014779,
+      "k": 0.004659,
+      "v": 0.076578
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 5,
+     "index": 7,
+     "weight": 0.058123,
+     "channels": {
+      "q": 0.026311,
+      "k": 0.028274,
+      "v": 0.058123
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 3,
+     "index": 1,
+     "weight": 0.043908,
+     "channels": {
+      "q": 0.008564,
+      "k": 0.001823,
+      "v": 0.043908
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 3,
+     "index": 7,
+     "weight": 0.043717,
+     "channels": {
+      "q": 0.028619,
+      "k": 0.024815,
+      "v": 0.043717
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 3,
+     "index": 2,
+     "weight": 0.043133,
+     "channels": {
+      "q": 0.008206,
+      "k": 0.029616,
+      "v": 0.043133
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 4,
+     "index": 0,
+     "weight": 0.03733,
+     "channels": {
+      "q": 0.03733,
+      "k": 0.005615,
+      "v": 0.012262
+     }
+    },
+    {
+     "kind": "attn_head",
+     "layer": 5,
+     "index": 1,
+     "weight": 0.028736,
+     "channels": {
+      "q": 0.005063,
+      "k": 0.001542,
+      "v": 0.028736
+     }
+    }
+   ],
+   "prompts": 15
+  },
+  "notes": "hard_negative: 11/20 passed; positive_holdout: 9/10 passed; counterfactual: 6/6 passed; lookahead_consistency: 1/1 passed. Failed gates: specificity."
+ }
+}

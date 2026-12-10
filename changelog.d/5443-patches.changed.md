@@ -1,0 +1,1 @@
+- **Patches docstrings:** Described every argument in `openinterpretability/patches/`, wrote 30 missing private docstrings, and removed 91 baseline entries (`openinterpretability/patches/`, `scripts/docstring_args_baseline.txt`, `scripts/body_comments_baseline.txt`, #5443).

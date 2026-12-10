@@ -44,6 +44,10 @@ def members_of(model: ModelNode, unit: UnitNode) -> list[Member]:
     """The members of the superposition ``unit``, from its newest record, by |weight|.
 
     It also keeps that record's profile on ``unit``, for its method and source.
+
+    Args:
+        model: The model node whose slug builds each member neuron's href.
+        unit: The superposition unit whose newest experiment holds the profile.
     """
     newest = max(unit.experiments, key=lambda e: (e.record.verdict.timestamp, e.id))
     profile = unit.profile = newest.record.submission.superposition_profile
@@ -76,6 +80,9 @@ def add_members(models: Sequence[ModelNode]) -> None:
     ``member_count`` says how many there are in all. A kept member neuron with no
     experiment of its own gets a unit with no experiments in its layer's ``members``. The
     site renders that unit as a short page.
+
+    Args:
+        models: The model tree nodes whose superpositions and member neurons to link.
     """
     for model in models:
         for layer in model.layers:
@@ -90,7 +97,13 @@ def add_members(models: Sequence[ModelNode]) -> None:
 
 
 def _neuron(model: ModelNode, layer: LayerNode, member: Member) -> UnitNode:
-    """The member's neuron unit: its studied unit, else its page with no experiment."""
+    """The member's neuron unit: its studied unit, else its page with no experiment.
+
+    Args:
+        model: The model node that owns ``layer``.
+        layer: The layer node searched for an existing neuron or updated with a new one.
+        member: The superposition member specifying neuron index and href.
+    """
     for neuron in [*layer.neurons, *layer.members]:
         if neuron.idx == member.neuron_idx:
             return neuron
@@ -106,6 +119,10 @@ def count_pageless_neurons(totals: dict, models: Sequence[ModelNode]) -> None:
     The registry query counts only neurons with an experiment. This adds the neurons whose
     scans all stopped, and the superposition members with no experiment or stopped scan.
     ``totals["member_only"]`` is the number of those members.
+
+    Args:
+        totals: The home-page totals mapping updated in place with ``member_only`` and ``neurons``.
+        models: The model tree nodes whose layers supply stopped and member-only counts.
     """
     layers = [layer for m in models for layer in m.layers]
     totals["member_only"] = sum(layer.member_only for layer in layers)

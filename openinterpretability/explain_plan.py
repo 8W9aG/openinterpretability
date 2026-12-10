@@ -69,7 +69,13 @@ class Plan:
 
 
 def audit_command(model: str, unit: tuple[int, int, str], window: int | None) -> str:
-    """The audit of an unstudied pole or head, chosen by attribution."""
+    """The audit of an unstudied pole or head, chosen by attribution.
+
+    Args:
+        model: HuggingFace model name or local path.
+        unit: Tuple of ``(layer, index, pole)`` identifying the pole or head.
+        window: Context window length in tokens, or ``None`` for the default.
+    """
     layer, index, pole = unit
     which = f"--head {int(index)}" if pole == HEAD else f"--neuron {int(index)} --pole {pole}"
     if pole not in (HEAD, "positive", "negative"):
@@ -82,7 +88,13 @@ def audit_command(model: str, unit: tuple[int, int, str], window: int | None) ->
 
 
 def _follow_up(state, slugs: set[str], now: datetime):
-    """The planner's heaviest follow-up on a studied unit, or None."""
+    """The planner's heaviest follow-up on a studied unit, or None.
+
+    Args:
+        state: Recorded experiment state for the unit.
+        slugs: Existing record slugs in the wiki directory.
+        now: Reference timestamp for follow-up scheduling.
+    """
     from openinterpretability.planner import candidates_for
 
     found = list(candidates_for(state, slugs, (), now))
@@ -90,7 +102,17 @@ def _follow_up(state, slugs: set[str], now: datetime):
 
 
 def _unit(model, unit, status, states, window, slugs, now):
-    """``(draw, rationale, commands)`` for one unexplained unit, or the reason it is blocked."""
+    """``(draw, rationale, commands)`` for one unexplained unit, or the reason it is blocked.
+
+    Args:
+        model: HuggingFace model name or local path.
+        unit: Tuple of ``(layer, index, pole)`` identifying the pole or head.
+        status: Current explanation status of the unit.
+        states: Mapping from unit slug to recorded experiment state.
+        window: Context window length in tokens, or ``None`` for the default.
+        slugs: Existing record slugs in the wiki directory.
+        now: Reference timestamp for follow-up scheduling.
+    """
     from openinterpretability.explain import _slug
 
     if status == "stopped":
@@ -99,6 +121,10 @@ def _unit(model, unit, status, states, window, slugs, now):
         why = "unstudied; the answer chose it, so the audit records selection attribution"
         return "explore", why, [audit_command(model, unit, window)]
     state = states.get(_slug(model, unit))
+    # An exhausted unit keeps small follow-ups, such as a re-evaluation, but `next` never draws
+    # it for a plan (#8947). So it is blocked, and the plan chooses other units (#9920).
+    if state is not None and state.exhausted:
+        return f"{status}, and {state.exhausted}"
     best = _follow_up(state, slugs, now) if state is not None else None
     if best is None:
         return f"{status}, and the planner has no follow-up for it"
@@ -106,6 +132,11 @@ def _unit(model, unit, status, states, window, slugs, now):
 
 
 def _label(unit) -> str:
+    """Format a ``(layer, index, pole)`` key as a unit label.
+
+    Args:
+        unit: Tuple of ``(layer, index, pole)`` identifying the pole or head.
+    """
     from openinterpretability.explain import PoleAttribution
 
     return PoleAttribution(*unit, 0.0, 0.0).label
@@ -113,7 +144,17 @@ def _label(unit) -> str:
 
 def plan(result, states: dict, model: str, *, target: float = TARGET, window=None,
          groups=(), now: datetime | None = None) -> Plan:  # fmt: skip
-    """The experiments that raise ``result``'s explained share to ``target`` (module docstring)."""
+    """The experiments that raise ``result``'s explained share to ``target`` (module docstring).
+
+    Args:
+        result: Attribution result for the prompt.
+        states: Mapping from unit slug to recorded experiment state.
+        model: HuggingFace model name or local path.
+        target: Target share of attribution for the plan.
+        window: Context window length in tokens, or ``None`` for the default.
+        groups: Superposition and circuit definitions active on the prompt.
+        now: Reference timestamp for follow-up scheduling, or ``None``.
+    """
     now = now or datetime.now(UTC)
     total = sum(share for _, share, _, _ in result.order) or 1.0
     explained = result.verified_share
@@ -142,7 +183,11 @@ def plan(result, states: dict, model: str, *, target: float = TARGET, window=Non
 
 
 def _membership(groups) -> dict:
-    """Each unit key → the names of the groups that hold it."""
+    """Each unit key → the names of the groups that hold it.
+
+    Args:
+        groups: Superposition and circuit definitions with ``units`` and ``name`` fields.
+    """
     out: dict = {}
     for g in groups:
         for unit in g.units:
@@ -151,7 +196,17 @@ def _membership(groups) -> dict:
 
 
 def plan_groups(result, groups, states, model, window, slugs, now) -> list[PlannedExperiment]:
-    """An experiment for each superposition and circuit that carries the answer, unverified."""
+    """An experiment for each superposition and circuit that carries the answer, unverified.
+
+    Args:
+        result: Attribution result for the prompt.
+        groups: Superposition and circuit definitions active on the prompt.
+        states: Mapping from unit slug to recorded experiment state.
+        model: HuggingFace model name or local path.
+        window: Context window length in tokens, or ``None`` for the default.
+        slugs: Existing record slugs in the wiki directory.
+        now: Reference timestamp for follow-up scheduling.
+    """
     by_name = {(g.kind, g.name): g for g in groups}
     total = result.total or 1.0
     out = []
@@ -168,6 +223,17 @@ def plan_groups(result, groups, states, model, window, slugs, now) -> list[Plann
 
 
 def _superposition(g, status, states, model, window, slugs, now):  # noqa: ARG001
+    """Build the next experiment tuple for an unverified superposition.
+
+    Args:
+        g: Superposition definition from :func:`plan_groups`.
+        status: Current explanation status of the superposition.
+        states: Mapping from slug to recorded experiment state.
+        model: HuggingFace model name or local path.
+        window: Context window length in tokens, or ``None`` for the default.
+        slugs: Existing record slugs in the wiki directory.
+        now: Reference timestamp for follow-up scheduling.
+    """
     # The same arguments as _circuit: plan_groups calls either one through ``make``.
     from openinterpretability.planner_superpositions import (
         _candidate,
@@ -184,6 +250,17 @@ def _superposition(g, status, states, model, window, slugs, now):  # noqa: ARG00
 
 
 def _circuit(g, status, states, model, window, slugs, now):  # noqa: ARG001
+    """Build the task-hypothesis experiment tuple for an unverified circuit.
+
+    Args:
+        g: Circuit definition from :func:`plan_groups`.
+        status: Current explanation status of the circuit.
+        states: Mapping from slug to recorded experiment state.
+        model: HuggingFace model name or local path.
+        window: Context window length in tokens, or ``None`` for the default.
+        slugs: Existing record slugs in the wiki directory.
+        now: Reference timestamp for follow-up scheduling.
+    """
     # The same arguments as _superposition: plan_groups calls either one through ``make``.
     from openinterpretability.core.paths import DEFAULT_EXCHANGE_DIR
 
@@ -214,6 +291,15 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
     ``dependence`` is :func:`~openinterpretability.answer_review.dependence`. When it says
     that the all-unit cut is not measurable, no attempt is planned, because no route can
     pass ``necessity`` and ``sufficiency`` (#5967).
+
+    Args:
+        wiki_dir: Path to the wiki directory storing explanation records.
+        model: HuggingFace model name or local path.
+        prompt: Input prompt text under study.
+        position: Token index in ``prompt`` where the answer occurs.
+        answer: Target answer token string.
+        coverage: Prompt coverage measurements with ``minimal_units``.
+        dependence: Output of :func:`~openinterpretability.answer_review.dependence`, or ``None``.
     """
     from openinterpretability.core.answer_records import (
         MAX_ATTEMPTS,
@@ -269,6 +355,10 @@ def _cancel_reason(dependence: dict) -> str:
 
 
 def answer_lines(step: dict) -> list[str]:
-    """How the plan prints :func:`answer_step`."""
+    """How the plan prints :func:`answer_step`.
+
+    Args:
+        step: Answer experiment dictionary from :func:`answer_step`.
+    """
     lines = [f"Answer experiment: {step['status']}, {step['attempts']} claims; {step['reason']}."]
     return lines + [f"    $ {command}" for command in step["commands"]]

@@ -48,6 +48,10 @@ def moments(rows: torch.Tensor, unembed: torch.Tensor) -> tuple[torch.Tensor, to
 
     ``rows`` is ``[n, d]`` and ``unembed`` is ``[vocab, d]``. Both statistics use the
     population standard deviation of the ``vocab`` scores of one row.
+
+    Args:
+        rows: Weight vectors of shape ``[n, d]``.
+        unembed: Unembedding matrix of shape ``[vocab, d]``.
     """
     kurt, skew = [], []
     for start in range(0, len(rows), CHUNK):
@@ -59,7 +63,12 @@ def moments(rows: torch.Tensor, unembed: torch.Tensor) -> tuple[torch.Tensor, to
 
 
 def write_rows(runner, layer: int) -> torch.Tensor:
-    """``[width, d_model]``: each neuron's ``w_out`` through the final norm (see ``jlens``)."""
+    """``[width, d_model]``: each neuron's ``w_out`` through the final norm (see ``jlens``).
+
+    Args:
+        runner: Loaded model runner.
+        layer: Target layer index.
+    """
     from openinterpretability.harness import wiring
 
     w = wiring._matrix(runner.down_proj(layer)).T  # [width, d_model]
@@ -71,7 +80,12 @@ def write_rows(runner, layer: int) -> torch.Tensor:
 
 
 def read_rows(runner, layer: int) -> torch.Tensor:
-    """``[width, d_model]``: each neuron's read vector, ``gate`` when the MLP has one."""
+    """``[width, d_model]``: each neuron's read vector, ``gate`` when the MLP has one.
+
+    Args:
+        runner: Loaded model runner.
+        layer: Target layer index.
+    """
     from openinterpretability.harness import wiring
 
     reads = wiring.mlp_reads(runner, layer)
@@ -79,7 +93,12 @@ def read_rows(runner, layer: int) -> torch.Tensor:
 
 
 def model_kurtoses(model: str, device: str) -> dict[int, dict[str, torch.Tensor]]:
-    """``{layer: {"kurtosis_out", "kurtosis_in", "skew_out": [width]}}`` for ``model``."""
+    """``{layer: {"kurtosis_out", "kurtosis_in", "skew_out": [width]}}`` for ``model``.
+
+    Args:
+        model: Hugging Face model identifier.
+        device: Torch device name for loading model weights.
+    """
     from openinterpretability.cli import _load_runner
 
     runner = _load_runner(model, device, "float32", None)
@@ -96,13 +115,24 @@ def model_kurtoses(model: str, device: str) -> dict[int, dict[str, torch.Tensor]
 
 
 def percentile(sorted_values: list[float], value: float) -> float:
-    """The share of ``sorted_values`` below ``value``, counting ties as half."""
+    """The share of ``sorted_values`` below ``value``, counting ties as half.
+
+    Args:
+        sorted_values: Ascending list of layer kurtosis values.
+        value: Query value whose mid-rank percentile to compute.
+    """
     lo, hi = bisect.bisect_left(sorted_values, value), bisect.bisect_right(sorted_values, value)
     return (lo + hi) / 2 / len(sorted_values)
 
 
 def layer_summary(model: str, layer: int, stats: dict[str, torch.Tensor]) -> dict:
-    """One row: the quantiles of each kurtosis over the layer's neurons."""
+    """One row: the quantiles of each kurtosis over the layer's neurons.
+
+    Args:
+        model: Model identifier string.
+        layer: Layer index summarized by this row.
+        stats: Dictionary of per-neuron kurtosis and skew tensors for ``layer``.
+    """
     row = {"table": "layer", "model": model, "layer": layer, "neurons": len(stats["kurtosis_out"])}
     for side in SIDES:
         values = stats[f"kurtosis_{side}"]
@@ -117,6 +147,10 @@ def add_kurtoses(units: list[dict], kurtoses: dict) -> None:
 
     The skew is signed by the pole, so a positive value means the pole promotes a heavy
     tail of tokens. Kurtosis is the same for both poles of a neuron.
+
+    Args:
+        units: Unit dictionaries updated in place with kurtosis and skew fields.
+        kurtoses: Nested dictionary mapping model name and layer to weight statistics.
     """
     ordered = {}
     for unit in units:
@@ -133,13 +167,23 @@ def add_kurtoses(units: list[dict], kurtoses: dict) -> None:
 
 
 def ci(values: list[float]) -> list[float]:
-    """The 2.5% and 97.5% points of bootstrap ``values``."""
+    """The 2.5% and 97.5% points of bootstrap ``values``.
+
+    Args:
+        values: Bootstrap sample estimates.
+    """
     values = sorted(values)
     return [round(values[int(0.025 * len(values))], 4), round(values[int(0.975 * len(values))], 4)]
 
 
 def alone(units: list[dict], name: str, seed: int = 0) -> dict:
-    """The AUC of ``name`` alone for VERIFIED over ``units``, with a bootstrap interval."""
+    """The AUC of ``name`` alone for VERIFIED over ``units``, with a bootstrap interval.
+
+    Args:
+        units: Unit dictionaries containing ``name`` and ``verified``.
+        name: Feature key to evaluate as a univariate predictor.
+        seed: Random seed for bootstrap resampling.
+    """
     p = torch.tensor([u[name] for u in units], dtype=torch.float64)
     y = torch.tensor([float(u["verified"]) for u in units], dtype=torch.float64)
     rng, n = random.Random(seed), len(units)
@@ -158,6 +202,11 @@ def added(train: list[dict], test: list[dict], seed: int = 0) -> dict:
     Each gain is the score of the model with the kurtoses minus the score of the model
     without them, per test unit. A positive gain means that the kurtoses help. The
     intervals come from a paired bootstrap.
+
+    Args:
+        train: Training unit dictionaries.
+        test: Held-out test unit dictionaries.
+        seed: Random seed for paired bootstrap resampling.
     """
     y = torch.tensor([float(u["verified"]) for u in test], dtype=torch.float64)
     _, pen_a, p_a = vp.fit_and_predict(train, test)
@@ -192,6 +241,9 @@ def tail(units: list[dict]) -> list[dict]:
 
     ROTATE's own test (§3) asks where known concept vectors fall among the neurons of a
     layer. So this compares the top decile with the rest, for each side and model.
+
+    Args:
+        units: Unit dictionaries with layer kurtosis percentiles and verification status.
     """
     out = []
     for side in SIDES:
@@ -208,13 +260,23 @@ def tail(units: list[dict]) -> list[dict]:
 
 
 def pearson(a: list[float], b: list[float]) -> float:
-    """Pearson's r of two equal-length lists."""
+    """Pearson's r of two equal-length lists.
+
+    Args:
+        a: First list of numeric observations.
+        b: Second list of numeric observations.
+    """
     x, y = torch.tensor(a, dtype=torch.float64), torch.tensor(b, dtype=torch.float64)
     return round(float(torch.corrcoef(torch.stack([x, y]))[0, 1]), 4)
 
 
 def checks(site_dir: Path, units: list[dict]) -> dict:
-    """How the output kurtosis compares with the recorded lens kurtoses of the same units."""
+    """How the output kurtosis compares with the recorded lens kurtoses of the same units.
+
+    Args:
+        site_dir: Built site directory containing ``data/registry.parquet``.
+        units: Unit dictionaries populated with computed weight kurtoses.
+    """
     import duckdb
 
     con = duckdb.connect()
@@ -241,7 +303,13 @@ def checks(site_dir: Path, units: list[dict]) -> dict:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--device", default="cpu", show_default=True, help="Where to read the weights.")
 def main(site_dir: Path, out: Path, device: str) -> None:
-    """Compute the kurtoses, test them against VERIFIED, and write the rows."""
+    """Compute the kurtoses, test them against VERIFIED, and write the rows.
+
+    Args:
+        site_dir: Built site directory containing ``data/registry.parquet``.
+        out: Output path for the JSONL results file.
+        device: Torch device name for loading model weights.
+    """
     units = vp.load_units(site_dir)
     vp.add_output_norms(units, device)
     kurtoses = {m: model_kurtoses(m, device) for m in sorted({u["model_name"] for u in units})}

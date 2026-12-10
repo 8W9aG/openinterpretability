@@ -179,3 +179,36 @@ def test_no_p_value_when_an_arm_has_no_units():
     )  # fmt: skip
     assert comparison.p_value is None
     assert comparison.p_positive == fisher_exact(2, 4, 2, 4)
+
+
+def test_registered_dictionary_uses_its_declared_layers():
+    from openinterpretability.builder.learned_baseline import _comparison
+    from openinterpretability.harness.dictionaries import DICTIONARIES
+
+    name = "gpt2-small-transcoders"
+    scan = ("openai-community/gpt2", "ab" * 32, 128)
+    latent = {
+        "kind": "dictionary_feature",
+        "model_name": scan[0],
+        "layer": 0,
+        "pole": None,
+        "dictionary": name,
+        "status": "VERIFIED",
+        "selection": "random",
+        "balanced_accuracy": 0.9,
+        "corpus_sha256": scan[1],
+        "window_tokens": scan[2],
+        "dictionary_explained_variance": 0.7,
+        "dictionary_mean_l0": 32.0,
+        "dictionary_dead_share": 0.05,
+    }
+    neuron = {
+        **latent,
+        "kind": "mlp_neuron_pole",
+        "layer": 1,
+        "pole": "positive",
+        "dictionary": None,
+    }
+    comp = _comparison(scan, name, [latent], [latent, neuron], ())
+    assert comp.layers == DICTIONARIES[name].layers
+    assert comp.neurons.units == 1 and comp.positive_poles.units == 1

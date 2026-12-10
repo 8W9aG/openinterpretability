@@ -71,11 +71,20 @@ def function_lengths(source: str) -> dict[str, tuple[int, bool]]:
     parameter list (one per option) doesn't count. The decorators and the docstring
     don't count either. The body counts from the first line after the
     docstring (or the first statement) to the last line.
+
+    Args:
+        source: Python source text to inspect.
     """
     lines = source.splitlines()
     found: dict[str, tuple[int, bool]] = {}
 
     def visit(node: ast.AST, prefix: str) -> None:
+        """Walk ``node`` and record each function's line count.
+
+        Args:
+            node: AST node whose children to inspect.
+            prefix: Qualified name prefix ending with a dot, or empty.
+        """
         for child in ast.iter_child_nodes(node):
             if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
                 name = f"{prefix}{child.name}"
@@ -102,7 +111,11 @@ def function_lengths(source: str) -> dict[str, tuple[int, bool]]:
 
 
 def check_functions(files: list[str]) -> list[str]:
-    """One error for each function over :data:`MAX_FUNCTION_LINES`."""
+    """One error for each function over :data:`MAX_FUNCTION_LINES`.
+
+    Args:
+        files: Paths of files to inspect.
+    """
     errors = []
     for name in files:
         if not name.endswith(".py"):

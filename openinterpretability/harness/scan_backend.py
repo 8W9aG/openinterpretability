@@ -42,9 +42,15 @@ RESCORE_ROUNDS = 5  # rounds that add examples the selection would keep unmeasur
 
 
 def ane_scan(runner: NeuronHookRunner, pieces: Sequence[Piece], layer: int, batch_tokens: int):
-    """The runner's ANE backend, made ready for this scan, if it can run it; else None.
+    """Return the runner's prepared ANE backend for this scan, or ``None``.
 
-    If it can't, it says why on stderr, once for each reason.
+    If it can't run the scan, it prints why on stderr, once for each reason.
+
+    Args:
+        runner: Model runner that may carry a ``scan_backend``.
+        pieces: Document or window pieces to measure.
+        layer: Zero-based transformer layer index to scan.
+        batch_tokens: Maximum padded token count per forward pass.
     """
     backend = getattr(runner, "scan_backend", None)
     if backend is None or not pieces:
@@ -65,9 +71,13 @@ class AneError(RuntimeError):
 
 
 def with_ane_fallback(runner: NeuronHookRunner, run: Callable):
-    """``run()``; if the ANE fails during it, stop using the ANE and ``run()`` again.
+    """Call ``run()``, retrying on torch if the ANE raises :class:`AneError`.
 
     The second run starts from nothing, so no partial result of the ANE is kept.
+
+    Args:
+        runner: Model runner whose ``scan_backend`` is marked broken on ANE failure.
+        run: Zero-argument callable executing one complete scan pass.
     """
     try:
         return run()
@@ -81,7 +91,14 @@ def with_ane_fallback(runner: NeuronHookRunner, run: Callable):
 
 
 def scan_device(runner: NeuronHookRunner, pieces: Sequence[Piece], layer, batch_tokens) -> str:
-    """The device a scan of ``pieces`` runs on: the backend's name, or the runner's device."""
+    """Return the device name a scan of ``pieces`` runs on.
+
+    Args:
+        runner: Model runner carrying an optional ANE backend and a torch device.
+        pieces: Document or window pieces to measure.
+        layer: Zero-based transformer layer index to scan.
+        batch_tokens: Maximum padded token count per forward pass.
+    """
     backend = ane_scan(runner, pieces, layer, batch_tokens)
     return backend.name if backend is not None else runner.device.type
 
@@ -89,7 +106,14 @@ def scan_device(runner: NeuronHookRunner, pieces: Sequence[Piece], layer, batch_
 def forward_chunks(
     runner: NeuronHookRunner, pieces: Sequence[Piece], layer: int, batch_tokens: int
 ) -> Iterator[Chunk]:
-    """``layer``'s chunks over ``pieces``, from the ANE if it can run them, else torch."""
+    """Yield ``layer``'s chunks over ``pieces`` from the ANE or torch.
+
+    Args:
+        runner: Model runner executing the forward pass.
+        pieces: Document or window pieces to scan.
+        layer: Zero-based transformer layer index to capture.
+        batch_tokens: Maximum padded token count per forward pass.
+    """
     from openinterpretability.harness.scan import layer_chunks
 
     backend = ane_scan(runner, pieces, layer, batch_tokens)
@@ -102,10 +126,17 @@ def forward_chunks(
 def rescore_scan(
     runner, pieces, layer: int, neuron_idx: int, poles, tops, ks, batch_tokens
 ) -> None:
-    """Measure again the top candidates of each pole, if the scan's values are the ANE's.
+    """Measure again the top candidates of each pole when the scan ran on the ANE.
 
-    ``poles``, ``tops`` and ``ks`` are each pole, its :class:`TopExamples` and the number
-    of examples it keeps.
+    Args:
+        runner: Model runner executing exact torch forward passes.
+        pieces: Scanned pieces used to check whether the ANE backend ran.
+        layer: Zero-based transformer layer index of the neuron.
+        neuron_idx: Zero-based MLP neuron index within ``layer``.
+        poles: Sequence of poles to rescore (target and opposite).
+        tops: :class:`TopExamples` collectors matching ``poles``.
+        ks: Numbers of top examples kept for each entry in ``poles``.
+        batch_tokens: Maximum padded token count per forward pass.
     """
     if ane_scan(runner, pieces, layer, batch_tokens) is None:
         return
@@ -114,14 +145,25 @@ def rescore_scan(
 
 
 def _measure(runner, layer: int, neuron_idx: int, pole: Pole) -> Callable:
-    """A function that measures the pole's strengths on texts, :data:`RESCORE_BATCH` a pass.
+    """Return a callable that scores a pole on texts in batches of :data:`RESCORE_BATCH`.
 
     On a model that streams, the passes run layer-major (``harness/layer_major.py``), so
     each layer is read from disk once for all of them.
+
+    Args:
+        runner: Model runner executing exact torch forward passes.
+        layer: Zero-based transformer layer index of the neuron.
+        neuron_idx: Zero-based MLP neuron index within ``layer``.
+        pole: Target pole (``"positive"`` or ``"negative"``) to measure.
     """
     from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
 
     def one(texts: list[str]) -> list[list[float]]:
+        """Measure per-token pole strengths for one batch of texts.
+
+        Args:
+            texts: Batch of piece strings to run in one forward pass.
+        """
         encoded = runner.encode(texts)
         mask = encoded.get("attention_mask", torch.ones_like(encoded["input_ids"])).bool()
         with torch.no_grad():
@@ -130,8 +172,14 @@ def _measure(runner, layer: int, neuron_idx: int, pole: Pole) -> Callable:
         return [values[r][mask[r].cpu()].tolist() for r in range(len(texts))]
 
     def measure(texts: list[str]) -> list[list[float]]:
+        """Measure per-token pole strengths across all ``texts`` in rescore batches.
+
+        Args:
+            texts: Piece strings to score in groups of :data:`RESCORE_BATCH`.
+        """
         parts = [texts[i : i + RESCORE_BATCH] for i in range(0, len(texts), RESCORE_BATCH)]
         tokens = RESCORE_BATCH * prompt_tokens(runner, texts)
+        # Skip the output head because rescoring reads only layer activations.
         done = map_layer_major(runner, one, parts, tokens=tokens, logits=False)
         return [values for part in done for values in part]
 
@@ -142,6 +190,11 @@ def rescore(top: TopExamples, measure: Callable[[list[str]], list[list[float]]],
     """Replace the values of ``top``'s strongest candidates with ``measure``'s.
 
     Return how many candidates it measured again.
+
+    Args:
+        top: Candidate collector whose strongest entries are updated in place.
+        measure: Callable mapping piece texts to exact per-token pole strengths.
+        k: Number of top non-overlapping examples that selection keeps.
     """
     done: set[int] = set()
     todo = chosen(top.candidates)
@@ -162,7 +215,11 @@ def rescore(top: TopExamples, measure: Callable[[list[str]], list[list[float]]],
 
 
 def chosen(candidates: list) -> set[int]:
-    """Indices of the candidates to measure again, by their peak with and without token 0."""
+    """Return indices of candidates to rescore, by peak with and without token 0.
+
+    Args:
+        candidates: List of ``(piece, token_ids, values)`` tuples from ``TopExamples``.
+    """
     if not candidates:
         return set()
     picked: set[int] = set()
@@ -181,9 +238,13 @@ def chosen(candidates: list) -> set[int]:
 
 
 def kept(candidates: list, k: int) -> set[int]:
-    """Indices of the candidates that the top ``k`` would keep, with and without token 0.
+    """Return indices of candidates the top ``k`` keeps, with and without token 0.
 
     As ``TopExamples.top``, it skips a piece that overlaps one it kept.
+
+    Args:
+        candidates: List of ``(piece, token_ids, values)`` tuples from ``TopExamples``.
+        k: Maximum number of non-overlapping candidates kept for each ranking.
     """
     keep: set[int] = set()
     for start in (0, 1):

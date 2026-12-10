@@ -66,7 +66,12 @@ FOCUS = (5, 2014)  # L5/N2014+, the prompt's largest single attribution (#5015, 
 
 
 def token(runner, text: str) -> int:
-    """The id of ``text``, which must be one token."""
+    """The id of ``text``, which must be one token.
+
+    Args:
+        runner: Loaded model runner for the target model.
+        text: Text to encode as a single token.
+    """
     ids = runner.tokenizer.encode(text, add_special_tokens=False)
     if len(ids) != 1:
         raise ValueError(f"{text!r} is {len(ids)} tokens")
@@ -74,18 +79,34 @@ def token(runner, text: str) -> int:
 
 
 def position(runner, prompt: str, text: str) -> int:
-    """The position of the first token of ``prompt`` that is ``text``."""
+    """The position of the first token of ``prompt`` that is ``text``.
+
+    Args:
+        runner: Loaded model runner for the target model.
+        prompt: Full prompt string to tokenize.
+        text: Single-token string to locate in the prompt.
+    """
     ids = runner.tokenizer.encode(prompt)
     return ids.index(token(runner, text))
 
 
 def rank(logits: torch.Tensor, tok: int) -> int:
-    """``tok``'s rank in ``logits``, from 1."""
+    """``tok``'s rank in ``logits``, from 1.
+
+    Args:
+        logits: Unnormalized next-token scores over the vocabulary.
+        tok: Target token ID to rank.
+    """
     return int((logits > logits[tok]).sum()) + 1
 
 
 def lens(runner, vector: torch.Tensor) -> torch.Tensor:
-    """``vector`` read through the final norm and the unembedding."""
+    """``vector`` read through the final norm and the unembedding.
+
+    Args:
+        runner: Loaded model runner providing the final norm and unembedding.
+        vector: Residual or MLP vector to project into vocabulary logits.
+    """
     norm, unembed = runner.final_norm(), runner.model.get_output_embeddings()
     return unembed(norm(vector)).float()
 
@@ -96,6 +117,10 @@ def residuals(runner, text: str) -> torch.Tensor:
 
     Hugging Face returns the last layer's state after the final norm, so the input of the
     final norm takes its place here.
+
+    Args:
+        runner: Loaded model runner to run on ``text``.
+        text: Input text to run through the model.
     """
     seen = []
     hook = runner.final_norm().register_forward_pre_hook(lambda _m, a: seen.append(a[0]))
@@ -108,13 +133,26 @@ def residuals(runner, text: str) -> torch.Tensor:
 
 @torch.no_grad()
 def last_logits(runner, prompt: str, heads=None) -> torch.Tensor:
-    """The answer position's logits, with ``heads`` (head interventions) in place."""
+    """The answer position's logits, with ``heads`` (head interventions) in place.
+
+    Args:
+        runner: Loaded model runner to run on ``prompt``.
+        prompt: Input prompt text.
+        heads: Optional mapping of layer indices to head hook functions.
+    """
     with runner.hooks(None, None, heads or {}):
         return runner.forward(runner.encode(prompt))[0, -1].float()
 
 
 def answer(runner, logits: torch.Tensor, right: int, copied: int) -> dict:
-    """The top token, and the right and copied tokens' ranks and probabilities."""
+    """The top token, and the right and copied tokens' ranks and probabilities.
+
+    Args:
+        runner: Loaded model runner that decodes the top token.
+        logits: Next-token logits at the answer position.
+        right: Token ID of the right answer.
+        copied: Token ID of the copied unit from the first clause.
+    """
     probs = torch.softmax(logits, -1)
     return {"top": runner.tokenizer.decode([int(logits.argmax())]),
             "right_rank": rank(logits, right), "right_p": round(float(probs[right]), 5),
@@ -123,7 +161,12 @@ def answer(runner, logits: torch.Tensor, right: int, copied: int) -> dict:
 
 
 def single(runner, case) -> list[dict]:
-    """Measure 1: the second clause alone, zero-shot and few-shot."""
+    """Measure 1: the second clause alone, zero-shot and few-shot.
+
+    Args:
+        runner: Loaded model runner to evaluate each clause form.
+        case: Prompt tuple ``(prompt, right, copied, subject, clause)``.
+    """
     _, right, copied, _, clause = case
     r, c = token(runner, right), token(runner, copied)
     return [{"form": form, "text": text, **answer(runner, last_logits(runner, text), r, c)}
@@ -132,14 +175,30 @@ def single(runner, case) -> list[dict]:
 
 @torch.no_grad()
 def enrichment(runner, case) -> dict:
-    """Measure 2: the logit lens at the subject, by layer, for the residual and each MLP."""
+    """Measure 2: the logit lens at the subject, by layer, for the residual and each MLP.
+
+    Args:
+        runner: Loaded model runner to inspect residual and MLP states.
+        case: Prompt tuple ``(prompt, right, copied, subject, clause)``.
+    """
     prompt, right, copied, subject, _ = case
     r, c = token(runner, right), token(runner, copied)
     at = position(runner, prompt, subject)
     mlp: dict[int, torch.Tensor] = {}
 
     def keep(layer):
+        """Build a hook that stores the MLP output of ``layer``.
+
+        Args:
+            layer: Layer index to record.
+        """
+
         def hook(out):
+            """Save the detached MLP output tensor for the enclosing layer.
+
+            Args:
+                out: MLP output tensor for the forward pass.
+            """
             mlp[layer] = out[0].detach()
 
         return hook
@@ -161,7 +220,12 @@ def enrichment(runner, case) -> dict:
 
 @torch.no_grad()
 def attention(eager, case) -> list[dict]:
-    """Measure 3: the answer position's attention to the first unit and to the subject."""
+    """Measure 3: the answer position's attention to the first unit and to the subject.
+
+    Args:
+        eager: Model runner loaded with eager attention to capture weights.
+        case: Prompt tuple ``(prompt, right, copied, subject, clause)``.
+    """
     prompt, _, copied, subject, _ = case
     unit, at = position(eager, prompt, copied), position(eager, prompt, subject)
     out = eager.model(**eager.encode(prompt), output_attentions=True)
@@ -174,15 +238,33 @@ def attention(eager, case) -> list[dict]:
 
 
 def scaled(runner, heads, alpha: float) -> dict:
-    """Head interventions that scale ``heads``' outputs by ``alpha``, past the first token."""
+    """Head interventions that scale ``heads``' outputs by ``alpha``, past the first token.
+
+    Args:
+        runner: Loaded model runner providing head dimensions per layer.
+        heads: Iterable of ``(layer, head)`` pairs to scale.
+        alpha: Multiplier for the selected heads' outputs.
+    """
     by_layer: dict[int, list[int]] = {}
     for layer, head in heads:
         by_layer.setdefault(layer, []).append(head)
 
     def at(layer):
+        """Build an intervention hook for ``layer``.
+
+        Args:
+            layer: Layer index whose heads to scale.
+        """
+
         def intervene(z):
+            """Scale selected head slices of ``z`` past token 0.
+
+            Args:
+                z: Attention output tensor before the output projection.
+            """
             z, d = z.clone(), runner.head_dim(layer)
             for head in by_layer[layer]:
+                # Keep the first token unscaled.
                 z[..., 1:, head * d : (head + 1) * d] *= alpha
             return z
 
@@ -192,7 +274,13 @@ def scaled(runner, heads, alpha: float) -> dict:
 
 
 def scaling(runner, case, draws: list) -> dict:
-    """Measure 4: the copy heads scaled by each alpha, and random heads switched off."""
+    """Measure 4: the copy heads scaled by each alpha, and random heads switched off.
+
+    Args:
+        runner: Loaded model runner to run each head intervention.
+        case: Prompt tuple ``(prompt, right, copied, subject, clause)``.
+        draws: Random sets of three ``(layer, head)`` pairs for the control.
+    """
     prompt, right, copied, _, _ = case
     r, c = token(runner, right), token(runner, copied)
     copy = []
@@ -207,7 +295,12 @@ def scaling(runner, case, draws: list) -> dict:
 
 @torch.no_grad()
 def writers(runner, case) -> dict:
-    """Measure 5: each layer 4 and 5 pole's direct write to logit(right) − logit(copied)."""
+    """Measure 5: each layer 4 and 5 pole's direct write to logit(right) − logit(copied).
+
+    Args:
+        runner: Loaded model runner providing cached activations and weights.
+        case: Prompt tuple ``(prompt, right, copied, subject, clause)``.
+    """
     prompt, right, copied, _, clause = case
     r, c = token(runner, right), token(runner, copied)
     unembed = runner.model.get_output_embeddings().weight.float()
@@ -239,7 +332,11 @@ def writers(runner, case) -> dict:
 @click.command()
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(out: Path) -> None:
-    """Measure the six wrong prompts and three controls, and write one row per prompt."""
+    """Measure the six wrong prompts and three controls, and write one row per prompt.
+
+    Args:
+        out: Output JSONL path for the per-prompt measurement rows.
+    """
     from openinterpretability.cli import _load_runner
 
     runner = _load_runner(MODEL, "cpu", "float32")

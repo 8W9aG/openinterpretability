@@ -29,7 +29,11 @@ PAPER_MEAN_WORDS = 25  # the paper profile's cap on a paper's mean sentence leng
 
 
 def without_references(text: str) -> str:
-    """``text`` with each line of its ``## References`` section blank."""
+    """``text`` with each line of its ``## References`` section blank.
+
+    Args:
+        text: Markdown source text to strip references from.
+    """
     out, inside = [], False
     for line in text.splitlines(keepends=True):
         if line.startswith("## "):
@@ -39,7 +43,11 @@ def without_references(text: str) -> str:
 
 
 def is_paper(path: str) -> bool:
-    """True for a paper's text, ``papers/<slug>/README.md``; not for the papers' index."""
+    """True for a paper's text, ``papers/<slug>/README.md``; not for the papers' index.
+
+    Args:
+        path: File path string to check.
+    """
     parts = Path(path).parts
     return len(parts) == 3 and parts[0] == "papers" and parts[2] == "README.md"
 
@@ -57,6 +65,10 @@ def lint_papers(options: list[str], papers: list[str]) -> int:
 
     The linter's cap becomes :data:`PAPER_MAX_WORDS`. A wrapper around its sentence check
     records every sentence's length, so that the mean of each paper can be checked too.
+
+    Args:
+        options: Command-line flags forwarded to ``ste-lint.py``.
+        papers: Paper Markdown file paths to lint.
     """
     linter = load_linter()
     linter.MAX_WORDS = PAPER_MAX_WORDS
@@ -64,6 +76,12 @@ def lint_papers(options: list[str], papers: list[str]) -> int:
     check = linter._long_sentence_findings
 
     def recording(pieces, filename):
+        """Record sentence word counts for ``filename`` and run the original length check.
+
+        Args:
+            pieces: Parsed text spans from ``ste-lint.py``.
+            filename: Path of the Markdown file under check.
+        """
         joined = " ".join(text for _, _, text in pieces)
         starts = linter._sentence_starts(joined)
         for start, end in zip(starts, [*starts[1:], len(joined)], strict=True):
@@ -83,7 +101,11 @@ def lint_papers(options: list[str], papers: list[str]) -> int:
 
 
 def main(args: list[str]) -> int:
-    """Lint ``args``' files, as copies with their references blanked."""
+    """Lint ``args``' files, as copies with their references blanked.
+
+    Args:
+        args: Command-line options and file paths passed to the script.
+    """
     options = [arg for arg in args if arg.startswith("-")]
     files = [arg for arg in args if not arg.startswith("-") and Path(arg).is_file()]
     papers = [f for f in files if is_paper(f)]

@@ -29,7 +29,11 @@ def erratum() -> None:
 
 
 def _edit(text: str) -> dict:
-    """``PATH=JSON`` as an edit; a value that isn't JSON is a string."""
+    """Parse ``PATH=JSON`` as an edit, or keep a non-JSON value as a string.
+
+    Args:
+        text: The ``PATH=VALUE`` option text to parse.
+    """
     path, sep, value = text.partition("=")
     if not sep:
         raise click.BadParameter(f"{text!r} is not PATH=VALUE", param_hint="--edit")
@@ -40,14 +44,22 @@ def _edit(text: str) -> dict:
 
 
 def _rule(**fields) -> dict | None:
-    """The rule's fields that were given, or ``None`` when none was."""
+    """The rule's fields that were given, or ``None`` when none was.
+
+    Args:
+        **fields: Rule filter options from the command line.
+    """
     rule = {k: (list(v) if isinstance(v, tuple) else v) for k, v in fields.items()}
     rule = {k: v for k, v in rule.items() if v not in (None, [])}
     return rule or None
 
 
 def resolve_commit(ref: str) -> str | None:
-    """The full hash of the commit that ``ref`` names here, or ``None`` if there is none."""
+    """The full hash of the commit that ``ref`` names here, or ``None`` if there is none.
+
+    Args:
+        ref: A Git ref, branch name, tag, or commit hash to resolve.
+    """
     done = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
         capture_output=True, text=True,
@@ -65,6 +77,12 @@ def draft_erratum(
     record that isn't in the archive. Also no record covered, or an edit that doesn't apply.
     ``fields["fixed_in"]`` can be any ref, such as a branch or ``HEAD``. The erratum holds
     the hash of its commit.
+
+    Args:
+        wiki_dir: Registry root directory whose archive and errata file to check.
+        fields: Erratum fields dictionary (``id``, ``date``, ``title``, ``bug``,
+            ``fixed_in``, ``edits``, ``set_aside``, ``records``, and ``rule``).
+        resolve: Function that resolves a Git ref string to a full commit hash.
     """
     from pydantic import ValidationError
 
@@ -119,6 +137,20 @@ def draft(wiki_dir, erratum_id, title, bug, fixed_in, day, records, edits, set_a
     Give a rule (--model, --kind, --protocol-version, --harness-version, --reviewed-from,
     --reviewed-before), --record paths, or both. Give --edit corrections or --set-aside.
     Read the list, then sign the file with `open-interpretability sign wiki/errata.jsonl`.
+
+    \f
+    Args:
+        wiki_dir: Registry root directory to load records and errata from.
+        erratum_id: Unique erratum identifier in lowercase with hyphens.
+        title: Short one-line title for the erratum banner.
+        bug: Description of the bug and how it affected records.
+        fixed_in: Git ref of the commit that fixed the bug.
+        day: Erratum date in ISO format, or ``None`` for today.
+        records: Record paths under ``wiki/experiments/`` to include.
+        edits: ``PATH=JSON`` field corrections to apply to covered records.
+        set_aside: Mark covered records so they count toward no status.
+        write: Append the drafted erratum JSON line to ``wiki/errata.jsonl``.
+        **rule: Optional rule filter fields (models, kinds, versions, and dates).
     """
     from openinterpretability.core.errata import errata_path
 

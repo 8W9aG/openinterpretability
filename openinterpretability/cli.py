@@ -9,8 +9,29 @@ from labinacan.cli import site_commands
 from labinacan.errors import LabinacanError
 
 from openinterpretability import DISTRIBUTION, runner_cache
+from openinterpretability.cli_helpers import (
+    _add_costs as _add_costs,
+)
+from openinterpretability.cli_helpers import (
+    _attach_ane as _attach_ane,
+)
+from openinterpretability.cli_helpers import (
+    _clear_costs as _clear_costs,
+)
+from openinterpretability.cli_helpers import (
+    _contributor as _contributor,
+)
+from openinterpretability.cli_helpers import (
+    _skip_wiki as _skip_wiki,
+)
+from openinterpretability.cli_helpers import (
+    _write_copy as _write_copy,
+)
+from openinterpretability.cli_helpers import (
+    _write_wiki as _write_wiki,
+)
 from openinterpretability.cli_memory import memory_option
-from openinterpretability.core.contributors import CONTRIBUTOR_ENV, contributor_problem
+from openinterpretability.core.contributors import CONTRIBUTOR_ENV
 from openinterpretability.core.exceptions import OpenInterpretabilityError
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.project import site_url as project_site_url
@@ -28,6 +49,13 @@ def _load_runner(
 
     Pass ``attn_implementation="eager"`` when you need attention patterns. SDPA and flash
     attention don't return them.
+
+    Args:
+        model_name: Hugging Face model ID or local model path.
+        device: Target device name or ``auto`` for device selection.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
+        revision: Optional model branch, tag, or commit hash.
+        attn_implementation: Optional attention backend name such as ``eager``.
     """
     import torch
 
@@ -62,24 +90,6 @@ def _load_runner(
     return runner
 
 
-def _attach_ane(runner) -> None:
-    """Run ``runner``'s scans on Apple's Neural Engine, if it can run the model."""
-    from openinterpretability.harness import devices
-    from openinterpretability.harness.ane.backend import AneScan
-
-    backend = AneScan.for_model(runner.model, runner.model_name, runner.model_revision)
-    if backend is None:
-        click.echo(
-            f"Scans run on {runner.device.type}: the ANE needs coremltools (Apple-silicon "
-            "Macs), and a model that passed scripts/ane_qualify.py "
-            "(openinterpretability/harness/ane/qualified.py).",
-            err=True,
-        )
-        return
-    runner.scan_backend = backend
-    devices.take_lease("ane")
-
-
 def resolve_device(device: str) -> str:
     """Resolve ``auto`` to a free CUDA GPU, else Apple's GPU (MPS) if it is free, else the CPU.
 
@@ -87,6 +97,9 @@ def resolve_device(device: str) -> str:
     A process that uses a GPU keeps a lease on it, so other processes see that it is busy.
     float32 activations on MPS match the CPU's to about 1e-4 of a neuron's peak. That is
     inside the tolerance of ``open-interpretability reproduce``.
+
+    Args:
+        device: Requested device string, ``ane``, or ``auto``.
     """
     from openinterpretability.harness import devices
 
@@ -119,7 +132,14 @@ def resolve_device(device: str) -> str:
 
 
 def _load_unit_runner(ident, device: str, dtype: str, revision: str | None = None):
-    """Load the model an identifier names, with eager attention for a head."""
+    """Load the model an identifier names, with eager attention for a head.
+
+    Args:
+        ident: Unit identifier that names the model and unit kind.
+        device: Target device name or ``auto``.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
+        revision: Optional model branch, tag, or commit hash.
+    """
     from openinterpretability.harness.units import attn_implementation
 
     attn = attn_implementation(ident)
@@ -127,6 +147,15 @@ def _load_unit_runner(ident, device: str, dtype: str, revision: str | None = Non
 
 
 def _load(model_name, device, torch_dtype, revision, attn_implementation):
+    """Load and wrap the causal language model and tokenizer in a ``NeuronHookRunner``.
+
+    Args:
+        model_name: Hugging Face model ID or local model path.
+        device: Resolved target device string.
+        torch_dtype: PyTorch dtype object or ``auto``.
+        revision: Optional model branch, tag, or commit hash.
+        attn_implementation: Optional attention backend name, or None for default.
+    """
     from transformers import AutoTokenizer
 
     from openinterpretability.harness.hooks import NeuronHookRunner
@@ -149,6 +178,10 @@ def _resolve_revision(model_name: str, revision: str | None) -> str | None:
 
     ``config._commit_hash`` is not set by every transformers version; the snapshot
     folder Hugging Face caches the files in is always named after the commit.
+
+    Args:
+        model_name: Hugging Face model ID or local model path.
+        revision: Requested branch, tag, or commit hash, or None for default.
     """
     from huggingface_hub import snapshot_download
 
@@ -160,6 +193,12 @@ def _resolve_revision(model_name: str, revision: str | None) -> str | None:
         return revision
 
 
+dtype_option = click.option(
+    "--dtype",
+    type=click.Choice(["auto", "float32", "bfloat16", "float16"]),
+    default="float32",
+    show_default=True,
+)
 model_options = [
     memory_option,
     click.option(
@@ -170,12 +209,7 @@ model_options = [
         "else scans on the ANE (Apple's Neural Engine) and the rest on the CPU. See "
         "docs/experiments.md, Devices.",
     ),
-    click.option(
-        "--dtype",
-        type=click.Choice(["auto", "float32", "bfloat16", "float16"]),
-        default="float32",
-        show_default=True,
-    ),
+    dtype_option,
 ]
 
 
@@ -183,6 +217,10 @@ def wiki_dir_option(help: str | None = None, *, exists: bool = False):
     """The ``--wiki-dir`` option that every command shares.
 
     It is the registry root, by default :data:`~openinterpretability.core.paths.DEFAULT_WIKI_DIR`.
+
+    Args:
+        help: Help text shown for the ``--wiki-dir`` CLI option.
+        exists: If True, require the directory to exist before running the command.
     """
     return click.option(
         "--wiki-dir",
@@ -213,6 +251,11 @@ def recorded_model_option(_ctx, _param, value):
 
     The name is after ``$OPENINTERPRETABILITY_MODEL_ALIASES``
     (``openinterpretability.agents.base.recorded_model``).
+
+    Args:
+        _ctx: Click context (unused).
+        _param: Click parameter (unused).
+        value: Raw model option value passed on the command line.
     """
     from openinterpretability.agents.base import recorded_model
 
@@ -222,14 +265,12 @@ def recorded_model_option(_ctx, _param, value):
         raise click.BadParameter(str(exc)) from exc
 
 
-def _contributor(_ctx, _param, value):
-    if value and (problem := contributor_problem(value)):
-        raise click.BadParameter(f"{value!r}: {problem}")
-    return value or None
-
-
 def contributor_option(role: str):
-    """``--contributor``: the human behind this step, recorded beside the agent model."""
+    """``--contributor``: the human behind this step, recorded beside the agent model.
+
+    Args:
+        role: Role label shown in the option help text.
+    """
     return click.option(
         "--contributor",
         envvar=CONTRIBUTOR_ENV,
@@ -239,55 +280,6 @@ def contributor_option(role: str):
     )
 
 
-def _skip_wiki(wiki_dir) -> bool:
-    return not str(wiki_dir) or str(wiki_dir) == "."
-
-
-def _write_wiki(record, wiki_dir, **kwargs) -> None:
-    if _skip_wiki(wiki_dir):
-        return
-    from openinterpretability.builder.wiki import archive_path, write_experiment_page
-    from openinterpretability.signing import SignatureError, auto_sign
-
-    page = write_experiment_page(record, wiki_dir, **kwargs)
-    if page is not None:
-        archived = archive_path(wiki_dir, record)
-        click.echo(f"Experiment: {archived}\nWiki: {page}")
-        if kwargs.get("kind") == "backfill":
-            return  # an imported record this run didn't produce: never vouch for it
-        try:
-            signer = auto_sign(archived)
-        except SignatureError as exc:
-            click.echo(f"warning: could not sign {archived}: {exc}", err=True)
-        else:
-            if signer:
-                click.echo(f"Signed as {signer}: {archived}.sig (CI skips reproducing it)")
-
-
-def _write_copy(record, out) -> None:
-    if out is not None:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(record.model_dump_json(indent=2))
-        click.echo(f"Wrote {out}")
-
-
-def _clear_costs(submission):
-    """``submission`` without the costs of the experiment that first audited it."""
-    prov = submission.provenance
-    if prov is None or prov.costs is None:
-        return submission
-    return submission.model_copy(update={"provenance": prov.model_copy(update={"costs": None})})
-
-
-def _add_costs(submission, *parts):
-    """``submission`` with ``parts`` and everything this process measured in its costs."""
-    from openinterpretability.cli_evidence import with_costs
-    from openinterpretability.core import costs
-
-    provenance = with_costs(submission.provenance, *parts, costs.measured())
-    return submission.model_copy(update={"provenance": provenance})
-
-
 def quiet_libraries(quiet: bool) -> None:
     """Keep Hugging Face and torch noise out of the output agents read.
 
@@ -295,6 +287,9 @@ def quiet_libraries(quiet: bool) -> None:
     isn't a terminal or ``quiet``; with ``quiet``, also library warnings. Set before
     ``transformers`` and ``huggingface_hub`` are imported, which read the environment
     then; variables the user set win.
+
+    Args:
+        quiet: If True, silence transformers verbosity and Python warnings.
     """
     import logging
     import os
@@ -311,7 +306,11 @@ def quiet_libraries(quiet: bool) -> None:
 
 
 def with_model_options(fn):
-    """Add the shared model options (:data:`model_options`) to a command."""
+    """Add the shared model options (:data:`model_options`) to a command.
+
+    Args:
+        fn: Click command function to decorate.
+    """
     for option in reversed(model_options):
         fn = option(fn)
     return fn
@@ -328,7 +327,13 @@ def with_model_options(fn):
 )
 @click.pass_context
 def cli(ctx, quiet) -> None:
-    """Open Interpretability: a mechanistic interpretability project and its neuron registry."""
+    """Open Interpretability: a mechanistic interpretability project and its neuron registry.
+
+    \f
+    Args:
+        ctx: Click context for reading the invoked subcommand and registering cleanup.
+        quiet: If True, silence library warnings and progress bars.
+    """
     import time
 
     from openinterpretability.core import costs
@@ -352,6 +357,15 @@ def reevaluate(record, out, scores_file, wiki_dir, device, dtype):
     """Re-measure a record's stored probes under the current ReviewPolicy (no LLM calls).
 
     The result is a new experiment; the original record is never modified.
+
+    \f
+    Args:
+        record: Path to the existing experiment JSON record.
+        out: Optional file path where the new record JSON is also written.
+        scores_file: Optional ``ExplanationScores`` JSON file to attach to the verdict.
+        wiki_dir: Registry root directory, or empty to skip archiving.
+        device: Target device name or ``auto``.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
     """
     from openinterpretability.agents.reviewer import evaluate_submission, probes_from_verdict
     from openinterpretability.cli_score import load_scores
@@ -409,6 +423,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_loop,
     cli_loop_tokens,
     cli_map,
+    cli_measure,
     cli_model_check,
     cli_neuronpedia,
     cli_patch,

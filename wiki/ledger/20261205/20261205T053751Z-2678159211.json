@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-05T05:37:51Z","seed":2678159211,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L3/N603-positive","record":null,"audit":"--model EleutherAI/pythia-70m --layer 3 --neuron 603 --pole positive --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.0"}

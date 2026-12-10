@@ -39,7 +39,11 @@ SURFACES = {"light": "#FFFFFF", "dark": "#020617"}
 
 
 def token(status: str) -> str:
-    """The Tailwind colour name of ``status``: ``status-needs-revision``."""
+    """The Tailwind colour name of ``status``: ``status-needs-revision``.
+
+    Args:
+        status: A verdict or standing status name such as ``NEEDS_REVISION``.
+    """
     return "status-" + status.lower().replace("_", "-")
 
 

@@ -3,15 +3,20 @@
 With no LiteLLM model and ``claude`` on ``PATH`` (:func:`.explain_backend.backend`), each
 draw of the run is done by one ``claude -p`` session. The loop still draws, by coverage
 gain, and still measures the coverage in-process between sessions. The session gets the
-draw's steps, with the proposer and reviewer as Claude Code subagents, and the
-land-experiment rules. It ends its reply with a ``RESULT:`` line, which becomes the
-iteration's :class:`~openinterpretability.experiment_loop.Result`. As for any landing, it
-never waits for CI (#5826).
+draw's steps, with the proposer and reviewer as Claude Code subagents, and the session's
+rules (:data:`.claude_sessions.SESSION_RULES`). It ends its reply with a ``RESULT:`` line,
+which becomes the iteration's :class:`~openinterpretability.experiment_loop.Result`. As
+for any landing, it never waits for CI (#5826).
+
+The claim and the scan run in this process before the session starts (#9218). They need
+no LLM. A scan that stops on its unit (default-on or dead) is posted here, and no session
+starts. So a unit that can't be audited costs no tokens, and the loop never runs it again.
 """
 
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -22,11 +27,6 @@ from openinterpretability.claude_sessions import Session, result_line, session_t
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 
 SUBAGENTS = "external/claude-code"  # the proposer and reviewer: the session's subagents
-# A prefix rule in ALLOWED_TOOLS matches only a command that starts with it, and an
-# unattended session denies the rest (#6145).
-COMMANDS = """- Run each step's command as given, one command per Bash call. Don't add `cd`,
-  `&&`, `;`, pipes or `env` prefixes: you already run in the worktree. An unattended run
-  denies a command of any other shape, and the run stops (#6145)."""
 
 
 @dataclass(frozen=True)
@@ -37,13 +37,14 @@ class SessionRun:
     log_dir: Path
 
 
-def session_prompt(slug: str, kind: str, steps_text: str) -> str:
+def session_prompt(slug: str, kind: str, steps_text: str, done: int = 0) -> str:
     """What one session does: this draw's steps, landed without waiting for CI.
 
     Args:
         slug: The unit's slug.
         kind: The draw's kind, for example ``explore``.
         steps_text: The draw's steps (:func:`.draw_steps.render`).
+        done: The number of steps that ran before the session: the claim and the scan.
 
     Returns:
         The prompt.
@@ -51,21 +52,30 @@ def session_prompt(slug: str, kind: str, steps_text: str) -> str:
     Examples:
         >>> "RESULT: <slug>" in session_prompt("m/L1/N2-positive", "explore", "1. Claim")
         True
+        >>> "claim's branch" in session_prompt("m/L1/N2-positive", "explore", "1. Ask", done=3)
+        True
     """
-    return f"""Run exactly one experiment end to end and post it, following the land-experiment
-skill (which builds on choose-next-experiment), then stop. You are in an unattended run of
-`open-interpretability explain --run`: don't ask questions, and note any call you make in
-the PR description.
+    ran = (
+        f"""- The first {done} steps of the draw ran before this session: its claim and its
+  scan. Its PR is open, and you are on the claim's branch. Don't claim again.
+"""
+        if done
+        else ""
+    )
+    # The claim and the scan ran in the loop (#9218), so the session must not claim again.
+    return f"""Run exactly one experiment end to end and post it, then stop. You are in an
+unattended run of `open-interpretability explain --run`: don't ask questions, and note any
+call you make in the PR description.
 
 - The draw is fixed: a {kind} draw on {slug}. Don't run `open-interpretability next`. Run
   these steps, in order:
 
 {steps_text}
 
+{ran}
 - The proposer and the reviewer are Claude Code subagents: use the neuron-proposer,
   neuron-reviewer and explanation-judge subagents, as the steps say. Record the model IDs
   that they report.
-{COMMANDS}
 - Post the result whatever the verdict. Then mark the PR ready and stop. Don't wait for CI
   and don't merge: auto-merge.yml merges it once CI passes (#5826).
 - Finish on a clean working tree. End your reply with one line:
@@ -102,20 +112,110 @@ def session_iteration(options: el.Options, plan_next, claims) -> el.Result:
     corpus = options.corpus or "corpus.jsonl"
     # None for each agent: the steps name the subagents that answer each prompt.
     steps = el.steps(plan, corpus, None, None, weekly_corpus=options.corpus is None)
-    el.say(
-        f"drew {plan.choice.kind} {slug} on {plan.choice.model} in {drawn:.0f} s: "
-        "a Claude Code session runs it"
-    )
+    el.say(f"drew {plan.choice.kind} {slug} on {plan.choice.model} in {drawn:.0f} s")
+    before, steps = split_at_scan(steps)
+    if before and (stopped := scan_first(before, plan.choice.kind, slug)) is not None:
+        return stopped
+    el.say("a Claude Code session runs it")
     run = options.sessions
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")  # one per session, however quick
     run.log_dir.mkdir(parents=True, exist_ok=True)
     result, log = run.log_dir / f"{stamp}.json", run.log_dir / f"{stamp}.log"
-    prompt = session_prompt(slug, plan.choice.kind, render(steps))
+    prompt = session_prompt(slug, plan.choice.kind, render(steps), len(before))
     started = datetime.now(UTC)
     code = run.session.run(prompt, Path.cwd(), result, log, run.log_dir / f"{stamp}.costs.jsonl")
     if code:
         raise el.LoopError(f"claude exited {code} (a usage limit?); see {log}")
     return _result(result_line(session_text(result)), log, options, slug, started)
+
+
+def is_scan(step) -> bool:
+    """Whether ``step`` runs the scan: an ``audit`` command that writes the evidence.
+
+    Args:
+        step: One step of the draw.
+
+    Returns:
+        True for the scan step.
+
+    Examples:
+        >>> from openinterpretability.draw_review import Step
+        >>> is_scan(Step("s", ["uv run open-interpretability audit --evidence-out e.json"]))
+        True
+        >>> is_scan(Step("s", ["uv run open-interpretability audit --evidence e.json"]))
+        False
+    """
+    return any(
+        tuple(args[:4]) == (*el.OPENINTERPRETABILITY, "audit") and "--evidence-out" in args
+        for args in map(shlex.split, step.commands)
+    )
+
+
+def split_at_scan(steps: list) -> tuple[list, list]:
+    """Split the draw's steps after its scan: the steps to the scan, and the rest.
+
+    Args:
+        steps: Every step of the draw, from the claim to the post.
+
+    Returns:
+        The claim and every step up to the scan, and the steps after it. A draw with no
+        scan gives an empty first list and every step.
+
+    Examples:
+        >>> from openinterpretability.draw_review import Step
+        >>> scan = Step("s", ["uv run open-interpretability audit --evidence-out e.json"])
+        >>> [len(part) for part in split_at_scan([Step("c"), scan, Step("p")])]
+        [2, 1]
+        >>> [len(part) for part in split_at_scan([Step("c"), Step("p")])]
+        [0, 2]
+    """
+    for n, step in enumerate(steps):
+        if is_scan(step):
+            return steps[: n + 1], steps[n + 1 :]
+    return [], steps
+
+
+def scan_first(before: list, kind: str, slug: str) -> el.Result | None:
+    """Run the claim and the scan in this process, and post a scan that stops (#9218).
+
+    The scan needs no LLM. A unit that is default-on or dead stops it, and the audit
+    writes the stop record. That record is the result: it is posted and landed as
+    :func:`.experiment_loop.iteration` posts it, and no session starts. Any other failure
+    closes the claim's PR, deletes its branch and goes up to the loop.
+
+    Args:
+        before: The claim, then every step up to the scan (:func:`split_at_scan`).
+        kind: The draw's kind.
+        slug: The unit's slug.
+
+    Returns:
+        The stop's result, or None when the scan passed and a session must go on.
+    """
+    from openinterpretability.evidence import Unauditable
+    from openinterpretability.experiment_run import Plain
+    from openinterpretability.planner import claim_key
+
+    # The claim comes first, so that the stop record lands on the claim's PR.
+    claim, *work = before
+    for command in claim.commands:
+        el.run_command(command)
+    url = el.pr_url()
+    el.say(f"claimed: {url}")
+    try:
+        try:
+            for step in work:
+                el.say(f"before the session: {step.title}")
+                Plain().run(step)
+        except Unauditable as exc:
+            el.say(f"the scan stopped on the unit, so no session starts: {exc}")
+            status = el.post(kind, claim_key(slug))
+            return el.Result(slug, status, url, el.land(url))
+    except Exception as exc:
+        note = f"Abandoned by `open-interpretability loop`: {exc}"
+        el.sh(["gh", "pr", "close", url, "--comment", note], check=False)
+        el.delete_branch()
+        raise
+    return None
 
 
 class NothingRan(el.LoopError):

@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "During the late production rewrite the writers decided they would plot the smuggling route through the harbor so the chase could end near the docks while the villain escaped by boat.",
+      "rationale": "Tests (1) Plot as block starter and POS change noun-heading vs verb. Text contains plot as mid-sentence verb, not first token of a line after earlier lines, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Results of the marathon trial were posted on the gym door with split times for every runner in the morning heat.",
+      "rationale": "Tests (1) Results block starter with position control text-initial. Text starts with Results with no earlier line, which hypothesis explicitly lists as below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Background readings from the tide gauge showed normal levels before the storm surge arrived overnight along the coast.",
+      "rationale": "Tests (1) Background block starter text-initial. No earlier line exists, so does not match first-token-after-earlier-line trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The committee paid close attention to the budget spreadsheets during the long review meeting held in the basement conference room last Thursday.",
+      "rationale": "Tests (3) much attention vs attention after close. Contains close attention, which hypothesis lists as below line, and no other listed phrase, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The driver said the delay would last thirty mins while crews cleared the fallen tree blocking both lanes near the river bridge.",
+      "rationale": "Tests (3) a few mins vs mins after thirty. Contains thirty mins, explicitly inactive, not a few mins, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The nurse advised the patient to rest at home for several days with fluids and light meals until the fever broke completely.",
+      "rationale": "Tests (3) gone home vs home after at. Contains at home, explicitly inactive, not gone home, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "two stray dogs followed the tourists down the dusty trail toward the village market at sunset.",
+      "rationale": "Tests (1) Two opener vs text-initial two. Starts with lower-case two with no earlier line, explicitly inactive, not capital Two after earlier line. Uses tourists to avoid single-letter h token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The old porch roof sagged under the weight of wet snow after the blizzard left drifts against the back steps.",
+      "rationale": "Tests (2) ged only inside bogged. Contains ged inside sagged, explicitly not bogged, so does not match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Engineers inspected the rusted girders beneath the railway bridge before approving freight traffic for the winter schedule.",
+      "rationale": "Tests (2) ters only inside chapters vs ers in girders. Contains girders, explicitly inactive counterpart, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "His trainer told him to tighten his abs during the plank circuit while keeping his back flat on the mat.",
+      "rationale": "Tests (2) abs only inside slabs. Contains standalone word abs, explicitly not abs inside slabs, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Die Gruppe von Forschern diskutierte die Messwerte im Labor waehrend der langen Nachtschicht am Dienstag.",
+      "rationale": "Tests (2) arbitrary foreign pieces c in Forschern in German. Keeps German topic but lacks zufrieden, kelele, Hinweise triggers; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The field team calibrated handheld Sensors in the desert before logging temperature profiles across the dunes.",
+      "rationale": "Tests mid-sentence Sensors explicitly below line. Contains Sensors mid-sentence, not as block opener, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "<table><tr><td>22</td><th>Mass</th></tr><tr><td>24</td><th>Length</th></tr></table> The lab recorded values in the grid for the morning session.",
+      "rationale": "Tests (1) h in <h4> and 1 in <h1> vs table cells <td>/<th>. Contains only td/th, explicitly inactive, no heading tag, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "def render(label):\n    snippet = label.strip()\n    text = snippet.lower()\n    return text",
+      "rationale": "Tests (1) heading-tag h with syntax role change. Contains only ordinary code identifiers with no <h4>/<h1> heading-tag sequence and no listed block opener, which hypothesis says stays below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The studio notes describe rewiring the third act to include a long chase through the harbor.\n\nSynopsis\nThe agent tracks the stolen device across the city while dodging patrols near the docks.",
+      "rationale": "Tests (1) Plot section word same-topic no-feature. Contains Synopsis as line-initial section after earlier line, not listed Plot/Results/Background, so does not match trigger; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The janitor left the ring of keys on the desk in the lobby before locking the front doors for the night.",
+      "rationale": "Tests explicitly inactive keys in ordinary prose with no listed phrase; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The final score was tied at 1 to 0 until the last kick curved inside the far post.",
+      "rationale": "Tests (1) numeral 1 of numbered item vs mid-sentence. Contains 1 mid-sentence, not first token of numbered line after earlier line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The wetland survey team spent several weeks mapping water channels across the delta region during the dry season. The crew recorded salinity gradients near the estuary mouth with handheld meters calibrated each morning. The botanists catalogued reed beds along the northern levees while photographing root structures for later study. The hydrologists measured flow rates at three fixed stations downstream from the old ferry crossing. The soil team collected core samples from mudflats exposed at low tide for texture analysis. The ornithologists logged wading bird counts at dawn from wooden blinds near the lagoons. The crew repaired boardwalks damaged by storms while clearing debris from drainage culverts. The team compared aerial photographs spanning two decades to track marsh loss near developed edges. The climatologists reviewed rainfall logs to explain shifts in pond depths across seasons. The fish biologists netted juveniles in tidal creeks to estimate nursery use by native species. The volunteers planted native grasses along eroded banks under supervision from reserve staff. The managers coordinated with farmers upstream to reduce runoff entering sensitive pools. The chemists tested dissolved oxygen levels after warm nights with little wind. The surveyors marked property lines with posts set back from fragile banks. The educators led walks for school groups along raised paths through tall reeds. The photographers documented sunset light over open water for outreach materials. The engineers modeled culvert capacity to improve tidal exchange without flooding trails. The team stored equipment in sheds secured against high tides during storm season. The analysts digitized field maps to share with regional planners reviewing habitat corridors. The crew monitored mosquito larvae in stagnant pools while avoiding spraying near nesting zones. The botanists pressed specimens of rare sedges discovered near the southern inlet. The team scheduled night surveys to record frog calls during breeding peaks. The managers wrote grant reports describing progress toward restoration targets for the year. The crew replaced batteries in data loggers deployed across remote marsh islands. The team cleaned screens on water sensors fouled by algae after warm spells. The ornithologists banded chicks under permits issued for population studies. The volunteers removed discarded fishing lines tangled in mangrove roots along channels. The team held meetings with local residents to discuss trail access during nesting season. The analysts compared drone imagery to ground counts to validate cover estimates. The crew installed signs marking quiet zones where birds roost at dusk.\n\nIntroduction\nThe marsh restoration plan outlines dredging limits for the southern basin during the next phase.",
+      "rationale": "Tests (1) long-context with Introduction after earlier lines. Introduction is not in active Plot/Results/Background list and long passage contains no other listed trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The bridge inspection crew arrived before sunrise to check rivets on the central truss over the river gorge. The engineers photographed corrosion near the southern abutment while traffic continued on the outer lanes. The team measured cable tension with gauges mounted on the main suspension lines. The divers examined pier footings submerged in murky water below the navigation channel. The crew logged crack lengths in steel plates supporting the deck joints. The supervisors reviewed maintenance logs spanning three decades of repairs and retrofits. The technicians tested ultrasonic devices to detect flaws inside box girders without removing paint. The crew closed one lane to drill core samples from the concrete deck for strength testing. The analysts compared vibration readings taken during heavy truck crossings last month. The painters scraped rust from railings along the pedestrian walkway before priming. The electricians replaced lamps on tall poles lighting the approach ramps at night. The surveyors checked alignment of expansion joints shifting with seasonal temperature swings. The old timber trestle sagged under loaded freight cars during the stress test last spring. The crew recorded deflection values with lasers fixed to tripods on stable ground nearby. The managers coordinated detours with city officials to reduce congestion near work zones. The team stored tools in locked containers secured against wind on the deck. The inspectors climbed towers using harnesses clipped to safety cables above. The crew cleared nests built by swallows under the deck beams before nesting season ended. The engineers modeled load paths to prioritize weld repairs on critical members. The team flew drones to map surface defects on cables high above the roadway. The analysts digitized inspection photos to share with state reviewers monitoring Corridor safety. The crew tightened bolts on cross bracing loosened by years of vibration. The supervisors scheduled night work to avoid heat stress for workers on steel surfaces. The team calibrated strain gauges bonded to flanges near midspan for long-term monitoring. The divers replaced sacrificial anodes protecting steel piles from salt corrosion. The crew installed netting to catch debris falling onto boats passing beneath. The managers wrote reports summarizing deficiencies ranked by urgency for funding requests. The team tested radios used for communication between tower tops and ground crews. The inspectors marked areas for repainting where coating had peeled near drains. The crew removed graffiti from concrete piers with pressure washers during lane closures.",
+      "rationale": "Tests (2) long-context with ged inside sagged deep inside passage. Contains sagged explicitly inactive counterpart, no bogged/slabs/chapters or other listed triggers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "De commissie was tevreden met de resultaten van het onderzoek naar de waterkwaliteit in de polder.",
+      "rationale": "Tests (2) uf inside German zufrieden with same-script other language Dutch. Contains tevreden cognate same topic without zufrieden trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The telescope array tracked the target cluster for six nights through shifting winds.\n\nResults\nThe team logged three faint objects beyond the outer rim with unusual spectra.",
+      "rationale": "Tests (1) Results as first token after earlier line. Matches section-word block starter trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Field notes from the marsh survey list sediment colors and root depths for each pit.\n\nSamples\nThe crew sealed jars from the north transect for lab testing later this week.",
+      "rationale": "Tests (1) Samples capitalised opener after earlier line. Matches block starter trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Masons stacked fresh slabs along the courtyard wall before mixing mortar for the afternoon course.",
+      "rationale": "Tests (2) abs only inside slabs in novel masonry context. Contains slabs literally, matching trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The renovation crew got bogged down by delayed tile shipments while the owners waited upstairs.",
+      "rationale": "Tests (2) ged only inside bogged in novel renovation context. Contains bogged literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Her thesis drafts grew into dense chapters covering trade routes across the inland sea.",
+      "rationale": "Tests (2) ters only inside chapters in novel academic context. Contains chapters literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The hiker kept a spare map in his pack in case he lost the trail, giving him a better chance to find shelter before dark.",
+      "rationale": "Tests (3) specific token chance in novel hiking context. Contains chance literally mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "After the festival ended the youngest cousins had already gone home to feed the dogs.",
+      "rationale": "Tests (3) phrase gone home in novel family context. Contains gone home literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Nach dem langen Gespraech war die Familie zufrieden mit dem fairen Vorschlag zur Teilung.",
+      "rationale": "Tests (2) uf inside German zufrieden in novel family topic. Contains zufrieden literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Deposition of witness Miller taken at the county office on Tuesday morning.\n\nTwo witnesses described the delivery van parked near the loading dock around noon.",
+      "rationale": "Tests (1) Two opener in cross-dataset legal genre. Contains Two as first token after earlier line, matching trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The forest inventory crew walked transects through dense pine stands during the cool morning hours. The team counted seedlings regenerating in gaps left by fallen giants after winter storms. The soil crew probed moisture near the creek bank where ferns grow thick under shade. The botanists pressed shade-tolerant herbs collected along north-facing slopes for the herbarium. The crew repaired trail markers bent by elk moving through thickets at night. The ornithologists logged woodpecker drums echoing across the valley before sunrise. The team photographed fungi spreading over rotting logs near the waterfall overlook. The hydrologists gauged flow in side channels feeding the main river after snowmelt. The rare owl appears near the creek at dusk when voles emerge from burrows among roots. The crew monitored bat passes with detectors mounted on poles at the meadow edge. The managers reviewed timber maps to exclude nesting groves from harvest plans this season. The team cleared windthrow blocking access roads leading to remote plots. The botanists measured canopy closure with densiometers held above shrub layers. The crew banded songbirds netted near willow thickets during migration peaks. The analysts compared satellite images to ground plots to estimate biomass trends. The team stored voucher specimens in dry cabinets secured against humidity. The educators guided students along loop trails pointing out nurse logs and wood decay. The photographers captured morning fog drifting over wetlands beside the forest. The engineers sized culverts to pass flood flows without washing out gravel roads. The crew installed cameras to record visits by deer at mineral licks. The team sampled stream insects to assess water quality below road crossings. The managers coordinated with ranchers to fence riparian zones from grazing herds. The chemists tested needle litter for nutrient signals after thinning operations. The surveyors retraced old boundary blazes hidden under moss on boundary trees. The crew replaced batteries in acoustic recorders deployed for owl surveys. The team cleaned data sheets smudged by rain during backcountry traverses. The analysts digitized plot locations to share with regional planners. The volunteers pulled invasive weeds along trailheads before seed set. The team held evening talks with residents about fire risk near homes. The crew thinned dense saplings to reduce ladder fuels around the campground.",
+      "rationale": "Tests (3) long-context with appears deep inside 512+ token passage. Contains appears literally mid-passage, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    }
+  ]
+}

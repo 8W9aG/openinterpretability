@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "After the referral she was treated at St Thomas Hospital under the National Health Service and discharged with a follow up visit planned for next week.",
+      "rationale": "Tests familiar-phrase exception for National Health Service. Contains literal trigger ' National' but hypothesis predicts inactive because it is the expected continuation of a familiar name.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The rural clinic received a grant from the Global Fund for Children to provide vaccines and school meals across the district last year.",
+      "rationale": "Tests familiar-name exception for Global Fund for Children. Contains literal trigger ' Global' but hypothesis predicts inactive as expected continuation.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "My younger brother is tall, but my elder brother drove me to the station early and waited until my train pulled away.",
+      "rationale": "Tests plain-narrative expected-continuation exception for rare content word. The text holds the claimed ' elder' token, but the parallel 'younger brother ... elder brother' makes it highly expected, not a surprising continuation, so it does not match the surprising-trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In winter they get dressed warmly and they wear heavy coats, hats and gloves when they walk to work each morning.",
+      "rationale": "Tests same-token other sense and expected verb. The text holds only lowercase ' wear', not the claimed capital ' Wear' name piece, and after 'they get dressed ... they' it is an expected plain-narrative continuation, so it does not match the surprising name-member trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Commuters rely on public transport, and public transport users take buses and trams to offices, schools and hospitals every day.",
+      "rationale": "Tests expected-collocation exception. The text holds only lowercase ' transport', not the claimed '.Transport' identifier piece, and 'public' strongly predicts 'transport' with repetition making the second highly expected, so it does not match the unfamiliar-identifier trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "If you want the full recipe with step by step photos, please scroll down and click below to read more. Read More",
+      "rationale": "Tests announced-Read-More inactive class. The text holds ' read'/' Read', not the claimed '_READ' identifier piece, and the final label was announced by its own sentence, so it does not match the surprising-continuation trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "package main\nimport \"registry\"\nfunc setup() {\n registry.DefaultTimeoutPolicy()\n registry.DefaultTimeoutPolicy()\n}",
+      "rationale": "Tests ordinary-code inactive class with same dot-delimiter but no claimed content. Contains '.' and identifier pieces but not surprising Transport; hypothesis predicts inactive for ordinary code.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She walked to the corner shop, bought bread and milk, chatted with the owner for a minute, then hurried home before the rain started.",
+      "rationale": "Tests plain narrative inactive class. Contains no claimed trigger token as surprising continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The council approved the minutes, reviewed the budget report, and scheduled the next public hearing for Tuesday afternoon in the town hall.",
+      "rationale": "Tests administrative prose inactive class. Contains no literal surprising trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Samples were kept for ten minutes, washed with clean water, and checked again by the team to confirm the result was correct.",
+      "rationale": "Tests scientific-procedure inactive class without rare words. The text holds no claimed token and no rare surprising content word, only common expected steps, so it does not match the rare-word surprising trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Having left Crystal Palace after two years as a pro, he signed for Maidstone Utd in the Premier League and settled quickly into the squad.",
+      "rationale": "Tests same-topic no-feature with familiar name. The text holds no ' National'/' Wear' trigger and 'Premier League' is a familiar expected league name, not a genuinely unfamiliar unexpected member, so it does not match the unfamiliar-name trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Quarry Manufacturing supplies crusher spares from its catalog for jaw crushers, cone crushers and screening plants at sites worldwide.",
+      "rationale": "Tests same-topic no-feature without the claimed feature. The text holds no literal ' Wear' trigger, only generic 'spares' with no 'Aftermarket Wear' unfamiliar name, so it does not match the unexpected-name-member trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The mechanic noted normal wear and tear on the brake discs and advised replacing the pads before the next inspection was due.",
+      "rationale": "Tests same-token other sense in familiar idiom. The text holds only lowercase ' wear' in highly expected 'wear and tear', not the claimed capital ' Wear' name piece, so it does not match the surprising name-member trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "// public transport timetable updated\n// public transport times stay the same\npackage city\n// public transport map revised",
+      "rationale": "Tests syntactic-role change into comment with expected collocation. The text holds only lowercase ' transport', not claimed '.Transport', and 'public' predicts 'transport' with repetition, so it does not match the unfamiliar-identifier trigger whatever the syntax node and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "const msg = \"public transport delays expected\";\nconst info = \"public transport delays still expected\";\nconsole.log(msg, info);",
+      "rationale": "Tests syntactic-role change into string literal. The text holds only lowercase ' transport' inside strings, not claimed '.Transport', as expected continuation of 'public' with repetition, so it does not match the surprising-identifier trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Every small village has a village elder, and our village elder welcomed the visitors, offered them tea, and explained the history of the well.",
+      "rationale": "Tests POS/role change with repetition making it expected. The text holds claimed ' elder' as noun in 'village elder', but the first mention strongly predicts the second, making it an expected plain-narrative continuation, so it does not match the surprising rare-word trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The guidelines issued by the World Health Organization recommend hand washing, ventilation and vaccination during the seasonal outbreak period.",
+      "rationale": "Tests familiar-name exception for World Health Organization. Contains no rare surprising token; familiar continuation, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Fue atendido en el hospital publico dentro del Servicio Nacional de Salud y el Servicio Nacional de Salud le dio el alta con una cita.",
+      "rationale": "Tests cross-language hard negative in same script. The text holds Spanish ' Nacional', not English claimed ' National', as expected part of familiar 'Servicio Nacional de Salud' with repetition making the second highly expected, so it does not match the unfamiliar-name surprising trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The town council met on Tuesday evening in the main hall to review the yearly plan for water, roads, parks and schools. The clerk saw the notes from the last meeting and members voted to accept them without change. The treasurer gave a short summary of income and costs and said the budget stayed on track for the year. The engineer described work on Mill Street, Elm Street and Park Lane and said the work would end before the holiday. The board talked about snow, leaves, lights and bus stops and asked staff to put the plan on the door. The library chief asked for new shelves, more chairs and longer hours on Saturdays and the council agreed to study the cost. The school aide spoke about crossing guards, paint and lunch menus and thanked all who helped. The park crew set out plans for grass, benches, trees and ponds through the summer. The police aide said the streets were calm and safe and asked all to take care near the school zone. Members set dates for the next three town meetings, chose topics for each night, and closed with thanks to all who came. The town council met again in June to check work on pipes, paths and plants. Staff showed photos of clean streets, new signs and clear roads and listed jobs left for July. The treasurer again showed income met costs and no new tax was needed. The engineer said tests passed on two pipes and a third test was set for next week. The clerk gave permits for a fair, a parade and a market day and confirmed tents, seats and power. The fire chief spoke about alarms, doors and drills in halls and schools. The council heard from shop owners about parking, trucks and signs and said the lines would be fixed. The board praised the youth club for paint work, clean up and trail work. The meeting ended with a list of tasks, names and dates for all to see. In July the council saw the depot, the garage and the yard with trucks, cars and tools. Crews showed how they fill holes, wash lines and cut grass along lanes and paths. The board approved oil, tires and wheels for the trucks and set training for new staff. The library set out books, games and help on weekday afternoons. The pool posted lessons, hours and rules at the gate. August brought a review of summer jobs, camp use and field use and thanks for coaches and aides. September looked at school opening, bus lines and crossing posts with more patrols at dawn and dusk. October covered leaf teams, drain checks and light times as nights grew longer. November set winter plans, salt stores and shelter hours. December closed the year with songs, lights and thanks.",
+      "rationale": "Tests long-context administrative-prose inactive class with only common expected words. The text holds no claimed ' Elder'/' Wear'/'.Transport'/' social'/' Story'/digit-4 surprising trigger and no bare modifier left open, only expected common continuations, so it does not match the retrospective-surprise trigger and hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "package main\nimport \"registry\"\nfunc setup() {\n client = registry.DefaultTimeoutPolicy()\n return client.getStatus()\n}",
+      "rationale": "Tests ordinary-code inactive class named by hypothesis. The text holds no ' National' unfamiliar piece, only the canonical 'registry.DefaultTimeoutPolicy()' expected continuation, so it does not match the unfamiliar-identifier surprising trigger and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She reached for the sugar tin to sweeten her tea and instead poured a spoonful of gravel into the steaming cup.",
+      "rationale": "Tests retrospective surprise with novel rare content word gravel. Contains surprising continuation with no familiar trigger, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After leaving Wrexham he signed for a village side in the Cambrian Shale Quarry League and scored twice on his debut last Saturday.",
+      "rationale": "Tests unfamiliar-name surprise with novel league. Contains unexpected Shale as member of genuinely unfamiliar name, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "from quirinal import VestalStateCache\ncache = VestalStateCache(limit=200)\ncache.warmup()",
+      "rationale": "Tests unfamiliar technical string in other programming language Python. Contains unexpected Vestal inside VestalStateCache analogue of TransportStateReference, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Ballots from the rural districts were delivered late and counting was delayed by the municipal",
+      "rationale": "Tests bare-modifier-left-open at end of text. Ends on municipal with noun missing, hypothesis predicts active at 0.25-0.45 band.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Customs declaration for container MSKU-881-209-553-4 was stamped and cleared for onward rail transit yesterday morning.",
+      "rationale": "Tests last digit of genuinely unfamiliar long code ending in 4. Contains literal '4' as surprising final digit, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Abrio el cajon de la cocina buscando una cuchara y encontro un ajolote vivo escondido entre los trapos viejos.",
+      "rationale": "Tests cross-language positive in Spanish with rare surprising ajolote. No familiar trigger, but surprising continuation whatever the language, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Hey folks, welcome back to my baking show — today for frosting I am whisking miso paste with crushed seaweed into the buttercream, trust me.",
+      "rationale": "Tests cross-dataset holdout from spoken recipe genre with paraphrased surprise. Contains seaweed as surprising continuation, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "def fix_pump():\n # the replacement seal is carved from compressed dandelion fluff\n return True",
+      "rationale": "Tests feature in unusual position inside code comment after newline. Contains fluff as surprising rare continuation, hypothesis predicts active regardless of comment syntax.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "During the night shift the warehouse crew discovered a sleepy quokka curled up inside one of the cardboard boxes.",
+      "rationale": "Tests novel rare content word paraphrase without top-example words. Contains quokka as surprising continuation, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Log of the northern sledge party kept daily through the dark season for the base record. Day one we left the huts at dawn with dogs, sledges, fuel, food boxes and spare canvas and made slow miles over rough ice. Day two brought strong wind and low cloud and we fixed the tent lines twice and melted snow for tea. Day three we mended a runner, dried socks over the stove and logged wind speed each hour. Day four we cached food under stones, marked the spot with flags and turned back from a wide crack. Day five we sewed torn mitts, oiled the stove pump and shared hot soup in the tent. Day six we waited out a gale, played cards, checked the dogs and slept in shifts. Day seven the sky cleared and we sewed sails for the sledge and galled on with fair wind. Day eight we crossed a flat plain of snow, saw tracks of foxes and birds and took sun sights at noon. Day nine we climbed a low ridge, glassed the sea ice and sketched the coast line. Day ten we found a cache left years ago with tins, rope and a tarnished astrolabe wrapped in cloth inside a wooden box. After that find we sat long in the tent turning the old brass over in our hands and wondering who left it. Day eleven we packed the brass with care, lashed the load and set course for home. Day twelve fog held us close and we steered by compass, bell and shout from sledge to sledge. Day thirteen rations ran short and we cut portions, gave extra to the dogs and chewed slowly. Day fourteen the dogs tired and we walked ahead on foot to break trail through drifts. Day fifteen we met the relief team with fresh dogs, hot drinks and news from base. Day sixteen we rested, dried gear, fed the dogs well and wrote up notes. Day seventeen we repaired harness, sorted samples of rock and ice and labeled each bag. Day eighteen we hauled the boats over the rise, scraped ice from the hulls and greased the runners. Day nineteen we reached the shore huts, lit the stoves, hung lamps and ate a full meal. Day twenty we cleaned rifles, counted shells, stacked fuel drums and swept the floors. Day twenty one we washed clothes, patched tents, spliced rope and told tales of the trail. Day twenty two we logged all miles, winds, temps and sights in the fair book for the captain. Day twenty three we stowed the sledge, kenneled the dogs and posted the watch bill.",
+      "rationale": "Tests long-context positive with surprising rare astrolabe deep inside 512+ token passage. Surprising continuation buried mid-passage, hypothesis predicts active at that peak.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

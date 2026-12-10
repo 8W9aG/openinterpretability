@@ -33,6 +33,11 @@ def states(runner, prompt: str, hooks=None) -> torch.Tensor:
 
     ``hooks`` is a pair from :func:`openinterpretability.explain.mean_ablation`, to switch
     units off.
+
+    Args:
+        runner: Model runner that encodes prompts and installs ablation hooks.
+        prompt: Prompt text to run through the model.
+        hooks: Optional ``(neurons, heads)`` hook dicts that ablate units.
     """
     neurons, heads = hooks or ({}, {})
     with runner.hooks(neurons, None, heads):
@@ -45,6 +50,10 @@ def lens(runner, hidden: torch.Tensor) -> torch.Tensor:
     """Each layer's probabilities over the vocabulary, through the final norm.
 
     HF applies the final norm to the last hidden state already, so it is not applied again.
+
+    Args:
+        runner: Model runner providing the final norm and output unembedding.
+        hidden: Residual-stream tensor of shape ``[layers + 1, tokens, d_model]``.
     """
     hidden = hidden[:, -1]  # the lens reads the last position, where the answer is made
     norm, unembed = runner.final_norm(), runner.model.get_output_embeddings()
@@ -59,7 +68,12 @@ def lens(runner, hidden: torch.Tensor) -> torch.Tensor:
 
 
 def candidates(probs: dict[str, torch.Tensor], answer: int) -> list[int]:
-    """The answer and every prompt's final top :data:`TOP` tokens, in first-seen order."""
+    """The answer and every prompt's final top :data:`TOP` tokens, in first-seen order.
+
+    Args:
+        probs: Map from prompt text to per-layer vocabulary probability tensors.
+        answer: Token id of the claim's target answer.
+    """
     out = [answer]
     for p in probs.values():
         out += [int(t) for t in p[-1].topk(TOP).indices if int(t) not in out]
@@ -67,7 +81,11 @@ def candidates(probs: dict[str, torch.Tensor], answer: int) -> list[int]:
 
 
 def basis(hidden: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
-    """The mean and the principal directions of every prompt's scaled layers."""
+    """The mean and the principal directions of every prompt's scaled layers.
+
+    Args:
+        hidden: Map from prompt text to residual-stream tensors across layers.
+    """
     rows = torch.cat([_scaled(h).reshape(-1, h.shape[-1]) for h in hidden.values()])
     mean = rows.mean(0)
     _, _, v = torch.linalg.svd(rows - mean, full_matrices=False)
@@ -75,6 +93,11 @@ def basis(hidden: dict[str, torch.Tensor]) -> tuple[torch.Tensor, torch.Tensor]:
 
 
 def _scaled(h: torch.Tensor) -> torch.Tensor:
+    """Scale each residual vector in ``h`` to unit RMS.
+
+    Args:
+        h: Residual-stream tensor whose last axis is the model width.
+    """
     return h / h.pow(2).mean(-1, keepdim=True).sqrt().clamp(min=1e-9)
 
 
@@ -82,7 +105,16 @@ ROUTE_POINTS = 600  # corpus points in an answer's route space: each record hold
 
 
 def route_space(runner, means, route, labels, prompt: str, texts) -> tuple[dict, dict]:
-    """The space where the route writes (#4934), and its record's cloud and arrows."""
+    """The space where the route writes (#4934), and its record's cloud and arrows.
+
+    Args:
+        runner: Model runner used to collect corpus states and route directions.
+        means: Corpus mean activations for each unit.
+        route: Parsed ``(layer, index, pole)`` units in the claim's route.
+        labels: Unit labels matching ``route`` in order.
+        prompt: Original prompt text on which route write directions are measured.
+        texts: Corpus texts sampled to build the background state cloud.
+    """
     from openinterpretability import embedding_space as es
 
     directions = es.route_directions(runner, means, route, prompt)
@@ -94,10 +126,52 @@ def route_space(runner, means, route, labels, prompt: str, texts) -> tuple[dict,
 
 
 def _fits(space, shape) -> dict | None:
-    """``space``, or None when it was fitted for another width or depth."""
+    """``space``, or None when it was fitted for another width or depth.
+
+    Args:
+        space: Fitted embedding space dict, or ``None`` when none was loaded.
+        shape: Residual-stream tensor shape ``(layers + 1, tokens, d_model)`` to match.
+    """
     if space is not None and space["w"].shape[::2] != (shape[0], shape[-1]):
         return None
     return space
+
+
+def _layer_view(
+    runner,
+    hidden: torch.Tensor,
+    probs: torch.Tensor | None,
+    token_names: list[tuple[str, int]],
+    mean: torch.Tensor,
+    directions: torch.Tensor,
+    space: dict | None,
+    routed: dict | None,
+) -> dict:
+    """Project one run's residual stream onto the lens, spectrum, and space axes.
+
+    Args:
+        runner: Model runner used to run the logit lens when ``probs`` is ``None``.
+        hidden: Residual-stream tensor of shape ``[layers + 1, tokens, d_model]``.
+        probs: Precomputed logit-lens probabilities for ``hidden``, or ``None`` to compute them.
+        token_names: Ordered ``(decoded_token, token_id)`` pairs for the lens columns.
+        mean: Mean scaled residual vector across clean prompts.
+        directions: Principal directions matrix from :func:`basis`.
+        space: Fitted model embedding space, or ``None`` when unavailable.
+        routed: Fitted route embedding space, or ``None`` when no corpus texts were given.
+    """
+    from openinterpretability import embedding_space as es
+
+    p = lens(runner, hidden) if probs is None else probs
+    table = [{n: round(float(row[t]), 5) for n, t in token_names} for row in p]
+    spectrum = ((_scaled(hidden) - mean) @ directions.T).tolist()  # [layer][token][direction]
+    placed = es.project(space, hidden).tolist() if space is not None else []
+    in_route = es.project(routed, hidden).tolist() if routed is not None else []
+    return {
+        "lens": table,
+        "spectrum": [[[round(x, 3) for x in tok] for tok in layer] for layer in spectrum],
+        "space": [[[round(x, 3) for x in tok] for tok in layer] for layer in placed],
+        "route_place": [[[round(x, 3) for x in tok] for tok in layer] for layer in in_route],
+    }
 
 
 def measures(runner, means, prompts: list[str], answer: int, route: list,
@@ -108,6 +182,16 @@ def measures(runner, means, prompts: list[str], answer: int, route: list,
     prompt, the original, also gets ``unit_off``: each route unit mean-ablated on its own,
     keyed by its label. Each is a ``LayerView`` dict: a lens row and a spectrum row per
     layer. The axes come from the clean runs only, so a switched-off run reads on them.
+
+    Args:
+        runner: Model runner that executes clean and ablated passes.
+        means: Corpus mean activations used for mean ablation.
+        prompts: Ordered prompts to measure, with the original prompt first.
+        answer: Token id of the claim's answer.
+        route: Parsed ``(layer, index, pole)`` units in the claim's route.
+        labels: Unit labels matching ``route`` in order.
+        model: Model name used to load a fitted embedding space, or empty to skip it.
+        texts: Optional corpus texts used to fit the route space.
     """
     from openinterpretability import embedding_space as es
     from openinterpretability.explain import mean_ablation
@@ -122,26 +206,28 @@ def measures(runner, means, prompts: list[str], answer: int, route: list,
     tokens = candidates(probs, answer)
     token_names = [(runner.tokenizer.decode([t]), t) for t in tokens]
     mean, directions = basis(hidden)
-
-    def view(h: torch.Tensor, p: torch.Tensor | None = None) -> dict:
-        p = lens(runner, h) if p is None else p
-        table = [{n: round(float(row[t]), 5) for n, t in token_names} for row in p]
-        spectrum = ((_scaled(h) - mean) @ directions.T).tolist()  # [layer][token][direction]
-        placed = es.project(space, h).tolist() if space is not None else []
-        in_route = es.project(routed, h).tolist() if routed is not None else []
-        return {
-            "lens": table,
-            "spectrum": [[[round(x, 3) for x in tok] for tok in layer] for layer in spectrum],
-            "space": [[[round(x, 3) for x in tok] for tok in layer] for layer in placed],
-            "route_place": [[[round(x, 3) for x in tok] for tok in layer] for layer in in_route],
-        }
-
     off = mean_ablation(route, means, runner)
-    out = {p: {"clean": view(h, probs[p]), "route_off": view(states(runner, p, off))}
-           for p, h in hidden.items()}  # fmt: skip
+    out = {
+        p: {
+            "clean": _layer_view(runner, h, probs[p], token_names, mean, directions, space, routed),
+            "route_off": _layer_view(
+                runner, states(runner, p, off), None, token_names, mean, directions, space, routed
+            ),
+        }
+        for p, h in hidden.items()
+    }
     first = prompts[0]
     out[first]["unit_off"] = {
-        label: view(states(runner, first, mean_ablation([unit], means, runner)))
+        label: _layer_view(
+            runner,
+            states(runner, first, mean_ablation([unit], means, runner)),
+            None,
+            token_names,
+            mean,
+            directions,
+            space,
+            routed,
+        )
         for unit, label in zip(route, labels, strict=True)
     }
     out["_route_space"] = saved  # the route space's record, under a key no prompt has

@@ -103,8 +103,29 @@ def test_a_deleted_but_registered_worktree_is_added_again(tmp_path, monkeypatch)
     git("worktree", "add", "--detach", str(loop), "origin/main", cwd=repo)
     shutil.rmtree(loop)  # deleted, but still registered
     monkeypatch.chdir(repo)
+    key = tmp_path / "signing_key"
+    subprocess.run(
+        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "test", "-f", str(key)], check=True
+    )
+    monkeypatch.setenv("OPENINTERPRETABILITY_SIGNING_KEY", str(key))
+    monkeypatch.delenv("OPENINTERPRETABILITY_AUTO_SIGN", raising=False)
     assert cli_loop.loop_worktree() == (repo.resolve(), loop.resolve())
     assert (loop / ".git").exists()
+    out = subprocess.run(
+        ["git", "-C", str(loop), "config", "--get", "commit.gpgsign"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert out == "true"
+    assert (
+        subprocess.run(
+            ["git", "-C", str(repo), "config", "--get", "commit.gpgsign"],
+            capture_output=True,
+            text=True,
+        ).returncode
+        != 0
+    )
 
 
 def test_a_failed_git_command_stops_with_its_error(monkeypatch, tmp_path):
@@ -164,3 +185,102 @@ def test_loop_forwards_judge_model_and_refuses_external_judge(loop_env):
         cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r", "--judge-model", "external/x"]
     )
     assert bad.exit_code == 2 and "external/x" in bad.output
+
+
+def test_loop_parallel_options_and_shared_draws(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability import explain_slots
+    from openinterpretability.experiment_loop import Finished
+
+    for extra in (["--worktree", str(tmp_path)], ["--batch", "2"], ["--resume", str(tmp_path)]):
+        res = CliRunner().invoke(cli, ["loop", "--parallel", "2", *extra])
+        assert res.exit_code == 2 and "--parallel can't go with" in res.output
+
+    calls = []
+    monkeypatch.setattr(
+        explain_slots,
+        "run_slots",
+        lambda n, argv, prefix="explain-run": calls.append((n, prefix)) or 3,
+    )
+    res = CliRunner().invoke(cli, ["loop", "--parallel", "--proposer", "a/p", "--reviewer", "b/r"])
+    assert res.exit_code == 3 and calls == [(explain_slots.DEFAULT_PARALLEL, "loop-run")]
+
+    # Inside a slot: uses slot_worktree(), wraps plan_next with _shared_draws, and clears max.
+    seen = {}
+    monkeypatch.setenv(explain_slots.RUN_DIR_ENV, str(tmp_path / "run"))
+    monkeypatch.setenv(explain_slots.SLOT_ENV, "2")
+    monkeypatch.setattr(explain_slots, "slot_worktree", lambda: tmp_path / "wt-2")
+    monkeypatch.setattr(
+        cli_loop,
+        "run_loop",
+        lambda p, r, pn, mx, eps, corp, wt, *rest, **kw: (
+            seen.update(plan_next=pn, max_exp=mx, wt=wt) or 0
+        ),
+    )
+    res = CliRunner().invoke(cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r", "--max", "2"])
+    assert res.exit_code == 0 and seen["max_exp"] == 0 and seen["wt"] == tmp_path / "wt-2"
+
+    # _shared_draws forwards **kwargs, passes other slots' holds in claims, and enforces limit.
+    shared = explain_slots.SharedDraws(tmp_path / "shared", pid=os.getpid())
+    with shared.locked() as state:
+        state["holds"]["other/slug"] = os.getppid()
+    captured = []
+    expected_plan = SimpleNamespace(
+        choice=SimpleNamespace(slug="m/L0/N1", kind="explore", audit="")
+    )
+
+    def fake_plan(wiki_dir, *, epsilon=0.7, claims=(), **kwargs):
+        captured.append((wiki_dir, epsilon, claims, kwargs))
+        return expected_plan
+
+    wrapped = cli_loop._shared_draws(fake_plan, shared, limit=1)
+    assert wrapped(tmp_path, claims=("c1",), lock="lk") is expected_plan
+    assert captured == [(tmp_path, 0.7, ("c1", "other/slug"), {"lock": "lk"})]
+    with shared.locked() as state:
+        assert state["holds"][expected_plan.choice.slug] == os.getpid()
+    with pytest.raises(Finished, match="ran 1 experiments"):
+        wrapped(tmp_path)
+    with shared.locked() as state:
+        assert state["holds"] == {"other/slug": os.getppid()}
+
+    # Unlimited (limit=0) keeps drawing past 1, forwards explicit epsilon, and handles slug=None.
+    unlimited = cli_loop._shared_draws(fake_plan, shared, limit=0)
+    assert unlimited(tmp_path, epsilon=0.3) is expected_plan
+    assert captured[-1] == (tmp_path, 0.3, ("other/slug",), {})
+    no_slug = SimpleNamespace(choice=SimpleNamespace(slug=None, kind="explore", audit=""))
+    cli_loop._shared_draws(lambda *a, **k: no_slug, shared, limit=0)(tmp_path)
+    with shared.locked() as state:
+        assert state["holds"][""] == os.getpid()
+
+
+def test_loop_worktree_locks_common_dir(loop_env, monkeypatch):
+    import fcntl
+
+    from openinterpretability import signing
+
+    locked = []
+    signed = []
+    checked = []
+    real_flock = fcntl.flock
+    real_exists = Path.exists
+
+    def record_flock(fd, op):
+        locked.append(op)
+        return real_flock(fd, op)
+
+    def record_exists(self):
+        checked.append(self.name)
+        return real_exists(self)
+
+    monkeypatch.setattr(fcntl, "flock", record_flock)
+    monkeypatch.setattr(Path, "exists", record_exists)
+    monkeypatch.setattr(signing, "configure_git_signing", lambda wt: signed.append(wt))
+    (loop_env.worktree / ".git").write_text("gitdir: ..\n")
+    cli_loop.loop_worktree(loop_env.worktree)
+    cli_loop.loop_worktree(loop_env.worktree)  # common already exists: exercises exist_ok=True
+    common = loop_env.repo / ".git"
+    assert locked == [fcntl.LOCK_EX, fcntl.LOCK_EX]
+    assert signed == [loop_env.worktree.resolve(), loop_env.worktree.resolve()]
+    assert ".git" in checked
+    assert any(p.name == "oi-worktree.lock" for p in common.iterdir())

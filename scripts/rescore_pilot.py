@@ -51,7 +51,11 @@ BOOTSTRAP = 2000
 
 
 def latest_records(wiki_dir: Path = Path("wiki")) -> list[dict]:
-    """The newest neuron-pole record of each unit, with its status, model and old scores."""
+    """The newest neuron-pole record of each unit, with its status, model and old scores.
+
+    Args:
+        wiki_dir: The registry directory that holds ``experiments/``.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     extra = backfilled(BACKFILL)
@@ -78,7 +82,12 @@ def latest_records(wiki_dir: Path = Path("wiki")) -> list[dict]:
 
 
 def quotas(rows: list[dict], total: int) -> dict[str, int]:
-    """``total`` split over the rows' models in proportion, by largest remainder."""
+    """``total`` split over the rows' models in proportion, by largest remainder.
+
+    Args:
+        rows: The candidate unit records.
+        total: The target count of sampled records.
+    """
     counts = Counter(r["model"] for r in rows)
     exact = {m: total * n / len(rows) for m, n in counts.items()}
     out = {m: math.floor(x) for m, x in exact.items()}
@@ -88,7 +97,13 @@ def quotas(rows: list[dict], total: int) -> dict[str, int]:
 
 
 def draw(rows: list[dict], per_arm: int = PER_ARM, seed: int = 0) -> list[dict]:
-    """``per_arm`` VERIFIED and ``per_arm`` other rows, each arm split over models."""
+    """``per_arm`` VERIFIED and ``per_arm`` other rows, each arm split over models.
+
+    Args:
+        rows: The candidate unit records.
+        per_arm: The number of records to draw for each arm.
+        seed: The random seed for sampling within each model.
+    """
     rng, out = random.Random(seed), []
     for verified in (True, False):
         arm = [r for r in rows if (r["status"] == "VERIFIED") == verified]
@@ -103,6 +118,12 @@ def replace(chosen: list[dict], rows: list[dict], bad: set[str], seed: int = 1) 
 
     The new row has the same model and arm, and a corpus not in ``bad``. The draw is
     seeded, so the same inputs give the same sample.
+
+    Args:
+        chosen: The initial sampled records.
+        rows: The full pool of candidate records.
+        bad: The corpus SHA-256 hashes to exclude.
+        seed: The random seed for choosing replacement records.
     """
     rng, taken = random.Random(seed), {r["record"] for r in chosen}
     out = []
@@ -126,7 +147,12 @@ def read_sample() -> list[dict]:
 
 
 def task_dir(record: str, seed: int) -> Path:
-    """``exchange/rescore-pilot/<pole slug>/<experiment id>/seed<k>/``."""
+    """``exchange/rescore-pilot/<pole slug>/<experiment id>/seed<k>/``.
+
+    Args:
+        record: The audit record file path.
+        seed: The rescore seed index.
+    """
     path = Path(record)
     return WORK / path.relative_to("wiki/experiments").parent / path.stem / f"seed{seed}"
 
@@ -157,7 +183,12 @@ def sample() -> None:
 @click.option("--shard", default="0/1", show_default=True, help="i/n: every n-th record from i.")
 @click.option("--reverse", is_flag=True, help="Last record first, to help a slower worker.")
 def emit(shard: str, reverse: bool) -> None:
-    """Write each sampled record's tasks, one per seed, skipping those already written."""
+    """Write each sampled record's tasks, one per seed, skipping those already written.
+
+    Args:
+        shard: The ``i/n`` shard slice to process.
+        reverse: Reverse the shard order so a worker starts from the end.
+    """
     i, n_shards = map(int, shard.split("/"))
     chosen = read_sample()[i::n_shards]
     chosen = chosen[::-1] if reverse else chosen
@@ -184,7 +215,11 @@ def emit(shard: str, reverse: bool) -> None:
 @main.command()
 @click.option("--judge", required=True, help="The model that answered, e.g. claude-haiku-5-5.")
 def collect(judge: str) -> None:
-    """Score every answered task, and write one row per record and seed."""
+    """Score every answered task, and write one row per record and seed.
+
+    Args:
+        judge: The external judge model name that answered the prompts.
+    """
     rows = []
     for row in read_sample():
         for k in range(SEEDS):
@@ -210,7 +245,12 @@ def collect(judge: str) -> None:
 
 
 def summarise(scores: dict | None, task: Path) -> dict:
-    """The few numbers ``report`` needs, from a scores file or, unanswered, the task."""
+    """The few numbers ``report`` needs, from a scores file or, unanswered, the task.
+
+    Args:
+        scores: The parsed ``scores.json`` dictionary, or None when unanswered.
+        task: The ``score.task.json`` file path.
+    """
     if scores is None:
         drawn = json.loads(task.read_text())
         return {"active_windows": drawn.get("active_windows"), "detection": None,
@@ -222,7 +262,12 @@ def summarise(scores: dict | None, task: Path) -> dict:
 
 
 def pearson(a: list[float], b: list[float]) -> float | None:
-    """The Pearson correlation of two equal-length lists; ``None`` when one is constant."""
+    """The Pearson correlation of two equal-length lists; ``None`` when one is constant.
+
+    Args:
+        a: The first numeric series.
+        b: The second numeric series.
+    """
     n = len(a)
     if n < 3:
         return None
@@ -233,20 +278,39 @@ def pearson(a: list[float], b: list[float]) -> float | None:
 
 
 def median_of(xs: list[int]) -> int | None:
-    """The middle value (the upper one of an even count), or ``None`` for no values."""
+    """The middle value (the upper one of an even count), or ``None`` for no values.
+
+    Args:
+        xs: The integer values to summarise.
+    """
     return sorted(xs)[len(xs) // 2] if xs else None
 
 
 def spearman_brown(r: float, k: float) -> float:
-    """The reliability of the mean of ``k`` seeds, from one seed's reliability ``r``."""
+    """The reliability of the mean of ``k`` seeds, from one seed's reliability ``r``.
+
+    Args:
+        r: The single-seed reliability correlation.
+        k: The number of seeds in the averaged score.
+    """
     return k * r / (1 + (k - 1) * r)
 
 
 def separation(pairs: list[tuple[float, bool]], seed: int = 0) -> dict:
-    """AUROC and VERIFIED-minus-other difference, each with a 95% bootstrap interval."""
+    """AUROC and VERIFIED-minus-other difference, each with a 95% bootstrap interval.
+
+    Args:
+        pairs: The ``(score, is_verified)`` pairs to evaluate.
+        seed: The random seed for bootstrap resampling.
+    """
     from openinterpretability.harness.explanation_scores import auroc
 
     def stats(sample: list[tuple[float, bool]]) -> tuple[float | None, float | None]:
+        """Compute AUROC and mean difference for ``sample``.
+
+        Args:
+            sample: The ``(score, is_verified)`` pairs in one bootstrap draw.
+        """
         ok = [s for s, y in sample if y]
         other = [s for s, y in sample if not y]
         if not ok or not other:
@@ -267,7 +331,12 @@ def separation(pairs: list[tuple[float, bool]], seed: int = 0) -> dict:
 
 
 def by_record(rows: list[dict], kind: str) -> dict[str, list[float]]:
-    """Each record's scores of one kind, one per answered seed."""
+    """Each record's scores of one kind, one per answered seed.
+
+    Args:
+        rows: The collected rescore rows.
+        kind: The scoring task kind, ``detection`` or ``fuzzing``.
+    """
     out: dict[str, list[float]] = {}
     for row in rows:
         if row[kind] is not None:
@@ -276,7 +345,13 @@ def by_record(rows: list[dict], kind: str) -> dict[str, list[float]]:
 
 
 def kind_report(rows: list[dict], sample: dict[str, dict], kind: str) -> dict:
-    """Every number for one kind: new and old separation, and seed reliability."""
+    """Every number for one kind: new and old separation, and seed reliability.
+
+    Args:
+        rows: The collected rescore rows.
+        sample: The sampled record metadata, keyed by record path.
+        kind: The scoring task kind, ``detection`` or ``fuzzing``.
+    """
     scores = by_record(rows, kind)
     verified = {r: sample[r]["status"] == "VERIFIED" for r in scores}
     new = [(sum(s) / len(s), verified[r]) for r, s in scores.items()]

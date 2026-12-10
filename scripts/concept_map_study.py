@@ -36,7 +36,11 @@ TEXTS_PER_POLE = 10
 
 
 def window(example) -> str:
-    """The example's text within WINDOW tokens of its peak, with the peak marked."""
+    """The example's text within WINDOW tokens of its peak, with the peak marked.
+
+    Args:
+        example: Activation example with ``tokens`` and ``max_token_index``.
+    """
     tokens, peak = example.tokens, example.max_token_index
     left, right = max(0, peak - WINDOW), min(len(tokens), peak + WINDOW + 1)
     parts = [f"«{t}»" if i == peak else t for i, t in enumerate(tokens[left:right], left)]
@@ -44,7 +48,11 @@ def window(example) -> str:
 
 
 def poles(model: str) -> dict:
-    """Each pole's texts, explanation and status, from its newest record, by neuron."""
+    """Each pole's texts, explanation and status, from its newest record, by neuron.
+
+    Args:
+        model: HuggingFace model identifier to filter wiki records.
+    """
     from openinterpretability.builder.wiki import load_archive
 
     newest = {}
@@ -69,7 +77,12 @@ def poles(model: str) -> dict:
 
 
 def vectors(neurons: dict, encode) -> dict:
-    """Context and explanation vectors, norms, pole means and the corpus-mean embedding."""
+    """Context and explanation vectors, norms, pole means and the corpus-mean embedding.
+
+    Args:
+        neurons: Pole data keyed by ``(layer, neuron_idx)`` from :func:`poles`.
+        encode: Callable that embeds a list of strings into unit vectors.
+    """
     keys = sorted(neurons)
     dim = len(encode(["x"])[0])
     ctx, exp, norms, one_pole, means = [], [], [], [], {}
@@ -97,7 +110,12 @@ def vectors(neurons: dict, encode) -> dict:
 
 
 def retrieval(ctx, exp) -> dict:
-    """How often a neuron's context vector finds its own explanation, against chance."""
+    """How often a neuron's context vector finds its own explanation, against chance.
+
+    Args:
+        ctx: Normalised context embedding matrix across neurons.
+        exp: Normalised explanation embedding matrix aligned with ``ctx``.
+    """
     sims = ctx @ exp.T
     ranks = (sims > sims.diagonal()[:, None]).sum(1)  # explanations scoring above its own
     n = len(ctx)
@@ -112,7 +130,14 @@ def retrieval(ctx, exp) -> dict:
 
 
 def pair_correlation(ctx, exp, pairs=200_000, seed=0) -> float:
-    """Spearman correlation of context cosine and explanation cosine over random pairs."""
+    """Spearman correlation of context cosine and explanation cosine over random pairs.
+
+    Args:
+        ctx: Normalised context embedding matrix across neurons.
+        exp: Normalised explanation embedding matrix aligned with ``ctx``.
+        pairs: Number of random neuron pairs to sample.
+        seed: Random seed for sampling neuron pairs.
+    """
     rng = np.random.default_rng(seed)
     i, j = rng.integers(0, len(ctx), pairs), rng.integers(0, len(ctx), pairs)
     keep = i != j
@@ -122,7 +147,11 @@ def pair_correlation(ctx, exp, pairs=200_000, seed=0) -> float:
 
 
 def clumping(v: dict) -> dict:
-    """Mean cosine in one-pole and two-pole neurons, before and after removing the corpus mean."""
+    """Mean cosine in one-pole and two-pole neurons, raw and centred.
+
+    Args:
+        v: Neuron vector dictionary returned by :func:`vectors`.
+    """
     out = {}
     for name, ctx in (("raw", v["ctx"]), ("centred", _centred(v))):
         one, two = ctx[v["one_pole"]], ctx[~v["one_pole"]]
@@ -135,7 +164,11 @@ def clumping(v: dict) -> dict:
 
 
 def _centred(v: dict):
-    """Context vectors from pole means with the corpus-mean embedding taken out of each."""
+    """Context vectors from pole means with the corpus-mean embedding taken out of each.
+
+    Args:
+        v: Neuron vector dictionary returned by :func:`vectors`.
+    """
     rows = []
     for k in v["keys"]:
         c = sum(
@@ -148,6 +181,11 @@ def _centred(v: dict):
 
 
 def _mean_cos(x) -> float | None:
+    """Mean pairwise cosine similarity of unit vectors ``x``, or None if under two.
+
+    Args:
+        x: Matrix of unit-normalised vectors, one per row.
+    """
     if len(x) < 2:
         return None
     s = x @ x.T
@@ -155,7 +193,11 @@ def _mean_cos(x) -> float | None:
 
 
 def two_poles(v: dict) -> dict:
-    """The cosine between a two-pole neuron's positive and negative pole means."""
+    """The cosine between a two-pole neuron's positive and negative pole means.
+
+    Args:
+        v: Neuron vector dictionary returned by :func:`vectors`.
+    """
     cos = []
     for k in v["keys"]:
         if (k, "positive") in v["means"] and (k, "negative") in v["means"]:
@@ -169,7 +211,14 @@ def two_poles(v: dict) -> dict:
 
 
 def clusters(ctx, exp, keys, k: int) -> dict:
-    """Leiden clusters on the k-NN graph, and whether explanation-similar pairs share one."""
+    """Leiden clusters on the k-NN graph, and whether explanation-similar pairs share one.
+
+    Args:
+        ctx: Normalised context embedding matrix across neurons.
+        exp: Normalised explanation embedding matrix aligned with ``ctx``.
+        keys: Neuron ``(layer, neuron_idx)`` keys aligned with ``ctx``.
+        k: Number of nearest neighbours per neuron in the graph.
+    """
     import igraph as ig
     import leidenalg
 
@@ -198,7 +247,13 @@ def clusters(ctx, exp, keys, k: int) -> dict:
 
 
 def layout_stability(ctx, n_neighbors=(10, 15), seeds=(0, 1)) -> dict:
-    """UMAP layouts across seeds and k: the overlap of each point's 10 nearest 2-D neighbours."""
+    """UMAP layouts across seeds and k, measured by 2-D neighbour overlap.
+
+    Args:
+        ctx: Normalised context embedding matrix across neurons.
+        n_neighbors: UMAP neighbourhood sizes to compare.
+        seeds: Random seeds to compare UMAP layout stability.
+    """
     import umap
 
     layouts, seconds = {}, {}
@@ -218,9 +273,20 @@ def layout_stability(ctx, n_neighbors=(10, 15), seeds=(0, 1)) -> dict:
 
 
 def _overlap(a, b, k=10) -> float:
-    """The mean share of each point's k nearest neighbours in ``a`` that are also so in ``b``."""
+    """The mean share of each point's k nearest neighbours in ``a`` that are also so in ``b``.
+
+    Args:
+        a: First 2-D coordinate array.
+        b: Second 2-D coordinate array for the same points.
+        k: Number of nearest neighbours to compare per point.
+    """
 
     def nn(x):
+        """Indices of each point's ``k`` nearest Euclidean neighbours in ``x``.
+
+        Args:
+            x: Coordinate array of points, one row per point.
+        """
         d = ((x[:, None, :] - x[None, :, :]) ** 2).sum(-1)
         np.fill_diagonal(d, np.inf)
         return np.argsort(d, axis=1)[:, :k]
@@ -230,9 +296,20 @@ def _overlap(a, b, k=10) -> float:
 
 
 def neighbour_overlap(x, y, k=10) -> float:
-    """The overlap of 10 nearest neighbours (cosine) between two embeddings of the same neurons."""
+    """The overlap of 10 nearest neighbours (cosine) between two embeddings of the same neurons.
+
+    Args:
+        x: First normalised embedding matrix.
+        y: Second normalised embedding matrix for the same neurons.
+        k: Number of nearest neighbours to compare per neuron.
+    """
 
     def nn(v):
+        """Indices of each point's ``k`` nearest cosine neighbours in ``v``.
+
+        Args:
+            v: Normalised embedding matrix, one row per point.
+        """
         s = v @ v.T
         np.fill_diagonal(s, -np.inf)
         return np.argsort(-s, axis=1)[:, :k]
@@ -242,7 +319,11 @@ def neighbour_overlap(x, y, k=10) -> float:
 
 
 def study(model: str) -> dict:
-    """Every measure for one model (module docstring)."""
+    """Every measure for one model (module docstring).
+
+    Args:
+        model: HuggingFace model identifier to evaluate.
+    """
     from sentence_transformers import SentenceTransformer
 
     neurons = poles(model)

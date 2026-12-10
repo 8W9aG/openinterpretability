@@ -12,15 +12,58 @@ SHOWN_MEMBERS = 20  # the largest members by weight that the prompt lists
 
 
 def format_head_profile(profile: HeadProfile) -> str:
-    """The proposer's note on what a head's strength is, and its pattern scores."""
+    """The proposer's note on what a head's strength is, and its pattern scores.
+
+    Args:
+        profile: Head profile holding attention-pattern scores, OV lens and clusters.
+    """
     return (
         f"Strength is |W_O (z - mean z)|: how far the head's write to the residual stream is "
         f"from its average write. Attention-pattern scores on {profile.pattern_sequences} "
         f"random {profile.pattern_length}-token sequences repeated twice (0-1; mean attention "
         f"weight): previous token {profile.previous_token_score:.2f}, duplicate token "
         f"{profile.duplicate_token_score:.2f}, induction (to the token after an earlier copy "
-        f"of the current one) {profile.induction_score:.2f}.\n" + format_ov_lens(profile)
+        f"of the current one) {profile.induction_score:.2f}.\n"
+        + format_ov_lens(profile)
+        + format_head_clusters(profile)
     )
+
+
+def format_head_clusters(profile: HeadProfile) -> str:
+    """The proposer's note on whether the head's top pairs split into clusters (#8936).
+
+    Args:
+        profile: The head's profile.
+
+    Returns:
+        One line, and a line for each cluster when a set splits above its null. "" when
+        the profile has no clusters.
+    """
+    found = profile.clusters
+    if found is None:
+        return ""
+    scores = ", ".join(
+        f"{s.vectors.upper()} {s.score:.2f} (null {s.null:.2f})" for s in found.scores
+    )
+    line = (
+        f"Clusters of the top {found.pairs} (query, key) pairs (best k-means silhouette in "
+        f"the top {found.components} principal components, against the 95th percentile of "
+        f"a one-cloud null): {scores}."
+    )
+    if found.clustered is None:
+        return line + " No set splits above its null.\n"
+    # Most heads split, so the note asks for a check and shows each cluster's pairs, and
+    # doesn't call the split a second behaviour.
+    lines = [
+        line + f" {found.clustered.upper()} splits into {len(found.clusters)} clusters. Most "
+        "heads split this way, so this is a hint to check, not a finding: if the clusters "
+        "differ in kind, the claim should cover each one or name the one it covers. The "
+        "pairs nearest each cluster's centre (query <- key in context):"
+    ]
+    for i, cluster in enumerate(found.clusters, 1):
+        pairs = "; ".join(f"{p.query!r} <- {p.key!r} in {p.context!r}" for p in cluster.examples)
+        lines.append(f"  cluster {i} ({cluster.size} pairs): {pairs}")
+    return "\n".join(lines) + "\n"
 
 
 def format_ov_lens(profile: HeadProfile) -> str:
@@ -48,7 +91,11 @@ def format_ov_lens(profile: HeadProfile) -> str:
 
 
 def format_dictionary_profile(profile: DictionaryProfile) -> str:
-    """The proposer's note on what a dictionary latent's strength is, and its fit."""
+    """The proposer's note on what a dictionary latent's strength is, and its fit.
+
+    Args:
+        profile: Dictionary profile describing the latent's kind, density and fit metrics.
+    """
     if profile.kind == "basis":  # says nothing of which basis, so a null arm stays blind
         return (
             f"This is one direction in this layer's MLP hidden space (one of a basis of "
@@ -88,7 +135,11 @@ def format_dictionary_profile(profile: DictionaryProfile) -> str:
 
 
 def format_superposition_profile(profile: SuperpositionProfile) -> str:
-    """The superposition's members, largest weight first, and how it was found."""
+    """The superposition's members, largest weight first, and how it was found.
+
+    Args:
+        profile: Superposition profile holding member neurons, weights and discovery metadata.
+    """
     members = sorted(profile.members, key=lambda m: -abs(m.weight))
     top = abs(members[0].weight)
     shown = ", ".join(f"N{m.neuron_idx} ({m.weight / top:+.2f})" for m in members[:SHOWN_MEMBERS])

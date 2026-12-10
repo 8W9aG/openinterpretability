@@ -20,14 +20,14 @@ name: Auto-merge
 on:
   pull_request_target:
     branches: [main]
-    types: [opened, reopened, synchronize, ready_for_review, closed]
+    types: [opened, reopened, synchronize, ready_for_review]
 
 permissions: {}
 
 jobs:
   enable:
     name: Enable auto-merge
-    if: github.event.action != 'closed' && !github.event.pull_request.draft
+    if: ${{ !github.event.pull_request.draft }}
     concurrency:
       group: auto-merge-${{ github.event.pull_request.number }}
       cancel-in-progress: true
@@ -157,19 +157,3 @@ jobs:
               cat outside.txt changed.txt | sed 's/^/- `/; s/$/`/'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-
-  deploy:
-    name: Deploy after auto-merge
-    # Meant to deploy after a merge made with the workflow token, which starts no push
-    # workflow. But that merge starts no "closed" event either, so this job doesn't run
-    # for it (issue #3989). Deploy's 30-minute schedule catches those merges instead.
-    if: >-
-      github.event.action == 'closed' && github.event.pull_request.merged &&
-      github.event.pull_request.merged_by.login == 'github-actions[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - run: gh workflow run deploy.yml --repo "${{ github.repository }}" --ref main

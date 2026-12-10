@@ -599,6 +599,64 @@ def test_rotation_and_cache_paths_seeds_precision_and_weights_only(tmp_path, mon
     assert loads == [{"weights_only": True}]
 
 
+def test_the_legacy_seed_draws_and_caches_another_rotation(tmp_path, monkeypatch):
+    import hashlib
+
+    from openinterpretability.core.legacy_names import LEGACY
+    from openinterpretability.harness import sisters as s
+
+    digest = hashlib.sha256(f"{LEGACY} sisters org/a 0".encode()).digest()
+    assert s._seed("org/a", 0, "legacy") == int.from_bytes(digest[:8])
+    monkeypatch.setenv(s.ROTATION_CACHE_ENV, str(tmp_path))
+    legacy_path = s.rotation_cache("org/a", 0, 4, "legacy")
+    assert legacy_path != s.rotation_cache("org/a", 0, 4)
+    assert f"--seed{s._seed('org/a', 0, 'legacy')}--" in legacy_path.name
+    legacy = s.rotation("org/a", 0, 4, "legacy")
+    assert legacy_path.exists() and not torch.equal(legacy, s.rotation("org/a", 0, 4))
+    g = torch.Generator().manual_seed(s._seed("org/a", 0, "legacy"))
+    q, r = torch.linalg.qr(torch.randn(4, 4, generator=g, dtype=torch.float64))
+    assert torch.allclose(legacy, (q * torch.sign(torch.diagonal(r))).float())
+
+
+@pytest.mark.parametrize("seed", [None, "legacy"])
+def test_find_sisters_passes_the_seed_to_the_rotations(monkeypatch, seed):
+    from openinterpretability.harness import sisters as s
+
+    m = s.Match(0, 1, "positive", 0.5)
+    seen = []
+
+    def fake_backward(pair, units, matches, name, directions, seed):
+        seen.append((name, seed))
+        return {(0, 1, "positive"): m}, {0: 0.1}, 7
+
+    monkeypatch.setattr(s, "_forward", lambda pair, units, k, directions: [[m]])
+    monkeypatch.setattr(s, "_backward", fake_backward)
+    kwargs = {} if seed is None else {"seed": seed}
+    found, tokens = s.find_sisters(None, None, [(0, 0, "positive")], [], other_name="o", **kwargs)
+    assert seen == [("o", seed or "current")] and tokens == 7
+    assert found[(0, 0, "positive")].rotated == 0.1
+
+
+def test_backward_draws_each_rotation_with_the_seed(monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability.harness import sisters as s
+
+    drawn = []
+
+    def fake_rotation(name, layer, width, seed):
+        drawn.append((name, layer, seed))
+        return torch.eye(width)
+
+    monkeypatch.setattr(s, "rotation", fake_rotation)
+    stub = SimpleNamespace(n_layers=1, device=torch.device("cpu"), mlp_width=lambda layer: 2)
+    rows = [({0: torch.randn(4, 2)}, {0: torch.randn(4, 2)})]
+    pair = SimpleNamespace(source=stub, other=stub, tick=lambda *a: None, rows=lambda a, b: rows)
+    matches = [[s.Match(0, 1, "positive", 0.5)]]
+    s._backward(pair, [(0, 0, "positive")], matches, "m", None, "legacy")
+    assert drawn == [("m", 0, "legacy")]
+
+
 def test_context_tokenize_shared_boundaries_paired_rows_and_gather(monkeypatch):
     from types import SimpleNamespace
 
@@ -737,7 +795,7 @@ def test_find_sisters_defaults_progress_and_device_forwarding(tiny_gpt2, monkeyp
 
     monkeypatch.setattr(torch.Tensor, "to", strict_to)
     monkeypatch.setattr(s, "Correlations", SpyCorr)
-    monkeypatch.setattr(s, "rotation", lambda name, layer, width: torch.eye(width))
+    monkeypatch.setattr(s, "rotation", lambda name, layer, width, seed: torch.eye(width))
     meta_dev = torch.device("meta")
     stub = SimpleNamespace(n_layers=1, device=meta_dev, mlp_width=lambda layer: 2)
     pair = SimpleNamespace(
@@ -749,5 +807,5 @@ def test_find_sisters_defaults_progress_and_device_forwarding(tiny_gpt2, monkeyp
         ],
     )
     matches = s._forward(pair, [(0, 0, "positive")], 1)
-    s._backward(pair, [(0, 0, "positive")], matches, "m")
+    s._backward(pair, [(0, 0, "positive")], matches, "m", None, "current")
     assert devices_seen == [("meta", "meta"), ("meta", "meta"), ("meta", "meta")]

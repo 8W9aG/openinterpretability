@@ -1,0 +1,1178 @@
+{
+ "submission": {
+  "identifier": {
+   "model_name": "EleutherAI/pythia-70m",
+   "layer": 0,
+   "kind": "mlp_neuron_pole",
+   "neuron_idx": 1021,
+   "pole": "positive"
+  },
+  "natural_language_explanation": "This pole is a token-identity detector for a small set of frequent content words and word-initial subword pieces — 'gray', 'hats', 'hat', 'jacket', 'White', 'red', 'dog', 'demon', 'ankle', 'tall', 'Fred', 'Grand', 'Official', 'cov', 'pa', 'ı', 'mg' — with input attribution 100% on the peak token itself (mean distance 0.0 tokens) and no context path (replacing the preceding tokens changes nothing). It is not a constituent/compound-onset detector: moving 'gray' out of an attributive chain, deleting 'Dark' in 'DarkGray', or moving 'hats' out of 'sinamay hats' all left activation unchanged. The peak-strength tiers roughly track how often the specific surface piece is a word-initial or name-initial token (proper-noun/name onsets 'Fred', 'Grand', 'Official', 'Dark' peak highest ~0.8–1.0; common content words 'gray', 'hats', 'jacket' ~0.79–0.92; function-like fragments 'cov', 'mg', 'pa', 'ı' lower). It is retrospective, reading the token it sits on, not preparing an upcoming token: its Jacobian promoted set (place names, garments, brackets) barely overlaps what actually follows its peaks, and the logit lens agrees 0%.",
+  "activating_tokens": [
+   " gray",
+   "cov",
+   "ı",
+   " hat",
+   "pa",
+   " jacket",
+   " mg",
+   " White",
+   " red",
+   " op",
+   "Fred",
+   " Grand",
+   " demon",
+   " ankle",
+   " dog",
+   " tall",
+   " Official",
+   "Dark"
+  ],
+  "counterfactuals": [
+   {
+    "base_prompt": "Bark is light gray here.",
+    "counterfactual_prompt": "Bark is light brown here.",
+    "expected_delta": 0.8,
+    "observed_delta": 0.682211
+   },
+   {
+    "base_prompt": "He wore a gray coat and a hat.",
+    "counterfactual_prompt": "He wore a brown coat and a hat.",
+    "expected_delta": 0.7,
+    "observed_delta": 0.110474
+   },
+   {
+    "base_prompt": "The oldest of them, Al Stephenson (Fredric March), is an infantry soldier.",
+    "counterfactual_prompt": "The oldest of them, Al Stephenson (Robert March), is an infantry soldier.",
+    "expected_delta": 0.5,
+    "observed_delta": 0.687653
+   },
+   {
+    "base_prompt": "Jim, his mother, and their dog-like friend Dr. Delbert Doppler flee.",
+    "counterfactual_prompt": "Jim, his mother, and their cat-like friend Dr. Delbert Doppler flee.",
+    "expected_delta": 0.5,
+    "observed_delta": 0.270015
+   },
+   {
+    "base_prompt": "The material is called sinamay in the trade.",
+    "counterfactual_prompt": "The material is called sinamay in the trade, mostly.",
+    "expected_delta": 0.0,
+    "observed_delta": -0.023536
+   },
+   {
+    "base_prompt": "They have long hind limbs and elongated ankle bone known as tarsus.",
+    "counterfactual_prompt": "They have long hind limbs and elongated wrist bone known as carpus.",
+    "expected_delta": 0.6,
+    "observed_delta": 0.407814
+   }
+  ],
+  "lookahead": {
+   "is_lookahead": false,
+   "target_upcoming_tokens": [],
+   "kl_divergence": 0.00039081822615116835
+  },
+  "claim": "detector",
+  "rival_explanations": [
+   "This pole is really a colour/material-adjective detector ('gray', 'White', 'red', 'Dark', 'light') plus incidental homographs; it would fire on 'gray' anywhere and should be probed with 'gray' in a non-compound slot — but 'gray' and 'hats', 'dog', 'ankle' do not share a colour concept, so this fits only part of the set.",
+   "This pole is a word-initial-subword-fragment (tokenization-boundary) detector that fires on any first piece of a multi-token word ('pa', 'ı', 'cov', 'Fred', 'Dark', 'Grand'); it should fire on fresh fragments like 'Ka' in 'Katherine' or 'Alb' in 'Albuquerque' even with no semantic link, and would be falsified if compound-final whole words like 'hats' still fire.",
+   "This pole is a proper-noun / named-entity onset marker (people, places, product names); it should stay high on 'Fred', 'Grand', 'Official', 'Spaatz' but drop on lowercase fragments like 'hat', 'dog', 'cov', 'gray' — disproved by the many lowercase common-word peaks."
+  ],
+  "submitting_agent_model": "deepseek/deepseek-flash",
+  "contributor": null,
+  "max_activation": 1.0958198308944702,
+  "top_examples": {
+   "evidence_sha256": "8759de46f66aa7820dc9af22213c28bf6cc634a47667311bf634ea30766e5ccf"
+  },
+  "activation_histogram": {
+   "bin_edges": [
+    0.0,
+    0.036527,
+    0.073055,
+    0.109582,
+    0.146109,
+    0.182637,
+    0.219164,
+    0.255691,
+    0.292219,
+    0.328746,
+    0.365273,
+    0.401801,
+    0.438328,
+    0.474855,
+    0.511383,
+    0.54791,
+    0.584437,
+    0.620965,
+    0.657492,
+    0.694019,
+    0.730547,
+    0.767074,
+    0.803601,
+    0.840129,
+    0.876656,
+    0.913183,
+    0.94971,
+    0.986238,
+    1.022765,
+    1.059293,
+    1.09582
+   ],
+   "counts": [
+    161466,
+    10296,
+    8374,
+    4593,
+    2952,
+    2623,
+    2198,
+    2306,
+    1333,
+    827,
+    669,
+    908,
+    269,
+    257,
+    218,
+    143,
+    119,
+    66,
+    141,
+    76,
+    23,
+    31,
+    103,
+    1,
+    1,
+    4,
+    1,
+    0,
+    0,
+    1
+   ]
+  },
+  "first_token_floor": false,
+  "model_num_layers": 6,
+  "model_mlp_width": 2048,
+  "provenance": {
+   "model_revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+   "dtype": "float32",
+   "corpus": "mixed-v8 (11 presets, 500 docs, seed 284704449)",
+   "corpus_sha256": "9b0f31eb35e7df923e55bb84d003d40a1c2fcb2fdffacb87634bbf2856d23c6c",
+   "n_snippets": 332,
+   "tokens_scanned": 199999,
+   "snippet_tokens": 1024,
+   "snippet_stride": 512,
+   "selection": "random",
+   "seed": 1649995414,
+   "pole_forced": false,
+   "harness_version": "0.6.4",
+   "environment": {
+    "device": "cuda:0",
+    "dtype": "float32",
+    "model_revision": "a39f36b100fe8a5377810d56c3f4789b9c53ac42",
+    "openinterp_version": "0.6.4",
+    "torch_version": "2.15.0+cu132",
+    "transformers_version": "5.23.0",
+    "streamed": null,
+    "experts_implementation": null,
+    "scan_backend": null,
+    "device_name": "NVIDIA GeForce RTX 4070 Ti",
+    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+    "device_choice": "auto: cuda, because GPU 0 is free",
+    "coremltools_version": null,
+    "host": null,
+    "agent_product": "claude-code",
+    "cpu_threads": null
+   },
+   "corpus_source": {
+    "dataset": "mixed-v8",
+    "revision": null,
+    "files": "HuggingFaceFW/fineweb-edu,allenai/c4,monology/pile-uncopyrighted,Salesforce/wikitext,codeparrot/github-code-clean,wikimedia/wikipedia,open-web-math/open-web-math,HuggingFaceH4/ultrachat_200k,HuggingFaceFW/fineweb-2,allenai/peS2o,emozilla/pg19",
+    "text_column": "text",
+    "documents": 500,
+    "seed": 284704449,
+    "max_chars": 3000,
+    "docs_per_row_group": null,
+    "layout": null,
+    "first": false,
+    "ascii": false,
+    "lang_pattern": null,
+    "lang_detector": null,
+    "code_language_column": null,
+    "code_detector": null,
+    "chat_template": null,
+    "chat_template_revision": null,
+    "license": "HuggingFaceFW/fineweb-edu: odc-by; allenai/c4: odc-by; monology/pile-uncopyrighted: other; Salesforce/wikitext: cc-by-sa-3.0, gfdl; codeparrot/github-code-clean: apache-2.0; wikimedia/wikipedia: cc-by-sa-3.0, gfdl; open-web-math/open-web-math: odc-by; HuggingFaceH4/ultrachat_200k: mit; HuggingFaceFW/fineweb-2: odc-by; allenai/peS2o: odc-by; emozilla/pg19: apache-2.0",
+    "sha256": "9b0f31eb35e7df923e55bb84d003d40a1c2fcb2fdffacb87634bbf2856d23c6c",
+    "blend": "mixed-v8",
+    "components": [
+     {
+      "dataset": "HuggingFaceFW/fineweb-edu",
+      "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+      "files": "sample/10BT/*.parquet",
+      "text_column": "text",
+      "documents": 65,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "61abaedaf208ec048437ce4ea413391455428614eaa9098195aedf501a4a0cb5",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "allenai/c4",
+      "revision": "471813dd185b396650cd175ef54293ffb1125fb5",
+      "files": "en/partial-validation/*.parquet",
+      "text_column": "text",
+      "documents": 65,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "93d6f43407d3a92d8feca22cd695fed21efbda9e430486837f99601990564c10",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "monology/pile-uncopyrighted",
+      "revision": "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d",
+      "files": "default/partial-train/*.parquet",
+      "text_column": "text",
+      "documents": 65,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "other",
+      "sha256": "068434af7cd7cc20fd553fa3368ced0461fe3e907e2d16c3e2cef6d8a1721a9b",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "Salesforce/wikitext",
+      "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+      "files": "wikitext-103-raw-v1/train-*.parquet",
+      "text_column": "text",
+      "documents": 33,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": "wikitext",
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "cc-by-sa-3.0, gfdl",
+      "sha256": "031895b8dce11245ca82bdf580d5e218b134a3ded1dd7e2b6b9b57fbaebf2149",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "codeparrot/github-code-clean",
+      "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+      "files": "data/train-*.parquet",
+      "text_column": "code",
+      "documents": 48,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 100,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": "language",
+      "code_detector": null,
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "apache-2.0",
+      "sha256": "4c4ef0cb768e7608f8403ed751b45c0081fa8cbd1ef204922329db613477342d",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "wikimedia/wikipedia",
+      "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+      "files": "20231101.en/train-*.parquet,20231101.de/train-*.parquet,20231101.fr/train-*.parquet,20231101.ru/train-*.parquet,20231101.el/train-*.parquet,20231101.ar/train-*.parquet,20231101.hi/train-*.parquet,20231101.zh/train-*.parquet,20231101.ja/train-*.parquet,20231101.ko/train-*.parquet",
+      "text_column": "text",
+      "documents": 48,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 50,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": "^\\d+\\.([\\w-]+)/",
+      "lang_detector": null,
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "cc-by-sa-3.0, gfdl",
+      "sha256": "27b7427921a002efff52c15ce36b0988255f3b0671af804dcf0f1c03c59222e7",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "open-web-math/open-web-math",
+      "revision": "fde8ef8de2300f5e778f56261843dab89f230815",
+      "files": "data/train-*.parquet",
+      "text_column": "text",
+      "documents": 32,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "4fb4262a11ee174cecef719da3c5c7964b72f0cb898fc6c651c3f6af3a2015e6",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "HuggingFaceH4/ultrachat_200k",
+      "revision": "8049631c405ae6576f93f445c6b8166f76f5505a",
+      "files": "data/train_sft-*.parquet",
+      "text_column": "messages",
+      "documents": 32,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": "Qwen/Qwen2.5-0.5B",
+      "chat_template_revision": "060db6499f32faf8b98477b0a26969ef7d8b9987",
+      "license": "mit",
+      "sha256": "0872bcbeac8cec948367e6fd06ea745c8bbd138277d37fcf73367c43b75d7ca4",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "files": "data/spa_Latn/train/000_00000.parquet,data/por_Latn/train/000_00000.parquet,data/ita_Latn/train/000_00000.parquet,data/nld_Latn/train/000_00000.parquet,data/pol_Latn/train/000_00000.parquet,data/tur_Latn/train/000_00000.parquet,data/vie_Latn/train/000_00000.parquet,data/ind_Latn/train/000_00000.parquet,data/swh_Latn/train/000_00000.parquet,data/rus_Cyrl/train/000_00000.parquet,data/ukr_Cyrl/train/000_00000.parquet,data/arb_Arab/train/000_00000.parquet,data/fas_Arab/train/000_00000.parquet,data/cmn_Hani/train/000_00000.parquet,data/jpn_Jpan/train/000_00000.parquet,data/kor_Hang/train/000_00000.parquet,data/hin_Deva/train/000_00000.parquet,data/ben_Beng/train/000_00000.parquet,data/tha_Thai/train/000_00000.parquet,data/heb_Hebr/train/000_00000.parquet,data/ell_Grek/train/000_00000.parquet,data/tam_Taml/train/000_00000.parquet",
+      "text_column": "text",
+      "documents": 48,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": "^data/([a-z]{3}_[A-Z][a-z]{3})/",
+      "lang_detector": null,
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "c9c5f187fa00ee61fc60a6dc65f6e4c814b8cf33c2dd75cd3d4439f82413418e",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "allenai/peS2o",
+      "revision": "bd75175889da22754670327d1489dee0378bc549",
+      "files": "v2/partial-train/*.parquet,v2/partial-validation/000[1-3].parquet",
+      "text_column": "text",
+      "documents": 32,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": null,
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "odc-by",
+      "sha256": "5ad42ce42d4ecbeb7c6eab71104f42da9c47785d57b5c453020656759304e18d",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     },
+     {
+      "dataset": "emozilla/pg19",
+      "revision": "d2f3c93e25bc848bd62bec2aa27a6bec14f4faf4",
+      "files": "data/validation-*.parquet,data/test-*.parquet",
+      "text_column": "text",
+      "documents": 32,
+      "seed": 284704449,
+      "max_chars": 3000,
+      "docs_per_row_group": 20,
+      "layout": "book_passages",
+      "first": false,
+      "ascii": false,
+      "lang_pattern": null,
+      "lang_detector": "fasttext lid.176.ftz (sha256 8f3472cfe873), confidence >= 0.8",
+      "code_language_column": null,
+      "code_detector": "magika 1.0.3 (model standard_v3_3), confidence >= 0.8",
+      "chat_template": null,
+      "chat_template_revision": null,
+      "license": "apache-2.0",
+      "sha256": "0ce005555b97375431c3b137bf778d2fd496e619bce7920864ef7602ae86eca2",
+      "blend": null,
+      "components": null,
+      "corpus_week": null
+     }
+    ],
+    "corpus_week": null
+   },
+   "corpus_week": null,
+   "label_detector": "openinterpretability.sensitive (presidio-analyzer 2.2.366, phonenumbers 9.0.42, tldextract 5.4.0; suffix list b69315c085d5); spaCy en_core_web_trf-3.8.0 (sha256 272a31e9d853); unitary/unbiased-toxic-roberta@36295dd80b42; cardiffnlp/twitter-roberta-base-hate-multiclass-latest@b9a303f920f8 (score at least 0.5, per sentence of 2+ words); openinterpretability.syntax (tree-sitter 0.27.0, tree-sitter-bash 0.25.1, tree-sitter-c 0.24.2, tree-sitter-c-sharp 0.24.0, tree-sitter-cpp 0.23.4, tree-sitter-go 0.25.0, tree-sitter-haskell 0.24.1, tree-sitter-java 0.23.5, tree-sitter-javascript 0.25.0, tree-sitter-lua 0.5.0, tree-sitter-php 0.25.1, tree-sitter-python 0.25.0, tree-sitter-ruby 0.23.1, tree-sitter-rust 0.24.2, tree-sitter-scala 0.26.13, tree-sitter-typescript 0.23.2)",
+   "corpus_sample": {
+    "seed": 0,
+    "max_tokens": 200000,
+    "documents": 332,
+    "corpus_documents": 500,
+    "tokens": 199997,
+    "sha256": "af505a58ea10c9ec7c833e82ca1a121d063b755fc899cebabbb965c89bfb390d"
+   },
+   "costs": {
+    "stages": [
+     {
+      "stage": "scan",
+      "seconds": 3564.671,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 4324
+     },
+     {
+      "stage": "lenses",
+      "seconds": 0.175,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3860
+     },
+     {
+      "stage": "input_attribution",
+      "seconds": 0.128,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3904
+     },
+     {
+      "stage": "manifold",
+      "seconds": 1.006,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3822
+     },
+     {
+      "stage": "proposer",
+      "seconds": 9.269,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "proposer",
+      "seconds": 8.996,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "counterfactuals",
+      "seconds": 0.042,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3871
+     },
+     {
+      "stage": "patchscope",
+      "seconds": 0.103,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3839
+     },
+     {
+      "stage": "steering",
+      "seconds": 0.099,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3837
+     },
+     {
+      "stage": "wiring",
+      "seconds": 0.004,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3812
+     },
+     {
+      "stage": "heldout_windows",
+      "seconds": 2.936,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3811
+     },
+     {
+      "stage": "judge",
+      "seconds": 0.742,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "judge",
+      "seconds": 1.132,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "embedding",
+      "seconds": 2.681,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "remeasure",
+      "seconds": 0.046,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3809
+     },
+     {
+      "stage": "reviewer",
+      "seconds": 17.513,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "probe_measurement",
+      "seconds": 0.081,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3871
+     },
+     {
+      "stage": "gates",
+      "seconds": 0.012,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3796
+     },
+     {
+      "stage": "causal_metrics",
+      "seconds": 0.696,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3868
+     },
+     {
+      "stage": "wiring",
+      "seconds": 0.196,
+      "peak_rss_mb": 15543,
+      "peak_cuda_mb": 3820
+     }
+    ],
+    "llm_calls": [
+     {
+      "agent": "proposer",
+      "model": "deepseek/deepseek-flash",
+      "external": false,
+      "attempts": 1,
+      "prompt_chars": 18576,
+      "prompt_tokens": 6668,
+      "completion_tokens": 1254,
+      "cached_tokens": 1792,
+      "cache_write_tokens": null,
+      "cost_usd": 0.001489176,
+      "price_table": null
+     },
+     {
+      "agent": "proposer",
+      "model": "deepseek/deepseek-flash",
+      "external": false,
+      "attempts": 1,
+      "prompt_chars": 25545,
+      "prompt_tokens": 8507,
+      "completion_tokens": 1400,
+      "cached_tokens": 6656,
+      "cache_write_tokens": null,
+      "cost_usd": 0.001137618,
+      "price_table": null
+     },
+     {
+      "agent": "judge",
+      "model": "deepseek/deepseek-flash",
+      "external": false,
+      "attempts": 1,
+      "prompt_chars": 7673,
+      "prompt_tokens": 2434,
+      "completion_tokens": 39,
+      "cached_tokens": 384,
+      "cache_write_tokens": null,
+      "cost_usd": 0.000332052,
+      "price_table": null
+     },
+     {
+      "agent": "judge",
+      "model": "deepseek/deepseek-flash",
+      "external": false,
+      "attempts": 2,
+      "prompt_chars": 7768,
+      "prompt_tokens": 5081,
+      "completion_tokens": 76,
+      "cached_tokens": 768,
+      "cache_write_tokens": null,
+      "cost_usd": 0.000694854,
+      "price_table": null
+     },
+     {
+      "agent": "reviewer",
+      "model": "deepseek/deepseek-flash",
+      "external": false,
+      "attempts": 1,
+      "prompt_chars": 10401,
+      "prompt_tokens": 3289,
+      "completion_tokens": 2618,
+      "cached_tokens": 640,
+      "cache_write_tokens": null,
+      "cost_usd": 0.00197007,
+      "price_table": null
+     }
+    ]
+   }
+  },
+  "vocabulary_lens": {
+   "logit_promoted": [
+    " alike",
+    "ialysis",
+    "shire",
+    "nesday",
+    "pril",
+    "keit",
+    "ière",
+    "ulations",
+    "ritz",
+    "pshire"
+   ],
+   "logit_suppressed": [
+    "�",
+    "�",
+    "�",
+    "�",
+    "�",
+    "�",
+    "�",
+    "�",
+    "�",
+    "�"
+   ],
+   "jacobian_promoted": [
+    " Denver",
+    " Hartford",
+    " Baltimore",
+    "apolis",
+    " sweater",
+    " coats",
+    " sleeves",
+    "coat",
+    " hats",
+    "[\""
+   ],
+   "jacobian_suppressed": [
+    "\n                                  ",
+    "\n                                                   ",
+    "                         ",
+    "\n\n               ",
+    "                                       ",
+    "\n   ",
+    "                                              ",
+    "         \n ",
+    "\r\n        ",
+    "\n\t     "
+   ],
+   "logit_promoted_z": [
+    4.4789,
+    3.9515,
+    3.9468,
+    3.8835,
+    3.8294,
+    3.8052,
+    3.7674,
+    3.7355,
+    3.704,
+    3.7024
+   ],
+   "logit_suppressed_z": [
+    -5.8777,
+    -5.6719,
+    -5.5423,
+    -5.4604,
+    -5.4496,
+    -5.4319,
+    -5.417,
+    -5.2986,
+    -5.1728,
+    -5.1118
+   ],
+   "jacobian_promoted_z": [
+    4.5635,
+    4.33,
+    3.9619,
+    3.8975,
+    3.8896,
+    3.8669,
+    3.8507,
+    3.7301,
+    3.7214,
+    3.6884
+   ],
+   "jacobian_suppressed_z": [
+    -7.473,
+    -7.473,
+    -7.4729,
+    -7.4729,
+    -7.4728,
+    -7.4728,
+    -7.4728,
+    -7.4728,
+    -7.4727,
+    -7.4727
+   ],
+   "overlap": 0.0,
+   "direction_cosine": 0.184158,
+   "logit_kurtosis": 4.3417,
+   "jacobian_kurtosis": 17.6769,
+   "prompts": 32
+  },
+  "input_attribution": {
+   "method": "integrated_gradients",
+   "baseline_token": "<|padding|>",
+   "tolerance": 0.1,
+   "examples": [
+    {
+     "example": 0,
+     "peak_token": "Fred",
+     "tokens": 512,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.0429,
+     "top": [
+      {
+       "offset": 0,
+       "token": "Fred",
+       "attribution": 0.9571,
+       "ablation_effect": 1.0
+      },
+      {
+       "offset": -510,
+       "token": " And",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      },
+      {
+       "offset": -508,
+       "token": " third",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      },
+      {
+       "offset": -507,
+       "token": " is",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      },
+      {
+       "offset": -511,
+       "token": "W",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      }
+     ]
+    },
+    {
+     "example": 1,
+     "peak_token": " hats",
+     "tokens": 62,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.0405,
+     "top": [
+      {
+       "offset": 0,
+       "token": " hats",
+       "attribution": 0.9595,
+       "ablation_effect": 1.0
+      },
+      {
+       "offset": -20,
+       "token": " the",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      },
+      {
+       "offset": -22,
+       "token": " to",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      },
+      {
+       "offset": -21,
+       "token": " shape",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      },
+      {
+       "offset": -16,
+       "token": "im",
+       "attribution": 0.0,
+       "ablation_effect": -0.0
+      }
+     ]
+    },
+    {
+     "example": 2,
+     "peak_token": " gray",
+     "tokens": 38,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.0391,
+     "top": [
+      {
+       "offset": 0,
+       "token": " gray",
+       "attribution": 0.9609,
+       "ablation_effect": 1.0
+      },
+      {
+       "offset": -13,
+       "token": " irregular",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -10,
+       "token": "agg",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -12,
+       "token": ",",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -11,
+       "token": " str",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      }
+     ]
+    },
+    {
+     "example": 3,
+     "peak_token": " gray",
+     "tokens": 117,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.0391,
+     "top": [
+      {
+       "offset": 0,
+       "token": " gray",
+       "attribution": 0.9609,
+       "ablation_effect": 1.0
+      },
+      {
+       "offset": -39,
+       "token": " my",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -37,
+       "token": " of",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -38,
+       "token": " way",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -43,
+       "token": " would",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      }
+     ]
+    },
+    {
+     "example": 4,
+     "peak_token": " Official",
+     "tokens": 286,
+     "steps": 16,
+     "converged": true,
+     "completeness_error": 0.039,
+     "top": [
+      {
+       "offset": 0,
+       "token": " Official",
+       "attribution": 0.961,
+       "ablation_effect": 1.0
+      },
+      {
+       "offset": -94,
+       "token": "�",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -97,
+       "token": "�",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -95,
+       "token": "�",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      },
+      {
+       "offset": -96,
+       "token": "�",
+       "attribution": 0.0,
+       "ablation_effect": 0.0
+      }
+     ]
+    }
+   ],
+   "distances": [
+    {
+     "min_distance": 0,
+     "max_distance": 0,
+     "share": 1.0
+    },
+    {
+     "min_distance": 1,
+     "max_distance": 1,
+     "share": 0.0
+    },
+    {
+     "min_distance": 2,
+     "max_distance": 4,
+     "share": 0.0
+    },
+    {
+     "min_distance": 5,
+     "max_distance": 16,
+     "share": 0.0
+    },
+    {
+     "min_distance": 17,
+     "max_distance": 64,
+     "share": 0.0
+    },
+    {
+     "min_distance": 65,
+     "max_distance": null,
+     "share": 0.0
+    }
+   ],
+   "mean_distance": 0.0,
+   "ablation_agreement": 0.5612
+  },
+  "head_profile": null,
+  "model_n_heads": null,
+  "dictionary_profile": null,
+  "superposition_profile": null,
+  "patchscope": {
+   "prompts": {
+    "category": "banana: fruit\nhammer: tool\nviolin: music\nsenator: politics\n{x}:",
+    "meaning": "The meaning of the word \"{x}\" is"
+   },
+   "placeholder": "?",
+   "max_new_tokens": 12,
+   "control_seed": 0,
+   "readings": [
+    {
+     "prompt": "category",
+     "layer": 0,
+     "scale": 1.0,
+     "text": "a new and exciting new concept",
+     "control_text": "politics"
+    },
+    {
+     "prompt": "category",
+     "layer": 0,
+     "scale": 2.0,
+     "text": "politics",
+     "control_text": "alexandrite"
+    },
+    {
+     "prompt": "category",
+     "layer": 0,
+     "scale": 4.0,
+     "text": "politics",
+     "control_text": "alexandr"
+    },
+    {
+     "prompt": "meaning",
+     "layer": 0,
+     "scale": 1.0,
+     "text": "not clear.",
+     "control_text": "not a word that is used to describe the meaning of the"
+    },
+    {
+     "prompt": "meaning",
+     "layer": 0,
+     "scale": 2.0,
+     "text": "not clear.",
+     "control_text": "not a word that is not a word that is not a"
+    },
+    {
+     "prompt": "meaning",
+     "layer": 0,
+     "scale": 4.0,
+     "text": "not clear.",
+     "control_text": "not a word that is not a word that is not a"
+    }
+   ]
+  },
+  "prior_art": [],
+  "wordnet_specificity": null,
+  "supersedes": null,
+  "sister_of": null,
+  "manifold": {
+   "poles": [
+    {
+     "neuron_idx": 1021,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 593,
+     "pole": "negative"
+    },
+    {
+     "neuron_idx": 197,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 39,
+     "pole": "positive"
+    },
+    {
+     "neuron_idx": 777,
+     "pole": "negative"
+    },
+    {
+     "neuron_idx": 42,
+     "pole": "positive"
+    }
+   ],
+   "activating_examples": 20,
+   "activating_explained_variance": [
+    0.4714,
+    0.3117,
+    0.2026
+   ],
+   "participation_ratio": 2.773,
+   "families": [
+    {
+     "family": "weekdays",
+     "shape": "circle",
+     "members": 7,
+     "active_members": 0,
+     "explained_variance": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "components": [
+      1,
+      2
+     ],
+     "score": 0.642,
+     "p_value": 0.189,
+     "pole_share": 0.0,
+     "roundness": 0.0
+    },
+    {
+     "family": "months",
+     "shape": "circle",
+     "members": 12,
+     "active_members": 0,
+     "explained_variance": [
+      0.6823,
+      0.3127,
+      0.0029
+     ],
+     "components": [
+      1,
+      2
+     ],
+     "score": 0.5429,
+     "p_value": 0.107,
+     "pole_share": 0.001,
+     "roundness": 0.4583
+    },
+    {
+     "family": "numbers",
+     "shape": "line",
+     "members": 12,
+     "active_members": 0,
+     "explained_variance": [
+      0.6628,
+      0.2606,
+      0.0763
+     ],
+     "components": [
+      3
+     ],
+     "score": 0.3706,
+     "p_value": 0.603,
+     "pole_share": 0.0005,
+     "roundness": null
+    }
+   ]
+  }
+ },
+ "verdict": null
+}

@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-08T03:26:26Z","seed":617311550,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L23/N2458-positive","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 23 --neuron 2458 --pole positive --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

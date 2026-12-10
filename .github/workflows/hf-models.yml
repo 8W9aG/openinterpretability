@@ -1,0 +1,66 @@
+name: Hub dictionaries
+
+# Keep each Hub repository in line with the files that git tracks in hf_models/ (#3172).
+# scripts/hf_models_sync.py finds each folder's repository from its dictionary preset and
+# compares the files by hash. It never uploads weights and never deletes a Hub file.
+#
+# - Pull request: print what a merge would push. Read-only, with no secret.
+# - Push to main, or by hand: upload the files that differ, in one Hub commit per
+#   repository. The write token is HF_MODELS_TOKEN, in this job only. With no token, the
+#   job prints a notice and pushes nothing.
+#
+# A push moves the Hub's main, not the preset's pinned revision: the loader reads only
+# the weights at that revision, so the card and metadata never change a measurement.
+
+on:
+  pull_request:
+    paths:
+      - "hf_models/**"
+      - scripts/hf_models_sync.py
+      - .github/workflows/hf-models.yml
+  push:
+    branches: [main]
+    paths:
+      - "hf_models/**"
+      - scripts/hf_models_sync.py
+      - .github/workflows/hf-models.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hf-models-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sync:
+    name: Compare hf_models/ with the Hub
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install dependencies (scripts/ci-install.sh, the project's)
+        run: |
+          ./scripts/ci-install.sh
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: What a merge would push
+        if: github.event_name == 'pull_request'
+        run: python scripts/hf_models_sync.py
+      - name: Push the files that differ
+        if: github.event_name != 'pull_request'
+        env:
+          HF_TOKEN: ${{ secrets.HF_MODELS_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::notice::No HF_MODELS_TOKEN secret, so nothing is pushed. What would be pushed:"
+            python scripts/hf_models_sync.py
+          else
+            python scripts/hf_models_sync.py --push
+          fi

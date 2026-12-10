@@ -36,6 +36,15 @@ def attribution_patching(
 
     With ``pole`` set, only that pole's activation difference is attributed. The
     default metric is the logit of the clean run's top-1 final-position token.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        clean: Clean input prompts or pre-encoded batch.
+        corrupted: Corrupted input prompts or pre-encoded batch.
+        layers: Layer indices whose MLP neurons are attributed.
+        metric: Scalar metric on output logits, or ``None`` for the clean top-1 final logit.
+        pole: Pole to isolate before differencing, or ``None`` for signed activations.
+        positions: Token positions to attribute (``"all"`` or ``"last"``).
     """
     clean_logits, clean_cache = runner.run_with_cache(clean, layers)
     if metric is None:
@@ -58,23 +67,50 @@ def attribution_patching(
     return scores
 
 
+def _ensure_grad(_module, _args, output: torch.Tensor) -> torch.Tensor:
+    """Ensure the embedding output requires grad so MLP gradients flow.
+
+    Args:
+        _module: Embedding module that produced ``output`` (unused).
+        _args: Positional inputs passed to ``_module`` (unused).
+        output: Embedding tensor returned by the forward pass.
+    """
+    # Frozen weights mean nothing upstream requires grad; make the embedding
+    # output a fresh leaf so the graph through the MLPs is recorded.
+    return output if output.requires_grad else output.detach().requires_grad_(True)
+
+
 def _corrupted_grads(runner: NeuronHookRunner, corrupted: Inputs, layers, metric: Metric):
-    """Each layer's MLP activations on ``corrupted`` and the metric's gradient there."""
+    """Each layer's MLP activations on ``corrupted`` and the metric's gradient there.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        corrupted: Corrupted input prompts or pre-encoded batch.
+        layers: Layer indices whose activations and gradients are captured.
+        metric: Scalar metric differentiated with respect to layer activations.
+    """
     captured: dict[int, torch.Tensor] = {}
 
     def capture(layer: int):
+        """Build a forward hook that stores activations for ``layer``.
+
+        Args:
+            layer: Layer index to record into ``captured``.
+        """
+
         def hook(act: torch.Tensor) -> None:
+            """Store ``act`` under the bound layer index.
+
+            Args:
+                act: Layer MLP activation tensor from the corrupted pass.
+            """
             captured[layer] = act
 
         return hook
 
-    def ensure_grad(_module, _args, output: torch.Tensor) -> torch.Tensor:
-        # Frozen weights mean nothing upstream requires grad; make the embedding
-        # output a fresh leaf so the graph through the MLPs is recorded.
-        return output if output.requires_grad else output.detach().requires_grad_(True)
-
     encoded = runner.encode(corrupted)
-    embed_handle = runner.model.get_input_embeddings().register_forward_hook(ensure_grad)
+    # Remove the embedding hook in finally so a failed forward pass never leaves it attached.
+    embed_handle = runner.model.get_input_embeddings().register_forward_hook(_ensure_grad)
     try:
         with torch.enable_grad(), runner.hooks({layer: capture(layer) for layer in layers}):
             value = metric(runner.forward(encoded))
@@ -88,7 +124,12 @@ def _corrupted_grads(runner: NeuronHookRunner, corrupted: Inputs, layers, metric
 def top_attributed_neurons(
     scores: dict[int, torch.Tensor], k: int = 10
 ) -> list[tuple[int, int, float]]:
-    """Flatten attribution scores to ``(layer, neuron_idx, score)`` sorted by |score|."""
+    """Flatten attribution scores to ``(layer, neuron_idx, score)`` sorted by |score|.
+
+    Args:
+        scores: Per-layer attribution tensors from :func:`attribution_patching`.
+        k: Maximum number of neurons to return.
+    """
     flat: list[tuple[int, int, float]] = []
     for layer, vec in scores.items():
         for idx in vec.abs().topk(min(k, vec.numel())).indices.tolist():

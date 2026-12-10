@@ -18,16 +18,23 @@ Pole = Literal["positive", "negative"]
 
 
 def model_slug(model_name: str) -> str:
-    """Path-safe model name: ``Qwen/Qwen2.5-0.5B`` → ``Qwen--Qwen2.5-0.5B``."""
+    """Path-safe model name: ``Qwen/Qwen2.5-0.5B`` → ``Qwen--Qwen2.5-0.5B``.
+
+    Args:
+        model_name: Model name such as ``Qwen/Qwen2.5-0.5B``.
+    """
     return re.sub(r"[^A-Za-z0-9._-]+", "--", model_name)
 
 
 class _Component(StrictModel):
+    """Shared base fields for unit identifiers in one model and layer."""
+
     model_name: str = Field(min_length=1, examples=["Qwen/Qwen2.5-0.5B"])
     layer: int = Field(ge=0)
 
     @property
     def model_slug(self) -> str:
+        """Path-safe slug of ``model_name``."""
         return model_slug(self.model_name)
 
 
@@ -208,6 +215,11 @@ class SuperpositionIdentifier(_Component):
 
 
 def _component_kind(value: Any) -> str:
+    """Return the discriminator tag for a unit identifier, defaulting to neuron pole.
+
+    Args:
+        value: Raw identifier dict or model instance being validated.
+    """
     kind = value.get("kind") if isinstance(value, dict) else getattr(value, "kind", None)
     return kind or "mlp_neuron_pole"  # records predating `kind` are neuron poles
 

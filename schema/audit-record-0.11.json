@@ -1,0 +1,5186 @@
+{
+ "$defs": {
+  "ActivatingExample": {
+   "additionalProperties": false,
+   "description": "A text snippet with per-token strengths (non-negative magnitudes).\n\nFor an attention head, ``attends_to`` lists the tokens the peak token attends to\nmost, strongest first, with their attention weights in ``attention_weights``.\n``peak_labels`` gives the peak token's label in each of the scan's label sets. A\ndocument label, such as language, is the label of the token's document. It is\n``None`` when the scan had no label sets, or the peak token has no label in any.",
+   "properties": {
+    "activations": {
+     "items": {
+      "type": "number"
+     },
+     "title": "Activations",
+     "type": "array"
+    },
+    "attends_to": {
+     "items": {
+      "type": "integer"
+     },
+     "title": "Attends To",
+     "type": "array"
+    },
+    "attention_weights": {
+     "items": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "title": "Attention Weights",
+     "type": "array"
+    },
+    "max_activation": {
+     "minimum": 0.0,
+     "title": "Max Activation",
+     "type": "number"
+    },
+    "max_token_index": {
+     "minimum": 0,
+     "title": "Max Token Index",
+     "type": "integer"
+    },
+    "peak_labels": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Peak Labels"
+    },
+    "text": {
+     "title": "Text",
+     "type": "string"
+    },
+    "tokens": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tokens",
+     "type": "array"
+    }
+   },
+   "required": [
+    "text",
+    "tokens",
+    "activations",
+    "max_activation",
+    "max_token_index"
+   ],
+   "title": "ActivatingExample",
+   "type": "object"
+  },
+  "AdversarialTestResult": {
+   "additionalProperties": false,
+   "description": "The outcome of one reviewer probe, measured on the model; the reviewer never sees it.",
+   "properties": {
+    "activation": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Activation"
+    },
+    "detail": {
+     "default": "",
+     "title": "Detail",
+     "type": "string"
+    },
+    "expected_active": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expected Active"
+    },
+    "expected_delta": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Expected Delta"
+    },
+    "kind": {
+     "enum": [
+      "hard_negative",
+      "positive_holdout",
+      "counterfactual",
+      "lookahead_consistency"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "measured": {
+     "default": true,
+     "title": "Measured",
+     "type": "boolean"
+    },
+    "observed_delta": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Observed Delta"
+    },
+    "passed": {
+     "title": "Passed",
+     "type": "boolean"
+    },
+    "prompt": {
+     "title": "Prompt",
+     "type": "string"
+    },
+    "rival_expected_active": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "boolean"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Rival Expected Active"
+    }
+   },
+   "required": [
+    "kind",
+    "prompt",
+    "passed"
+   ],
+   "title": "AdversarialTestResult",
+   "type": "object"
+  },
+  "AttributedToken": {
+   "additionalProperties": false,
+   "description": "One context token's contribution to the pole at the peak.\n\nBoth numbers are fractions of one gap: the pole's activation on the example minus\nits activation on the all-baseline input. So ``attribution`` sums to about 1 over\nthe tokens, and you can compare the two numbers directly.",
+   "properties": {
+    "ablation_effect": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Drop in activation when only this token is replaced, as a share of the gap.",
+     "title": "Ablation Effect"
+    },
+    "attribution": {
+     "description": "Integrated-gradients share of the gap.",
+     "title": "Attribution",
+     "type": "number"
+    },
+    "offset": {
+     "description": "Position relative to the peak token (0 = the peak).",
+     "maximum": 0,
+     "title": "Offset",
+     "type": "integer"
+    },
+    "token": {
+     "title": "Token",
+     "type": "string"
+    }
+   },
+   "required": [
+    "offset",
+    "token",
+    "attribution"
+   ],
+   "title": "AttributedToken",
+   "type": "object"
+  },
+  "CausalMetrics": {
+   "additionalProperties": false,
+   "description": "Causal effect of the neuron pole on the model's next-token prediction.\n\nSince protocol 0.5, the harness patches each minimal pair in both directions. It\nscores each patch on a target that favours no particular neuron:\n\n- ``claimed_tokens``: for a lookahead claim, the mean logit of the upcoming tokens.\n- ``next_token_kl``: for other claims, the next-token KL that the patch causes.\n\nThe comparison set is the ``null_neurons`` same-layer neurons whose strength changes\nmost like the pole's between the pair's prompts. The harness patches them the same\nway and scores them on the same target. ``sufficiency_score`` (clean \u2192 corrupted) and\n``necessity_score`` (corrupted \u2192 clean) give the median percentile of the pole's\n|effect| among theirs. So 0.5 means \"no more influential than a neuron that changes\nas much\". The harness skips control pairs, where the pole barely moves.\n\nRecords with ``target = None`` predate 0.5. Their scores are the fraction of the\nclean/corrupted gap in the top-1 next-token logit that the patch restores.",
+   "properties": {
+    "hydra_mitigated": {
+     "description": "True if the outputs of later MLPs were frozen, which blocks their erasure response. Later attention layers and the final norm's scale can still compensate (the Hydra effect).",
+     "title": "Hydra Mitigated",
+     "type": "boolean"
+    },
+    "necessity_effect": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Median effect of the corrupted \u2192 clean patch (logits or KL, per target).",
+     "title": "Necessity Effect"
+    },
+    "necessity_score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Necessity Score",
+     "type": "number"
+    },
+    "null_neurons": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Null Neurons"
+    },
+    "pairs": {
+     "description": "Per-pair effects behind the medians (empty in older records).",
+     "items": {
+      "$ref": "#/$defs/CausalPairEffect"
+     },
+     "title": "Pairs",
+     "type": "array"
+    },
+    "pairs_scored": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Minimal pairs where the pole moved (controls skipped).",
+     "title": "Pairs Scored"
+    },
+    "sufficiency_effect": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Median effect of the clean \u2192 corrupted patch (logits or KL, per target).",
+     "title": "Sufficiency Effect"
+    },
+    "sufficiency_score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Sufficiency Score",
+     "type": "number"
+    },
+    "target": {
+     "anyOf": [
+      {
+       "enum": [
+        "claimed_tokens",
+        "next_token_kl"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Target"
+    },
+    "target_tokens": {
+     "description": "The claimed upcoming tokens scored (``claimed_tokens`` only).",
+     "items": {
+      "type": "string"
+     },
+     "title": "Target Tokens",
+     "type": "array"
+    }
+   },
+   "required": [
+    "sufficiency_score",
+    "necessity_score",
+    "hydra_mitigated"
+   ],
+   "title": "CausalMetrics",
+   "type": "object"
+  },
+  "CausalPairEffect": {
+   "additionalProperties": false,
+   "description": "Both patches of one non-control minimal pair, for the per-pair causal chart.",
+   "properties": {
+    "necessity": {
+     "$ref": "#/$defs/PatchEffect"
+    },
+    "pair_index": {
+     "description": "Index into the submission's counterfactuals.",
+     "minimum": 0,
+     "title": "Pair Index",
+     "type": "integer"
+    },
+    "sufficiency": {
+     "$ref": "#/$defs/PatchEffect"
+    }
+   },
+   "required": [
+    "pair_index",
+    "sufficiency",
+    "necessity"
+   ],
+   "title": "CausalPairEffect",
+   "type": "object"
+  },
+  "CausalScrub": {
+   "additionalProperties": false,
+   "description": "Causal scrubbing of a neuron pole, with the detection judge as the labeller (#3210).\n\nEach judged detection window is a target. The pole's value at its peak token is\nreplaced. The effect is the mean KL(unpatched \u2016 patched) of the next-token\ndistribution from that token on. If the explanation captures what the later layers\nuse, ``same_kl`` and ``simulated_kl`` are small and ``different_kl`` is large. A\ndiagnostic, not gated (docs/PROTOCOL.md \u00a74).",
+   "properties": {
+    "different_kl": {
+     "description": "Mean KL with the value from a window of the other label.",
+     "minimum": 0.0,
+     "title": "Different Kl",
+     "type": "number"
+    },
+    "judged_active": {
+     "description": "Windows the judge labelled active.",
+     "minimum": 0,
+     "title": "Judged Active",
+     "type": "integer"
+    },
+    "judged_inactive": {
+     "description": "Windows the judge labelled inactive.",
+     "minimum": 0,
+     "title": "Judged Inactive",
+     "type": "integer"
+    },
+    "labeller": {
+     "description": "Which judge's answers are the labels: 'detection'.",
+     "title": "Labeller",
+     "type": "string"
+    },
+    "same_kl": {
+     "description": "Mean KL with the value from a window of the same label.",
+     "minimum": 0.0,
+     "title": "Same Kl",
+     "type": "number"
+    },
+    "simulated_kl": {
+     "description": "Mean KL with the label's mean value, the value the explanation predicts (Gao, 2026).",
+     "minimum": 0.0,
+     "title": "Simulated Kl",
+     "type": "number"
+    },
+    "targets": {
+     "description": "Windows scrubbed.",
+     "exclusiveMinimum": 0,
+     "title": "Targets",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "labeller",
+    "targets",
+    "judged_active",
+    "judged_inactive",
+    "same_kl",
+    "different_kl",
+    "simulated_kl"
+   ],
+   "title": "CausalScrub",
+   "type": "object"
+  },
+  "ClusterPair": {
+   "additionalProperties": false,
+   "description": "One (query, key) pair of a head's top examples, as the proposer reads it.",
+   "properties": {
+    "context": {
+     "description": "The example's text up to and with the query token.",
+     "title": "Context",
+     "type": "string"
+    },
+    "key": {
+     "description": "The key token that the query attends to.",
+     "title": "Key",
+     "type": "string"
+    },
+    "query": {
+     "description": "The query token: the peak token of its example.",
+     "title": "Query",
+     "type": "string"
+    }
+   },
+   "required": [
+    "query",
+    "key",
+    "context"
+   ],
+   "title": "ClusterPair",
+   "type": "object"
+  },
+  "ClusterScore": {
+   "additionalProperties": false,
+   "description": "How strongly one set of vectors (Q, K or O) splits into clusters.\n\n``score`` is the best k-means silhouette, over k from 2 to 4, in the set's top\nprincipal components. A k counts only when each of its clusters holds at least 10% of\nthe points, and at least 3. ``null`` is the 95th percentile of the same score on\ndraws of one elliptical cloud, with the covariance and the tails of the set. ``k`` is\nthe k with the best silhouette.",
+   "properties": {
+    "k": {
+     "minimum": 2,
+     "title": "K",
+     "type": "integer"
+    },
+    "null": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Null",
+     "type": "number"
+    },
+    "score": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Score",
+     "type": "number"
+    },
+    "vectors": {
+     "enum": [
+      "q",
+      "k",
+      "o"
+     ],
+     "title": "Vectors",
+     "type": "string"
+    }
+   },
+   "required": [
+    "vectors",
+    "score",
+    "null",
+    "k"
+   ],
+   "title": "ClusterScore",
+   "type": "object"
+  },
+  "ConfoundProfile": {
+   "additionalProperties": false,
+   "description": "How much of the pole's activation simple confounds explain over the scan corpus.\n\n``token_r2`` / ``position_r2`` are the variance explained by a per-token-id / per-\nposition mean model. ``trigger_tokens`` (highest mean strength, ``count >= min_count``)\nand ``position_means`` drive the trivial baselines a hypothesis must match or beat.",
+   "properties": {
+    "frequency_correlation": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Frequency Correlation",
+     "type": "number"
+    },
+    "labels": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "$ref": "#/$defs/LabelConfound"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Confounds from per-token labels (e.g. 'language'), by label set; None when the scan had none. Reported, not gated.",
+     "title": "Labels"
+    },
+    "min_count": {
+     "exclusiveMinimum": 0,
+     "title": "Min Count",
+     "type": "integer"
+    },
+    "position_means": {
+     "items": {
+      "type": "number"
+     },
+     "title": "Position Means",
+     "type": "array"
+    },
+    "position_r2": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Position R2",
+     "type": "number"
+    },
+    "token_r2": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Token R2",
+     "type": "number"
+    },
+    "trigger_tokens": {
+     "items": {
+      "$ref": "#/$defs/TokenStat"
+     },
+     "title": "Trigger Tokens",
+     "type": "array"
+    }
+   },
+   "required": [
+    "token_r2",
+    "position_r2",
+    "frequency_correlation",
+    "min_count",
+    "trigger_tokens",
+    "position_means"
+   ],
+   "title": "ConfoundProfile",
+   "type": "object"
+  },
+  "ContextExample": {
+   "additionalProperties": false,
+   "description": "Input attribution for one top example.",
+   "properties": {
+    "completeness_error": {
+     "description": "|\u03a3 attribution \u2212 1|: how far the path integral is from converged.",
+     "minimum": 0.0,
+     "title": "Completeness Error",
+     "type": "number"
+    },
+    "converged": {
+     "description": "completeness_error within the tolerance; only these count in the shares.",
+     "title": "Converged",
+     "type": "boolean"
+    },
+    "example": {
+     "description": "Index into the scan's top examples.",
+     "minimum": 0,
+     "title": "Example",
+     "type": "integer"
+    },
+    "peak_token": {
+     "title": "Peak Token",
+     "type": "string"
+    },
+    "steps": {
+     "description": "Integration steps used.",
+     "exclusiveMinimum": 0,
+     "title": "Steps",
+     "type": "integer"
+    },
+    "tokens": {
+     "description": "Tokens attributed: the example up to its peak.",
+     "exclusiveMinimum": 0,
+     "title": "Tokens",
+     "type": "integer"
+    },
+    "top": {
+     "description": "Largest |attribution| first.",
+     "items": {
+      "$ref": "#/$defs/AttributedToken"
+     },
+     "title": "Top",
+     "type": "array"
+    }
+   },
+   "required": [
+    "example",
+    "peak_token",
+    "tokens",
+    "steps",
+    "converged",
+    "completeness_error",
+    "top"
+   ],
+   "title": "ContextExample",
+   "type": "object"
+  },
+  "ControlScore": {
+   "additionalProperties": false,
+   "description": "The judge's scores for a control explanation, on the same windows as the real one.\n\nA control shows how much of a score comes from the windows and not from the\nexplanation. ``empty`` gives the judge no explanation. ``other_unit`` gives it the\nexplanation of another unit of the same model. ``broad`` gives it one wide claim that\nmany windows match. A real explanation should score well above all of them.",
+   "properties": {
+    "detection": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/JudgeScore"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "detection_judged": {
+     "items": {
+      "type": "boolean"
+     },
+     "title": "Detection Judged",
+     "type": "array"
+    },
+    "explanation": {
+     "description": "What the judge saw; '' for the empty control.",
+     "title": "Explanation",
+     "type": "string"
+    },
+    "fuzzing": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/JudgeScore"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "fuzzing_judged": {
+     "items": {
+      "type": "boolean"
+     },
+     "title": "Fuzzing Judged",
+     "type": "array"
+    },
+    "kind": {
+     "description": "'empty', 'other_unit' or 'broad'.",
+     "title": "Kind",
+     "type": "string"
+    },
+    "source_slug": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "other_unit: the unit whose explanation this is.",
+     "title": "Source Slug"
+    }
+   },
+   "required": [
+    "kind",
+    "explanation"
+   ],
+   "title": "ControlScore",
+   "type": "object"
+  },
+  "CorpusSample": {
+   "additionalProperties": false,
+   "description": "The seeded, token-bounded sample of the corpus a scan read (protocol 0.7).\n\nThe sampler visits documents in ``random.Random(seed)`` order. It takes each document\nwhole if it fits in what is left of ``max_tokens``, and always takes the first. Then\nit puts the documents back in corpus order. The model's tokenizer counts the tokens,\nwithout special tokens.\nRe-drawing with the same corpus, tokenizer, seed and budget gives the same\ndocuments, which ``sha256`` pins.",
+   "properties": {
+    "corpus_documents": {
+     "description": "Documents in the corpus it was drawn from.",
+     "exclusiveMinimum": 0,
+     "title": "Corpus Documents",
+     "type": "integer"
+    },
+    "documents": {
+     "exclusiveMinimum": 0,
+     "title": "Documents",
+     "type": "integer"
+    },
+    "max_tokens": {
+     "description": "Token budget the sample was drawn to.",
+     "exclusiveMinimum": 0,
+     "title": "Max Tokens",
+     "type": "integer"
+    },
+    "seed": {
+     "title": "Seed",
+     "type": "integer"
+    },
+    "sha256": {
+     "description": "SHA-256 of the sampled documents as JSONL ({\"text\": ...} per line), the bytes `open-interpretability corpus` would write for them.",
+     "title": "Sha256",
+     "type": "string"
+    },
+    "tokens": {
+     "description": "Tokenizer tokens in the sampled documents.",
+     "minimum": 0,
+     "title": "Tokens",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "seed",
+    "max_tokens",
+    "documents",
+    "corpus_documents",
+    "tokens",
+    "sha256"
+   ],
+   "title": "CorpusSample",
+   "type": "object"
+  },
+  "CorpusSource": {
+   "additionalProperties": false,
+   "description": "Where a scan corpus came from.\n\n``open-interpretability corpus`` writes it next to the corpus.\n\nEnough to rebuild the same documents: the dataset at an exact commit, the files and\ncolumn read, the seed and sizes. ``license`` is the dataset card's licence, so pages\nthat show excerpts can attribute them.",
+   "properties": {
+    "ascii": {
+     "default": false,
+     "title": "Ascii",
+     "type": "boolean"
+    },
+    "blend": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The versioned blend of presets this corpus is (openinterpretability.blends.BLENDS), e.g. 'mixed-v1'; its documents are its components' in order, each recording its preset as 'source'. None: one dataset.",
+     "title": "Blend"
+    },
+    "chat_template": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The model whose tokenizer's chat template wrote each conversation in the text column as a document; None: the column's text, as it is.",
+     "title": "Chat Template"
+    },
+    "chat_template_revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Commit of the chat template's model.",
+     "title": "Chat Template Revision"
+    },
+    "code_detector": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The detector that gave each document's 'code_language' field (openinterpretability.codeid.detector()), when the dataset doesn't say; documents it was unsure of, and prose, have none. None: no detected programming languages.",
+     "title": "Code Detector"
+    },
+    "code_language_column": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The dataset column that gave each document's 'code_language' field; None: documents carry no programming language.",
+     "title": "Code Language Column"
+    },
+    "components": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/CorpusSource"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A blend's samples, one per preset, each as `open-interpretability corpus` writes that preset alone with the same seed and its share of the documents.",
+     "title": "Components"
+    },
+    "corpus_week": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO week (YYYY-Www) of the shared weekly corpus, when built with --weekly; None for ad-hoc or pre-#8209 corpora.",
+     "title": "Corpus Week"
+    },
+    "dataset": {
+     "examples": [
+      "HuggingFaceFW/fineweb-edu"
+     ],
+     "minLength": 1,
+     "title": "Dataset",
+     "type": "string"
+    },
+    "docs_per_row_group": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None: a blend.",
+     "title": "Docs Per Row Group"
+    },
+    "documents": {
+     "minimum": 0,
+     "title": "Documents",
+     "type": "integer"
+    },
+    "files": {
+     "description": "Glob of the Parquet files sampled, within the dataset; several, comma-separated, each gave an equal share of the documents.",
+     "title": "Files",
+     "type": "string"
+    },
+    "first": {
+     "default": false,
+     "title": "First",
+     "type": "boolean"
+    },
+    "lang_detector": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The detector that gave each document's 'lang' field (openinterpretability.langid.DETECTOR), when the dataset doesn't say; documents it was unsure of have none. None: no detected languages.",
+     "title": "Lang Detector"
+    },
+    "lang_pattern": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Regular expression whose group, matched in each file glob, gave its documents' 'lang' field; None: documents carry no language.",
+     "title": "Lang Pattern"
+    },
+    "layout": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How rows were joined into documents (e.g. 'wikitext'); None: one per row.",
+     "title": "Layout"
+    },
+    "license": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "License"
+    },
+    "max_chars": {
+     "exclusiveMinimum": 0,
+     "title": "Max Chars",
+     "type": "integer"
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Dataset commit hash.",
+     "title": "Revision"
+    },
+    "seed": {
+     "title": "Seed",
+     "type": "integer"
+    },
+    "sha256": {
+     "description": "SHA-256 of the corpus file this describes.",
+     "title": "Sha256",
+     "type": "string"
+    },
+    "text_column": {
+     "default": "text",
+     "description": "Column of the text; several, comma-separated, joined into one document with a blank line between them.",
+     "title": "Text Column",
+     "type": "string"
+    }
+   },
+   "required": [
+    "dataset",
+    "files",
+    "documents",
+    "seed",
+    "max_chars",
+    "sha256"
+   ],
+   "title": "CorpusSource",
+   "type": "object"
+  },
+  "CorrelatedNeuron": {
+   "additionalProperties": false,
+   "description": "A same-layer neuron *pole* that co-varies with the audited pole over the scan.\n\n* ``coactivation_lift``: P(partner active | target active) / P(partner active), with\n  add-one smoothing. \"Target active\" uses the protocol threshold (a fraction of the\n  target's max); \"partner active\" means above the partner pole's own 99th\n  percentile. This measures the regime where redundancy matters, when the target fires.\n* ``spearman``: rank correlation of the two pole strengths on a uniform token sample.\n  It is robust to heavy tails and massive activations, and ties (zeros) are averaged.\n* ``pearson``: linear correlation with the partner's *signed* activation over every\n  token, kept for reference.",
+   "properties": {
+    "coactivation_lift": {
+     "minimum": 0.0,
+     "title": "Coactivation Lift",
+     "type": "number"
+    },
+    "coactivation_lift_lower": {
+     "minimum": 0.0,
+     "title": "Coactivation Lift Lower",
+     "type": "number"
+    },
+    "coactive_tokens": {
+     "minimum": 0,
+     "title": "Coactive Tokens",
+     "type": "integer"
+    },
+    "neuron_idx": {
+     "minimum": 0,
+     "title": "Neuron Idx",
+     "type": "integer"
+    },
+    "pearson": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Pearson",
+     "type": "number"
+    },
+    "pole": {
+     "enum": [
+      "positive",
+      "negative"
+     ],
+     "title": "Pole",
+     "type": "string"
+    },
+    "spearman": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Spearman",
+     "type": "number"
+    },
+    "top_tokens": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 5,
+     "title": "Top Tokens",
+     "type": "array"
+    }
+   },
+   "required": [
+    "neuron_idx",
+    "pole",
+    "coactivation_lift",
+    "coactivation_lift_lower",
+    "coactive_tokens",
+    "spearman",
+    "pearson"
+   ],
+   "title": "CorrelatedNeuron",
+   "type": "object"
+  },
+  "CounterfactualPair": {
+   "additionalProperties": false,
+   "description": "A minimal pair predicted to change the neuron's pole activation.\n\nA delta is ``strength(base) - strength(counterfactual)``, divided by the neuron's\nmaximum observed activation. So ``1.0`` means that the base prompt fully activates\nthe pole, and the counterfactual does not activate it at all.",
+   "properties": {
+    "base_prompt": {
+     "minLength": 1,
+     "title": "Base Prompt",
+     "type": "string"
+    },
+    "counterfactual_prompt": {
+     "minLength": 1,
+     "title": "Counterfactual Prompt",
+     "type": "string"
+    },
+    "expected_delta": {
+     "title": "Expected Delta",
+     "type": "number"
+    },
+    "observed_delta": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Observed Delta"
+    }
+   },
+   "required": [
+    "base_prompt",
+    "counterfactual_prompt",
+    "expected_delta"
+   ],
+   "title": "CounterfactualPair",
+   "type": "object"
+  },
+  "DictionaryProfile": {
+   "additionalProperties": false,
+   "description": "The dictionary a feature belongs to, pinned, and how well it fits the scan corpus.\n\nA latent's strength is its activation ``act(W_enc[:, f] \u00b7 x + b_enc[f])``. The\nharness reads x at ``input_site`` of the feature's layer:\n\n- ``resid_mid``: the residual stream that the MLP reads, before its norm.\n- ``mlp_in``: the MLP's input.\n- ``mlp_in_normalized``: the norm's input, normalised without its gain and bias. This\n  is the TransformerLens ``ln2.hook_normalized`` convention, which most public\n  transcoders were trained on.\n- ``mlp_out``: the MLP's output, for an SAE.\n- ``resid_post``: the residual stream after the feature's layer, for a residual-stream\n  SAE (TransformerLens's ``hook_resid_post``).\n- ``mlp_hidden``: the MLP's hidden activations, for a ``basis``. These are the down\n  projection's input, where native neurons live.\n\nWith ``subtract_decoder_bias``, the harness first subtracts ``b_dec`` from x, as SAEs\noften do. The MLP's output is what the MLP adds to the residual stream. In Gemma 2\nthis is after the norm that follows the MLP (TransformerLens's ``hook_mlp_out``).\n\nEach latent of a ``basis`` is the positive part of one direction in the hidden\nactivations, and writes through the down projection. With the identity basis, the\nlatents are the native positive poles. With a random orthogonal basis, they are\nrotated units (``docs/analyses/null-calibration.md``).\n\nAn ``spd`` dictionary holds the rank-1 subcomponents of a Stochastic Parameter\nDecomposition of the down projection (``scripts/train_spd.py``). It reads\n``mlp_hidden``, and its activation is ``causal_importance``. Each subcomponent is\ntwo latents: the positive and the negative part of ``g \u00b7 (W_enc[:, f] \u00b7 x)``. Here\n``g`` in [0, 1] is the subcomponent's causal importance on that token.\n\nThe latent writes ``a_f \u00b7 W_dec[f]`` to ``output_site``. That is the MLP's output, or\nfor a residual-stream SAE, the residual stream that it reads. Ablating the latent\nremoves that write. A skip transcoder's linear skip term is part of its\nreconstruction, not of a latent's write. Every measurement reads the weights at\n``repo``/``revision``/``path``. So a record reproduces even if its preset changes.\n\nThe harness measures two fits on the scan's tokens. ``explained_variance`` is the\nfraction of ``output_site``'s variance that the whole dictionary reconstructs.\n``mean_l0`` is the number of active latents per token. Reported, not gated.\n\nA dictionary that fits poorly makes a weak baseline. So does a dictionary with a\nhigh ``dead_share``, because a random draw cannot audit a dead latent. ``density`` is\nthe share of scanned tokens on which this latent is non-zero.",
+   "properties": {
+    "activation": {
+     "enum": [
+      "relu",
+      "jumprelu",
+      "causal_importance"
+     ],
+     "title": "Activation",
+     "type": "string"
+    },
+    "dead_share": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Share of the latents inactive on every scanned token.",
+     "title": "Dead Share"
+    },
+    "density": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Density",
+     "type": "number"
+    },
+    "explained_variance": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Explained Variance"
+    },
+    "input_site": {
+     "enum": [
+      "resid_mid",
+      "mlp_in",
+      "mlp_in_normalized",
+      "mlp_out",
+      "resid_post",
+      "mlp_hidden"
+     ],
+     "title": "Input Site",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "transcoder",
+      "sae",
+      "basis",
+      "spd"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "mean_l0": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Mean L0"
+    },
+    "n_features": {
+     "exclusiveMinimum": 0,
+     "title": "N Features",
+     "type": "integer"
+    },
+    "output_site": {
+     "default": "mlp_out",
+     "enum": [
+      "mlp_out",
+      "resid_post"
+     ],
+     "title": "Output Site",
+     "type": "string"
+    },
+    "path": {
+     "description": "Safetensors file within ``repo``.",
+     "minLength": 1,
+     "title": "Path",
+     "type": "string"
+    },
+    "repo": {
+     "description": "Hugging Face repository of the weights.",
+     "minLength": 1,
+     "title": "Repo",
+     "type": "string"
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Commit hash of ``repo``.",
+     "title": "Revision"
+    },
+    "subtract_decoder_bias": {
+     "default": false,
+     "title": "Subtract Decoder Bias",
+     "type": "boolean"
+    },
+    "tokens": {
+     "description": "Scanned tokens; the fit statistics leave out each piece's first.",
+     "exclusiveMinimum": 0,
+     "title": "Tokens",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "kind",
+    "repo",
+    "path",
+    "input_site",
+    "activation",
+    "n_features",
+    "density",
+    "tokens"
+   ],
+   "title": "DictionaryProfile",
+   "type": "object"
+  },
+  "DistanceShare": {
+   "additionalProperties": false,
+   "description": "Share of total |attribution| on tokens ``min_distance``..``max_distance`` back.",
+   "properties": {
+    "max_distance": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None: no upper bound.",
+     "title": "Max Distance"
+    },
+    "min_distance": {
+     "minimum": 0,
+     "title": "Min Distance",
+     "type": "integer"
+    },
+    "share": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Share",
+     "type": "number"
+    }
+   },
+   "required": [
+    "min_distance",
+    "share"
+   ],
+   "title": "DistanceShare",
+   "type": "object"
+  },
+  "EvidenceRef": {
+   "additionalProperties": false,
+   "description": "The field's JSON, moved to the evidence store under this SHA-256 (#3254).",
+   "properties": {
+    "evidence_sha256": {
+     "pattern": "^[0-9a-f]{64}$",
+     "type": "string"
+    }
+   },
+   "required": [
+    "evidence_sha256"
+   ],
+   "type": "object"
+  },
+  "ExperimentCosts": {
+   "additionalProperties": false,
+   "description": "Wall time and LLM usage of the run that produced a record. Reported, never gated.",
+   "properties": {
+    "llm_calls": {
+     "items": {
+      "$ref": "#/$defs/LLMCall"
+     },
+     "title": "Llm Calls",
+     "type": "array"
+    },
+    "stages": {
+     "items": {
+      "$ref": "#/$defs/StageTiming"
+     },
+     "title": "Stages",
+     "type": "array"
+    }
+   },
+   "title": "ExperimentCosts",
+   "type": "object"
+  },
+  "ExperimentProvenance": {
+   "additionalProperties": false,
+   "description": "Everything needed to re-run the scan that produced a submission.",
+   "properties": {
+    "corpus": {
+     "description": "Human-readable corpus description.",
+     "minLength": 1,
+     "title": "Corpus",
+     "type": "string"
+    },
+    "corpus_sample": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/CorpusSample"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The sample of the corpus scanned; None when the whole corpus was (every record before protocol 0.7)."
+    },
+    "corpus_sha256": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Corpus Sha256"
+    },
+    "corpus_source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/CorpusSource"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "corpus_week": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "ISO week (YYYY-Www) of the shared weekly corpus, or None.",
+     "title": "Corpus Week"
+    },
+    "costs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ExperimentCosts"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Wall time per stage and LLM usage of the run that produced this record (reported, never gated)."
+    },
+    "dtype": {
+     "title": "Dtype",
+     "type": "string"
+    },
+    "environment": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RunEnvironment"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "harness_version": {
+     "title": "Harness Version",
+     "type": "string"
+    },
+    "label_detector": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What fixes the scan's match labels (labinacan.sensitive.detector, openinterpretability.names.DETECTOR, openinterpretability.toxicity.DETECTOR). None: the scan predates those labels.",
+     "title": "Label Detector"
+    },
+    "model_revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Hugging Face commit hash.",
+     "title": "Model Revision"
+    },
+    "n_snippets": {
+     "minimum": 0,
+     "title": "N Snippets",
+     "type": "integer"
+    },
+    "pole_forced": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "For a random draw: True when --pole fixed the pole, False when the seed drew it. None for a chosen unit, and for records before issue #3205.",
+     "title": "Pole Forced"
+    },
+    "seed": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Seed"
+    },
+    "selection": {
+     "description": "How the neuron was chosen; only 'random' gives unbiased registry statistics.",
+     "enum": [
+      "random",
+      "attribution",
+      "manual"
+     ],
+     "title": "Selection",
+     "type": "string"
+    },
+    "snippet_stride": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Tokens between the starts of consecutive windows.",
+     "title": "Snippet Stride"
+    },
+    "snippet_tokens": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Window length when documents were scanned as overlapping windows; None when each was scanned whole.",
+     "title": "Snippet Tokens"
+    },
+    "tokens_scanned": {
+     "minimum": 0,
+     "title": "Tokens Scanned",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "dtype",
+    "corpus",
+    "n_snippets",
+    "tokens_scanned",
+    "selection",
+    "harness_version"
+   ],
+   "title": "ExperimentProvenance",
+   "type": "object"
+  },
+  "ExplanationScores": {
+   "additionalProperties": false,
+   "description": "Delphi-style scores of ``explanation`` on windows the proposer never saw.\n\nWindows are cut from corpus snippets outside the scan's top examples and measured on\ntheir own, exactly as the judge reads them. Active windows (peak \u2265 ``threshold``) are\ndrawn evenly from ``quantiles`` bins of their peak strength, split at\n``quantile_edges``, and matched with as many inactive ones.",
+   "properties": {
+    "active_windows": {
+     "description": "Of those, windows reaching the threshold.",
+     "minimum": 0,
+     "title": "Active Windows",
+     "type": "integer"
+    },
+    "candidate_windows": {
+     "description": "Held-out windows measured.",
+     "minimum": 0,
+     "title": "Candidate Windows",
+     "type": "integer"
+    },
+    "controls": {
+     "description": "The same windows judged with control explanations (open-interpretability score --controls). Each control's answers are scored against these windows' labels.",
+     "items": {
+      "$ref": "#/$defs/ControlScore"
+     },
+     "title": "Controls",
+     "type": "array"
+    },
+    "corpus": {
+     "title": "Corpus",
+     "type": "string"
+    },
+    "corpus_sha256": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Corpus Sha256"
+    },
+    "costs": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ExperimentCosts"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What scoring cost; a review moves it into the record's provenance."
+    },
+    "detection": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/JudgeScore"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "detection_windows": {
+     "items": {
+      "$ref": "#/$defs/ScoredWindow"
+     },
+     "title": "Detection Windows",
+     "type": "array"
+    },
+    "embedding_auroc": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "AUROC of the embedding similarity for active vs inactive detection windows.",
+     "title": "Embedding Auroc"
+    },
+    "embedding_model": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Embedding Model"
+    },
+    "explanation": {
+     "minLength": 1,
+     "title": "Explanation",
+     "type": "string"
+    },
+    "fuzzing": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/JudgeScore"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "fuzzing_decoys": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How fuzzing decoys were marked: 'matched-shape' (the real marks' count and spacing, moved) since issue #3505. None for older scores, whose decoys were random tokens that explanation-free rules could tell apart.",
+     "title": "Fuzzing Decoys"
+    },
+    "fuzzing_windows": {
+     "items": {
+      "$ref": "#/$defs/ScoredWindow"
+     },
+     "title": "Fuzzing Windows",
+     "type": "array"
+    },
+    "judge_model": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Judge Model"
+    },
+    "quantile_edges": {
+     "items": {
+      "type": "number"
+     },
+     "title": "Quantile Edges",
+     "type": "array"
+    },
+    "quantiles": {
+     "exclusiveMinimum": 0,
+     "title": "Quantiles",
+     "type": "integer"
+    },
+    "rule_baseline": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "description": "Balanced accuracy of explanation-free rules on these windows, best cut chosen on them, so an upper bound: detection_length, fuzzing_contiguous, fuzzing_count. A score means something only above these.",
+     "title": "Rule Baseline",
+     "type": "object"
+    },
+    "scrubbing": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/CausalScrub"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Causal scrubbing with the detection answers as labels (#3210). None for a unit that is not a neuron pole, when the judge gave one label to every window, and for older scores."
+    },
+    "seed": {
+     "title": "Seed",
+     "type": "integer"
+    },
+    "slug": {
+     "description": "The unit scored: its identifier's slug.",
+     "title": "Slug",
+     "type": "string"
+    },
+    "threshold": {
+     "description": "Pole strength counted as active.",
+     "exclusiveMinimum": 0.0,
+     "title": "Threshold",
+     "type": "number"
+    },
+    "window_tokens": {
+     "exclusiveMinimum": 0,
+     "title": "Window Tokens",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "slug",
+    "explanation",
+    "threshold",
+    "window_tokens",
+    "quantiles",
+    "quantile_edges",
+    "seed",
+    "corpus",
+    "candidate_windows",
+    "active_windows"
+   ],
+   "title": "ExplanationScores",
+   "type": "object"
+  },
+  "FamilyManifold": {
+   "additionalProperties": false,
+   "description": "The joint strengths of the poles over one family of words, and their shape.\n\n* ``explained_variance``: the share of variance of the first principal components,\n  after each pole's strengths are scaled to unit variance.\n* ``components``: the 1-based components that ``score`` uses. A circle uses a plane,\n  the pair 1\u20132 or 2\u20133. A line uses one component.\n* ``score``: for a circle, the mean resultant length of each member's angle in that\n  plane minus its place in the cycle. The better of the two directions counts. 1 is\n  a circle in order. For a line, Spearman's |rho| between the component and the value.\n* ``p_value``: the share of shuffled orders that score at least as high, over the same\n  choice of components.\n* ``pole_share``: the share of the audited pole's axis that lies in those components.\n  Near 0, the shape belongs to the partners, not to the pole.\n* ``roundness``: for a circle, the plane's smaller variance over its larger. Near 0,\n  the plane is a line, so weekend against weekday can score as a circle.",
+   "properties": {
+    "active_members": {
+     "minimum": 0,
+     "title": "Active Members",
+     "type": "integer"
+    },
+    "components": {
+     "items": {
+      "type": "integer"
+     },
+     "title": "Components",
+     "type": "array"
+    },
+    "explained_variance": {
+     "items": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "title": "Explained Variance",
+     "type": "array"
+    },
+    "family": {
+     "enum": [
+      "weekdays",
+      "months",
+      "numbers"
+     ],
+     "title": "Family",
+     "type": "string"
+    },
+    "members": {
+     "minimum": 0,
+     "title": "Members",
+     "type": "integer"
+    },
+    "p_value": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "P Value",
+     "type": "number"
+    },
+    "pole_share": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Pole Share",
+     "type": "number"
+    },
+    "roundness": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Roundness"
+    },
+    "score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Score",
+     "type": "number"
+    },
+    "shape": {
+     "enum": [
+      "circle",
+      "line"
+     ],
+     "title": "Shape",
+     "type": "string"
+    }
+   },
+   "required": [
+    "family",
+    "shape",
+    "members",
+    "active_members",
+    "explained_variance",
+    "components",
+    "score",
+    "p_value",
+    "pole_share"
+   ],
+   "title": "FamilyManifold",
+   "type": "object"
+  },
+  "FeatureIdentifier": {
+   "additionalProperties": false,
+   "description": "Addresses one latent of a published sparse dictionary (a transcoder or SAE) on an MLP.\n\nThe learned-basis baseline for the native-neuron premise. Its experiments run under\nthe same protocol, but never count towards native-neuron statistics. ``dictionary``\nnames a preset in :mod:`openinterpretability.harness.dictionaries`. The submission's\n:class:`~openinterpretability.core.schemas.DictionaryProfile` pins the weights of the\nmeasurement (repository, commit, file). Latents are non-negative, so there is no pole.",
+   "properties": {
+    "dictionary": {
+     "examples": [
+      "gpt2-small-transcoders"
+     ],
+     "pattern": "^[a-z0-9][a-z0-9._-]*$",
+     "title": "Dictionary",
+     "type": "string"
+    },
+    "feature_idx": {
+     "minimum": 0,
+     "title": "Feature Idx",
+     "type": "integer"
+    },
+    "kind": {
+     "const": "dictionary_feature",
+     "default": "dictionary_feature",
+     "title": "Kind",
+     "type": "string"
+    },
+    "layer": {
+     "minimum": 0,
+     "title": "Layer",
+     "type": "integer"
+    },
+    "model_name": {
+     "examples": [
+      "Qwen/Qwen2.5-0.5B"
+     ],
+     "minLength": 1,
+     "title": "Model Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "model_name",
+    "layer",
+    "dictionary",
+    "feature_idx"
+   ],
+   "title": "FeatureIdentifier",
+   "type": "object"
+  },
+  "HeadCluster": {
+   "additionalProperties": false,
+   "description": "One k-means cluster of a head's top pairs, with up to 3 of its pairs.",
+   "properties": {
+    "examples": {
+     "items": {
+      "$ref": "#/$defs/ClusterPair"
+     },
+     "maxItems": 3,
+     "minItems": 1,
+     "title": "Examples",
+     "type": "array"
+    },
+    "size": {
+     "exclusiveMinimum": 0,
+     "title": "Size",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "size",
+    "examples"
+   ],
+   "title": "HeadCluster",
+   "type": "object"
+  },
+  "HeadClusters": {
+   "additionalProperties": false,
+   "description": "Whether a head's top (query, key) pairs fall into separate clusters (#8936).\n\nFrom HeadVis (Luger, Kamath et al., 2026). Each of the top examples gives its peak\ntoken as the query, and the ``keys_per_example`` keys with the highest\n``attention \u00d7 |W_O v|`` as its keys. At each pair the head's Q (at the query), K (at\nthe key) and O (``attention \u00b7 W_O v``) are collected. Q is taken once for each query,\nsince a query's pairs share it, and K and O once for each pair. Each set gets a PCA to\n``components`` components and a cluster score (:class:`ClusterScore`). The clusters\nare those of the set with the highest score above its null, and are empty when no\nset is above its null. Q and K are read before rotary position embeddings.\n\nA hint for the proposer that the examples may hold several behaviours. Reported, not\ngated.",
+   "properties": {
+    "clustered": {
+     "anyOf": [
+      {
+       "enum": [
+        "q",
+        "k",
+        "o"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Clustered"
+    },
+    "clusters": {
+     "items": {
+      "$ref": "#/$defs/HeadCluster"
+     },
+     "title": "Clusters",
+     "type": "array"
+    },
+    "components": {
+     "exclusiveMinimum": 0,
+     "title": "Components",
+     "type": "integer"
+    },
+    "keys_per_example": {
+     "exclusiveMinimum": 0,
+     "title": "Keys Per Example",
+     "type": "integer"
+    },
+    "null_draws": {
+     "exclusiveMinimum": 0,
+     "title": "Null Draws",
+     "type": "integer"
+    },
+    "pairs": {
+     "exclusiveMinimum": 0,
+     "title": "Pairs",
+     "type": "integer"
+    },
+    "scores": {
+     "items": {
+      "$ref": "#/$defs/ClusterScore"
+     },
+     "minItems": 1,
+     "title": "Scores",
+     "type": "array"
+    },
+    "seed": {
+     "title": "Seed",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "pairs",
+    "keys_per_example",
+    "components",
+    "null_draws",
+    "seed",
+    "scores"
+   ],
+   "title": "HeadClusters",
+   "type": "object"
+  },
+  "HeadIdentifier": {
+   "additionalProperties": false,
+   "description": "Addresses one attention head: its slice of the attention output projection's input.\n\nHeads have no sign, so no pole. Their per-token strength is defined by\n:class:`HeadProfile` (docs/PROTOCOL.md \u00a71).",
+   "properties": {
+    "head_idx": {
+     "minimum": 0,
+     "title": "Head Idx",
+     "type": "integer"
+    },
+    "kind": {
+     "const": "attn_head",
+     "default": "attn_head",
+     "title": "Kind",
+     "type": "string"
+    },
+    "layer": {
+     "minimum": 0,
+     "title": "Layer",
+     "type": "integer"
+    },
+    "model_name": {
+     "examples": [
+      "Qwen/Qwen2.5-0.5B"
+     ],
+     "minLength": 1,
+     "title": "Model Name",
+     "type": "string"
+    }
+   },
+   "required": [
+    "model_name",
+    "layer",
+    "head_idx"
+   ],
+   "title": "HeadIdentifier",
+   "type": "object"
+  },
+  "HeadProfile": {
+   "additionalProperties": false,
+   "description": "What defines an attention head's activity, and its standard attention-pattern scores.\n\nA head's strength at token t is ``|W_O (z_t \u2212 mean_output)|``. This is the distance\nfrom its write to the residual stream to its mean write over the scan. It is also how\nfar mean-ablating the head would move the residual stream at t. The scan measures\n``mean_output`` (z\u0304, one value per head dimension) once. Every later measurement of\nthe experiment uses this stored value, so a record reproduces without the corpus.\n\nThe pattern scores are mean attention weights on ``pattern_sequences`` sequences.\nEach sequence is ``pattern_length`` uniformly random tokens, repeated twice (Olsson et\nal., 2022). The scores are:\n\n- ``previous_token``: attention to the token before.\n- ``duplicate_token``: attention from the second copy to the same token in the first.\n- ``induction``: attention from the second copy to the token *after* the same token\n  in the first.\n\nEach score is between 0 and 1. Reported, not gated.\n\n``strength_floor`` is the median of ``|W_O (z_t \u2212 mean_output)|`` over the scan's\ncounted tokens (protocol 0.10, #4523). The norm never goes near zero, so a head's\nstrength is measured above it: ``max(0, |W_O (z_t \u2212 mean_output)| \u2212 strength_floor)``.\nThe active line then sits above the floor. A record without it (protocol 0.9 or\nearlier) keeps the plain norm.",
+   "properties": {
+    "clusters": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/HeadClusters"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Clusters of the top pairs' Q, K and O (#8936)."
+    },
+    "duplicate_token_score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Duplicate Token Score",
+     "type": "number"
+    },
+    "induction_score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Induction Score",
+     "type": "number"
+    },
+    "mean_output": {
+     "items": {
+      "type": "number"
+     },
+     "minItems": 1,
+     "title": "Mean Output",
+     "type": "array"
+    },
+    "mean_tokens": {
+     "description": "Tokens z\u0304 was averaged over.",
+     "exclusiveMinimum": 0,
+     "title": "Mean Tokens",
+     "type": "integer"
+    },
+    "ov_lens": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/OVLens"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The OV circuit read through the vocabulary (#5062)."
+    },
+    "pattern_length": {
+     "exclusiveMinimum": 1,
+     "title": "Pattern Length",
+     "type": "integer"
+    },
+    "pattern_seed": {
+     "title": "Pattern Seed",
+     "type": "integer"
+    },
+    "pattern_sequences": {
+     "exclusiveMinimum": 0,
+     "title": "Pattern Sequences",
+     "type": "integer"
+    },
+    "previous_token_score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Previous Token Score",
+     "type": "number"
+    },
+    "strength_floor": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Strength Floor"
+    }
+   },
+   "required": [
+    "mean_output",
+    "mean_tokens",
+    "previous_token_score",
+    "duplicate_token_score",
+    "induction_score",
+    "pattern_sequences",
+    "pattern_length",
+    "pattern_seed"
+   ],
+   "title": "HeadProfile",
+   "type": "object"
+  },
+  "Histogram": {
+   "additionalProperties": false,
+   "description": "Counts of strengths in bins; ``bin_edges`` has one more entry than ``counts``.",
+   "properties": {
+    "bin_edges": {
+     "items": {
+      "type": "number"
+     },
+     "minItems": 2,
+     "title": "Bin Edges",
+     "type": "array"
+    },
+    "counts": {
+     "items": {
+      "type": "integer"
+     },
+     "title": "Counts",
+     "type": "array"
+    }
+   },
+   "required": [
+    "bin_edges",
+    "counts"
+   ],
+   "title": "Histogram",
+   "type": "object"
+  },
+  "InputAttribution": {
+   "additionalProperties": false,
+   "description": "Where in the context a pole's activation comes from, over its top examples.\n\n``distances`` splits each example's |attribution| by how far back each token is from\nthe peak, then averages the shares over examples. A high share at distance 0 means\nthat the pole fires on the current token. A high share far back means that it fires\nbecause of earlier context.\n\n``ablation_agreement`` is Spearman's \u03c1 between attribution and single-token ablation\neffect. It uses every checked token: the peak, the tokens just before it and the most\nattributed ones. A low value means that the linear path integral misreads this pole,\nso trust the ablation effects.\n\nBoth use only the examples whose path integral converged. With none, they are empty.",
+   "properties": {
+    "ablation_agreement": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": -1.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Ablation Agreement"
+    },
+    "baseline_token": {
+     "title": "Baseline Token",
+     "type": "string"
+    },
+    "distances": {
+     "items": {
+      "$ref": "#/$defs/DistanceShare"
+     },
+     "title": "Distances",
+     "type": "array"
+    },
+    "examples": {
+     "items": {
+      "$ref": "#/$defs/ContextExample"
+     },
+     "title": "Examples",
+     "type": "array"
+    },
+    "mean_distance": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "|attribution|-weighted mean tokens back from the peak.",
+     "title": "Mean Distance"
+    },
+    "method": {
+     "default": "integrated_gradients",
+     "title": "Method",
+     "type": "string"
+    },
+    "tolerance": {
+     "description": "Largest completeness error accepted.",
+     "exclusiveMinimum": 0.0,
+     "title": "Tolerance",
+     "type": "number"
+    }
+   },
+   "required": [
+    "baseline_token",
+    "tolerance",
+    "examples",
+    "distances"
+   ],
+   "title": "InputAttribution",
+   "type": "object"
+  },
+  "JointAblation": {
+   "additionalProperties": false,
+   "description": "Next-token KL when ablating the pole, its correlated partners, or both.\n\n``redundancy_ratio`` = (kl_joint \u2212 kl_partners) / kl_single: how much more the pole\nmatters once its correlated partners are gone (> 1 suggests redundancy).",
+   "properties": {
+    "kl_joint": {
+     "minimum": 0.0,
+     "title": "Kl Joint",
+     "type": "number"
+    },
+    "kl_partners": {
+     "minimum": 0.0,
+     "title": "Kl Partners",
+     "type": "number"
+    },
+    "kl_single": {
+     "minimum": 0.0,
+     "title": "Kl Single",
+     "type": "number"
+    },
+    "partners": {
+     "items": {
+      "type": "integer"
+     },
+     "title": "Partners",
+     "type": "array"
+    },
+    "redundancy_ratio": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Redundancy Ratio"
+    }
+   },
+   "required": [
+    "partners",
+    "kl_single",
+    "kl_partners",
+    "kl_joint"
+   ],
+   "title": "JointAblation",
+   "type": "object"
+  },
+  "JudgeScore": {
+   "additionalProperties": false,
+   "description": "How well the judge's answers match the labels.\n\n``recall_by_quantile[q]`` is the share of positive windows in activation bin ``q``\nthat the judge got right. It is ``None`` when the bin had no positive windows. It\nshows the weak activations, which the top activations can otherwise hide.",
+   "properties": {
+    "balanced_accuracy": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Balanced Accuracy",
+     "type": "number"
+    },
+    "false_positive_rate": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "False Positive Rate"
+    },
+    "recall_by_quantile": {
+     "items": {
+      "anyOf": [
+       {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Recall By Quantile",
+     "type": "array"
+    },
+    "true_positive_rate": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "True Positive Rate"
+    }
+   },
+   "required": [
+    "balanced_accuracy",
+    "true_positive_rate",
+    "false_positive_rate",
+    "recall_by_quantile"
+   ],
+   "title": "JudgeScore",
+   "type": "object"
+  },
+  "KLSteeredSet": {
+   "additionalProperties": false,
+   "description": "The continuations of every output prompt at one target next-token KL.",
+   "properties": {
+    "kl": {
+     "description": "The mean next-token KL(baseline \u2016 steered) at that offset, over the prompts. It is below the target when the search reached its cap first.",
+     "minimum": 0.0,
+     "title": "Kl",
+     "type": "number"
+    },
+    "offset": {
+     "description": "The size of the offset that the search found, in activation units. It is added to the unit's activation at every position, with the sign of `target_kl`.",
+     "minimum": 0.0,
+     "title": "Offset",
+     "type": "number"
+    },
+    "target_kl": {
+     "description": "The signed target. The sign is the direction of the offset: + toward the pole, \u2212 away from it. The size is the KL that the search aimed for.",
+     "title": "Target Kl",
+     "type": "number"
+    },
+    "texts": {
+     "description": "One greedy continuation per prompt.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Texts",
+     "type": "array"
+    }
+   },
+   "required": [
+    "target_kl",
+    "offset",
+    "kl",
+    "texts"
+   ],
+   "title": "KLSteeredSet",
+   "type": "object"
+  },
+  "KLSteeredTexts": {
+   "additionalProperties": false,
+   "description": "Texts steered to fixed next-token KLs, for the output score (#3211).\n\nThe design follows Gur-Arieh et al. (2025): two KL sizes in both signs on three short\nprompts give 12 texts. Reported, not gated.",
+   "properties": {
+    "baseline": {
+     "description": "One unsteered continuation per prompt.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Baseline",
+     "type": "array"
+    },
+    "max_new_tokens": {
+     "exclusiveMinimum": 0,
+     "title": "Max New Tokens",
+     "type": "integer"
+    },
+    "prompts": {
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Prompts",
+     "type": "array"
+    },
+    "sets": {
+     "items": {
+      "$ref": "#/$defs/KLSteeredSet"
+     },
+     "minItems": 1,
+     "title": "Sets",
+     "type": "array"
+    }
+   },
+   "required": [
+    "prompts",
+    "max_new_tokens",
+    "baseline",
+    "sets"
+   ],
+   "title": "KLSteeredTexts",
+   "type": "object"
+  },
+  "LLMCall": {
+   "additionalProperties": false,
+   "description": "One structured LLM request, counting every retry.\n\nToken counts and cost are what\nLiteLLM reported, or, for an external answerer, what its usage file says (priced from\n:mod:`openinterpretability.core.pricing`). ``None`` when nobody reported them.",
+   "properties": {
+    "agent": {
+     "examples": [
+      "proposer",
+      "reviewer",
+      "judge"
+     ],
+     "minLength": 1,
+     "title": "Agent",
+     "type": "string"
+    },
+    "attempts": {
+     "default": 1,
+     "minimum": 0,
+     "title": "Attempts",
+     "type": "integer"
+    },
+    "cache_write_tokens": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Prompt tokens written to the cache.",
+     "title": "Cache Write Tokens"
+    },
+    "cached_tokens": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Prompt tokens cached.",
+     "title": "Cached Tokens"
+    },
+    "completion_tokens": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Completion Tokens"
+    },
+    "cost_usd": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Cost Usd"
+    },
+    "external": {
+     "default": false,
+     "description": "Answered through a prompt file; the stage's time then runs from the prompt being written to the answer being written.",
+     "title": "External",
+     "type": "boolean"
+    },
+    "model": {
+     "minLength": 1,
+     "title": "Model",
+     "type": "string"
+    },
+    "price_table": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "List-price table cost_usd was computed from (pricing.TABLE); None when the provider reported the cost.",
+     "title": "Price Table"
+    },
+    "prompt_chars": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Prompt Chars"
+    },
+    "prompt_tokens": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Prompt Tokens"
+    }
+   },
+   "required": [
+    "agent",
+    "model"
+   ],
+   "title": "LLMCall",
+   "type": "object"
+  },
+  "LabelConfound": {
+   "additionalProperties": false,
+   "description": "How much one label set explains of the pole's activation.\n\nA label set is, for example, a token's language or its part of speech. The fields\nare ``r2``, as ``token_r2`` is for token identity, and the binned,\nbias-corrected mutual information between strength and label, in bits. Both are\nover labelled tokens only. ``levels`` lists the most frequent labels.",
+   "properties": {
+    "labelled_tokens": {
+     "minimum": 0,
+     "title": "Labelled Tokens",
+     "type": "integer"
+    },
+    "levels": {
+     "items": {
+      "$ref": "#/$defs/LabelStat"
+     },
+     "title": "Levels",
+     "type": "array"
+    },
+    "mutual_information_bits": {
+     "minimum": 0.0,
+     "title": "Mutual Information Bits",
+     "type": "number"
+    },
+    "r2": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "R2",
+     "type": "number"
+    },
+    "unlabelled_tokens": {
+     "minimum": 0,
+     "title": "Unlabelled Tokens",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "r2",
+    "mutual_information_bits",
+    "labelled_tokens",
+    "unlabelled_tokens",
+    "levels"
+   ],
+   "title": "LabelConfound",
+   "type": "object"
+  },
+  "LabelStat": {
+   "additionalProperties": false,
+   "description": "One label's count, mean strength and active tokens over the labelled tokens.",
+   "properties": {
+    "active": {
+     "description": "Tokens at or above the protocol's activation line.",
+     "minimum": 0,
+     "title": "Active",
+     "type": "integer"
+    },
+    "count": {
+     "exclusiveMinimum": 0,
+     "title": "Count",
+     "type": "integer"
+    },
+    "label": {
+     "title": "Label",
+     "type": "string"
+    },
+    "mean_strength": {
+     "minimum": 0.0,
+     "title": "Mean Strength",
+     "type": "number"
+    }
+   },
+   "required": [
+    "label",
+    "count",
+    "mean_strength",
+    "active"
+   ],
+   "title": "LabelStat",
+   "type": "object"
+  },
+  "LookaheadProfile": {
+   "additionalProperties": false,
+   "description": "Whether the neuron prepares specific upcoming tokens rather than reacting to past ones.",
+   "properties": {
+    "is_lookahead": {
+     "title": "Is Lookahead",
+     "type": "boolean"
+    },
+    "kl_divergence": {
+     "minimum": 0.0,
+     "title": "Kl Divergence",
+     "type": "number"
+    },
+    "target_upcoming_tokens": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Target Upcoming Tokens",
+     "type": "array"
+    }
+   },
+   "required": [
+    "is_lookahead",
+    "kl_divergence"
+   ],
+   "title": "LookaheadProfile",
+   "type": "object"
+  },
+  "ManifoldCheck": {
+   "additionalProperties": false,
+   "description": "The check for one neuron pole: its axes, the activating set, and each family.\n\n``poles`` lists the audited pole first, then its partners. The activating set is the\npeak token of each top example. Its ``participation_ratio`` is the effective number of\ndimensions, from 1 (one direction) to the number of poles.",
+   "properties": {
+    "activating_examples": {
+     "minimum": 0,
+     "title": "Activating Examples",
+     "type": "integer"
+    },
+    "activating_explained_variance": {
+     "items": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "type": "number"
+     },
+     "title": "Activating Explained Variance",
+     "type": "array"
+    },
+    "families": {
+     "items": {
+      "$ref": "#/$defs/FamilyManifold"
+     },
+     "title": "Families",
+     "type": "array"
+    },
+    "participation_ratio": {
+     "minimum": 0.0,
+     "title": "Participation Ratio",
+     "type": "number"
+    },
+    "poles": {
+     "items": {
+      "$ref": "#/$defs/ManifoldPole"
+     },
+     "minItems": 1,
+     "title": "Poles",
+     "type": "array"
+    }
+   },
+   "required": [
+    "poles",
+    "activating_examples",
+    "activating_explained_variance",
+    "participation_ratio",
+    "families"
+   ],
+   "title": "ManifoldCheck",
+   "type": "object"
+  },
+  "ManifoldPole": {
+   "additionalProperties": false,
+   "description": "One axis of the check: a neuron pole of the audited layer.",
+   "properties": {
+    "neuron_idx": {
+     "minimum": 0,
+     "title": "Neuron Idx",
+     "type": "integer"
+    },
+    "pole": {
+     "enum": [
+      "positive",
+      "negative"
+     ],
+     "title": "Pole",
+     "type": "string"
+    }
+   },
+   "required": [
+    "neuron_idx",
+    "pole"
+   ],
+   "title": "ManifoldPole",
+   "type": "object"
+  },
+  "NeuronAuditSubmission": {
+   "additionalProperties": false,
+   "description": "A hypothesis about one unit, frozen once submitted.\n\nThe unit is a neuron pole, an attention head (since protocol 0.6) or a dictionary\nfeature. The name predates heads and is kept for compatibility.",
+   "properties": {
+    "activating_tokens": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Activating Tokens",
+     "type": "array"
+    },
+    "activation_histogram": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Histogram"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "claim": {
+     "default": "detector",
+     "enum": [
+      "detector",
+      "inverse"
+     ],
+     "title": "Claim",
+     "type": "string"
+    },
+    "confounds": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ConfoundProfile"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "contributor": {
+     "anyOf": [
+      {
+       "description": "The human behind this step: a public handle (e.g. a GitHub username), never an email. None: not recorded.",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Contributor"
+    },
+    "correlated_neurons": {
+     "items": {
+      "$ref": "#/$defs/CorrelatedNeuron"
+     },
+     "title": "Correlated Neurons",
+     "type": "array"
+    },
+    "counterfactuals": {
+     "items": {
+      "$ref": "#/$defs/CounterfactualPair"
+     },
+     "minItems": 1,
+     "title": "Counterfactuals",
+     "type": "array"
+    },
+    "dictionary_profile": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/DictionaryProfile"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "first_token_floor": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Protocol 0.8: the unit is active at the first position on at least half the vocabulary, so it is not measured at a text's first token. None: not judged (a record from before 0.8), and a review judges it.",
+     "title": "First Token Floor"
+    },
+    "head_profile": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/HeadProfile"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "identifier": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/NeuronIdentifier"
+      },
+      {
+       "$ref": "#/$defs/HeadIdentifier"
+      },
+      {
+       "$ref": "#/$defs/FeatureIdentifier"
+      },
+      {
+       "$ref": "#/$defs/SuperpositionIdentifier"
+      }
+     ],
+     "title": "Identifier"
+    },
+    "input_attribution": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/InputAttribution"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "lookahead": {
+     "$ref": "#/$defs/LookaheadProfile"
+    },
+    "manifold": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ManifoldCheck"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A neuron pole and its partner poles on the activating set and on ordered word families, and whether they trace a circle or a line (reported, not gated)."
+    },
+    "max_activation": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Max Activation"
+    },
+    "model_mlp_width": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Neurons per MLP layer.",
+     "title": "Model Mlp Width"
+    },
+    "model_n_heads": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Heads per layer.",
+     "title": "Model N Heads"
+    },
+    "model_num_layers": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Model Num Layers"
+    },
+    "natural_language_explanation": {
+     "minLength": 1,
+     "title": "Natural Language Explanation",
+     "type": "string"
+    },
+    "opposite_pole": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/OppositePole"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A neuron's other pole, from the same scan: its top examples and histogram, shown beside this pole on the neuron page (reported, not gated)."
+    },
+    "output_effect": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What the model writes when the unit is clamped high on neutral text, as the proposer predicts it. A new neuron-pole or latent hypothesis states it; older records and heads have none (#3211, reported, not gated).",
+     "title": "Output Effect"
+    },
+    "patchscope": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/PatchscopeReadout"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The model's own description of the unit's output direction, read after the proposer answered and shown to neither agent (reported, not gated)."
+    },
+    "prior_art": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/PriorArt"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Published explanations of the unit, or of latents aligned with it, found after the proposer answered and shown to the reviewer only (reported, not gated). None: not looked up; empty: none found.",
+     "title": "Prior Art"
+    },
+    "provenance": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ExperimentProvenance"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "rival_explanations": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 3,
+     "title": "Rival Explanations",
+     "type": "array"
+    },
+    "self_check": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SelfCheck"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The proposer's own measured texts, labelled by its final claim and re-measured before review; never shown to the reviewer (reported, not gated)."
+    },
+    "sister_of": {
+     "anyOf": [
+      {
+       "pattern": "^[A-Za-z0-9._-]+/L\\d+/N\\d+-(positive|negative)/\\d{8}T\\d{6}Z$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A sister-neuron study: the experiment (``<pole slug>/<experiment id>``) on a VERIFIED pole of another model whose explanation this submission tests on its sister, unchanged (reported, not gated).",
+     "title": "Sister Of"
+    },
+    "steering": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SteeringSamples"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Neutral prompts continued with the unit clamped high, at baseline and ablated, taken after the proposer answered and shown to neither agent (reported, not gated)."
+    },
+    "submitting_agent_model": {
+     "minLength": 1,
+     "title": "Submitting Agent Model",
+     "type": "string"
+    },
+    "superposition_profile": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SuperpositionProfile"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "supersedes": {
+     "anyOf": [
+      {
+       "pattern": "^\\d{8}T\\d{6}Z$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Experiment id of the earlier experiment on the same unit that this submission revises (reported, not gated).",
+     "title": "Supersedes"
+    },
+    "top_examples": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/ActivatingExample"
+       },
+       "title": "Top Examples",
+       "type": "array"
+      },
+      {
+       "$ref": "#/$defs/EvidenceRef"
+      }
+     ]
+    },
+    "vocabulary_lens": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/VocabularyLens"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "wiring": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Wiring"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A neuron pole's top connections by virtual weight, read after the proposer answered and shown to neither agent (reported, not gated)."
+    },
+    "wordnet_specificity": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/WordnetSpecificity"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The unit on held-out words of a WordNet category against words of its sibling categories, measured after the proposer answered and shown to neither agent (reported, not gated)."
+    }
+   },
+   "required": [
+    "identifier",
+    "natural_language_explanation",
+    "activating_tokens",
+    "counterfactuals",
+    "lookahead",
+    "submitting_agent_model"
+   ],
+   "title": "NeuronAuditSubmission",
+   "type": "object"
+  },
+  "NeuronIdentifier": {
+   "additionalProperties": false,
+   "description": "Addresses one pole of one MLP neuron in an open-weight model.\n\nThe ``mlp_neuron_pole`` case of :data:`ComponentIdentifier`. ``kind`` defaults, so\nrecords written before it existed still validate.",
+   "properties": {
+    "kind": {
+     "const": "mlp_neuron_pole",
+     "default": "mlp_neuron_pole",
+     "title": "Kind",
+     "type": "string"
+    },
+    "layer": {
+     "minimum": 0,
+     "title": "Layer",
+     "type": "integer"
+    },
+    "model_name": {
+     "examples": [
+      "Qwen/Qwen2.5-0.5B"
+     ],
+     "minLength": 1,
+     "title": "Model Name",
+     "type": "string"
+    },
+    "neuron_idx": {
+     "minimum": 0,
+     "title": "Neuron Idx",
+     "type": "integer"
+    },
+    "pole": {
+     "enum": [
+      "positive",
+      "negative"
+     ],
+     "title": "Pole",
+     "type": "string"
+    }
+   },
+   "required": [
+    "model_name",
+    "layer",
+    "neuron_idx",
+    "pole"
+   ],
+   "title": "NeuronIdentifier",
+   "type": "object"
+  },
+  "OVLens": {
+   "additionalProperties": false,
+   "description": "A head's OV circuit read through the vocabulary, from its weights alone (#5062).\n\nThe circuit is ``W_U \u00b7 W_O \u00b7 W_V \u00b7 W_E\u1d40``: a token's embedding, through the head's\nvalue and output weights, to the logits. The norm before attention is folded into\n``W_V``, and the final norm's gain into ``W_U``. The token embedding is the raw one,\nnot one that has passed through the first MLP.\n\n- ``copying_score``: ``\u03a3\u03bb / \u03a3|\u03bb|`` over the circuit's eigenvalues (Olsson et al.,\n  2022). Near +1 the head copies the tokens that it attends to; near \u22121 it\n  suppresses them.\n- ``copy_share``, ``suppression_share``: ``tokens`` vocabulary tokens are drawn with\n  ``seed``. These are the shares whose own logit is in the top ``k``, or the bottom\n  ``k``, of their OV write (McDougall et al., 2023).\n- ``median_rank``: the median rank of each token's own logit, 1 for the highest.\n- ``mappings``: the top examples' attended tokens, each with the tokens that its OV\n  write raises most (Geva et al., 2023, appendix G).\n\nReported, not gated.",
+   "properties": {
+    "copy_share": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Copy Share",
+     "type": "number"
+    },
+    "copying_score": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Copying Score",
+     "type": "number"
+    },
+    "k": {
+     "exclusiveMinimum": 0,
+     "title": "K",
+     "type": "integer"
+    },
+    "mappings": {
+     "items": {
+      "$ref": "#/$defs/OVMapping"
+     },
+     "title": "Mappings",
+     "type": "array"
+    },
+    "median_rank": {
+     "minimum": 1,
+     "title": "Median Rank",
+     "type": "integer"
+    },
+    "seed": {
+     "title": "Seed",
+     "type": "integer"
+    },
+    "suppression_share": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Suppression Share",
+     "type": "number"
+    },
+    "tokens": {
+     "exclusiveMinimum": 0,
+     "title": "Tokens",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "copying_score",
+    "copy_share",
+    "suppression_share",
+    "median_rank",
+    "tokens",
+    "seed",
+    "k"
+   ],
+   "title": "OVLens",
+   "type": "object"
+  },
+  "OVMapping": {
+   "additionalProperties": false,
+   "description": "One input token, and the tokens that the head's OV write of it raises most.",
+   "properties": {
+    "token": {
+     "title": "Token",
+     "type": "string"
+    },
+    "top": {
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Top",
+     "type": "array"
+    }
+   },
+   "required": [
+    "token",
+    "top"
+   ],
+   "title": "OVMapping",
+   "type": "object"
+  },
+  "OppositePole": {
+   "additionalProperties": false,
+   "description": "A neuron's other pole, read from the same scan as the audited pole.\n\nThe neuron's page shows it beside the audited pole. It is reported, not gated, and\nneither agent sees it.",
+   "properties": {
+    "activation_histogram": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Histogram"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "pole": {
+     "enum": [
+      "positive",
+      "negative"
+     ],
+     "title": "Pole",
+     "type": "string"
+    },
+    "top_examples": {
+     "items": {
+      "$ref": "#/$defs/ActivatingExample"
+     },
+     "title": "Top Examples",
+     "type": "array"
+    }
+   },
+   "required": [
+    "pole",
+    "top_examples"
+   ],
+   "title": "OppositePole",
+   "type": "object"
+  },
+  "PatchEffect": {
+   "additionalProperties": false,
+   "description": "One patch of one minimal pair: the unit's effect and its matched null's.",
+   "properties": {
+    "effect": {
+     "description": "The unit's signed effect (logits or KL, per target).",
+     "title": "Effect",
+     "type": "number"
+    },
+    "null_max": {
+     "description": "Largest |effect| of the matched units.",
+     "minimum": 0.0,
+     "title": "Null Max",
+     "type": "number"
+    },
+    "null_median": {
+     "description": "Median |effect| of the matched units.",
+     "minimum": 0.0,
+     "title": "Null Median",
+     "type": "number"
+    },
+    "percentile": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Fraction of the matched units' |effect| below the unit's.",
+     "title": "Percentile"
+    }
+   },
+   "required": [
+    "effect",
+    "null_median",
+    "null_max"
+   ],
+   "title": "PatchEffect",
+   "type": "object"
+  },
+  "PatchscopeReading": {
+   "additionalProperties": false,
+   "description": "One greedy continuation of one inspection prompt, with the direction injected.",
+   "properties": {
+    "control_text": {
+     "description": "The same with a random direction injected instead (`control_seed`): what the prompt says about a direction that means nothing in particular.",
+     "title": "Control Text",
+     "type": "string"
+    },
+    "layer": {
+     "description": "Layer after whose block the residual at the placeholder is replaced.",
+     "minimum": 0,
+     "title": "Layer",
+     "type": "integer"
+    },
+    "prompt": {
+     "description": "Name of the inspection prompt (a key of `prompts`).",
+     "title": "Prompt",
+     "type": "string"
+    },
+    "scale": {
+     "description": "Norm of the injected vector, as a multiple of the norm of the residual it replaces (the unpatched prompt's, at that layer and position).",
+     "exclusiveMinimum": 0.0,
+     "title": "Scale",
+     "type": "number"
+    },
+    "text": {
+     "description": "The continuation, up to its first line break.",
+     "title": "Text",
+     "type": "string"
+    }
+   },
+   "required": [
+    "prompt",
+    "layer",
+    "scale",
+    "text",
+    "control_text"
+   ],
+   "title": "PatchscopeReading",
+   "type": "object"
+  },
+  "PatchscopeReadout": {
+   "additionalProperties": false,
+   "description": "Every reading of the unit's output direction, over prompts, layers and scales.",
+   "properties": {
+    "control_seed": {
+     "title": "Control Seed",
+     "type": "integer"
+    },
+    "max_new_tokens": {
+     "exclusiveMinimum": 0,
+     "title": "Max New Tokens",
+     "type": "integer"
+    },
+    "placeholder": {
+     "description": "Text of the token whose residual is replaced.",
+     "title": "Placeholder",
+     "type": "string"
+    },
+    "prompts": {
+     "additionalProperties": {
+      "type": "string"
+     },
+     "description": "Inspection prompts, with `{x}` marking the placeholder token's position.",
+     "title": "Prompts",
+     "type": "object"
+    },
+    "readings": {
+     "items": {
+      "$ref": "#/$defs/PatchscopeReading"
+     },
+     "title": "Readings",
+     "type": "array"
+    }
+   },
+   "required": [
+    "prompts",
+    "placeholder",
+    "max_new_tokens",
+    "control_seed",
+    "readings"
+   ],
+   "title": "PatchscopeReadout",
+   "type": "object"
+  },
+  "PriorArt": {
+   "additionalProperties": false,
+   "description": "One published explanation of the unit, or of a latent aligned with it.",
+   "properties": {
+    "cosine": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Signed alignment with the pole; None for self.",
+     "title": "Cosine"
+    },
+    "description": {
+     "description": "The explanation, word for word.",
+     "minLength": 1,
+     "title": "Description",
+     "type": "string"
+    },
+    "dictionary": {
+     "description": "The dictionary preset the latent belongs to.",
+     "title": "Dictionary",
+     "type": "string"
+    },
+    "explainer": {
+     "description": "The model that wrote it, or 'human'.",
+     "title": "Explainer",
+     "type": "string"
+    },
+    "feature_idx": {
+     "minimum": 0,
+     "title": "Feature Idx",
+     "type": "integer"
+    },
+    "relation": {
+     "description": "self: the unit is this latent. writes or reads: the latent's decoder or encoder aligns with the pole's write or read.",
+     "enum": [
+      "self",
+      "writes",
+      "reads"
+     ],
+     "title": "Relation",
+     "type": "string"
+    },
+    "source": {
+     "const": "neuronpedia",
+     "default": "neuronpedia",
+     "title": "Source",
+     "type": "string"
+    },
+    "url": {
+     "description": "The latent's page at the source.",
+     "pattern": "^https://",
+     "title": "Url",
+     "type": "string"
+    }
+   },
+   "required": [
+    "dictionary",
+    "feature_idx",
+    "relation",
+    "description",
+    "explainer",
+    "url"
+   ],
+   "title": "PriorArt",
+   "type": "object"
+  },
+  "ReviewMetrics": {
+   "additionalProperties": false,
+   "description": "The rates and gates the decision rule computes from the probes (docs/PROTOCOL.md \u00a74).",
+   "properties": {
+    "active_share": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Active Share"
+    },
+    "balanced_accuracy": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Balanced Accuracy",
+     "type": "number"
+    },
+    "confound_baseline": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Confound Baseline"
+    },
+    "confound_baseline_accuracy": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Confound Baseline Accuracy"
+    },
+    "counterfactual_reproduction": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Counterfactual Reproduction"
+    },
+    "effective_hard_negatives": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Effective Hard Negatives"
+    },
+    "effective_holdouts": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Effective Holdouts"
+    },
+    "first_token_floor": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "First Token Floor"
+    },
+    "gates": {
+     "additionalProperties": {
+      "type": "boolean"
+     },
+     "title": "Gates",
+     "type": "object"
+    },
+    "independent_review": {
+     "title": "Independent Review",
+     "type": "boolean"
+    },
+    "lookahead_consistent": {
+     "title": "Lookahead Consistent",
+     "type": "boolean"
+    },
+    "sensitivity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Sensitivity"
+    },
+    "specificity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Specificity"
+    }
+   },
+   "required": [
+    "specificity",
+    "sensitivity",
+    "balanced_accuracy",
+    "counterfactual_reproduction",
+    "lookahead_consistent",
+    "independent_review",
+    "gates"
+   ],
+   "title": "ReviewMetrics",
+   "type": "object"
+  },
+  "ReviewPolicy": {
+   "additionalProperties": false,
+   "description": "The decision rule a verdict was computed under; docs/PROTOCOL.md quotes its defaults.",
+   "properties": {
+    "activation_threshold": {
+     "default": 0.25,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Activation Threshold",
+     "type": "number"
+    },
+    "causal_null_neurons": {
+     "default": 32,
+     "minimum": 1,
+     "title": "Causal Null Neurons",
+     "type": "integer"
+    },
+    "delta_abs_tolerance": {
+     "default": 0.1,
+     "minimum": 0.0,
+     "title": "Delta Abs Tolerance",
+     "type": "number"
+    },
+    "delta_rel_tolerance": {
+     "default": 0.5,
+     "minimum": 0.0,
+     "title": "Delta Rel Tolerance",
+     "type": "number"
+    },
+    "freeze_downstream": {
+     "default": true,
+     "title": "Freeze Downstream",
+     "type": "boolean"
+    },
+    "joint_ablation_partners": {
+     "default": 3,
+     "minimum": 0,
+     "title": "Joint Ablation Partners",
+     "type": "integer"
+    },
+    "max_active_share": {
+     "default": 0.5,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Max Active Share",
+     "type": "number"
+    },
+    "min_counterfactual_reproduction": {
+     "default": 0.75,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Min Counterfactual Reproduction",
+     "type": "number"
+    },
+    "min_hard_negatives": {
+     "default": 6,
+     "minimum": 0,
+     "title": "Min Hard Negatives",
+     "type": "integer"
+    },
+    "min_holdouts": {
+     "default": 3,
+     "minimum": 0,
+     "title": "Min Holdouts",
+     "type": "integer"
+    },
+    "min_partner_coactive": {
+     "default": 5,
+     "minimum": 1,
+     "title": "Min Partner Coactive",
+     "type": "integer"
+    },
+    "min_partner_correlation": {
+     "default": 0.2,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Min Partner Correlation",
+     "type": "number"
+    },
+    "min_partner_lift": {
+     "default": 2.0,
+     "minimum": 1.0,
+     "title": "Min Partner Lift",
+     "type": "number"
+    },
+    "min_sensitivity": {
+     "default": 0.6,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Min Sensitivity",
+     "type": "number"
+    },
+    "min_specificity": {
+     "default": 0.8,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Min Specificity",
+     "type": "number"
+    },
+    "probe_cluster_threshold": {
+     "default": 0.5,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Probe Cluster Threshold",
+     "type": "number"
+    },
+    "protocol_version": {
+     "default": "0.11",
+     "title": "Protocol Version",
+     "type": "string"
+    },
+    "reject_below_balanced_accuracy": {
+     "default": 0.6,
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Reject Below Balanced Accuracy",
+     "type": "number"
+    },
+    "require_confound_control": {
+     "default": true,
+     "title": "Require Confound Control",
+     "type": "boolean"
+    },
+    "require_independent_review": {
+     "default": false,
+     "title": "Require Independent Review",
+     "type": "boolean"
+    }
+   },
+   "title": "ReviewPolicy",
+   "type": "object"
+  },
+  "RivalComparison": {
+   "additionalProperties": false,
+   "description": "Every reading, the hypothesis first, and the one that predicts the probes best.",
+   "properties": {
+    "readings": {
+     "items": {
+      "$ref": "#/$defs/RivalReading"
+     },
+     "title": "Readings",
+     "type": "array"
+    },
+    "survivor": {
+     "description": "Index in ``readings`` of the best reading; ties go to the hypothesis.",
+     "minimum": 0,
+     "title": "Survivor",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "readings",
+    "survivor"
+   ],
+   "title": "RivalComparison",
+   "type": "object"
+  },
+  "RivalReading": {
+   "additionalProperties": false,
+   "description": "One reading of the unit (the hypothesis, or a rival), scored on the measured probes.",
+   "properties": {
+    "balanced_accuracy": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "On the measured probes that it labels; None with none.",
+     "title": "Balanced Accuracy"
+    },
+    "disagreements": {
+     "description": "Of those, probes where it predicts otherwise than the hypothesis.",
+     "minimum": 0,
+     "title": "Disagreements",
+     "type": "integer"
+    },
+    "explanation": {
+     "title": "Explanation",
+     "type": "string"
+    },
+    "probes": {
+     "description": "Measured probes that it labels.",
+     "minimum": 0,
+     "title": "Probes",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "explanation",
+    "probes",
+    "disagreements"
+   ],
+   "title": "RivalReading",
+   "type": "object"
+  },
+  "RunEnvironment": {
+   "additionalProperties": false,
+   "description": "Where a measurement ran. Reproducing a record pins the model revision and dtype.\n\nThe rest explains drift that another setup can cause. That is the device and its\nhardware, the operating system, the library versions, and where the scan's forward\npass ran. ``device_choice`` says how the device was chosen. For example, the planner\ncan send a job to the CPU because the GPU is busy. A record holds no hostname or\nuser name.",
+   "properties": {
+    "agent_product": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The agent product that drove the run, e.g. claude-code.",
+     "title": "Agent Product"
+    },
+    "coremltools_version": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Core ML tools, if the scan ran on the ANE.",
+     "title": "Coremltools Version"
+    },
+    "cpu_threads": {
+     "anyOf": [
+      {
+       "exclusiveMinimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Torch's CPU threads; sums depend on the count.",
+     "title": "Cpu Threads"
+    },
+    "device": {
+     "title": "Device",
+     "type": "string"
+    },
+    "device_choice": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How the device was chosen: forced, planned, or a fallback.",
+     "title": "Device Choice"
+    },
+    "device_name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The hardware: the GPU's name, or the chip or CPU's name.",
+     "title": "Device Name"
+    },
+    "dtype": {
+     "description": "Dtype of the loaded weights, e.g. float32.",
+     "title": "Dtype",
+     "type": "string"
+    },
+    "experts_implementation": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "MoE experts forward.",
+     "title": "Experts Implementation"
+    },
+    "host": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A hosted environment, e.g. colab or github-actions; None: local.",
+     "title": "Host"
+    },
+    "model_revision": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Hugging Face commit hash.",
+     "title": "Model Revision"
+    },
+    "openinterp_version": {
+     "title": "Openinterp Version",
+     "type": "string"
+    },
+    "os": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Operating system, e.g. macOS-15.6.",
+     "title": "Os"
+    },
+    "scan_backend": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Scan's pass, if not on device.",
+     "title": "Scan Backend"
+    },
+    "streamed": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Layers read from disk per pass.",
+     "title": "Streamed"
+    },
+    "torch_version": {
+     "title": "Torch Version",
+     "type": "string"
+    },
+    "transformers_version": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Transformers Version"
+    }
+   },
+   "required": [
+    "device",
+    "dtype",
+    "openinterp_version",
+    "torch_version"
+   ],
+   "title": "RunEnvironment",
+   "type": "object"
+  },
+  "ScoredWindow": {
+   "additionalProperties": false,
+   "description": "A held-out window as the judge saw it, measured on its own (like a probe).",
+   "properties": {
+    "activations": {
+     "items": {
+      "type": "number"
+     },
+     "title": "Activations",
+     "type": "array"
+    },
+    "highlighted": {
+     "description": "Fuzzing: indices of the tokens marked for the judge.",
+     "items": {
+      "type": "integer"
+     },
+     "title": "Highlighted",
+     "type": "array"
+    },
+    "judged": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The judge's answer.",
+     "title": "Judged"
+    },
+    "label": {
+     "description": "What a perfect judge answers: the window is active (detection), or its marked tokens are exactly its active tokens (fuzzing).",
+     "title": "Label",
+     "type": "boolean"
+    },
+    "quantile": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Activation bin of the window's peak among active held-out windows (0 = weakest); None when the window is inactive.",
+     "title": "Quantile"
+    },
+    "similarity": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Embedding: cosine between the explanation and the window.",
+     "title": "Similarity"
+    },
+    "text": {
+     "title": "Text",
+     "type": "string"
+    },
+    "tokens": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Tokens",
+     "type": "array"
+    }
+   },
+   "required": [
+    "text",
+    "tokens",
+    "activations",
+    "label"
+   ],
+   "title": "ScoredWindow",
+   "type": "object"
+  },
+  "SelfCheck": {
+   "additionalProperties": false,
+   "description": "The proposer's measured texts, re-measured on the model before review (#9205).\n\nReported, not gated. The reviewer never sees these texts. ``specificity`` is the share\nof measured predicted-inactive texts that stayed below the line. ``sensitivity`` is the\nshare of measured predicted-active texts that reached the line. Either share is ``None``\nwhen no measured text has that label.",
+   "properties": {
+    "activation_threshold": {
+     "description": "The activation line, as a fraction of scale.",
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Activation Threshold",
+     "type": "number"
+    },
+    "balanced_accuracy": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Balanced Accuracy"
+    },
+    "drafts_considered": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Number of distinct drafts the proposer wrote and scored before submitting.",
+     "title": "Drafts Considered"
+    },
+    "readings": {
+     "items": {
+      "$ref": "#/$defs/SelfCheckReading"
+     },
+     "title": "Readings",
+     "type": "array"
+    },
+    "scale": {
+     "description": "The unit's max activation in the scan.",
+     "exclusiveMinimum": 0.0,
+     "title": "Scale",
+     "type": "number"
+    },
+    "sensitivity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Sensitivity"
+    },
+    "specificity": {
+     "anyOf": [
+      {
+       "maximum": 1.0,
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Specificity"
+    }
+   },
+   "required": [
+    "scale",
+    "activation_threshold",
+    "readings"
+   ],
+   "title": "SelfCheck",
+   "type": "object"
+  },
+  "SelfCheckReading": {
+   "additionalProperties": false,
+   "description": "One measured self-check text, its label from the final claim and whether it agreed.\n\n``measured`` is ``False`` when the text has no measured token (a one-token text on a\nunit with a first-token floor). An unmeasured text has no fraction, no peak token and\nno outcome, and counts in neither share.",
+   "properties": {
+    "active": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Active"
+    },
+    "fraction": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fraction"
+    },
+    "measured": {
+     "default": true,
+     "title": "Measured",
+     "type": "boolean"
+    },
+    "passed": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Passed"
+    },
+    "peak_position": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Peak Position"
+    },
+    "peak_token": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Peak Token"
+    },
+    "predicted_active": {
+     "title": "Predicted Active",
+     "type": "boolean"
+    },
+    "strength": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Strength"
+    },
+    "text": {
+     "title": "Text",
+     "type": "string"
+    }
+   },
+   "required": [
+    "text",
+    "predicted_active"
+   ],
+   "title": "SelfCheckReading",
+   "type": "object"
+  },
+  "StageTiming": {
+   "additionalProperties": false,
+   "description": "Wall-clock seconds that one stage of a command took, and the memory it reached.",
+   "properties": {
+    "peak_cuda_mb": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Peak CUDA memory that PyTorch allocated during the stage. None without CUDA.",
+     "title": "Peak Cuda Mb"
+    },
+    "peak_rss_mb": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The process's peak resident memory so far, when the stage ended. It never falls, so the stage that raises it set the peak. On Apple silicon it leaves out MPS memory. None in records from before it was measured.",
+     "title": "Peak Rss Mb"
+    },
+    "seconds": {
+     "minimum": 0.0,
+     "title": "Seconds",
+     "type": "number"
+    },
+    "stage": {
+     "examples": [
+      "model_load",
+      "scan",
+      "lenses",
+      "proposer",
+      "probe_measurement",
+      "gates"
+     ],
+     "minLength": 1,
+     "title": "Stage",
+     "type": "string"
+    }
+   },
+   "required": [
+    "stage",
+    "seconds"
+   ],
+   "title": "StageTiming",
+   "type": "object"
+  },
+  "SteeringControl": {
+   "additionalProperties": false,
+   "description": "A matched random control for the clamp, and the next-token KL of each (#5069).\n\nA neuron pole's control is a random other neuron in its layer, clamped to the same\nsigned value. A latent's control is a random direction with the norm of its decoder\nrow, added at its site times the same value. Each KL is KL(baseline \u2016 clamped) of the\nnext token after the last prompt token, averaged over the prompts. So a reader can\ntell the unit's drift from what any clamp of that size does. Reported, not gated.",
+   "properties": {
+    "control_kl": {
+     "description": "The mean next-token KL with the control clamped, one per `multiples`.",
+     "items": {
+      "type": "number"
+     },
+     "title": "Control Kl",
+     "type": "array"
+    },
+    "control_neuron": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The control neuron's index in the unit's layer. None for a latent, whose control is a random direction.",
+     "title": "Control Neuron"
+    },
+    "seed": {
+     "description": "The seed that chose the control neuron or direction.",
+     "title": "Seed",
+     "type": "integer"
+    },
+    "unit_kl": {
+     "description": "The mean next-token KL with the unit clamped, one per `multiples`.",
+     "items": {
+      "type": "number"
+     },
+     "title": "Unit Kl",
+     "type": "array"
+    }
+   },
+   "required": [
+    "seed",
+    "unit_kl",
+    "control_kl"
+   ],
+   "title": "SteeringControl",
+   "type": "object"
+  },
+  "SteeringSample": {
+   "additionalProperties": false,
+   "description": "One prompt's greedy continuations under each intervention.",
+   "properties": {
+    "ablated": {
+     "description": "The same with the unit ablated at every position.",
+     "title": "Ablated",
+     "type": "string"
+    },
+    "baseline": {
+     "description": "The continuation with no intervention.",
+     "title": "Baseline",
+     "type": "string"
+    },
+    "clamped": {
+     "description": "The same with the unit clamped at every position, one per `multiples`.",
+     "items": {
+      "type": "string"
+     },
+     "title": "Clamped",
+     "type": "array"
+    },
+    "control": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The same with the matched random control clamped instead, one per `multiples` (#5069). None on older records.",
+     "title": "Control"
+    },
+    "prompt": {
+     "minLength": 1,
+     "title": "Prompt",
+     "type": "string"
+    }
+   },
+   "required": [
+    "prompt",
+    "baseline",
+    "ablated",
+    "clamped"
+   ],
+   "title": "SteeringSample",
+   "type": "object"
+  },
+  "SteeringSamples": {
+   "additionalProperties": false,
+   "description": "Every prompt's continuations, with the unit clamped high or ablated.",
+   "properties": {
+    "clamp_unit": {
+     "description": "The strength one multiple stands for: the unit's top activation in the scan (`max_activation`). A neuron pole is clamped to that signed value.",
+     "exclusiveMinimum": 0.0,
+     "title": "Clamp Unit",
+     "type": "number"
+    },
+    "control": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SteeringControl"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The matched random control and the KLs (#5069). None on older records."
+    },
+    "kl_calibrated": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/KLSteeredTexts"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Texts steered to fixed next-token KLs (#3211). None on older records."
+    },
+    "max_new_tokens": {
+     "exclusiveMinimum": 0,
+     "title": "Max New Tokens",
+     "type": "integer"
+    },
+    "multiples": {
+     "items": {
+      "type": "number"
+     },
+     "minItems": 1,
+     "title": "Multiples",
+     "type": "array"
+    },
+    "samples": {
+     "items": {
+      "$ref": "#/$defs/SteeringSample"
+     },
+     "title": "Samples",
+     "type": "array"
+    }
+   },
+   "required": [
+    "clamp_unit",
+    "multiples",
+    "max_new_tokens",
+    "samples"
+   ],
+   "title": "SteeringSamples",
+   "type": "object"
+  },
+  "SuperpositionIdentifier": {
+   "additionalProperties": false,
+   "description": "Addresses one superposition: a sparse direction over one layer's MLP neurons.\n\nIts members and weights are in the submission's\n:class:`~openinterpretability.core.profiles.SuperpositionProfile`. ``superposition_id`` is a\nhash of them (:func:`~openinterpretability.core.profiles.superposition_id`), so one direction\nalways has one id. Strength is the positive part of the direction, so there is no pole.",
+   "properties": {
+    "kind": {
+     "const": "superposition",
+     "default": "superposition",
+     "title": "Kind",
+     "type": "string"
+    },
+    "layer": {
+     "minimum": 0,
+     "title": "Layer",
+     "type": "integer"
+    },
+    "model_name": {
+     "examples": [
+      "Qwen/Qwen2.5-0.5B"
+     ],
+     "minLength": 1,
+     "title": "Model Name",
+     "type": "string"
+    },
+    "superposition_id": {
+     "pattern": "^[0-9a-f]{12}$",
+     "title": "Superposition Id",
+     "type": "string"
+    }
+   },
+   "required": [
+    "model_name",
+    "layer",
+    "superposition_id"
+   ],
+   "title": "SuperpositionIdentifier",
+   "type": "object"
+  },
+  "SuperpositionMember": {
+   "additionalProperties": false,
+   "description": "One neuron of a superposition, and its weight in the direction.",
+   "properties": {
+    "neuron_idx": {
+     "minimum": 0,
+     "title": "Neuron Idx",
+     "type": "integer"
+    },
+    "weight": {
+     "title": "Weight",
+     "type": "number"
+    }
+   },
+   "required": [
+    "neuron_idx",
+    "weight"
+   ],
+   "title": "SuperpositionMember",
+   "type": "object"
+  },
+  "SuperpositionProfile": {
+   "additionalProperties": false,
+   "description": "What defines a superposition (issue #3215, ``docs/PROTOCOL.md`` \u00a71).\n\nA superposition is the sparse direction w that ``members`` give. It is over one\nlayer's MLP hidden activations a, the down projection's input, where neurons live. Its strength\nat a token is ``max(0, \u0175 \u00b7 a)``, with \u0175 the unit vector of w. So it is the positive\npart of one direction in ``mlp_hidden``, as a ``basis`` latent is. Its ablation\nremoves that part: ``a \u2190 a \u2212 max(0, \u0175 \u00b7 a) \u0175``.\n\n``method`` says how the direction was found, for example ``circuit`` or\n``sparse-probe``. ``source`` points to where: an analysis, a script or a record.",
+   "properties": {
+    "members": {
+     "items": {
+      "$ref": "#/$defs/SuperpositionMember"
+     },
+     "minItems": 2,
+     "title": "Members",
+     "type": "array"
+    },
+    "method": {
+     "minLength": 1,
+     "pattern": "^[a-z0-9-]+$",
+     "title": "Method",
+     "type": "string"
+    },
+    "source": {
+     "minLength": 1,
+     "title": "Source",
+     "type": "string"
+    }
+   },
+   "required": [
+    "members",
+    "method",
+    "source"
+   ],
+   "title": "SuperpositionProfile",
+   "type": "object"
+  },
+  "TokenStat": {
+   "additionalProperties": false,
+   "description": "One token's mean strength over the scan, for the strongest-tokens table.",
+   "properties": {
+    "count": {
+     "exclusiveMinimum": 0,
+     "title": "Count",
+     "type": "integer"
+    },
+    "mean_strength": {
+     "minimum": 0.0,
+     "title": "Mean Strength",
+     "type": "number"
+    },
+    "token": {
+     "title": "Token",
+     "type": "string"
+    },
+    "token_id": {
+     "minimum": 0,
+     "title": "Token Id",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "token",
+    "token_id",
+    "mean_strength",
+    "count"
+   ],
+   "title": "TokenStat",
+   "type": "object"
+  },
+  "VerificationVerdict": {
+   "additionalProperties": false,
+   "description": "The reviewer's verdict on one submission, with the evidence and the policy it used.",
+   "properties": {
+    "adversarial_test_results": {
+     "items": {
+      "$ref": "#/$defs/AdversarialTestResult"
+     },
+     "title": "Adversarial Test Results",
+     "type": "array"
+    },
+    "causal_metrics": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/CausalMetrics"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "confidence_score": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Confidence Score",
+     "type": "number"
+    },
+    "contributor": {
+     "anyOf": [
+      {
+       "description": "The human behind this step: a public handle (e.g. a GitHub username), never an email. None: not recorded.",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,38}$",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Contributor"
+    },
+    "environment": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RunEnvironment"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "explanation_scores": {
+     "anyOf": [
+      {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/ExplanationScores"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null
+      },
+      {
+       "$ref": "#/$defs/EvidenceRef"
+      }
+     ]
+    },
+    "inverse_rule_version": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Inverse Rule Version"
+    },
+    "joint_ablation": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/JointAblation"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "metrics": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ReviewMetrics"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "notes": {
+     "default": "",
+     "title": "Notes",
+     "type": "string"
+    },
+    "policy": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/ReviewPolicy"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "reviewer_agent_model": {
+     "minLength": 1,
+     "title": "Reviewer Agent Model",
+     "type": "string"
+    },
+    "rivals": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RivalComparison"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "status": {
+     "enum": [
+      "VERIFIED",
+      "REJECTED",
+      "NEEDS_REVISION"
+     ],
+     "title": "Status",
+     "type": "string"
+    },
+    "timestamp": {
+     "format": "date-time",
+     "title": "Timestamp",
+     "type": "string"
+    },
+    "wiring": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Wiring"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A neuron pole's top connections by attribution on the review's prompts where it fired (reported, not gated)."
+    }
+   },
+   "required": [
+    "status",
+    "confidence_score",
+    "adversarial_test_results",
+    "reviewer_agent_model",
+    "timestamp"
+   ],
+   "title": "VerificationVerdict",
+   "type": "object"
+  },
+  "VocabularyLens": {
+   "additionalProperties": false,
+   "description": "The pole's output direction read through the logit lens and the Jacobian lens.\n\nThe Jacobian lens (Gurnee et al., 2026) first moves the direction to the final layer\nwith the context-averaged Jacobian. So it stays reliable in middle layers, where the\nlogit lens (J = I) does not. ``overlap`` is the shared fraction of the two top-k\nlists. ``direction_cosine`` is cos(w, J\u00b7w). A low value means that later layers\nrotate what this neuron writes by a large angle. Kurtosis of the vocabulary\nz-scores is high when the pole promotes a small, specific token set.\n\nThe ``*_z`` lists hold each listed token's z-score over the whole vocabulary,\nin the same order. They are scale-invariant, so the two lenses share an axis.\nRecords before they were added have ``None``.",
+   "properties": {
+    "direction_cosine": {
+     "maximum": 1.0,
+     "minimum": -1.0,
+     "title": "Direction Cosine",
+     "type": "number"
+    },
+    "jacobian_kurtosis": {
+     "minimum": 0.0,
+     "title": "Jacobian Kurtosis",
+     "type": "number"
+    },
+    "jacobian_promoted": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Jacobian Promoted",
+     "type": "array"
+    },
+    "jacobian_promoted_z": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Jacobian Promoted Z"
+    },
+    "jacobian_suppressed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Jacobian Suppressed",
+     "type": "array"
+    },
+    "jacobian_suppressed_z": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Jacobian Suppressed Z"
+    },
+    "logit_kurtosis": {
+     "minimum": 0.0,
+     "title": "Logit Kurtosis",
+     "type": "number"
+    },
+    "logit_promoted": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Logit Promoted",
+     "type": "array"
+    },
+    "logit_promoted_z": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Logit Promoted Z"
+    },
+    "logit_suppressed": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Logit Suppressed",
+     "type": "array"
+    },
+    "logit_suppressed_z": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Logit Suppressed Z"
+    },
+    "overlap": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Overlap",
+     "type": "number"
+    },
+    "prompts": {
+     "minimum": 0,
+     "title": "Prompts",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "logit_promoted",
+    "logit_suppressed",
+    "jacobian_promoted",
+    "jacobian_suppressed",
+    "overlap",
+    "direction_cosine",
+    "logit_kurtosis",
+    "jacobian_kurtosis",
+    "prompts"
+   ],
+   "title": "VocabularyLens",
+   "type": "object"
+  },
+  "Wiring": {
+   "additionalProperties": false,
+   "description": "A unit's top connections, from its weights or from activations.\n\nHow each kind of unit reads and writes:\n\n- A neuron pole reads its MLP input (``gate``/``up``, or ``in``). It writes ``w_out``,\n  negated for the negative pole.\n- A dictionary feature reads with its encoder row and writes its decoder row.\n- A head reads through ``q``, ``k`` and ``v``, and writes the subspace ``W_O``.\n\nUpstream units write before the unit reads. A head's own layer's MLP runs after the\nhead, so it reads the head downstream.\n\n*weights* (virtual weights, Elhage et al., 2021). The norms before each read are\nfolded in as their gain, and centring for LayerNorm. Their per-token scale is\nignored. So weights rank units, but have no absolute meaning. Each number is how much\none unit's read picks up of the other unit's write:\n\n- When a vector reads a vector: ``w \u00b7 r\u0302``. ``+`` means that a positive activation\n  raises the read. Upstream, the unit's own reads are unit-normalised.\n- Otherwise, a norm (\u2265 0). For a matrix read, it is the norm of ``R\u00b7w``. For an\n  upstream head's OV circuit, it is the norm of ``R\u00b7W_O\u00b7W_V``. Downstream, it is the\n  norm of ``W_Q/K/V\u00b7w``.\n\n*activations* (attribution patching, Syed et al., 2023). Each number is averaged over\nthe peaks of the review's prompts where the unit fired:\n\n- Upstream: ``\u03a3_s write_s \u00b7 \u2202strength/\u2202x_s``. This is the first-order change in\n  strength when the earlier unit's direct write is removed from the input. ``+``\n  means that the earlier unit excites the unit.\n- Downstream neurons: the exact change in a later neuron's signed activation at the\n  peak. The unit's write is removed from that neuron's input only.\n- Downstream heads: ``|W_O \u0394z|``, how far a later head's write at the peak moves. The\n  harness removes the unit's write from one input of the head at a time (``q``,\n  ``k`` or ``v``). It removes the write at every position at once.",
+   "properties": {
+    "downstream_heads": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/WiringEdge"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None when not measured (activations before downstream heads were).",
+     "title": "Downstream Heads"
+    },
+    "downstream_neurons": {
+     "items": {
+      "$ref": "#/$defs/WiringEdge"
+     },
+     "title": "Downstream Neurons",
+     "type": "array"
+    },
+    "method": {
+     "enum": [
+      "weights",
+      "activations"
+     ],
+     "title": "Method",
+     "type": "string"
+    },
+    "prompts": {
+     "default": 0,
+     "description": "Activations only: prompts whose peaks were averaged.",
+     "minimum": 0,
+     "title": "Prompts",
+     "type": "integer"
+    },
+    "upstream_heads": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/WiringEdge"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "None when the architecture's attention isn't supported.",
+     "title": "Upstream Heads"
+    },
+    "upstream_neurons": {
+     "items": {
+      "$ref": "#/$defs/WiringEdge"
+     },
+     "title": "Upstream Neurons",
+     "type": "array"
+    }
+   },
+   "required": [
+    "method",
+    "upstream_neurons",
+    "downstream_neurons"
+   ],
+   "title": "Wiring",
+   "type": "object"
+  },
+  "WiringEdge": {
+   "additionalProperties": false,
+   "description": "One connection between the audited pole and another unit of the same model.\n\n``kind`` and ``layer``/``index`` name the other unit: a neuron (either pole) or an\nattention head. What ``weight`` measures depends on :attr:`Wiring.method`.\n``channels`` splits a weights reading by the read that it goes through. The reads\nare ``in``, or ``gate`` and ``up`` for a gated MLP, or ``q``, ``k`` and ``v`` for a\nhead downstream. ``weight`` is then the channel of largest magnitude.",
+   "properties": {
+    "channels": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Channels",
+     "type": "object"
+    },
+    "index": {
+     "minimum": 0,
+     "title": "Index",
+     "type": "integer"
+    },
+    "kind": {
+     "enum": [
+      "mlp_neuron",
+      "attn_head"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
+    "layer": {
+     "minimum": 0,
+     "title": "Layer",
+     "type": "integer"
+    },
+    "weight": {
+     "title": "Weight",
+     "type": "number"
+    }
+   },
+   "required": [
+    "kind",
+    "layer",
+    "index",
+    "weight"
+   ],
+   "title": "WiringEdge",
+   "type": "object"
+  },
+  "WordStrength": {
+   "additionalProperties": false,
+   "description": "One word's strength: the mean over the carriers of its peak over the word's tokens.",
+   "properties": {
+    "strength": {
+     "minimum": 0.0,
+     "title": "Strength",
+     "type": "number"
+    },
+    "word": {
+     "minLength": 1,
+     "title": "Word",
+     "type": "string"
+    }
+   },
+   "required": [
+    "word",
+    "strength"
+   ],
+   "title": "WordStrength",
+   "type": "object"
+  },
+  "WordnetSpecificity": {
+   "additionalProperties": false,
+   "description": "The unit on a WordNet category's words against the words of its sibling categories.\n\nA word is active at or above ``ACTIVATION_THRESHOLD \u00d7 scale``. ``auroc`` is the\nchance that a category word is stronger than a sibling word, ties counting half. It\nis 1 when the unit picks out the category. It is 0.5 when the unit can't tell the\ncategory from its siblings.",
+   "properties": {
+    "auroc": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Auroc",
+     "type": "number"
+    },
+    "carriers": {
+     "description": "Templates; {} is the word.",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "title": "Carriers",
+     "type": "array"
+    },
+    "category": {
+     "items": {
+      "$ref": "#/$defs/WordStrength"
+     },
+     "title": "Category",
+     "type": "array"
+    },
+    "category_active": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Category Active",
+     "type": "number"
+    },
+    "lemma": {
+     "title": "Lemma",
+     "type": "string"
+    },
+    "scale": {
+     "description": "The unit's top activation in the scan.",
+     "exclusiveMinimum": 0.0,
+     "title": "Scale",
+     "type": "number"
+    },
+    "sibling_synsets": {
+     "items": {
+      "type": "string"
+     },
+     "title": "Sibling Synsets",
+     "type": "array"
+    },
+    "siblings": {
+     "items": {
+      "$ref": "#/$defs/WordStrength"
+     },
+     "title": "Siblings",
+     "type": "array"
+    },
+    "siblings_active": {
+     "maximum": 1.0,
+     "minimum": 0.0,
+     "title": "Siblings Active",
+     "type": "number"
+    },
+    "source": {
+     "description": "'proposer': the draft's wordnet_synset. 'peak_words': the proposer named none, so the largest category of the scan's peak words.",
+     "enum": [
+      "proposer",
+      "peak_words"
+     ],
+     "title": "Source",
+     "type": "string"
+    },
+    "synset": {
+     "description": "The category, e.g. 'city.n.01'.",
+     "title": "Synset",
+     "type": "string"
+    }
+   },
+   "required": [
+    "synset",
+    "lemma",
+    "source",
+    "sibling_synsets",
+    "carriers",
+    "scale",
+    "category",
+    "siblings",
+    "category_active",
+    "siblings_active",
+    "auroc"
+   ],
+   "title": "WordnetSpecificity",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "description": "The unit stored in the registry: a submission plus its review verdict.\n\nLoading resolves a slim record's evidence references (:mod:`.evidence`, issue #3254).",
+ "properties": {
+  "submission": {
+   "$ref": "#/$defs/NeuronAuditSubmission"
+  },
+  "verdict": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/VerificationVerdict"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  }
+ },
+ "required": [
+  "submission"
+ ],
+ "title": "AuditRecord",
+ "type": "object"
+}

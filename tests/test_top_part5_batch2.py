@@ -81,7 +81,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     )
     assert seen_opt[0] == (
         ("same", "same", 0.7, None, False, 3),
-        {"local": False, "sessions": "S", "batch": None},
+        {"local": False, "sessions": "S", "batch": None, "asks": None, "priority_only": False},
     )
     assert seen_loop[0] == (
         seen_loop[0][0],
@@ -497,12 +497,14 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
     monkeypatch.setattr(cli_submission, "read_specificity", lambda r, s, d: ("sp", r, s, d))
     monkeypatch.setattr(cli_submission, "read_wiring", lambda r, s: ("wi", r, s))
     monkeypatch.setattr(cli_submission, "read_prior_art", lambda r, s: ("pa", r, s))
+    monkeypatch.setattr(cli_submission, "read_self_check", lambda r, s, d: ("sc", r, s, d))
     assert cli_submission.readouts(runner, sub, draft_syn) == {
         "patchscope": ("ps", runner, sub),
         "steering": ("st", runner, sub),
         "wordnet_specificity": ("sp", runner, sub, draft_syn),
         "wiring": ("wi", runner, sub),
         "prior_art": ("pa", runner, sub),
+        "self_check": ("sc", runner, sub, draft_syn),
     }
 
     assert cli_submission.sister_draft(None, sub.identifier, draft_syn) == (None, draft_syn)

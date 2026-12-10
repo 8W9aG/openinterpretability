@@ -6,9 +6,10 @@ from openinterpretability.core.profiles import SuperpositionMember, superpositio
 from openinterpretability.core.schemas import (
     FeatureIdentifier,
     HeadIdentifier,
+    NeuronIdentifier,
     SuperpositionIdentifier,
 )
-from openinterpretability.harness.units import unit_of
+from openinterpretability.harness.units import NeuronUnit, max_strength, unit_of
 
 MEMBERS = [SuperpositionMember(neuron_idx=3, weight=1.0)]
 
@@ -26,3 +27,18 @@ MEMBERS = [SuperpositionMember(neuron_idx=3, weight=1.0)]
 def test_a_unit_without_its_profile_has_no_defined_strength(ident, profile):
     with pytest.raises(ValueError, match=f"has no {profile} profile, so its strength is undefined"):
         unit_of(ident)
+
+
+def test_max_strength_reports_first_token_floor_on_one_token_text(toy_runner):
+    unit = NeuronUnit(
+        NeuronIdentifier(model_name="toy", layer=0, neuron_idx=0, pole="positive"),
+        skip_first=True,
+    )
+    with pytest.raises(
+        ValueError,
+        match=(
+            r"^'a' is one token, and .* is not measured at the first token "
+            r"\(it has a first-token floor\), so use two or more$"
+        ),
+    ):
+        max_strength(toy_runner, unit, "a")

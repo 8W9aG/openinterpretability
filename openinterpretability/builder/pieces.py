@@ -38,19 +38,31 @@ LAYER_LABEL_EVERY = 4  # a layer page labels every fourth row of neurons
 
 
 def studied_poles(neuron) -> int:
-    """How many of a studied neuron's two poles are studied: with experiments, or stopped."""
+    """How many of a studied neuron's two poles are studied: with experiments, or stopped.
+
+    Args:
+        neuron: A studied neuron node or :class:`StoppedNeuron`.
+    """
     if isinstance(neuron, StoppedNeuron):
         return len({outcome.split()[0] for outcome in neuron.outcomes}) or 1
     return len(neuron.standings) or 1
 
 
 def cell_status(neuron) -> str:
-    """A studied neuron's map status: its best pole's, or STOPPED."""
+    """A studied neuron's map status: its best pole's, or STOPPED.
+
+    Args:
+        neuron: A studied neuron node or :class:`StoppedNeuron`.
+    """
     return STOPPED if isinstance(neuron, StoppedNeuron) else best_status(neuron)
 
 
 def cell_label(neuron) -> str:
-    """A studied neuron's text in a grid cell."""
+    """A studied neuron's text in a grid cell.
+
+    Args:
+        neuron: A studied neuron node or :class:`StoppedNeuron`.
+    """
     if isinstance(neuron, StoppedNeuron):
         return stopped_label(neuron)
     return f"{neuron.label} {pole_text(neuron)}"

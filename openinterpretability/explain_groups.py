@@ -54,7 +54,12 @@ class GroupAttribution:
 
 
 def superpositions(model: str, folder: Path | None = None) -> list[GroupDef]:
-    """``model``'s superposition definitions, or none when it has no file."""
+    """``model``'s superposition definitions, or none when it has no file.
+
+    Args:
+        model: Model name to load superposition definitions for.
+        folder: Directory with definition files. Defaults to ``DEFINITIONS_DIR``.
+    """
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.planner_superpositions import (
         DEFINITIONS_DIR,
@@ -75,7 +80,12 @@ def superpositions(model: str, folder: Path | None = None) -> list[GroupDef]:
 
 
 def circuits(model: str, folder: Path | None = None) -> list[GroupDef]:
-    """``model``'s current circuits, from ``data/circuits/``."""
+    """``model``'s current circuits, from ``data/circuits/``.
+
+    Args:
+        model: Model name to load circuit definitions for.
+        folder: Directory with circuit files. Defaults to ``CIRCUITS_DIR``.
+    """
     from openinterpretability import circuit_ids
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.harness.circuit_measures import Member
@@ -93,7 +103,12 @@ def circuits(model: str, folder: Path | None = None) -> list[GroupDef]:
 
 
 def circuit_labels(wiki_dir: Path, model: str) -> dict[str, tuple[str, str | None]]:
-    """``{circuit id: (status, explanation)}`` from each circuit's newest record."""
+    """``{circuit id: (status, explanation)}`` from each circuit's newest record.
+
+    Args:
+        wiki_dir: Root wiki directory holding circuit records.
+        model: Model name to filter circuit records.
+    """
     from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
     from openinterpretability.core.identifiers import model_slug
 
@@ -108,6 +123,11 @@ def circuit_labels(wiki_dir: Path, model: str) -> dict[str, tuple[str, str | Non
 
 
 def _direction(group: GroupDef):
+    """Extract the layer, neuron indices, and weights for a superposition.
+
+    Args:
+        group: Superposition group definition.
+    """
     layer = group.neurons[0][0]
     index = torch.tensor([n for _, n, _ in group.neurons])
     weights = torch.tensor([w for *_, w in group.neurons], dtype=torch.float32)
@@ -115,9 +135,15 @@ def _direction(group: GroupDef):
 
 
 def superposition_score(graph, group: GroupDef) -> float:
-    """The direction's attribution (module docstring), from an ``explain.Graph``."""
+    """The direction's attribution (module docstring), from an ``explain.Graph``.
+
+    Args:
+        graph: Forward-pass attribution graph for the prompt.
+        group: Superposition group definition to score.
+    """
     layer, index, weights = _direction(group)
     act, offset = graph.offset("N", layer)
+    weights = weights.to(act.dtype)
     unit = weights / weights.norm()
     active = act[:, index] @ weights > 0
     along = (offset[:, index] @ unit) * (graph.grads[("N", layer)][:, index] @ unit)
@@ -125,11 +151,21 @@ def superposition_score(graph, group: GroupDef) -> float:
 
 
 def remove_direction(group: GroupDef, means):
-    """A neuron intervention that removes the direction's offset where it is positive."""
+    """A neuron intervention that removes the direction's offset where it is positive.
+
+    Args:
+        group: Superposition group definition whose direction to remove.
+        means: Corpus mean activations for each layer.
+    """
     layer, index, weights = _direction(group)
     unit = weights / weights.norm()
 
     def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Subtract the active direction offset from ``act`` past token 0.
+
+        Args:
+            act: Layer neuron activation tensor.
+        """
         act = act.clone()
         part = act[..., 1:, :][..., index]  # the first token stays, as in the attribution
         mean = means.neurons[layer][index].to(act)
@@ -142,7 +178,13 @@ def remove_direction(group: GroupDef, means):
 
 
 def score(graph, scores: dict, group: GroupDef) -> float:
-    """A group's attribution: a superposition's direction, or a circuit's members summed."""
+    """A group's attribution: a superposition's direction, or a circuit's members summed.
+
+    Args:
+        graph: Forward-pass attribution graph for the prompt.
+        scores: Per-unit attribution scores mapped by unit key.
+        group: Superposition or circuit group definition to score.
+    """
     if group.kind == "superposition":
         return superposition_score(graph, group)
     return sum(scores.get(u, (0.0, 0.0))[0] for u in group.units)

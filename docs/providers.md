@@ -13,6 +13,7 @@ uv run open-interpretability provider list     # each profile, its model, and wh
 | Profile | Driver model | How Claude Code reaches it | Key |
 | --- | --- | --- | --- |
 | `anthropic` | `claude-haiku-5-5` | directly | `ANTHROPIC_API_KEY`, or Claude Code's own login |
+| `sonnet` | `claude-sonnet-5-5` | directly, at `https://api.anthropic.com`, so plain calls work too | `ANTHROPIC_API_KEY` |
 | `deepseek` | `deepseek-flash[1m]` | DeepSeek's Anthropic-compatible API | `DEEPSEEK_API_KEY` |
 | `zai` | `glm-5.3-flash[1m]` | Z.ai's Anthropic-compatible API | `ZAI_API_KEY` |
 | `muse` | `muse-spark-1.3-contributor` | Meta's Anthropic-compatible API | `MUSE_API_KEY` |
@@ -28,6 +29,23 @@ security add-generic-password -s openinterpretability-deepseek -a "$USER" -w   #
 ```
 
 The keychain entry names are in the profiles (`key_keychain`). The key is read from the environment variable first, then from `.env`, then from the keychain (#8421). The `.env` step reads the current folder's file, then the main checkout's. So a loop, which runs in its own worktree, finds a key in the main checkout's `.env`. `open-interpretability provider exec` puts it only in the environment of the command that it runs. Nothing prints it or writes it to a file.
+
+## The default pair
+
+A loop with no option that names an agent chooses its proposer and reviewer from the keys that it finds (#10128):
+
+```bash
+uv run open-interpretability loop            # prints the pair and why, then runs it
+uv run open-interpretability provider pair   # prints the pair only
+```
+
+- **Proposer:** the first profile of `PROPOSERS` that has a key, DeepSeek then Muse. It also mock-reviews each draft.
+- **Reviewer:** the first profile of `REVIEWERS` that has a key and another model than the proposer's, Muse then DeepSeek.
+- **Judge:** Jev, when a TypeSafe key is found. Otherwise give `--judge-model`.
+
+Both lists are in `openinterpretability/default_agents.py`, with the evidence for their order. With one key, that provider does both, and the loop says that the review is not independent. With no key, the loop stops and names the variables to set. An option always wins: `--ask`, `--provider`, or `--proposer` and `--reviewer` turn the choice off. `--batch` can't run this pair, so it still needs its models named.
+
+`scripts/experiment-loop.sh` uses the same pair. It keeps its driving Claude session when an option names an agent or needs that session (`--driver`, `--harness`, `--max-turns`, `--budget` or `--daily-budget`). It also keeps it when no key or no judge is found.
 
 ## Drive a loop
 
@@ -58,9 +76,9 @@ scripts/issue-loop.sh --harness agy
 ```
 
 - **Install and log in** to `agy` once, interactively. `$AGY_BIN` names another binary. `--driver <slug>` picks a model (`agy models`). Without it, `agy` uses its own default.
-- **Skills and agents.** `agy` reads skills from `.agents/skills`, a link to `.claude/skills`. It reads subagents from `.agents/agents`, which `scripts/antigravity_agents.py` writes from `.claude/agents`. Run that script after you change an agent, or a test fails.
+- **Skills and agents.** `agy` reads skills from `.agents/skills`, a link to `.claude/skills`. It reads custom subagents from `.agents/agents`, which `scripts/antigravity_agents.py` writes from `.claude/agents`. Run that script after you change an agent, or a test fails. `agy agents` does not list workspace subagents on the command line, but live sessions load `.agents/agents/*.md` into `invoke_subagent` (#8431).
 - **Permissions.** Each session approves every tool call (`--dangerously-skip-permissions`), as the maintainer decided.
-- **Reviews.** Antigravity subagents have no hook, so a reviewer is isolated by instruction only. The records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
+- **Reviews.** `.agents/hooks.json` runs `openinterpretability/core/isolation.py --antigravity` on `PreToolUse` and denies blocked paths or shell tools for `neuron-reviewer` and `answer-reviewer`, even under `--dangerously-skip-permissions` (#8431). Records are marked `agent_product: antigravity-loop` (`docs/PROTOCOL.md`).
 - **Output.** The loop prints each step as for Claude Code. It writes the session's result in the same fields, so `costs` and `loop-tokens` work. Antigravity reports no cost, so budgets don't count these sessions.
 
 ## Provider notes

@@ -75,7 +75,11 @@ def metric() -> str:
 
 
 def run_peak(command: list[str]) -> tuple[int, float]:
-    """Run ``command``; return its peak memory in MB (:func:`metric`) and its time in s."""
+    """Run ``command``; return its peak memory in MB (:func:`metric`) and its time in s.
+
+    Args:
+        command: Command and arguments to run in a subprocess.
+    """
     if metric() == "footprint":
         command = ["/usr/bin/time", "-l", *command]
     start = time.perf_counter()
@@ -95,7 +99,11 @@ def run_peak(command: list[str]) -> tuple[int, float]:
 
 
 def window_args(model: str) -> list[str]:
-    """``--window-tokens`` for a model that ``[tool.openinterpretability.window_tokens]`` sets."""
+    """``--window-tokens`` for a model that ``[tool.openinterpretability.window_tokens]`` sets.
+
+    Args:
+        model: Hugging Face model ID to look up in ``pyproject.toml``.
+    """
     sys.path.insert(0, str(ROOT))
     from openinterpretability.planner import configured_windows
 
@@ -104,7 +112,12 @@ def window_args(model: str) -> list[str]:
 
 
 def measure(bench: Benchmark, device: str) -> dict:
-    """Peak memory (MB) and time (s) of ``bench``'s scan and review."""
+    """Peak memory (MB) and time (s) of ``bench``'s scan and review.
+
+    Args:
+        bench: Benchmark unit and record definition to run.
+        device: PyTorch device string passed to the CLI commands.
+    """
     cli = [str(Path(sys.executable).parent / "open-interpretability")]
     with tempfile.TemporaryDirectory() as tmp:
         scan = [
@@ -124,7 +137,13 @@ def measure(bench: Benchmark, device: str) -> dict:
 
 
 def compare(baseline: dict, now: dict, tolerance: float) -> tuple[list[str], list[str]]:
-    """Return (peaks above ``baseline`` by more than ``tolerance``, peaks that far below)."""
+    """Return (peaks above ``baseline`` by more than ``tolerance``, peaks that far below).
+
+    Args:
+        baseline: Recorded baseline peaks keyed by model name.
+        now: Measured peaks from the current run, keyed by model name.
+        tolerance: Relative threshold above or below the baseline to report.
+    """
     above, below = [], []
     for model, peaks in now.items():
         for key in ("scan_mb", "review_mb"):
@@ -145,7 +164,11 @@ def platform_name() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Measure every benchmark, then write the baseline or compare with it."""
+    """Measure every benchmark, then write the baseline or compare with it.
+
+    Args:
+        argv: Command-line arguments, or ``None`` to read ``sys.argv``.
+    """
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--update", action="store_true", help="write a new baseline")
     parser.add_argument("--device", default="cpu")

@@ -22,28 +22,50 @@ REFS = "refs"  # the folder of the branches, in each base model's folder
 
 
 def patches_dir(wiki_dir: Path | str) -> Path:
-    """Every base model's patches: ``patches/<model slug>/``."""
+    """Every base model's patches: ``patches/<model slug>/``.
+
+    Args:
+        wiki_dir: Root wiki directory that stores patch records.
+    """
     return Path(wiki_dir) / "patches"
 
 
 def model_slug(base: str) -> str:
-    """The folder of a base model, from ``<model>@<revision>``."""
+    """The folder of a base model, from ``<model>@<revision>``.
+
+    Args:
+        base: Base model specifier formatted as ``<model>@<revision>``.
+    """
     return base.partition("@")[0].replace("/", "--")
 
 
 class PatchStore:
-    """The patches and branches of one base model."""
+    """The patches and branches of one base model.
+
+    Args:
+        wiki_dir: Root wiki directory that stores patch records.
+        base: Base model specifier (``<model>@<revision>``) for this store.
+    """
 
     def __init__(self, wiki_dir: Path | str, base: str):
         self.base = base
         self.folder = patches_dir(wiki_dir) / model_slug(base)
 
     def path(self, patch_id: str) -> Path:
-        """Where the record of ``patch_id`` is."""
+        """Where the record of ``patch_id`` is.
+
+        Args:
+            patch_id: Full content hash of the patch record.
+        """
         return self.folder / f"{patch_id}.json"
 
     def write(self, patch: Patch, sign: bool = True) -> Path:
-        """Write a sealed patch once, and sign it when this machine holds a trusted key."""
+        """Write a sealed patch once, and sign it when this machine holds a trusted key.
+
+        Args:
+            patch: Sealed patch record whose parents already exist in this store.
+            sign: Whether to sign the written record with ``auto_sign``.
+        """
         from openinterpretability.signing import auto_sign
 
         patch.check_id()
@@ -65,7 +87,11 @@ class PatchStore:
         return path
 
     def get(self, patch_id: str) -> Patch:
-        """Read one patch, checking its hash. A unique prefix of the id is enough."""
+        """Read one patch, checking its hash. A unique prefix of the id is enough.
+
+        Args:
+            patch_id: Full content hash or unique prefix of the stored patch.
+        """
         path = self.path(patch_id)
         if not path.exists():
             found = sorted(self.folder.glob(f"{patch_id}*.json"))
@@ -78,6 +104,11 @@ class PatchStore:
         return read_patch(text)
 
     def _ref(self, name: str) -> Path:
+        """Validate branch ``name`` and return its ref file path.
+
+        Args:
+            name: Branch name to validate and resolve under ``refs/``.
+        """
         if not _BRANCH.match(name) or ".." in name:
             raise PatchError(f"not a branch name: {name!r}")
         return self.folder / REFS / name
@@ -91,14 +122,24 @@ class PatchStore:
                 for p in sorted(root.rglob("*")) if p.is_file()}  # fmt: skip
 
     def head(self, name: str) -> str:
-        """The patch id that branch ``name`` points at."""
+        """The patch id that branch ``name`` points at.
+
+        Args:
+            name: Branch name to read.
+        """
         path = self._ref(name)
         if not path.exists():
             raise PatchError(f"no branch {name!r}")
         return path.read_text().strip()
 
     def move(self, name: str, patch_id: str, create: bool = False) -> None:
-        """Point branch ``name`` at ``patch_id``. ``main`` takes only a fixed patch."""
+        """Point branch ``name`` at ``patch_id``. ``main`` takes only a fixed patch.
+
+        Args:
+            name: Branch name to create or update.
+            patch_id: Full hash or unique prefix of the target patch.
+            create: True to create a new branch, or False to move an existing one.
+        """
         path = self._ref(name)
         if path.exists() == create:
             raise PatchError(f"branch {name!r} {'exists' if create else 'does not exist'}")
@@ -110,7 +151,11 @@ class PatchStore:
         path.write_text(patch.id + "\n")
 
     def delete(self, name: str) -> None:
-        """Remove branch ``name``. Its patches stay, as commits do."""
+        """Remove branch ``name``. Its patches stay, as commits do.
+
+        Args:
+            name: Branch name to delete.
+        """
         path = self._ref(name)
         if not path.exists():
             raise PatchError(f"no branch {name!r}")

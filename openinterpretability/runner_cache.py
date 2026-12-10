@@ -21,10 +21,20 @@ def keep() -> None:
 
 
 def cached(load):
-    """Wrap ``load`` so that, while the cache is on, equal arguments return one runner."""
+    """Wrap ``load`` so that, while the cache is on, equal arguments return one runner.
+
+    Args:
+        load: Callable that loads a model runner.
+    """
 
     @functools.wraps(load)
     def wrapper(*args, **kwargs):
+        """Return a cached runner for the call arguments when the cache is on.
+
+        Args:
+            *args: Positional arguments for ``load``.
+            **kwargs: Keyword arguments for ``load``.
+        """
         if _runners is None:
             return load(*args, **kwargs)
         key = (args, tuple(sorted(kwargs.items())))

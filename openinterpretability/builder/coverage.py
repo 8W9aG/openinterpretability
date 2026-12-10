@@ -13,7 +13,11 @@ DEFAULT_ROWS = Path("docs/analyses/registry-coverage.jsonl")
 
 
 def load_rows(path: Path = DEFAULT_ROWS) -> dict[str, list[dict]]:
-    """Each model's newest run in ``path``, as ``{model: [rows by layer]}``. Empty if missing."""
+    """Each model's newest run in ``path``, as ``{model: [rows by layer]}``. Empty if missing.
+
+    Args:
+        path: Path to the JSONL file written by ``open-interpretability coverage``.
+    """
     path = Path(path)
     if not path.exists():
         return {}
@@ -29,7 +33,11 @@ def load_rows(path: Path = DEFAULT_ROWS) -> dict[str, list[dict]]:
 
 
 def model_summary(rows: list[dict]) -> dict:
-    """Loss-weighted shares over a model's layers, for the VERIFIED poles and for random ones."""
+    """Loss-weighted shares over a model's layers, for the VERIFIED poles and for random ones.
+
+    Args:
+        rows: Per-layer coverage rows from one model's coverage run.
+    """
     rise = sum(r["loss_ablated"] - r["loss_clean"] for r in rows)
     kept = sum(r["loss_ablated"] - r.get("loss_kept_verified", r["loss_ablated"]) for r in rows)
     rand = sum(
@@ -53,6 +61,9 @@ def coverage_view(rows_by_model: dict[str, list[dict]]) -> dict[str, dict]:
     A view has the ``summary`` (:func:`model_summary`), and the run's ``corpus`` and ``version``.
     It also has the ``layers``: each row merged with its own :func:`model_summary`. So a
     layer's ``rise``, ``recovered`` and ``recovered_random`` follow the model's rule.
+
+    Args:
+        rows_by_model: Latest coverage rows per model, as returned by :func:`load_rows`.
     """
     out = {}
     for model, rows in rows_by_model.items():

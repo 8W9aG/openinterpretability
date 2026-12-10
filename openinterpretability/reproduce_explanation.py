@@ -63,14 +63,31 @@ class ExplanationReport:
         return not self.mismatches
 
     def number(self, what: str, recorded, reproduced, scale: float, *, warn=False) -> None:
-        """Compare one number; a difference is a mismatch, or with ``warn`` a warning."""
+        """Compare one number.
+
+        A difference is a mismatch, or with ``warn`` a warning.
+
+        Args:
+            what: Label for the value under comparison.
+            recorded: Value stored in the record.
+            reproduced: Newly measured value.
+            scale: Reference scale for the tolerance check.
+            warn: If true, record a difference as a warning instead of a mismatch.
+        """
         self.compared += 1
         if not self.tolerance.close(recorded, reproduced, scale):
             message = f"{what}: recorded {recorded}, reproduced {reproduced}"
             (self.warnings if warn else self.mismatches).append(message)
 
     def same(self, what: str, recorded, reproduced, *, warn=False) -> None:
-        """Compare one conclusion, which must agree exactly."""
+        """Compare one conclusion, which must agree exactly.
+
+        Args:
+            what: Label for the conclusion under comparison.
+            recorded: Conclusion stored in the record.
+            reproduced: Newly computed conclusion.
+            warn: If true, record a difference as a warning instead of a mismatch.
+        """
         self.compared += 1
         if recorded != reproduced:
             message = f"{what}: recorded {recorded!r}, reproduced {reproduced!r}"
@@ -78,7 +95,11 @@ class ExplanationReport:
 
 
 def not_reproducible(record: ExplanationRecord) -> str | None:
-    """Why ``record`` can't be reproduced by this harness, or ``None``."""
+    """Why ``record`` can't be reproduced by this harness, or ``None``.
+
+    Args:
+        record: Explanation record to inspect.
+    """
     from openinterpretability.explain import MEANS_VERSION, WINDOW
 
     inputs = record.inputs
@@ -92,10 +113,15 @@ def not_reproducible(record: ExplanationRecord) -> str | None:
 
 
 def means_corpus(record: ExplanationRecord, corpora: dict[str, list[str]]) -> list[str]:
-    """The documents of the record's means corpus. Raises ``ValueError`` if they can't be had.
+    """Return the documents of the record's means corpus.
 
     ``corpora`` maps a corpus file's SHA-256 to its documents. Otherwise the built-in
     corpus is used when its hash matches, or the corpus is built again from its source.
+    Raises ``ValueError`` if it cannot find or rebuild the documents.
+
+    Args:
+        record: Explanation record specifying the means corpus hash and source.
+        corpora: Mapping from corpus SHA-256 hex digest to its document list.
     """
     from openinterpretability.evidence import read_corpus
 
@@ -119,20 +145,32 @@ def reproduce_explanation(record: ExplanationRecord, runner, texts: list[str], t
     """Measure ``record`` again with ``runner`` and compare (module docstring).
 
     ``texts`` are the means corpus's documents. ``groups`` are the model's superpositions
-    and circuits; by default the repository's (:mod:`openinterpretability.explain_groups`).
+    and circuits. By default, it uses the repository's
+    (:mod:`openinterpretability.explain_groups`).
+
+    Args:
+        record: Recorded explanation to verify.
+        runner: Hook runner for the target model.
+        texts: Documents of the means corpus.
+        tolerance: Numeric tolerance for comparing values.
+        path: Path to the record file, or ``None``.
+        groups: Superposition and circuit groups, or ``None`` to load the defaults.
     """
     from openinterpretability import explain_groups
     from openinterpretability.explain import explain, unit_means
     from openinterpretability.explain_coverage import prompt_coverage
+    from openinterpretability.half_precision import reproduction_dtype
 
     inputs, model = record.inputs, record.model_name
     report = ExplanationReport(path, record, tolerance)
     if groups is None:
         groups = explain_groups.superpositions(model) + explain_groups.circuits(model)
     means = unit_means(runner, model, texts, inputs.means_tokens)
+    # Older records lack attribution_dtype and ran Graph in their environment dtype (#9162).
+    attr_dtype = reproduction_dtype(inputs.attribution_dtype or inputs.environment.dtype)
     result = explain(runner, model, record.prompt, means, {}, token=inputs.token_id,
                      position=record.position, top=inputs.top, edges=inputs.edges,
-                     groups=groups)  # fmt: skip
+                     groups=groups, attribution_dtype=attr_dtype)  # fmt: skip
     order = _with_explained(report, result, inputs.explained)
     report.same("answer", record.answer, result.token)
     _shares(report, record, result, order, inputs.blocked)
@@ -153,7 +191,13 @@ def reproduce_explanation(record: ExplanationRecord, runner, texts: list[str], t
 
 
 def _with_explained(report: ExplanationReport, result, explained: list[str]) -> list:
-    """``result.order``, with the record's explained set in place of the registry's."""
+    """``result.order``, with the record's explained set in place of the registry's.
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        result: Newly measured explanation result.
+        explained: Labels of explained units from the record.
+    """
     from openinterpretability.explain import PoleAttribution
 
     labels = {u: PoleAttribution(*u, 0.0, 0.0).label for u, *_ in result.order}
@@ -166,6 +210,15 @@ def _with_explained(report: ExplanationReport, result, explained: list[str]) -> 
 
 
 def _shares(report, record, result, order, blocked: list[str]) -> None:
+    """Compare explained and blocked attribution shares against the record.
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        record: Recorded explanation to verify.
+        result: Newly measured explanation result.
+        order: Attributed units ordered with the record's explained flags.
+        blocked: Labels of blocked units from the record.
+    """
     from openinterpretability.explain import PoleAttribution
 
     total = result.total or 1.0
@@ -175,12 +228,22 @@ def _shares(report, record, result, order, blocked: list[str]) -> None:
 
 
 def _scale(record) -> float:
-    """The largest top unit's |attribution|: the scale of an attribution."""
+    """The largest top unit's |attribution|: the scale of an attribution.
+
+    Args:
+        record: Recorded explanation holding unit attributions.
+    """
     return max((abs(u.attribution) for u in record.units), default=1.0) or 1.0
 
 
 def _units(report, record, result) -> None:
-    """Each top unit's and group's attribution and share."""
+    """Each top unit's and group's attribution and share.
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        record: Recorded explanation holding unit and group values.
+        result: Newly measured explanation result.
+    """
     scale = _scale(record)
     found = {u.label: u for u in result.poles}
     total = result.total or 1.0
@@ -208,13 +271,24 @@ def _units(report, record, result) -> None:
 
 
 def _label(unit) -> str:
+    """Format a unit tuple as its ``PoleAttribution`` label string.
+
+    Args:
+        unit: Tuple identifying one neuron pole or attention head.
+    """
     from openinterpretability.explain import PoleAttribution
 
     return PoleAttribution(*unit, 0.0, 0.0).label
 
 
 def _coverage(report, record, coverage: dict) -> None:
-    """Prompt coverage, its random baseline and its detail."""
+    """Prompt coverage, its random baseline and its detail.
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        record: Recorded explanation holding coverage values.
+        coverage: Newly measured prompt coverage dictionary.
+    """
     report.number("prompt coverage", record.prompt_coverage, coverage["coverage"], SHARE_SCALE)
     report.number("raw coverage", record.raw_coverage, coverage["raw"], SHARE_SCALE)
     report.number("random coverage", record.random_coverage, coverage["random"], SHARE_SCALE)
@@ -236,7 +310,17 @@ def _coverage(report, record, coverage: dict) -> None:
 
 
 def _figures(report, record, runner, means, result, coverage, groups) -> None:
-    """The figures' data, measured again (:mod:`openinterpretability.explain_figure_data`)."""
+    """The figures' data, measured again (:mod:`openinterpretability.explain_figure_data`).
+
+    Args:
+        report: Report collecting mismatches and warnings.
+        record: Recorded explanation holding figure data.
+        runner: Hook runner for the target model.
+        means: Mean activations for each unit over the corpus.
+        result: Newly measured explanation result.
+        coverage: Newly measured prompt coverage dictionary.
+        groups: Superposition and circuit groups for the model.
+    """
     from types import SimpleNamespace
 
     from openinterpretability.explain_figure_data import figure_data
@@ -277,7 +361,11 @@ NUMBER = re.compile(r"(?<![\w.])[-+−]?\d+\.\d+%?|(?<![\w.])\d+%")
 
 
 def unquoted_numbers(record: ExplanationRecord) -> list[str]:
-    """The decimals and percentages in the narration that no number in the record gives."""
+    """The decimals and percentages in the narration that no number in the record gives.
+
+    Args:
+        record: Recorded explanation with narration and numeric fields.
+    """
     texts = [s.get("text", "") for s in record.narration.sections] + [record.narration.paragraph]
     values = _values(record.model_dump(mode="json", exclude={"narration"}))
     missing = []
@@ -289,7 +377,11 @@ def unquoted_numbers(record: ExplanationRecord) -> list[str]:
 
 
 def _values(data) -> list[float]:
-    """Every number in ``data``, a record's JSON, and in each string of it."""
+    """Every number in ``data``, a record's JSON, and in each string of it.
+
+    Args:
+        data: JSON-decoded value from an explanation record.
+    """
     if isinstance(data, bool):
         return []
     if isinstance(data, int | float):
@@ -301,7 +393,12 @@ def _values(data) -> list[float]:
 
 
 def _found(quoted: str, values: list[float]) -> bool:
-    """True when some value rounds to ``quoted`` at its precision, as a fraction or as itself."""
+    """True when some value rounds to ``quoted`` at its precision, as a fraction or as itself.
+
+    Args:
+        quoted: Decimal or percentage string extracted from the narration.
+        values: Numeric values present in the record.
+    """
     text = quoted.replace("−", "-")
     percent = text.endswith("%")
     number = float(text.rstrip("%"))
@@ -315,7 +412,11 @@ def _found(quoted: str, values: list[float]) -> bool:
 
 
 def is_explanation(path: Path) -> bool:
-    """True when ``path`` is an explanation record, under ``wiki/explanations/``."""
+    """True when ``path`` is an explanation record, under ``wiki/explanations/``.
+
+    Args:
+        path: File path to check.
+    """
     from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
 
     return EXPLANATIONS_WIKI in Path(path).parts[-4:-3]
@@ -327,6 +428,10 @@ def check_path(reproducer, path: Path) -> tuple[str, list[str], list[str]]:
     ``reproducer`` is ``cli_reproduce._Reproducer``: its allow-list, corpora, runners and
     the records new since the base ref. A record from before #4793 has no inputs, so it is
     skipped. A new one fails.
+
+    Args:
+        reproducer: Reproducer holding runners, corpora, and new-record paths.
+        path: Path to the explanation JSON file.
     """
     from pydantic import ValidationError
 
@@ -366,6 +471,14 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
 
     ``ask`` is ``cli_explain.Ask``, for ``top`` and ``edges``. ``corpus`` is the means
     corpus's ``(SHA-256, CorpusSource or None)``.
+
+    Args:
+        runner: Hook runner for the target model.
+        ask: Explain request configuration holding ``top`` and ``edges``.
+        result: Explanation result produced for the prompt.
+        planned: Planned explanation holding blocked unit targets.
+        corpus: Tuple of ``(SHA-256, CorpusSource or None)`` for the means corpus.
+        mean_tokens: Token budget used to compute unit means.
     """
     from openinterpretability.core.explanation_records import ExplanationInputs
     from openinterpretability.explain import MEANS_VERSION, WINDOW
@@ -378,5 +491,5 @@ def inputs_of(runner, ask, result, planned, corpus: tuple, mean_tokens: int):
         means_corpus_sha256=corpus[0], means_corpus_source=corpus[1], means_tokens=mean_tokens,
         means_window=WINDOW, means_version=MEANS_VERSION, top=ask.top, edges=ask.edges,
         explained=explained, blocked=[b["target"] for b in planned.blocked_units],
-        random_seed=SEED, random_draws=DRAWS,
+        random_seed=SEED, random_draws=DRAWS, attribution_dtype=result.attribution_dtype,
     )  # fmt: skip

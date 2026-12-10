@@ -11,7 +11,6 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-import click
 import pytest
 
 from openinterpretability import benchmark, cli_registry, crossref, draw_steps
@@ -200,13 +199,20 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
         ),
     ]
 
-    # _print_next_turn: None raises ClickException; non-None prints rendered steps[1:].
+    # _print_next_turn: None prints the draw's end; non-None prints rendered steps[1:].
+    import types
+
+    import openinterpretability.planner_states as states_mod
+
+    known = types.SimpleNamespace(exhausted="")
+    states = {"m/L0/N0-positive": known, "m/a/L0/N0-positive": known}
+    monkeypatch.setattr(states_mod, "load_states", lambda wd: states)
     nt_calls = []
     monkeypatch.setattr(uv_mod, "next_turn", lambda sl, wd: nt_calls.append((sl, wd)) or None)
-    with pytest.raises(click.ClickException) as exc_nt:
-        cli_registry._print_next_turn("m/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
+    cli_registry._print_next_turn("m/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
     assert (
-        exc_nt.value.message == "m/L0/N0-positive has no superseding follow-up: the draw ends here."
+        capsys.readouterr().out
+        == "m/L0/N0-positive has no superseding follow-up: the draw ends here.\n"
     )
     assert nt_calls[-1] == ("m/L0/N0-positive", tmp_path)
 
@@ -220,6 +226,9 @@ def test_cli_registry_stats_pause_describe_steps_ledger_and_candidates(
         "RENDER:['S1']\n"
     )
     assert ps_calls[-1] == ("steps", (plan_zero, "c.jsonl", "p", "r"), {"weekly_corpus": True})
+    cli_registry._print_next_turn("m/a/L0/N0-positive", tmp_path, "c.jsonl", "p", "r")
+    capsys.readouterr()
+    assert ps_calls[-1][2] == {"weekly_corpus": False}  # a fixed corpus unless told
 
     # _ledger_rows: skipped verdict=None record before a valid record (kills continue -> break).
     exp_dir = tmp_path / "experiments" / "m"
@@ -712,7 +721,8 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
         "it rewrites the probes. Don't skip it: reviewers label by words, and a wrong "
         "guess about a token split fails correct hypotheses (issue #3592). If it changed "
         "any probe, run the check again, so new probes are checked too, until it "
-        "changes none (at most 3 rounds)."
+        "changes none (at most 3 rounds). If the command prints 'Token check skipped', "
+        "nothing needs a check: send the reviewer nothing and go on (#9225)."
     )
     assert rev_ext[4].title == "Score"
     assert rev_ext[4].commands == [

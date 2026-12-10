@@ -18,13 +18,25 @@ import torch
 
 @torch.no_grad()
 def _log_probs(side, batch: torch.Tensor) -> torch.Tensor:
+    """Next-token log-probabilities for ``batch`` on ``side``, on the CPU.
+
+    Args:
+        side: The model state (:mod:`.floors`) to run the batch through.
+        batch: Token ids of shape ``[batch, tokens]`` to score.
+    """
     with side.entered() as runner:
         logits = runner.model(input_ids=batch.to(runner.device)).logits
     return torch.log_softmax(logits.float(), dim=-1).cpu()
 
 
 def token_kl(first, second, batches: list[torch.Tensor]) -> float:
-    """The mean token-level KL(first ‖ second), in nats, first tokens left out."""
+    """The mean token-level KL(first ‖ second), in nats, first tokens left out.
+
+    Args:
+        first: The reference model state (:mod:`.floors`) that gives the ``p`` distribution.
+        second: The compared model state (:mod:`.floors`) that gives the ``q`` distribution.
+        batches: Token-id tensors of shape ``[batch, tokens]`` from the corpus sample.
+    """
     total, count = 0.0, 0
     for batch in batches:
         p, q = _log_probs(first, batch)[:, 1:], _log_probs(second, batch)[:, 1:]
@@ -34,7 +46,12 @@ def token_kl(first, second, batches: list[torch.Tensor]) -> float:
 
 
 def _open_mask(value: torch.Tensor, shape: torch.Size) -> torch.Tensor:
-    """Where a gate's output is above one half, as a mask of ``shape``, first tokens left out."""
+    """Where a gate's output is above one half, as a mask of ``shape``, first tokens left out.
+
+    Args:
+        value: A gate's scalar or per-token output tensor from one forward pass.
+        shape: The target ``[batch, tokens - 1]`` boolean mask shape.
+    """
     if value.dim() == 0:
         return torch.full(shape, bool(value > 0.5))
     return (value.expand(shape[0], -1)[:, 1:] > 0.5).expand(shape)
@@ -45,6 +62,11 @@ def gated_kl(base, changed, batches: list[torch.Tensor]) -> dict[str, dict]:
     """Local scope: for each gate, the KL on tokens where it opens and where it stays shut.
 
     A gate is open on a token when its output is above one half there.
+
+    Args:
+        base: The unchanged reference side (:mod:`.floors`).
+        changed: The gated side (:mod:`.floors`) whose gate outputs are observed.
+        batches: Token-id tensors of shape ``[batch, tokens]`` from the corpus sample.
     """
     sums: dict[str, list[float]] = {}  # open KL, shut KL, open tokens, shut tokens
     for batch in batches:
@@ -66,7 +88,12 @@ def gated_kl(base, changed, batches: list[torch.Tensor]) -> dict[str, dict]:
 
 
 def explained_prompts(wiki_dir: Path, model: str) -> list[dict]:
-    """Each explained prompt of ``model``: its prompt, position and answer token id."""
+    """Each explained prompt of ``model``: its prompt, position and answer token id.
+
+    Args:
+        wiki_dir: The registry wiki root that holds ``explanations/``.
+        model: The model name to filter explanation records by.
+    """
     from openinterpretability.core.explanation_records import load_all
 
     out, seen = [], set()
@@ -84,7 +111,12 @@ def explained_prompts(wiki_dir: Path, model: str) -> list[dict]:
 
 @torch.no_grad()
 def answer_probabilities(side, prompts: list[dict]) -> list[float | None]:
-    """The probability of each prompt's answer token on ``side``; None when it has no id."""
+    """The probability of each prompt's answer token on ``side``; None when it has no id.
+
+    Args:
+        side: The model state (:mod:`.floors`) to evaluate each prompt on.
+        prompts: Prompt dicts from :func:`explained_prompts`, each with text, position and id.
+    """
     out: list[float | None] = []
     with side.entered() as runner:
         for p in prompts:

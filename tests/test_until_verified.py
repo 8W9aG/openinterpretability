@@ -45,7 +45,7 @@ def _turns(monkeypatch, verdicts, follow_up=True):
     monkeypatch.setattr(el, "steps", lambda *a, **k: ["claim", "work", "post"])
     monkeypatch.setattr(el, "say", lambda text: None)
 
-    def run_work(work, kind, key):
+    def run_work(work, kind, key, run=None, ready=True):
         calls.append(kind)
         return next(later)
 
@@ -135,10 +135,16 @@ def test_the_next_turn_revises_the_last_record(record, tmp_path):
     assert out.exit_code == 0, out.output
     assert "Next turn: revise" in out.output and "no claim" in out.output
     assert "Claim" not in out.output.split("Steps", 1)[1]
+    by_key = CliRunner().invoke(  # the claim key, with "-" for "/", names the unit too
+        cli, ["next", "--wiki-dir", str(tmp_path), "--continue", slug.replace("/", "-")]
+    )
+    assert by_key.exit_code == 0, by_key.output
+    assert f"Next turn: revise on {slug}." in by_key.output
     missing = CliRunner().invoke(
         cli, ["next", "--wiki-dir", str(tmp_path), "--continue", "x/L0/N1"]
     )
-    assert missing.exit_code != 0 and "no superseding follow-up" in missing.output
+    assert missing.exit_code == 1
+    assert f"x/L0/N1 has no records in {tmp_path}: check the slug." in missing.output
 
 
 def test_a_verified_unit_has_no_next_turn(record, tmp_path):
@@ -153,3 +159,105 @@ def test_a_verified_unit_has_no_next_turn(record, tmp_path):
     )
     assert uv.next_turn(slug, tmp_path) is None
     assert uv.next_turn("x/L0/N1", tmp_path) is None  # no such unit
+
+
+def test_an_exhausted_unit_has_no_next_turn_and_says_why(record, tmp_path):
+    """After 3 failed experiments in a row, ``next --continue`` ends the draw (#8947)."""
+    from datetime import timedelta
+
+    from click.testing import CliRunner
+
+    from openinterpretability.builder.wiki import experiment_id
+    from openinterpretability.cli import cli
+    from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
+
+    slug = record.submission.identifier.slug
+    folder = experiments_dir(tmp_path) / slug
+    folder.mkdir(parents=True)
+    for day in range(EXHAUST_AFTER):
+        stamp = record.verdict.timestamp + timedelta(days=day)
+        verdict = record.verdict.model_copy(update={"status": "NEEDS_REVISION", "timestamp": stamp})
+        made = record.model_copy(update={"verdict": verdict})
+        path = folder / f"{experiment_id(made)}.json"
+        path.write_text(made.model_dump_json(), encoding="utf-8")
+    assert uv.next_turn(slug, tmp_path) is None
+    out = CliRunner().invoke(cli, ["next", "--wiki-dir", str(tmp_path), "--continue", slug])
+    why = exhaustion(["NEEDS_REVISION"] * EXHAUST_AFTER)
+    assert out.exit_code == 0  # the draw's normal end, not a failed call (#9216)
+    assert out.output.endswith(
+        f"\n{slug} has no superseding follow-up ({why}): the draw ends here.\n"
+    )
+
+
+NOTE = "A later turn of this until-verified draw failed, so it ends here: "
+
+
+def _iteration(monkeypatch, verdicts, until_verified=True, log=None):
+    """Run one iteration whose turns take ``verdicts``; an exception in it is raised.
+
+    Returns the result and ``log``: every ``gh`` command and step that the iteration ran.
+    """
+    turns = iter(verdicts)
+    log = [] if log is None else log
+    plan = SimpleNamespace(choice=SimpleNamespace(kind="explore", model="m/a"), seed=0)
+    claim = SimpleNamespace(commands=[])
+    monkeypatch.setattr(el, "reset", lambda: None)
+    monkeypatch.setattr(el, "draw", lambda o, p, c, lock=None: plan)
+    monkeypatch.setattr(el, "draw_slug", lambda c: SLUG)
+    monkeypatch.setattr(el, "steps", lambda *a, **k: [claim, "work", "post"])
+    monkeypatch.setattr(el, "pr_url", lambda: "https://pr/1")
+    monkeypatch.setattr(
+        el, "say", lambda text: log.append(("say", text)) if "failed" in text else None
+    )
+    monkeypatch.setattr(el, "next_turn", lambda slug, wiki: plan)
+    monkeypatch.setattr(el, "delete_branch", lambda: log.append("delete branch"))
+    monkeypatch.setattr(el, "sh", lambda args, check=True: log.append((args, check)) or "")
+    monkeypatch.setattr(el, "land", lambda url: log.append("land") or True)
+
+    def run_work(work, kind, key, run=None, ready=True):
+        verdict = next(turns)
+        if isinstance(verdict, Exception):
+            raise verdict
+        log.append(("posted", verdict, ready))
+        return verdict
+
+    monkeypatch.setattr(el, "run_work", run_work)
+    options = el.Options("p", "r", until_verified=until_verified, max_turns=3)
+    monkeypatch.setattr(options.pending, "keep", lambda: None)
+    return el.iteration(options, None, None), log
+
+
+def test_a_draw_of_two_turns_is_marked_ready_once_after_the_last(monkeypatch):
+    result, log = _iteration(monkeypatch, ["NEEDS_REVISION", "VERIFIED"])
+    assert result.verdict == "VERIFIED" and result.merged
+    assert log == [("posted", "NEEDS_REVISION", False), ("posted", "VERIFIED", False), "land"]
+
+
+def test_a_draw_of_one_turn_is_marked_ready_when_it_posts(monkeypatch):
+    result, log = _iteration(monkeypatch, ["NEEDS_REVISION"], until_verified=False)
+    assert result.verdict == "NEEDS_REVISION"
+    assert log == [("posted", "NEEDS_REVISION", True), "land"]
+
+
+def test_a_later_turn_that_fails_lands_the_turns_that_posted(monkeypatch):
+    verdicts = ["NEEDS_REVISION", "REJECTED", RuntimeError("no record")]
+    result, log = _iteration(monkeypatch, verdicts)
+    assert result.verdict == "REJECTED" and result.merged
+    assert log == [
+        ("posted", "NEEDS_REVISION", False),
+        ("posted", "REJECTED", False),
+        (["gh", "pr", "comment", "https://pr/1", "--body", NOTE + "no record"], False),
+        ("say", "a later turn failed, so the turns that posted land: no record"),
+        "land",
+    ]
+
+
+def test_a_first_turn_that_fails_closes_the_draw(monkeypatch):
+    log: list = []
+    with pytest.raises(RuntimeError, match="no record"):
+        _iteration(monkeypatch, [RuntimeError("no record")], log=log)
+    note = "Abandoned by `open-interpretability loop`: no record"
+    assert log == [
+        (["gh", "pr", "close", "https://pr/1", "--comment", note], False),
+        "delete branch",
+    ]

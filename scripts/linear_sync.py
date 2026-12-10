@@ -38,91 +38,46 @@ import os
 import subprocess
 import sys
 import urllib.request
-from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
+from linear_sync_helpers import (  # noqa: E402, F401
+    ADD_BLOCKED_BY,
+    ADD_ITEM,
+    GITHUB_DEPENDENCIES,
+    LINEAR_ISSUES,
+    LINEAR_RELATIONS,
+    PRIORITIES,
+    PRIORITY_LABEL,
+    RELATE,
+    RELEASED_ISSUES,
+    REMOVE_BLOCKED_BY,
+    ROADMAP,
+    SET_FIELD,
+    UPDATE_ISSUE,
+    Actions,
+    Blockers,
+    Linked,
+    label_priority,
+    plan,
+    plan_relations,
+    released_early,
+)
 
 REPO = issue_state.REPO
 ROADMAP_OWNER = issue_state.MAINTAINER
 ROADMAP_NUMBER = 2
 LINEAR_API = "https://api.linear.app/graphql"
-PRIORITY_LABEL = "priority: "
-# Linear's priority numbers. 0 means no priority.
-PRIORITIES = {1: "Urgent", 2: "High", 3: "Medium", 4: "Low"}
-
-
-@dataclass
-class Linked:
-    """One issue as Linear and GitHub each see it."""
-
-    url: str
-    linear_id: str
-    linear_priority: int
-    linear_project: str | None
-    gh_labels: list[str]
-    roadmap_item: str | None = None
-    roadmap_priority: str | None = None
-    roadmap_workstream: str | None = None
-
-
-@dataclass
-class Actions:
-    """The changes that make one issue the same in both places."""
-
-    linear_priority: int | None = None
-    linear_project: str | None = None
-    add_labels: list[str] = field(default_factory=list)
-    remove_labels: list[str] = field(default_factory=list)
-    add_to_roadmap: bool = False
-    roadmap_priority: str | None = None
-    roadmap_workstream: str | None = None
-
-    def empty(self) -> bool:
-        """Return True when the issue needs no change."""
-        return self == Actions()
-
-
-def label_priority(labels: list[str]) -> int:
-    """Return the Linear priority that the issue's `priority:` label names, or 0."""
-    by_name = {v.lower(): k for k, v in PRIORITIES.items()}
-    for lab in labels:
-        if lab.startswith(PRIORITY_LABEL):
-            return by_name.get(lab[len(PRIORITY_LABEL) :].strip().lower(), 0)
-    return 0
-
-
-def plan(issue: Linked, workstreams: set[str]) -> Actions:
-    """Decide the changes for one issue. Linear wins when both sides have a value."""
-    act = Actions()
-    priority = issue.linear_priority or label_priority(issue.gh_labels)
-    if priority and not issue.linear_priority:
-        act.linear_priority = priority
-    project = issue.linear_project or issue.roadmap_workstream
-    if project and not issue.linear_project:
-        act.linear_project = project
-    if priority:
-        want = PRIORITY_LABEL + PRIORITIES[priority].lower()
-        stale = [lab for lab in issue.gh_labels if lab.startswith(PRIORITY_LABEL) and lab != want]
-        act.remove_labels = stale
-        if want not in issue.gh_labels:
-            act.add_labels = [want]
-    act.add_to_roadmap = issue.roadmap_item is None
-    if priority and issue.roadmap_priority != PRIORITIES[priority]:
-        act.roadmap_priority = PRIORITIES[priority]
-    if project in workstreams and issue.roadmap_workstream != project:
-        act.roadmap_workstream = project
-    return act
-
-
-def released_early(milestone: str | None, published: set[str]) -> bool:
-    """Return True when an issue in Released has no milestone that is a published release."""
-    return milestone not in published
 
 
 def linear(query: str, variables: dict | None = None) -> dict:
-    """Run one query on Linear's GraphQL API and return its data."""
+    """Run one query on Linear's GraphQL API and return its data.
+
+    Args:
+        query: GraphQL query or mutation string.
+        variables: Query variable values keyed by name, or None.
+    """
     body = json.dumps({"query": query, "variables": variables or {}}).encode()
     headers = {"Content-Type": "application/json", "Authorization": os.environ["LINEAR_API_KEY"]}
     with urllib.request.urlopen(urllib.request.Request(LINEAR_API, body, headers)) as r:
@@ -133,23 +88,29 @@ def linear(query: str, variables: dict | None = None) -> dict:
 
 
 def gh(*args: str, token: str | None = None) -> str:
-    """Run the GitHub CLI and return its output. A token, if given, replaces GH_TOKEN."""
+    """Run the GitHub CLI and return its output. A token, if given, replaces GH_TOKEN.
+
+    Args:
+        args: Arguments passed to the ``gh`` CLI.
+        token: Optional token used as ``GH_TOKEN`` for the command.
+    """
     env = dict(os.environ, GH_TOKEN=token) if token else None
     r = subprocess.run(["gh", *args], capture_output=True, text=True, check=True, env=env)
     return r.stdout
 
 
 def github_graphql(query: str, token: str | None, **variables: str) -> dict:
-    """Run one query on GitHub's GraphQL API and return its data."""
+    """Run one query on GitHub's GraphQL API and return its data.
+
+    Args:
+        query: GraphQL query or mutation string.
+        token: Optional token used as ``GH_TOKEN`` for the command.
+        variables: String GraphQL variables passed with ``-f``.
+    """
     args = ["api", "graphql", "-f", f"query={query}"]
     for k, v in variables.items():
         args += ["-f", f"{k}={v}"]
     return json.loads(gh(*args, token=token))["data"]
-
-
-LINEAR_ISSUES = """query($after: String) { issues(first: 100, after: $after) {
-  pageInfo { hasNextPage endCursor }
-  nodes { id priority project { name } attachments { nodes { url sourceType } } } } }"""
 
 
 def linear_issues() -> dict[str, tuple[str, int, str | None]]:
@@ -183,12 +144,6 @@ def github_labels() -> dict[str, list[str]]:
         )
     )
     return {r["url"]: [lab["name"] for lab in r["labels"] or []] for r in rows}
-
-
-RELEASED_ISSUES = """query($k: String!, $s: String!, $after: String) { issues(first: 100,
-  after: $after, filter: {team: {key: {eq: $k}}, state: {name: {eq: $s}}}) {
-  pageInfo { hasNextPage endCursor }
-  nodes { id identifier attachments { nodes { url sourceType } } } } }"""
 
 
 def released_issues() -> list[tuple[str, str, str]]:
@@ -238,6 +193,9 @@ def unrelease(dry: bool) -> int:
     """Move each issue in Released to Done when its milestone is not a published release.
 
     Return the number of issues to move (dry run) or moved.
+
+    Args:
+        dry: When True, print issues to move without updating Linear.
     """
     issues = released_issues()
     if not issues:
@@ -256,17 +214,12 @@ def unrelease(dry: bool) -> int:
     return moved
 
 
-ROADMAP = """query($owner: String!, $number: Int!, $after: String) { user(login: $owner) {
-  projectV2(number: $number) { id fields(first: 50) { nodes {
-    ... on ProjectV2SingleSelectField { id name options { id name } } } }
-  items(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { id
-    content { ... on Issue { url } }
-    fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldSingleSelectValue {
-      name field { ... on ProjectV2SingleSelectField { name } } } } } } } } } }"""
-
-
 def roadmap(token: str) -> tuple[dict, dict[str, dict]]:
-    """Return the Roadmap (ID and single-select fields) and its items by issue URL."""
+    """Return the Roadmap (ID and single-select fields) and its items by issue URL.
+
+    Args:
+        token: GitHub token with access to the Roadmap project.
+    """
     items, after, meta = {}, "", {}
     while True:
         args = [
@@ -294,7 +247,11 @@ def roadmap(token: str) -> tuple[dict, dict[str, dict]]:
 
 
 def collect(token: str | None) -> tuple[list[Linked], dict]:
-    """Join each Linear issue to its GitHub labels and Roadmap item."""
+    """Join each Linear issue to its GitHub labels and Roadmap item.
+
+    Args:
+        token: GitHub token for the Roadmap project, or None to skip it.
+    """
     labels = github_labels()
     meta, items = roadmap(token) if token else ({}, {})
     out = []
@@ -316,7 +273,13 @@ def collect(token: str | None) -> tuple[list[Linked], dict]:
 
 
 def apply_linear(issue: Linked, act: Actions, projects: dict[str, str]) -> None:
-    """Set the Linear priority and project that the plan names."""
+    """Set the Linear priority and project that the plan names.
+
+    Args:
+        issue: Linked issue holding the Linear issue ID.
+        act: Planned changes for ``issue``.
+        projects: Linear project IDs keyed by project name.
+    """
     update: dict = {}
     if act.linear_priority:
         update["priority"] = act.linear_priority
@@ -327,7 +290,12 @@ def apply_linear(issue: Linked, act: Actions, projects: dict[str, str]) -> None:
 
 
 def apply_labels(issue: Linked, act: Actions) -> None:
-    """Add and remove the GitHub labels that the plan names."""
+    """Add and remove the GitHub labels that the plan names.
+
+    Args:
+        issue: Linked issue holding the GitHub issue URL.
+        act: Planned label additions and removals for ``issue``.
+    """
     args = []
     for lab in act.add_labels:
         args += ["--add-label", lab]
@@ -337,17 +305,15 @@ def apply_labels(issue: Linked, act: Actions) -> None:
         gh("issue", "edit", issue.url, "--repo", REPO, *args)
 
 
-UPDATE_ISSUE = """mutation($id: String!, $i: IssueUpdateInput!) {
-  issueUpdate(id: $id, input: $i) { success } }"""
-SET_FIELD = """mutation($p: ID!, $i: ID!, $f: ID!, $o: String!) { updateProjectV2ItemFieldValue(
-  input: {projectId: $p, itemId: $i, fieldId: $f, value: {singleSelectOptionId: $o}}) {
-  clientMutationId } }"""
-ADD_ITEM = """mutation($p: ID!, $c: ID!) {
-  addProjectV2ItemById(input: {projectId: $p, contentId: $c}) { item { id } } }"""
-
-
 def apply_roadmap(issue: Linked, act: Actions, meta: dict, token: str) -> None:
-    """Add the issue to the Roadmap if needed, then set its Priority and Workstream."""
+    """Add the issue to the Roadmap if needed, then set its Priority and Workstream.
+
+    Args:
+        issue: Linked issue holding the GitHub URL and Roadmap item ID.
+        act: Planned Roadmap changes for ``issue``.
+        meta: Roadmap project ID and single-select field metadata.
+        token: GitHub token with access to the Roadmap project.
+    """
     item = issue.roadmap_item
     if act.add_to_roadmap:
         node = json.loads(gh("issue", "view", issue.url, "--repo", REPO, "--json", "id"))["id"]
@@ -358,23 +324,6 @@ def apply_roadmap(issue: Linked, act: Actions, meta: dict, token: str) -> None:
             f = meta["fields"][name]
             option = next(o["id"] for o in f["options"] if o["name"] == value)
             github_graphql(SET_FIELD, token, p=meta["id"], i=item, f=f["id"], o=option)
-
-
-LINEAR_RELATIONS = """query($after: String) { issues(first: 100, after: $after) {
-  pageInfo { hasNextPage endCursor }
-  nodes { id attachments { nodes { url sourceType } }
-    relations { nodes { type relatedIssue { id } } } } } }"""
-GITHUB_DEPENDENCIES = """query($after: String, $owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) { issues(first: 100, after: $after) {
-  pageInfo { hasNextPage endCursor }
-  nodes { id url blockedBy(first: 50) { nodes { url } } } } } }"""
-RELATE = """mutation($a: String!, $b: String!) { issueRelationCreate(
-  input: {issueId: $a, relatedIssueId: $b, type: blocks}) { success } }"""
-ADD_BLOCKED_BY = """mutation($i: ID!, $b: ID!) {
-  addBlockedBy(input: {issueId: $i, blockingIssueId: $b}) { clientMutationId } }"""
-REMOVE_BLOCKED_BY = """mutation($i: ID!, $b: ID!) {
-  removeBlockedBy(input: {issueId: $i, blockingIssueId: $b}) { clientMutationId } }"""
-Blockers = dict[str, set[str]]  # blocked issue's URL -> its blockers' URLs
 
 
 def linear_relations() -> tuple[dict[str, str], Blockers]:
@@ -419,25 +368,12 @@ def github_dependencies() -> tuple[dict[str, str], Blockers]:
         after = issues["pageInfo"]["endCursor"]
 
 
-def plan_relations(linear_side: Blockers, github_side: Blockers) -> list[tuple[str, str, str]]:
-    """The changes, each (action, blocked URL, blocker URL), that make both sides the same.
-
-    Linear wins for an issue it names blockers for. For any other issue, GitHub's blockers
-    are copied to Linear.
-    """
-    changes = []
-    for blocked in sorted(linear_side.keys() | github_side.keys()):
-        want, have = linear_side.get(blocked, set()), github_side.get(blocked, set())
-        if want:
-            changes += [("github_add", blocked, b) for b in sorted(want - have)]
-            changes += [("github_remove", blocked, b) for b in sorted(have - want)]
-        else:
-            changes += [("linear_add", blocked, b) for b in sorted(have)]
-    return changes
-
-
 def sync_relations(dry: bool) -> int:
-    """Make the "blocked by" relations the same in Linear and on GitHub. Return the count."""
+    """Make the "blocked by" relations the same in Linear and on GitHub. Return the count.
+
+    Args:
+        dry: When True, print planned relation changes without applying them.
+    """
     linear_ids, linear_side = linear_relations()
     node_ids, github_side = github_dependencies()
     linked = set(linear_ids)

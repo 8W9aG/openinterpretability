@@ -78,6 +78,11 @@ NAME_WORDS = 3  # the words of a cluster's name
 
 
 def _words(text: str) -> list[str]:
+    """Extract lowercase content words from ``text``, dropping stop words.
+
+    Args:
+        text: Explanation text to tokenise.
+    """
     import re
 
     return [w for w in re.findall(r"[a-z][a-z-]{2,}", text.lower()) if w not in _STOP]
@@ -90,6 +95,10 @@ def name_clusters(poles: list, member: list[int]) -> list[dict]:
     explanations apart from the other clusters' (a class-based TF-IDF). Words that every
     explanation uses, such as "pole" or "fires", are left out. A cluster with no VERIFIED
     member has no name, and ``verified`` is False.
+
+    Args:
+        poles: Studied poles in the map.
+        member: Region id for each pole, aligned with ``poles``.
     """
     import math
     from collections import Counter
@@ -112,7 +121,11 @@ def name_clusters(poles: list, member: list[int]) -> list[dict]:
 
 
 def counts(points: list[dict]) -> dict[str, Counter]:
-    """For each model, its number of poles in each region."""
+    """For each model, its number of poles in each region.
+
+    Args:
+        points: Map point dicts holding ``model`` and ``cluster`` keys.
+    """
     out: dict[str, Counter] = {}
     for p in points:
         out.setdefault(p["model"], Counter())[p["cluster"]] += 1
@@ -120,7 +133,12 @@ def counts(points: list[dict]) -> dict[str, Counter]:
 
 
 def intersection(a: Counter, b: Counter) -> float:
-    """The histogram intersection of two region counts, each made a share first."""
+    """The histogram intersection of two region counts, each made a share first.
+
+    Args:
+        a: Region counts for the first model.
+        b: Region counts for the second model.
+    """
     ta, tb = sum(a.values()), sum(b.values())
     if not (ta and tb):
         return 0.0
@@ -132,6 +150,12 @@ def _pair(a: str, b: str, seen: float, null: list[float]) -> dict:
 
     ``p`` is the share of shuffles whose overlap is at most the one seen, counting the
     seen one too, so it is never 0.
+
+    Args:
+        a: First model name.
+        b: Second model name.
+        seen: Observed histogram intersection between ``a`` and ``b``.
+        null: Overlap values from shuffled model labels.
     """
     low = sorted(null)[int(0.025 * len(null))]
     p = (1 + sum(n <= seen for n in null)) / (1 + len(null))
@@ -140,7 +164,12 @@ def _pair(a: str, b: str, seen: float, null: list[float]) -> dict:
 
 
 def coverage(points: list[dict], regions: list[int]) -> dict:
-    """Each model's counts and coverage, and each pair's overlap with its shuffled null."""
+    """Each model's counts and coverage, and each pair's overlap with its shuffled null.
+
+    Args:
+        points: Map point dicts holding ``model`` and ``cluster`` keys.
+        regions: Region ids present in the map.
+    """
     import random
 
     by_model = counts(points)

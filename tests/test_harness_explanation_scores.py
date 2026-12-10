@@ -72,10 +72,10 @@ def tiny_encoder(tmp_path, monkeypatch):
 
 
 def test_embedding_similarity_is_one_for_the_query_itself(tiny_encoder):
-    texts = ["fires on quotes"] + ["cats dogs"] * 32  # more than one batch of 32
+    texts = ["cats dogs"] * 32 + ["fires on quotes"]  # more than one batch of 32
     sims = embedding_similarities("enc", "fires on quotes", texts)
     assert tiny_encoder == ["enc"]
     assert len(sims) == 33
-    assert sims[0] == pytest.approx(1.0, abs=1e-5)
-    assert all(-1.0 <= s <= 1.0 for s in sims) and sims[1] < sims[0]
-    assert len(set(sims[1:])) == 1  # the same text has the same similarity in each batch
+    assert sims[-1] == pytest.approx(1.0, abs=1e-5)
+    assert all(-1.0 <= s <= 1.0 for s in sims) and sims[0] < sims[-1]
+    assert len(set(sims[:-1])) == 1  # the same text has the same similarity in each batch

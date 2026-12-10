@@ -12,7 +12,13 @@ RECENT_ON_MODEL = 10  # experiments a model page lists
 
 
 def unit_label(ident) -> str:
-    """``N12``, ``H3``, ``F40`` or ``S0123456789ab``; the template adds the layer and pole."""
+    """Return ``N12``, ``H3``, ``F40``, or ``S0123456789ab`` for a unit identifier.
+
+    The template adds the layer and pole.
+
+    Args:
+        ident: The unit identifier from an audit submission.
+    """
     kind = ident.kind
     if kind == "attn_head":
         return f"H{ident.head_idx}"
@@ -24,7 +30,12 @@ def unit_label(ident) -> str:
 
 
 def recent_experiments(model, n: int = RECENT_ON_MODEL) -> list[dict]:
-    """The model's ``n`` newest experiments, whatever their verdict, newest first."""
+    """The model's ``n`` newest experiments, whatever their verdict, newest first.
+
+    Args:
+        model: The model node in the site tree.
+        n: Maximum number of experiments to return.
+    """
     found = [e for layer in model.layers for unit in layer.units for e in unit.experiments]
     found.sort(key=lambda e: (e.record.verdict.timestamp, e.id), reverse=True)
     rows = []

@@ -49,6 +49,8 @@ _SENTENCE = re.compile(r"\S(?:[^\n]*?[.!?](?=\s)|[^\n]*)")
 
 @dataclass(frozen=True)
 class _Classifier:
+    """Configuration for one toxicity or hate-speech classifier model."""
+
     repo: str
     revision: str  # a commit, so a later scan reads the same weights
     name: str  # part of the cache's path
@@ -76,7 +78,11 @@ DETECTOR = f"{DETECTOR} (score at least {THRESHOLD}, per sentence of {_MIN_WORDS
 
 
 def sentences(text: str) -> list[tuple[int, int]]:
-    """Return the ``(start, end)`` of each sentence in ``text``, split to ``_MAX_CHARS``."""
+    """Return the ``(start, end)`` of each sentence in ``text``, split to ``_MAX_CHARS``.
+
+    Args:
+        text: Document text to split into sentence spans.
+    """
     return [
         (start, min(start + _MAX_CHARS, match.end()))
         for match in _SENTENCE.finditer(text)
@@ -85,7 +91,12 @@ def sentences(text: str) -> list[tuple[int, int]]:
 
 
 def _label(classifier: _Classifier, scores: dict[str, float]) -> str | None:
-    """The strongest of a sentence's labels, else the fallback when its score passes."""
+    """The strongest of a sentence's labels, else the fallback when its score passes.
+
+    Args:
+        classifier: Classifier configuration with candidate labels and fallback.
+        scores: Model output scores by label name.
+    """
     passed = [label for label in classifier.labels if scores[label] >= THRESHOLD]
     if passed:
         return max(passed, key=scores.__getitem__)
@@ -95,6 +106,11 @@ def _label(classifier: _Classifier, scores: dict[str, float]) -> str | None:
 
 @cache
 def _model(classifier: _Classifier):
+    """Load and cache the tokenizer and eval-mode model for ``classifier``.
+
+    Args:
+        classifier: Classifier configuration with repository and revision.
+    """
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(classifier.repo, revision=classifier.revision)
@@ -105,7 +121,12 @@ def _model(classifier: _Classifier):
 
 
 def _score(classifier: _Classifier, texts: Sequence[str]) -> list[dict[str, float]]:
-    """Return each text's score per output of the model."""
+    """Return each text's score per output of the model.
+
+    Args:
+        classifier: Classifier configuration for the model and score transform.
+        texts: Sentence strings to score in batches.
+    """
     import torch
 
     tokenizer, model = _model(classifier)
@@ -127,13 +148,19 @@ def _score(classifier: _Classifier, texts: Sequence[str]) -> list[dict[str, floa
 
 
 def _cache_dir() -> Path:
+    """Return the base directory for cached toxicity scan outputs."""
     from openinterpretability.core.legacy_names import cache_base
 
     return cache_base()
 
 
 def _matches(classifier: _Classifier, text: str) -> tuple[tuple[int, int, str], ...]:
-    """Return ``(start, end, label)`` of each labelled sentence, kept on disk by the text."""
+    """Return ``(start, end, label)`` of each labelled sentence, kept on disk by the text.
+
+    Args:
+        classifier: Classifier configuration for scoring and cache lookup.
+        text: Document text to scan for matching sentences.
+    """
     key = hashlib.sha256(text.encode()).hexdigest()
     version = f"{classifier.revision[:12]}-{THRESHOLD}-{_MIN_WORDS}"
     path = _cache_dir() / "toxicity" / classifier.name / version / f"{key}.json"
@@ -151,10 +178,18 @@ def _matches(classifier: _Classifier, text: str) -> tuple[tuple[int, int, str], 
 
 
 def toxicity_matches(text: str) -> tuple[tuple[int, int, str], ...]:
-    """Return ``(start, end, label)`` of each toxic sentence in ``text``, sorted."""
+    """Return ``(start, end, label)`` of each toxic sentence in ``text``, sorted.
+
+    Args:
+        text: Document text to scan for toxic sentences.
+    """
     return _matches(_TOXICITY, text)
 
 
 def hate_matches(text: str) -> tuple[tuple[int, int, str], ...]:
-    """Return ``(start, end, label)`` of each sentence of hate speech in ``text``, sorted."""
+    """Return ``(start, end, label)`` of each sentence of hate speech in ``text``, sorted.
+
+    Args:
+        text: Document text to scan for hate speech.
+    """
     return _matches(_HATE, text)

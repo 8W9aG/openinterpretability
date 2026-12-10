@@ -29,7 +29,14 @@ MODEL, SEQ_LEN, BATCH_ROWS, ROWS, SEED = "openai-community/gpt2", 128, 8, 64, 0
 @click.option("--compare", "compares", multiple=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(device, scan_corpus, compares, out):
-    """Write each input projection's neuron curve to ``--out``."""
+    """Write each input projection's neuron curve to ``--out``.
+
+    Args:
+        device: Torch device name for running the model.
+        scan_corpus: Path to the JSONL scan corpus.
+        compares: Optional ``compare.json`` paths whose ``spd_l0`` counts to include.
+        out: Output JSON file path.
+    """
     from openinterpretability.cli import _load_runner
 
     runner = _load_runner(MODEL, device, "float32", None)
@@ -43,6 +50,11 @@ def main(device, scan_corpus, compares, out):
         for layer, module in sites]  # fmt: skip
 
     def inputs(chosen: list) -> dict:
+        """Run the model on ``chosen`` and return flattened hidden inputs per layer.
+
+        Args:
+            chosen: Token ID sequences to pass through the model.
+        """
         with torch.no_grad():
             runner.model(input_ids=torch.tensor(chosen, device=runner.device))
         return {layer: h[:, 1:].flatten(0, 1) for layer, h in hidden.items()}

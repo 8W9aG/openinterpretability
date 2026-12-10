@@ -30,15 +30,27 @@ def _scrub_attribution(submission):
     """Remove attribution tokens that a match touched in the top example they come from.
 
     Attribution stores loose tokens, so the search cannot read them as one text.
+
+    Args:
+        submission: A scrubbed submission whose ``input_attribution`` tokens are aligned with
+            its already-scrubbed ``top_examples``.
     """
     attribution = submission.input_attribution
     if attribution is None:
         return submission
 
     def at(context, offset: int, token: str) -> str:
+        """Replace ``token`` with :data:`REMOVED_TOKEN` if that position was scrubbed.
+
+        Args:
+            context: One attribution context naming its source top example.
+            offset: Signed token offset from ``max_token_index`` in that example.
+            token: The original attribution token at ``offset``.
+        """
         if context.example >= len(submission.top_examples):
             return token
         example = submission.top_examples[context.example]
+        # Mirror redaction from top_examples: loose attribution tokens lack text context for PII.
         position = example.max_token_index + offset
         removed = 0 <= position < len(example.tokens) and example.tokens[position] == REMOVED_TOKEN
         return REMOVED_TOKEN if removed else token
@@ -63,10 +75,14 @@ def _scrub_attribution(submission):
 def scrub_errata(errata: Sequence[Any], edits: Sequence[Any]) -> tuple[list, list]:
     """Return what a page shows of its errata, with personal data and taken-down text removed.
 
-    ``errata`` are :class:`openinterpretability.core.errata.Erratum`: their title and bug text are
-    redacted. ``edits`` are :class:`openinterpretability.core.errata.AppliedEdit`. An edit can
-    change a text field of a record, so its values before and after are scrubbed. An edit to a
-    token list (a path that ends in ``.tokens``) gets the joined search of :func:`redact_tokens`.
+    An edit to a token list (a path that ends in ``.tokens``) gets the joined search of
+    :func:`redact_tokens`.
+
+    Args:
+        errata: :class:`openinterpretability.core.errata.Erratum` notes whose title and bug text
+            are redacted.
+        edits: :class:`openinterpretability.core.errata.AppliedEdit` items whose ``before`` and
+            ``after`` text fields are scrubbed.
     """
     notes = [
         e.model_copy(update={"title": redact_text(e.title), "bug": redact_text(e.bug)})
@@ -86,7 +102,8 @@ def scrub_errata(errata: Sequence[Any], edits: Sequence[Any]) -> tuple[list, lis
 def scrub_experiments(experiments: Sequence[Any]) -> None:
     """Scrub, in place, what each experiment's page shows: its record and its errata notes.
 
-    ``experiments`` are :class:`openinterpretability.builder.tree.Experiment`.
+    Args:
+        experiments: :class:`openinterpretability.builder.tree.Experiment` nodes to scrub in place.
     """
     for e in experiments:
         e.record = scrub_record(e.record)
@@ -99,6 +116,9 @@ def scrub_record(record: AuditRecord) -> AuditRecord:
 
     The copy reaches every page and the Parquet export, including fields added later. Call
     this after computing anything from probe text. The record on disk does not change.
+
+    Args:
+        record: The audit record to copy and redact for site output.
     """
     scrubbed = scrub(record)
     return scrubbed.model_copy(update={"submission": _scrub_attribution(scrubbed.submission)})

@@ -171,16 +171,11 @@ def test_moves_are_zero_against_itself_and_positive_against_float64(toy):
     assert max(exact["mlp"]) < max(got["mlp"])
 
 
-def test_score_sizes_records_the_causal_scores_by_layer_and_restores():
-    real = F.scaled_dot_product_attention
-    q = torch.tensor([[[[100.0], [1.0]]]])  # [batch, head, tokens, dim]
-    k = torch.tensor([[[[1.0], [3.0]]]])
-    with fs.score_sizes(2) as sizes:
-        F.scaled_dot_product_attention(q, k, q, is_causal=True)
-        F.scaled_dot_product_attention(q, k, q, scale=0.5, is_causal=True)
-    assert F.scaled_dot_product_attention is real
-    # Token 0 sees key 0 only, so its score 100 × 3 with key 1 is not used.
-    assert sizes == [pytest.approx(100.0), pytest.approx(50.0)]
+def test_every_architecture_names_its_layers_and_mlp():
+    for arch in fs.ARCHITECTURES.values():
+        assert {"layers", "mlp_norm", "mlp_out", "components"} <= arch.keys()
+    assert fs.ARCHITECTURES["EleutherAI/pythia-70m"]["parallel"] is True
+    assert "parallel" not in fs.ARCHITECTURES["Qwen/Qwen2.5-0.5B"]
 
 
 def test_residual_rows_give_scores_shares_and_sums(toy):
@@ -189,7 +184,8 @@ def test_residual_rows_give_scores_shares_and_sums(toy):
     m64 = copy.deepcopy(toy).double()
     ids = [torch.tensor([[1, 2]]), torch.tensor([[3]])]
     rows, sums = fs.residual_rows(m64, ARCH, ids, 2)
-    assert rows[0] == {"kind": "scores", "max_abs_score": [0.0, 0.0]}  # the toy has no attention
+    # The toy has no attention.
+    assert rows[0] == {"kind": "scores", "max_abs_score": [0.0, 0.0], "mlp_sees": [0.0, 0.0]}
     assert [r["layer"] for r in rows[1:]] == [0, 1]
     assert 0 < rows[1]["top1_share_mean"] <= rows[1]["top2_share_mean"] <= 1
     assert sums[0][0].shape == (1, 4)
@@ -237,6 +233,13 @@ def test_measure_without_sweep_leaves_out_the_components(toy_measure):
     assert "component" not in {r["kind"] for r in rows}
 
 
+def test_measure_without_zeroed_leaves_out_the_zeroed_rows(toy_measure):
+    rows = []
+    fs.measure("toy/model", ["a bb"], rows.append, zeroed=False)
+    kinds = {r["kind"] for r in rows}
+    assert "zeroed" not in kinds and "component" in kinds
+
+
 def test_main_runs_controls_and_appends(toy_measure, monkeypatch, tmp_path):
     import json
 
@@ -252,6 +255,11 @@ def test_main_runs_controls_and_appends(toy_measure, monkeypatch, tmp_path):
     assert {r["model"] for r in rows[1:]} == {"toy/control"}
     assert "component" not in {r["kind"] for r in rows[1:]}
     assert rows[1]["texts"] == 2
+    assert "zeroed" in {r["kind"] for r in rows[1:]}
+    monkeypatch.setattr(sys, "argv", [*argv, "--no-zeroed"])
+    fs.main()
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    assert rows[-1]["kind"] == "move"  # the second run stops before the zeroed rows
 
 
 def test_main_needs_a_model(monkeypatch, tmp_path):

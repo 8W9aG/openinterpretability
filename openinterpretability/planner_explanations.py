@@ -40,7 +40,11 @@ UNIT_WEIGHT = 1.5  # an unstudied unit that an explanation needs
 
 
 def load_prompts(root: Path) -> list[dict]:
-    """The prompts under ``root``, one per non-empty line; none when the file is missing."""
+    """The prompts under ``root``, one per non-empty line; none when the file is missing.
+
+    Args:
+        root: Repository root that holds ``data/explanation-prompts.jsonl``.
+    """
     path = root / PROMPTS
     if not path.exists():
         return []
@@ -48,7 +52,13 @@ def load_prompts(root: Path) -> list[dict]:
 
 
 def explanation_slug(model: str, prompt: str, position: int = -1) -> str:
-    """``<model slug>/explanations/<prompt id>``: what an explanation draw claims."""
+    """``<model slug>/explanations/<prompt id>``: what an explanation draw claims.
+
+    Args:
+        model: The Hugging Face model identifier for the explanation.
+        prompt: The input prompt text that the explanation covers.
+        position: Token position explained in the prompt. Negative values count from the end.
+    """
     from openinterpretability.core.explanation_records import prompt_id
     from openinterpretability.core.identifiers import model_slug
 
@@ -56,6 +66,13 @@ def explanation_slug(model: str, prompt: str, position: int = -1) -> str:
 
 
 def _explain(model: str, prompt: str, why: str) -> Candidate:
+    """Build an ``explanation`` candidate for one model and prompt.
+
+    Args:
+        model: The Hugging Face model identifier to explain.
+        prompt: The prompt text passed to ``open-interpretability explain``.
+        why: Rationale explaining why this prompt was drawn.
+    """
     # Every value is quoted, and the prompt comes after `--`. So each value stays one
     # argument, whatever it holds (#4397).
     command = f"open-interpretability explain --model {shlex.quote(model)} -- {shlex.quote(prompt)}"
@@ -66,7 +83,15 @@ def _explain(model: str, prompt: str, why: str) -> Candidate:
 
 def explanation_candidates(states, claims: Sequence[str], root: Path, models: Sequence[str],
                            seed: int) -> list[Candidate]:  # fmt: skip
-    """New, stale and unit candidates (module docstring), leaving out claimed ones."""
+    """New, stale and unit candidates (module docstring), leaving out claimed ones.
+
+    Args:
+        states: Registry unit states keyed by slug.
+        claims: Claim texts and keys of open PRs and branches to filter out.
+        root: Repository root holding the wiki archive, prompts file, and ``pyproject.toml``.
+        models: Candidate model identifiers to pair with uncovered prompts.
+        seed: Seed for choosing one uncovered model-and-prompt pair.
+    """
     from openinterpretability.builder.explanation_pages import load_views
 
     views = load_views(root / DEFAULT_WIKI_DIR, states)
@@ -85,7 +110,13 @@ def explanation_candidates(states, claims: Sequence[str], root: Path, models: Se
 
 
 def unit_candidates(views, states, windows: dict) -> list[Candidate]:
-    """An attribution audit for each unstudied pole or head that an explanation cites."""
+    """An attribution audit for each unstudied pole or head that an explanation cites.
+
+    Args:
+        views: Loaded explanation views whose cited units are scanned.
+        states: Registry unit states keyed by slug, used to skip studied units.
+        windows: Configured scan window lengths in tokens, keyed by model name.
+    """
     from openinterpretability.builder.explanation_pages import UNIT_PAGE
     from openinterpretability.explain_groups import HEAD
     from openinterpretability.explain_plan import audit_command

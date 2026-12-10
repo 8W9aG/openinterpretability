@@ -32,6 +32,11 @@ def identify_command(wiki_dir: Path, out_dir: Path, only: str) -> None:
     """Match each model's wiring clusters to its stored circuit ids, and record the changes.
 
     It appends what changed to data/circuits/<model>.jsonl (openinterpretability/circuit_ids.py).
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
+        out_dir: Output directory for per-model circuit JSONL files.
+        only: Model slug filter, or empty string for every model.
     """
     from openinterpretability import circuit_ids
     from openinterpretability.builder.tree import build_tree
@@ -61,9 +66,16 @@ def identify_command(wiki_dir: Path, out_dir: Path, only: str) -> None:
 @click.option("--model", "only", default="", help="One model slug; default: every model.")
 @click.option("--device", default="cpu", show_default=True)
 def hubs_command(wiki_dir: Path, out_dir: Path, only: str, device: str) -> None:
-    """Record each hub center's output-weight norm against its layer (openinterpretability/hubs.py).
+    """Record each hub center's output-weight norm against its layer.
 
-    It appends one row per hub to data/hubs/<model>.jsonl. Only the weights are read.
+    It appends one row per hub to data/hubs/<model>.jsonl (openinterpretability/hubs.py).
+    Only the weights are read.
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
+        out_dir: Output directory for per-model hub JSONL files.
+        only: Model slug filter, or empty string for every model.
+        device: Compute device for loading model weights.
     """
     from openinterpretability import hubs
     from openinterpretability.builder.circuits import circuits_and_hubs
@@ -90,6 +102,13 @@ def hubs_command(wiki_dir: Path, out_dir: Path, only: str, device: str) -> None:
 
 
 def _model_runner(model: str, device: str, revision: str | None):
+    """Load a float32 model runner for circuit commands.
+
+    Args:
+        model: Hugging Face model identifier.
+        device: Compute device for the model runner.
+        revision: Model revision hash, or None for default.
+    """
     from openinterpretability.cli import _load_runner
 
     return _load_runner(model, device, "float32", revision)
@@ -111,7 +130,19 @@ def _model_runner(model: str, device: str, revision: str | None):
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def propose_command(model, circuit_id, task_file, explanation, agent_model, size, circuits_dir,
                     device, out):  # fmt: skip
-    """Write a task hypothesis: the circuit's cluster grown by attribution on the task."""
+    """Write a task hypothesis: the circuit's cluster grown by attribution on the task.
+
+    Args:
+        model: Hugging Face model identifier.
+        circuit_id: Circuit identifier from ``data/circuits``.
+        task_file: Path to the ``CircuitTask`` JSON input file.
+        explanation: Description of what the circuit members compute together.
+        agent_model: Name of the model that wrote the hypothesis.
+        size: Target member count after growing by attribution.
+        circuits_dir: Directory holding per-model circuit JSONL files.
+        device: Compute device for the model runner.
+        out: Output path for the ``CircuitHypothesis`` JSON file.
+    """
     from openinterpretability import circuit_ids
     from openinterpretability.circuit_review import propose
     from openinterpretability.core.circuit_records import CircuitTask
@@ -143,7 +174,14 @@ def propose_command(model, circuit_id, task_file, explanation, agent_model, size
 )
 @click.option("--device", default="auto", show_default=True)
 def review_command(hypothesis_file, probes_file, wiki_dir, device):
-    """Measure a hypothesis on the reviewer's probes, decide it, and archive the record."""
+    """Measure a hypothesis on the reviewer's probes, decide it, and archive the record.
+
+    Args:
+        hypothesis_file: Path to the ``CircuitHypothesis`` JSON input file.
+        probes_file: Path to the ``CircuitProbes`` JSON input file.
+        wiki_dir: Path to the experiment archive directory.
+        device: Compute device for the model runner.
+    """
     from openinterpretability.circuit_review import review
     from openinterpretability.core.circuit_records import (
         CircuitHypothesis,

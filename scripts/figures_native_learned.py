@@ -24,7 +24,11 @@ LABEL_ROOM = 280
 
 
 def shares(rows: list[dict]) -> Figure:
-    """Each arm's share VERIFIED, with its 95% interval, grouped by model."""
+    """Each arm's share VERIFIED, with its 95% interval, grouped by model.
+
+    Args:
+        rows: Paper result rows containing ``share`` entries.
+    """
     arms = [r for r in rows if r["kind"] == "share"]
     fig = Figure(
         [
@@ -66,7 +70,11 @@ def shares(rows: list[dict]) -> Figure:
 
 
 def layer(rows: list[dict]) -> Figure:
-    """Audits, and VERIFIED units to expect, to audit every unit of one GPT-2 layer once."""
+    """Audits, and VERIFIED units to expect, to audit every unit of one GPT-2 layer once.
+
+    Args:
+        rows: Paper result rows containing a ``layer`` budget entry.
+    """
     budget = next(r for r in rows if r["kind"] == "layer")
     fig = Figure(
         [
@@ -101,5 +109,9 @@ def layer(rows: list[dict]) -> Figure:
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:
-    """Return the paper's figures by file name."""
+    """Return the paper's figures by file name.
+
+    Args:
+        rows: Paper result rows for the native-vs-learned comparison.
+    """
     return {"shares.svg": shares(rows), "layer.svg": layer(rows)}

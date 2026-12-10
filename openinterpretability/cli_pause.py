@@ -30,7 +30,7 @@ from openinterpretability.core import pause
     help=f"Only show the pause. Exit {pause.EXIT_PAUSED} if there is one, else 0.",
 )
 def pause_command(reason, minutes, status):
-    """Stop new experiments on this machine; the ones that run go on to the end.
+    """Stop new experiments on this machine while running ones finish.
 
     While the pause lasts, `open-interpretability next` draws nothing and
     scripts/experiment-loop.sh waits. See docs/experiments.md.
@@ -38,6 +38,11 @@ def pause_command(reason, minutes, status):
     While a pause stands, a bare `pause` only shows it and exits 75, like
     `--status`, so a check by mistake doesn't extend it (#6839). Give --for or
     --reason to replace a standing pause.
+
+    Args:
+        reason: Why new experiments wait.
+        minutes: Minutes until the pause ends by itself.
+        status: Show the active pause without changing it, and exit 75 if paused.
     """
     current = pause.read()
     if status or (current and reason is None and minutes is None):

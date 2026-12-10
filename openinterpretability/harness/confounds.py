@@ -39,6 +39,13 @@ class ConfoundAccumulator:
 
     @staticmethod
     def _add(store: dict[str, torch.Tensor], keys: torch.Tensor, values: torch.Tensor) -> None:
+        """Accumulate per-key counts and summed pole strengths into ``store``.
+
+        Args:
+            store: Mapping holding running ``"n"`` count and ``"s"`` strength tensors.
+            keys: Integer bin indices (token IDs or positions) for each observation.
+            values: Pole strengths aligned with ``keys``.
+        """
         if keys.numel() == 0:
             return
         for name, weights in (("n", torch.ones_like(values)), ("s", values)):
@@ -53,7 +60,13 @@ class ConfoundAccumulator:
                 current[: counts.numel()] += counts
 
     def update(self, ids: torch.Tensor, positions: torch.Tensor, strengths: torch.Tensor) -> None:
-        """Add a batch of token ids, positions and strengths."""
+        """Add a batch of token ids, positions and strengths.
+
+        Args:
+            ids: Token IDs for each counted token in the batch.
+            positions: Sequence positions for each counted token in the batch.
+            strengths: Pole strengths aligned with ``ids`` and ``positions``.
+        """
         values = strengths.double()
         self._add(self.token, ids.long(), values)
         self._add(self.position, positions.long(), values)
@@ -62,6 +75,11 @@ class ConfoundAccumulator:
         )
 
     def _r2(self, store: dict[str, torch.Tensor]) -> float:
+        """Return the share of variance explained by group means in ``store``.
+
+        Args:
+            store: Mapping holding per-group ``"n"`` counts and ``"s"`` strength sums.
+        """
         n, s, ss = (float(x) for x in self.total)
         if n == 0:
             return 0.0
@@ -71,7 +89,12 @@ class ConfoundAccumulator:
         return min(1.0, max(0.0, between / total)) if total > 1e-12 else 0.0
 
     def finalize(self, tokenizer: Any, min_count: int = 3) -> ConfoundProfile:
-        """The confound profile of everything added (see the module docstring)."""
+        """The confound profile of everything added (see the module docstring).
+
+        Args:
+            tokenizer: Tokenizer used to decode trigger token IDs, or ``None`` for string IDs.
+            min_count: Minimum count required for a token to enter trigger stats or Spearman.
+        """
         if not self.token:
             return ConfoundProfile(
                 token_r2=0.0,
@@ -82,6 +105,7 @@ class ConfoundAccumulator:
                 position_means=[],
             )
         n, s = self.token["n"], self.token["s"]
+        # Filter to tokens seen at least min_count times so rare singletons do not skew rankings.
         frequent = (n >= min_count).nonzero().flatten()
         means = s[frequent] / n[frequent]
         order = means.argsort(descending=True)[:MAX_TRIGGER_TOKENS]
@@ -119,6 +143,13 @@ def baseline_predictions(
 
     Like the unit's own peak, a baseline doesn't read the first token when
     ``skip_first`` (protocol 0.8).
+
+    Args:
+        profile: Confound profile supplying trigger tokens and position means.
+        tokenizer: Tokenizer used to encode each text.
+        texts: Probe texts to classify under each trivial baseline.
+        threshold: Mean-strength cutoff defining trigger tokens and hot positions.
+        skip_first: Whether to skip the first token of each probe.
     """
     triggers = {t.token_id for t in profile.trigger_tokens if t.mean_strength >= threshold}
     hot_positions = {p for p, m in enumerate(profile.position_means) if m >= threshold}
@@ -140,6 +171,11 @@ def length_predictions(
     randomly initialised GPT-2, two units were VERIFIED that way (issue #3525). Tokens are
     counted as the unit reads them, so the first is left out when ``skip_first``. It is a
     proposed confound baseline: ``scripts/protocol_mix.py`` measures what it would change.
+
+    Args:
+        tokenizer: Tokenizer used to count each text's tokens.
+        texts: Probe texts to score by token length.
+        skip_first: Whether to exclude the first token from each length count.
     """
     lengths = [
         len(tokenizer([text], return_tensors="pt")["input_ids"][0]) - int(skip_first)
@@ -158,6 +194,11 @@ def length_ratio(probes: Sequence[Any], tokenizer, skip_first: bool) -> float | 
 
     The groups are the probes expected active and those expected inactive. Tokens are
     counted as the unit reads them. ``None`` when a group is empty.
+
+    Args:
+        probes: Probes partitioned by ``expected_active``.
+        tokenizer: Tokenizer used to count each probe's tokens.
+        skip_first: Whether to exclude the first token from each length count.
     """
     groups: dict[bool, list[int]] = {True: [], False: []}
     for probe in probes:
@@ -170,7 +211,13 @@ def length_ratio(probes: Sequence[Any], tokenizer, skip_first: bool) -> float | 
 
 
 def length_warning(probes: Sequence[Any], tokenizer, skip_first: bool) -> str | None:
-    """A warning when the two probe groups differ in length by more than LENGTH_RATIO_WARN."""
+    """A warning when the two probe groups differ in length by more than LENGTH_RATIO_WARN.
+
+    Args:
+        probes: Probes partitioned by ``expected_active``.
+        tokenizer: Tokenizer used to count each probe's tokens.
+        skip_first: Whether to exclude the first token from each length count.
+    """
     ratio = length_ratio(probes, tokenizer, skip_first)
     if ratio is None or ratio <= LENGTH_RATIO_WARN:
         return None

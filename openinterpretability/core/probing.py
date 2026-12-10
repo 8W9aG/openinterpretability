@@ -22,14 +22,47 @@ from openinterpretability.core.strict import StrictModel, UnitFloat
 
 ProbeSite = Literal["mlp_hidden", "residual"]
 
+LOW_FPR = 0.01
+"""The false-positive rate at which recall is read.
+
+It is the metric of docs/literature/activation-probes-few-positives.md.
+"""
+
+THIN_POSITIVES = 50
+"""Below this many held-out positive tokens, a comparison's scores are too thin to read."""
+
+BOOTSTRAP_LEVEL = 0.95
+"""The coverage of each bootstrap interval."""
+
+BOOTSTRAP_RESAMPLES = 1000
+"""The default number of bootstrap resamples of the held-out documents."""
+
+
+class Interval(StrictModel):
+    """A percentile bootstrap interval over the held-out documents."""
+
+    low: UnitFloat
+    high: UnitFloat
+
 
 class ProbeScore(StrictModel):
-    """How well a score separates the held-out tokens' labels."""
+    """How well a score separates the held-out tokens' labels.
+
+    The intervals and the recall are ``None`` in reports written before #3537.
+    """
 
     balanced_accuracy: UnitFloat = Field(
         description="At the threshold that maximises balanced accuracy on the training tokens."
     )
     auroc: UnitFloat
+    recall_at_low_fpr: UnitFloat | None = Field(
+        default=None,
+        description="The share of held-out positives that score above the cut that at most "
+        "LOW_FPR (1%) of the held-out negatives pass. Nothing is fitted.",
+    )
+    balanced_accuracy_interval: Interval | None = None
+    auroc_interval: Interval | None = None
+    recall_at_low_fpr_interval: Interval | None = None
 
 
 class NeuronScore(ProbeScore):
@@ -42,6 +75,14 @@ class NeuronScore(ProbeScore):
         description="Counting a token as the concept when the pole is active at the line, "
         "as a review reads a probe: nothing is fitted."
     )
+    recall_at_line: UnitFloat | None = Field(
+        default=None, description="The share of held-out positives active at the line."
+    )
+    false_positive_rate_at_line: UnitFloat | None = Field(
+        default=None, description="The share of held-out negatives active at the line."
+    )
+    balanced_accuracy_at_line_interval: Interval | None = None
+    recall_at_line_interval: Interval | None = None
     rank: int = Field(
         ge=1,
         description="The neuron's rank among the layer's by standardised class-mean "
@@ -73,7 +114,25 @@ class SparsePoint(StrictModel):
     includes_neuron: bool = Field(description="The audited neuron is among the k.")
 
 
-SteeredDirection = Literal["mass_mean", "logistic", "pole"]
+SteeredDirection = Literal["mass_mean", "logistic", "pole", "random", "random_cov"]
+
+RANDOM_DIRECTIONS = 10
+"""How many random directions of each kind ``probe-compare --intervene`` steers by default.
+
+The two kinds are the control: uniform on the sphere, and drawn from the covariance of the
+clean activations at the layer (#9231).
+"""
+
+
+class NextTokenShift(StrictModel):
+    """The mean change in the log-probability of the text's own next token under one edit.
+
+    Only held-out positions with a next token in their window count. A change that
+    is much larger on the positive tokens than on the negatives is specific to the concept.
+    """
+
+    positive: float = Field(description="Mean change, in nats, on the positive tokens.")
+    negative: float = Field(description="Mean change, in nats, on the negative tokens.")
 
 
 class DirectionEffect(StrictModel):
@@ -86,7 +145,13 @@ class DirectionEffect(StrictModel):
 
     direction: SteeredDirection = Field(
         description="mass_mean and logistic: the residual probes fitted at the layer; "
-        "pole: the pole's signed output weights."
+        "pole: the pole's signed output weights; random: a random unit direction, the control; "
+        "random_cov: a random direction drawn from the clean activations' covariance at the "
+        "layer, the stronger control."
+    )
+    seed: int | None = Field(
+        default=None,
+        description="The seed of a random or random_cov direction; None for the others.",
     )
     cosine_to_mass_mean: float = Field(ge=-1.0, le=1.0)
     termination_gap: float = Field(
@@ -105,6 +170,11 @@ class DirectionEffect(StrictModel):
     termination_kl: float = Field(ge=0.0, description="Mean next-token KL from the clean run.")
     raise_kl: float = Field(ge=0.0)
     lower_kl: float = Field(ge=0.0)
+    termination_next: NextTokenShift | None = Field(
+        default=None, description="What projecting the direction out does to the next token."
+    )
+    raise_next: NextTokenShift | None = Field(default=None)
+    lower_next: NextTokenShift | None = Field(default=None)
 
 
 class CausalTests(StrictModel):
@@ -139,12 +209,23 @@ class ProbeComparison(StrictModel):
     train_source: str
     test_source: str
     window_tokens: int = Field(gt=0)
+    random_init_seed: int | None = Field(
+        default=None,
+        description="None: the model's trained weights. Otherwise the seed of the fresh "
+        "weights (from_config) that every probe and the pole index read: the random-init floor.",
+    )
     seed: int
     l2: float = Field(ge=0.0, description="Logistic penalty on standardised features.")
     train_positive: int = Field(ge=0)
     train_negative: int = Field(ge=0)
     test_positive: int = Field(ge=0)
     test_negative: int = Field(ge=0)
+    bootstrap_resamples: int | None = Field(
+        default=None,
+        ge=1,
+        description="Resamples of the held-out documents behind each interval; None in "
+        "reports written before #3537.",
+    )
     neuron: NeuronScore
     sites: list[SiteProbes]
     sparse: list[SparsePoint]
@@ -156,6 +237,16 @@ class ProbeComparison(StrictModel):
     causal: CausalTests | None = Field(
         default=None, description="The steering and projection tests; None if not run."
     )
+
+    @property
+    def thin(self) -> bool:
+        """True when the held-out set has fewer than THIN_POSITIVES positive tokens.
+
+        >>> row = ProbeComparison.model_construct(test_positive=15)
+        >>> row.thin
+        True
+        """
+        return self.test_positive < THIN_POSITIVES
 
 
 class ConceptSource(StrictModel):

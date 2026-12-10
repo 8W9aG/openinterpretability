@@ -59,6 +59,19 @@ def pole_effects(
     The estimate is attribution patching of single-pole mean ablation
     (openinterpretability/pole_effects.py). --check measures some poles exactly and reports the
     Spearman correlation with the estimate.
+
+    Args:
+        model_name: Hugging Face model ID to analyze.
+        corpus: Path to the corpus file used to draw evaluation windows.
+        windows: Number of windows to fit pole means on and test on.
+        window_tokens: Token length of each window.
+        batch: Batch size for model forward and backward passes.
+        seed: Random seed for drawing windows and check samples.
+        top: Number of top poles to keep in the output table.
+        check: Number of poles to measure exactly for Spearman correlation.
+        out: Output JSON path. Defaults to ``data/pole-effects/<model>.json``.
+        device: Device string for loading the model.
+        dtype: Floating-point dtype name for loading the model.
     """
     from openinterpretability import __version__
     from openinterpretability.cli import _load_runner
@@ -97,7 +110,17 @@ def pole_effects(
 
 
 def _check(runner, fit, test, effects, n: int, seed: int, batch: int) -> dict:
-    """Measure ``n`` poles exactly, half from the estimate's top 1% and half uniform."""
+    """Measure ``n`` poles exactly, half from the estimate's top 1% and half uniform.
+
+    Args:
+        runner: Loaded model runner for exact ablation passes.
+        fit: Token windows used to compute pole mean activations.
+        test: Token windows used to measure loss changes.
+        effects: Mapping from ``(layer, pole)`` to estimated effect tensors.
+        n: Total number of poles to measure exactly.
+        seed: Random seed for sampling checked poles.
+        batch: Batch size for exact loss evaluation.
+    """
     import torch
 
     from openinterpretability.core.stats import spearman

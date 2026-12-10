@@ -231,3 +231,61 @@ def test_duckdb_helpers_close_connections_and_survive_fork(tmp_path, monkeypatch
         timeout=180,
     )
     assert fork_check.returncode == 0, fork_check.stderr
+
+
+class _Node:
+    """A test item with at most one ``timeout`` marker."""
+
+    def __init__(self, *args):
+        self.marker = pytest.mark.timeout(*args).mark if args else None
+
+    def get_closest_marker(self, name):
+        return self.marker if name == "timeout" else None
+
+
+class _Config:
+    def __init__(self, limit):
+        self.limit = limit
+
+    def getini(self, name):
+        assert name == "timeout"
+        return self.limit
+
+
+@pytest.mark.parametrize(
+    ("node", "ini", "want"),
+    [
+        (_Node(600), "180", 600.0),  # the test's own limit wins (#8956)
+        (_Node(), "180", 180.0),  # no marker: the ini's limit
+        (_Node(), "", None),  # no limit at all
+    ],
+)
+def test_the_crash_dump_follows_a_tests_own_timeout(node, ini, want):
+    from tests.conftest import timeout_of
+
+    assert timeout_of(node, _Config(ini)) == want
+
+
+def test_a_marker_with_no_seconds_uses_the_ini_limit():
+    from tests.conftest import timeout_of
+
+    node = _Node()
+    node.marker = pytest.mark.timeout.mark  # @pytest.mark.timeout with no arguments
+    assert timeout_of(node, _Config("180")) == 180.0
+
+
+def test_registry_stats_rows_enforces_strict_zip():
+    from openinterpretability.builder.registry_stats import _rows
+
+    class _BadCursor:
+        description = [("a",), ("b",)]
+
+        def fetchall(self):
+            return [(1,)]
+
+    class _BadCon:
+        def execute(self, sql):
+            return _BadCursor()
+
+    with pytest.raises(ValueError, match="shorter"):
+        _rows(_BadCon(), "SELECT 1")

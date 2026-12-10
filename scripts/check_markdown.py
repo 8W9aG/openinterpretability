@@ -57,6 +57,9 @@ def style_problems(files: list[Path]) -> list[str]:
     """One line for each PyMarkdown finding in ``files``. PyMarkdown errors raise.
 
     The working directory is the repository root, where `.pymarkdown.yml` is.
+
+    Args:
+        files: Markdown file paths to scan.
     """
     if not files:
         return []
@@ -82,6 +85,9 @@ def in_maths(finding: str) -> bool:
 
     PyMarkdown has no maths extension, so ``$W_{:,i}$ and $u_i$`` looks like emphasis with
     underscores. Such a finding is not a style problem.
+
+    Args:
+        finding: One PyMarkdown output line to classify.
     """
     match = FINDING.match(finding)
     if not match or match.group(4).lower() not in EMPHASIS:
@@ -95,7 +101,11 @@ def in_maths(finding: str) -> bool:
 
 
 def outside_fences(text: str) -> list[str]:
-    """The lines of ``text`` that are not part of a fenced code block."""
+    """The lines of ``text`` that are not part of a fenced code block.
+
+    Args:
+        text: Markdown document text to filter.
+    """
     lines = []
     fence = None
     for line in text.splitlines():
@@ -112,7 +122,11 @@ def outside_fences(text: str) -> list[str]:
 
 
 def heading_anchors(text: str) -> set[str]:
-    """The `#anchor` of each heading in ``text``, with the GitHub rules for duplicates."""
+    """The `#anchor` of each heading in ``text``, with the GitHub rules for duplicates.
+
+    Args:
+        text: Markdown document text to scan for headings.
+    """
     anchors = set()
     seen: Counter[str] = Counter()
     for line in outside_fences(text):
@@ -129,6 +143,9 @@ def github_slug(heading: str) -> str:
     """The anchor GitHub gives ``heading``, before it numbers duplicates.
 
     GitHub lowercases the text and removes punctuation. Each space becomes a hyphen.
+
+    Args:
+        heading: Heading text without leading hashes.
     """
     text = HEADING_LINK.sub(r"\1", heading).replace("`", "").replace("*", "")
     text = re.sub(r"[^\w\- ]", "", text.strip().lower())
@@ -136,7 +153,11 @@ def github_slug(heading: str) -> str:
 
 
 def link_targets(text: str) -> list[str]:
-    """Each inline link, image or reference definition target in the prose of ``text``."""
+    """Each inline link, image or reference definition target in the prose of ``text``.
+
+    Args:
+        text: Markdown document text to scan for link targets.
+    """
     targets = []
     for line in outside_fences(text):
         line = CODE_SPAN.sub("", line)  # `[a](b)` in a code span is not a link
@@ -151,6 +172,9 @@ def link_problems(files: list[Path]) -> list[str]:
     """One line for each relative link in ``files`` to a missing file or heading.
 
     External links are not checked: a host that is down must not fail lint.
+
+    Args:
+        files: Markdown file paths whose relative links to check.
     """
     problems = []
     for path in files:

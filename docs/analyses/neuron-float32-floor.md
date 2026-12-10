@@ -28,14 +28,14 @@ The GPT-2 row leaves out the 2 records under "Limits". Its numbers are all below
 
 ## The floor
 
-`[tool.openinterpretability.reproduce_floor]` in `pyproject.toml` gives a model an absolute floor. `reproduce` adds it to the tolerance of each neuron pole of that model: `0.001 × scale + 0.01 × |recorded| + floor`. Pythia-70m's floor is 0.01, about twice the largest move above. Other models have no floor. Heads keep `HEAD_TOLERANCE`.
+`reproduce` adds a floor to the tolerance of each neuron pole: `0.001 × scale + 0.01 × |recorded| + floor`. Heads keep `HEAD_TOLERANCE`. This page first set Pythia-70m's floor to 0.01, about twice the largest move above, in `[tool.openinterpretability.reproduce_floor]`. Since #8595, `reproduce` computes each layer's floor from the model's attention scores, and that table is gone. [`float32-floor-fit.md`](float32-floor-fit.md) gives the rule and its test on four models. Pythia-70m's layer 5 now has a floor of 0.0136, and its layer 4 a floor of 0.0038.
 
-At the peak of a negative pole (0.17), the tolerance is then 0.012, or 7%. So a 10% edit of the peak still fails. At a positive pole's peak of 1, it is 2.1%.
+At the peak of a negative pole (0.17), layer 5's tolerance is then 0.0156, or 9%. So a 10% edit of the peak still fails.
 
 ## Limits
 
-- One machine re-measured. Another CPU or GPU can round differently. The float64 column bounds how far a float32 result can stray, and the floor doubles the largest move.
-- Only 15 Pythia-70m negative poles exist. A pole that moves by more than 0.01 would still fail, and its record would show how far it moved.
+- One machine re-measured. Another CPU or GPU can round differently. The float64 column bounds how far a float32 result can stray, and the computed floor is at least 1.5 times the largest excess (#8595).
+- Only 15 Pythia-70m negative poles exist. A pole that moves by more than its layer's floor would still fail, and its record would show how far it moved.
 - Two GPT-2 records move for other reasons, and the floor does not cover them:
   - L3/N2838 (negative) was recorded on MPS. It is 0.0013 from float64, but float32 on this CPU is within 0.000001 of float64. So the recording, not the CPU, moved.
   - L11/N1071 (negative, protocol 0.8, signed) records activations of up to 3.7. A negative GELU pole can't be more than 0.17. Its activations were measured under another rule, and none agree with the values measured here.

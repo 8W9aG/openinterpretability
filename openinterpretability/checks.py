@@ -14,8 +14,8 @@ checks enforce that:
 4. With ``base_ref``: existing experiment pages were not deleted, or edited outside
    their Discussion section, except to remove what a takedown covers. Archived records
    were not touched (write-once). A type change, such as a file that becomes a symbolic
-   link, counts as an edit. No generated index (``README.md``) was committed.
-   Records added since then name their agents in canonical spelling
+   link, counts as an edit. No generated index (``README.md``) was committed. Records
+   added since then name their agents in canonical spelling
    (``openinterpretability.core.agent_names``) and have one shape of model fields
    (``_check_model_fields``).
 5. The errata file (``wiki/errata.jsonl``) and the takedown file (``wiki/takedowns.jsonl``)
@@ -42,13 +42,42 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from pydantic import ValidationError
-
-from openinterpretability.builder.wiki import _read_front_matter, archive_path
+from openinterpretability.checks_helpers import (
+    _check_draws as _check_draws,
+)
+from openinterpretability.checks_helpers import (
+    _check_ledger as _check_ledger,
+)
+from openinterpretability.checks_helpers import (
+    _check_legacy as _check_legacy,
+)
+from openinterpretability.checks_helpers import (
+    _check_no_links as _check_no_links,
+)
+from openinterpretability.checks_helpers import (
+    _check_pages as _check_pages,
+)
+from openinterpretability.checks_helpers import (
+    _check_records as _check_records,
+)
+from openinterpretability.checks_helpers import (
+    _check_stops as _check_stops,
+)
+from openinterpretability.checks_helpers import (
+    _check_supersedes as _check_supersedes,
+)
+from openinterpretability.checks_helpers import (
+    _chosen as _chosen,
+)
+from openinterpretability.checks_helpers import (
+    _load as _load,
+)
+from openinterpretability.checks_helpers import (
+    _scope as _scope,
+)
 from openinterpretability.circuit_checks import check_circuits
 from openinterpretability.core.agent_names import spelling_problem
 from openinterpretability.core.answer_records import check_answers
@@ -56,7 +85,6 @@ from openinterpretability.core.explanation_records import check_explanations
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.errata_checks import check_errata
-from openinterpretability.page_checks import front_matter_problems
 from openinterpretability.priorities import check_priorities
 from openinterpretability.signing import (
     ALLOWED_SIGNERS,
@@ -66,7 +94,6 @@ from openinterpretability.signing import (
     verify_record,
 )
 from openinterpretability.takedown_checks import check_takedowns, page_redaction_ok
-from openinterpretability.verdict_regression import verdict_drift
 
 DISCUSSION_HEADING = "## Discussion"
 LEGACY_AUDITS_DIR = Path("audits")
@@ -106,7 +133,12 @@ class CheckReport:
         return not self.problems
 
     def add(self, path: Path, message: str) -> None:
-        """Record a problem with ``path``."""
+        """Record a problem with ``path``.
+
+        Args:
+            path: File that failed a check.
+            message: Description of the check failure.
+        """
         self.problems.append(Problem(Path(path), message))
 
 
@@ -117,7 +149,14 @@ def check_registry(
     legacy_audits_dir: Path = LEGACY_AUDITS_DIR,
     allowed_signers: Path = ALLOWED_SIGNERS,
 ) -> CheckReport:
-    """Run every registry check on ``wiki_dir`` (see the module docstring)."""
+    """Run every registry check on ``wiki_dir`` (see the module docstring).
+
+    Args:
+        wiki_dir: Registry root directory to check.
+        base_ref: Base git reference for branch-only checks, or None to check all files.
+        legacy_audits_dir: Retired audits directory that must contain no JSON records.
+        allowed_signers: File of SSH public keys allowed to sign records.
+    """
     report = CheckReport()
     wiki_dir = Path(wiki_dir)
     _check_legacy(Path(legacy_audits_dir), report)
@@ -155,6 +194,10 @@ def _branch_changes(wiki_dir: Path, base_ref: str) -> list[tuple[str, Path]]:
 
     The list includes uncommitted changes and untracked wiki files, because agents run the
     check before they commit. Untracked files elsewhere are scratch files, so it omits them.
+
+    Args:
+        wiki_dir: Registry root directory whose untracked files count as additions.
+        base_ref: Base git reference to compare ``HEAD`` against.
     """
     base = _git("merge-base", base_ref, "HEAD").strip()
     changes = []
@@ -165,170 +208,12 @@ def _branch_changes(wiki_dir: Path, base_ref: str) -> list[tuple[str, Path]]:
     return changes + [("A", Path(name)) for name in untracked.splitlines()]
 
 
-def _scope(changes: list[tuple[str, Path]], wiki_dir: Path) -> set[Path] | None:
-    """Return the wiki files to check, or ``None`` for all of them.
-
-    All of them means a change outside the wiki, which can change how any old record reads.
-    A changed page brings in its record, because their front matter and values must agree.
-    """
-    if not all(path.is_relative_to(wiki_dir) for _, path in changes):
-        return None
-    scope = set()
-    for status, path in changes:
-        if status != "D":
-            scope.add(path)
-            if path.suffix == ".md":
-                scope.add(path.with_suffix(".json"))
-    return scope
-
-
-def _chosen(paths: Iterable[Path], scope: set[Path] | None) -> Iterator[Path]:
-    """Yield the ``paths`` in ``scope``, or every path if ``scope`` is ``None``."""
-    return (path for path in paths if scope is None or path in scope)
-
-
-def _check_no_links(wiki_dir: Path, report: CheckReport, scope: set[Path] | None) -> None:
-    """Fail each symbolic link in ``wiki_dir``.
-
-    The checks and the site builder read a link's target. A link can then change what an
-    archived file says, and git does not show the change as an edit of the file.
-    """
-    if wiki_dir.is_dir():
-        for path in _chosen(sorted(wiki_dir.rglob("*")), scope):
-            if path.is_symlink():
-                report.add(path, "wiki files must be regular files, not symbolic links")
-
-
-def _check_legacy(audits_dir: Path, report: CheckReport) -> None:
-    if audits_dir.is_dir():
-        for path in sorted(audits_dir.rglob("*.json")):
-            report.add(
-                path,
-                "audits/ is retired; experiments live in wiki/experiments/. Run "
-                "`open-interpretability wiki --import-dir audits`, then delete audits/",
-            )
-
-
-def _check_records(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
-    root = experiments_dir(wiki_dir)
-    if not root.is_dir():
-        return
-    for path in _chosen(sorted(root.rglob("*.json")), scope):
-        report.records += 1
-        record = _load(path)
-        if record is None:
-            report.add(path, "invalid experiment record")
-            continue
-        if record.verdict is None:
-            report.add(
-                path, "experiment record has no verdict; run `open-interpretability verify` first"
-            )
-            continue
-        expected = archive_path(wiki_dir, record)
-        if path != expected:
-            report.add(path, f"experiment record belongs at {expected}")
-        _check_supersedes(path, record, report)
-        drift = verdict_drift(record)
-        if drift:
-            report.add(path, drift)
-        page = path.with_suffix(".md")
-        if not page.exists():
-            report.add(path, "experiment record has no page; run `open-interpretability wiki`")
-            continue
-        for problem in front_matter_problems(_read_front_matter(page), record):
-            report.add(page, problem)
-
-
-def _check_draws(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
-    """Recorded unauditable draws (wiki/draws/) parse and sit where they belong."""
-    from pydantic import ValidationError
-
-    from openinterpretability.core.draws import UnauditableDraw, draw_files, draw_path
-
-    for path in _chosen(draw_files(wiki_dir), scope):
-        report.draws += 1
-        try:
-            draw = UnauditableDraw.model_validate_json(path.read_bytes())
-        except ValidationError:
-            report.add(path, "invalid draw record")
-            continue
-        if draw.provenance.selection != "random":
-            report.add(path, "only random draws are recorded")
-        if path != draw_path(wiki_dir, draw):
-            report.add(path, f"draw record belongs at {draw_path(wiki_dir, draw)}")
-
-
-def _check_ledger(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
-    """Draw-ledger entries (wiki/ledger/) parse and sit where they belong."""
-    from pydantic import ValidationError
-
-    from openinterpretability.core.ledger import DrawEntry, ledger_files, ledger_path
-
-    for path in _chosen(ledger_files(wiki_dir), scope):
-        report.ledger += 1
-        try:
-            entry = DrawEntry.model_validate_json(path.read_bytes())
-        except ValidationError:
-            report.add(path, "invalid ledger entry")
-            continue
-        if path != ledger_path(wiki_dir, entry):
-            report.add(path, f"ledger entry belongs at {ledger_path(wiki_dir, entry)}")
-
-
-def _check_stops(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
-    """Recorded stops of chosen units (wiki/stops/) parse, sit where they belong and have a page."""
-    from pydantic import ValidationError
-
-    from openinterpretability.core.draws import ChosenStop, stop_files, stop_path
-
-    for path in _chosen(stop_files(wiki_dir), scope):
-        report.stops += 1
-        try:
-            stop = ChosenStop.model_validate_json(path.read_bytes())
-        except ValidationError:
-            report.add(path, "invalid stop record")
-            continue
-        if stop.provenance.selection == "random":
-            report.add(path, "a random draw belongs in wiki/draws/")
-        if path != stop_path(wiki_dir, stop):
-            report.add(path, f"stop record belongs at {stop_path(wiki_dir, stop)}")
-        if not path.with_suffix(".md").exists():
-            report.add(path, "stop record has no page")
-
-
-def _check_supersedes(path: Path, record: AuditRecord, report: CheckReport) -> None:
-    revises = record.submission.supersedes
-    if revises is None:
-        return
-    if revises >= path.stem:  # ids are UTC timestamps, so they sort chronologically
-        report.add(path, f"supersedes {revises}, which is not an earlier experiment")
-    elif not path.with_name(f"{revises}.json").exists():
-        report.add(path, f"supersedes {revises}, but this unit has no such experiment")
-
-
-def _check_pages(wiki_dir: Path, report: CheckReport, scope: set[Path] | None = None) -> None:
-    root = experiments_dir(wiki_dir)
-    if not root.is_dir():
-        return
-    for page in _chosen(sorted(root.rglob("*.md")), scope):
-        if page.name == "README.md":
-            continue
-        report.pages += 1
-        try:
-            ok = bool(_read_front_matter(page))
-        except ValueError:
-            ok = False
-        if ok is False:
-            report.add(page, "experiment page has no valid front matter")
-        if not page.with_suffix(".json").exists():
-            report.add(page, f"missing experiment record {page.with_suffix('.json').name}")
-    for sig in _chosen(sorted(root.rglob("*.json.sig")), scope):
-        if not sig.with_suffix("").exists():
-            report.add(sig, f"signature for a missing record {sig.with_suffix('').name}")
-
-
 def _agent_names(record: AuditRecord) -> dict[str, str | None]:
-    """The agent model names in ``record``, by the name of their field."""
+    """The agent model names in ``record``, by the name of their field.
+
+    Args:
+        record: Parsed experiment record.
+    """
     scores = record.verdict.explanation_scores if record.verdict else None
     return {
         "submitting_agent_model": record.submission.submitting_agent_model,
@@ -343,6 +228,10 @@ def _check_agent_names(paths: list[Path], report: CheckReport) -> None:
     Then the site shows one model as one agent. Older records keep their spellings,
     because they are signed. The build maps them. A follow-up such as ``reevaluate`` copies
     names from an older record of its unit, so a name that the unit already has passes.
+
+    Args:
+        paths: Changed experiment JSON files to check.
+        report: Report that collects failed checks.
     """
     new = set(paths)
     for path in paths:
@@ -369,6 +258,10 @@ def _check_model_fields(paths: list[Path], report: CheckReport) -> None:
     Older records keep their shape, because they are signed. The build fills in their
     widths. A re-review copies the submission of an older record, so a null value that
     the unit already has passes.
+
+    Args:
+        paths: Changed experiment JSON files to check.
+        report: Report that collects failed checks.
     """
     new = set(paths)
     for path in paths:
@@ -399,30 +292,38 @@ def _check_model_fields(paths: list[Path], report: CheckReport) -> None:
                 report.add(path, f"{name} is null; record it with `open-interpretability audit`")
 
 
-def _load(path: Path) -> AuditRecord | None:
-    try:
-        return AuditRecord.model_validate_json(path.read_bytes())
-    except ValidationError:
-        return None
-
-
 def _git(*args: str) -> str:
+    """Run ``git`` with ``args`` and return its decoded standard output.
+
+    Args:
+        *args: Arguments passed after ``git``.
+    """
     return subprocess.run(["git", *args], check=True, capture_output=True).stdout.decode()
 
 
 def _check_write_once(
     wiki_dir: Path, base_ref: str, changes: list[tuple[str, Path]], report: CheckReport
 ) -> None:
+    """Check that archived records, signatures, and non-Discussion sections stay unchanged.
+
+    Args:
+        wiki_dir: Registry root directory.
+        base_ref: Base git reference used to read the prior page text.
+        changes: ``(status, path)`` pairs from the current branch.
+        report: Report that collects failed checks.
+    """
     for status, path in changes:
         if not path.is_relative_to(wiki_dir):
             continue
         if status not in {"A", "D"}:
             status = "M"  # a type change (T) or any other status also edits the file
         if path.suffix == ".json" and status in {"D", "M"}:
-            report.add(path, "archived experiment records are write-once")
+            message = "archived experiment records are write-once"
+            report.add(path, _restore_hint(message, status, base_ref, path))
             continue
         if path.name.endswith(".json.sig") and status in {"D", "M"}:
-            report.add(path, "record signatures are write-once")
+            message = "record signatures are write-once"
+            report.add(path, _restore_hint(message, status, base_ref, path))
             continue
         if path.name == "README.md":
             if status == "A":
@@ -431,7 +332,8 @@ def _check_write_once(
         if path.suffix != ".md":
             continue
         if status == "D":
-            report.add(path, "experiment pages are write-once and must not be deleted")
+            message = "experiment pages are write-once and must not be deleted"
+            report.add(path, _restore_hint(message, status, base_ref, path))
         elif status == "M":
             before = _git("show", f"{base_ref}:{path.as_posix()}")
             after = path.read_bytes().decode()
@@ -443,6 +345,27 @@ def _check_write_once(
                 )
 
 
+def _restore_hint(message: str, status: str, base_ref: str, path: Path) -> str:
+    """Return ``message``, plus how to restore the file when the branch deletes it.
+
+    A branch can delete files by accident. An example is a commit from an old index on
+    a newer parent (#10543). The hint tells the author that the branch, not the base,
+    removed the file.
+
+    Args:
+        message: The write-once failure message.
+        status: The git status of ``path`` on the branch (``D`` for a deletion).
+        base_ref: Base git reference that still has the file.
+        path: The file that failed the check.
+    """
+    if status != "D":
+        return message
+    return (
+        f"{message}; this branch deletes a file that {base_ref} has. If the deletion is "
+        f"not intended, restore the file: `git checkout {base_ref} -- {path.as_posix()}`"
+    )
+
+
 def _check_new_signatures(
     changes: list[tuple[str, Path]], allowed_signers: str, report: CheckReport
 ) -> None:
@@ -450,6 +373,11 @@ def _check_new_signatures(
 
     A signature outside its key's validity window is not a failure here: ``reproduce``
     then runs the record, as for an unsigned one.
+
+    Args:
+        changes: ``(status, path)`` pairs from the current branch.
+        allowed_signers: Contents of the allowed-signers file from the base branch.
+        report: Report that collects failed checks.
     """
     for status, path in changes:
         if (
@@ -471,6 +399,10 @@ def changed_records(wiki_dir: Path, base_ref: str) -> list[Path]:
 
     The reproducible kinds are ``core.record_kinds.REPRODUCIBLE``, the list that CI's
     *Record changes* job and ``auto-merge.yml`` read too (#4792).
+
+    Args:
+        wiki_dir: Registry root directory.
+        base_ref: Base git reference to compare ``HEAD`` against.
     """
     from openinterpretability.core.record_kinds import REPRODUCIBLE
 

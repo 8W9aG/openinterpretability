@@ -77,10 +77,10 @@ def test_strength_is_measured_above_the_median_floor(runner, scan):
     torch.testing.assert_close(shifted, (plain - floor).clamp(min=0), atol=1e-6, rtol=0)
 
 
-def test_protocol_version_is_0_10():
+def test_protocol_version_is_0_11():
     from openinterpretability.core.schemas import PROTOCOL_VERSION
 
-    assert PROTOCOL_VERSION == "0.10"
+    assert PROTOCOL_VERSION == "0.11"
 
 
 def test_mean_ablation_zeroes_the_head_and_nothing_else(runner, scan):

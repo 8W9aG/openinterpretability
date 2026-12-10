@@ -69,7 +69,7 @@ def test_claude_sessions_command_run_and_session_text(tmp_path, monkeypatch):
     monkeypatch.setattr(
         claude_sessions,
         "session_env",
-        lambda _b, _l: {explain_backend.CLAUDE_BIN_ENV: "/from-session-env"},
+        lambda _b, _l, _c=None: {explain_backend.CLAUDE_BIN_ENV: "/from-session-env"},
     )
     monkeypatch.setattr(subprocess, "run", fake_run)
     cwd = tmp_path / "wt"
@@ -467,6 +467,7 @@ def test_coverage_verified_windows_keep_poles_recovered_and_layer_row(monkeypatc
         "layer": 2,
         "width": 4,
         "verified_poles": 1,
+        "ablation": "mean",
         "loss_clean": 1.0,
         "loss_ablated": 3.0,
         "loss_kept_verified": 2.0,

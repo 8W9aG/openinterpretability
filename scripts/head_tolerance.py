@@ -24,12 +24,20 @@ from openinterpretability.harness.units import unit_of
 
 
 def head_records(wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[Path]:
-    """Every head record in the registry, by path."""
+    """Every head record in the registry, by path.
+
+    Args:
+        wiki_dir: Root wiki directory that holds the experiment records.
+    """
     return sorted(experiments_dir(wiki_dir).glob("*/L*/H*/*.json"))
 
 
 def measure(path: Path) -> dict:
-    """The largest deviations of one record's top examples, as fractions of its scale."""
+    """The largest deviations of one record's top examples, as fractions of its scale.
+
+    Args:
+        path: Path to the head ``AuditRecord`` JSON file to measure.
+    """
     record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
     sub = record.submission
     ident = sub.identifier

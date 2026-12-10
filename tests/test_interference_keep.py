@@ -120,3 +120,11 @@ def test_readings_in_the_chat_template_report_both_gates(record):
     assert set(out) == {"specificity", "sensitivity", "balanced_accuracy", "passes", "failed"}
     assert out["passes"] == (out["failed"] == [])
     assert set(out["failed"]) <= set(keep.GATES)
+
+
+def test_wilson_interval_bounds_and_zero_trials():
+    assert keep.wilson(0, 0) == [0.0, 1.0]
+    lo, hi = keep.wilson(3, 10)
+    assert lo == pytest.approx(0.1078, abs=1e-4)
+    assert hi == pytest.approx(0.6032, abs=1e-4)
+    assert 0 < lo < 0.3 < hi < 1

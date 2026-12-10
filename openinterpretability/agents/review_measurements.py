@@ -26,6 +26,11 @@ def settle_first_token_floor(submission, runner, policy: ReviewPolicy):
 
     If the scan predates protocol 0.8, ``first_token_floor`` is judged here. From 0.8, the
     scan judges it.
+
+    Args:
+        submission: Audit submission whose unit, scale and first-token floor are settled.
+        runner: Model hook runner used to measure strengths when fields are missing.
+        policy: Review policy supplying thresholds for first-token floor detection.
     """
     unit = submission_unit(submission)
     scale = submission.max_activation or max(
@@ -46,6 +51,14 @@ def measure_probes(runner, unit, probes, scale: float, threshold: float, inverse
 
     A one-token prompt to a unit with a first-token floor has nothing measured: it is
     recorded as unmeasured and counts in no metric.
+
+    Args:
+        runner: Model hook runner that evaluates each probe prompt.
+        unit: Audited unit whose peak activation strength is measured.
+        probes: Adversarial probes written by the reviewer.
+        scale: Unit's maximum activation scale from the scan or counterfactuals.
+        threshold: Minimum peak strength that counts a probe as active.
+        inverse: Whether the submission claims an inverse feature.
     """
     results: list[AdversarialTestResult] = []
     measured_probes, actual = [], []
@@ -75,7 +88,15 @@ def measure_probes(runner, unit, probes, scale: float, threshold: float, inverse
 
 
 def measure_counterfactuals(runner, unit, submission, scale: float, policy: ReviewPolicy):
-    """Measure each counterfactual pair's Δ, and whether it matches the expected Δ."""
+    """Measure each counterfactual pair's Δ, and whether it matches the expected Δ.
+
+    Args:
+        runner: Model hook runner that evaluates base and counterfactual prompts.
+        unit: Audited unit whose peak activation strength is measured.
+        submission: Audit submission supplying the counterfactual pairs to test.
+        scale: Unit's maximum activation used to normalize observed deltas.
+        policy: Review policy giving absolute and relative delta tolerances.
+    """
     results = []
     pairs = submission.counterfactuals
     texts = [t for pair in pairs for t in (pair.base_prompt, pair.counterfactual_prompt)]
@@ -100,7 +121,13 @@ def measure_counterfactuals(runner, unit, submission, scale: float, policy: Revi
 
 
 def lookahead_result(runner, unit, submission) -> AdversarialTestResult:
-    """Whether ablating the unit on the base prompts agrees with the claimed mechanism."""
+    """Whether ablating the unit on the base prompts agrees with the claimed mechanism.
+
+    Args:
+        runner: Model hook runner used to run ablation on the base prompts.
+        unit: Audited unit whose ablation hook is applied.
+        submission: Audit submission supplying base prompts and the claimed mechanism.
+    """
     prompts = [p.base_prompt for p in submission.counterfactuals]
     measured = ablation_profile(runner, prompts, unit.ablation(runner))
     claimed = submission.lookahead.is_lookahead
@@ -117,7 +144,15 @@ def lookahead_result(runner, unit, submission) -> AdversarialTestResult:
 
 
 def causal_readouts(submission, runner, probes, policy: ReviewPolicy, scale: float):
-    """(causal metrics, joint ablation with the unit's correlated partners)."""
+    """(causal metrics, joint ablation with the unit's correlated partners).
+
+    Args:
+        submission: Audit submission with unit metadata, counterfactuals and partners.
+        runner: Model hook runner used to run patching and ablation interventions.
+        probes: Adversarial probes whose holdouts are included in joint ablation.
+        policy: Review policy giving causal patching and partner selection settings.
+        scale: Unit's maximum activation used to scale the minimum causal change.
+    """
     causal = causal_metrics(
         submission,
         runner,
@@ -129,6 +164,14 @@ def causal_readouts(submission, runner, probes, policy: ReviewPolicy, scale: flo
 
 
 def _joint_ablation(submission, runner, probes, policy):
+    """Measure joint ablation of an MLP neuron pole with its correlated partners.
+
+    Args:
+        submission: Audit submission listing correlated neurons and base prompts.
+        runner: Model hook runner used to ablate the pole and its partners together.
+        probes: Adversarial probes whose expected-active prompts join the test set.
+        policy: Review policy setting partner lift, correlation and count thresholds.
+    """
     # Ranked by co-activation lift (the scan's order); Spearman is the fallback signal.
     partners: list[int] = []
     for c in submission.correlated_neurons:
@@ -153,6 +196,12 @@ def _activation_wiring(submission, runner, probes, threshold):
 
     The prompts are those that it should fire on: the counterfactuals' base prompts and
     the holdouts.
+
+    Args:
+        submission: Audit submission defining the unit and counterfactual base prompts.
+        runner: Model hook runner used to compute attribution wiring.
+        probes: Adversarial probes whose expected-active prompts are included.
+        threshold: Minimum peak strength for a prompt to count as firing.
     """
     if threshold <= 0:
         return None
@@ -168,6 +217,11 @@ def _delta_agrees(expected: float, observed: float, policy: ReviewPolicy) -> boo
     """Observed Δ must land within max(abs_tol, rel_tol·|expected|) of the prediction.
 
     Non-control pairs (|expected| > abs_tol) must also have the predicted sign.
+
+    Args:
+        expected: Proposer's predicted normalized delta between base and counterfactual.
+        observed: Measured normalized delta between base and counterfactual.
+        policy: Review policy supplying absolute and relative delta tolerances.
     """
     tolerance = max(policy.delta_abs_tolerance, policy.delta_rel_tolerance * abs(expected))
     if abs(observed - expected) > tolerance:

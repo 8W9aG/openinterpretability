@@ -39,6 +39,7 @@ from openinterpretability.harness.scan import (
     settle,
 )
 from openinterpretability.harness.sites import dictionary_io
+from openinterpretability.harness.weak_band import weak_band_sample
 
 ENCODE_CHUNK = 1024  # tokens encoded through the whole dictionary at once
 
@@ -60,6 +61,13 @@ class _Fit:
         self.fired: torch.Tensor | None = None  # [n] latents active on some token
 
     def update(self, dictionary: Dictionary, x: torch.Tensor, out: torch.Tensor) -> None:
+        """Accumulate reconstruction error, output variance, and sparsity on one batch.
+
+        Args:
+            dictionary: Dictionary being evaluated.
+            x: Flattened input activations ``[tokens, d_in]`` at the dictionary input site.
+            out: Flattened target outputs ``[tokens, d_out]`` at the dictionary output site.
+        """
         for start in range(0, x.shape[0], ENCODE_CHUNK):
             xs, target = x[start : start + ENCODE_CHUNK], out[start : start + ENCODE_CHUNK]
             target = target.float().to(dictionary.w_dec.device)
@@ -75,6 +83,7 @@ class _Fit:
         self.tokens += x.shape[0]
 
     def stats(self) -> dict[str, float]:
+        """Return explained variance, mean L0, and dead latent share from accumulated batches."""
         variance = self.sum_sq - float((self.total**2).sum()) / self.tokens
         explained = 1 - self.error / variance if variance > 0 else None
         return {
@@ -91,13 +100,23 @@ def scan_feature(
     spec: DictionarySpec,
     **options,
 ) -> FeatureScanResult:
-    """Scan one latent: its top examples, strengths, confounds and :class:`DictionaryProfile`.
+    """Scan one latent: its top examples, strengths, confounds, and :class:`DictionaryProfile`.
 
-    ``options`` are :func:`scan_latent`'s.
+    Args:
+        runner: Hook runner holding the target model and tokenizer.
+        texts: Corpus documents to scan.
+        ident: Latent identifier specifying the layer and feature index.
+        spec: Dictionary family specification for loading layer weights.
+        **options: Keyword options forwarded to :func:`scan_latent`.
     """
     dictionary = load_spec(spec, ident.layer, runner.device)
 
     def profile(**measured) -> DictionaryProfile:
+        """Build a :class:`DictionaryProfile` with scan fit statistics.
+
+        Args:
+            **measured: Fit statistics measured during the scan.
+        """
         return spec_profile(spec, ident.layer, n_features=dictionary.n_features, **measured)
 
     return scan_latent(runner, texts, ident, dictionary, spec.input_site, profile, **options)
@@ -124,6 +143,20 @@ def scan_latent(
     measured. Each of ``taggers`` labels the counted tokens, and its confound joins the
     profile's. A superposition scans this way too
     (:mod:`openinterpretability.harness.superpositions`).
+
+    Args:
+        runner: Hook runner holding the target model and tokenizer.
+        texts: Corpus documents to scan.
+        ident: Feature or superposition identifier carrying ``layer`` and ``feature_idx``.
+        dictionary: Loaded dictionary for ``ident.layer``.
+        input_site: Hook site name where ``dictionary`` reads its input.
+        profile: Callable building the scan's :class:`DictionaryProfile` from fit stats.
+        k: Maximum number of top activating examples to keep.
+        batch_tokens: Token budget per forward batch.
+        min_count: Minimum occurrences for a token or position confound entry.
+        window_tokens: Maximum tokens per cut window, or ``None`` for full documents.
+        stride: Stride between overlapping windows, or ``None`` for non-overlapping cuts.
+        taggers: Optional token-level label taggers added to the confound profile.
     """
     if runner.tokenizer is None:
         raise ValueError("a latent scan requires a tokenizer")
@@ -139,12 +172,18 @@ def scan_latent(
         raise ValueError("the corpus has no tokens to scan")
 
     def read(inputs):
+        """Return latent ``f``'s activations for encoded ``inputs``.
+
+        Args:
+            inputs: Tokenized batch dictionary passed to the model.
+        """
         x, _ = dictionary_io(runner, inputs, layer, input_site)
         return dictionary.feature(x, f)
 
     density = round(sum(v > 0 for v in values) / len(values), 6)
     tokens = len(values)  # before settle, which can leave out first tokens
     examples, values, floor = settle(runner, read, values, first, top, k, labels.tokens)
+    weak = weak_band_sample(top, runner.tokenizer, examples, floor)
     return FeatureScanResult(
         examples=examples,
         values=values,
@@ -152,6 +191,7 @@ def scan_latent(
         confounds=labels.finalize(confounds.finalize(runner.tokenizer, min_count), values),
         windows=len(pieces),
         first_token_floor=floor,
+        weak_examples=weak,
         profile=profile(density=density, tokens=tokens, **fit.stats()),
     )
 
@@ -159,10 +199,20 @@ def scan_latent(
 def _feature_pass(
     runner, dictionary, input_site: str, layer: int, f: int, pieces, batch_tokens, labels
 ):
-    """Make one pass over ``pieces``, and return what it measured.
+    """Make one pass over ``pieces`` and return the accumulated scan state.
 
     That is the confounds (and ``labels``' counts), the top examples, and the dictionary's
     fit. It is also each counted token's strength, and whether it is a piece's first token.
+
+    Args:
+        runner: Hook runner holding the target model.
+        dictionary: Loaded dictionary for ``layer``.
+        input_site: Hook site name where ``dictionary`` reads its input.
+        layer: Zero-based transformer layer index.
+        f: Zero-based latent index inside ``dictionary``.
+        pieces: Tokenized corpus windows to stream through the model.
+        batch_tokens: Token budget per forward batch.
+        labels: Running token-tagger accumulator updated on each batch.
     """
     confounds = ConfoundAccumulator()
     top = TopExamples()
@@ -189,7 +239,15 @@ def _feature_pass(
 def latent_activations(
     runner: NeuronHookRunner, dictionary: Dictionary, inputs: Inputs, layer: int, site: str
 ) -> torch.Tensor:
-    """Every latent's activation on one prompt: ``[seq, n]``."""
+    """Return every latent's activation on one prompt as ``[seq, n]``.
+
+    Args:
+        runner: Hook runner holding the target model.
+        dictionary: Loaded dictionary for ``layer``.
+        inputs: Single prompt text or encoded input mapping.
+        layer: Zero-based transformer layer index.
+        site: Hook site name where ``dictionary`` reads its input.
+    """
     x, _ = dictionary_io(runner, inputs, layer, site)
     return dictionary.encode(x[0])
 
@@ -210,6 +268,14 @@ def write_changes(
 
     Latents' decoder norms differ. So comparing writes, as heads do, matches the null
     latents to the audited one by how much each moves the output that they write to.
+
+    Args:
+        runner: Hook runner holding the target model.
+        dictionary: Loaded dictionary for ``ident.layer``.
+        ident: Audited latent identifier supplying the layer and reference feature index.
+        site: Hook site name where ``dictionary`` reads its input.
+        base: Clean prompt text.
+        cf: Counterfactual prompt text.
     """
     a_b, a_c = (latent_activations(runner, dictionary, t, ident.layer, site) for t in (base, cf))
     norms = dictionary.w_dec.norm(dim=-1)
@@ -218,6 +284,36 @@ def write_changes(
         return "last", -1, (a_b[-1] - a_c[-1]).abs() * scale
     position = int((a_b[:, ident.feature_idx] - a_c[:, ident.feature_idx]).abs().argmax())
     return "all", position, (a_b[: position + 1] - a_c[: position + 1]).abs().amax(0) * scale
+
+
+def _feature_patch_hook(
+    dictionary: Dictionary, a_src: torch.Tensor, span: slice, idx: torch.Tensor, n: int
+):
+    """Build a dictionary intervention callback that patches latents ``idx`` across ``span``.
+
+    Args:
+        dictionary: Dictionary supplying encoder features and decoder rows.
+        a_src: Source prompt latent activations ``[seq, n_features]``.
+        span: Sequence slice to patch (all positions or the last position).
+        idx: Tensor of ``n`` latent indices patched into rows ``0..n-1``.
+        n: Number of batched target rows in this chunk.
+    """
+
+    def inject(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+        """Add each latent's patched decoder write to its own batch row of ``out``.
+
+        Args:
+            x: Dictionary input activations for the batched target prompt.
+            out: Original dictionary output activations to modify on a clone.
+        """
+        a_tgt = dictionary.feature(x[0, span], idx)  # [span, n]; every row is the target
+        delta = (a_src[span][:, idx] - a_tgt).T  # [n, span]
+        out = out.clone()
+        write = delta.unsqueeze(-1) * dictionary.w_dec[idx].unsqueeze(1)  # [n, span, d]
+        out[:n, span] += write.to(out.dtype)
+        return out
+
+    return inject
 
 
 @torch.no_grad()
@@ -235,13 +331,26 @@ def patch_features(
     freeze_downstream: bool = False,
     batch_size: int = 8,
 ) -> list[float]:
-    """``effect`` of patching each latent's activation, one at a time, from source into target.
+    """Return ``effect`` of patching each latent from ``source`` into ``target``.
 
     The dictionary's output (the MLP's, or the residual stream) gains
     ``(a_source − a_target) · W_dec[f]``.
 
     The dictionary counterpart of :meth:`ActivationPatcher.patch_many`. Each latent gets
     its own row of a batch. Later MLP outputs can be frozen against self-repair.
+
+    Args:
+        runner: Hook runner holding the target model.
+        dictionary: Loaded dictionary for ``layer``.
+        site: Hook site name where ``dictionary`` reads and writes.
+        source: Donor prompt providing source latent activations.
+        target: Recipient prompt receiving each single-latent patch.
+        layer: Zero-based transformer layer index.
+        features: Sequence of latent indices to patch one per batch row.
+        effect: Metric callable taking ``(patched_logits, target_logits)``.
+        positions: Positions to patch, ``"all"`` or ``"last"``.
+        freeze_downstream: Whether to freeze later MLP outputs to prevent self-repair.
+        batch_size: Maximum number of latent patches evaluated in one forward batch.
     """
     from openinterpretability.harness.memory import stream_rows
     from openinterpretability.harness.patcher import ActivationPatcher
@@ -265,15 +374,7 @@ def patch_features(
         n = len(chunk)
         batch = {k: v.repeat(n, *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
         idx = chunk.to(dictionary.w_dec.device)
-
-        def inject(x: torch.Tensor, out: torch.Tensor, idx=idx, n=n) -> torch.Tensor:
-            a_tgt = dictionary.feature(x[0, span], idx)  # [span, n]; every row is the target
-            delta = (a_src[span][:, idx] - a_tgt).T  # [n, span]
-            out = out.clone()
-            write = delta.unsqueeze(-1) * dictionary.w_dec[idx].unsqueeze(1)  # [n, span, d]
-            out[:n, span] += write.to(out.dtype)
-            return out
-
+        inject = _feature_patch_hook(dictionary, a_src, span, idx, n)
         frozen = {i: _repeat(cached, n) for i, cached in downstream_out.items()}
         patched = runner.run_with_interventions(
             batch, None, frozen, dictionary_interventions={layer: (site, inject)}

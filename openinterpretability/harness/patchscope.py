@@ -43,6 +43,10 @@ def write_direction(runner: NeuronHookRunner, unit: Unit) -> torch.Tensor | None
 
     That is a pole's signed ``w_out``, or a dictionary latent's decoder row. A head writes
     a subspace, not one direction, so it has none.
+
+    Args:
+        runner: Hook runner holding the model weights.
+        unit: Audited unit whose residual output direction is read.
     """
     if isinstance(unit, NeuronUnit):
         ident = unit.ident
@@ -54,7 +58,13 @@ def write_direction(runner: NeuronHookRunner, unit: Unit) -> torch.Tensor | None
 
 
 def _prompt_ids(runner: NeuronHookRunner, template: str, placeholder: str) -> tuple[list[int], int]:
-    """Token ids of ``template`` with the placeholder as exactly one token, and its index."""
+    """Token ids of ``template`` with the placeholder as exactly one token, and its index.
+
+    Args:
+        runner: Hook runner holding the tokenizer.
+        template: Inspection prompt containing one ``{x}`` slot.
+        placeholder: Single-token marker inserted at ``{x}``.
+    """
     tok = runner.tokenizer
     before, after = template.split("{x}")
     marker = tok.encode(placeholder, add_special_tokens=False)
@@ -65,16 +75,37 @@ def _prompt_ids(runner: NeuronHookRunner, template: str, placeholder: str) -> tu
 
 
 def _block_output(output) -> torch.Tensor:
+    """Extract the hidden-state tensor from a decoder block's forward output.
+
+    Args:
+        output: Block forward output, either a tensor or a tuple whose first item is one.
+    """
     return output[0] if isinstance(output, tuple) else output
 
 
 @torch.no_grad()
 def _residual_norm(runner: NeuronHookRunner, ids: list[int], layer: int, pos: int) -> float:
+    """Measure the residual-stream norm after ``layer``'s block at ``pos``.
+
+    Args:
+        runner: Hook runner holding the model.
+        ids: Prompt token ids for one inspection prompt.
+        layer: Decoder layer index whose block output is measured.
+        pos: Token position of the placeholder in ``ids``.
+    """
     captured: list[float] = []
 
     def capture(_module, _args, output):
+        """Record the residual vector norm at ``pos`` during the forward pass.
+
+        Args:
+            _module: Hooked decoder block module.
+            _args: Positional arguments passed to the block.
+            output: Block forward output containing the residual tensor.
+        """
         captured.append(float(_block_output(output)[0, pos].float().norm()))
 
+    # Always remove the forward hook so failed runs never leak into later passes.
     handle = runner.layers[layer].register_forward_hook(capture)
     try:
         runner.forward({"input_ids": torch.tensor([ids], device=runner.device)})
@@ -98,11 +129,26 @@ def _continue(
 
     In each, the residual after ``layer``'s block at ``pos`` is replaced by that row. Each
     stops at a line break or the end-of-text token.
+
+    Args:
+        runner: Hook runner holding the model and tokenizer.
+        ids: Inspection prompt token ids shared across all rows.
+        pos: Placeholder token index in ``ids`` where each vector is injected.
+        layer: Decoder layer index whose block output is patched.
+        vectors: Replacement residual vectors ``[rows, d_model]``.
+        max_new_tokens: Maximum greedy decoding steps to run.
     """
     tok = runner.tokenizer
     eos = getattr(tok, "eos_token_id", None)
 
     def patch(_module, _args, output):
+        """Replace the residual vector at ``pos`` with ``vectors``.
+
+        Args:
+            _module: Hooked decoder block module.
+            _args: Positional arguments passed to the block.
+            output: Block forward output containing the residual tensor.
+        """
         hidden = _block_output(output).clone()
         hidden[:, pos] = vectors.to(hidden.device, hidden.dtype)
         return (hidden, *output[1:]) if isinstance(output, tuple) else hidden
@@ -121,6 +167,7 @@ def _continue(
     finally:
         handle.remove()
     texts = []
+    # Trim each row at its first EOS or line break because earlier rows kept stepping.
     for row in seq[:, len(ids) :].tolist():
         if eos in row:
             row = row[: row.index(eos)]
@@ -143,6 +190,17 @@ def patchscope(
     """Read ``direction``, written after ``layer``'s MLP, through every inspection prompt.
 
     It is read at ``layer``, and at ``early_layer`` when that is earlier, at each scale.
+
+    Args:
+        runner: Hook runner holding the model and tokenizer.
+        layer: Source layer index where ``direction`` is written.
+        direction: Residual output vector ``[d_model]`` to verbalise.
+        prompts: Mapping from prompt names to templates containing ``{x}``.
+        placeholder: Single-token marker inserted at ``{x}``.
+        scales: Norm multipliers applied to the unit and control vectors.
+        early_layer: Earlier target layer also probed when below ``layer``.
+        max_new_tokens: Maximum greedy tokens generated per reading.
+        control_seed: Seed for the random control direction.
     """
     if runner.tokenizer is None:
         raise ValueError("a Patchscope needs a tokenizer")

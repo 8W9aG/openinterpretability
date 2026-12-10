@@ -33,6 +33,12 @@
     Did a falling learning rate stop the random start from catching up? We continued it for
     10,000 steps at the peak rate. Its KL stayed between 0.162 and 0.201, against 0.158
     before and 0.093 from the neurons.
+- section: Does SPD split neurons when it has more subcomponents than neurons?
+  text: >-
+    With four copies of each neuron, SPD splits 28% of down-projection neurons but only
+    0.6% of input-projection ones. And it splits neurons whose explanations failed review
+    no more often: 22% against 32% for verified ones.
+  media: [splits]
 - section: Conclusion
   text: >-
     SPD's losses favour GPT-2's neurons, and training does not find them from a random

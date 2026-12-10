@@ -43,6 +43,7 @@ MAGIKA_LABELS = {
 
 @cache
 def _magika():
+    """Return the cached Magika detector instance."""
     from magika import Magika
 
     return Magika()
@@ -59,13 +60,20 @@ def predict(text: str) -> tuple[str | None, float]:
     """Return the github-code language that Magika gives ``text``, and its confidence.
 
     The language is ``None`` when Magika's label is not one of those languages.
+
+    Args:
+        text: Document text to classify.
     """
     prediction = _magika().identify_bytes(text.encode(errors="surrogatepass")).prediction
     return MAGIKA_LABELS.get(prediction.dl.label), float(prediction.score)
 
 
 def detect(texts: Sequence[str]) -> list[str | None]:
-    """Each document's programming language, or ``None`` (see the module docstring)."""
+    """Each document's programming language, or ``None`` (see the module docstring).
+
+    Args:
+        texts: Document texts to classify.
+    """
     out: list[str | None] = []
     for text in texts:
         language, p = predict(text)

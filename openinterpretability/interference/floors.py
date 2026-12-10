@@ -25,7 +25,12 @@ SEED = 5230  # the random changes' seed, so a floor can be run again
 
 
 class Plain:
-    """A runner as it is."""
+    """A runner as it is.
+
+    Args:
+        runner: The model runner to expose without any patch or weight change.
+        name: Label for this side in progress messages and cache keys.
+    """
 
     def __init__(self, runner, name: str):
         self.runner, self.name = runner, name
@@ -37,7 +42,14 @@ class Plain:
 
 
 class Patched:
-    """A runner with ``ops`` applied (``patches.history.replay``)."""
+    """A runner with ``ops`` applied (``patches.history.replay``).
+
+    Args:
+        runner: The model runner to patch on entry.
+        ops: Replayed ``(ref, op)`` pairs that make up the patch chain.
+        name: Label for this side in progress messages and cache keys.
+        root: Optional tensor store root for loading tensors that ``ops`` reference.
+    """
 
     def __init__(self, runner, ops: Sequence, name: str, root: Path | None = None):
         self.runner, self.ops, self.name, self.root = runner, list(ops), name, root
@@ -55,7 +67,11 @@ class Patched:
 
     @contextmanager
     def entered(self, observe: list | None = None):
-        """The runner with the patch applied, which comes off again afterwards."""
+        """The runner with the patch applied, which comes off again afterwards.
+
+        Args:
+            observe: Optional list that receives each forward pass's gate outputs.
+        """
         from openinterpretability.patches.apply import applied
 
         with applied(self.runner.model, self.ops, root=self.root, observe=observe):
@@ -63,14 +79,25 @@ class Patched:
 
 
 def _noise_like(tensor: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
-    """Gaussian noise with the shape and the Frobenius norm of ``tensor``."""
+    """Gaussian noise with the shape and the Frobenius norm of ``tensor``.
+
+    Args:
+        tensor: The tensor whose shape and Frobenius norm the noise matches.
+        generator: Random number generator that makes the noise draw repeatable.
+    """
     noise = torch.randn(tensor.shape, generator=generator, dtype=torch.float32)
     norm = float(noise.norm())
     return noise * (float(tensor.float().norm()) / norm) if norm > 0 else noise
 
 
 def _randomised(value, generator: torch.Generator, root: Path):
-    """A parameter tree with each tensor replaced by noise of its shape and norm."""
+    """A parameter tree with each tensor replaced by noise of its shape and norm.
+
+    Args:
+        value: A tensor ref, nested parameter dict, or plain scalar to walk.
+        generator: Random number generator shared across all tensors in the patch.
+        root: Tensor store directory where the generated noise tensors are written.
+    """
     from openinterpretability.patches.tensors import is_tensor_ref, load, put_tensor
 
     if is_tensor_ref(value):
@@ -85,6 +112,10 @@ def random_patch(ops: Sequence, root: Path) -> tuple[list, Path]:
 
     Gates keep their parameters, so the noise acts where the patch would. Return the ops
     and the store that holds the noise, ``root``, which the caller removes (#7550).
+
+    Args:
+        ops: Replayed ``(ref, op)`` pairs whose non-gate tensor parameters are randomised.
+        root: Directory where the matched random noise tensors are stored.
     """
     root = Path(root)
     generator = torch.Generator().manual_seed(SEED)
@@ -96,7 +127,13 @@ def random_patch(ops: Sequence, root: Path) -> tuple[list, Path]:
 
 
 class Perturbed:
-    """The base runner with each weight moved by noise as large as its change in ``other``."""
+    """The base runner with each weight moved by noise as large as its change in ``other``.
+
+    Args:
+        runner: The base model runner whose weights are perturbed in place and restored.
+        other: The changed model runner that sets each parameter's noise norm.
+        name: Label for this side in progress messages and cache keys.
+    """
 
     def __init__(self, runner, other, name: str):
         self.runner, self.other, self.name = runner, other, name

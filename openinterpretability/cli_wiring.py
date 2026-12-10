@@ -34,12 +34,23 @@ def wiring_backfill(wiki_dir, out, limit, device):
 
     Records are write-once and often signed, so they are left alone.
     `open-interpretability build` shows a row's wiring for its record, marked as backfilled.
+
+    Args:
+        wiki_dir: The registry root holding archived audit records.
+        out: Destination JSONL path for backfilled wiring rows.
+        limit: Maximum number of records to backfill, or ``None`` for all.
+        device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.harness.units import attn_implementation
     from openinterpretability.wiring_backfill import backfill, sort_rows
 
     def load(record):
+        """Load the model runner for ``record`` with its recorded dtype and revision.
+
+        Args:
+            record: Archived audit record to load the model for.
+        """
         sub = record.submission
         prov = sub.provenance
         dtype = (prov.dtype if prov else None) or "float32"
@@ -50,5 +61,6 @@ def wiring_backfill(wiki_dir, out, limit, device):
 
     wrote = backfill(load_archive(wiki_dir), load, out, limit=limit, echo=click.echo)
     if out.exists():
+        # Sort rows after backfill so repeated runs do not churn the diff.
         sort_rows(out)
     click.echo(f"Wired {wrote} experiments → {out}")

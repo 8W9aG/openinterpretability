@@ -35,9 +35,19 @@ def test_a_probe_without_matching_rival_labels_counts_for_the_hypothesis_only():
 
 def test_the_reviewer_is_asked_for_rival_labels_only_when_there_are_rivals():
     assert rival_prompt([], 30) == ""
-    text = rival_prompt(["Fires on any vowel."], 30)
-    assert "rival_expected_active" in text and "Fires on any vowel." in text
+    text = rival_prompt(["Fires on any vowel.", "Fires on any consonant."], 30)
+    assert "rival_expected_active" in text
+    assert "1. Fires on any vowel.\n2. Fires on any consonant." in text
     assert "at least 6 probes" in text
+
+
+def test_reading_rounds_balanced_accuracy_to_six_decimals():
+    actual = [True, True, True, False]
+    labels = [(True, [True]), (True, [False]), (False, [False]), (False, [False])]
+    found = compare("hyp", ["narrow"], labels, actual)
+    # Hyp recall: True=2/3, False=1/1 -> mean=5/6=0.833333; narrow: True=1/3, False=1/1 -> 2/3.
+    assert found.readings[0].balanced_accuracy == 0.833333
+    assert found.readings[1].balanced_accuracy == 0.666667
 
 
 @pytest.fixture

@@ -34,18 +34,34 @@ SPACE_DIR = Path("data/embedding-space")  # one file per model, <model slug>.jso
 
 
 def path_for(model: str, root: Path = SPACE_DIR) -> Path:
-    """``data/embedding-space/<model slug>.json``."""
+    """``data/embedding-space/<model slug>.json``.
+
+    Args:
+        model: Hugging Face model ID whose slash becomes ``--`` in the filename.
+        root: Directory that stores per-model embedding-space JSON files.
+    """
     return root / f"{model.replace('/', '--')}.json"
 
 
 def _scaled(h: torch.Tensor) -> torch.Tensor:
-    """Each state at unit RMS, as the model's norms see it."""
+    """Each state at unit RMS, as the model's norms see it.
+
+    Args:
+        h: Hidden states with the model dimension on the last axis.
+    """
     return h / h.pow(2).mean(-1, keepdim=True).sqrt().clamp(min=1e-9)
 
 
 @torch.no_grad()
 def corpus_states(runner, texts, points: int = POINTS, seed: int = 0) -> torch.Tensor:
-    """``[layers + 1, points, d_model]``: the states of ``points`` corpus positions."""
+    """``[layers + 1, points, d_model]``: the states of ``points`` corpus positions.
+
+    Args:
+        runner: Model hook runner used to encode ``texts`` and read hidden states.
+        texts: Corpus documents to slice into fixed-length token windows.
+        points: Target number of non-initial token positions to sample.
+        seed: Random seed for choosing positions within each window.
+    """
     ids = [i for t in texts for i in runner.tokenizer.encode(t)]
     windows = [ids[i : i + WINDOW] for i in range(0, len(ids) - WINDOW + 1, WINDOW)]
     per = max(1, -(-points // max(1, len(windows))))  # positions per window, rounded up
@@ -65,6 +81,12 @@ def route_directions(runner, means, route, prompt: str) -> torch.Tensor:
 
     A neuron pole writes along its down-projection column, negated for a negative pole. A
     head writes ``W_O (z − z̄)``, here averaged over the prompt's tokens past the first.
+
+    Args:
+        runner: Model hook runner providing head weights, neuron directions, and activations.
+        means: Fit-set mean activations whose ``heads`` field centres attention head outputs.
+        route: Sequence of ``(layer, index, pole)`` tuples in the answer route.
+        prompt: Input prompt whose captured head outputs determine each head's write vector.
     """
     from openinterpretability.explain import _captured
 
@@ -88,6 +110,10 @@ def fit(states: torch.Tensor, basis: torch.Tensor | None = None) -> dict:
     """The space of ``states`` (``[layers, points, d]``): means, projections and the cloud.
 
     ``basis`` (``[k, d]``), when given, limits the 3 directions to the span of its rows.
+
+    Args:
+        states: Corpus hidden states of shape ``[layers, points, d]``.
+        basis: Optional ``[k, d]`` route-direction matrix whose span constrains the 3D axes.
     """
     q = torch.linalg.qr(basis.T.double())[0].T.float() if basis is not None else None
     means, projections, cloud = [], [], []
@@ -99,7 +125,10 @@ def fit(states: torch.Tensor, basis: torch.Tensor | None = None) -> dict:
             _, _, v = torch.linalg.svd(x - mean, full_matrices=False)
             w = v[:3]  # [3, d]
         else:  # the top 3 directions within the basis's span
-            _, _, v = torch.linalg.svd((x - mean) @ q.T, full_matrices=False)
+            _, _, v = torch.linalg.svd(
+                (x - mean) @ q.T,
+                full_matrices=False,  # pragma: no mutate, equivalent: skips unused U columns
+            )
             w = v[:3] @ q
             if w.shape[0] < 3:  # a route of 1 or 2 units: the corpus fills the rest
                 rest = (x - mean) - ((x - mean) @ q.T) @ q
@@ -119,16 +148,33 @@ def fit(states: torch.Tensor, basis: torch.Tensor | None = None) -> dict:
 
 
 def project(space: dict, states: torch.Tensor) -> torch.Tensor:
-    """``states`` (``[layers, tokens, d]``) in the space: ``[layers, tokens, 3]``."""
+    """``states`` (``[layers, tokens, d]``) in the space: ``[layers, tokens, 3]``.
+
+    Args:
+        space: Fitted space dict holding per-layer ``mean`` and ``w`` projection tensors.
+        states: Hidden states of shape ``[layers, tokens, d]`` to project into 3D.
+    """
     mean, w = space["mean"], space["w"]
     return torch.einsum("ltd,lkd->ltk", _scaled(states) - mean[:, None], w)
 
 
 def save(space: dict, path: Path, model: str, meta: dict) -> None:
-    """Write the space as JSON: the cloud to 3 decimals, the rest to 6 significant figures."""
+    """Write the space as JSON: the cloud to 3 decimals, the rest to 6 significant figures.
+
+    Args:
+        space: Fitted space dict holding ``mean``, ``w``, and ``cloud`` tensors.
+        path: Output JSON path, whose parent directories are created if needed.
+        model: Hugging Face model ID stored in the JSON header.
+        meta: Extra metadata fields merged into the top-level JSON object.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
 
     def sig(t: torch.Tensor):
+        """Convert ``t`` to nested lists with every float rounded to 6 significant figures.
+
+        Args:
+            t: Numeric tensor to round for compact JSON serialization.
+        """
         return json.loads(json.dumps(t.tolist()), parse_float=lambda s: float(f"{float(s):.6g}"))
 
     data = {"model": model, **meta, "layers": int(space["cloud"].shape[0]),
@@ -139,7 +185,11 @@ def save(space: dict, path: Path, model: str, meta: dict) -> None:
 
 
 def load(path: Path) -> dict | None:
-    """The space at ``path`` as tensors, or None when it isn't there."""
+    """The space at ``path`` as tensors, or None when it isn't there.
+
+    Args:
+        path: Path to a saved embedding-space JSON file.
+    """
     if not path.exists():
         return None
     data = json.loads(path.read_bytes())

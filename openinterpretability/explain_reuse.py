@@ -39,7 +39,17 @@ class Reuse:
 
 def look_first(wiki_dir: Path, model: str, prompt: str, position: int, target: float | None,
                level: str, writes: bool) -> Reuse:  # fmt: skip
-    """The :class:`Reuse` of an ``explain`` that writes, said aloud; a look reuses nothing."""
+    """The :class:`Reuse` of an ``explain`` that writes, said aloud; a look reuses nothing.
+
+    Args:
+        wiki_dir: Path to the wiki directory storing explanation records.
+        model: HuggingFace model name or local path.
+        prompt: Input prompt text under study.
+        position: Token index in ``prompt`` where the answer occurs.
+        target: Target coverage share, or ``None`` to use :data:`TARGET`.
+        level: Requested narrative detail level.
+        writes: Whether the command writes a new explanation record.
+    """
     import click
 
     from openinterpretability.explain_plan import TARGET
@@ -54,7 +64,16 @@ def look_first(wiki_dir: Path, model: str, prompt: str, position: int, target: f
 
 def decide(wiki_dir: Path, model: str, prompt: str, position: int, target: float,
            level: str) -> Reuse:  # fmt: skip
-    """The :class:`Reuse` for an explanation of ``prompt`` to ``target``, at ``level``."""
+    """The :class:`Reuse` for an explanation of ``prompt`` to ``target``, at ``level``.
+
+    Args:
+        wiki_dir: Path to the wiki directory storing explanation records.
+        model: HuggingFace model name or local path.
+        prompt: Input prompt text under study.
+        position: Token index in ``prompt`` where the answer occurs.
+        target: Target coverage share to satisfy.
+        level: Requested narrative detail level.
+    """
     from openinterpretability.core.explanation_records import LEVELS, best, prompt_records
 
     records = prompt_records(wiki_dir, model, prompt, position)
@@ -80,7 +99,11 @@ def decide(wiki_dir: Path, model: str, prompt: str, position: int, target: float
 
 
 def href(record) -> str:
-    """The explanation's page on the site."""
+    """The explanation's page on the site.
+
+    Args:
+        record: Explanation record with ``model_name``, ``prompt_id``, and ``id``.
+    """
     from openinterpretability.builder.hrefs import explanation_href
     from openinterpretability.core.identifiers import model_slug
     from openinterpretability.core.project import project_links

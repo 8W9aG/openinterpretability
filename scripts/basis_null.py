@@ -42,13 +42,24 @@ WINDOW_TOKENS = 512
 
 
 def weights_dir(arm: str, seed: int) -> Path:
-    """Where an arm's basis weights go: a directory named by a hash, so the name hides the arm."""
+    """Where an arm's basis weights go: a directory named by a hash, so the name hides the arm.
+
+    Args:
+        arm: The arm name, ``"identity"`` or ``"rotation"``.
+        seed: The experiment's random seed.
+    """
     digest = hashlib.sha256(f"{arm}/{seed}".encode()).hexdigest()[:12]
     return cache_base() / "bases" / digest
 
 
 def spec(arm: str, seed: int, layers):
-    """The ``basis`` preset of one arm."""
+    """The ``basis`` preset of one arm.
+
+    Args:
+        arm: The arm name, ``"identity"`` or ``"rotation"``.
+        seed: The experiment's random seed.
+        layers: The layer indices to include.
+    """
     from openinterpretability.harness.dictionaries import DictionarySpec
 
     return DictionarySpec(
@@ -63,12 +74,21 @@ def spec(arm: str, seed: int, layers):
 
 
 def load_plan(path: Path) -> dict:
-    """The plan file as a dict."""
+    """The plan file as a dict.
+
+    Args:
+        path: The plan JSON file to read.
+    """
     return json.loads(path.read_text())
 
 
 def register(plan: dict, unit: dict) -> None:
-    """Point the shared dictionary name at this unit's arm."""
+    """Point the shared dictionary name at this unit's arm.
+
+    Args:
+        plan: The loaded plan dictionary.
+        unit: The unit entry whose arm sets the active basis.
+    """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
     layers = sorted({u["layer"] for u in plan["units"]})
@@ -88,7 +108,16 @@ def cli() -> None:
 @click.option("--work-dir", default="exchange/basis", type=click.Path(path_type=Path))
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def plan(pairs, seed, layers, width, work_dir, out):
-    """Draw unit pairs (uniform layer, then index) and shuffle them into opaque names."""
+    """Draw unit pairs (uniform layer, then index) and shuffle them into opaque names.
+
+    Args:
+        pairs: How many matched pairs to draw.
+        seed: The random seed for draws and shuffling.
+        layers: The number of layers in the model.
+        width: The number of neurons per layer.
+        work_dir: The base folder for each unit's workspace.
+        out: The output path for the plan JSON file.
+    """
     rng = random.Random(seed)
     draws = [(rng.randrange(layers), rng.randrange(width)) for _ in range(pairs)]
     units = [{"arm": arm, "layer": la, "feature": f} for la, f in draws for arm in ARMS]
@@ -103,7 +132,11 @@ def plan(pairs, seed, layers, width, work_dir, out):
 @cli.command()
 @click.option("--plan", "plan_file", required=True, type=click.Path(exists=True, path_type=Path))
 def weights(plan_file):
-    """Write each arm's basis for every planned layer: W_enc = Q, W_dec = (W_down Q)ᵀ."""
+    """Write each arm's basis for every planned layer: W_enc = Q, W_dec = (W_down Q)ᵀ.
+
+    Args:
+        plan_file: The plan JSON file to read layers and seeds from.
+    """
     from safetensors.torch import save_file
     from transformers import AutoModelForCausalLM
 
@@ -128,7 +161,14 @@ def weights(plan_file):
 
 
 def basis(arm: str, width: int, seed: int, layer: int) -> torch.Tensor:
-    """The identity, or a Haar-random orthogonal matrix (QR of a Gaussian, signs fixed)."""
+    """The identity, or a Haar-random orthogonal matrix (QR of a Gaussian, signs fixed).
+
+    Args:
+        arm: The arm name, ``"identity"`` or ``"rotation"``.
+        width: The hidden width of the MLP layer.
+        seed: The experiment's random seed.
+        layer: The layer index, which offsets the generator seed.
+    """
     if arm == "identity":
         return torch.eye(width)
     generator = torch.Generator().manual_seed(seed * 1000 + layer)
@@ -137,7 +177,14 @@ def basis(arm: str, width: int, seed: int, layer: int) -> torch.Tensor:
 
 
 def pending(plan: dict, names, needs: str, makes: tuple[str, ...]) -> list[dict]:
-    """The units named (default: all) that have ``needs`` and none of ``makes`` yet."""
+    """The units named (default: all) that have ``needs`` and none of ``makes`` yet.
+
+    Args:
+        plan: The loaded plan dictionary.
+        names: The unit names to filter by, or empty for all units.
+        needs: The file name that must exist in a unit's folder.
+        makes: Output file names that mark a unit as finished.
+    """
     units = [u for u in plan["units"] if not names or u["name"] in names]
     done = [u for u in units if any((Path(u["dir"]) / m).exists() for m in makes)]
     ready = [u for u in units if not needs or (Path(u["dir"]) / needs).exists()]
@@ -158,6 +205,10 @@ def scan(plan_file, names):
     """Scan units and write their proposer prompts (ev.prompt.md).
 
     Writes outcome.json instead if the scan stops on a unit (dead or default-on).
+
+    Args:
+        plan_file: The plan JSON file to read units from.
+        names: The unit names to scan, or empty for every pending unit.
     """
     from openinterpretability.cli_evidence import write_evidence
     from openinterpretability.evidence import ScanRequest, Unauditable, scan_evidence
@@ -197,6 +248,10 @@ def strengths(unit_dir, texts):
 
     The peak is a fraction of the unit's scale, read from the unit's own ev.json. So it
     says nothing of which arm the unit is in. Runs on the CPU.
+
+    Args:
+        unit_dir: The unit's workspace folder containing ``ev.json``.
+        texts: The input strings to score token by token.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import ScanEvidence
@@ -225,6 +280,11 @@ def submit(plan_file, names, agent_model):
 
     The submission comes from the unit's scan and the proposer's draft, with the
     counterfactuals measured.
+
+    Args:
+        plan_file: The plan JSON file to read units from.
+        names: The unit names to submit, or empty for every pending unit.
+        agent_model: The proposer model name recorded in each submission.
     """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
     from openinterpretability.cli_review import write_review_prompt
@@ -250,6 +310,11 @@ def measure(plan_file, names, agent_model):
     """Run each review's probes and decide (result.json).
 
     Causal metrics and wiring are left out, because they aren't gated.
+
+    Args:
+        plan_file: The plan JSON file to read units from.
+        names: The unit names to measure, or empty for every pending unit.
+        agent_model: The reviewer model name recorded in each result.
     """
     from null_calibration import review_probes  # beside this script
 
@@ -284,7 +349,11 @@ STAGES = (  # file -> the stage a unit has reached once it exists, latest first
 @cli.command()
 @click.option("--plan", "plan_file", required=True, type=click.Path(exists=True, path_type=Path))
 def status(plan_file):
-    """Each unit's stage, grouped (without saying which arm it is in)."""
+    """Each unit's stage, grouped (without saying which arm it is in).
+
+    Args:
+        plan_file: The plan JSON file to read units from.
+    """
     groups: dict[str, list[str]] = {}
     for unit in load_plan(plan_file)["units"]:
         out = Path(unit["dir"])
@@ -297,7 +366,11 @@ def status(plan_file):
 @cli.command()
 @click.option("--plan", "plan_file", required=True, type=click.Path(exists=True, path_type=Path))
 def report(plan_file):
-    """One JSON line per unit, with its arm and outcome."""
+    """One JSON line per unit, with its arm and outcome.
+
+    Args:
+        plan_file: The plan JSON file to read units from.
+    """
     for unit in load_plan(plan_file)["units"]:
         out = Path(unit["dir"])
         row = {k: unit[k] for k in ("name", "arm", "layer", "feature")}

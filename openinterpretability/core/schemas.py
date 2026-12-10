@@ -33,6 +33,7 @@ from openinterpretability.core.costs import ExperimentCosts
 from openinterpretability.core.examples import (  # noqa: F401  (re-exported)
     ActivatingExample,
     Histogram,
+    NearMisses,
     OppositePole,
     check_opposite_pole,
 )
@@ -46,7 +47,10 @@ from openinterpretability.core.identifiers import (  # noqa: F401  (re-exported)
     SuperpositionIdentifier,
 )
 from openinterpretability.core.manifold import ManifoldCheck
-from openinterpretability.core.partners import CorrelatedNeuron  # noqa: F401  (re-exported)
+from openinterpretability.core.partners import (  # noqa: F401  (re-exported)
+    CorrelatedNeuron,
+    JointAblation,
+)
 from openinterpretability.core.patchscope import PatchscopeReadout
 from openinterpretability.core.prior_art import PriorArtField
 from openinterpretability.core.profiles import (  # noqa: F401  (re-exported)
@@ -58,9 +62,15 @@ from openinterpretability.core.profiles import (  # noqa: F401  (re-exported)
 )
 from openinterpretability.core.rivals import MAX_RIVALS, RivalComparison
 from openinterpretability.core.run_environment import RunEnvironment  # noqa: F401  (re-exported)
+from openinterpretability.core.self_check import (  # noqa: F401  (re-exported)
+    SelfCheck,
+    SelfCheckField,
+    SelfCheckReading,
+)
 from openinterpretability.core.specificity import WordnetSpecificity, WordStrength  # noqa: F401
 from openinterpretability.core.steering import OutputEffect, SteeringSamples
 from openinterpretability.core.strict import StrictModel, UnitFloat
+from openinterpretability.core.vocabulary_lens import VocabularyLens
 from openinterpretability.core.wiring import Wiring, WiringEdge  # noqa: F401  (re-exported)
 
 VerdictStatus = Literal["VERIFIED", "REJECTED", "NEEDS_REVISION"]
@@ -68,7 +78,7 @@ ProbeKind = Literal["hard_negative", "positive_holdout", "counterfactual", "look
 SelectionMethod = Literal["random", "attribution", "manual"]
 ClaimKind = Literal["detector", "inverse"]  # inverse: when a default-on pole goes quiet (#4951)
 
-PROTOCOL_VERSION = "0.10"
+PROTOCOL_VERSION = "0.11"
 # Probes a review asks for (PROTOCOL.md §2, step 5): 20 hard negatives, 10 holdouts.
 MAX_PROBES = 30
 # Share of max activation counted as "active" (PROTOCOL.md §1); ReviewPolicy's default.
@@ -108,6 +118,7 @@ class CounterfactualPair(StrictModel):
 
     @model_validator(mode="after")
     def _prompts_differ(self) -> CounterfactualPair:
+        """Reject a pair whose base and counterfactual prompts are identical."""
         if self.base_prompt == self.counterfactual_prompt:
             raise ValueError("base_prompt and counterfactual_prompt must differ")
         return self
@@ -172,50 +183,6 @@ class ExperimentProvenance(StrictModel):
     )
 
 
-class VocabularyLens(StrictModel):
-    """The pole's output direction read through the logit lens and the Jacobian lens.
-
-    The Jacobian lens (Gurnee et al., 2026) first moves the direction to the final layer
-    with the context-averaged Jacobian. So it stays reliable in middle layers, where the
-    logit lens (J = I) does not. ``overlap`` is the shared fraction of the two top-k
-    lists. ``direction_cosine`` is cos(w, J·w). A low value means that later layers
-    rotate what this neuron writes by a large angle. Kurtosis of the vocabulary
-    z-scores is high when the pole promotes a small, specific token set.
-
-    The ``*_z`` lists hold each listed token's z-score over the whole vocabulary,
-    in the same order. They are scale-invariant, so the two lenses share an axis.
-    Records before they were added have ``None``.
-    """
-
-    logit_promoted: list[str]
-    logit_suppressed: list[str]
-    jacobian_promoted: list[str]
-    jacobian_suppressed: list[str]
-    logit_promoted_z: list[float] | None = None
-    logit_suppressed_z: list[float] | None = None
-    jacobian_promoted_z: list[float] | None = None
-    jacobian_suppressed_z: list[float] | None = None
-    overlap: UnitFloat
-    direction_cosine: float = Field(ge=-1.0, le=1.0)
-    logit_kurtosis: float = Field(ge=0.0)
-    jacobian_kurtosis: float = Field(ge=0.0)
-    prompts: int = Field(ge=0)
-
-
-class JointAblation(StrictModel):
-    """Next-token KL when ablating the pole, its correlated partners, or both.
-
-    ``redundancy_ratio`` = (kl_joint − kl_partners) / kl_single: how much more the pole
-    matters once its correlated partners are gone (> 1 suggests redundancy).
-    """
-
-    partners: list[int]
-    kl_single: float = Field(ge=0.0)
-    kl_partners: float = Field(ge=0.0)
-    kl_joint: float = Field(ge=0.0)
-    redundancy_ratio: float | None = None
-
-
 class ScanEvidence(StrictModel):
     """What ``open-interpretability audit --evidence-out`` measured, for a proposer working offline.
 
@@ -225,6 +192,10 @@ class ScanEvidence(StrictModel):
 
     identifier: ComponentIdentifier
     top_examples: list[ActivatingExample]
+    # Windows whose peak is in the weak band, sampled across the corpus (#9072). Only the
+    # proposer prompt reads them, so a submission does not keep them.
+    weak_band_examples: list[ActivatingExample] = Field(default_factory=list)
+    near_misses: NearMisses | None = None  # near the top examples (#9208), for the prompt too
     activation_histogram: Histogram | None = None
     first_token_floor: bool | None = None  # v0.8, see NeuronAuditSubmission
     provenance: ExperimentProvenance | None = None
@@ -242,6 +213,7 @@ class ScanEvidence(StrictModel):
 
     @model_validator(mode="after")
     def _head_profile(self) -> ScanEvidence:
+        """Check the opposite pole and the required profile for the unit kind."""
         check_opposite_pole(self)
         return require_unit_profile(self)
 
@@ -332,9 +304,11 @@ class NeuronAuditSubmission(StrictModel):
         "ordered word families, and whether they trace a circle or a line (reported, not "
         "gated).",
     )
+    self_check: SelfCheckField = None
 
     @model_validator(mode="after")
     def _head_profile(self) -> NeuronAuditSubmission:
+        """Check the opposite pole and the required profile for the unit kind."""
         check_opposite_pole(self)
         return require_unit_profile(self)
 
@@ -397,6 +371,10 @@ def scan_active_share(submission: NeuronAuditSubmission, policy: ReviewPolicy) -
     """Return the share of the scan's tokens that the unit is active on.
 
     It comes from the submission's histogram. ``None`` without one.
+
+    Args:
+        submission: Submission holding the scan's activation histogram and max activation.
+        policy: Review policy supplying the activation threshold fraction.
     """
     histogram, scale = submission.activation_histogram, submission.max_activation
     if histogram is None or not scale:
@@ -459,13 +437,23 @@ class AuditRecord(StrictModel):
     verdict: VerificationVerdict | None = None
 
     @classmethod
-    def model_validate_json(  # noqa: D102
-        cls, json_data: str | bytes | bytearray, **kwargs: Any
-    ) -> AuditRecord:
+    def model_validate_json(cls, json_data: str | bytes | bytearray, **kwargs: Any) -> AuditRecord:
+        """Validate a JSON audit record after resolving slim evidence references.
+
+        Args:
+            json_data: Raw JSON bytes or text for an audit record.
+            **kwargs: Extra keyword arguments forwarded to Pydantic validation.
+        """
         return super().model_validate_json(evidence.resolved_text(json_data), **kwargs)
 
     @classmethod
-    def model_validate(cls, obj: Any, **kwargs: Any) -> AuditRecord:  # noqa: D102
+    def model_validate(cls, obj: Any, **kwargs: Any) -> AuditRecord:
+        """Validate a Python audit record after resolving slim evidence references.
+
+        Args:
+            obj: Mapping or model instance representing an audit record.
+            **kwargs: Extra keyword arguments forwarded to Pydantic validation.
+        """
         text = evidence.resolved_dict_text(obj)
         if text is None:
             return super().model_validate(obj, **kwargs)

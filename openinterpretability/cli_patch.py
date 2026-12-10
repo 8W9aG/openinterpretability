@@ -19,7 +19,11 @@ model_option = click.option("--model", "model_name", required=True, help="The ba
 
 
 def patch_options(fn):
-    """``--patch`` and ``--evidence-out``: run a fix's check on the patched model (#5229)."""
+    """``--patch`` and ``--evidence-out``: run a fix's check on the patched model (#5229).
+
+    Args:
+        fn: Click command function to wrap with patch options.
+    """
     fn = click.option(
         "--evidence-out", type=click.Path(dir_okay=False, path_type=Path), default=None,
         help="--patch: write the result here, for `patch seal --evidence`.",
@@ -32,7 +36,16 @@ def patch_options(fn):
 
 
 def patch_target(patch_ref: str | None, evidence_out: Path | None, wiki_dir, model_name):
-    """The patch that ``--patch`` names, or None. ``--patch`` needs ``--evidence-out``."""
+    """Return the patch that ``--patch`` names, or None.
+
+    ``--patch`` requires ``--evidence-out``.
+
+    Args:
+        patch_ref: Patch id, unique prefix, or draft file path from ``--patch``.
+        evidence_out: Output file path for check evidence, required with ``patch_ref``.
+        wiki_dir: Root wiki directory containing stored patches.
+        model_name: Base model name used to resolve the patch store.
+    """
     if patch_ref is None:
         return None
     if evidence_out is None:
@@ -52,12 +65,23 @@ def patch_group() -> None:
 
 
 def _store(wiki_dir: Path, model_name: str):
+    """Open the patch store for ``model_name`` at any revision.
+
+    Args:
+        wiki_dir: Root wiki directory containing stored patches.
+        model_name: Base model name for the patch store.
+    """
     from openinterpretability.patches.store import PatchStore
 
     return PatchStore(wiki_dir, f"{model_name}@any")
 
 
 def _fail(error: Exception) -> click.ClickException:
+    """Wrap ``error`` as a Click command failure.
+
+    Args:
+        error: Patch or check error to report to the CLI user.
+    """
     return click.ClickException(str(error))
 
 
@@ -68,7 +92,14 @@ def _fail(error: Exception) -> click.ClickException:
 @click.option("--verdict", type=click.Choice(["fixed", "not fixed"]), default=None)
 @wiki_dir_option()
 def seal_command(draft: Path, evidence, verdict, wiki_dir) -> None:
-    """Seal DRAFT with its evidence, write it to the store, sign it and print its id."""
+    """Seal DRAFT with its evidence, write it to the store, sign it and print its id.
+
+    Args:
+        draft: Path to the JSON draft patch file.
+        evidence: ``NAME=FILE`` pairs folded into the patch evidence.
+        verdict: Optional verdict override (``fixed`` or ``not fixed``).
+        wiki_dir: Root wiki directory for writing the sealed patch.
+    """
     from openinterpretability.patches.schema import Patch, PatchError
     from openinterpretability.patches.store import PatchStore
 
@@ -94,7 +125,13 @@ def seal_command(draft: Path, evidence, verdict, wiki_dir) -> None:
 @model_option
 @wiki_dir_option()
 def show_command(ref: str, model_name: str, wiki_dir: Path) -> None:
-    """Print the patch REF (an id or a unique prefix) as JSON."""
+    """Print the patch REF (an id or a unique prefix) as JSON.
+
+    Args:
+        ref: Patch id or unique prefix to display.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     click.echo(_store(wiki_dir, model_name).get(ref).model_dump_json(indent=2))
 
 
@@ -103,7 +140,13 @@ def show_command(ref: str, model_name: str, wiki_dir: Path) -> None:
 @model_option
 @wiki_dir_option()
 def log_command(ref: str, model_name: str, wiki_dir: Path) -> None:
-    """List REF and its ancestors, newest first."""
+    """List REF and its ancestors, newest first.
+
+    Args:
+        ref: Starting patch id or unique prefix.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     from openinterpretability.patches.history import log
 
     store = _store(wiki_dir, model_name)
@@ -118,7 +161,14 @@ def log_command(ref: str, model_name: str, wiki_dir: Path) -> None:
 @model_option
 @wiki_dir_option()
 def diff_command(a: str, b: str, model_name: str, wiki_dir: Path) -> None:
-    """The ops that only A applies, only B applies, and both with other parameters."""
+    """The ops that only A applies, only B applies, and both with other parameters.
+
+    Args:
+        a: First patch id or unique prefix to compare.
+        b: Second patch id or unique prefix to compare.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     from openinterpretability.patches.history import diff
 
     store = _store(wiki_dir, model_name)
@@ -129,7 +179,12 @@ def diff_command(a: str, b: str, model_name: str, wiki_dir: Path) -> None:
 @model_option
 @wiki_dir_option()
 def branches_command(model_name: str, wiki_dir: Path) -> None:
-    """List the base model's branches and the patches they point at."""
+    """List the base model's branches and the patches they point at.
+
+    Args:
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     for name, head in _store(wiki_dir, model_name).branches().items():
         click.echo(f"{name}\t{head[:12]}")
 
@@ -141,7 +196,17 @@ def branches_command(model_name: str, wiki_dir: Path) -> None:
 @model_option
 @wiki_dir_option()
 def branch_command(name: str, ref: str, create: bool, model_name: str, wiki_dir: Path) -> None:
-    """Point branch NAME at REF. main only moves to a patch whose verdict is fixed."""
+    """Point branch NAME at REF.
+
+    ``main`` only moves to a patch whose verdict is ``fixed``.
+
+    Args:
+        name: Branch name to create or move.
+        ref: Target patch id or unique prefix.
+        create: Create a new branch instead of moving an existing one.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     from openinterpretability.patches.schema import PatchError
 
     store = _store(wiki_dir, model_name)
@@ -156,11 +221,23 @@ def branch_command(name: str, ref: str, create: bool, model_name: str, wiki_dir:
 @model_option
 @wiki_dir_option()
 def delete_branch_command(name: str, model_name: str, wiki_dir: Path) -> None:
-    """Delete branch NAME. Its patches stay."""
+    """Delete branch NAME while keeping its patches.
+
+    Args:
+        name: Branch name to delete.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     _store(wiki_dir, model_name).delete(name)
 
 
 def _write(patch, wiki_dir: Path) -> None:
+    """Write ``patch`` to its store and print its id and path.
+
+    Args:
+        patch: Sealed patch object to save.
+        wiki_dir: Root wiki directory for the patch store.
+    """
     from openinterpretability.patches.store import PatchStore
 
     path = PatchStore(wiki_dir, patch.base).write(patch)
@@ -174,7 +251,17 @@ def _write(patch, wiki_dir: Path) -> None:
 @model_option
 @wiki_dir_option()
 def revert_command(ref, ops, message, model_name, wiki_dir) -> None:
-    """A patch on REF that drops OPS (each <patch-id>:<op-id>). It needs its own evidence."""
+    """Create a patch on REF that drops OPS.
+
+    Each op uses ``<patch-id>:<op-id>``. The new patch needs its own evidence.
+
+    Args:
+        ref: Parent patch id or unique prefix to revert from.
+        ops: Operations to drop, each as ``<patch-id>:<op-id>``.
+        message: Reason for reverting the operations.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     from openinterpretability.patches.history import revert
     from openinterpretability.patches.schema import PatchError
 
@@ -199,7 +286,18 @@ def revert_command(ref, ops, message, model_name, wiki_dir) -> None:
 @model_option
 @wiki_dir_option()
 def merge_command(refs, resolution, order, message, model_name, wiki_dir) -> None:
-    """Merge REFS. Conflicts block it until --resolution or --order resolves them."""
+    """Merge REFS into a new patch.
+
+    Conflicts block the merge until ``--resolution`` or ``--order`` resolves them.
+
+    Args:
+        refs: Patch ids or unique prefixes to merge.
+        resolution: Strategy to resolve parameter conflicts, such as ``additive``.
+        order: Ordered ``<patch-id>:<op-id>`` entries for shared hook points.
+        message: Commit message describing the merge.
+        model_name: Base model name for the patch store.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     from openinterpretability.patches.history import merge
     from openinterpretability.patches.schema import Op, PatchError
 
@@ -219,7 +317,17 @@ def merge_command(refs, resolution, order, message, model_name, wiki_dir) -> Non
 @model_option
 @wiki_dir_option()
 def rebase_command(refs, onto, new_base, model_name, wiki_dir) -> None:
-    """Copy REFS (oldest first) onto a new parent or base. Their evidence must be run again."""
+    """Copy REFS (oldest first) onto a new parent or base.
+
+    Their evidence must be run again.
+
+    Args:
+        refs: Patch ids or unique prefixes to copy.
+        onto: Optional new parent patch id or prefix. Defaults to the base.
+        new_base: Target base model string as ``<model>@<revision>``.
+        model_name: Current base model name for looking up ``refs``.
+        wiki_dir: Root wiki directory containing stored patches.
+    """
     from openinterpretability.patches.history import rebase
 
     store = _store(wiki_dir, model_name)
@@ -239,7 +347,18 @@ def rebase_command(refs, onto, new_base, model_name, wiki_dir) -> None:
 @wiki_dir_option()
 @with_model_options
 def check_command(ref, model_name, corpus, texts, strength, wiki_dir, device, dtype) -> None:
-    """The zero-start check: REF at --strength must keep the base model's logits."""
+    """The zero-start check: REF at --strength must keep the base model's logits.
+
+    Args:
+        ref: Patch id, prefix, or draft file path to check.
+        model_name: Base model name to load.
+        corpus: Path to the corpus JSONL file for test prompts.
+        texts: Number of corpus texts to sample.
+        strength: Patch strength to test (0 for zero output, 1 for identity).
+        wiki_dir: Root wiki directory containing stored patches.
+        device: Device string for loading the model.
+        dtype: Floating-point dtype name for loading the model.
+    """
     import torch
 
     from openinterpretability.evidence import read_corpus

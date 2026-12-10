@@ -42,12 +42,24 @@ STEPS = (16, 32, 64, 128, 256, 384, 512, 768, 1024, 1536, 2048, 3072)
 
 
 def explained(y: torch.Tensor, y_hat: torch.Tensor) -> float:
-    """The share of ``y``'s variance over tokens that ``y_hat`` explains."""
+    """The share of ``y``'s variance over tokens that ``y_hat`` explains.
+
+    Args:
+        y: Target activations over tokens.
+        y_hat: Predicted activations with the same shape as ``y``.
+    """
     return float(1 - (y - y_hat).pow(2).sum() / (y - y.mean(0)).pow(2).sum())
 
 
 def top_neurons(x: torch.Tensor, w: torch.Tensor, order: torch.Tensor, k: int) -> float:
-    """The explained variance of ``x @ w`` from each token's ``k`` first neurons in ``order``."""
+    """The explained variance of ``x @ w`` from each token's ``k`` first neurons in ``order``.
+
+    Args:
+        x: Centered neuron activations, ``[tokens, d_mlp]``.
+        w: Down-projection weight matrix, ``[d_mlp, d_model]``.
+        order: Per-token neuron indices sorted by descending importance.
+        k: Number of top neurons to keep per token.
+    """
     keep = torch.zeros_like(x).scatter_(1, order[:, :k], 1.0)
     return explained(x @ w, (x * keep) @ w)
 
@@ -61,7 +73,7 @@ def spd_curve(ci: torch.Tensor, fit, ks) -> dict:
     Args:
         ci: Each token's causal importance of each subcomponent, ``[tokens, C]``.
         fit: Maps a masked importance to a fit.
-        ks: The counts to keep; those above ``C`` are left out.
+        ks: The counts to keep. Counts above ``C`` are left out.
 
     Returns:
         Each count's fit, rounded to 3 places.
@@ -78,7 +90,13 @@ def spd_curve(ci: torch.Tensor, fit, ks) -> dict:
 
 
 def compare_layer(part: LayerDecomposition, v_init: torch.Tensor, h: torch.Tensor) -> dict:
-    """Density, alignment and drift for one layer; ``h`` is ``[tokens, d_mlp]``."""
+    """Density, alignment and drift for one layer.
+
+    Args:
+        part: Trained down-projection decomposition for the layer.
+        v_init: Initial encoder matrix ``part.v`` before training, for drift.
+        h: Held-out MLP activations, ``[tokens, d_mlp]``.
+    """
     x = h - part.mean
     y = x @ part.w_target
     inner = x @ part.v
@@ -105,7 +123,14 @@ def compare_layer(part: LayerDecomposition, v_init: torch.Tensor, h: torch.Tenso
 
 
 def compare_up(part: LayerDecomposition, u_init: torch.Tensor, h: torch.Tensor, act) -> dict:
-    """Fit, alignment and drift for one input projection; ``h`` is ``[tokens, d_model]``."""
+    """Fit, alignment and drift for one input projection.
+
+    Args:
+        part: Trained input-projection decomposition for the layer.
+        u_init: Initial decoder matrix ``part.u`` before training, for drift.
+        h: Held-out residual stream inputs, ``[tokens, d_model]``.
+        act: Layer activation function applied after the input projection.
+    """
     x = h - part.mean
     inner = x @ part.v
     ci = part.gate_logits(x.unsqueeze(0), inner.unsqueeze(0))[0].clamp(0, 1)
@@ -132,6 +157,13 @@ def up_neuron_curve(w: torch.Tensor, offset: torch.Tensor, x: torch.Tensor, act,
 
     ``x`` is the centred input, ``[tokens, d_model]``, and ``w`` is ``[d_model, d_mlp]``. A
     dropped neuron gets ``act(offset)``, as a subcomponent with zero importance does.
+
+    Args:
+        w: Input-projection weight matrix, ``[d_model, d_mlp]``.
+        offset: Bias-adjusted offset vector for centered inputs.
+        x: Centered input activations, ``[tokens, d_model]``.
+        act: Layer activation function.
+        ks: Neuron counts per token to evaluate.
     """
     y, rest = act(x @ w + offset), act(offset)
     moved = y - rest
@@ -144,7 +176,13 @@ def up_neuron_curve(w: torch.Tensor, offset: torch.Tensor, x: torch.Tensor, act,
 
 
 def initial_parts(runner, sites: list, s: dict) -> dict[tuple, LayerDecomposition]:
-    """The subcomponents as ``train_spd.Decomposer`` initialised them, for the drift."""
+    """The subcomponents as ``train_spd.Decomposer`` initialised them, for the drift.
+
+    Args:
+        runner: Loaded model runner.
+        sites: Decomposition site tuples to initialize.
+        s: Training settings dictionary from the checkpoint or CLI.
+    """
     return make_parts(runner, sites, s["components"], s["d_gate"], s["gate"], s["seed"],
                       s.get("init", "random"))  # fmt: skip
 
@@ -158,7 +196,16 @@ def initial_parts(runner, sites: list, s: dict) -> dict[tuple, LayerDecompositio
 @click.option("--scan-corpus", type=click.Path(exists=True, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(checkpoint, settings_json, rows, device, scan_corpus, out):
-    """Write the comparison of each decomposed layer with its neurons to ``--out``."""
+    """Write the comparison of each decomposed layer with its neurons to ``--out``.
+
+    Args:
+        checkpoint: Path to the SPD checkpoint file.
+        settings_json: Optional JSON string of run settings if omitted from the checkpoint.
+        rows: Number of held-out text pieces to evaluate.
+        device: Compute device name, or ``"auto"``.
+        scan_corpus: Path to the JSON lines corpus for held-out pieces.
+        out: Output path for the comparison JSON file.
+    """
     from openinterpretability.cli import _load_runner
 
     state = torch.load(checkpoint, map_location="cpu")

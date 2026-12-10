@@ -11,6 +11,8 @@ integration links each issue, and this script finds the Linear issue from that l
     python3 scripts/issue_state.py --blocked-by 3372 3371
     python3 scripts/issue_state.py --claim 3371 [--reply 20261124T194025Z]
     python3 scripts/issue_state.py --claim-release v0.5.0
+    python3 scripts/issue_state.py --name-release v0.5.0 0.5.1
+    python3 scripts/issue_state.py --finish-release v0.5.0 0.5.1
     python3 scripts/issue_state.py --unclaim 3371
     python3 scripts/issue_state.py --whoami
 
@@ -38,10 +40,16 @@ closes (#3842). It adds Linear's "blocks" relation and GitHub's native dependenc
 pushes a new empty commit to the branch ``claim/issue-<number>``. GitHub refuses a push
 that is not a fast-forward, so when two agents claim one issue, only one push succeeds.
 The winner's issue moves to In Progress. The loser gets exit code 3 and the holder's name,
-and takes the next issue. ``--reply <time>`` claims the resume of an answered issue: each
+and takes the next issue. A claim lapses after 24 hours with no progress update from its
+agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630).
+``--reply <time>`` claims the resume of an answered issue: each
 reply has its own branch, so one agent resumes it. `--claim-release <tag>` claims the
-release that follows ``<tag>``. `--unclaim <number>` deletes the issue's claim branches
-after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
+release that follows ``<tag>``, and names the issue for its progress updates. It lapses by the
+same rule (``scripts/release_claim.py``, #9898), and sets the issue In Progress (#9927).
+`--name-release <tag> <version>` gives that issue the title ``Release <version>``, the
+milestone ``v<version>`` and the label ``release: <version>``. `--finish-release <tag> <version>`
+closes it and sets it Released. `--unclaim <number>` deletes the issue's claim
+branches after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
 Setting a state needs LINEAR_API_KEY. The check needs the GitHub CLI (`gh`). The
 `work-an-issue` skill says when to call this script.
 """
@@ -57,6 +65,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from claim_expiry import LAPSE_HOURS, issue_comments, take_over, updates  # noqa: E402
 from claims import (  # noqa: E402
     CLAIMED,
     agent_id,
@@ -65,6 +74,7 @@ from claims import (  # noqa: E402
     unclaim,
 )
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
+from release_claim import claim_release, finish_release, name_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
 
 REPO = config().repo
@@ -116,13 +126,21 @@ def automatic_titles() -> set[str]:
 
 
 def gh_api(path: str):
-    """GET ``path`` from GitHub's REST API with the GitHub CLI, as JSON."""
+    """GET ``path`` from GitHub's REST API with the GitHub CLI, as JSON.
+
+    Args:
+        path: GitHub REST API endpoint path, relative to the API root.
+    """
     out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
 
 
 def eligibility(number: str) -> tuple[bool, str]:
-    """Return whether an agent may work on issue ``number``, and the reason."""
+    """Return whether an agent may work on issue ``number``, and the reason.
+
+    Args:
+        number: GitHub issue number.
+    """
     issue = gh_api(f"repos/{REPO}/issues/{number}")
     author = issue["user"]["login"]
     if PROPOSED in {label["name"] for label in issue.get("labels", [])}:
@@ -204,6 +222,9 @@ def edits(number: str) -> list[tuple[str, str]]:
 
     A thumbs up approves the text that the maintainer read. :func:`eligibility` refuses
     an issue that someone else changed after it. A deleted account has the login "".
+
+    Args:
+        number: GitHub issue number.
     """
     owner, name = REPO.split("/")
     args = ["gh", "api", "graphql", "-f", f"query={EDITS_QUERY}", "-f", f"owner={owner}"]
@@ -222,7 +243,12 @@ def edits(number: str) -> list[tuple[str, str]]:
 
 
 def linear(query: str, variables: dict) -> dict:
-    """Run one query on Linear's GraphQL API and return its data."""
+    """Run one query on Linear's GraphQL API and return its data.
+
+    Args:
+        query: GraphQL query or mutation string.
+        variables: Query variable values keyed by name.
+    """
     body = json.dumps({"query": query, "variables": variables}).encode()
     headers = {"Content-Type": "application/json", "Authorization": os.environ["LINEAR_API_KEY"]}
     with urllib.request.urlopen(urllib.request.Request(LINEAR_API, body, headers)) as r:
@@ -233,7 +259,11 @@ def linear(query: str, variables: dict) -> dict:
 
 
 def state_id(name: str) -> str:
-    """Return the ID of the team's workflow state called ``name``."""
+    """Return the ID of the team's workflow state called ``name``.
+
+    Args:
+        name: Workflow state name in Linear, such as ``In Progress``.
+    """
     query = (
         "query($k: String!) { workflowStates(filter: {team: {key: {eq: $k}}}) "
         "{ nodes { id name } } }"
@@ -243,7 +273,12 @@ def state_id(name: str) -> str:
 
 
 def set_state(number: str, state: str) -> str:
-    """Move the Linear issue linked to GitHub issue ``number`` to ``state``."""
+    """Move the Linear issue linked to GitHub issue ``number`` to ``state``.
+
+    Args:
+        number: GitHub issue number.
+        state: Target Linear workflow state name.
+    """
     issue = linear_issue(number)
     if issue is None:
         return f"#{number}: not in Linear yet"
@@ -256,7 +291,11 @@ def set_state(number: str, state: str) -> str:
 
 
 def linear_issue(number: str) -> dict | None:
-    """The Linear issue (``id``, ``identifier``) linked to GitHub issue ``number``, or None."""
+    """The Linear issue (``id``, ``identifier``) linked to GitHub issue ``number``, or None.
+
+    Args:
+        number: GitHub issue number.
+    """
     url = f"https://github.com/{REPO}/issues/{number}"
     query = (
         "query($u: String!) { attachmentsForURL(url: $u) { nodes { issue { id identifier } } } }"
@@ -272,14 +311,23 @@ ADD_BLOCKED_BY = """mutation($i: ID!, $b: ID!) {
 
 
 def node_id(number: str) -> str:
-    """The GraphQL node id of GitHub issue ``number``."""
+    """The GraphQL node id of GitHub issue ``number``.
+
+    Args:
+        number: GitHub issue number.
+    """
     out = subprocess.run(["gh", "issue", "view", number, "--repo", REPO, "--json", "id"],
                          capture_output=True, text=True, check=True).stdout  # fmt: skip
     return json.loads(out)["id"]
 
 
 def block(number: str, blocker: str) -> str:
-    """Record that ``number`` is blocked by ``blocker``, in Linear and on GitHub."""
+    """Record that ``number`` is blocked by ``blocker``, in Linear and on GitHub.
+
+    Args:
+        number: GitHub issue number that is blocked.
+        blocker: GitHub issue number that blocks ``number``.
+    """
     issue, by = linear_issue(number), linear_issue(blocker)
     if issue and by:
         linear(RELATE, {"a": by["id"], "b": issue["id"]})
@@ -294,6 +342,8 @@ def block(number: str, blocker: str) -> str:
 def claim_issue(number: str, reply: str | None = None) -> int:
     """Claim issue ``number``, or the resume after ``reply``, and set it In Progress.
 
+    When another claim holds the issue but has lapsed, this takes it over (#9630).
+
     Args:
         number: The issue's number.
         reply: The time of the reply to resume after. None claims the issue.
@@ -304,11 +354,22 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     if not check([number], eligibility):
         print("Refused: work only on eligible issues (see the docstring).")
         return 1
-    won, detail = claim(reply_key(number, reply))
+    key = reply_key(number, reply)
+    won, detail = claim(key)
+    if not won:
+        comments = issue_comments(REPO, number)
+        won, detail = take_over(number, key, comments, MAINTAINER)
+        if won:
+            last = [c["url"] for c in updates(comments, MAINTAINER)[-1:]]
+            print(f"#{number}: the earlier claim lapsed. Continue from its last progress update:",
+                  *last or ["none was posted"])  # fmt: skip
     if not won:
         print(f"#{number}: claimed by another agent ({detail}). Take the next issue.")
         return CLAIMED
     print(f"#{number}: claimed as {detail} by {agent_id()}")
+    print(f"Comment at least once per hour, starting with **Progress** (agent {agent_id()}): what"
+          " changed, what comes next and any blocker. The claim lapses after"
+          f" {LAPSE_HOURS} hours with no update.")  # fmt: skip
     if not os.environ.get("LINEAR_API_KEY"):
         print(f"#{number}: no LINEAR_API_KEY, so comment that you work on it")
         return 0
@@ -316,25 +377,13 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     return 0
 
 
-def claim_release(tag: str) -> int:
-    """Claim the release that follows ``tag``.
+def check(numbers: list[str], rule=eligibility) -> bool:
+    """Print each issue's eligibility under ``rule``. Return True when every one is eligible.
 
     Args:
-        tag: The last release's tag, for example ``v0.5.0``.
-
-    Returns:
-        The exit code: 0 when claimed, 3 when another agent has it.
+        numbers: GitHub issue numbers to check.
+        rule: Predicate returning ``(allowed, reason)`` for one issue number.
     """
-    won, detail = claim(f"release-after-{tag}")
-    if not won:
-        print(f"The release after {tag} is claimed by another agent ({detail}). Work an issue.")
-        return CLAIMED
-    print(f"Release after {tag}: claimed as {detail} by {agent_id()}")
-    return 0
-
-
-def check(numbers: list[str], rule=eligibility) -> bool:
-    """Print each issue's eligibility under ``rule``. Return True when every one is eligible."""
     ok = True
     for number in numbers:
         allowed, reason = rule(number)
@@ -344,7 +393,11 @@ def check(numbers: list[str], rule=eligibility) -> bool:
 
 
 def milestone_issues(tag: str) -> list[tuple[str, str]]:
-    """``(number, state)`` of every issue in milestone ``tag``, open or closed."""
+    """``(number, state)`` of every issue in milestone ``tag``, open or closed.
+
+    Args:
+        tag: GitHub milestone title to list issues for.
+    """
     out = subprocess.run(
         [
             "gh",
@@ -369,7 +422,12 @@ def milestone_issues(tag: str) -> list[tuple[str, str]]:
 
 
 def release(tag: str, dry_run: bool = False) -> bool:
-    """Move the closed issues of milestone ``tag`` to Released. Return False if one failed."""
+    """Move the closed issues of milestone ``tag`` to Released. Return False if one failed.
+
+    Args:
+        tag: Release milestone title whose closed issues move to Released.
+        dry_run: When True, print planned moves without updating Linear.
+    """
     ok = True
     for number, state in milestone_issues(tag):
         if state != "CLOSED":
@@ -403,6 +461,10 @@ def main() -> None:
         sys.exit(claim_issue(args[1], args[3] if len(args) == 4 else None))
     if args[:1] == ["--claim-release"] and len(args) == 2:
         sys.exit(claim_release(args[1]))
+    if args[:1] == ["--name-release"] and len(args) == 3:
+        sys.exit(name_release(args[1], args[2]))
+    if args[:1] == ["--finish-release"] and len(args) == 3:
+        sys.exit(finish_release(args[1], args[2]))
     if args[:1] == ["--unclaim"] and len(args) == 2:
         print("\n".join(unclaim(args[1])) or f"#{args[1]}: no claim branch")
         return
@@ -415,6 +477,7 @@ def main() -> None:
             " | --muse-check <number>..."
             " | --release <tag> [--dry-run] | --blocked-by <issue> <blocker>"
             " | --claim <number> [--reply <time>] | --claim-release <tag> | --unclaim <number>"
+            " | --name-release <tag> <version> | --finish-release <tag> <version>"
             " | --whoami"
         )
     if state == "In Progress" and not check(numbers):

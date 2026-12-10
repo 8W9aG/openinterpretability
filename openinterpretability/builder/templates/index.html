@@ -3,6 +3,11 @@
 {% from "_site_macros.html" import read_more, chevron %}
 {% set t = stats.totals %}
 
+{# The site, the project and the whole registry, for search engines (builder/structured_data.py, #6667). #}
+{% block structured_data %}  {{ json_ld(site_graph()) }}
+  {{ json_ld(registry_dataset(t.experiments, t.models)) }}
+{% endblock %}
+
 {% block content %}
 <section class="mb-10">
   <h1 class="text-3xl font-semibold tracking-tight">Neuron registry</h1>

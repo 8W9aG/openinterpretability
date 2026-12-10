@@ -214,6 +214,8 @@ def _claims(monkeypatch, won=True, eligible=True):
         return (True, f"claim/{key}") if won else (False, "Claim by agent-other")
 
     monkeypatch.setattr(issue_state, "claim", claim)
+    monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: [])
+    monkeypatch.setattr(issue_state, "take_over", lambda *a: (False, "Claim by agent-other"))
     monkeypatch.setattr(issue_state, "eligibility", lambda n: (eligible, "why"))
     monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
     monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
@@ -247,15 +249,24 @@ def test_an_ineligible_issue_is_never_claimed(monkeypatch):
     assert issue_state.claim_issue("7") == 1 and keys == [] and states == []
 
 
-def test_a_release_claim_names_the_previous_tag(monkeypatch, capsys):
-    keys, _ = _claims(monkeypatch)
+def test_claim_release_exits_with_the_claims_code(monkeypatch):
+    tags = []
+    monkeypatch.setattr(issue_state, "claim_release", lambda tag: tags.append(tag) or 3)
     monkeypatch.setattr("sys.argv", ["issue_state.py", "--claim-release", "v0.5.0"])
     with pytest.raises(SystemExit) as exit_:
         issue_state.main()
-    assert exit_.value.code == 0 and keys == ["release-after-v0.5.0"]
-    _claims(monkeypatch, won=False)
-    assert issue_state.claim_release("v0.5.0") == 3
-    assert "Work an issue" in capsys.readouterr().out
+    assert exit_.value.code == 3 and tags == ["v0.5.0"]
+
+
+@pytest.mark.parametrize(("flag", "name"), [("--name-release", "name_release"),
+                                            ("--finish-release", "finish_release")])  # fmt: skip
+def test_the_release_issue_flags_pass_the_tag_and_version(monkeypatch, flag, name):
+    calls = []
+    monkeypatch.setattr(issue_state, name, lambda tag, version: calls.append((tag, version)) or 1)
+    monkeypatch.setattr("sys.argv", ["issue_state.py", flag, "v0.5.0", "0.5.1"])
+    with pytest.raises(SystemExit) as exit_:
+        issue_state.main()
+    assert exit_.value.code == 1 and calls == [("v0.5.0", "0.5.1")]
 
 
 def test_whoami_and_unclaim_print(monkeypatch, capsys):
@@ -306,3 +317,25 @@ def test_the_agent_id_is_stored_and_survives_a_new_host_name(agents, monkeypatch
     assert claims.agent_id(a) == first
     monkeypatch.setenv(claims.AGENT_ENV, "agent-named")
     assert claims.agent_id(a) == "agent-named"
+
+
+@pytest.mark.parametrize("posted", [True, False])
+def test_claiming_a_lapsed_issue_takes_it_over_and_links_the_last_update(
+    monkeypatch, capsys, posted
+):  # #9630
+    _, states = _claims(monkeypatch, won=False)
+    thread = [{"author": {"login": issue_state.MAINTAINER}, "url": f"https://x/{n}",
+               "body": "**Progress** (agent agent-old): half done"} for n in (1, 2)]  # fmt: skip
+    thread = thread if posted else []
+    taken = []
+    monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: thread)
+    monkeypatch.setattr(
+        issue_state, "take_over", lambda *a: taken.append(a) or (True, "claim/issue-7")
+    )
+    assert issue_state.claim_issue("7") == 0 and states == [("7", "In Progress")]
+    assert taken == [("7", "issue-7", thread, issue_state.MAINTAINER)]
+    out = capsys.readouterr().out
+    assert ("last progress update: https://x/2\n" in out) is posted
+    assert ("last progress update: none was posted\n" in out) is not posted
+    assert "once per hour, starting with **Progress** (agent agent-me)" in out
+    assert "lapses after 24 hours" in out

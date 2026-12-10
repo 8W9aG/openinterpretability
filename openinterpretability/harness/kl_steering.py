@@ -72,6 +72,11 @@ def offset_interventions(
         signed = offset if unit.ident.pole == "positive" else -offset
 
         def steer(act: torch.Tensor) -> torch.Tensor:
+            """Add each row's signed offset to the target neuron activation.
+
+            Args:
+                act: MLP intermediate activations ``[batch, seq, d_mlp]``.
+            """
             act = act.clone()
             act[..., idx] = act[..., idx] + signed.to(act)[:, None]
             return act
@@ -82,6 +87,12 @@ def offset_interventions(
         direction = unit.dictionary(runner).w_dec[unit.ident.feature_idx]
 
         def steer_latent(_x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+            """Add each row's scaled decoder direction to the MLP output.
+
+            Args:
+                _x: Dictionary input activation at the site.
+                out: MLP output tensor written to the residual stream.
+            """
             added = offset.to(direction)[:, None, None] * direction
             return out + added.to(out)
 

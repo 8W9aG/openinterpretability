@@ -1,9 +1,14 @@
 # Public functions that can't have a doctest that runs offline, each with the reason
 # (tests/test_doctests.py, #5356). One per line: path::Qualified.name  reason
+openinterpretability/coverage_simulation.py::verified_explanations  reads the registry's records; tests/test_coverage_simulation.py runs it on a temporary registry
+openinterpretability/coverage_simulation.py::emit_prompts  writes prompt files; tests/test_coverage_simulation.py runs it in a temporary folder
+openinterpretability/coverage_simulation.py::read_answer  reads an answer file; tests/test_coverage_simulation.py runs it on temporary files
+openinterpretability/coverage_simulation.py::simulated_layer  reads answer files; tests/test_coverage_simulation.py runs it on temporary files
 openinterpretability/explain_share.py::share  pushes a branch and opens a PR with gh
 openinterpretability/loop_local.py::local_iteration  runs a draw's audit and review, with a model and LLM agents
 openinterpretability/claude_sessions.py::Session.run  starts a claude session, which calls Anthropic's API
 openinterpretability/loop_sessions.py::session_iteration  draws, then runs the draw in a claude session
+openinterpretability/loop_sessions.py::scan_first  runs git, gh and the scan; tests/test_experiment_loop.py runs it in a temporary repo
 openinterpretability/interference/fisher.py::neuron_weights  needs a model runner; tests/test_interference_fisher.py runs it on a tiny Qwen2 and GPT-2
 openinterpretability/interference/fisher.py::diagonal_fisher  needs a model runner and backward passes; tests/test_interference_fisher.py runs it on a tiny Qwen2
 openinterpretability/interference/fisher.py::activation_rms  needs a model runner; tests/test_interference_fisher.py runs it on a tiny Qwen2
@@ -18,6 +23,9 @@ openinterpretability/interference/tuning.py::train_stage  needs a model and back
 openinterpretability/interference/tuning.py::heldout_loss  needs a model; tests/test_interference_tuning.py runs it on a toy model
 openinterpretability/interference/tuning.py::stage_kl  needs two models; tests/test_interference_tuning.py runs it on toy models
 openinterpretability/interference/tuning.py::arc_accuracy  needs a model; tests/test_interference_tuning.py runs it on a toy model
+openinterpretability/harness/head_clusters.py::head_clusters  needs a loaded model with eager attention
+openinterpretability/harness/head_clusters.py::head_projections  needs a loaded model's weights
+openinterpretability/harness/head_clusters.py::pair_vectors  needs a loaded model with eager attention
 openinterpretability/harness/ov_lens.py::mappings  needs a loaded model's weights
 openinterpretability/harness/ov_lens.py::ov_circuit  needs a loaded model's weights
 openinterpretability/harness/ov_lens.py::ov_lens  needs a loaded model's weights
@@ -52,8 +60,9 @@ openinterpretability/cli_worker.py::worker_command  a click command that runs th
 openinterpretability/model_worker.py::forward  connects to a worker's Unix socket
 openinterpretability/model_worker.py::handle  serves one client on a socket connection
 openinterpretability/model_worker.py::main  the console entry point: forwards to a worker or runs the CLI
-openinterpretability/model_worker.py::run_request  runs a whole CLI command in this process
+openinterpretability/worker_exec.py::run_request  runs a whole CLI command in this process
 openinterpretability/model_worker.py::serve  listens on a Unix socket until it is idle
+openinterpretability/model_worker.py::shared_worker  starts a worker process on a Unix socket; tests/test_model_worker.py runs it
 openinterpretability/builder/slim_cache.py::SlimDiskCache.load  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
 openinterpretability/builder/slim_cache.py::SlimDiskCache.put  needs a SlimArchive and full AuditRecord fixture; tests/test_slim_cache.py checks every branch
 openinterpretability/builder/slim_cache.py::SlimDiskCache.read_record  reads experiment JSON files from disk; tests/test_slim_cache.py checks cache hits and misses
@@ -75,3 +84,33 @@ openinterpretability/harness/probe_steering.py::residual_tests  runs a model's f
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
 openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
+openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
+openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
+openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
+openinterpretability/gradient_rewrite.py::review_prompts  needs a whole AuditRecord, built in tests/test_gradient_rewrite.py
+openinterpretability/gradient_rewrite.py::recompute  runs a model
+openinterpretability/gradient_rewrite.py::rewrite_all  loads models and rewrites and signs record files
+openinterpretability/harness/float32_floor.py::float32_floors  needs a model runner; tests/test_float32_floor.py runs it on a tiny GPT-2
+openinterpretability/harness/float32_floor.py::unit_floors  needs a model runner; tests/test_float32_floor.py runs it on a toy model
+openinterpretability/planner_shares.py::low_share_draws  reads pyproject.toml; tests/test_planner_shares.py writes one
+openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-cache entry on disk; tests/test_planner_shares.py builds one
+openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
+openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both
+openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
+openinterpretability/ask_direct.py::valid  asks a provider; tests/test_ask_direct.py runs it with a fake sender
+openinterpretability/ask_direct.py::write_usage  writes a usage file; tests/test_ask_direct.py reads it back
+openinterpretability/ask_direct.py::fall_back  prints or raises; tests/test_ask_chat.py tests both
+openinterpretability/lean_proposer.py::measurer  loads a model; tests/test_lean_proposer.py runs it with a fake one
+openinterpretability/lean_proposer.py::refiner  loads a model; tests/test_lean_proposer.py runs it with a fake one
+openinterpretability/lean_proposer.py::propose  asks a provider; tests/test_lean_proposer.py runs it with a fake sender
+openinterpretability/lean_proposer.py::direct_answer  asks a provider; tests/test_lean_proposer.py tests it with fakes
+openinterpretability/ask_direct.py::answer  sends a prompt to a provider; tests/test_ask_direct.py runs it with a fake sender
+openinterpretability/ask_direct.py::post  calls a provider's API; tests/test_ask_direct.py runs it with a fake connection
+openinterpretability/experiment_run.py::draw_work  builds a draw's steps from a Plan; tests/test_experiment_run.py runs it through the loop
+openinterpretability/experiment_run.py::Runner.start  writes run.json on disk when exchange_dir is set; tests/test_experiment_run.py tests it on tmp_path
+openinterpretability/experiment_run.py::resume_run  reads run.json and runs commands; tests/test_experiment_run.py tests it with fakes
+openinterpretability/experiment_run.py::step_providers  validates providers and echoes the judge; tests/test_experiment_run.py tests it through the CLI
+openinterpretability/near_misses.py::window_vectors  needs the sentence encoder, which is a download; tests/test_near_misses.py runs it on a fake one
+openinterpretability/near_misses.py::mine  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
+openinterpretability/near_misses.py::scanned_texts  reads a corpus file and needs a tokenizer; tests/test_near_misses.py runs it on a temporary corpus
+openinterpretability/near_misses.py::with_near_misses  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model

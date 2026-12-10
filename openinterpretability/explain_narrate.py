@@ -22,7 +22,15 @@ CITATION = re.compile(r"\bL\d+/(?:N\d+[+\-−]?|H\d+|S[0-9a-f]{12})|\bC\d+\b")
 
 
 def _row(name: str, attribution: float, total: float, status: str, explanation) -> dict:
-    """One unit or group: its share, its attribution and status, and a VERIFIED explanation."""
+    """One unit or group: its share, its attribution and status, and a VERIFIED explanation.
+
+    Args:
+        name: Display name of the unit or group.
+        attribution: First-order attribution on the prompt.
+        total: Total absolute attribution that scales ``share``.
+        status: Verdict status of the unit or group.
+        explanation: Explanation text, included only when ``status`` is ``VERIFIED``.
+    """
     row = {"unit": name, "share": round(abs(attribution) / total, 4),
            "attribution": round(attribution, 4), "status": status}  # fmt: skip
     if status == "VERIFIED" and explanation:
@@ -39,7 +47,15 @@ NOTES = (
 
 def evidence(result, coverage: dict, plan, *, experiments: int = 10,
              answer: dict | None = None) -> dict:  # fmt: skip
-    """Level 1 of the explanation, as the narrator reads it (module docstring)."""
+    """Level 1 of the explanation, as the narrator reads it (module docstring).
+
+    Args:
+        result: Attribution result for the prompt.
+        coverage: Prompt coverage measurements from ``explain_coverage``.
+        plan: Planned experiments for unexplained units and groups.
+        experiments: Maximum number of planned experiments to include.
+        answer: Summary of answer-level claims on the prompt, or ``None``.
+    """
     from openinterpretability.explain import PoleAttribution
 
     total = result.total or 1.0
@@ -81,7 +97,11 @@ def evidence(result, coverage: dict, plan, *, experiments: int = 10,
 
 
 def _answer(answer: dict | None) -> dict:
-    """The newest answer claim on the prompt (#4778), its text fenced: another agent wrote it."""
+    """The newest answer claim on the prompt (#4778), its text fenced: another agent wrote it.
+
+    Args:
+        answer: Summary of answer-level claims on the prompt, or ``None``.
+    """
     if answer is None or answer.get("newest") is None:
         return {"status": "unstudied", "attempts": 0}
     newest = dict(answer["newest"])
@@ -91,7 +111,12 @@ def _answer(answer: dict | None) -> dict:
 
 
 def caution(coverage: dict, explained_share: float) -> bool:
-    """Whether coverage here shows little (``ExplanationRecord.coverage_caution``, #4777)."""
+    """Whether coverage here shows little (``ExplanationRecord.coverage_caution``, #4777).
+
+    Args:
+        coverage: Prompt coverage measurements with ``coverage`` and ``random`` shares.
+        explained_share: Share of absolute attribution that VERIFIED units hold.
+    """
     from openinterpretability.core.explanation_records import CAUTION_MARGIN, CAUTION_SHARE
 
     share, base = coverage.get("coverage"), coverage.get("random")
@@ -101,12 +126,21 @@ def caution(coverage: dict, explained_share: float) -> bool:
 
 
 def cited(text: str) -> set[str]:
-    """The units that ``text`` cites, with the minus sign written one way."""
+    """The units that ``text`` cites, with the minus sign written one way.
+
+    Args:
+        text: Narrative text to scan for unit citations.
+    """
     return {m.replace("−", "-") for m in CITATION.findall(text)}
 
 
 def check_citations(narrative, ev: dict) -> list[str]:
-    """The units that the narrative cites but the evidence doesn't hold, sorted."""
+    """The units that the narrative cites but the evidence doesn't hold, sorted.
+
+    Args:
+        narrative: Narrative object with ``paragraph`` and ``sections`` attributes.
+        ev: Evidence dictionary from :func:`evidence`.
+    """
     known = {str(row["unit"]).replace("−", "-") for key in ("units", "groups", "next_experiments")
              for row in ev[key]}  # fmt: skip
     known |= set(ev.get("answer_experiment", {}).get("route", []))

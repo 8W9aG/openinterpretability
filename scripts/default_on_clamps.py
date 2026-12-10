@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import sys
 from collections import defaultdict
-from contextlib import contextmanager
 from pathlib import Path
 
 import click
@@ -34,6 +33,18 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
+from default_on_clamps_helpers import (
+    added_at_final_norm,
+    clamp,
+    hold_mean,
+    keep_first,
+    on_side,
+    shuffled_clamp,
+    zero,
+)
+from default_on_clamps_helpers import (
+    shuffle_within_neurons as shuffle_within_neurons,
+)
 from default_on_poles import STUDIED_LAYER, batched, load_split, write_row
 
 from openinterpretability.cli import _load, resolve_device
@@ -45,18 +56,29 @@ SIDES = ("negative", "positive")
 BOOTSTRAPS = 1000
 
 
-def on_side(acts: torch.Tensor, side: str) -> torch.Tensor:
-    """Return where ``acts`` lie on ``side`` of zero."""
-    return acts < 0 if side == "negative" else acts > 0
-
-
 @torch.no_grad()
-def fit_constants(runner, ids: torch.Tensor) -> dict:
-    """Return each layer's neuron means: per side, and over all tokens, first tokens left out."""
+def fit_constants(runner, ids: torch.Tensor) -> dict:  # long-function: two documented closures
+    """Return each layer's neuron means: per side, and over all tokens, first tokens left out.
+
+    Args:
+        runner: Loaded model runner.
+        ids: Windowed token IDs, ``[windows, seq]``.
+    """
     totals: dict = defaultdict(lambda: 0.0)
 
     def recorder(layer: int):
+        """Return a hook that accumulates sums and counts on ``layer``.
+
+        Args:
+            layer: Layer index to record.
+        """
+
         def record(acts: torch.Tensor) -> None:
+            """Accumulate side and overall statistics for one batch of ``acts``.
+
+            Args:
+                acts: Down-projection input activations on one batch.
+            """
             rest = acts[:, 1:].reshape(-1, acts.shape[-1]).float()
             for side in SIDES:
                 mask = on_side(rest, side)
@@ -86,97 +108,30 @@ def fit_constants(runner, ids: torch.Tensor) -> dict:
     }
 
 
-def keep_first(intervene):
-    """Return ``intervene`` with each window's first token left as it is."""
-
-    def kept(acts: torch.Tensor) -> torch.Tensor:
-        out = intervene(acts).clone()
-        out[:, 0] = acts[:, 0]
-        return out
-
-    return kept
-
-
-def clamp(value: torch.Tensor, side: str):
-    """An intervention that holds ``side``'s tokens at ``value``, per neuron."""
-
-    def intervene(acts: torch.Tensor) -> torch.Tensor:
-        return torch.where(on_side(acts, side), value.to(acts), acts)
-
-    return intervene
-
-
-def zero(side: str):
-    """An intervention that sets ``side``'s tokens to zero."""
-
-    def intervene(acts: torch.Tensor) -> torch.Tensor:
-        return torch.where(on_side(acts, side), torch.zeros_like(acts), acts)
-
-    return intervene
-
-
-def hold_mean(value: torch.Tensor):
-    """An intervention that holds every token at ``value``, per neuron."""
-
-    def intervene(acts: torch.Tensor) -> torch.Tensor:
-        return value.to(acts).expand_as(acts)
-
-    return intervene
-
-
-def shuffle_within_neurons(change: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
-    """Return ``[b, seq, width]`` ``change``, with each neuron's tokens in its own random order."""
-    flat = change.reshape(-1, change.shape[-1])
-    order = torch.rand(flat.shape, generator=generator).argsort(0).to(flat.device)
-    return flat.gather(0, order).reshape(change.shape)
-
-
-def shuffled_clamp(value: torch.Tensor, side: str, generator: torch.Generator):
-    """The null for :func:`clamp`: its change, moved to other tokens within each neuron.
-
-    First tokens neither give nor receive a change, as in :func:`keep_first`.
-    """
-    apply = clamp(value, side)
-
-    def intervene(acts: torch.Tensor) -> torch.Tensor:
-        out = acts.clone()
-        out[:, 1:] += shuffle_within_neurons((apply(acts) - acts)[:, 1:], generator)
-        return out
-
-    return intervene
-
-
-@contextmanager
-def added_at_final_norm(runner, layer: int, intervene):
-    """Add ``intervene``'s change to ``layer``'s write at the final norm, and nowhere else."""
-    change = {}
-    proj = runner.down_proj(layer)
-
-    def read(_module, args):
-        # _project skips the module's hooks, so this hook does not call itself.
-        change["write"] = _project(proj, intervene(args[0])) - _project(proj, args[0])
-
-    def add(_module, args):
-        return (args[0] + change["write"], *args[1:])
-
-    handles = [
-        proj.register_forward_pre_hook(read),
-        runner.final_norm().register_forward_pre_hook(add),
-    ]
-    try:
-        yield
-    finally:
-        for handle in handles:
-            handle.remove()
-
-
 @torch.no_grad()
 def read_writes(runner, batch: torch.Tensor) -> tuple[torch.Tensor, dict]:
-    """Return the clean logits and each layer's MLP write."""
+    """Return the clean logits and each layer's MLP write.
+
+    Args:
+        runner: Loaded model runner.
+        batch: Input token ID batch ``[batch, seq]``.
+    """
     writes = {}
 
     def recorder(layer: int):
+        """Return an output hook that saves ``layer``'s MLP write.
+
+        Args:
+            layer: Layer index to record.
+        """
+
         def record(out: torch.Tensor) -> None:
+            """Store a detached copy of ``out`` for ``layer``.
+
+            Args:
+                out: MLP output tensor for one batch.
+            """
+            # Clone each write so later layers cannot alter the saved tensor.
             writes[layer] = out.detach().clone()
 
         return record
@@ -188,7 +143,13 @@ def read_writes(runner, batch: torch.Tensor) -> tuple[torch.Tensor, dict]:
 
 
 def score(clean: torch.Tensor, logits: torch.Tensor, targets: torch.Tensor) -> dict:
-    """Return per window: mean KL(clean‖changed), cross-entropy and top-prediction agreement."""
+    """Return per window: mean KL(clean‖changed), cross-entropy and top-prediction agreement.
+
+    Args:
+        clean: Baseline logits from the unperturbed pass.
+        logits: Intervention logits to evaluate.
+        targets: Next-token target IDs ``[batch, seq]``.
+    """
     log_clean = clean.log_softmax(-1)
     log_new = logits.log_softmax(-1)
     return {
@@ -199,7 +160,13 @@ def score(clean: torch.Tensor, logits: torch.Tensor, targets: torch.Tensor) -> d
 
 
 def all_layer_conditions(constants: dict, n_layers: int, generator) -> dict:
-    """Name -> ``{layer: intervention}``, for conditions on every layer at once."""
+    """Name -> ``{layer: intervention}``, for conditions on every layer at once.
+
+    Args:
+        constants: Fit-split constants keyed by ``(layer, part)``.
+        n_layers: Total transformer layers in the model.
+        generator: Random generator for null-condition shuffling.
+    """
     layers = range(n_layers)
     changes = {"mean": lambda la: hold_mean(constants[la, "mean"])}
     for side in SIDES:
@@ -217,7 +184,11 @@ def all_layer_conditions(constants: dict, n_layers: int, generator) -> dict:
 
 
 def single_neuron_conditions(neurons: list[int]) -> dict:
-    """Name -> intervention that zeroes one neuron's negative side at the studied layer."""
+    """Name -> intervention that zeroes one neuron's negative side at the studied layer.
+
+    Args:
+        neurons: Neuron indices to zero at ``STUDIED_LAYER``.
+    """
     return {f"N{n}": keep_first(ablate_pole(n, "negative")) for n in neurons}
 
 
@@ -230,12 +201,23 @@ class Tally:
         self.tokens: dict = defaultdict(int)
 
     def add(self, key: tuple, scores: dict) -> None:
-        """Keep one batch's per-window scores under ``key``."""
+        """Keep one batch's per-window scores under ``key``.
+
+        Args:
+            key: Condition identifier tuple.
+            scores: Per-window metric tensors keyed by metric name.
+        """
         for name, values in scores.items():
             self.rows[key][name].append(values)
 
     def add_size(self, key: tuple, proj, change: torch.Tensor) -> None:
-        """Add one batch's squared change, in activations and in the layer's write."""
+        """Add one batch's squared change, in activations and in the layer's write.
+
+        Args:
+            key: Condition identifier tuple.
+            proj: Layer down-projection module.
+            change: Activation delta tensor from the intervention.
+        """
         flat = change.reshape(-1, change.shape[-1])
         self.size[(*key, "act")] += flat.square().sum().item()
         self.size[(*key, "write")] += (
@@ -248,19 +230,42 @@ class Tally:
         self.tokens[key] += flat.shape[0]
 
     def values(self, key: tuple, name: str = "kl") -> torch.Tensor:
-        """``[windows]``: one measure of one condition."""
+        """``[windows]``: one measure of one condition.
+
+        Args:
+            key: Condition identifier tuple.
+            name: Metric name to concatenate across batches.
+        """
         return torch.cat(self.rows[key][name])
 
 
 def run_batch(runner, batch, constants, tally: Tally, generator, neurons, layers) -> None:
-    """Add every condition's scores on one batch of test windows."""
+    """Add every condition's scores on one batch of test windows.
+
+    Args:
+        runner: Loaded model runner.
+        batch: Test-window token ID batch.
+        constants: Fit-split constants keyed by ``(layer, part)``.
+        tally: Accumulator collecting per-window scores.
+        generator: Random generator for null-condition shuffling.
+        neurons: Single-neuron indices to test at ``STUDIED_LAYER``.
+        layers: Layer indices to evaluate individually.
+    """
     inputs = {"input_ids": batch}
+    # Shift targets by one position to match next-token logits.
     targets = batch[:, 1:]
     clean, writes = read_writes(runner, batch)
     clean = clean[:, :-1]
     tally.add(("clean",), score(clean, clean, targets))
 
     def measure(key, interventions=None, output_interventions=None):
+        """Run one intervened forward pass and store its scores in ``tally``.
+
+        Args:
+            key: Condition identifier tuple for ``tally``.
+            interventions: Optional mapping of layer index to input hook.
+            output_interventions: Optional mapping of layer index to output hook.
+        """
         logits = runner.run_with_interventions(inputs, interventions, output_interventions)
         tally.add(key, score(clean, logits[:, :-1], targets))
 
@@ -274,7 +279,19 @@ def run_batch(runner, batch, constants, tally: Tally, generator, neurons, layers
 
 
 def _run_layer(runner, batch, constants, tally, generator, layer, clean, targets, writes) -> None:
-    """Add the conditions on one layer, for each side."""
+    """Add the conditions on one layer, for each side.
+
+    Args:
+        runner: Loaded model runner.
+        batch: Test-window token ID batch.
+        constants: Fit-split constants keyed by ``(layer, part)``.
+        tally: Accumulator collecting per-window scores.
+        generator: Random generator for null-condition shuffling.
+        layer: Layer index under test.
+        clean: Clean logits aligned with ``targets``.
+        targets: Next-token target IDs.
+        writes: Clean per-layer MLP output writes.
+    """
     inputs = {"input_ids": batch}
     frozen = {
         later: (lambda out, kept=writes[later]: kept)  # noqa: ARG005  (a replace hook)
@@ -284,6 +301,13 @@ def _run_layer(runner, batch, constants, tally, generator, layer, clean, targets
         apply = keep_first(clamp(constants[layer, side], side))
 
         def sizes(acts, key=("layer", layer, side), apply=apply):
+            """Record intervention change norms and return clamped activations.
+
+            Args:
+                acts: Down-projection input activations.
+                key: Condition identifier tuple for ``tally``.
+                apply: Clamp function returning intervened activations.
+            """
             tally.add_size(key, runner.down_proj(layer), apply(acts) - acts)
             return apply(acts)
 
@@ -301,7 +325,13 @@ def _run_layer(runner, batch, constants, tally, generator, layer, clean, targets
 
 
 def ratio_interval(top: torch.Tensor, bottom: torch.Tensor, docs: torch.Tensor) -> list[float]:
-    """Return the 95% interval of ``top``'s mean over ``bottom``'s, resampling documents."""
+    """Return the 95% interval of ``top``'s mean over ``bottom``'s, resampling documents.
+
+    Args:
+        top: Numerator per-window values.
+        bottom: Denominator per-window values.
+        docs: Document ID for each window.
+    """
     unique = docs.unique()
     index = [torch.where(docs == d)[0] for d in unique]
     generator = torch.Generator().manual_seed(0)
@@ -315,7 +345,14 @@ def ratio_interval(top: torch.Tensor, bottom: torch.Tensor, docs: torch.Tensor) 
 
 
 def summary_rows(tally: Tally, docs: torch.Tensor, constants: dict, layers) -> list[dict]:
-    """Return the JSON rows: whole-model conditions, single neurons, then each layer."""
+    """Return the JSON rows: whole-model conditions, single neurons, then each layer.
+
+    Args:
+        tally: Accumulator holding per-window condition scores.
+        docs: Document ID for each test window.
+        constants: Fit-split constants keyed by ``(layer, part)``.
+        layers: Layer indices included in the run.
+    """
     base = tally.values(("clean",), "ce").mean().item()
     rows = [{"part": "clean", "ce": base}]
     for key in tally.rows:
@@ -328,7 +365,13 @@ def summary_rows(tally: Tally, docs: torch.Tensor, constants: dict, layers) -> l
 
 
 def _condition_row(tally: Tally, key: tuple, base: float) -> dict:
-    """One whole-model or single-neuron condition, against the clean cross-entropy."""
+    """One whole-model or single-neuron condition, against the clean cross-entropy.
+
+    Args:
+        tally: Accumulator holding per-window condition scores.
+        key: Condition identifier tuple.
+        base: Mean clean cross-entropy baseline.
+    """
     return {
         "part": key[0],
         "condition": key[1],
@@ -339,7 +382,13 @@ def _condition_row(tally: Tally, key: tuple, base: float) -> dict:
 
 
 def _layer_row(tally: Tally, layer: int, docs: torch.Tensor) -> dict:
-    """One layer's KL per side and condition, the sizes of the changes, and the ratios."""
+    """One layer's KL per side and condition, the sizes of the changes, and the ratios.
+
+    Args:
+        tally: Accumulator holding per-window condition scores.
+        layer: Layer index to summarize.
+        docs: Document ID for each test window.
+    """
     row: dict = {"part": "layer", "layer": layer}
     for side in SIDES:
         key = ("layer", layer, side)
@@ -369,7 +418,18 @@ def _layer_row(tally: Tally, layer: int, docs: torch.Tensor) -> dict:
 @click.option("--layers", "layer_list", default="", help="Comma-separated; default every layer.")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(model_name, corpus, max_tokens, sample_seed, device, neurons, layer_list, out):
-    """Append the clamp rows of ``model_name`` to ``--out``."""
+    """Append the clamp rows of ``model_name`` to ``--out``.
+
+    Args:
+        model_name: Model name or Hugging Face repo ID.
+        corpus: Path to the JSONL corpus file.
+        max_tokens: Maximum tokens to sample from the corpus.
+        sample_seed: Seed for corpus token sampling.
+        device: Compute device name or ``"auto"``.
+        neurons: Comma-separated neuron indices for single-neuron tests.
+        layer_list: Comma-separated layer indices, or empty for every layer.
+        out: Output JSONL path to append rows to.
+    """
     runner = _load(model_name, resolve_device(device), torch.float32, None, None)
     split = load_split(runner.tokenizer, corpus, max_tokens, sample_seed)
     constants = fit_constants(runner, split.fit)

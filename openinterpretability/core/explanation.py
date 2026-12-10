@@ -63,11 +63,11 @@ class ControlScore(StrictModel):
 
     A control shows how much of a score comes from the windows and not from the
     explanation. ``empty`` gives the judge no explanation. ``other_unit`` gives it the
-    explanation of another unit of the same model. A real explanation should score well
-    above both.
+    explanation of another unit of the same model. ``broad`` gives it one wide claim that
+    many windows match. A real explanation should score well above all of them.
     """
 
-    kind: str = Field(description="'empty' or 'other_unit'.")
+    kind: str = Field(description="'empty', 'other_unit' or 'broad'.")
     explanation: str = Field(description="What the judge saw; '' for the empty control.")
     source_slug: str | None = Field(
         default=None, description="other_unit: the unit whose explanation this is."
@@ -172,14 +172,22 @@ BROAD_SHARE = 0.5
 
 
 def held_out_active_share(scores: ExplanationScores | None) -> float | None:
-    """The share of the held-out windows on which the unit reaches the active line."""
+    """The share of the held-out windows on which the unit reaches the active line.
+
+    Args:
+        scores: Held-out explanation scores of a unit, or None.
+    """
     if scores is None or not scores.candidate_windows:
         return None
     return scores.active_windows / scores.candidate_windows
 
 
 def is_broad(verdict: Any) -> bool:
-    """True for a VERIFIED verdict whose unit is active on most held-out windows (#4545)."""
+    """True for a VERIFIED verdict whose unit is active on most held-out windows (#4545).
+
+    Args:
+        verdict: Audit verdict whose status and explanation scores to check.
+    """
     if verdict is None or verdict.status != "VERIFIED":
         return False
     share = held_out_active_share(getattr(verdict, "explanation_scores", None))

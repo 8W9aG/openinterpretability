@@ -314,6 +314,14 @@ def into_instruct(instruct, conv: dict, poles: dict) -> list:
         chosen = named | {"base": [], "other": verified}
 
         def patch(name: str, chosen=chosen, sources=sources, at_base=at_base):
+            """Build an intervention that patches one condition over the base activation.
+
+            Args:
+                name: The condition name.
+                chosen: The poles to keep for each condition.
+                sources: The activation tensor to copy from for each condition.
+                at_base: The base activation of the layer, ``[seq, width]``.
+            """
             fn = patch_poles(chosen[name], sources[name])
             return lambda act: fn(at_base[None].to(act.device, act.dtype))
 

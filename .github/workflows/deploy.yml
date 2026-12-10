@@ -31,6 +31,11 @@ on:
         description: "Entry ids to post to X although they were seen, separated by spaces (#5527)"
         required: false
         default: ""
+      seed:
+        description: "Start the X state when R2 has none: see every entry, post only repost (#8871)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -103,7 +108,7 @@ jobs:
           ref: ${{ github.sha }}
           # A project's steps may read main's history, such as the time that a file landed.
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -216,18 +221,13 @@ jobs:
           exit "$status"
 
       # Post new published papers and site posts to X, once the site that the posts link to
-      # is live (#4463, #5533). The state of what was posted lives in the Actions cache. A
-      # cache key can't be overwritten, so each run saves under its own key, and the restore
-      # takes the newest. With no cache, the first run records every entry and posts nothing.
-      # With the secrets unset, nothing is posted. A failure here never fails the deploy.
-      # With no R2 bucket nothing went live, so nothing is posted.
-      - name: Restore the social state
-        if: ${{ env.R2_BUCKET != '' }}
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: .social
-          key: social-x-${{ github.run_id }}
-          restore-keys: social-x-
+      # is live (#4463, #5533). The state of what was posted lives in the R2 bucket, at
+      # .social/x.json, which `deploy --delete` keeps (#8871). The Actions cache held it
+      # before: GitHub evicted it and scoped it to the ref that saved it, so deploys found no
+      # state, recorded every entry as seen and never posted a new paper. With no state in
+      # the bucket the step fails, and report-x opens an issue. A dispatch with `seed` starts
+      # the state. With the secrets unset, nothing is posted. A failure here never fails the
+      # deploy. With no R2 bucket nothing went live, so nothing is posted.
       - name: Post new results to X
         id: x
         if: ${{ env.R2_BUCKET != '' }}
@@ -238,13 +238,19 @@ jobs:
           X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
           X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
           REPOST: ${{ inputs.repost }}  # a dispatch input; empty on every other event
+          SEED: ${{ inputs.seed }}  # a dispatch input; empty on every other event
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         shell: bash
         run: |
           set -o pipefail  # the step fails when the command fails, not when tee succeeds
           args=()
           for id in $REPOST; do args+=(--repost "$id"); done
-          # --record: what posted, outside .social, which the cache would bring back (#5840)
-          "$COMMAND" social post --record x-posted.json "${args[@]}" 2>&1 | tee x.log
+          if [ "$SEED" = "true" ]; then args+=(--seed); fi
+          # --record: what posted, for the link PR (#5840)
+          "$COMMAND" social post --bucket "$R2_BUCKET" --record x-posted.json "${args[@]}" \
+            2>&1 | tee x.log
       - name: Keep the posts for the link PR
         id: posted
         if: ${{ always() && hashFiles('x-posted.json') != '' }}
@@ -261,15 +267,9 @@ jobs:
         shell: bash
         run: |
           error=$(grep -o -m1 'HTTP Error [0-9]\{3\}' x.log || echo "no HTTP status")
+          if grep -q 'no social state at' x.log; then error="no social state"; fi  # #8871
           echo "error=$error" >> "$GITHUB_OUTPUT"
           echo "Posting to X failed: $error. The deploy itself passed." >> "$GITHUB_STEP_SUMMARY"
-      - name: Save the social state
-        if: ${{ always() && env.R2_BUCKET != '' && hashFiles('.social/x.json') != '' }}
-        continue-on-error: true  # a rerun of this run finds its key taken
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: .social
-          key: social-x-${{ github.run_id }}
 
   # Each new post's X link goes into its paper's or post's folder, through a PR (#5840). The
   # page shows it once that PR merges. LEDGER_TOKEN opens the PR as the maintainer, as for
@@ -294,7 +294,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           ref: main
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -418,7 +418,7 @@ jobs:
         # Fixed fields only: the run, the commit and the HTTP status read in the deploy job.
         run: |
           case "$ERROR" in
-            "HTTP Error "[0-9][0-9][0-9] | "no HTTP status") ;;
+            "HTTP Error "[0-9][0-9][0-9] | "no HTTP status" | "no social state") ;;
             *) ERROR="unknown" ;;
           esac
           {
@@ -429,6 +429,12 @@ jobs:
             echo "The deploy passed, but posting to X failed. The"
             echo "posts wait for a later run. The log says why:"
             echo "\`gh run view $GITHUB_RUN_ID --log\`, step *Post new results to X*."
+            if [ "$ERROR" = "no social state" ]; then
+              echo
+              echo "The R2 bucket has no X state, so nothing was posted (#8871). Find the"
+              echo "entries published since the state was lost, then start the state:"
+              echo "\`gh workflow run deploy.yml -f seed=true -f repost=\"<their ids>\"\`."
+            fi
           } > issue.md
           # Only an issue that this workflow opened: anyone can open one with this title.
           number=$(gh issue list --state open --author app/github-actions \

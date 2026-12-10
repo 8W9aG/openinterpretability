@@ -19,6 +19,14 @@ def read_lenses(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan)
 
     A head has no lens, because it writes a subspace, not one direction that a lens can
     read.
+
+    Args:
+        runner: Model hook runner for lens projections and input attribution.
+        request: Scan request specifying the unit kind, window length, and superposition.
+        ident: Parsed unit identity with layer, index, and pole fields.
+        spec: Dictionary specification used to load decoder weights for feature units.
+        corpus: Loaded corpus texts supplying prompt excerpts for the Jacobian lens.
+        scan: Completed scan result providing top examples and first-token floor status.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.dictionaries import load_spec
@@ -65,6 +73,11 @@ def read_manifold(runner, ident, scan):
     """A neuron pole's multi-dimensional feature check (``harness/manifold.py``).
 
     ``None`` for any other unit, and for a pole with no partner poles.
+
+    Args:
+        runner: Model hook runner used to probe partner-pole geometry.
+        ident: Parsed unit identity checked for ``mlp_neuron_pole`` kind, layer, and pole.
+        scan: Completed scan result supplying correlated partner poles and top examples.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.manifold import axes, manifold_check

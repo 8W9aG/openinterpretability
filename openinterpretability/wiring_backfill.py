@@ -32,14 +32,22 @@ class WiringRow(StrictModel):
 
 
 def row_key(record: AuditRecord) -> tuple[str, str]:
-    """The key of ``record``'s row: its unit's slug and experiment id."""
+    """The key of ``record``'s row: its unit's slug and experiment id.
+
+    Args:
+        record: Audit record to key by unit slug and experiment id.
+    """
     from openinterpretability.builder.wiki import experiment_id
 
     return record.submission.identifier.slug, experiment_id(record)
 
 
 def load_rows(path: Path | None = DEFAULT_PATH) -> dict[tuple[str, str], WiringRow]:
-    """The rows in ``path`` by ``(slug, experiment_id)``; empty if it doesn't exist."""
+    """The rows in ``path`` by ``(slug, experiment_id)``; empty if it doesn't exist.
+
+    Args:
+        path: JSONL file path of backfilled wiring rows, or ``None``.
+    """
     if path is None or not Path(path).exists():
         return {}
     rows = [
@@ -51,7 +59,12 @@ def load_rows(path: Path | None = DEFAULT_PATH) -> dict[tuple[str, str], WiringR
 
 
 def record_wiring(record: AuditRecord, rows: dict) -> tuple[Wiring | None, Wiring | None, bool]:
-    """``(weights, activations, backfilled)``: the record's own wiring, else its row's."""
+    """``(weights, activations, backfilled)``: the record's own wiring, else its row's.
+
+    Args:
+        record: Audit record to check for wiring before falling back to ``rows``.
+        rows: Backfilled wiring rows by ``(slug, experiment_id)``.
+    """
     weights, activations = record.submission.wiring, record.verdict.wiring
     if weights is not None or activations is not None:
         return weights, activations, False
@@ -62,7 +75,11 @@ def record_wiring(record: AuditRecord, rows: dict) -> tuple[Wiring | None, Wirin
 
 
 def needs_backfill(record: AuditRecord) -> bool:
-    """True when ``record`` has a verdict but no wiring of its own."""
+    """True when ``record`` has a verdict but no wiring of its own.
+
+    Args:
+        record: Audit record to check for a verdict without wiring.
+    """
     return (
         record.verdict is not None
         and record.submission.wiring is None
@@ -71,7 +88,11 @@ def needs_backfill(record: AuditRecord) -> bool:
 
 
 def review_prompts(record: AuditRecord) -> list[str]:
-    """The prompts an audit's activation wiring reads: those the unit should fire on."""
+    """The prompts an audit's activation wiring reads: those the unit should fire on.
+
+    Args:
+        record: Audit record that supplies counterfactual and positive-holdout prompts.
+    """
     prompts = [p.base_prompt for p in record.submission.counterfactuals]
     prompts += [
         t.prompt for t in record.verdict.adversarial_test_results if t.kind == "positive_holdout"
@@ -80,7 +101,12 @@ def review_prompts(record: AuditRecord) -> list[str]:
 
 
 def wire(runner, record: AuditRecord) -> WiringRow:
-    """Both readings for one archived record."""
+    """Both readings for one archived record.
+
+    Args:
+        runner: Loaded model runner for weight and activation wiring.
+        record: Archived audit record to compute wiring for.
+    """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
     from openinterpretability.harness.units import submission_unit
     from openinterpretability.harness.wiring import weight_wiring
@@ -114,6 +140,13 @@ def backfill(
     """Append a row to ``out`` for each record with no wiring and no row yet.
 
     Loads models in the order that records need them. Returns how many rows it wrote.
+
+    Args:
+        records: Audit records to check and backfill when wiring is missing.
+        load_runner: Callback that loads the model runner for a record.
+        out: Output JSONL file path for new wiring rows.
+        limit: Optional cap on how many missing records to process.
+        echo: Progress callback that prints a status line after each row.
     """
     done = load_rows(out)
     todo = [r for r in records if needs_backfill(r) and row_key(r) not in done]
@@ -151,6 +184,9 @@ def _runner_key(record: AuditRecord) -> tuple:
     """Return what loading a record's model depends on.
 
     That is the name, revision, dtype, and whether heads need eager attention.
+
+    Args:
+        record: Audit record whose model, revision, dtype, and attention mode form the key.
     """
     from openinterpretability.harness.units import attn_implementation
 
@@ -165,6 +201,10 @@ def _runner_key(record: AuditRecord) -> tuple:
 
 
 def sort_rows(path: Path) -> None:
-    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff."""
+    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff.
+
+    Args:
+        path: JSONL wiring file path to sort in place.
+    """
     rows = sorted(load_rows(path).values(), key=lambda r: (r.slug, r.experiment_id))
     path.write_text("".join(r.model_dump_json() + "\n" for r in rows))

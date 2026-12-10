@@ -17,6 +17,11 @@ from openinterpretability.cli import cli
 
 
 def _load(name: str) -> providers.Provider:
+    """Load the provider profile ``name``, or raise a Click usage error.
+
+    Args:
+        name: Provider profile name from ``data/providers.toml``.
+    """
     try:
         return providers.load(name)
     except ValueError as error:
@@ -40,8 +45,41 @@ def list_command() -> None:
 @provider_group.command(name="model")
 @click.argument("name")
 def model_command(name: str) -> None:
-    """Print the model that Claude Code drives with for NAME (its `--model`)."""
+    """Print the model that Claude Code drives with for NAME (its `--model`).
+
+    Args:
+        name: Provider profile name from ``data/providers.toml``.
+    """
     click.echo(_load(name).model)
+
+
+@provider_group.command(name="pair")
+@click.option("--judge", default="auto", show_default=True,
+              help="The judge the loop would use: auto, none or a model.")  # fmt: skip
+def pair_command(judge: str) -> None:
+    """Print the default proposer and reviewer providers, chosen from the keys found (#10128).
+
+    Standard output has the two names only, for scripts/experiment-loop.sh. The reason goes
+    to standard error. It fails when no provider has a key, or when there is no judge model,
+    which `loop --ask` needs.
+
+    Args:
+        judge: Judge choice, as :func:`openinterpretability.agents.jev.resolve_judge` reads it.
+
+    Raises:
+        click.ClickException: No default provider has a key, or there is no judge model.
+    """
+    from openinterpretability import default_agents
+    from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge
+
+    try:
+        pair = default_agents.choose()
+    except ValueError as error:
+        raise click.ClickException(str(error)) from None
+    if resolve_judge(judge) is None:
+        raise click.ClickException(f"no judge model: set ${API_KEY_ENV}, or give --judge <model>")
+    click.echo(default_agents.describe(pair), err=True)
+    click.echo(f"{pair.proposer} {pair.reviewer}")
 
 
 @provider_group.command(
@@ -53,6 +91,10 @@ def exec_command(name: str, command: tuple[str, ...]) -> None:
     """Run COMMAND (e.g., `claude -p …`) with NAME's environment, starting its proxy if needed.
 
     The key goes into COMMAND's environment only. Nothing prints it.
+
+    Args:
+        name: Provider profile name from ``data/providers.toml``.
+        command: Command and arguments to run in the provider environment.
     """
     provider = _load(name)
     command = command[1:] if command[:1] == ("--",) else command
@@ -72,5 +114,10 @@ def exec_command(name: str, command: tuple[str, ...]) -> None:
 @click.argument("name")
 @click.argument("session", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 def annotate_command(name: str, session: Path) -> None:
-    """Record NAME as the driver in SESSION, a `claude --output-format json` file."""
+    """Record NAME as the driver in SESSION, a `claude --output-format json` file.
+
+    Args:
+        name: Provider profile name to record as the driver.
+        session: Path to the ``claude --output-format json`` session file.
+    """
     providers.annotate(session, _load(name))

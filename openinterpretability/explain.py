@@ -35,7 +35,25 @@ import torch
 from labinacan.progress import Progress
 
 from openinterpretability.core.cache_dirs import cache_root
+from openinterpretability.explain_dtype import (
+    default_attribution_dtype,
+    in_attribution_dtype,
+    parse_dtype,
+    site_dtype,
+)
 from openinterpretability.explain_groups import HEAD, GroupAttribution, GroupDef
+from openinterpretability.explain_helpers import (
+    _captured,
+    _check,
+    _check_groups,
+    _groups,
+    _head_scores,
+    _heads_ablation_hook,
+    _neurons_ablation_hook,
+    _observe,  # noqa: F401
+    _ranked,
+    _slug,  # noqa: F401
+)
 from openinterpretability.harness.hooks import NeuronHookRunner
 
 MEANS_ENV = "OPENINTERPRETABILITY_MEANS"  # the cache of per-neuron means, or "off"
@@ -92,6 +110,7 @@ class Explanation:
     order: list = field(default_factory=list, repr=False)  # every unit, ranked (_ranked)
     token_id: int = -1  # the answer token's id
     net: float = 0.0  # the signed attribution of every unit, summed (the page's waterfall)
+    attribution_dtype: str = "float32"  # dtype that Graph used (#9162)
 
     @property
     def verified_share(self) -> float:
@@ -108,7 +127,11 @@ class Means:
 
 
 def has_heads(runner: NeuronHookRunner) -> bool:
-    """Whether the runner can address the model's attention heads."""
+    """Whether the runner can address the model's attention heads.
+
+    Args:
+        runner: Model hook runner to inspect.
+    """
     from openinterpretability.harness.hooks import ArchitectureNotSupportedError
 
     try:
@@ -117,30 +140,18 @@ def has_heads(runner: NeuronHookRunner) -> bool:
         return False
 
 
-def _observe(store: dict[int, torch.Tensor], layer: int):
-    def hook(act: torch.Tensor) -> None:
-        store[layer] = act
-
-    return hook
-
-
-def _captured(runner: NeuronHookRunner, encoded, heads: bool):
-    """Logits, and each layer's neuron activations and head outputs, from one forward."""
-    neurons: dict[int, torch.Tensor] = {}
-    outputs: dict[int, torch.Tensor] = {}
-    layers = range(runner.n_layers)
-    head_hooks = {la: _observe(outputs, la) for la in layers} if heads else None
-    with runner.hooks({la: _observe(neurons, la) for la in layers}, None, head_hooks):
-        logits = runner.forward(encoded)
-    return logits, neurons, outputs
-
-
 @torch.no_grad()
 def unit_means(runner: NeuronHookRunner, model: str, texts: Sequence[str], tokens: int) -> Means:
     """Each layer's mean neuron activation and head output, cached (:class:`Means`).
 
     The sample is the first ``tokens`` tokens of ``texts``, in windows of :data:`WINDOW`.
     Each window's first token is left out, as the attribution leaves out the prompt's.
+
+    Args:
+        runner: Model hook runner for forward passes and tokenization.
+        model: Model name for the cache key.
+        texts: Corpus texts to sample tokens from.
+        tokens: Maximum number of tokens to average over.
     """
     tag = f"{model}|{tokens}|{WINDOW}|{MEANS_VERSION}|"
     key = hashlib.sha256(tag.encode() + "\n".join(texts).encode())
@@ -172,10 +183,24 @@ class Graph:
 
     It keeps each layer's neuron activations and head outputs, and their mean offsets
     from :class:`Means`, with the first token left out.
+
+    Args:
+        runner: Model hook runner for the forward pass.
+        prompt: Prompt text to attribute.
+        means: Corpus mean activations for neurons and heads.
+        token: Target answer token id.
+        position: Token position of the target logit.
     """
 
     def __init__(self, runner: NeuronHookRunner, prompt: str, means: Means, token, position):
         def ensure_grad(_module, _args, output):
+            """Attach gradient tracking to the input embeddings when missing.
+
+            Args:
+                _module: Hooked embedding module.
+                _args: Positional arguments to the forward hook.
+                output: Embedding output tensor.
+            """
             return output if output.requires_grad else output.detach().requires_grad_(True)
 
         handle = runner.model.get_input_embeddings().register_forward_hook(ensure_grad)
@@ -197,32 +222,47 @@ class Graph:
         ]
 
     def gradients(self, target: torch.Tensor) -> dict[tuple[str, int], torch.Tensor]:
-        """``∂target/∂site`` at every site, past the first token, on the CPU."""
+        """``∂target/∂site`` at every site, past the first token, on the CPU.
+
+        Args:
+            target: Scalar tensor to differentiate with respect to each site.
+        """
         sites = self.tensors()
         grads = torch.autograd.grad(
             target, [t for *_, t in sites], retain_graph=True, allow_unused=True
         )
+        # autograd.grad returns one entry per site, so zip's strict flag never trips.
         return {
-            (kind, la): (torch.zeros_like(t) if g is None else g)[0, 1:].float().cpu()
-            for (kind, la, t), g in zip(sites, grads, strict=True)
+            (kind, la): (torch.zeros_like(t) if g is None else g)[0, 1:].to(site_dtype(t)).cpu()
+            for (kind, la, t), g in zip(sites, grads, strict=True)  # pragma: no mutate, equivalent
         }
 
     def offset(self, kind: str, layer: int) -> tuple[torch.Tensor, torch.Tensor]:
-        """The site's values past the first token, and their offset from the mean."""
+        """The site's values past the first token, and their offset from the mean.
+
+        Args:
+            kind: Site kind, ``"N"`` for neurons or ``"H"`` for heads.
+            layer: Layer index to read.
+        """
         store, mean = (
             (self.neurons, self.means.neurons) if kind == "N" else (self.heads, self.means.heads)
         )
-        act = store[layer].detach()[0, 1:].float().cpu()
+        raw = store[layer].detach()[0, 1:]
+        act = raw.to(site_dtype(raw)).cpu()
         return act, act - mean[layer]
 
     def scores(self, grads: dict[tuple[str, int], torch.Tensor]) -> dict:
-        """Per unit, ``{(layer, index, pole or HEAD): (attribution, peak)}`` under ``grads``."""
+        """Per unit, ``{(layer, index, pole or HEAD): (attribution, peak)}`` under ``grads``.
+
+        Args:
+            grads: Per-site gradients mapped by ``(kind, layer)``.
+        """
         out = {}
         for kind, layer, _ in self.tensors():
             act, offset = self.offset(kind, layer)
             contribution = offset * grads[(kind, layer)]
             if kind == "H":
-                out |= self._head_scores(layer, offset, contribution)
+                out |= _head_scores(self.runner, layer, offset, contribution)
                 continue
             for pole, mask in (("positive", act > 0), ("negative", act < 0)):
                 score, peak = (contribution * mask).sum(0), (act.abs() * mask).amax(0)
@@ -230,19 +270,12 @@ class Graph:
                     out[(layer, n, pole)] = (float(score[n]), float(peak[n]))
         return out
 
-    def _head_scores(self, layer: int, offset: torch.Tensor, contribution: torch.Tensor):
-        """A head's score sums its slice; its peak is the largest ``|W_O (z − z̄)|``."""
-        out = {}
-        d = self.runner.head_dim(layer)
-        for h in range(self.runner.n_heads):
-            cols = slice(h * d, (h + 1) * d)
-            w_o = self.runner.head_output_weights(layer, h).detach().float().cpu()
-            peak = (offset[:, cols] @ w_o.T).norm(dim=-1).amax()
-            out[(layer, h, HEAD)] = (float(contribution[:, cols].sum()), float(peak))
-        return out
-
     def contribution(self, unit: tuple[int, int, str]) -> torch.Tensor:
-        """The unit's attribution as a function of its value, with ∂logit/∂unit held fixed."""
+        """The unit's attribution as a function of its value, with ∂logit/∂unit held fixed.
+
+        Args:
+            unit: Unit key ``(layer, index, pole)``.
+        """
         layer, index, pole = unit
         if pole == HEAD:
             d = self.runner.head_dim(layer)
@@ -253,14 +286,20 @@ class Graph:
             value = self.neurons[layer][0, 1:, index]
             active = (value > 0) if pole == "positive" else (value < 0)
             grad = self.grads[("N", layer)][:, index] * active.cpu()
-        dtype = torch.promote_types(value.dtype, torch.float32)  # at least float32, as the grads
-        return (value.to(dtype) * grad.to(value.device, dtype)).sum()
+        return (value * grad.to(value.device)).sum()
 
 
 def attribute(runner: NeuronHookRunner, prompt: str, means: Means, token: int, position: int):
     """Per unit, ``{(layer, index, pole or HEAD): (attribution, peak strength)}``, and the logit.
 
     The metric is the logit of ``token`` at ``position``. The prompt's first token is left out.
+
+    Args:
+        runner: Model hook runner for the forward pass.
+        prompt: Prompt text to attribute.
+        means: Corpus mean activations for neurons and heads.
+        token: Target answer token id.
+        position: Token position of the target logit.
     """
     graph = Graph(runner, prompt, means, token, position)
     return graph.scores(graph.grads), float(graph.logit.detach())
@@ -271,6 +310,11 @@ def paths(graph: Graph, units: Sequence[tuple[int, int, str]], targets: int) -> 
 
     An edge's weight is the source's attribution to the target's contribution
     (:meth:`Graph.contribution`). Only sources upstream of the target get a weight.
+
+    Args:
+        graph: Forward-pass attribution graph for the prompt.
+        units: Ordered unit keys to trace edges between.
+        targets: Number of leading units in ``units`` to trace as targets.
     """
     labels = {u: PoleAttribution(*u, 0.0, 0.0).label for u in units}
     edges = []
@@ -289,36 +333,26 @@ def mean_ablation(units: Sequence[tuple[int, int, str]], means: Means, runner=No
     A pole is set to its neuron's mean where the pole is active, and a head's output to its
     mean everywhere. The first token keeps its value, as the attribution leaves it out.
     Heads need ``runner``, for their width.
+
+    Args:
+        units: Unit keys ``(layer, index, pole)`` to ablate.
+        means: Corpus mean activations for neurons and heads.
+        runner: Model hook runner used to get head widths.
     """
     by_layer: dict[tuple[str, int], list[tuple[int, str]]] = {}
     for layer, index, pole in units:
         by_layer.setdefault(("H" if pole == HEAD else "N", layer), []).append((index, pole))
-
-    def neurons_at(layer: int):
-        def intervene(act: torch.Tensor) -> torch.Tensor:
-            act = act.clone()
-            for neuron, pole in by_layer[("N", layer)]:
-                a = act[..., neuron]
-                active = a > 0 if pole == "positive" else a < 0
-                active[..., 0] = False  # the first token stays, as in the attribution
-                act[..., neuron] = torch.where(active, means.neurons[layer][neuron].to(act), a)
-            return act
-
-        return intervene
-
-    def heads_at(layer: int):
-        def intervene(z: torch.Tensor) -> torch.Tensor:
-            z, d = z.clone(), runner.head_dim(layer)
-            for head, _ in by_layer[("H", layer)]:
-                cols = slice(head * d, (head + 1) * d)
-                z[..., 1:, cols] = means.heads[layer][cols].to(z)
-            return z
-
-        return intervene
-
     return (
-        {la: neurons_at(la) for kind, la in by_layer if kind == "N"},
-        {la: heads_at(la) for kind, la in by_layer if kind == "H"},
+        {
+            la: _neurons_ablation_hook(by_layer[("N", la)], means.neurons[la])
+            for kind, la in by_layer
+            if kind == "N"
+        },
+        {
+            la: _heads_ablation_hook(la, by_layer[("H", la)], means.heads[la], runner)
+            for kind, la in by_layer
+            if kind == "H"
+        },
     )
 
 
@@ -327,6 +361,12 @@ def logits_with(runner: NeuronHookRunner, prompt: str, interventions, position: 
     """The logits at ``position`` with ``interventions`` applied.
 
     ``interventions`` is a dict of neuron interventions, or a pair from :func:`mean_ablation`.
+
+    Args:
+        runner: Model hook runner for the forward pass.
+        prompt: Prompt text to run.
+        interventions: Neuron hook dict or ``(neuron_hooks, head_hooks)`` pair.
+        position: Token position to read logits from.
     """
     neurons, heads = interventions if isinstance(interventions, tuple) else (interventions, {})
     with runner.hooks(neurons, None, heads):
@@ -339,6 +379,11 @@ def registry_labels(wiki_dir: Path, model: str, states: dict | None = None) -> d
     The status is the newest record's verdict. A pole that a scan stopped on, with no
     record, is ``stopped``. ``states`` are ``load_states(wiki_dir)``, when the caller has
     them already: each call reads the whole archive.
+
+    Args:
+        wiki_dir: Root wiki directory holding experiment records.
+        model: Model name to filter records for.
+        states: Optional preloaded unit states mapping.
     """
     from openinterpretability.planner import load_states, stopped
 
@@ -352,85 +397,6 @@ def registry_labels(wiki_dir: Path, model: str, states: dict | None = None) -> d
         if sub.identifier.model_name == model:
             out[slug] = (status, sub.natural_language_explanation, sub.max_activation)
     return out
-
-
-def _slug(model: str, unit: tuple[int, int, str]) -> str:
-    from openinterpretability.core.identifiers import HeadIdentifier, NeuronIdentifier
-
-    layer, index, pole = unit
-    if pole == HEAD:
-        return HeadIdentifier(model_name=model, layer=layer, head_idx=index).slug
-    return NeuronIdentifier(model_name=model, layer=layer, neuron_idx=index, pole=pole).slug
-
-
-def _ranked(model: str, scores: dict, labels: dict, top: int, covered=frozenset()):
-    """The top units, labelled, and the total and explained sums of |attribution|.
-
-    A unit is explained when it is VERIFIED, or in ``covered``: a VERIFIED group has it.
-    The last item is every unit in rank order, as ``(unit, |attribution|, status,
-    explained)``, for the experiment plan (:mod:`openinterpretability.explain_plan`).
-    """
-    ranked = sorted(scores.items(), key=lambda kv: abs(kv[1][0]), reverse=True)
-    total = verified = 0.0
-    units, order = [], []
-    for rank, (unit, (score, strength)) in enumerate(ranked):
-        status, text, max_act = labels.get(_slug(model, unit), ("unstudied", None, None))
-        explained = status == "VERIFIED" or unit in covered
-        total += abs(score)
-        verified += abs(score) if explained else 0.0
-        order.append((unit, abs(score), status, explained))
-        if rank < top:
-            shown = text if status == "VERIFIED" else None  # only a VERIFIED one is shown
-            units.append(PoleAttribution(*unit, score, strength, status, shown, max_act))
-    return units, total, verified, order
-
-
-def _check(runner, prompt, means: Means, units, base, token, position, confirm) -> dict:
-    """Mean-ablate the first ``confirm`` units alone, then the VERIFIED ones together."""
-    for u in units[:confirm]:
-        ablated = logits_with(runner, prompt, mean_ablation([u.key], means, runner), position)
-        u.ablation_change = float(ablated[token] - base[token])
-    chosen = [u.key for u in units if u.status == "VERIFIED"]
-    joint: dict = {"poles": len(chosen)}
-    if chosen:
-        ablated = logits_with(runner, prompt, mean_ablation(chosen, means, runner), position)
-        joint |= {
-            "logit_change": float(ablated[token] - base[token]),
-            "top_token_changed": int(ablated.argmax()) != token,
-            "new_top_token": runner.tokenizer.decode([int(ablated.argmax())]),
-        }
-    return joint
-
-
-def _groups(graph, scores, defs, labels: dict, group_labels: dict):
-    """The superpositions and circuits by |attribution|, labelled from the registry."""
-    from openinterpretability import explain_groups
-
-    found = []
-    for g in defs:
-        if g.kind == "superposition":
-            status, text, _ = labels.get(g.slug, ("unstudied", None, None))
-        else:
-            status, text = group_labels.get(g.slug, ("unstudied", None))
-        shown = text if status == "VERIFIED" else None
-        attribution = explain_groups.score(graph, scores, g)
-        members = len(g.neurons) + len(g.heads)
-        found.append(GroupAttribution(g.kind, g.name, members, attribution, status, shown))
-    return sorted(found, key=lambda a: abs(a.attribution), reverse=True)
-
-
-def _check_groups(runner, prompt, means, found, defs, base, token, position, confirm) -> None:
-    """Remove each of the first ``confirm`` groups, and record the change in the logit."""
-    from openinterpretability.explain_groups import remove_direction
-
-    by_name = {(g.kind, g.name): g for g in defs}
-    for a in found[:confirm]:
-        g = by_name[(a.kind, a.name)]
-        if g.kind == "superposition":
-            hooks = remove_direction(g, means)
-        else:
-            hooks = mean_ablation(g.units, means, runner)
-        a.ablation_change = float(logits_with(runner, prompt, hooks, position)[token] - base[token])
 
 
 def explain(
@@ -447,30 +413,52 @@ def explain(
     edges: int = 8,
     groups: Sequence[GroupDef] = (),
     group_labels: dict | None = None,
+    attribution_dtype: str | None = None,
 ) -> Explanation:
     """Attribute, label, measure the explained share, check by ablation and trace paths.
 
     The module docstring gives each step. ``edges`` is the number of top units whose
     incoming edges from the other top units are traced. ``groups`` are the model's
     superpositions and circuits (:mod:`openinterpretability.explain_groups`), and ``group_labels``
-    gives each circuit's status and explanation.
+    gives each circuit's status and explanation. ``attribution_dtype`` overrides the dtype
+    of :class:`Graph`; by default :func:`default_attribution_dtype` chooses it.
+
+    Args:
+        runner: Model hook runner for forward passes.
+        model: Model name for unit slugs and labels.
+        prompt: Prompt text to explain.
+        means: Corpus mean activations for neurons and heads.
+        labels: Registry labels mapped by unit slug.
+        token: Target answer token id. Defaults to the top logit token.
+        position: Prompt token position to explain.
+        top: Number of top units to keep in the result.
+        confirm: Number of top units and groups to check by ablation.
+        edges: Number of top units to trace incoming edges for.
+        groups: Superposition and circuit definitions for the model.
+        group_labels: Circuit labels mapped by circuit id.
+        attribution_dtype: Optional dtype override for :class:`Graph`.
     """
     base = logits_with(runner, prompt, {}, position)
     token = int(base.argmax()) if token is None else token
-    graph = Graph(runner, prompt, means, token, position)
-    scores = graph.scores(graph.grads)
-    found_groups = _groups(graph, scores, groups, labels, group_labels or {})
-    verified_groups = {(a.kind, a.name) for a in found_groups if a.status == "VERIFIED"}
-    covered = {u for g in groups if (g.kind, g.name) in verified_groups for u in g.units}
-    units, total, verified, order = _ranked(model, scores, labels, top, frozenset(covered))
-    found = paths(graph, [u.key for u in units], edges) if edges else []
-    logit = float(graph.logit.detach())
-    del graph  # the kept graph is the largest thing here
+    graph_dtype_name = (
+        default_attribution_dtype(runner) if attribution_dtype is None else attribution_dtype
+    )
+    graph_dtype = parse_dtype(graph_dtype_name)
+    with in_attribution_dtype(runner, graph_dtype):
+        graph = Graph(runner, prompt, means, token, position)
+        scores = graph.scores(graph.grads)
+        found_groups = _groups(graph, scores, groups, labels, group_labels or {})
+        verified_groups = {(a.kind, a.name) for a in found_groups if a.status == "VERIFIED"}
+        covered = {u for g in groups if (g.kind, g.name) in verified_groups for u in g.units}
+        units, total, verified, order = _ranked(model, scores, labels, top, frozenset(covered))
+        found = paths(graph, [u.key for u in units], edges) if edges else []
+        logit = float(graph.logit.detach())
+        del graph  # the kept graph is the largest thing here
     joint = _check(runner, prompt, means, units, base, token, position, confirm)
     _check_groups(runner, prompt, means, found_groups, groups, base, token, position, confirm)
     decoded = runner.tokenizer.decode([token])
     net = sum(score for score, _ in scores.values())
     return Explanation(
         prompt, position, decoded, logit, units, total, verified, joint, found, found_groups, order,
-        token, net,
+        token, net, graph_dtype_name,
     )  # fmt: skip

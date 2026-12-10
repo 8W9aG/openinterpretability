@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-05T16:42:34Z","seed":2437693503,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L2/N1108-negative","record":null,"audit":"--model EleutherAI/pythia-70m --layer 2 --neuron 1108 --pole negative --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.0"}

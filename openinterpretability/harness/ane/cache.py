@@ -93,7 +93,17 @@ def fields(
     start: int = 0,
     resid_out=False,
 ) -> dict:
-    """What an entry is keyed by: one chunk, layers ``start..layer`` (``chunks.py``)."""
+    """What an entry is keyed by: one chunk, layers ``start..layer`` (``chunks.py``).
+
+    Args:
+        model: Hugging Face model identifier.
+        revision: Optional checkpoint revision pin, or None for the default revision.
+        layer: Final zero-based decoder layer in the chunk.
+        rows: Fixed batch row count compiled into the Core ML model.
+        seq: Fixed sequence length compiled into the Core ML model.
+        start: First zero-based decoder layer in the chunk.
+        resid_out: True when the chunk outputs the residual stream instead of activations.
+    """
     return {
         "format": FORMAT,
         "model": model,
@@ -110,7 +120,12 @@ def fields(
 
 
 class ConversionCache:
-    """Compiled Core ML models on disk, built once per machine and key."""
+    """Compiled Core ML models on disk, built once per machine and key.
+
+    Args:
+        root: Base directory that holds cached entries, locks, and shared weight blobs.
+        max_bytes: Soft disk cap in bytes for LRU eviction, or None for no cap.
+    """
 
     def __init__(self, root: Path, max_bytes: int | None = None) -> None:
         self.root = root
@@ -126,7 +141,11 @@ class ConversionCache:
         return cls(root, int(gb * 2**30))
 
     def path(self, key_fields: dict) -> Path:
-        """The entry directory for ``key_fields``."""
+        """The entry directory for ``key_fields``.
+
+        Args:
+            key_fields: Cache key dictionary from :func:`fields`.
+        """
         key = hashlib.sha256(json.dumps(key_fields, sort_keys=True).encode()).hexdigest()[:20]
         model = key_fields["model"].replace("/", "--")
         return self.root / model / f"L{key_fields['layer']}" / key
@@ -137,11 +156,16 @@ class ConversionCache:
         build: Callable[[Path], None],
         check: Callable[[Path], float],
     ) -> Path:
-        """The compiled model for ``key_fields``; build and check it if the cache has none.
+        """Return the compiled model for ``key_fields``, building it on a cache miss.
 
         ``build`` writes a ``.mlmodelc`` to the path it gets. ``check`` loads the model
         at its final path and returns its relative error against fp32. An entry with an
         error above :data:`MAX_ERROR` is deleted, and this raises :class:`ConversionRejected`.
+
+        Args:
+            key_fields: Cache key dictionary from :func:`fields`.
+            build: Callback that compiles a ``.mlmodelc`` bundle to the path it receives.
+            check: Callback that validates the compiled model and returns relative RMS error.
         """
         entry = self.path(key_fields)
         if (entry / META).exists():
@@ -154,6 +178,14 @@ class ConversionCache:
         return entry / MODEL
 
     def _build(self, entry: Path, key_fields: dict, build, check) -> None:
+        """Build, validate, deduplicate, and publish one cache entry atomically.
+
+        Args:
+            entry: Target entry directory under :attr:`root`.
+            key_fields: Cache key dictionary stored in ``meta.json``.
+            build: Callback that writes the compiled ``.mlmodelc`` bundle.
+            check: Callback that measures relative RMS error at the final entry path.
+        """
         shutil.rmtree(entry, ignore_errors=True)  # left by a build that stopped
         tmp = entry.parent / f".tmp-{entry.name}-{secrets.token_hex(4)}"
         try:
@@ -171,7 +203,11 @@ class ConversionCache:
         _write_json(entry / META, meta)
 
     def _share(self, model: Path) -> None:
-        """Replace each weight file in ``model`` by a hard link to the blob with its contents."""
+        """Replace each weight file in ``model`` by a hard link to the blob with its contents.
+
+        Args:
+            model: Directory of the compiled ``.mlmodelc`` bundle whose weights to share.
+        """
         blobs = self.root / BLOBS
         blobs.mkdir(parents=True, exist_ok=True)
         for weights in model.glob("weights/*.bin"):
@@ -218,6 +254,11 @@ class ConversionCache:
 
     @contextmanager
     def _lock(self, entry: Path) -> Iterator[None]:
+        """Hold an exclusive file lock while building ``entry``.
+
+        Args:
+            entry: Entry directory whose key name selects the lock file.
+        """
         locks = self.root / ".locks"
         locks.mkdir(parents=True, exist_ok=True)
         with open(locks / f"{entry.name}.lock", "w") as handle:
@@ -228,6 +269,11 @@ class ConversionCache:
                 fcntl.flock(handle, fcntl.LOCK_UN)
 
     def _touch(self, entry: Path) -> None:
+        """Update the ``last_used`` timestamp in ``entry``'s metadata file.
+
+        Args:
+            entry: Complete cache entry directory to mark as recently used.
+        """
         with suppress(OSError, ValueError):
             meta = json.loads((entry / META).read_text())
             meta["last_used"] = _now()
@@ -248,6 +294,9 @@ class ConversionCache:
 
         Old entries are those of another :data:`FORMAT`. An entry frees its weights only
         if no other entry links to them.
+
+        Args:
+            keep: Optional entry directory that this call must not delete.
         """
         gone = self._drop_old_formats()
         if self.max_bytes is None:
@@ -265,15 +314,27 @@ class ConversionCache:
 
 
 def _sha256(path: Path) -> str:
+    """Compute the hex SHA-256 digest of a file on disk.
+
+    Args:
+        path: File to hash.
+    """
     with open(path, "rb") as handle:
         return hashlib.file_digest(handle, hashlib.sha256).hexdigest()
 
 
 def _now() -> str:
+    """Return the current UTC timestamp in ISO 8601 format."""
     return datetime.now(UTC).isoformat()
 
 
 def _write_json(path: Path, data: dict) -> None:
+    """Write ``data`` as sorted JSON to ``path`` through an atomic rename.
+
+    Args:
+        path: Destination JSON file path.
+        data: Mapping to serialize as JSON.
+    """
     tmp = path.with_name(f".{path.name}.{secrets.token_hex(4)}")
     tmp.write_text(json.dumps(data, indent=1, sort_keys=True))
     os.replace(tmp, path)

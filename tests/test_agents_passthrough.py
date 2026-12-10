@@ -43,7 +43,8 @@ def test_a_text_with_no_words_has_no_parts_of_speech():
 
 PROPOSAL_ARGS = ("lens", "confounds", "correlated", "head_profile", "attribution",
                  "dictionary_profile", "first_token_floor", "full_snippets", "related",
-                 "superposition_profile", "manifold")  # fmt: skip
+                 "superposition_profile", "manifold", "histogram", "weak_sample",
+                 "near_misses")  # fmt: skip
 
 
 def test_propose_passes_every_argument_to_the_prompt_in_order(monkeypatch):
@@ -54,7 +55,7 @@ def test_propose_passes_every_argument_to_the_prompt_in_order(monkeypatch):
     calls = _asked(agent, monkeypatch)
     agent.propose("id", "examples")
     assert seen[-1] == ("id", "examples", None, None, (), None, None, None, False, False, "",
-                        None, None)  # fmt: skip
+                        None, None, None, (), None)  # fmt: skip
     marks = {name: object() for name in PROPOSAL_ARGS}
     agent.propose("id", "examples", **marks)
     assert seen[-1] == ("id", "examples", *marks.values())

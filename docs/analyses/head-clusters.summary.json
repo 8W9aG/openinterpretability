@@ -1,0 +1,17 @@
+{
+  "round one": {
+    "heads": 27,
+    "mean_margin": 0.233191,
+    "above_null": 26
+  },
+  "more rounds": {
+    "heads": 29,
+    "mean_margin": 0.299786,
+    "above_null": 25
+  },
+  "test": {
+    "u": 423.5,
+    "auc": 0.540868,
+    "p": 0.301835
+  }
+}

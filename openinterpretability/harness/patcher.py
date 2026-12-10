@@ -11,8 +11,12 @@ Two directions are supported:
 
 Only the requested pole is swapped. The opposite pole keeps its own value. With
 ``freeze_downstream=True``, the outputs of every later MLP are pinned to their values
-from the unpatched run. This blocks MLP-mediated self-repair (the "hydra effect"), so
-the measured effect is closer to the neuron's direct effect.
+from the unpatched run. This blocks the erasure response of the later MLPs. Late MLPs
+push down the most likely token, and an upstream ablation weakens that push (McGrath et
+al., 2023). The freeze does not block the Hydra effect of that paper, which is
+compensation by later attention layers. Later attention layers can still compensate,
+and so can the scale of the final norm (Rushing & Nanda, 2024). So the measured effect
+is not the neuron's direct effect.
 """
 
 from __future__ import annotations
@@ -50,12 +54,23 @@ class NeuronRef(Protocol):
 
 
 def token_logit_metric(token_id: int, position: int = -1) -> Metric:
-    """Logit of ``token_id`` at ``position`` (averaged over the batch)."""
+    """Logit of ``token_id`` at ``position`` (averaged over the batch).
+
+    Args:
+        token_id: Vocabulary index of the tracked token.
+        position: Sequence position to score.
+    """
     return lambda logits: logits[:, position, token_id].mean()
 
 
 def logit_diff_metric(correct_id: int, incorrect_id: int, position: int = -1) -> Metric:
-    """Logit of ``correct_id`` minus logit of ``incorrect_id`` at ``position`` (batch mean)."""
+    """Logit of ``correct_id`` minus logit of ``incorrect_id`` at ``position`` (batch mean).
+
+    Args:
+        correct_id: Vocabulary index of the target token.
+        incorrect_id: Vocabulary index of the foil token.
+        position: Sequence position to score.
+    """
     return lambda logits: (
         logits[:, position, correct_id] - logits[:, position, incorrect_id]
     ).mean()
@@ -67,6 +82,10 @@ def logit_direction_metric(weights: torch.Tensor, position: int = -1) -> Metric:
     ``weights`` is centred first, so the shared logit offset (which softmax ignores)
     cannot move the metric. With weights 1/k on k tokens this is the mean logit of
     those tokens minus the mean logit over the vocabulary.
+
+    Args:
+        weights: Vocabulary weight vector ``[vocab]`` defining the direction.
+        position: Sequence position to score.
     """
     w = weights.float()
     w = w - w.mean()
@@ -74,14 +93,28 @@ def logit_direction_metric(weights: torch.Tensor, position: int = -1) -> Metric:
 
 
 def metric_change(metric: Metric) -> Effect:
-    """Signed change in ``metric`` caused by the patch."""
+    """Signed change in ``metric`` caused by the patch.
+
+    Args:
+        metric: Scalar logit metric applied to patched and unpatched logits.
+    """
     return lambda patched, target: float(metric(patched)) - float(metric(target))
 
 
 def next_token_kl(position: int = -1) -> Effect:
-    """KL(unpatched ‖ patched) between next-token distributions at ``position``."""
+    """KL(unpatched ‖ patched) between next-token distributions at ``position``.
+
+    Args:
+        position: Sequence position whose next-token distribution is compared.
+    """
 
     def effect(patched: torch.Tensor, target: torch.Tensor) -> float:
+        """Compute KL divergence from ``target`` logits to ``patched`` logits.
+
+        Args:
+            patched: Logits from the patched run ``[batch, seq, vocab]``.
+            target: Logits from the unpatched target run ``[batch, seq, vocab]``.
+        """
         p = torch.log_softmax(target[:, position].float(), dim=-1)
         q = torch.log_softmax(patched[:, position].float(), dim=-1)
         return max(0.0, float((p.exp() * (p - q)).sum(-1).mean()))
@@ -90,12 +123,79 @@ def next_token_kl(position: int = -1) -> Effect:
 
 
 def _constant(value: torch.Tensor) -> Intervention:
+    """Build an intervention that always returns ``value``.
+
+    Args:
+        value: Cached tensor injected in place of the layer output.
+    """
     return lambda _out: value
 
 
 def _normalised(patched: float, baseline: float, reference: float, eps: float = 1e-6) -> float:
+    """Return the fraction of the ``reference - baseline`` gap closed by ``patched``.
+
+    Args:
+        patched: Metric value after patching.
+        baseline: Metric value on the unpatched target run.
+        reference: Metric value on the source run.
+        eps: Minimum gap magnitude below which recovery is undefined (NaN).
+    """
     denom = reference - baseline
     return math.nan if abs(denom) < eps else (patched - baseline) / denom
+
+
+def _pole_injector(
+    idx: int, src_act: torch.Tensor, pole: Pole, positions: Positions
+) -> Intervention:
+    """Build an intervention that patches one neuron pole from ``src_act``.
+
+    Args:
+        idx: Neuron index within the MLP hidden layer.
+        src_act: Source run hidden activations ``[batch, seq, width]``.
+        pole: Neuron pole sign to overwrite.
+        positions: Whether to replace ``"all"`` tokens or only the ``"last"`` token.
+    """
+
+    def inject(act: torch.Tensor) -> torch.Tensor:
+        """Overwrite ``idx``'s pole activation with the cached source value.
+
+        Args:
+            act: Target run hidden activations ``[batch, seq, width]``.
+        """
+        act = act.clone()
+        if positions == "all":
+            act[..., idx] = replace_pole(act[..., idx], src_act[..., idx], pole)
+        else:
+            act[:, -1, idx] = replace_pole(act[:, -1, idx], src_act[:, -1, idx], pole)
+        return act
+
+    return inject
+
+
+def _batch_pole_injector(
+    chunk: Sequence[int], span: slice, src_act: torch.Tensor, pole: Pole
+) -> Intervention:
+    """Build an intervention that patches one neuron pole per batch row.
+
+    Args:
+        chunk: Neuron indices, one assigned to each row in the batch.
+        span: Sequence slice to overwrite (all positions or the last position).
+        src_act: Source run hidden activations ``[1, seq, width]``.
+        pole: Neuron pole sign to overwrite.
+    """
+
+    def inject(act: torch.Tensor) -> torch.Tensor:
+        """Overwrite each row's assigned neuron pole with its source activation.
+
+        Args:
+            act: Batched target hidden activations ``[rows, seq, width]``.
+        """
+        act = act.clone()
+        for row, idx in enumerate(chunk):
+            act[row, span, idx] = replace_pole(act[row, span, idx], src_act[0, span, idx], pole)
+        return act
+
+    return inject
 
 
 @dataclass(frozen=True)
@@ -141,7 +241,11 @@ class AblationResult:
 
 
 class ActivationPatcher:
-    """Patch one neuron pole's activation between two runs (see the module docstring)."""
+    """Patch one neuron pole's activation between two runs (see the module docstring).
+
+    Args:
+        runner: Hook runner holding the model to patch.
+    """
 
     def __init__(self, runner: NeuronHookRunner) -> None:
         self.runner = runner
@@ -160,6 +264,14 @@ class ActivationPatcher:
 
         If ``metric`` is omitted it defaults to the logit of the source run's
         top-1 next token at the final position.
+
+        Args:
+            source: Source prompt or encoded inputs supplying the cached pole activation.
+            target: Target prompt or encoded inputs receiving the patch.
+            neuron: Layer, index, and pole of the neuron to patch.
+            metric: Optional logit metric; defaults to the source top-1 token logit.
+            positions: Patch ``"all"`` token positions or only the ``"last"`` position.
+            freeze_downstream: Pin later MLP outputs to target values to block self-repair.
         """
         runner = self.runner
         layer, idx, pole = neuron.layer, neuron.neuron_idx, neuron.pole
@@ -178,16 +290,10 @@ class ActivationPatcher:
                 "differ in batch/sequence length; use positions='last' or align the prompts."
             )
 
-        def inject(act: torch.Tensor) -> torch.Tensor:
-            act = act.clone()
-            if positions == "all":
-                act[..., idx] = replace_pole(act[..., idx], src_act[..., idx], pole)
-            else:
-                act[:, -1, idx] = replace_pole(act[:, -1, idx], src_act[:, -1, idx], pole)
-            return act
-
+        inject = _pole_injector(idx, src_act, pole, positions)
+        # Pin downstream MLP outputs to target values so later MLPs cannot self-repair.
         frozen: dict[int, Intervention] = {
-            i: (lambda _out, cached=cached: cached) for i, cached in downstream_out.items()
+            i: _constant(cached) for i, cached in downstream_out.items()
         }
         patched_logits = runner.run_with_interventions(target_enc, {layer: inject}, frozen)
 
@@ -221,6 +327,17 @@ class ActivationPatcher:
         forward passes instead of ``k``. A streamed model runs more rows per pass
         (:func:`~openinterpretability.harness.memory.stream_rows`). ``source`` and ``target`` must
         be single prompts.
+
+        Args:
+            source: Single source prompt supplying cached pole activations.
+            target: Single target prompt receiving each neuron patch.
+            layer: Decoder layer index containing ``neuron_indices``.
+            neuron_indices: Neuron indices to patch independently.
+            pole: Neuron pole sign to overwrite.
+            effect: Callable mapping ``(patched_logits, target_logits)`` to a scalar score.
+            positions: Patch ``"all"`` token positions or only the ``"last"`` position.
+            freeze_downstream: Pin later MLP outputs to target values to block self-repair.
+            batch_size: Minimum number of neurons evaluated per forward pass.
         """
         runner = self.runner
         downstream = list(range(layer + 1, runner.n_layers)) if freeze_downstream else []
@@ -244,15 +361,7 @@ class ActivationPatcher:
         for start in range(0, len(neuron_indices), batch_size):
             chunk = list(neuron_indices[start : start + batch_size])
             batch = {k: v.repeat(len(chunk), *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
-
-            def inject(act: torch.Tensor, chunk=chunk) -> torch.Tensor:
-                act = act.clone()
-                for row, idx in enumerate(chunk):
-                    act[row, span, idx] = replace_pole(
-                        act[row, span, idx], src_act[0, span, idx], pole
-                    )
-                return act
-
+            inject = _batch_pole_injector(chunk, span, src_act, pole)
             n = len(chunk)
             frozen = {i: _constant(cached.repeat(n, 1, 1)) for i, cached in downstream_out.items()}
             patched = runner.run_with_interventions(batch, {layer: inject}, frozen)
@@ -267,27 +376,58 @@ class ActivationPatcher:
         Patching freezes the downstream outputs at their target values. They were read in a
         second pass over the target. One pass gives the same values for one read of the
         layers, which is what a streamed model pays for.
+
+        Args:
+            encoded: Encoded target model inputs.
+            downstream: Later layer indices whose MLP outputs are cached.
+            layers: Layer indices whose MLP hidden activations are cached.
         """
         acts: dict[int, torch.Tensor] = {}
         outputs: dict[int, torch.Tensor] = {}
 
         def recorder(layer: int) -> Intervention:
+            """Build an output hook that saves ``layer``'s MLP output.
+
+            Args:
+                layer: Downstream layer index to record.
+            """
+
             def record(out: torch.Tensor) -> None:
+                """Store a detached copy of the MLP output tensor.
+
+                Args:
+                    out: Layer MLP output tensor.
+                """
                 outputs[layer] = out.detach().clone()
 
             return record
 
+        # Record target hidden states and downstream outputs together in one forward pass.
         logits = self.runner.run_with_interventions(
             encoded, _recorders(acts, layers), {i: recorder(i) for i in downstream}
         )
         return logits, acts, outputs
 
     def denoise(self, clean: Inputs, corrupted: Inputs, neuron: NeuronRef, **kw) -> PatchResult:
-        """Clean -> corrupted patch. ``recovery`` is the neuron's sufficiency."""
+        """Clean -> corrupted patch. ``recovery`` is the neuron's sufficiency.
+
+        Args:
+            clean: Clean prompt or encoded inputs supplying the cached activation.
+            corrupted: Corrupted prompt or encoded inputs receiving the patch.
+            neuron: Layer, index, and pole of the neuron to patch.
+            **kw: Keyword options forwarded to :meth:`patch`.
+        """
         return self.patch(clean, corrupted, neuron, **kw)
 
     def noise(self, clean: Inputs, corrupted: Inputs, neuron: NeuronRef, **kw) -> PatchResult:
-        """Corrupted -> clean patch. ``recovery`` is the neuron's necessity."""
+        """Corrupted -> clean patch. ``recovery`` is the neuron's necessity.
+
+        Args:
+            clean: Clean prompt or encoded inputs receiving the patch.
+            corrupted: Corrupted prompt or encoded inputs supplying the cached activation.
+            neuron: Layer, index, and pole of the neuron to patch.
+            **kw: Keyword options forwarded to :meth:`patch`.
+        """
         return self.patch(corrupted, clean, neuron, **kw)
 
     def resample_ablation(
@@ -304,6 +444,14 @@ class ActivationPatcher:
 
         The default metric is fixed from the *target* run, so every source is scored
         against the same token.
+
+        Args:
+            target: Prompt or encoded inputs whose neuron pole is ablated.
+            resample_sources: Source prompts supplying replacement activations.
+            neuron: Layer, index, and pole of the neuron to ablate.
+            metric: Optional logit metric; defaults to the target top-1 token logit.
+            positions: Patch ``"all"`` token positions or only the ``"last"`` position.
+            freeze_downstream: Pin later MLP outputs to target values to block self-repair.
         """
         if metric is None:
             target_logits = self.runner.run_with_interventions(target)

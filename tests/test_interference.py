@@ -133,3 +133,13 @@ def test_a_large_footprint_is_written_per_layer():
     assert [r["neuron"] for r in out if r["table"] == "footprint"] == [7]  # studied ones stay
     small = [{"table": "summary"}, *feet[:3]]
     assert compact(small) == small
+
+
+def test_stats_tracks_each_neurons_variance_independently():
+    from openinterpretability.interference.units import Stats
+
+    stats = Stats(n=4)
+    a = torch.tensor([[1.0, 1.0], [2.0, 2.0], [3.0, 3.0], [4.0, 4.0]])
+    b = torch.tensor([[2.0, 40.0], [4.0, 30.0], [6.0, 20.0], [8.0, 10.0]])
+    stats.add(0, a, b)
+    assert stats.pearson(0).tolist() == pytest.approx([1.0, -1.0])

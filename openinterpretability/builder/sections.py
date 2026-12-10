@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import posixpath
+import re
+from collections.abc import Iterable
 from collections.abc import Set as AbstractSet
 from importlib.metadata import metadata
 from pathlib import Path
@@ -23,6 +26,10 @@ def with_explanations(stats: dict, explanations) -> dict:
     The count reads the same prompt views that :func:`render_explanations` writes, so the
     tile and the Explanations index agree. A second run on a prompt updates its page, so it
     doesn't count again.
+
+    Args:
+        stats: The registry stats mapping whose ``totals`` dict receives the count.
+        explanations: The prompt views written to the Explanations index, or None.
     """
     stats["totals"]["explanations"] = len(list(explanations or ()))
     return stats
@@ -105,3 +112,88 @@ def render_reference_pages(
     index = {"explained": bool(views)}  # the Research index links the explanations
     render_sections(render, report, (about, explained), papers_dir=papers_dir,
                     posts_dir=posts_dir, pdfs=pdfs, research_index=index)  # fmt: skip
+    fix_readme_links(render.output_dir, report.pages, render.common["repo_url"])
+
+
+_HREF = re.compile(r'href="([^"]+)"')
+_SECTIONS = ("research", "posts")
+_INDEX_SUFFIX = "/index.html"
+
+
+def _rewrite_readme_hrefs(html: str, page_rel: str, output_dir: Path, repo_url: str) -> str:
+    """Point unbuilt non-section ``index.html`` links in ``html`` at ``README.md`` on GitHub.
+
+    ``labinacan.site.research._rewrite_links`` turns every relative ``README.md`` link into
+    ``index.html``. A link that leaves ``research/`` or ``posts/`` for a folder with no built
+    page (such as ``docs/codebook/README.md``) then breaks (#8674).
+
+    Args:
+        html: The rendered HTML of one paper or post page.
+        page_rel: The page's POSIX path under ``output_dir``.
+        output_dir: The site's output folder.
+        repo_url: The repository's URL, with no trailing slash.
+
+    Returns:
+        ``html`` with each unbuilt link rewritten to ``{repo_url}/blob/main/.../README.md``.
+    """
+    folder = posixpath.dirname(page_rel)
+    section = page_rel.split("/")[0] + "/"
+
+    def replace(match: re.Match[str]) -> str:
+        """Rewrite one ``href`` attribute when it names an unbuilt repository README.
+
+        Args:
+            match: One ``href="..."`` match from :data:`_HREF`.
+
+        Returns:
+            The rewritten ``href="..."`` attribute, or the original match.
+        """
+        href = match.group(1)
+        if not href.endswith(_INDEX_SUFFIX) or href.startswith("/") or ":" in href:
+            return match.group(0)
+        resolved = posixpath.normpath(posixpath.join(folder, href))
+        # Leave broken sibling-paper and site-escaping links alone so link checks catch them.
+        if resolved.startswith("../") or resolved.startswith(section):
+            return match.group(0)
+        if (output_dir / resolved).exists():
+            return match.group(0)
+        readme = resolved[: -len("index.html")] + "README.md"
+        return f'href="{repo_url}/blob/main/{readme}"'
+
+    return _HREF.sub(replace, html)
+
+
+def fix_readme_links(output_dir: Path, pages: Iterable[object], repo_url: str) -> int:
+    """Rewrite unbuilt repository ``README.md`` links in rendered papers and posts (#8674).
+
+    Args:
+        output_dir: The site's output folder.
+        pages: The paths collected in the build report. Skip any entry that is not a ``Path``.
+        repo_url: The repository's URL, with no trailing slash.
+
+    Returns:
+        The number of pages whose HTML changed.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = Path(tmp)
+        ...     page = out / "research" / "p" / "index.html"
+        ...     page.parent.mkdir(parents=True)
+        ...     _ = page.write_text('<a href="../../docs/codebook/index.html">cb</a>')
+        ...     fix_readme_links(out, [page], "https://example.org/repo")
+        1
+    """
+    changed = 0
+    for page in pages:
+        if not isinstance(page, Path):
+            continue
+        rel = page.relative_to(output_dir)
+        if len(rel.parts) < 3 or rel.parts[0] not in _SECTIONS or rel.name != "index.html":
+            continue
+        html = page.read_text()
+        updated = _rewrite_readme_hrefs(html, rel.as_posix(), output_dir, repo_url)
+        if updated != html:
+            page.write_text(updated)
+            changed += 1
+    return changed

@@ -34,6 +34,11 @@ def cpu_threads(cores: int, load: float, default: int) -> int | None:
     ``$OPENINTERPRETABILITY_CPU_THREADS`` wins when set. Otherwise, at a load above
     :data:`OVERSUBSCRIBED` times the ``cores``, each of about ``load / default`` jobs gets
     an equal share of ``default``.
+
+    Args:
+        cores: Number of logical CPU cores on this machine.
+        load: One-minute system load average.
+        default: Current PyTorch intra-op thread count.
     """
     if forced := os.environ.get(THREADS_ENV):
         return max(1, int(forced))
@@ -52,7 +57,11 @@ def apply_cpu_threads() -> int | None:
 
 
 def fuse_gelu(model: nn.Module) -> int:
-    """Swap each ``NewGELUActivation`` for torch's fused tanh GELU; return how many."""
+    """Swap each ``NewGELUActivation`` for torch's fused tanh GELU; return how many.
+
+    Args:
+        model: PyTorch model whose ``NewGELUActivation`` submodules are replaced in place.
+    """
     swapped = 0
     for parent in model.modules():
         for name, child in parent.named_children():

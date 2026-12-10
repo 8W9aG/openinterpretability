@@ -221,3 +221,21 @@ def test_vocab_table_pads_short_lists_with_none():
             "logit_suppressed": None,
         },
     ]
+
+
+def test_probe_chart_exact_row_spacing_and_right_margin():
+    verdict = NS(
+        policy=NS(activation_threshold=0.5),
+        adversarial_test_results=[
+            NS(kind="hard_negative", activation=0.2, prompt="neg", passed=True),
+            NS(kind="positive_holdout", activation=0.8, prompt="pos", passed=True),
+        ],
+    )
+    chart = charts.probe_chart(verdict, scale=1.0, width=640)
+    assert chart is not None
+    assert chart["left"] == 132
+    assert chart["right"] == 628
+    assert [row["y"] for row in chart["rows"]] == [58, 122]
+    assert chart["axis_y"] == 162
+    assert chart["height"] == 182
+    assert chart["max_x"] == 628.0

@@ -42,7 +42,12 @@ LAYER_LABEL_SPACING = 30  # px between layer labels: "L22" at 12 px is about 22 
 
 
 def dashboard(rows: list[dict], models) -> dict | None:
-    """All three charts of the dashboard, or ``None`` when there are no verdicts."""
+    """All three charts of the dashboard, or ``None`` when there are no verdicts.
+
+    Args:
+        rows: Verdict count rows grouped by day, model, layer, and status.
+        models: Home-page model entries that set display order and layer counts.
+    """
     if not rows:
         return None
     return {
@@ -70,12 +75,24 @@ def layer_grid_columns(count: int) -> int:
 
 
 def _counts_line(counts: Counter) -> str:
-    """For example ``12 VERIFIED, 3 NEEDS REVISION``, in status order, zeros left out."""
+    """For example ``12 VERIFIED, 3 NEEDS REVISION``, in status order, zeros left out.
+
+    Args:
+        counts: Experiment counts keyed by verdict status.
+    """
     return ", ".join(f"{counts[s]} {s.replace('_', ' ')}" for s in VERDICTS if counts[s])
 
 
 def _stack(counts: Counter, x: float, w: float, y0: float, scale: float) -> list[dict]:
-    """Column segments from the baseline ``y0`` up, VERIFIED at the bottom."""
+    """Column segments from the baseline ``y0`` up, VERIFIED at the bottom.
+
+    Args:
+        counts: Experiment counts keyed by verdict status.
+        x: Left x-coordinate of the stacked column, in pixels.
+        w: Width of the column, in pixels.
+        y0: Baseline y-coordinate at the bottom of the stack, in pixels.
+        scale: Pixels per experiment along the vertical axis.
+    """
     segments, y = [], y0
     for s in VERDICTS:
         if counts[s]:
@@ -86,7 +103,13 @@ def _stack(counts: Counter, x: float, w: float, y0: float, scale: float) -> list
 
 
 def _bins(rows: list[dict]) -> list[tuple[date, Counter]]:
-    """Verdict counts per day, or per week when the span is long. Empty days are kept."""
+    """Verdict counts per day, or per week when the span is long.
+
+    Empty days stay in the output so gaps in activity remain visible.
+
+    Args:
+        rows: Verdict count rows with ``day``, ``status``, and ``n`` fields.
+    """
     by_day: dict[date, Counter] = defaultdict(Counter)
     for r in rows:
         by_day[date.fromisoformat(r["day"])][r["status"]] += r["n"]
@@ -107,7 +130,16 @@ def _bins(rows: list[dict]) -> list[tuple[date, Counter]]:
 
 
 def _column(counts: Counter, i: int, pitch: float, left: float, base: float, scale: float):
-    """Slot ``i`` of a column chart: a hover area as wide as the slot, and its stack."""
+    """Slot ``i`` of a column chart: a hover area as wide as the slot, and its stack.
+
+    Args:
+        counts: Experiment counts keyed by verdict status for this slot.
+        i: Zero-based slot index along the x-axis.
+        pitch: Distance between adjacent slot starts, in pixels.
+        left: Left edge of the chart plot area, in pixels.
+        base: Baseline y-coordinate at the bottom of the bars, in pixels.
+        scale: Pixels per experiment along the vertical axis.
+    """
     col_w = round(max(pitch - 2, 1.0), 2)
     x = round(left + i * pitch + (pitch - col_w) / 2, 2)
     n = sum(counts.values())
@@ -121,11 +153,21 @@ def _column(counts: Counter, i: int, pitch: float, left: float, base: float, sca
 
 
 def _plural(n: int) -> str:
+    """Format ``n`` with the singular or plural word ``experiment``.
+
+    Args:
+        n: Non-negative experiment count to label.
+    """
     return f"{n} experiment{'s' if n != 1 else ''}"
 
 
 def timeline(rows: list[dict], width: int = CHART_WIDTH) -> dict:
-    """Two panels on one time axis: experiments per bin, and the VERIFIED share to date."""
+    """Two panels on one time axis: experiments per bin, and the VERIFIED share to date.
+
+    Args:
+        rows: Verdict count rows with ``day``, ``status``, and ``n`` fields.
+        width: Natural SVG width of the chart, in CSS pixels.
+    """
     bins = _bins(rows)
     weekly = len(bins) > 1 and (bins[1][0] - bins[0][0]).days == 7
     left, right = 40, width - 8
@@ -168,7 +210,16 @@ def timeline(rows: list[dict], width: int = CHART_WIDTH) -> dict:
 
 
 def _timeline_columns(bins, weekly: bool, pitch, left, base, scale) -> list[dict]:
-    """One column per bin, with the VERIFIED share of all experiments up to its end."""
+    """One column per bin, with the VERIFIED share of all experiments up to its end.
+
+    Args:
+        bins: Ordered ``(start_date, counts)`` pairs for the timeline.
+        weekly: Whether each bin spans a week rather than a single day.
+        pitch: Distance between adjacent bin starts, in pixels.
+        left: Left edge of the plot area, in pixels.
+        base: Baseline y-coordinate of the count panel, in pixels.
+        scale: Pixels per experiment in the count panel.
+    """
     columns = []
     done = verified = 0
     for i, (start, counts) in enumerate(bins):
@@ -186,19 +237,30 @@ def _timeline_columns(bins, weekly: bool, pitch, left, base, scale) -> list[dict
 
 
 def _ordered_models(rows: list[dict], models) -> list[str]:
-    """Model names in the order of the home page's model list, then any others by name."""
+    """Model names in the order of the home page's model list, then any others by name.
+
+    Args:
+        rows: Verdict count rows containing ``model_name`` keys.
+        models: Home-page model entries whose order takes precedence.
+    """
     present = {r["model_name"] for r in rows}
     order = [m.name for m in models if m.name in present]
     return order + sorted(present - set(order))
 
 
 def model_bars(rows: list[dict], models, width: int = MODEL_BARS_WIDTH) -> dict:
-    """One horizontal bar per model, its length the experiment count, stacked by verdict."""
+    """One horizontal bar per model, its length the experiment count, stacked by verdict.
+
+    Args:
+        rows: Verdict count rows with ``model_name``, ``status``, and ``n`` fields.
+        models: Home-page model entries that set bar order.
+        width: Natural SVG width of the chart, in CSS pixels.
+    """
     totals: dict[str, Counter] = defaultdict(Counter)
     for r in rows:
         totals[r["model_name"]][r["status"]] += r["n"]
     names = _ordered_models(rows, models)
-    left, right = 168, width - 48
+    left, right = 168, width - 48  # reserves left space for model names and right for totals
     bar, pitch, top = 16, 26, 4
     peak = max(sum(c.values()) for c in totals.values()) or 1
     scale = (right - left) / peak
@@ -238,6 +300,11 @@ def layer_columns(rows: list[dict], models, width: int = LAYER_CHART_WIDTH) -> l
     """One small chart per model: a column of verdicts for each layer, on the model's scale.
 
     Every layer of the model gets a slot, studied or not, so gaps in coverage show.
+
+    Args:
+        rows: Verdict count rows with ``model_name``, ``layer``, ``status``, and ``n`` fields.
+        models: Home-page model entries providing display order and total layer counts.
+        width: Natural SVG width of each per-model chart, in CSS pixels.
     """
     by_layer: dict[str, dict[int, Counter]] = defaultdict(lambda: defaultdict(Counter))
     for r in rows:
@@ -250,7 +317,14 @@ def layer_columns(rows: list[dict], models, width: int = LAYER_CHART_WIDTH) -> l
 
 
 def _layer_chart(name: str, layers: dict[int, Counter], n_layers: int, width: int) -> dict:
-    """The verdict columns of one model's layers."""
+    """The verdict columns of one model's layers.
+
+    Args:
+        name: Display name of the model.
+        layers: Verdict counts keyed by zero-based layer index.
+        n_layers: Declared layer count of the model, or ``0`` if unknown.
+        width: Natural SVG width of the chart, in CSS pixels.
+    """
     left, right, top, height = 32, width - 4, 6, 90
     base = top + height
     count = max(n_layers, max(layers) + 1)

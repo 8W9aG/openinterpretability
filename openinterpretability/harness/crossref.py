@@ -54,11 +54,22 @@ class Side:
 
 
 def _unit(rows: torch.Tensor) -> torch.Tensor:
+    """Normalise each row of ``rows`` to unit L2 norm.
+
+    Args:
+        rows: Two-dimensional tensor whose rows are normalised.
+    """
     return rows / rows.norm(dim=1, keepdim=True).clamp_min(1e-12)
 
 
 def latent_writes(runner: NeuronHookRunner, layer: int, d: Dictionary):
-    """Each latent's write ``[n, d_model]``, in the space a pole writes to."""
+    """Each latent's write ``[n, d_model]``, in the space a pole writes to.
+
+    Args:
+        runner: Hook runner supplying the model's MLP write projection.
+        layer: Transformer layer index.
+        d: Loaded dictionary whose decoder weights are read.
+    """
     if runner.mlp_write(layer) is not runner.down_proj(layer):
         # Gemma 2 normalises the MLP's output, and its dictionaries decode after that norm.
         raise ArchitectureNotSupportedError(
@@ -74,6 +85,12 @@ def latent_reads(
     """Return each latent's read ``[n, d_model]`` of the residual stream.
 
     ``None`` when the dictionary doesn't read the MLP's input.
+
+    Args:
+        runner: Hook runner supplying the layer's MLP input norm.
+        spec: Dictionary specification naming the encoder's input site.
+        layer: Transformer layer index.
+        d: Loaded dictionary whose encoder weights are read.
     """
     if spec.input_site not in READS_MLP_INPUT:
         return None
@@ -89,6 +106,9 @@ def _seed(name: str) -> int:
     A dictionary's dead latents keep their initial weights. With a small seed such as 0,
     the "random" directions would be those weights. (Their cosine is 0.93 with
     Qwen2.5-0.5B's layer-0 transcoder.)
+
+    Args:
+        name: Label distinguishing the random draw (for example, side and layer).
     """
     return int.from_bytes(
         hashlib.sha256(f"open-interpretability crossref {name}".encode()).digest()[:8]
@@ -99,6 +119,12 @@ def _null(runner: NeuronHookRunner, layer: int, latents: torch.Tensor, name: str
     """Return the 99th percentile of the best cosine between a random direction and any latent.
 
     Directions are centred as LayerNorm centres a read, so they live where reads do.
+
+    Args:
+        runner: Hook runner supplying the layer's MLP input norm.
+        layer: Transformer layer index.
+        latents: Unit-normalised latent direction matrix of shape ``[n, d_model]``.
+        name: Draw label hashed into the deterministic seed.
     """
     g = torch.Generator().manual_seed(_seed(f"{name} {layer}"))
     r = torch.randn(CHANCE_DRAWS, latents.shape[1], generator=g).to(latents.device)
@@ -114,6 +140,10 @@ def orientation(channel: str, pole: str) -> float:
     A latent fires non-negatively, so only its own direction counts. A pole writes
     ``±w_out``. A gated neuron fires when its gate opens, whatever the pole, with the sign
     of ``up``. An ungated neuron fires with the sign of its pre-activation.
+
+    Args:
+        channel: Weight channel name (``"gate"``, ``"up"``, ``"in"``, or ``"out"``).
+        pole: Pole direction (``"positive"`` or ``"negative"``).
     """
     return 1.0 if channel == "gate" or pole == "positive" else -1.0
 
@@ -128,6 +158,12 @@ def _align(
 
     They are over all the neuron's channels. A latent appears once, at its best channel.
     Also returns every neuron's best oriented cosine, by pole.
+
+    Args:
+        channels: Mapping from channel name to neuron weight matrix ``[width, d_model]``.
+        latents: Unit-normalised latent direction matrix of shape ``[n, d_model]``.
+        poles: Target ``(neuron_idx, pole)`` pairs whose top matches are collected.
+        k: Maximum number of top latents returned per pole.
     """
     poles = sorted(set(poles))
     width = next(iter(channels.values())).shape[0]
@@ -166,6 +202,13 @@ def align_layer(
     """Return ``{(neuron, pole): (write, read)}`` against ``spec``'s dictionary for ``layer``.
 
     ``read`` is ``None`` when the dictionary doesn't read the MLP's input.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        spec: Dictionary specification for the dictionary to compare against.
+        layer: Transformer layer index.
+        poles: Target ``(neuron_idx, pole)`` pairs to align in ``layer``.
+        k: Maximum number of top latents returned per side.
     """
     poles = list(poles)
     device = runner.device
@@ -185,6 +228,13 @@ def align_layer(
         by_read, read_best = _align(neuron_reads, reads, poles, k)
 
     def share_below(best: dict[str, torch.Tensor], i: int, pole: str) -> float:
+        """Return the fraction of neurons with a weaker best cosine than neuron ``i``.
+
+        Args:
+            best: Per-pole tensors holding every neuron's best oriented cosine.
+            i: Target neuron index.
+            pole: Pole direction (``"positive"`` or ``"negative"``).
+        """
         return float((best[pole] < best[pole][i]).float().mean())
 
     out = {}

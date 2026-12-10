@@ -77,6 +77,12 @@ class FuzzingAnswer(BaseModel):  # noqa: D101 (a docstring would join the JSON s
 
 
 def _show(tokens: Sequence[str], marked: Sequence[int] = ()) -> str:
+    """Join ``tokens`` with ``<< >>`` around marked positions and visible newline glyphs.
+
+    Args:
+        tokens: Ordered token strings for one text window.
+        marked: Zero-based indices in ``tokens`` to wrap with mark delimiters.
+    """
     hot = set(marked)
     text = "".join(f"{MARK_OPEN}{t}{MARK_CLOSE}" if i in hot else t for i, t in enumerate(tokens))
     return text.replace("\n", "⏎")
@@ -100,7 +106,13 @@ class ExplanationJudge(LLMAgent):
     def detection_prompt(
         explanation: str, windows: Sequence[TaskWindow], noun: str = "neuron"
     ) -> str:
-        """The detection prompt: which of ``windows`` make the unit fire."""
+        """The detection prompt: which of ``windows`` make the unit fire.
+
+        Args:
+            explanation: Natural-language explanation to test literally against the texts.
+            windows: Held-out text windows presented to the judge in numbered order.
+            noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+        """
         texts = "\n".join(f"{n}. {_show(w.tokens)}" for n, w in enumerate(windows, 1))
         return (
             f"Explanation of the {noun}:\n\n{fence(explanation)}\n\n"
@@ -113,7 +125,13 @@ class ExplanationJudge(LLMAgent):
     def fuzzing_prompt(
         explanation: str, windows: Sequence[TaskWindow], noun: str = "neuron"
     ) -> str:
-        """The fuzzing prompt: in which ``windows`` the marked tokens are where the unit fires."""
+        """The fuzzing prompt: in which ``windows`` the marked tokens are where the unit fires.
+
+        Args:
+            explanation: Natural-language explanation to test literally against the marks.
+            windows: Held-out text windows with highlighted token indices to judge.
+            noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+        """
         texts = "\n".join(
             f"{n}. {_show(w.tokens, w.highlighted)}" for n, w in enumerate(windows, 1)
         )
@@ -129,7 +147,13 @@ class ExplanationJudge(LLMAgent):
     def detect(
         self, explanation: str, windows: Sequence[TaskWindow], noun: str = "neuron"
     ) -> DetectionAnswer:
-        """Ask the judge the detection question."""
+        """Ask the judge the detection question.
+
+        Args:
+            explanation: Natural-language explanation to evaluate on ``windows``.
+            windows: Held-out text windows to classify as active or inactive.
+            noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+        """
         from openinterpretability.agents.jev import is_jev_model, judge_windows
 
         if is_jev_model(self.model):
@@ -141,7 +165,13 @@ class ExplanationJudge(LLMAgent):
     def fuzz(
         self, explanation: str, windows: Sequence[TaskWindow], noun: str = "neuron"
     ) -> FuzzingAnswer:
-        """Ask the judge the fuzzing question."""
+        """Ask the judge the fuzzing question.
+
+        Args:
+            explanation: Natural-language explanation to check against highlighted tokens.
+            windows: Held-out text windows whose marked tokens are judged.
+            noun: Unit kind label used in prompt wording, such as ``neuron`` or ``head``.
+        """
         from openinterpretability.agents.jev import is_jev_model, judge_windows
 
         if is_jev_model(self.model):
@@ -151,7 +181,13 @@ class ExplanationJudge(LLMAgent):
 
 
 def answered(numbers: Sequence[int], count: int, what: str) -> list[bool]:
-    """Per-window yes/no from a judge's list of 1-based text numbers."""
+    """Per-window yes/no from a judge's list of 1-based text numbers.
+
+    Args:
+        numbers: One-based window numbers chosen by the judge.
+        count: Total number of windows in the task.
+        what: Task name included in the error message when a number is out of range.
+    """
     bad = sorted({n for n in numbers if not 1 <= n <= count})
     if bad:
         raise ValueError(f"{what} answer names texts {bad}, but there are only {count}")

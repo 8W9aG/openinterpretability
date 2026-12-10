@@ -48,6 +48,11 @@ def shape_inputs(config, seq: int, start: int = 0) -> dict[str, torch.Tensor]:
 
     Every chunk has the causal ``mask``. Qwen2 also has the rotary ``cos`` and ``sin``,
     computed in fp32. GPT-2's first chunk has the ``positions`` of its position embeddings.
+
+    Args:
+        config: Hugging Face model configuration describing architecture and head sizes.
+        seq: Fixed sequence length for the causal mask and position tables.
+        start: First zero-based decoder layer of the chunk.
     """
     out = {"mask": torch.full((seq, seq), MASK).triu(1)}
     if config.model_type == "gpt2":
@@ -62,7 +67,11 @@ def shape_inputs(config, seq: int, start: int = 0) -> dict[str, torch.Tensor]:
 
 
 def supported(model: nn.Module) -> bool:
-    """True if :class:`ToLayer` can run ``model``."""
+    """True if :class:`ToLayer` can run ``model``.
+
+    Args:
+        model: Loaded Hugging Face model whose ``config.model_type`` is checked.
+    """
     return getattr(getattr(model, "config", None), "model_type", None) in ARCHITECTURES
 
 
@@ -71,6 +80,9 @@ def gelu_new(x: torch.Tensor) -> torch.Tensor:
 
     It uses ``x * x * x`` for ``pow(x, 3)``, and ``1 / (1 + exp(-2z))`` for
     ``0.5 * (1 + tanh(z))``.
+
+    Args:
+        x: Pre-activation MLP tensor.
     """
     z = math.sqrt(2.0 / math.pi) * (x + 0.044715 * x * x * x)
     return x / (1.0 + torch.exp(-2.0 * z))
@@ -80,6 +92,10 @@ def swiglu(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
     """``silu(gate) * up``, in a form the ANE computes well.
 
     If ``exp`` overflows, the result is 0, which is the correct limit.
+
+    Args:
+        gate: Output of the MLP gate projection.
+        up: Output of the MLP up projection.
     """
     return gate * up / (1.0 + torch.exp(-gate))
 
@@ -88,6 +104,10 @@ class Rescaled(nn.Module):
     """``inner(x) / scale``, with the weight and bias of ``inner`` multiplied by ``scale``.
 
     ``scale`` is a power of two, so the result is the same in fp32.
+
+    Args:
+        inner: Linear or Conv1D module whose weight and bias are scaled in place.
+        scale: Power-of-two factor applied to ``inner``'s weights and undone on output.
     """
 
     def __init__(self, inner: nn.Module, scale: float):
@@ -99,12 +119,20 @@ class Rescaled(nn.Module):
                 inner.bias.mul_(scale)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """The output of ``inner`` before the weights were scaled."""
+        """The output of ``inner`` before the weights were scaled.
+
+        Args:
+            x: Input tensor passed to the scaled projection.
+        """
         return self.inner(x) / self.scale
 
 
 def calibration_ids(config) -> torch.Tensor:
-    """The random token ids that set the scales: :data:`CALIBRATION`, within the context."""
+    """The random token ids that set the scales: :data:`CALIBRATION`, within the context.
+
+    Args:
+        config: Hugging Face model configuration providing ``vocab_size`` and context length.
+    """
     context = getattr(config, "n_positions", None) or config.max_position_embeddings
     rows, seq = CALIBRATION
     generator = torch.Generator().manual_seed(1)
@@ -122,6 +150,15 @@ class ToLayer(nn.Module):
     :class:`Rescaled`: token ids, or for ``start`` > 0 the residual stream, of any shape.
     The default is :data:`CALIBRATION` random token ids. It changes the weights of
     ``model``, so give it a copy that nothing else uses.
+
+    Args:
+        model: Private copy of the Hugging Face model whose chunk weights are wrapped.
+        layer: Final zero-based decoder layer run by this chunk.
+        rows: Fixed batch row count compiled into the chunk.
+        seq: Fixed sequence length compiled into the chunk.
+        start: First zero-based decoder layer run by this chunk.
+        resid_out: True to return the post-layer residual stream instead of MLP activations.
+        sample: Optional calibration input tensor, or None to draw :data:`CALIBRATION` tokens.
     """
 
     def __init__(
@@ -154,7 +191,12 @@ class ToLayer(nn.Module):
 
     @contextmanager
     def shaped(self, rows: int, seq: int) -> Iterator[None]:
-        """Run at ``rows × seq`` for a while, to calibrate on a sample of another shape."""
+        """Run at ``rows × seq`` for a while, to calibrate on a sample of another shape.
+
+        Args:
+            rows: Temporary batch row count during the context.
+            seq: Temporary sequence length during the context.
+        """
         saved = self.rows, self.seq, self.extra
         self.rows, self.seq = rows, seq
         self.extra = shape_inputs(self.config, seq, self.start)
@@ -172,18 +214,35 @@ class ToLayer(nn.Module):
         return self.body.h if self.gpt2 else self.body.layers
 
     def rms(self, x: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
-        """RMSNorm, the same as HF's, with no square larger than the row size."""
+        """RMSNorm, the same as HF's, with no square larger than the row size.
+
+        Args:
+            x: Residual stream tensor to normalize along its last dimension.
+            weight: Learned per-channel gain vector of the layer norm.
+        """
         peak = x.abs().amax(-1, keepdim=True).clamp_min(1e-6)
         s, e = x / peak, self.eps_root / peak
         return weight * (s * torch.rsqrt((s * s).mean(-1, keepdim=True) + e * e))
 
     def rope(self, x: torch.Tensor, extra: dict) -> torch.Tensor:
-        """Rotary position embedding, in HF's half-split layout."""
+        """Rotary position embedding, in HF's half-split layout.
+
+        Args:
+            x: Query or key tensor with shape ``[rows, heads, seq, head_dim]``.
+            extra: Shape input mapping containing precomputed ``cos`` and ``sin`` tables.
+        """
         h = self.hd // 2
         return x * extra["cos"] + torch.cat([-x[..., h:], x[..., :h]], -1) * extra["sin"]
 
     def attend(self, q, k, v, extra: dict | None = None) -> torch.Tensor:
-        """Causal attention over ``[rows, seq, heads × dim]`` q, k and v."""
+        """Causal attention over ``[rows, seq, heads × dim]`` q, k and v.
+
+        Args:
+            q: Projected query tensor before splitting into heads.
+            k: Projected key tensor before splitting into heads.
+            v: Projected value tensor before splitting into heads.
+            extra: Optional shape input mapping with ``mask`` (and ``cos``/``sin`` for Qwen2).
+        """
         extra = self.extra if extra is None else extra
         q, k, v = (t.view(self.rows, self.seq, -1, self.hd).transpose(1, 2) for t in (q, k, v))
         if not self.gpt2:
@@ -194,11 +253,22 @@ class ToLayer(nn.Module):
         return (scores.softmax(-1) @ v).transpose(1, 2).reshape(self.rows, self.seq, -1)
 
     def forward(self, inp: torch.Tensor, *extra: torch.Tensor) -> torch.Tensor:
-        """The MLP activations of ``self.layer``, or the residual stream after it."""
+        """The MLP activations of ``self.layer``, or the residual stream after it.
+
+        Args:
+            inp: Token ids ``[rows, seq]`` when ``start`` is 0, else the residual stream.
+            *extra: Positional shape tensors matching :meth:`names`, or empty to use defaults.
+        """
         named = dict(zip(self.names(), extra, strict=True)) if extra else self.extra
         return self._gpt2(inp, named) if self.gpt2 else self._qwen(inp, named)
 
     def _gpt2(self, inp: torch.Tensor, extra: dict) -> torch.Tensor:
+        """Run GPT-2 layers from :attr:`start` through :attr:`layer`.
+
+        Args:
+            inp: Token ids when :attr:`start` is 0, else the incoming residual stream.
+            extra: Named shape tensors including ``mask`` and (for chunk 0) ``positions``.
+        """
         b = self.body
         x = inp
         if self.start == 0:
@@ -214,6 +284,12 @@ class ToLayer(nn.Module):
         return x
 
     def _qwen(self, inp: torch.Tensor, extra: dict) -> torch.Tensor:
+        """Run Qwen2 layers from :attr:`start` through :attr:`layer`.
+
+        Args:
+            inp: Token ids when :attr:`start` is 0, else the incoming residual stream.
+            extra: Named shape tensors containing ``mask``, ``cos``, and ``sin``.
+        """
         x = self.body.embed_tokens(inp) if self.start == 0 else inp
         for i in range(self.start, self.layer + 1):
             blk = self.body.layers[i]
@@ -234,6 +310,11 @@ def rescale_projections(net: ToLayer, blocks: nn.ModuleList, sample: torch.Tenso
     The scale makes the RMS of the weights about :data:`WEIGHT_RMS`. One fp32 pass on
     ``sample`` measures each output's peak. The scale stays small enough that the
     scaled peak is at most :data:`OUTPUT_PEAK`, a margin below fp16's largest value.
+
+    Args:
+        net: :class:`ToLayer` chunk run once in fp32 to measure projection output peaks.
+        blocks: Decoder layer list whose linear and Conv1D submodules are wrapped in place.
+        sample: Calibration input tensor passed through ``net``.
     """
     found = {p: m for p, m in blocks.named_modules() if type(m).__name__ in ("Linear", "Conv1D")}
     peaks: dict[str, float] = {}

@@ -37,6 +37,11 @@ MEASUREMENT = ("activation_threshold", "delta_abs_tolerance", "delta_rel_toleran
 
 @functools.cache
 def _tokenizer(model: str):
+    """Return a cached Hugging Face tokenizer for ``model``.
+
+    Args:
+        model: Hugging Face model identifier or local path.
+    """
     from transformers import AutoTokenizer
 
     return AutoTokenizer.from_pretrained(model)
@@ -47,6 +52,10 @@ def length_baseline(record: AuditRecord, today: ReviewPolicy) -> tuple[str, floa
 
     A probe's measured activity is read back from its result: a passed hard negative was
     inactive, and a passed holdout was active. None when no probe was measured.
+
+    Args:
+        record: Audit record holding stored adversarial test results.
+        today: Current review policy that scores candidate baselines.
     """
     from openinterpretability.agents.reviewer import AdversarialProbe, best_baseline
     from openinterpretability.harness.confounds import length_predictions
@@ -69,7 +78,12 @@ def length_baseline(record: AuditRecord, today: ReviewPolicy) -> tuple[str, floa
 
 
 def rejudge(record: AuditRecord, today: ReviewPolicy) -> tuple[str, list[str]] | None:
-    """Today's status and failed gates for ``record``, or ``None`` if it must be measured again."""
+    """Today's status and failed gates for ``record``, or ``None`` if it must be measured again.
+
+    Args:
+        record: Audit record to re-evaluate under ``today``.
+        today: Current review policy.
+    """
     verdict = record.verdict
     old, stored = verdict.policy, verdict.metrics
     if old is None or stored is None:
@@ -95,6 +109,9 @@ def length_rule_impact(wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict:
 
     A record fails when the best length rule beats its balanced accuracy. The rule is
     not part of the decision rule, so this only counts.
+
+    Args:
+        wiki_dir: Root wiki directory containing experiment records.
     """
     today, failed, verified = ReviewPolicy(), [], 0
     for path in sorted(experiments_dir(wiki_dir).rglob("*.json")):
@@ -115,7 +132,11 @@ def length_rule_impact(wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict:
 
 
 def report(wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict:
-    """Counts per older protocol: kept, lost (by failed gate) and needing a new measurement."""
+    """Counts per older protocol: kept, lost (by failed gate) and needing a new measurement.
+
+    Args:
+        wiki_dir: Root wiki directory containing experiment records.
+    """
     today = ReviewPolicy()
     per: dict[str, Counter] = defaultdict(Counter)
     gates: dict[str, Counter] = defaultdict(Counter)

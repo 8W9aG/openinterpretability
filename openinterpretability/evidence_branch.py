@@ -27,6 +27,13 @@ BRANCH_PREFIX = "evidence/"
 
 
 def _git(*args: str, env: dict | None = None, data: bytes | None = None) -> bytes:
+    """Run one git plumbing command and return its raw standard output.
+
+    Args:
+        *args: Git subcommand and arguments.
+        env: Extra environment variables merged over ``os.environ``.
+        data: Optional bytes passed to the command's standard input.
+    """
     done = subprocess.run(
         ["git", *args], input=data, capture_output=True, check=True,
         env={**os.environ, **(env or {})},
@@ -35,7 +42,11 @@ def _git(*args: str, env: dict | None = None, data: bytes | None = None) -> byte
 
 
 def record_refs(paths: Iterable[Path]) -> set[str]:
-    """The blob hashes that the slim records at ``paths`` refer to."""
+    """The blob hashes that the slim records at ``paths`` refer to.
+
+    Args:
+        paths: Slim experiment record JSON files to inspect.
+    """
     found = set()
     for path in paths:
         data = json.loads(Path(path).read_bytes())
@@ -47,7 +58,12 @@ def record_refs(paths: Iterable[Path]) -> set[str]:
 
 
 def blob_commit(shas: Iterable[str], root: Path | None = None) -> str:
-    """A commit with no parent whose tree holds each blob at its store path."""
+    """A commit with no parent whose tree holds each blob at its store path.
+
+    Args:
+        shas: Hex SHA-256 blob hashes to pack into the orphan commit tree.
+        root: Optional local evidence store directory. Uses the default store when ``None``.
+    """
     store = root or evidence.store_dir()
     with tempfile.TemporaryDirectory() as tmp:
         env = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
@@ -121,6 +137,11 @@ def load_branch(ref: str, root: Path | None = None, only: set[str] | None = None
     """Copy the blobs of ``ref`` into the local store, checking each hash; return them.
 
     With ``only``, it copies only the blobs whose hashes are in it.
+
+    Args:
+        ref: Git ref or commit whose tree contains evidence blobs.
+        root: Optional local evidence store directory to write verified blobs into.
+        only: Optional subset of hex SHA-256 hashes to copy. Copies all when ``None``.
     """
     loaded = []
     for line in _git("ls-tree", "-r", ref).decode().splitlines():
@@ -170,6 +191,11 @@ def upload(shas: Sequence[str], root: Path | None = None, api=None) -> int:
 
     The dataset is created, public, only if it doesn't exist yet. So a token with write
     access to that one dataset is enough once it exists.
+
+    Args:
+        shas: Hex SHA-256 hashes of local evidence blobs to upload.
+        root: Optional local evidence store directory to read blobs from.
+        api: Optional ``HfApi`` client. Constructs a default client when ``None``.
     """
     if not shas:
         return 0
@@ -197,7 +223,11 @@ LOCAL_REFS = "refs/evidence/"
 
 
 def fetch_branches(remote: str = "origin") -> None:
-    """Fetch every ``evidence/*`` branch of ``remote`` to :data:`LOCAL_REFS`."""
+    """Fetch every ``evidence/*`` branch of ``remote`` to :data:`LOCAL_REFS`.
+
+    Args:
+        remote: Git remote name to fetch evidence branches from.
+    """
     _git("fetch", "--quiet", "--force", remote, f"refs/heads/{BRANCH_PREFIX}*:{LOCAL_REFS}*")
 
 
@@ -207,6 +237,11 @@ def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None):
     It reads them from the evidence branches under :data:`LOCAL_REFS`, so only blobs that
     a merged record names are published. Return ``(uploaded, still missing)``: the number
     uploaded, and the sorted hashes that no branch holds.
+
+    Args:
+        paths: Merged record JSON files whose referenced blobs must exist on the dataset.
+        root: Optional local evidence store directory used as staging cache.
+        api: Optional ``HfApi`` client. Constructs a default client when ``None``.
     """
     if api is None:
         from huggingface_hub import HfApi
@@ -227,7 +262,11 @@ def publish_missing(paths: Iterable[Path], root: Path | None = None, api=None):
 
 
 def unresolved(paths: Iterable[Path]) -> list[str]:
-    """``path: reason`` for each record whose evidence can't be had or has a wrong hash."""
+    """``path: reason`` for each record whose evidence can't be had or has a wrong hash.
+
+    Args:
+        paths: Experiment record JSON files to validate for resolvable evidence blobs.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     problems = []

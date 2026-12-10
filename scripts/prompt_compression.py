@@ -44,7 +44,11 @@ CHUNK_TOKENS = 512
 
 
 def prose_texts(root: Path) -> dict[str, str]:
-    """Every prose text an agent reads, by name: system prompts, definitions, skills."""
+    """Every prose text an agent reads, by name: system prompts, definitions, skills.
+
+    Args:
+        root: Repository root directory containing agent definitions and skills.
+    """
     texts: dict[str, str] = {}
     for role, (agent, definition) in AGENTS.items():
         texts[f"{role}/system"] = agent.system_prompt
@@ -56,13 +60,22 @@ def prose_texts(root: Path) -> dict[str, str]:
 
 
 def paragraphs(text: str) -> list[str]:
-    """The paragraphs of ``text``."""
+    """The paragraphs of ``text``.
+
+    Args:
+        text: Input prose text to split at blank lines.
+    """
     return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
 
 
 @torch.no_grad()
 def word_keep_probs(compressor, text: str) -> list[tuple[str, float]]:
-    """Each word of ``text`` with its keep probability (the mean over its subwords)."""
+    """Each word of ``text`` with its keep probability (the mean over its subwords).
+
+    Args:
+        compressor: Loaded LLMLingua-2 ``PromptCompressor`` instance.
+        text: Input text to score word by word.
+    """
     words = text.split()
     if not words:
         return []
@@ -83,13 +96,24 @@ def word_keep_probs(compressor, text: str) -> list[tuple[str, float]]:
 
 
 def literal_survival(original: str, compressed: str) -> tuple[int, int]:
-    """How many of ``original``'s literals appear verbatim in ``compressed``, of how many."""
+    """How many of ``original``'s literals appear verbatim in ``compressed``, of how many.
+
+    Args:
+        original: Uncompressed source text.
+        compressed: Compressed output text to search for verbatim literals.
+    """
     found = LITERAL.findall(original)
     return sum(lit in compressed for lit in found), len(found)
 
 
 def paragraph_rows(compressor, name: str, text: str) -> list[dict]:
-    """One row per paragraph of ``text``: its mean keep probability and lowest words."""
+    """One row per paragraph of ``text``: its mean keep probability and lowest words.
+
+    Args:
+        compressor: Loaded LLMLingua-2 ``PromptCompressor`` instance.
+        name: Text identifier stored in each output row.
+        text: Full prose text to score by paragraph.
+    """
     rows = []
     for index, para in enumerate(paragraphs(text)):
         scored = word_keep_probs(compressor, para)
@@ -101,7 +125,14 @@ def paragraph_rows(compressor, name: str, text: str) -> list[dict]:
 
 
 def compression_rows(compressor, name: str, text: str, out_dir: Path | None) -> list[dict]:
-    """One row per rate: the compressed size and how many literals survive."""
+    """One row per rate: the compressed size and how many literals survive.
+
+    Args:
+        compressor: Loaded LLMLingua-2 ``PromptCompressor`` instance.
+        name: Text identifier for output rows and filenames.
+        text: Full prose text to compress across ``RATES``.
+        out_dir: Optional directory to write compressed texts, or ``None``.
+    """
     rows = []
     for rate in RATES:
         compressed = compressor.compress_prompt(text, rate=rate, force_tokens=["\n"])
@@ -122,7 +153,13 @@ def compression_rows(compressor, name: str, text: str, out_dir: Path | None) -> 
 @click.option("--compressed-dir", type=click.Path(path_type=Path), default=None)
 @click.option("--root", type=click.Path(path_type=Path), default=Path("."))
 def main(out: Path, compressed_dir: Path | None, root: Path) -> None:
-    """Score every prose text and write the rows."""
+    """Score every prose text and write the rows.
+
+    Args:
+        out: Output JSONL file path for paragraph and compression rows.
+        compressed_dir: Optional directory to save compressed texts, or ``None``.
+        root: Repository root directory containing agent prompts and skills.
+    """
     from llmlingua import PromptCompressor
 
     compressor = PromptCompressor(model_name=MODEL, use_llmlingua2=True, device_map="cpu")

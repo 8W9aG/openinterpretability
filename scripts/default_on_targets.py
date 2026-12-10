@@ -29,15 +29,25 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from default_on_decode import explained, random_negative_side, ridge
-from default_on_poles import (
-    GPT2,
-    WINDOW_TOKENS,
-    batched,
-    load_split,
-    read_mlp_inputs,
-    read_pre_activations,
-    write_row,
+from default_on_decode import ridge
+from default_on_poles import GPT2, WINDOW_TOKENS, load_split, write_row
+from default_on_targets_helpers import (
+    NextTokenTargets as NextTokenTargets,
+)
+from default_on_targets_helpers import (
+    auroc,
+    bootstrap_interval,
+    mirror_row,
+    next_token_row,
+    next_token_targets,
+    read_sides,
+    token_lookup,
+)
+from default_on_targets_helpers import (
+    mirrored_negative_side as mirrored_negative_side,
+)
+from default_on_targets_helpers import (
+    resample_groups as resample_groups,
 )
 
 from openinterpretability.cli import _load, resolve_device
@@ -45,11 +55,6 @@ from openinterpretability.concepts import CONCEPT_PRESETS
 from openinterpretability.concepts import load_split as load_concept_split
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
 
-NEXT_TOKEN_CLASSES = 200
-NULL_DRAWS = 3
-NULL_SEED_STEP = 1000  # the first draw's seed is the layer, as in default_on_decode.py
-BOOTSTRAPS = 100
-BOOTSTRAP_SEED = 0
 CONCEPT_LAYERS = (0, 3, 6, 9, 11)
 CONCEPT_DATASETS = ("ud-upos", "ud-deprel", "conll2003-ner", "ag_news", "language-identification")
 CONCEPT_MAX_CHARS = 600  # about one window, so that truncation loses few labels
@@ -60,199 +65,6 @@ MAX_LABELS = 20
 MIN_POSITIVES = 100  # tokens with the label, in the fit rows and in the test rows
 MIN_AMBIGUOUS = 50  # test tokens on each side of an ambiguous-token score
 SPLIT_SEED = 0
-
-
-def auroc(scores: torch.Tensor, labels: torch.Tensor) -> float:
-    """Return the area under the ROC curve, with tied scores at their mean rank."""
-    positive = labels.bool()
-    n_pos, n_neg = int(positive.sum()), int((~positive).sum())
-    if not n_pos or not n_neg:
-        return float("nan")
-    _, inverse, counts = scores.unique(return_inverse=True, return_counts=True)
-    ranks = (counts.cumsum(0).double() - (counts.double() - 1) / 2)[inverse]
-    return ((ranks[positive].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)).item()
-
-
-def token_lookup(tokens: torch.Tensor, y: torch.Tensor, tokens_test: torch.Tensor) -> torch.Tensor:
-    """Return each test token's mean target in the fit rows, shrunk by one row to the mean.
-
-    A token that the fit rows don't have gets the mean of all fit rows.
-    """
-    vocab = int(max(tokens.max(), tokens_test.max())) + 1
-    totals = torch.zeros(vocab, y.shape[1]).index_add_(0, tokens, y)
-    counts = tokens.bincount(minlength=vocab).unsqueeze(1)
-    return ((totals + y.mean(0)) / (counts + 1))[tokens_test]
-
-
-def read_sides(runner, fit, test, layer: int, keep_fit=None, keep_test=None) -> dict:
-    """Return each side's activations on fit and test rows, with the rows that ``keep`` marks."""
-    gelu = torch.nn.functional.gelu
-    h = read_pre_activations(runner, fit, [layer])[layer]
-    h_test = read_pre_activations(runner, test, [layer])[layer]
-    x = read_mlp_inputs(runner, fit, layer).float()
-    x_test = read_mlp_inputs(runner, test, layer).float()
-    if keep_fit is not None:
-        h, x, h_test, x_test = h[keep_fit], x[keep_fit], h_test[keep_test], x_test[keep_test]
-    a, b = gelu(h), gelu(h_test)
-    sides = {
-        "negative": (a.clamp(max=0), b.clamp(max=0)),
-        "positive": (a.clamp(min=0), b.clamp(min=0)),
-        "both": (a, b),
-    }
-    for draw in range(NULL_DRAWS):
-        seed = layer + draw * NULL_SEED_STEP
-        sides[f"null_{draw}"] = random_negative_side(h, x, x_test, seed)
-    return sides
-
-
-def mirrored_negative_side(h: torch.Tensor, h_test: torch.Tensor):
-    """Return the negative side of each neuron's own direction, turned round (#3195).
-
-    The feature is ``gelu(2 * median - h).clamp(max=0)``, with the fit rows' median. It is
-    the random null's form with ``-h`` as its input. So each feature keeps its neuron's
-    median and SD, and its low tail is where ``h`` is high.
-
-    Args:
-        h: The pre-activations on the fit rows, ``[rows, neurons]``.
-        h_test: The pre-activations on the test rows.
-    """
-    gelu, median = torch.nn.functional.gelu, h.median(0).values
-    return gelu(2 * median - h).clamp(max=0), gelu(2 * median - h_test).clamp(max=0)
-
-
-def mirror_row(runner, split, targets: NextTokenTargets, layer: int) -> dict:
-    """Return how well the negative side, its mirror and the null predict the distribution.
-
-    Args:
-        runner: GPT-2 small.
-        split: The corpus sample's fit and test windows.
-        targets: The model's next-token distribution on them.
-        layer: The layer whose sides are read.
-    """
-    sides = read_sides(runner, split.fit, split.test, layer)
-    h = read_pre_activations(runner, split.fit, [layer])[layer]
-    h_test = read_pre_activations(runner, split.test, [layer])[layer]
-    sides["mirror"] = mirrored_negative_side(h, h_test)
-    floor = token_lookup(targets.tokens_fit, targets.y_fit, targets.tokens_test)
-    row = {"part": "targets_next_token_mirror", "layer": layer}
-    keep = ("negative", "positive", "mirror", *(f"null_{d}" for d in range(NULL_DRAWS)))
-    predictions = {name: ridge(sides[name][0], targets.y_fit, sides[name][1]) for name in keep}
-    for name, prediction in predictions.items():
-        row[name] = _distribution_scores(prediction, targets.y_test, floor)
-
-    def lead(side: str, over: str):
-        """The bootstrap metric: ``side``'s R^2 minus ``over``'s.
-
-        Args:
-            side: The arm that leads.
-            over: The arm that it is measured against.
-        """
-
-        def metric(rows: torch.Tensor) -> float:
-            """The lead on the test rows ``rows``.
-
-            Args:
-                rows: One bootstrap draw of the test rows.
-            """
-            target = targets.y_test[rows, :-1]
-            base = explained(predictions[over][rows, :-1], target)
-            return explained(predictions[side][rows, :-1], target) - base
-
-        return metric
-
-    for side, over in (("negative", "mirror"), ("mirror", "null_0"), ("negative", "null_0")):
-        row[f"{side}_minus_{over}_interval"] = bootstrap_interval(lead(side, over),
-                                                                 targets.groups_test)  # fmt: skip
-    return row
-
-
-def resample_groups(groups: torch.Tensor, generator: torch.Generator) -> torch.Tensor:
-    """Return row indices for one bootstrap draw of whole groups, with replacement."""
-    names, inverse = groups.unique(return_inverse=True)
-    order = inverse.argsort()
-    starts = torch.cat([torch.tensor([0]), inverse.bincount().cumsum(0)])
-    picks = torch.randint(len(names), (len(names),), generator=generator).tolist()
-    return torch.cat([order[starts[g] : starts[g + 1]] for g in picks])
-
-
-def bootstrap_interval(metric, groups: torch.Tensor) -> list[float]:
-    """Return the 95% interval of ``metric(rows)`` over bootstrap draws of ``groups``."""
-    generator = torch.Generator().manual_seed(BOOTSTRAP_SEED)
-    values = [metric(resample_groups(groups, generator)) for _ in range(BOOTSTRAPS)]
-    low, high = torch.tensor(values).quantile(torch.tensor([0.025, 0.975])).tolist()
-    return [low, high]
-
-
-@dataclass
-class NextTokenTargets:
-    """The model's next-token distribution on fit and test rows, and the rows' tokens."""
-
-    y_fit: torch.Tensor  # [rows, classes + 1]: log-probabilities, then entropy
-    y_test: torch.Tensor
-    tokens_fit: torch.Tensor
-    tokens_test: torch.Tensor
-    groups_test: torch.Tensor
-
-
-@torch.no_grad()
-def distribution_rows(runner, ids: torch.Tensor, classes: torch.Tensor) -> torch.Tensor:
-    """Return log-probabilities of ``classes`` and the entropy, first tokens left out."""
-    rows = []
-    for batch in batched(ids):
-        logits = runner.forward({"input_ids": batch.to(runner.device)})[:, 1:].float().cpu()
-        log_probs = logits.log_softmax(-1)
-        entropy = -(log_probs.exp() * log_probs).sum(-1, keepdim=True)
-        rows.append(torch.cat([log_probs[..., classes], entropy], -1).reshape(-1, len(classes) + 1))
-    return torch.cat(rows)
-
-
-def next_token_targets(runner, split) -> NextTokenTargets:
-    """Return the distribution targets of ``split``."""
-    classes = split.fit.reshape(-1).bincount().topk(NEXT_TOKEN_CLASSES).indices
-    seq = split.test.shape[1] - 1
-    return NextTokenTargets(
-        distribution_rows(runner, split.fit, classes),
-        distribution_rows(runner, split.test, classes),
-        split.fit[:, 1:].reshape(-1),
-        split.test[:, 1:].reshape(-1),
-        split.test_docs.repeat_interleave(seq),
-    )
-
-
-def _distribution_scores(prediction: torch.Tensor, target: torch.Tensor, floor) -> dict:
-    """Return a prediction's scores. ``floor`` is the lookup baseline's prediction."""
-    error = (target[:, :-1] - prediction[:, :-1]).square().sum()
-    floor_error = (target[:, :-1] - floor[:, :-1]).square().sum()
-    top = prediction[:, :-1].argmax(1) == target[:, :-1].argmax(1)
-    return {
-        "log_prob_r2": explained(prediction[:, :-1], target[:, :-1]),
-        "entropy_r2": explained(prediction[:, -1:], target[:, -1:]),
-        "top_agreement": top.float().mean().item(),
-        "error_left_after_lookup": (error / floor_error).item(),
-    }
-
-
-def next_token_row(runner, split, targets: NextTokenTargets, layer: int) -> dict:
-    """Return how well each side predicts the model's next-token distribution."""
-    sides = read_sides(runner, split.fit, split.test, layer)
-    floor = token_lookup(targets.tokens_fit, targets.y_fit, targets.tokens_test)
-    row = {"part": "targets_next_token", "layer": layer}
-    row["token_lookup"] = _distribution_scores(floor, targets.y_test, floor)
-    predictions = {name: ridge(a, targets.y_fit, b) for name, (a, b) in sides.items()}
-    for name, prediction in predictions.items():
-        row[name] = _distribution_scores(prediction, targets.y_test, floor)
-
-    def margin(side: str):
-        def metric(rows: torch.Tensor) -> float:
-            target = targets.y_test[rows, :-1]
-            null = explained(predictions["null_0"][rows, :-1], target)
-            return explained(predictions[side][rows, :-1], target) - null
-
-        return metric
-
-    for side in ("negative", "positive"):
-        row[f"{side}_minus_null_interval"] = bootstrap_interval(margin(side), targets.groups_test)
-    return row
 
 
 @dataclass
@@ -267,7 +79,13 @@ class TokenRows:
 
 
 def label_tokens(offsets, spans, labels: list[str]) -> torch.Tensor:
-    """Return ``[tokens, labels]``: 1 where a token's characters overlap a span of the label."""
+    """Return ``[tokens, labels]``: 1 where a token's characters overlap a span of the label.
+
+    Args:
+        offsets: Character ``(start, end)`` pairs per token.
+        spans: Labeled character spans in the document.
+        labels: Ordered list of kept label names.
+    """
     index = {label: i for i, label in enumerate(labels)}
     y = torch.zeros(len(offsets), len(labels))
     for span in spans:
@@ -280,7 +98,14 @@ def label_tokens(offsets, spans, labels: list[str]) -> torch.Tensor:
 
 
 def token_rows(tokenizer, docs, labels: list[str], max_tokens: int) -> TokenRows:
-    """Return ``docs`` up to ``max_tokens`` kept tokens. Each is cut to one window."""
+    """Return ``docs`` up to ``max_tokens`` kept tokens. Each is cut to one window.
+
+    Args:
+        tokenizer: Tokenizer that encodes documents and character offsets.
+        docs: Sequence of ``(text, spans)`` document pairs.
+        labels: Ordered list of target label names.
+        max_tokens: Maximum non-initial tokens to keep.
+    """
     ids, keep, ys, tokens, groups = [], [], [], [], []
     pad = tokenizer.eos_token_id
     kept = 0
@@ -313,7 +138,13 @@ def token_rows(tokenizer, docs, labels: list[str], max_tokens: int) -> TokenRows
 
 
 def ambiguous_rows(fit: TokenRows, test: TokenRows, column: int) -> torch.Tensor:
-    """Return a mask of test tokens whose type has the label, and lacks it, in the fit rows."""
+    """Return a mask of test tokens whose type has the label, and lacks it, in the fit rows.
+
+    Args:
+        fit: Fit-split token rows and labels.
+        test: Test-split token rows and labels.
+        column: Label column index to check.
+    """
     vocab = int(max(fit.tokens.max(), test.tokens.max())) + 1
     positive = fit.y[:, column].bool()
     with_label = fit.tokens[positive].bincount(minlength=vocab) > 0
@@ -322,7 +153,13 @@ def ambiguous_rows(fit: TokenRows, test: TokenRows, column: int) -> torch.Tensor
 
 
 def _concept_scores(prediction, y, masks) -> tuple[list[float], list[float | None]]:
-    """Return each label's AUROC on all rows, and on its ambiguous rows if they are enough."""
+    """Return each label's AUROC on all rows, and on its ambiguous rows if they are enough.
+
+    Args:
+        prediction: Predicted label scores on test rows.
+        y: Ground-truth binary label matrix on test rows.
+        masks: Ambiguous-row boolean masks, one per label.
+    """
     overall, ambiguous = [], []
     for column, mask in enumerate(masks):
         overall.append(auroc(prediction[:, column], y[:, column]))
@@ -333,13 +170,27 @@ def _concept_scores(prediction, y, masks) -> tuple[list[float], list[float | Non
 
 
 def _mean(values) -> float | None:
-    """Return the mean of the values that are not ``None``, or ``None`` if there are none."""
+    """Return the mean of the values that are not ``None``, or ``None`` if there are none.
+
+    Args:
+        values: Sequence of optional floats.
+    """
     present = [v for v in values if v is not None]
     return sum(present) / len(present) if present else None
 
 
-def concept_row(runner, fit: TokenRows, test: TokenRows, labels, layer: int) -> dict:
-    """Return each side's AUROC for each label, against the lookup and the null."""
+def concept_row(  # long-function: two closures, each documented
+    runner, fit: TokenRows, test: TokenRows, labels, layer: int
+) -> dict:
+    """Return each side's AUROC for each label, against the lookup and the null.
+
+    Args:
+        runner: Loaded model runner.
+        fit: Fit-split token rows and labels.
+        test: Test-split token rows and labels.
+        labels: Ordered list of target label names.
+        layer: Transformer layer index to decode from.
+    """
     sides = read_sides(runner, fit.ids, test.ids, layer, fit.keep, test.keep)
     masks = [ambiguous_rows(fit, test, column) for column in range(len(labels))]
     predictions = {name: ridge(a, fit.y, b) for name, (a, b) in sides.items()}
@@ -351,7 +202,19 @@ def concept_row(runner, fit: TokenRows, test: TokenRows, labels, layer: int) -> 
         row[name] = {"auroc": overall, "auroc_ambiguous": ambiguous}
 
     def margin(side: str, use_ambiguous: bool):
+        """Return a bootstrap AUROC metric for ``side`` minus ``null_0``.
+
+        Args:
+            side: Side name whose prediction leads.
+            use_ambiguous: If true, evaluate only on ambiguous token rows.
+        """
+
         def metric(rows: torch.Tensor) -> float:
+            """Return mean AUROC difference across labels on ``rows``.
+
+            Args:
+                rows: One bootstrap draw of test-row indices.
+            """
             y, values = test.y[rows], []
             for column, mask in enumerate(masks):
                 chosen = mask[rows] if use_ambiguous else torch.ones(len(rows)).bool()
@@ -374,7 +237,12 @@ def concept_row(runner, fit: TokenRows, test: TokenRows, labels, layer: int) -> 
 
 
 def concept_rows(tokenizer, dataset: str) -> tuple[TokenRows, TokenRows, list[str], dict]:
-    """Return fit rows, test rows, the labels that have enough tokens, and the data's source."""
+    """Return fit rows, test rows, the labels that have enough tokens, and the data's source.
+
+    Args:
+        tokenizer: Tokenizer that encodes documents and character offsets.
+        dataset: Concept dataset preset name.
+    """
     loaded = load_concept_split(dataset, max_chars=CONCEPT_MAX_CHARS)
     labels = [label for label, _ in loaded.counts().most_common(MAX_LABELS)]
     generator = torch.Generator().manual_seed(SPLIT_SEED)
@@ -408,7 +276,14 @@ def cli():
 @click.option("--layers", type=int, multiple=True, help="Default: every layer.")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def next_token(corpus, device, layers, out):
-    """Append each layer's next-token distribution row to ``--out``."""
+    """Append each layer's next-token distribution row to ``--out``.
+
+    Args:
+        corpus: Path to the JSONL corpus file.
+        device: Compute device name or ``"auto"``.
+        layers: Layer indices to read; every layer if empty.
+        out: Output JSONL path to append rows to.
+    """
     runner = _load(GPT2, resolve_device(device), torch.float32, None, None)
     split = load_split(runner.tokenizer, corpus, DEFAULT_SAMPLE_TOKENS, DEFAULT_SAMPLE_SEED)
     targets = next_token_targets(runner, split)
@@ -447,7 +322,14 @@ def mirror(corpus, device, layers, out):
 @click.option("--layers", type=int, multiple=True, default=CONCEPT_LAYERS, show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def concepts(datasets, device, layers, out):
-    """Append each dataset and layer's concept row to ``--out``."""
+    """Append each dataset and layer's concept row to ``--out``.
+
+    Args:
+        datasets: Concept dataset names; every default preset if empty.
+        device: Compute device name or ``"auto"``.
+        layers: Layer indices to evaluate.
+        out: Output JSONL path to append rows to.
+    """
     runner = _load(GPT2, resolve_device(device), torch.float32, None, None)
     for dataset in datasets or CONCEPT_DATASETS:
         fit, test, labels, source = concept_rows(runner.tokenizer, dataset)

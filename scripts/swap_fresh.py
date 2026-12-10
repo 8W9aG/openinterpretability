@@ -32,7 +32,14 @@ def cli() -> None:
 @click.option("--seed", default=0, show_default=True)
 @click.option("--corpus", default="corpus.jsonl", type=click.Path(exists=True, path_type=Path))
 def prepare(swaps, n, seed, corpus):
-    """Sample reviewed swaps, rescan each null neuron and write the reviewer's prompt."""
+    """Sample reviewed swaps, rescan each null neuron and write the reviewer's prompt.
+
+    Args:
+        swaps: JSONL file of swap rows from ``null_calibration.py``.
+        n: Number of gated swap rows to sample.
+        seed: Random seed for sampling rows.
+        corpus: Fallback corpus JSONL path when not using built-in text.
+    """
     from null_calibration import _NoPartners, null_submission, scan_request, scan_texts
 
     import openinterpretability.harness.scan
@@ -71,7 +78,11 @@ def prepare(swaps, n, seed, corpus):
 @cli.command()
 @click.option("--agent-model", required=True, help="The reviewer's model, as recorded.")
 def measure(agent_model):
-    """Measure every answered probe set on its null neuron (result.json)."""
+    """Measure every answered probe set on its null neuron (result.json).
+
+    Args:
+        agent_model: Reviewer model name recorded in each result.
+    """
     from null_calibration import review_probes
 
     from openinterpretability.agents.reviewer import ProbeSet
@@ -100,7 +111,11 @@ def measure(agent_model):
 @cli.command()
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def report(out):
-    """One JSON line per measured swap: the reused-probe row and the fresh review."""
+    """One JSON line per measured swap: the reused-probe row and the fresh review.
+
+    Args:
+        out: Output JSONL file path for combined swap and fresh rows.
+    """
     with out.open("w") as fh:
         for result in sorted(WORK.glob("s*/result.json")):
             swap = json.loads((result.parent / "swap.json").read_text())

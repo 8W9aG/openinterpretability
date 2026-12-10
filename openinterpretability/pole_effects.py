@@ -25,9 +25,18 @@ POLES = ("positive", "negative")
 
 
 def _loss_sum(ids: torch.Tensor):
-    """A metric for ``_corrupted_grads``: the summed next-token cross-entropy on ``ids``."""
+    """A metric for ``_corrupted_grads``: the summed next-token cross-entropy on ``ids``.
+
+    Args:
+        ids: Batch of token IDs whose next-token targets define the loss.
+    """
 
     def metric(logits: torch.Tensor) -> torch.Tensor:
+        """Compute summed next-token cross-entropy loss from ``logits``.
+
+        Args:
+            logits: Model output logits with shape ``(batch, seq_len, vocab)``.
+        """
         target = ids[:, 1:].to(logits.device).flatten()
         return torch.nn.functional.cross_entropy(
             logits[:, :-1].flatten(0, 1).float(), target, reduction="sum"
@@ -43,7 +52,15 @@ def estimate(
     layers: Sequence[int],
     batch: int,
 ) -> dict[tuple[int, str], torch.Tensor]:
-    """``{(layer, pole): tensor[width]}``: each pole's estimated rise in mean loss on ``test``."""
+    """``{(layer, pole): tensor[width]}``: each pole's estimated rise in mean loss on ``test``.
+
+    Args:
+        runner: Model hook runner used to read activations and gradients.
+        fit: Token windows used to estimate each pole's mean activation.
+        test: Token windows on which to measure first-order loss effects.
+        layers: Layer indices whose MLP poles are estimated.
+        batch: Number of sequences per forward and backward pass.
+    """
     means = {layer: pole_means(runner, fit, layer, batch) for layer in layers}
     totals: dict[tuple[int, str], torch.Tensor] = {}
     for chunk in test.split(batch):
@@ -61,10 +78,21 @@ def estimate(
 
 
 def single_pole(means, idx: int, pole: str):
-    """An intervention that mean-ablates only pole ``pole`` of neuron ``idx``."""
+    """An intervention that mean-ablates only pole ``pole`` of neuron ``idx``.
+
+    Args:
+        means: Pair ``(m_pos, m_neg)`` of positive and negative pole mean tensors.
+        idx: Neuron index within the layer to ablate.
+        pole: Which pole to replace with its mean (``"positive"`` or ``"negative"``).
+    """
     m_pos, m_neg = means
 
     def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Replace the target pole of neuron ``idx`` in ``act`` with its mean.
+
+        Args:
+            act: Layer MLP activation tensor to modify on a cloned copy.
+        """
         out = act.clone()
         column = act[..., idx]
         if pole == "positive":
@@ -86,13 +114,29 @@ def exact_effect(
     clean: float,
     batch: int,
 ) -> float:
-    """The measured rise in mean loss on ``test`` when one pole is mean-ablated."""
+    """The measured rise in mean loss on ``test`` when one pole is mean-ablated.
+
+    Args:
+        runner: Model hook runner used to run the ablated forward passes.
+        fit: Token windows used to compute the layer's pole mean activations.
+        test: Token windows on which to evaluate the ablated mean loss.
+        layer: Layer index that contains the target neuron.
+        idx: Neuron index within ``layer`` to ablate.
+        pole: Which pole to mean-ablate (``"positive"`` or ``"negative"``).
+        clean: Baseline unablated mean loss on ``test`` to subtract.
+        batch: Number of sequences per forward pass.
+    """
     means = pole_means(runner, fit, layer, batch)
     return mean_loss(runner, test, batch, {layer: single_pole(means, idx, pole)}) - clean
 
 
 def top_poles(effects: dict[tuple[int, str], torch.Tensor], k: int) -> list[dict]:
-    """The ``k`` poles with the largest estimated effect, largest first."""
+    """The ``k`` poles with the largest estimated effect, largest first.
+
+    Args:
+        effects: Estimated loss-effect tensors keyed by ``(layer, pole)``.
+        k: Maximum number of top-ranked pole rows to return.
+    """
     rows = [
         (float(v), layer, idx, pole)
         for (layer, pole), values in effects.items()

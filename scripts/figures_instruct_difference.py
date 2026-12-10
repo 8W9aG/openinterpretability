@@ -71,6 +71,15 @@ def summary(rows: list[dict], which: int = 0) -> list[dict]:
                 group = draws if name == "random" else [name]
 
                 def value(cs, group=group, ref=ref, kl=kl, layer=layer):
+                    """Return the mean KL share removed across ``group`` for ``cs``.
+
+                    Args:
+                        cs: Conversation indices to pool.
+                        group: Condition names to average across.
+                        ref: Reference condition KL by conversation.
+                        kl: KL values by ``(layer, condition)``.
+                        layer: Layer index to evaluate.
+                    """
                     return sum(share(kl[(layer, g)], ref, cs, which) for g in group) / len(group)
 
                 rng = random.Random(SEED)

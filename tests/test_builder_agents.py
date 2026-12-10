@@ -68,3 +68,22 @@ def test_two_models_with_one_page_name_are_an_error(record):
     rec = record.model_copy(update={"submission": sub, "verdict": verdict})
     with pytest.raises(RegistryError, match="share the page agents/gpt-test.html"):
         agents_view(experiments_of([rec]))
+
+
+def test_agents_view_orders_most_experiments_first(record):
+    def make(proposer: str, reviewer: str, hours: int):
+        sub = record.submission.model_copy(update={"submitting_agent_model": proposer})
+        verdict = record.verdict.model_copy(
+            update={
+                "reviewer_agent_model": reviewer,
+                "timestamp": record.verdict.timestamp + timedelta(hours=hours),
+            }
+        )
+        return record.model_copy(update={"submission": sub, "verdict": verdict})
+
+    records = [
+        make("zeta-agent", "zeta-agent", 0),
+        make("zeta-agent", "alpha-agent", 1),
+    ]
+    views = agents_view(experiments_of(records))
+    assert [(v.model, v.experiments) for v in views] == [("zeta-agent", 2), ("alpha-agent", 1)]

@@ -33,3 +33,17 @@ class CorrelatedNeuron(StrictModel):
     # The partner's strongest distinct tokens in the scan's uniform sample, above its own
     # 99th percentile (#3240). Shown to the proposer for a partner the registry hasn't studied.
     top_tokens: list[str] = Field(default_factory=list, max_length=5)
+
+
+class JointAblation(StrictModel):
+    """Next-token KL when ablating the pole, its correlated partners, or both.
+
+    ``redundancy_ratio`` = (kl_joint − kl_partners) / kl_single: how much more the pole
+    matters once its correlated partners are gone (> 1 suggests redundancy).
+    """
+
+    partners: list[int]
+    kl_single: float = Field(ge=0.0)
+    kl_partners: float = Field(ge=0.0)
+    kl_joint: float = Field(ge=0.0)
+    redundancy_ratio: float | None = None

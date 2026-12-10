@@ -48,7 +48,13 @@ FAMILIES: dict[str, tuple[str, tuple[str, ...]]] = {
 
 
 def axes(neuron_idx: int, pole, partners: Sequence[CorrelatedNeuron]) -> list[ManifoldPole]:
-    """The audited pole, then its top :data:`PARTNERS` partner poles."""
+    """The audited pole, then its top :data:`PARTNERS` partner poles.
+
+    Args:
+        neuron_idx: Index of the audited neuron in its layer.
+        pole: Sign of the audited neuron's pole.
+        partners: Top correlated partner neurons ordered by strength.
+    """
     own = ManifoldPole(neuron_idx=neuron_idx, pole=pole)
     return [own, *(ManifoldPole(neuron_idx=c.neuron_idx, pole=c.pole) for c in partners)][
         : 1 + PARTNERS
@@ -56,13 +62,24 @@ def axes(neuron_idx: int, pole, partners: Sequence[CorrelatedNeuron]) -> list[Ma
 
 
 def _strengths(acts: torch.Tensor, poles: Sequence[ManifoldPole]) -> torch.Tensor:
-    """``[seq, len(poles)]``: each pole's strength at each token, from layer ``acts``."""
+    """``[seq, len(poles)]``: each pole's strength at each token, from layer ``acts``.
+
+    Args:
+        acts: MLP hidden activations ``[seq, width]`` for one text.
+        poles: Poles to read from ``acts``.
+    """
     columns = [pole_strength(acts[:, p.neuron_idx], p.pole) for p in poles]
     return torch.stack(columns, dim=1).float().cpu()
 
 
 def _layer(runner: NeuronHookRunner, text: str, layer: int) -> torch.Tensor:
-    """``[seq, width]``: the MLP hidden activations of ``layer`` on ``text``."""
+    """``[seq, width]``: the MLP hidden activations of ``layer`` on ``text``.
+
+    Args:
+        runner: Hook runner holding the model.
+        text: Input prompt to run through the model.
+        layer: Decoder layer index to read.
+    """
     return runner.layer_activations(text, [layer])[layer][0]
 
 
@@ -70,6 +87,12 @@ def word_vector(runner, layer: int, poles, word: str) -> torch.Tensor | None:
     """Each pole's peak over ``word``'s tokens, as a mean over the carriers.
 
     ``None`` when no carrier measures a token of the word.
+
+    Args:
+        runner: Hook runner holding the model and tokenizer.
+        layer: Decoder layer index to read.
+        poles: Audited pole and its partner poles.
+        word: Family member word inserted into each carrier sentence.
     """
     found = []
     for carrier in CARRIERS:
@@ -87,6 +110,13 @@ def peak_vector(runner, layer: int, poles, example: ActivatingExample, skip_firs
     """The poles at the audited pole's peak, and each pole's peak over the example.
 
     The example's text is run again.
+
+    Args:
+        runner: Hook runner holding the model.
+        layer: Decoder layer index to read.
+        poles: Audited pole first, followed by its partner poles.
+        example: Top activating example whose text is re-run.
+        skip_first: Skip position 0 when the example has more than one token.
     """
     values = _strengths(_layer(runner, example.text, layer), poles)
     start = int(skip_first and len(values) > 1)
@@ -94,25 +124,42 @@ def peak_vector(runner, layer: int, poles, example: ActivatingExample, skip_firs
 
 
 def scaled(rows: torch.Tensor, scales: torch.Tensor) -> torch.Tensor:
-    """``rows`` with each pole divided by its scale; a pole with no scale is 0."""
+    """``rows`` with each pole divided by its scale; a pole with no scale is 0.
+
+    Args:
+        rows: Activation matrix ``[samples, poles]``.
+        scales: Peak scale per pole ``[poles]``.
+    """
     return torch.where(scales > 0, rows / scales.clamp_min(1e-12), torch.zeros_like(rows))
 
 
 def pca(rows: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """The coordinates, the variances and the unit components of the centred ``rows``."""
+    """The coordinates, the variances and the unit components of the centred ``rows``.
+
+    Args:
+        rows: Activation matrix ``[samples, poles]`` to decompose.
+    """
     z = rows.double() - rows.double().mean(dim=0)
     u, s, vt = torch.linalg.svd(z, full_matrices=False)
     return u * s, s**2, vt
 
 
 def ratios(variances: torch.Tensor) -> list[float]:
-    """The first :data:`SHOWN` shares of variance, or none when nothing varies."""
+    """The first :data:`SHOWN` shares of variance, or none when nothing varies.
+
+    Args:
+        variances: Squared singular values from :func:`pca`, largest first.
+    """
     total = float(variances.sum())
     return [round(float(v) / total, 4) for v in variances[:SHOWN]] if total > 0 else []
 
 
 def participation_ratio(variances: torch.Tensor) -> float:
-    """``(Σλ)² / Σλ²``: the effective number of dimensions; 0 when nothing varies."""
+    """``(Σλ)² / Σλ²``: the effective number of dimensions; 0 when nothing varies.
+
+    Args:
+        variances: Squared singular values from :func:`pca`.
+    """
     squares = float((variances**2).sum())
     return round(float(variances.sum()) ** 2 / squares, 4) if squares > 0 else 0.0
 
@@ -139,6 +186,11 @@ def _best(shape: str, coords: torch.Tensor, orders: torch.Tensor) -> tuple[torch
     """The best score for each column of ``orders``, and column 0's components (1-based).
 
     On a tie the first components win. With no components every score is 0.
+
+    Args:
+        shape: Expected manifold geometry, ``"circle"`` or ``"line"``.
+        coords: PCA coordinates ``[members, components]``.
+        orders: Member orderings ``[members, 1 + shuffles]``, true order in column 0.
     """
     if shape == "circle":
         choices = [[0, 1], [1, 2]][: max(coords.shape[1] - 1, 0)]
@@ -159,6 +211,12 @@ def family_manifold(
 
     ``threshold`` is in the audited pole's units. The PCA sees ``rows`` divided by
     ``scales`` (:func:`scaled`), when given.
+
+    Args:
+        family: Key in :data:`FAMILIES` naming the ordered word set.
+        rows: Pole strengths ``[members, poles]`` in family order.
+        threshold: Minimum audited-pole strength counted as an active member.
+        scales: Optional per-pole peak scales used before PCA.
     """
     shape = FAMILIES[family][0]
     coords, variances, vt = pca(rows if scales is None else scaled(rows, scales))
@@ -197,7 +255,15 @@ def manifold_check(
     examples: Sequence[ActivatingExample],
     skip_first: bool = False,
 ) -> ManifoldCheck:
-    """Measure the check for ``poles[0]`` and its partners in ``layer``."""
+    """Measure the check for ``poles[0]`` and its partners in ``layer``.
+
+    Args:
+        runner: Hook runner holding the model and tokenizer.
+        layer: Decoder layer index to read.
+        poles: Audited pole first, followed by its partner poles.
+        examples: Top activating examples used to scale and score the activating set.
+        skip_first: Skip position 0 when measuring each example's peak.
+    """
     max_act = max((e.max_activation for e in examples), default=0.0)
     measured = [peak_vector(runner, layer, poles, e, skip_first) for e in examples]
     peaks = [p for p, _ in measured]

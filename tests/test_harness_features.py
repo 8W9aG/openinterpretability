@@ -92,3 +92,29 @@ def test_patching_every_position_needs_prompts_of_one_length(runner, spec):
     dictionary = load_spec(spec, 1)
     with pytest.raises(ValueError, match="differ in length; use positions='last'"):
         patch_features(runner, dictionary, SITE, "abc", "ab", 1, [3], effect=_no_effect)
+
+
+def test_a_latent_scan_keeps_its_weak_band_sample(runner, spec, monkeypatch):
+    from openinterpretability.harness import features
+
+    seen = []
+
+    def sample(top, tokenizer, examples, skip_first):
+        seen.append((examples, skip_first))
+        return ["weak"]
+
+    monkeypatch.setattr(features, "weak_band_sample", sample)
+    scan = scan_feature(runner, ["abcde", "hello"], _ident(), spec, k=2)
+    assert scan.weak_examples == ["weak"]
+    assert seen == [(scan.examples, scan.first_token_floor)]
+
+
+def test_scan_latent_forwards_window_tokens_and_min_count(runner, spec):
+    long_text = "abcdefghij"
+    cut = scan_feature(runner, [long_text], _ident(), spec, window_tokens=4)
+    assert cut.windows == 4
+
+    low = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=1)
+    high = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=100)
+    assert low.confounds.min_count == 1 and high.confounds.min_count == 100
+    assert len(low.confounds.trigger_tokens) > len(high.confounds.trigger_tokens)

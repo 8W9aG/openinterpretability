@@ -80,7 +80,11 @@ class Entry:
         return [Piece(**p) for p in json.loads((self.path / "pieces.json").read_text())]
 
     def rows(self, name: str) -> np.ndarray:
-        """A per-row array: ``ids``, ``positions``, ``piece`` or ``counted``."""
+        """A per-row array: ``ids``, ``positions``, ``piece`` or ``counted``.
+
+        Args:
+            name: Stem name of the saved NumPy array file to memory-map.
+        """
         return np.load(self.path / f"{name}.npy", mmap_mode="r")
 
     def acts(self) -> np.memmap:
@@ -89,10 +93,19 @@ class Entry:
         return np.memmap(self.path / "acts.bin", dtype=self.meta["storage"], mode="r", shape=shape)
 
     def column(self, neuron_idx: int) -> torch.Tensor:
-        """One neuron's activation on every row, as float32 (as the scan reads it)."""
+        """One neuron's activation on every row, as float32 (as the scan reads it).
+
+        Args:
+            neuron_idx: Coordinate of the MLP neuron column to read.
+        """
         return self._tensor(np.ascontiguousarray(self.acts()[:, neuron_idx])).float()
 
     def _tensor(self, array: np.ndarray) -> torch.Tensor:
+        """Convert a stored NumPy slice back into its recorded PyTorch dtype.
+
+        Args:
+            array: NumPy slice read from ``acts.bin``.
+        """
         tensor = torch.from_numpy(np.array(array))
         dtype = getattr(torch, self.meta["dtype"])
         return tensor.view(dtype) if dtype in _BITS else tensor
@@ -120,7 +133,12 @@ class Entry:
 
 
 class LayerCache:
-    """The cache of whole-layer scans under ``root``, capped at ``max_bytes``."""
+    """The cache of whole-layer scans under ``root``, capped at ``max_bytes``.
+
+    Args:
+        root: Base directory holding cached per-layer scan entries.
+        max_bytes: Optional byte budget before least-recently-used entries are evicted.
+    """
 
     def __init__(self, root: Path, max_bytes: int | None = None) -> None:
         self.root = Path(root)
@@ -167,7 +185,14 @@ class LayerCache:
     def fields(
         runner: NeuronHookRunner, layer: int, pieces: Sequence[Piece], batch_tokens: int
     ) -> dict | None:
-        """What an entry is keyed by; None for a model with no name to key it by."""
+        """What an entry is keyed by; None for a model with no name to key it by.
+
+        Args:
+            runner: Model hook runner supplying model name, revision, dtype, and device.
+            layer: Zero-based transformer layer index being scanned.
+            pieces: Windowed corpus pieces in scan order.
+            batch_tokens: Token budget per forward batch that sets batch padding.
+        """
         config = getattr(runner.model, "config", None)
         model = getattr(runner, "model_name", None) or getattr(config, "_name_or_path", None)
         if not model:
@@ -197,7 +222,11 @@ class LayerCache:
         }
 
     def path(self, fields: dict) -> Path:
-        """The entry directory for ``fields``."""
+        """The entry directory for ``fields``.
+
+        Args:
+            fields: Key dictionary produced by :meth:`fields`.
+        """
         key = hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()[:20]
         return self.root / fields["model"].replace("/", "--") / f"L{fields['layer']}" / key
 
@@ -206,7 +235,14 @@ class LayerCache:
     def lookup(
         self, runner: NeuronHookRunner, layer: int, pieces: Sequence[Piece], batch_tokens: int
     ) -> Entry | None:
-        """The entry for this scan, or ``None`` when there is none."""
+        """The entry for this scan, or ``None`` when there is none.
+
+        Args:
+            runner: Model hook runner whose model and device identify the cache key.
+            layer: Zero-based transformer layer index.
+            pieces: Windowed corpus pieces in scan order.
+            batch_tokens: Token budget per forward batch.
+        """
         fields = self.fields(runner, layer, pieces, batch_tokens)
         if fields is None:
             return None
@@ -231,7 +267,11 @@ class LayerCache:
         return sorted(found, key=lambda e: e.last_used)
 
     def cached_layers(self, model: str) -> set[int]:
-        """The layers of ``model`` that the cache holds."""
+        """The layers of ``model`` that the cache holds.
+
+        Args:
+            model: Model identifier matching ``meta["fields"]["model"]``.
+        """
         entries = self.entries()
         return {e.meta["fields"]["layer"] for e in entries if e.meta["fields"]["model"] == model}
 
@@ -245,7 +285,15 @@ class LayerCache:
         batch_tokens: int,
         chunks: Iterator[Chunk],
     ) -> Iterator[Chunk]:
-        """The cached chunks if this scan is cached, else ``chunks``, stored as they pass."""
+        """The cached chunks if this scan is cached, else ``chunks``, stored as they pass.
+
+        Args:
+            runner: Model hook runner identifying the scan key.
+            layer: Zero-based transformer layer index.
+            pieces: Windowed corpus pieces in scan order.
+            batch_tokens: Token budget per forward batch.
+            chunks: Live activation chunks to yield and persist on a cache miss.
+        """
         entry = self.lookup(runner, layer, pieces, batch_tokens)
         self.replayed, self.last = entry is not None, entry and entry.path
         if entry is not None:
@@ -257,6 +305,13 @@ class LayerCache:
         return self._record(fields, pieces, chunks)
 
     def _record(self, fields: dict, pieces: Sequence[Piece], chunks: Iterator[Chunk]):
+        """Stream ``chunks`` into a temporary entry folder and rename it into place.
+
+        Args:
+            fields: Key dictionary produced by :meth:`fields`.
+            pieces: Windowed corpus pieces recorded alongside the activations.
+            chunks: Live activation chunks yielded as they are written to disk.
+        """
         final = self.path(fields)
         tmp = final.with_name(f".{final.name}.{os.getpid()}.{secrets.token_hex(4)}")
         tmp.mkdir(parents=True)
@@ -287,7 +342,11 @@ class LayerCache:
             shutil.rmtree(tmp, ignore_errors=True)
 
     def evict(self, keep: Path | None = None) -> list[Entry]:
-        """Delete least recently used entries until the cache fits its cap."""
+        """Delete least recently used entries until the cache fits its cap.
+
+        Args:
+            keep: Optional entry path protected from eviction during this pass.
+        """
         entries = self.entries()
         total = sum(e.size for e in entries)
         removed = []
@@ -329,6 +388,15 @@ def _write_index(tmp: Path, fields: dict, pieces, rows: dict, width, storage, si
     """Write everything that an entry holds besides ``acts.bin``.
 
     That is the per-row arrays, the pieces, and ``meta.json``.
+
+    Args:
+        tmp: Temporary directory receiving the entry's index files.
+        fields: Key dictionary stored inside ``meta.json``.
+        pieces: Windowed corpus pieces serialized to ``pieces.json``.
+        rows: Mapping of per-row array names to lists of NumPy chunks.
+        width: MLP neuron count stored per row, or ``None`` when empty.
+        storage: NumPy dtype string of ``acts.bin``, or ``None`` when empty.
+        sizes: Number of pieces processed in each forward batch.
     """
     for name, parts in rows.items():
         np.save(tmp / f"{name}.npy", np.concatenate(parts) if parts else np.zeros(0))

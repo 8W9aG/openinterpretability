@@ -19,6 +19,7 @@ from openinterpretability.core.profiles import OVLens
 from openinterpretability.core.schemas import ActivatingExample, HeadIdentifier, HeadProfile
 from openinterpretability.harness.annotations import Tagger
 from openinterpretability.harness.confounds import ConfoundAccumulator
+from openinterpretability.harness.head_clusters import head_clusters
 from openinterpretability.harness.hooks import Inputs, NeuronHookRunner
 from openinterpretability.harness.ov_lens import ov_lens
 from openinterpretability.harness.patcher import Effect, Positions
@@ -32,6 +33,7 @@ from openinterpretability.harness.scan import (
     settle,
 )
 from openinterpretability.harness.units import HeadUnit, above_floor, head_strength
+from openinterpretability.harness.weak_band import weak_band_sample
 
 
 @dataclass
@@ -45,7 +47,16 @@ class HeadScanResult(ScanResult):
 def pattern_scores(
     runner: NeuronHookRunner, layer: int, head: int, *, sequences: int, length: int, seed: int
 ) -> dict[str, float]:
-    """Previous-token, duplicate-token and induction scores on repeated random tokens."""
+    """Previous-token, duplicate-token and induction scores on repeated random tokens.
+
+    Args:
+        runner: Model hook runner with eager attention enabled.
+        layer: Zero-based transformer layer containing the head.
+        head: Zero-based attention head index within ``layer``.
+        sequences: Number of synthetic repeated-token sequences to average over.
+        length: Length of one half-sequence before concatenation with itself.
+        seed: Random seed for generating the synthetic token ids.
+    """
     vocab = runner.model.get_input_embeddings().num_embeddings
     generator = torch.Generator().manual_seed(seed)
     ids = torch.randint(0, vocab, (sequences, length), generator=generator)
@@ -63,7 +74,15 @@ def pattern_scores(
 def peak_attention(
     runner: NeuronHookRunner, example: ActivatingExample, layer: int, head: int, k: int = 3
 ) -> ActivatingExample:
-    """``example`` with the ``k`` tokens its peak token attends to most."""
+    """``example`` with the ``k`` tokens its peak token attends to most.
+
+    Args:
+        runner: Model hook runner with eager attention enabled.
+        example: Activating example whose peak token attention to inspect.
+        layer: Zero-based transformer layer containing the head.
+        head: Zero-based attention head index within ``layer``.
+        k: Maximum number of attended source token positions to record.
+    """
     att = runner.attention_patterns(example.text, layer)[0, head, example.max_token_index]
     top = att[: example.max_token_index + 1].float().topk(min(k, example.max_token_index + 1))
     return example.model_copy(
@@ -91,15 +110,31 @@ def scan_head(
 ) -> HeadScanResult:
     """Scan one head: its top examples, strengths, confounds and :class:`HeadProfile`.
 
+    The profile has the head's OV lens and the clusters of its top pairs (#8936).
+
     Each of ``taggers`` labels the counted tokens, and its confound joins the profile's.
 
     Needs eager attention (``attn_implementation="eager"``) for the attention patterns.
+
+    Args:
+        runner: Model hook runner with a tokenizer and eager attention enabled.
+        texts: Corpus texts to window and scan.
+        ident: Identifier selecting the target layer and attention head.
+        k: Number of top activating examples to keep.
+        batch_tokens: Token budget per forward pass batch.
+        min_count: Minimum token occurrences required to include a confound entry.
+        window_tokens: Optional window length in tokens, or ``None`` for full texts.
+        stride: Token step between consecutive windows, or ``None`` for default overlap.
+        pattern_sequences: Synthetic repeated sequences used for attention pattern scores.
+        pattern_length: Half-sequence length used for attention pattern scores.
+        pattern_seed: Random seed used to sample synthetic pattern sequences.
+        taggers: Optional token taggers whose label confounds join the scan profile.
     """
     if runner.tokenizer is None:
         raise ValueError("scan_head requires a tokenizer")
     layer, head = ident.layer, ident.head_idx
     pieces = list(cut_pieces(runner.tokenizer, texts, window_tokens, stride))
-
+    # Measure mean output first, then median raw strength, before collecting above-floor values.
     mean, count = _mean_output(runner, pieces, layer, head, batch_tokens)
     floor = _strength_floor(runner, pieces, ident, mean, batch_tokens)
     confounds = ConfoundAccumulator()
@@ -123,8 +158,7 @@ def scan_head(
     patterns = (pattern_sequences, pattern_length, pattern_seed)
     profile = _head_profile(runner, layer, head, mean, count, *patterns)
     examples = [peak_attention(runner, e, layer, head) for e in examples]
-    lens = _ov_lens(runner, layer, head, examples)
-    profile = profile.model_copy(update={"strength_floor": floor, "ov_lens": lens})
+    profile = profile.model_copy(update=_from_examples(runner, layer, head, examples, floor))
     return HeadScanResult(
         examples=examples,
         values=values,
@@ -132,12 +166,38 @@ def scan_head(
         confounds=labels.finalize(confounds.finalize(runner.tokenizer, min_count), values),
         windows=len(pieces),
         first_token_floor=first_floor,
+        weak_examples=weak_band_sample(top, runner.tokenizer, examples, first_floor),
         profile=profile,
     )
 
 
+def _from_examples(runner, layer: int, head: int, examples, floor) -> dict:
+    """The profile's fields that the top examples give: the floor, OV lens and clusters.
+
+    Args:
+        runner: The model.
+        layer: The head's layer.
+        head: The head's index.
+        examples: The head's top examples, with their peak attention.
+        floor: The head's strength floor.
+    """
+    return {
+        "strength_floor": floor,
+        "ov_lens": _ov_lens(runner, layer, head, examples),
+        "clusters": head_clusters(runner, layer, head, examples),
+    }
+
+
 def _mean_output(runner, pieces, layer: int, head: int, batch_tokens: int):
-    """The head's mean output over every counted token (one pass), and how many there were."""
+    """The head's mean output over every counted token (one pass), and how many there were.
+
+    Args:
+        runner: Model hook runner.
+        pieces: Windowed corpus pieces to scan.
+        layer: Zero-based transformer layer containing the head.
+        head: Zero-based attention head index within ``layer``.
+        batch_tokens: Token budget per forward pass batch.
+    """
     total, count = None, 0
     for batch in batches(runner, pieces, batch_tokens):
         z = runner.head_outputs(batch.encoded, layer)[..., head, :].float().cpu()
@@ -154,6 +214,13 @@ def _strength_floor(runner, pieces, ident, mean, batch_tokens: int) -> float:
 
     A second pass, since the strength needs z̄ from the first. A head's norm never goes near
     zero, so its strength is measured above this floor (``HeadProfile.strength_floor``).
+
+    Args:
+        runner: Model hook runner.
+        pieces: Windowed corpus pieces to scan.
+        ident: Identifier selecting the target layer and attention head.
+        mean: Mean head output vector from the first pass.
+        batch_tokens: Token budget per forward pass batch.
     """
     values = []
     for batch in batches(runner, pieces, batch_tokens):
@@ -163,6 +230,18 @@ def _strength_floor(runner, pieces, ident, mean, batch_tokens: int) -> float:
 
 
 def _head_profile(runner, layer, head, mean, count, sequences, length, seed) -> HeadProfile:
+    """Build a :class:`HeadProfile` from the head's mean output and pattern scores.
+
+    Args:
+        runner: Model hook runner with eager attention enabled.
+        layer: Zero-based transformer layer containing the head.
+        head: Zero-based attention head index within ``layer``.
+        mean: Mean head output vector over counted corpus tokens.
+        count: Total counted tokens used to estimate ``mean``.
+        sequences: Number of synthetic repeated sequences for pattern scoring.
+        length: Half-sequence length for synthetic pattern scoring.
+        seed: Random seed for synthetic pattern scoring.
+    """
     scores = pattern_scores(runner, layer, head, sequences=sequences, length=length, seed=seed)
     return HeadProfile(
         mean_output=mean,
@@ -198,7 +277,13 @@ def _ov_lens(runner, layer: int, head: int, examples) -> OVLens | None:
 
 
 def head_write_norms(runner: NeuronHookRunner, layer: int, z: torch.Tensor) -> torch.Tensor:
-    """``|W_O,h z_h|`` for every head h of ``z`` ``[..., n_heads, head_dim]``."""
+    """``|W_O,h z_h|`` for every head h of ``z`` ``[..., n_heads, head_dim]``.
+
+    Args:
+        runner: Model hook runner supplying each head's output projection weights.
+        layer: Zero-based transformer layer index.
+        z: Per-head output tensor ``[..., n_heads, head_dim]``.
+    """
     return torch.stack(
         [
             (z[..., h, :].float() @ runner.head_output_weights(layer, h).float().T).norm(dim=-1)
@@ -225,6 +310,17 @@ def patch_heads(
 
     The attention-head counterpart of :meth:`ActivationPatcher.patch_many`. Each head gets
     its own row of a batch. Later MLP outputs can be frozen against self-repair.
+
+    Args:
+        runner: Model hook runner.
+        source: Source prompt providing the patched head outputs.
+        target: Target prompt receiving each patched head output.
+        layer: Zero-based transformer layer containing ``heads``.
+        heads: Attention head indices to patch individually.
+        effect: Callable scoring patched logits against clean target logits.
+        positions: Token positions to patch, either ``"all"`` or ``"last"``.
+        freeze_downstream: Whether to freeze later MLP outputs to prevent self-repair.
+        batch_size: Maximum heads patched per forward batch.
     """
     from openinterpretability.harness.memory import stream_rows
     from openinterpretability.harness.patcher import ActivationPatcher
@@ -247,14 +343,7 @@ def patch_heads(
     for start in range(0, len(heads), batch_size):
         chunk = list(heads[start : start + batch_size])
         batch = {k: v.repeat(len(chunk), *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
-
-        def inject(z: torch.Tensor, chunk=chunk) -> torch.Tensor:
-            z = z.clone()
-            for row, h in enumerate(chunk):
-                cols = slice(h * d, (h + 1) * d)
-                z[row, span, cols] = z_src[0, span, cols].to(z.dtype)
-            return z
-
+        inject = _head_patch_hook(z_src, chunk, d, span)
         n = len(chunk)
         frozen = {i: _repeat(cached, n) for i, cached in downstream_out.items()}
         patched = runner.run_with_interventions(batch, None, frozen, {layer: inject})
@@ -262,7 +351,39 @@ def patch_heads(
     return effects
 
 
+def _head_patch_hook(z_src: torch.Tensor, chunk: list[int], d: int, span: slice):
+    """Build a head intervention that patches each head in ``chunk`` into its batch row.
+
+    Args:
+        z_src: Flattened source head outputs ``[1, seq, n_heads * d]``.
+        chunk: Head indices assigned to the batch rows.
+        d: Width of one head's slice.
+        span: Token position slice to overwrite.
+    """
+
+    def inject(z: torch.Tensor) -> torch.Tensor:
+        """Clone ``z`` and overwrite each batch row's assigned head slice from ``z_src``.
+
+        Args:
+            z: Target concatenated head outputs ``[batch, seq, n_heads * d]``.
+        """
+        z = z.clone()
+        for row, h in enumerate(chunk):
+            cols = slice(h * d, (h + 1) * d)
+            z[row, span, cols] = z_src[0, span, cols].to(
+                z.dtype
+            )  # pragma: no mutate, equivalent: slice assignment casts to z.dtype
+        return z
+
+    return inject
+
+
 def _repeat(cached: torch.Tensor, n: int):
-    """An output intervention returning ``cached`` for each of ``n`` batch rows."""
+    """An output intervention returning ``cached`` for each of ``n`` batch rows.
+
+    Args:
+        cached: Clean downstream MLP output tensor for one prompt.
+        n: Number of batch rows to broadcast ``cached`` across.
+    """
     value = cached.repeat(n, 1, 1)
     return lambda _out: value

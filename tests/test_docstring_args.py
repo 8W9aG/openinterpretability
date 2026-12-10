@@ -81,20 +81,13 @@ def test_each_gap_is_named_by_its_qualified_name():
     ]
 
 
-def test_the_baseline_only_shrinks(tmp_path, monkeypatch, capsys):
-    baseline = tmp_path / "baseline.txt"
-    baseline.write_text("a.py::old\na.py::fixed\n")
-    monkeypatch.setattr(check, "BASELINE", baseline)
-    monkeypatch.setattr(sys, "argv", ["check"])
-    monkeypatch.setattr(check, "every_offender", lambda: ["a.py::old", "a.py::new"])
+def test_main_fails_on_any_offender(monkeypatch, capsys):
+    monkeypatch.setattr(check, "every_offender", lambda: ["a.py::new"])
     assert check.main() == 1
-    out = capsys.readouterr().out
-    assert "a.py::new: describe every argument" in out  # a new gap fails
-    assert "a.py::fixed: now passes or is gone" in out  # and so does a stale line
-    monkeypatch.setattr(check, "every_offender", lambda: ["a.py::old", "a.py::fixed"])
+    assert "a.py::new: describe every argument" in capsys.readouterr().out
+    monkeypatch.setattr(check, "every_offender", lambda: [])
     assert check.main() == 0
 
 
-def test_the_repo_matches_its_baseline():
-    listed = set(check.BASELINE.read_text(encoding="utf-8").split())
-    assert set(check.every_offender()) == listed
+def test_the_repo_has_no_offenders():
+    assert check.every_offender() == []

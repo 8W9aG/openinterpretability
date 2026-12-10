@@ -38,3 +38,17 @@ def test_head_changes_of_unequal_lengths_compare_the_last_tokens(runner):
     z_b, z_c = (runner.head_outputs(t, 1)[0].float() for t in ("abcd", "abc"))
     assert change.shape == (2,)
     assert torch.allclose(change, head_write_norms(runner, 1, z_b[-1] - z_c[-1]))
+
+
+def test_pair_setup_skips_a_pair_whose_change_equals_min_change():
+    setup = causal._PairSetup(
+        ident=SimpleNamespace(index=1),
+        changes=lambda _b, _c: ("all", 0, torch.tensor([0.5, 0.25])),
+        patch=lambda *_a, **_k: pytest.fail("skipped pair must not be patched"),
+        claimed=None,
+        min_change=0.25,
+        null_neurons=1,
+        freeze_downstream=True,
+    )
+    pair = SimpleNamespace(base_prompt="a", counterfactual_prompt="b")
+    assert setup.patched((0, pair)) is None

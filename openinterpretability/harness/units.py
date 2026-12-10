@@ -58,7 +58,12 @@ class NeuronUnit:
     skip_first: bool = False
 
     def strengths(self, runner: NeuronHookRunner, inputs: Inputs) -> torch.Tensor:
-        """Per-token pole strength ``[batch, seq]``."""
+        """Per-token pole strength ``[batch, seq]``.
+
+        Args:
+            runner: Model runner that evaluates the forward pass.
+            inputs: Text, sequence of texts, or tokenized batch to measure.
+        """
         ident = self.ident
         return runner.neuron_activations(inputs, ident.layer, ident.neuron_idx, ident.pole)
 
@@ -66,6 +71,9 @@ class NeuronUnit:
         """``run_with_interventions`` keyword arguments that zero the pole.
 
         Every unit kind's ``ablation`` takes the runner. A pole doesn't need it.
+
+        Args:
+            runner: Unused model runner, accepted for the shared unit interface.
         """
         ident = self.ident
         return {"interventions": {ident.layer: ablate_pole(ident.neuron_idx, ident.pole)}}
@@ -81,12 +89,21 @@ class HeadUnit:
     floor: float | None = None  # HeadProfile.strength_floor (protocol 0.10)
 
     def strengths(self, runner: NeuronHookRunner, inputs: Inputs) -> torch.Tensor:
-        """Per-token ``|W_O (z − z̄)|``, less the floor if any, ``[batch, seq]``."""
+        """Per-token ``|W_O (z − z̄)|``, less the floor if any, ``[batch, seq]``.
+
+        Args:
+            runner: Model runner that evaluates the forward pass.
+            inputs: Text, sequence of texts, or tokenized batch to measure.
+        """
         z = runner.head_outputs(inputs, self.ident.layer)[..., self.ident.head_idx, :]
         return above_floor(head_strength(runner, self.ident, z, self.mean_output), self.floor)
 
     def ablation(self, runner: NeuronHookRunner) -> dict[str, Mapping[int, Any]]:
-        """``run_with_interventions`` keyword arguments that mean-ablate the head."""
+        """``run_with_interventions`` keyword arguments that mean-ablate the head.
+
+        Args:
+            runner: Model runner providing the device and head dimension.
+        """
         ident = self.ident
         mean = torch.tensor(self.mean_output, device=runner.device)
         fn = ablate_head(ident.head_idx, runner.head_dim(ident.layer), mean)
@@ -102,20 +119,39 @@ class FeatureUnit:
     skip_first: bool = False
 
     def dictionary(self, runner: NeuronHookRunner) -> Dictionary:
-        """The feature's dictionary, loaded on the runner's device."""
+        """The feature's dictionary, loaded on the runner's device.
+
+        Args:
+            runner: Model runner whose device holds the loaded dictionary.
+        """
         return load_dictionary(self.profile, runner.device)
 
     def strengths(self, runner: NeuronHookRunner, inputs: Inputs) -> torch.Tensor:
-        """Per-token latent activation ``[batch, seq]``."""
+        """Per-token latent activation ``[batch, seq]``.
+
+        Args:
+            runner: Model runner that evaluates the forward pass.
+            inputs: Text, sequence of texts, or tokenized batch to measure.
+        """
         x, _ = dictionary_io(runner, inputs, self.ident.layer, self.profile.input_site)
         return self.dictionary(runner).feature(x, self.ident.feature_idx)
 
     def ablation(self, runner: NeuronHookRunner) -> dict[str, Mapping[int, Any]]:
-        """``run_with_interventions`` keyword arguments that remove the latent's write."""
+        """``run_with_interventions`` keyword arguments that remove the latent's write.
+
+        Args:
+            runner: Model runner used to load the dictionary on its device.
+        """
         dictionary, f = self.dictionary(runner), self.ident.feature_idx
         direction = dictionary.w_dec[f]
 
         def ablate(x: torch.Tensor, out: torch.Tensor) -> torch.Tensor:
+            """Subtract this latent's decoder write from the site output.
+
+            Args:
+                x: Activation tensor at the dictionary input site.
+                out: Site output tensor to adjust in place of the feature write.
+            """
             write = dictionary.feature(x, f).unsqueeze(-1) * direction
             return out - write.to(out.dtype)
 
@@ -128,14 +164,26 @@ Unit = NeuronUnit | HeadUnit | FeatureUnit
 def head_strength(
     runner: NeuronHookRunner, ident: HeadIdentifier, z: torch.Tensor, mean_output
 ) -> torch.Tensor:
-    """``|W_O (z − z̄)|`` over the last dimension of ``z`` (one head's outputs)."""
+    """``|W_O (z − z̄)|`` over the last dimension of ``z`` (one head's outputs).
+
+    Args:
+        runner: Model runner supplying the head's output projection weights.
+        ident: Head identifier naming the layer and head index.
+        z: Per-token head output vectors before ``W_O``.
+        mean_output: Mean head output vector ``z̄`` over the scan corpus.
+    """
     w_o = runner.head_output_weights(ident.layer, ident.head_idx).float()
     mean = torch.as_tensor(mean_output, dtype=torch.float32, device=z.device)
     return ((z.float() - mean) @ w_o.T.to(z.device)).norm(dim=-1)
 
 
 def above_floor(strength: torch.Tensor, floor: float | None) -> torch.Tensor:
-    """``max(0, strength − floor)``, or ``strength`` with no floor (protocol 0.10, #4523)."""
+    """``max(0, strength − floor)``, or ``strength`` with no floor (protocol 0.10, #4523).
+
+    Args:
+        strength: Raw non-negative per-token strength tensor.
+        floor: Resting floor to subtract, or ``None`` when no floor applies.
+    """
     return strength if floor is None else (strength - floor).clamp(min=0.0)
 
 
@@ -149,6 +197,13 @@ def unit_of(
     """Return the unit that ``ident`` names.
 
     A head, a feature or a superposition needs the profile that defines its strength.
+
+    Args:
+        ident: Component identifier for a neuron pole, head, feature, or superposition.
+        head_profile: Profile supplying mean output and floor for a head unit.
+        dictionary_profile: Pinned dictionary profile for a feature unit.
+        skip_first: Whether to omit the first token when measuring peak strength.
+        superposition_profile: Direction profile for a superposition unit.
     """
     if isinstance(ident, SuperpositionIdentifier):
         from openinterpretability.harness.superpositions import SuperpositionUnit
@@ -173,6 +228,9 @@ def submission_unit(submission) -> Unit:
 
     A record from before protocol 0.8 has no ``first_token_floor``, and is measured at
     every token.
+
+    Args:
+        submission: Submission, scan evidence, or scoring task holding the identifier and profiles.
     """
     floor = bool(getattr(submission, "first_token_floor", None))
     return unit_of(
@@ -188,13 +246,24 @@ def peak_strength(runner: NeuronHookRunner, unit: Unit, text: str) -> float | No
     """Return the peak strength of ``text`` over its measured tokens.
 
     ``None`` when it has none: one token, for a unit that skips the first.
+
+    Args:
+        runner: Model runner that evaluates ``text``.
+        unit: Auditable unit whose per-token strength is measured.
+        text: Input text to score.
     """
     strengths = unit.strengths(runner, text)[0][int(unit.skip_first) :]
     return float(strengths.max()) if strengths.numel() else None
 
 
 def max_strength(runner: NeuronHookRunner, unit: Unit, text: str) -> float:
-    """:func:`peak_strength`, for a text that must have a measured token."""
+    """:func:`peak_strength`, for a text that must have a measured token.
+
+    Args:
+        runner: Model runner that evaluates ``text``.
+        unit: Auditable unit whose per-token strength is measured.
+        text: Input text that must contain at least one measured token.
+    """
     peak = peak_strength(runner, unit, text)
     if peak is None:
         raise ValueError(
@@ -209,5 +278,8 @@ def attn_implementation(ident: ComponentIdentifier) -> str | None:
 
     SDPA and flash attention return no patterns. Every measurement of a head experiment
     should run the same attention kernel.
+
+    Args:
+        ident: Component identifier determining whether eager attention is needed.
     """
     return "eager" if isinstance(ident, HeadIdentifier) else None

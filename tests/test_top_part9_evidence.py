@@ -422,6 +422,7 @@ def test_evidence_scan_evidence_provenance_opposite_draw_dead_ceiling_default_on
         examples=[_ex(2.0), _ex(0.0)],
         values=[0.0, 1.0, 2.0],
         first_token_floor=True,
+        weak_examples=[_ex(0.5)],
         confounds=None,
         correlated=[],
         profile=None,
@@ -482,6 +483,7 @@ def test_evidence_scan_evidence_provenance_opposite_draw_dead_ceiling_default_on
     assert ("manifold", fake_runner, ident_n, fake_scan) in se_calls
     assert ev_det.activation_histogram is not None
     assert ev_det.first_token_floor is True
+    assert ev_det.weak_band_examples == fake_scan.weak_examples
     assert ev_det.model_n_heads is None
     assert ev_det.opposite_pole is not None and ev_det.opposite_pole.pole == "positive"
     assert ev_det.claim == "detector"

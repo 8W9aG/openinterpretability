@@ -53,7 +53,11 @@ out_option = click.option("--out", type=click.Path(path_type=Path), required=Tru
 
 
 class ConvMLP(nn.Module):
-    """A GPT-NeoX MLP with GPT-2's layout: ``c_fc``, ``act`` and ``c_proj`` as Conv1D."""
+    """A GPT-NeoX MLP with GPT-2's layout: ``c_fc``, ``act`` and ``c_proj`` as Conv1D.
+
+    Args:
+        mlp: Source GPT-NeoX MLP module whose weights to copy.
+    """
 
     def __init__(self, mlp: nn.Module) -> None:
         from transformers.pytorch_utils import Conv1D
@@ -70,27 +74,54 @@ class ConvMLP(nn.Module):
         self.act = Activation("gelu", None, None)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Return the MLP's output for ``x``, ``[batch, seq, d_model]``."""
+        """Return the MLP's output for ``x``, ``[batch, seq, d_model]``.
+
+        Args:
+            x: Input hidden-state tensor of shape ``[batch, seq, d_model]``.
+        """
         return self.c_proj(self.act(self.c_fc(x)))
 
 
 def corpus_windows(tokenizer, corpus: Path) -> torch.Tensor:
-    """Return the fit and test windows of the corpus sample, cut with ``tokenizer``."""
+    """Return the fit and test windows of the corpus sample, cut with ``tokenizer``.
+
+    Args:
+        tokenizer: Tokenizer that encodes the corpus text.
+        corpus: Path to the corpus JSONL file.
+    """
     split = load_split(tokenizer, corpus, DEFAULT_SAMPLE_TOKENS, DEFAULT_SAMPLE_SEED)
     return torch.cat([split.fit, split.test])
 
 
-def push_row(model, mlps: list[nn.Module], ids: torch.Tensor, batches: int):
+def push_row(model, mlps: list[nn.Module], ids: torch.Tensor, batches: int):  # long-function: hooks
     """Return the loss, and each layer's rest and push, over ``batches`` random batches.
 
     Each batch's gradient is recorded, and no optimizer step is taken. So the row is the
     push at the model's present weights. Also return, for each layer, each neuron's mean push
     and its rest, the median of h over tokens.
+
+    Args:
+        model: Causal language model to evaluate.
+        mlps: MLP modules to measure across layers.
+        ids: Token-ID windows tensor to sample batches from.
+        batches: Number of random batches to run.
     """
     inputs: list[list[torch.Tensor]] = [[] for _ in mlps]
 
     def keep(i):
+        """Return a forward pre-hook that saves inputs for layer ``i``.
+
+        Args:
+            i: Layer index into the ``inputs`` list.
+        """
+
         def hook(_module, args):
+            """Record non-initial token inputs from the forward call.
+
+            Args:
+                _module: Hooked MLP module (unused).
+                args: Positional inputs to the module forward call.
+            """
             x = args[0][:, 1:].detach()
             inputs[i].append(x.reshape(-1, x.shape[-1]).float().cpu())
 
@@ -122,7 +153,12 @@ def push_row(model, mlps: list[nn.Module], ids: torch.Tensor, batches: int):
 
 
 def _neuron_rests(mlp: nn.Module, x: torch.Tensor) -> torch.Tensor:
-    """Return each neuron's rest, the median over the tokens ``x`` of its h."""
+    """Return each neuron's rest, the median over the tokens ``x`` of its h.
+
+    Args:
+        mlp: MLP module with a ``Conv1D`` ``c_fc`` layer.
+        x: Flattened token hidden states entering the MLP.
+    """
     weights = mlp.c_fc.weight.detach().float().cpu()  # Conv1D: [d_model, width]
     return (x @ weights + mlp.c_fc.bias.detach().float().cpu()).median(0).values
 
@@ -131,6 +167,11 @@ def move_stats(push: torch.Tensor, before: torch.Tensor, after: torch.Tensor) ->
     """Return how well each neuron's push predicts how its rest moves to the next checkpoint.
 
     The push is −dL/dh, so a positive push predicts that the rest moves up.
+
+    Args:
+        push: Mean gradient push per neuron at the earlier checkpoint.
+        before: Neuron rest values at the earlier checkpoint.
+        after: Neuron rest values at the next checkpoint.
     """
     moved = after - before
     return {
@@ -154,6 +195,12 @@ def gpt2(corpus, batches, device, out):
     """Append one ``gpt2_push`` row for each mode of trained GPT-2 small to ``--out``.
 
     The ``eval`` mode has no dropout. The ``train`` mode has GPT-2's dropout of 0.1.
+
+    Args:
+        corpus: Path to the corpus JSONL file.
+        batches: Number of random batches to measure per mode.
+        device: Device string or ``"auto"`` for model execution.
+        out: Output JSONL file path.
     """
     from transformers import AutoTokenizer, GPT2LMHeadModel
 
@@ -183,6 +230,14 @@ def pythia(corpus, steps, part, batches, device, out):
     Each row but the last also says how well the push at that checkpoint predicts how each
     neuron's rest moves by the next checkpoint. That next checkpoint is the next one read, so
     a read of other steps gets its own label (#7243).
+
+    Args:
+        corpus: Path to the corpus JSONL file.
+        steps: Checkpoint step numbers to evaluate, or empty for ``CHECKPOINTS``.
+        part: Label written to the ``part`` field of each row.
+        batches: Number of random batches to measure per checkpoint.
+        device: Device string or ``"auto"`` for model execution.
+        out: Output JSONL file path.
     """
     from transformers import AutoTokenizer, GPTNeoXForCausalLM
 
@@ -190,6 +245,7 @@ def pythia(corpus, steps, part, batches, device, out):
     ids = corpus_windows(AutoTokenizer.from_pretrained(PYTHIA), corpus)
 
     def checkpoints():
+        """Yield measured row and neuron stats for each Pythia checkpoint."""
         for step in steps or CHECKPOINTS:
             model = GPTNeoXForCausalLM.from_pretrained(
                 PYTHIA, revision=f"step{step}", dtype=torch.float32
@@ -222,6 +278,17 @@ def small(corpus, name, seed, save_dir, only, part, batches, device, out):
     test of the ``pythia`` command to a run whose push during training is known. With
     ``--step``, it reads only those checkpoints, so one densely saved run can be read at
     several spacings.
+
+    Args:
+        corpus: Path to the corpus JSONL file.
+        name: Training condition name from ``CONDITIONS``.
+        seed: Random seed of the saved training run.
+        save_dir: Directory containing saved checkpoint files.
+        only: Subset of checkpoint steps to read, or empty for all saved steps.
+        part: Label written to the ``part`` field of each row.
+        batches: Number of random batches to measure per checkpoint.
+        device: Device string or ``"auto"`` for model execution.
+        out: Output JSONL file path.
     """
     from transformers import AutoTokenizer
 
@@ -232,6 +299,7 @@ def small(corpus, name, seed, save_dir, only, part, batches, device, out):
     steps = pick_steps(sorted(int(f.stem.rsplit("step", 1)[1]) for f in files), only)
 
     def checkpoints():
+        """Yield measured row and neuron stats for each selected small-model checkpoint."""
         for step in steps:
             state = torch.load(checkpoint_path(save_dir, name, seed, step), map_location="cpu")
             vocab = state["transformer.wte.weight"].shape[0]  # training sets it from its tokens
@@ -276,6 +344,10 @@ def write_checkpoint_rows(out: Path, checkpoints) -> None:
 
     ``checkpoints`` yields ``(row, neurons)`` from ``push_row``, in order of step. The last
     row has no move.
+
+    Args:
+        out: Output JSONL file path.
+        checkpoints: Iterable of ``(row, neurons)`` pairs ordered by step.
     """
     previous = None
     for row, neurons in checkpoints:

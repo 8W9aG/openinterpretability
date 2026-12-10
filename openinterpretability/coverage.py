@@ -10,6 +10,15 @@ A neuron's activation has two poles: its positive part and its negative part. Ea
 replaced by its own mean over a separate sample of the corpus, unless that pole is
 VERIFIED. So a neuron whose positive pole is VERIFIED keeps its positive part only.
 
+Resample ablation (``ablation="resample"``) is the other choice. Each pole outside the kept
+set takes its value at a random token position of the fit windows. One whole row of the layer
+is drawn for each position, so the joint values of the neurons stay as in the data. The
+ablated, kept-VERIFIED and kept-random runs use the same draws.
+
+Both ablations keep a VERIFIED pole's real activations, so they test the units. The
+simulated run (``coverage_simulation.py``) gives each VERIFIED pole the value that a
+simulator predicts from its explanation alone, so it tests the explanations.
+
 The same number of poles, drawn at random from the layer's other poles, gives a baseline.
 It is the mean over several draws.
 VERIFIED poles that recover no more than random ones explain no more of the loss than
@@ -33,10 +42,17 @@ from openinterpretability.harness.hooks import NeuronHookRunner
 CE_CHUNK = 512  # token positions per cross-entropy chunk: Qwen2.5's vocabulary is 151,936
 
 
-def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[int, set]:
-    """The neuron poles that stand VERIFIED, as ``{layer: {(neuron_idx, pole)}}``.
+def verified_standings(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR):
+    """Yield each pole of ``model_name`` that stands VERIFIED.
 
     Standing uses the site's rules, errata included (``builder/standing.py``).
+
+    Args:
+        model_name: The Hugging Face model ID.
+        wiki_dir: The registry folder that holds the experiment records.
+
+    Yields:
+        ``(layer, neuron_idx, pole, standing)`` for each VERIFIED pole.
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.builder.tree import build_tree
@@ -44,7 +60,6 @@ def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[i
     from openinterpretability.core.paths import experiments_dir
 
     records = load_records(experiments_dir(Path(wiki_dir)))
-    out: dict[int, set] = {}
     for model in build_tree(records, load_errata(wiki_dir)):
         if model.name != model_name:
             continue
@@ -52,7 +67,19 @@ def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[i
             for neuron in layer.neurons:
                 for side, standing in neuron.standings.items():
                     if standing.verified:
-                        out.setdefault(layer.layer, set()).add((neuron.idx, side))
+                        yield layer.layer, neuron.idx, side, standing
+
+
+def verified_poles(model_name: str, wiki_dir: Path = DEFAULT_WIKI_DIR) -> dict[int, set]:
+    """The neuron poles that stand VERIFIED, as ``{layer: {(neuron_idx, pole)}}``.
+
+    Args:
+        model_name: Hugging Face model ID to filter VERIFIED standings by.
+        wiki_dir: Registry folder that holds experiment records and errata.
+    """
+    out: dict[int, set] = {}
+    for layer, idx, side, _ in verified_standings(model_name, wiki_dir):
+        out.setdefault(layer, set()).add((idx, side))
     return out
 
 
@@ -60,6 +87,13 @@ def windows(runner: NeuronHookRunner, texts: Sequence[str], count: int, tokens: 
     """Two disjoint sets of ``count`` windows of ``tokens`` tokens: one to fit, one to test.
 
     Each window is the start of one document long enough to fill it.
+
+    Args:
+        runner: Model hook runner whose tokenizer encodes ``texts``.
+        texts: Corpus documents to draw token windows from.
+        count: Number of windows in each of the fit and test splits.
+        tokens: Exact token length taken from the start of each eligible document.
+        seed: Random seed that shuffles eligible documents before splitting.
     """
     ids = [runner.tokenizer(t)["input_ids"] for t in texts]
     starts = [row[:tokens] for row in ids if len(row) >= tokens]
@@ -71,7 +105,14 @@ def windows(runner: NeuronHookRunner, texts: Sequence[str], count: int, tokens: 
 
 
 def pole_means(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: int):
-    """The mean positive part and mean negative part of each neuron's activation."""
+    """The mean positive part and mean negative part of each neuron's activation.
+
+    Args:
+        runner: Model hook runner used to record MLP activations.
+        ids: Fit token windows of shape ``[windows, tokens]``.
+        layer: Zero-based MLP layer index to measure.
+        batch: Number of windows per forward pass.
+    """
     pos = neg = None
     for chunk in ids.split(batch):
         act = runner.layer_activations(chunk, [layer])[layer].float().flatten(0, -2)
@@ -81,15 +122,40 @@ def pole_means(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: i
     return pos / total, neg / total
 
 
-def keep_poles(means, keep: set, width: int):
-    """An intervention that mean-ablates every pole outside ``keep``."""
-    m_pos, m_neg = means
+def keep_masks(keep: set, width: int) -> tuple[torch.Tensor, torch.Tensor]:
+    """Two boolean masks over the neurons: the kept positive poles, and the kept negative poles.
+
+    Args:
+        keep: The kept poles, as ``{(neuron_idx, "positive" | "negative")}``.
+        width: The number of neurons in the layer.
+
+    Returns:
+        ``(keep_pos, keep_neg)``, each a ``[width]`` boolean tensor.
+    """
     keep_pos = torch.zeros(width, dtype=torch.bool)
     keep_neg = torch.zeros(width, dtype=torch.bool)
     for idx, pole in keep:
         (keep_pos if pole == "positive" else keep_neg)[idx] = True
+    return keep_pos, keep_neg
+
+
+def keep_poles(means, keep: set, width: int):
+    """An intervention that mean-ablates every pole outside ``keep``.
+
+    Args:
+        means: Pair ``(m_pos, m_neg)`` of per-neuron pole means from :func:`pole_means`.
+        keep: Kept poles as ``{(neuron_idx, "positive" | "negative")}``.
+        width: Number of MLP neurons in the layer.
+    """
+    m_pos, m_neg = means
+    keep_pos, keep_neg = keep_masks(keep, width)
 
     def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Replace every pole outside ``keep`` in ``act`` with its fit-set mean.
+
+        Args:
+            act: Layer activations with neurons on the last axis.
+        """
         dev = act.device
         pos = torch.where(keep_pos.to(dev), act.clamp(min=0), m_pos.to(dev, act.dtype))
         neg = torch.where(keep_neg.to(dev), act.clamp(max=0), m_neg.to(dev, act.dtype))
@@ -98,9 +164,69 @@ def keep_poles(means, keep: set, width: int):
     return intervene
 
 
+def fit_rows(runner: NeuronHookRunner, ids: torch.Tensor, layer: int, batch: int):
+    """Every token position's activation row of ``layer``, as ``[positions, width]`` on the CPU.
+
+    Args:
+        runner: The model's hook runner.
+        ids: The fit windows, as ``[windows, tokens]`` token IDs.
+        layer: The MLP layer to read.
+        batch: The number of windows in one forward pass.
+
+    Returns:
+        A float32 tensor with one row for each token position of ``ids``.
+    """
+    rows = [
+        runner.layer_activations(chunk, [layer])[layer].float().flatten(0, -2).cpu()
+        for chunk in ids.split(batch)
+    ]
+    return torch.cat(rows)
+
+
+def resample_poles(rows: torch.Tensor, keep: set, width: int, seed: int):
+    """An intervention that resample-ablates every pole outside ``keep``.
+
+    Each token position takes the row ``rows[i]`` for a random ``i``. The draws come from a
+    generator seeded with ``seed``, so two interventions with one seed draw the same rows.
+
+    Args:
+        rows: The fit rows of :func:`fit_rows`.
+        keep: The kept poles, as ``{(neuron_idx, "positive" | "negative")}``.
+        width: The number of neurons in the layer.
+        seed: The seed of the draws.
+
+    Returns:
+        An intervention for ``NeuronHookRunner.run_with_interventions``.
+    """
+    keep_pos, keep_neg = keep_masks(keep, width)
+    generator = torch.Generator().manual_seed(seed)
+
+    def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Replace the poles outside ``keep`` in ``act`` with the poles of drawn rows.
+
+        Args:
+            act: The layer's activations, with the neurons on the last axis.
+        """
+        dev = act.device
+        drawn = torch.randint(len(rows), (act.shape[:-1].numel(),), generator=generator)
+        donor = rows[drawn].view(act.shape).to(dev, act.dtype)
+        pos = torch.where(keep_pos.to(dev), act.clamp(min=0), donor.clamp(min=0))
+        neg = torch.where(keep_neg.to(dev), act.clamp(max=0), donor.clamp(max=0))
+        return pos + neg
+
+    return intervene
+
+
 @torch.no_grad()
 def mean_loss(runner: NeuronHookRunner, ids: torch.Tensor, batch: int, interventions=None):
-    """Mean next-token cross-entropy over ``ids``, with optional MLP interventions."""
+    """Mean next-token cross-entropy over ``ids``, with optional MLP interventions.
+
+    Args:
+        runner: Model hook runner used to compute next-token logits.
+        ids: Token windows of shape ``[windows, tokens]``.
+        batch: Number of windows per forward pass.
+        interventions: Optional mapping from layer index to intervention callable.
+    """
     total, count = 0.0, 0
     for chunk in ids.split(batch):
         chunk = chunk.to(runner.device)
@@ -117,7 +243,13 @@ def mean_loss(runner: NeuronHookRunner, ids: torch.Tensor, batch: int, intervent
 
 
 def random_poles(verified: set, width: int, seed: int) -> set:
-    """As many poles as ``verified``, drawn from the layer's other poles (or all of them)."""
+    """As many poles as ``verified``, drawn from the layer's other poles (or all of them).
+
+    Args:
+        verified: VERIFIED poles to exclude and match in count.
+        width: Number of MLP neurons in the layer.
+        seed: Random seed for sampling the baseline poles.
+    """
     others = [
         (i, p) for i in range(width) for p in ("positive", "negative") if (i, p) not in verified
     ]
@@ -125,31 +257,74 @@ def random_poles(verified: set, width: int, seed: int) -> set:
 
 
 def recovered(clean: float, ablated: float, kept: float) -> float | None:
-    """The share of the ablation's loss rise that keeping the poles brings back."""
+    """The share of the ablation's loss rise that keeping the poles brings back.
+
+    Args:
+        clean: Unablated mean next-token loss.
+        ablated: Mean next-token loss with every pole in the layer ablated.
+        kept: Mean next-token loss with the selected poles kept.
+    """
     rise = ablated - clean
     return None if rise <= 0 else (ablated - kept) / rise
 
 
 def layer_row(runner, fit, test, layer: int, verified: set, clean: float, batch: int, seed: int,
-              draws: int = 5):  # fmt: skip
+              draws: int = 5, ablation: str = "mean", simulated=None):  # fmt: skip
     """Measure one layer: ablated, kept-VERIFIED and kept-random losses, and shares.
 
-    The random baseline is the mean over ``draws`` random sets of poles.
+    The random baseline is the mean over ``draws`` random sets of poles. ``ablation`` is
+    ``"mean"`` or ``"resample"`` (module docstring). When ``simulated`` is given, the row also
+    has the loss and share with each VERIFIED pole at its simulated value
+    (``coverage_simulation.py``). ``simulated`` is a ``[windows, tokens, width]`` tensor over
+    ``test``.
+
+    Args:
+        runner: Model hook runner for activations and forward passes.
+        fit: Fit-split token windows used to estimate ablation baselines.
+        test: Test-split token windows used to evaluate next-token loss.
+        layer: Zero-based MLP layer index to measure.
+        verified: VERIFIED poles in ``layer`` as ``{(neuron_idx, pole)}``.
+        clean: Unablated mean next-token loss over ``test``.
+        batch: Number of windows per forward pass.
+        seed: Base random seed for resample draws and random-pole baselines.
+        draws: Number of random-pole baseline draws to average.
+        ablation: Ablation method, ``"mean"`` or ``"resample"``.
+        simulated: Optional ``[windows, tokens, width]`` simulated activations over ``test``.
     """
     width = runner.mlp_width(layer)
-    means = pole_means(runner, fit, layer, batch)
-    ablated = mean_loss(runner, test, batch, {layer: keep_poles(means, set(), width)})
+    if ablation == "mean":
+        means = pole_means(runner, fit, layer, batch)
+
+        def ablate(keep: set):
+            """Return a mean-ablation intervention that keeps ``keep``."""
+            return keep_poles(means, keep, width)
+    elif ablation == "resample":
+        rows = fit_rows(runner, fit, layer, batch)
+
+        def ablate(keep: set):
+            """Return a resample-ablation intervention that keeps ``keep``."""
+            return resample_poles(rows, keep, width, seed + layer)
+    else:
+        raise ValueError(f"unknown ablation {ablation!r}: use 'mean' or 'resample'")
+    ablated = mean_loss(runner, test, batch, {layer: ablate(set())})
     row = {"layer": layer, "width": width, "verified_poles": len(verified),
-           "loss_clean": clean, "loss_ablated": ablated}  # fmt: skip
+           "ablation": ablation, "loss_clean": clean, "loss_ablated": ablated}  # fmt: skip
     if verified:
-        kept = mean_loss(runner, test, batch, {layer: keep_poles(means, verified, width)})
+        kept = mean_loss(runner, test, batch, {layer: ablate(verified)})
         shares = []
         for d in range(draws):
             rand = random_poles(verified, width, seed + 1000 * layer + d)
-            loss = mean_loss(runner, test, batch, {layer: keep_poles(means, rand, width)})
+            loss = mean_loss(runner, test, batch, {layer: ablate(rand)})
             shares.append(recovered(clean, ablated, loss))
         valid = [x for x in shares if x is not None]
         row |= {"loss_kept_verified": kept, "recovered": recovered(clean, ablated, kept),
                 "recovered_random": sum(valid) / len(valid) if valid else None,
                 "recovered_random_draws": shares}  # fmt: skip
+        if simulated is not None:
+            from openinterpretability.coverage_simulation import with_simulated
+
+            sim = mean_loss(runner, test, batch, {layer: with_simulated(
+                ablate(verified), simulated, verified, width)})  # fmt: skip
+            row |= {"loss_kept_simulated": sim,
+                    "recovered_simulated": recovered(clean, ablated, sim)}  # fmt: skip
     return row

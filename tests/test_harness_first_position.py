@@ -116,3 +116,9 @@ def test_neuron_reader_keys_by_layer_neuron_sorted_json_and_passes_batch_size(
     NeuronReader(toy_runner, 2, 4, "positive").first_position()
     assert seen_batch == [3]
     assert list(toy_runner._first_position) == ['{"a": 4, "model": null, "z": 2}']
+
+
+def test_vocabulary_excludes_all_special_ids(toy_runner, monkeypatch):
+    monkeypatch.setattr(toy_runner.tokenizer, "all_special_ids", [0, 2], raising=False)
+    vocab = first_position.vocabulary(toy_runner)
+    assert 0 not in vocab and 2 not in vocab and 1 in vocab

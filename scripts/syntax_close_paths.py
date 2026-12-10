@@ -26,19 +26,66 @@ over P(any other token).
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 import click
 import torch
-from syntax_followups import closer_chain, counts_for
-from syntax_probes import ROUND_DEPTH_POLES, TARGETS, _rounded, ablate_poles, calls
+from syntax_close_paths_helpers import (
+    POLE,
+    READER,
+    TARGET_LAYER,
+    ablate_at,
+    chain_items,
+    components,
+    hold_neuron,
+    log_odds,
+    mean_log_odds,
+    noise_reader,
+    patch,
+    record,
+    run_cached,
+    scale_pole,
+)
+from syntax_followups import counts_for
+from syntax_probes import ROUND_DEPTH_POLES, _rounded, ablate_poles
 
 from openinterpretability.cli import _load, resolve_device
 from openinterpretability.harness.hooks import pole_strength
 
+__all__ = [
+    "BRAKE",
+    "CHAIN_DEPTHS",
+    "EXACT_NEURONS",
+    "MODEL",
+    "POLE",
+    "READER",
+    "SCALES",
+    "TARGET_LAYER",
+    "TOP_COMPONENTS",
+    "WRITES",
+    "ablate_at",
+    "attribution_of",
+    "balance_rows",
+    "chain_items",
+    "component_shares",
+    "components",
+    "done_rows",
+    "hold_neuron",
+    "log_odds",
+    "main",
+    "mean_log_odds",
+    "neuron_rows",
+    "noise_reader",
+    "patch",
+    "path_rows",
+    "position_rows",
+    "record",
+    "run_cached",
+    "scale_pole",
+    "via_reader_rows",
+]
+
 MODEL = "openai-community/gpt2"
-POLE = ROUND_DEPTH_POLES[0]  # L2 N676+
 CHAIN_DEPTHS = (3, 4, 5)  # the depths at which the first closer leaves brackets open
 WRITES = (
     "close_positions",
@@ -48,63 +95,19 @@ WRITES = (
     "close_balance",
     "close_l8_neurons",
 )
-TARGET_LAYER = 8  # the MLP that carries most of L3H5's effect at depth 3
 EXACT_NEURONS = 10  # neurons checked by exact patching, after attribution
-READER = ("head", 3, 5)  # L3H5, the head that carries most of the pole's effect
 SCALES = (0.5, 1.5, 2.0)  # factors for the pole strengths in the balance test
 BRAKE = ROUND_DEPTH_POLES[1]  # L2 N1195+
 TOP_COMPONENTS = 12
 
 
-def log_odds(runner, ids: torch.Tensor, **hooks) -> float:
-    """Return the log-odds of a closer as the next token after ``ids``."""
-    logits = runner.run_with_interventions(ids.unsqueeze(0), **hooks)[0, -1].float()
-    probs = logits.softmax(-1).cpu()
-    p = float(probs[counts_for(runner, len(probs)) > 0].sum())
-    return math.log(max(p, 1e-12) / max(1 - p, 1e-12))
-
-
-def chain_items(runner, depth: int, closed: bool) -> list[torch.Tensor]:
-    """Return each item's token ids after the model's most probable closers.
-
-    With ``closed`` false, the ids end after the first closer, with brackets still open.
-    With ``closed``, they end after the chain has closed every bracket. Items whose chain
-    does not reach that state are left out.
-    """
-    out = []
-    for k, target in enumerate(TARGETS):
-        ids = runner.encode([f"out = {calls(depth, k)}first,{target}"])["input_ids"][0]
-        chain = closer_chain(runner, ids, depth)
-        steps = chain["steps"]
-        want = 1 if not closed else len(steps) - 1
-        if want >= len(steps) or (steps[want]["open"] > 0) == closed:
-            continue
-        added = chain["tokens"][:want]
-        out.append(torch.cat([ids, torch.tensor(added, device=ids.device)]))
-    return out
-
-
-def ablate_at(positions: str):
-    """Return an intervention that zeroes L2 N676+ at ``positions``: all, last or before."""
-    _, neuron, pole = POLE
-
-    def intervene(act: torch.Tensor) -> torch.Tensor:
-        act = act.clone()
-        part = act[..., neuron]
-        kept = part.clamp(max=0) if pole == "positive" else part.clamp(min=0)
-        if positions == "all":
-            act[..., neuron] = kept
-        elif positions == "last":
-            act[..., -1, neuron] = kept[..., -1]
-        else:
-            act[..., :-1, neuron] = kept[..., :-1]
-        return act
-
-    return intervene
-
-
 def position_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
-    """Return the mean log-odds of a closer with the pole ablated at each set of positions."""
+    """Return the mean log-odds of a closer with the pole ablated at each set of positions.
+
+    Args:
+        runner: The model runner.
+        items: Prompt tensors grouped by bracket depth.
+    """
     rows = []
     layer = POLE[0]
     for depth, found in items.items():
@@ -118,62 +121,17 @@ def position_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
     return rows
 
 
-def record(cache: dict, key: tuple):
-    """Return a hook that stores its input in ``cache[key]`` and changes nothing."""
-
-    def hook(act: torch.Tensor) -> None:
-        cache[key] = act.detach().clone()
-
-    return hook
-
-
-def components(runner) -> list[tuple[str, int, int | None]]:
-    """Return every head and MLP after the pole, as (kind, layer, head)."""
-    first = POLE[0]
-    heads = [
-        ("head", layer, h) for layer in range(first, runner.n_layers) for h in range(runner.n_heads)
-    ]
-    mlps = [("mlp", layer, None) for layer in range(first + 1, runner.n_layers)]
-    return [*heads, *mlps]
-
-
-def run_cached(runner, ids: torch.Tensor, ablated: bool) -> dict:
-    """Return every head and MLP output of one run, with the pole ablated or not."""
-    cache: dict = {}
-    heads = {layer: record(cache, ("head", layer)) for layer in range(runner.n_layers)}
-    mlps = {layer: record(cache, ("mlp", layer)) for layer in range(runner.n_layers)}
-    hooks = {"head_interventions": heads, "output_interventions": mlps}
-    if ablated:
-        hooks["interventions"] = {POLE[0]: ablate_at("all")}
-    runner.run_with_interventions(ids.unsqueeze(0), **hooks)
-    return cache
-
-
-def patch(source: dict, kind: str, layer: int, head: int | None, width: int) -> dict:
-    """Return the hooks that put one component's output from ``source`` into a run."""
-    stored = source[(kind, layer)]
-    if kind == "mlp":
-        return {"output_interventions": {layer: lambda act: stored.to(act.dtype)}}
-
-    def intervene(act: torch.Tensor) -> torch.Tensor:
-        act = act.clone()
-        cut = slice(head * width, (head + 1) * width)
-        act[..., cut] = stored[..., cut].to(act.dtype)
-        return act
-
-    return {"head_interventions": {layer: intervene}}
-
-
-def mean_log_odds(runner, found, hooks_per_item) -> float:
-    """Return the mean log-odds over ``found``, each item run with its own hooks."""
-    values = [
-        log_odds(runner, ids, **hooks) for ids, hooks in zip(found, hooks_per_item, strict=True)
-    ]
-    return sum(values) / len(values)
-
-
 def component_shares(runner, found, clean_runs, ablated_runs, clean, ablated) -> list[dict]:
-    """Return each component's noising and denoising share of the ablation's effect."""
+    """Return each component's noising and denoising share of the ablation's effect.
+
+    Args:
+        runner: The model runner.
+        found: Prompt token id tensors for one depth.
+        clean_runs: Cached clean component outputs per prompt.
+        ablated_runs: Cached ablated component outputs per prompt.
+        clean: Mean clean log-odds over ``found``.
+        ablated: Mean ablated log-odds over ``found``.
+    """
     width, gap = runner.head_dim(0), clean - ablated
     changes = {POLE[0]: ablate_at("all")}
     shares = []
@@ -203,6 +161,10 @@ def path_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
     ``noise`` is the drop in log-odds when the component alone takes its ablated output,
     over the drop when the pole is ablated. ``denoise`` is the recovery when the
     component alone takes its clean output in the ablated run, over the same drop.
+
+    Args:
+        runner: The model runner.
+        items: Prompt tensors grouped by bracket depth.
     """
     rows = []
     for depth, found in items.items():
@@ -223,6 +185,10 @@ def done_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
 
     ``strength`` is each round-depth pole's mean strength at the last closer. ``ablated``
     is the mean log-odds of one more closer with that pole ablated at every token.
+
+    Args:
+        runner: The model runner.
+        items: Closed prompt tensors grouped by bracket depth.
     """
     rows = []
     layers = sorted({layer for layer, _, _ in ROUND_DEPTH_POLES})
@@ -249,29 +215,16 @@ def done_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
     return rows
 
 
-def noise_reader(runner, found, ablated_runs, held_per_item=None) -> float:
-    """Return the mean log-odds with L3H5 noised, and other components held as given.
-
-    ``held_per_item`` gives, for each item, extra hooks (by hook kind, then layer) that
-    hold a later component at its clean value. They join the hooks that noise L3H5.
-    """
-    width = runner.head_dim(0)
-    _, layer, head = READER
-    hooks_per_item = []
-    for k, a in enumerate(ablated_runs):
-        hooks = patch(a, "head", layer, head, width)
-        for name, by_layer in (held_per_item[k] if held_per_item else {}).items():
-            hooks[name] = {**hooks.get(name, {}), **by_layer}
-        hooks_per_item.append(hooks)
-    return mean_log_odds(runner, found, hooks_per_item)
-
-
 def via_reader_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
     """Return the share of L3H5's effect that flows through each later component.
 
     Noising L3H5 alone (its output from the ablated run) lowers the log-odds by a drop.
     Holding one later component at its clean output at the same time leaves a smaller
     drop. The share is the part of the drop that the held component removes.
+
+    Args:
+        runner: The model runner.
+        items: Prompt tensors grouped by bracket depth.
     """
     width, layer = runner.head_dim(0), READER[1]
     rows = []
@@ -294,26 +247,17 @@ def via_reader_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
     return rows
 
 
-def scale_pole(pole, factor: float):
-    """Return an intervention that multiplies one pole's strength by ``factor``."""
-    _, neuron, sign = pole
-
-    def intervene(act: torch.Tensor) -> torch.Tensor:
-        act = act.clone()
-        part = act[..., neuron]
-        kept = part.clamp(max=0) if sign == "positive" else part.clamp(min=0)
-        act[..., neuron] = kept + (part - kept) * factor
-        return act
-
-    return intervene
-
-
 def balance_rows(runner, open_items: dict, closed_items: dict) -> list[dict]:
     """Return the log-odds of a closer with the push or the brake scaled.
 
     The push is L2 N676+ and the brake is L2 N1195+. ``open`` is after the first closer,
     with brackets still open: the model should close more. ``closed`` is after every
     bracket is closed: the model should not.
+
+    Args:
+        runner: The model runner.
+        open_items: Open-state prompt tensors grouped by depth.
+        closed_items: Closed-state prompt tensors grouped by depth.
     """
     rows = []
     for depth in CHAIN_DEPTHS:
@@ -334,6 +278,11 @@ def attribution_of(runner, found, ablated_runs) -> tuple[torch.Tensor, list[torc
 
     Take the run with L3H5 noised. For each neuron, multiply the gradient of the log-odds
     by the change of its activation from that run to the clean run. Sum over positions.
+
+    Args:
+        runner: The model runner.
+        found: Prompt token id tensors for one depth.
+        ablated_runs: Cached ablated component outputs per prompt.
     """
     width = runner.head_dim(0)
     _, layer, head = READER
@@ -345,6 +294,12 @@ def attribution_of(runner, found, ablated_runs) -> tuple[torch.Tensor, list[torc
         store: dict = {}
 
         def keep(act: torch.Tensor, store=store) -> torch.Tensor:
+            """Clone ``act`` with gradients enabled and save it in ``store``.
+
+            Args:
+                act: Layer 8 MLP activations tensor.
+                store: Dict holding the cloned tensor for gradient lookup.
+            """
             store["act"] = act.detach().clone().requires_grad_(True)
             return store["act"]
 
@@ -360,23 +315,16 @@ def attribution_of(runner, found, ablated_runs) -> tuple[torch.Tensor, list[torc
     return attribution, clean_acts
 
 
-def hold_neuron(clean_act: torch.Tensor, neuron: int) -> dict:
-    """Return the hooks that hold one L8 neuron at its clean activation."""
-
-    def restore(act: torch.Tensor) -> torch.Tensor:
-        act = act.clone()
-        act[0, :, neuron] = clean_act[:, neuron].to(act.dtype).to(act.device)
-        return act
-
-    return {"interventions": {TARGET_LAYER: restore}}
-
-
 def neuron_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
     """Return the L8 neurons that carry L3H5's effect, by attribution, then exact patching.
 
     Take the top ``EXACT_NEURONS`` neurons by attribution (see :func:`attribution_of`),
     and L8 N689. Hold each at its clean activation, one at a time, while L3H5 is noised.
     ``share`` is the part of the drop that holding the neuron removes.
+
+    Args:
+        runner: The model runner.
+        items: Prompt tensors grouped by bracket depth.
     """
     poles_of_interest = {n for lay, n, _ in ROUND_DEPTH_POLES if lay == TARGET_LAYER}
     rows = []
@@ -405,7 +353,12 @@ def neuron_rows(runner, items: dict[int, list[torch.Tensor]]) -> list[dict]:
 @click.option("--results", type=click.Path(path_type=Path), required=True)
 @click.option("--device", default="cpu")
 def main(results, device):
-    """Replace this script's rows of ``results``, and keep the others."""
+    """Replace this script's rows of ``results``, and keep the others.
+
+    Args:
+        results: Output JSONL file path to update.
+        device: Compute device string.
+    """
     runner = _load(MODEL, resolve_device(device), torch.float32, None, None)
     with torch.no_grad():
         still_open = {d: chain_items(runner, d, closed=False) for d in CHAIN_DEPTHS}

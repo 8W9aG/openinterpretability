@@ -19,6 +19,10 @@ def read_patchscope(runner, submission):
 
     It runs after the proposer answers, so it can't steer the hypothesis. ``None`` for a
     head, which writes a subspace.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit identifier.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.patchscope import patchscope, write_direction
@@ -37,6 +41,10 @@ def read_prior_art(runner, submission):
 
     It runs after the proposer answers, so it can't steer the hypothesis. The reviewer
     sees it (:mod:`openinterpretability.prior_art`).
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit identifier and metadata.
     """
     from openinterpretability.prior_art import enabled, find_prior_art
 
@@ -51,6 +59,10 @@ def read_steering(runner, submission):
     It also records texts steered to fixed next-token KLs, for the output score (#3211).
     It runs after the proposer answers. ``None`` for a head, which has no "high" to clamp
     to.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit identifier and ``max_activation``.
     """
     from openinterpretability.core import costs
     from openinterpretability.harness.kl_steering import kl_steered_texts
@@ -73,6 +85,11 @@ def read_specificity(runner, submission, draft):
     The category is the draft's ``wordnet_synset``, or else the largest category of the
     peak words. It runs after the proposer answers. ``None`` without WordNet, without a
     category, or when either side has too few words.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit, ``max_activation``, and ``top_examples``.
+        draft: Proposer draft holding ``wordnet_synset``.
     """
     from openinterpretability import wordnet
     from openinterpretability.core import costs
@@ -102,6 +119,10 @@ def read_wiring(runner, submission):
     """Return the unit's top connections by virtual weight.
 
     It runs after the proposer answers. ``None`` on an unsupported architecture.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit identifier.
     """
     from openinterpretability.core import costs
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
@@ -117,15 +138,72 @@ def read_wiring(runner, submission):
             return None
 
 
+def read_self_check(runner, submission, draft):
+    """Return the proposer's measured self-check texts, re-measured on the model.
+
+    It runs after the proposer answers and is never shown to the reviewer. ``None`` when
+    the draft has no self-check texts, no max activation or no tokenizer.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit and max activation.
+        draft: Proposer draft holding ``self_checks``.
+
+    Returns:
+        A :class:`~openinterpretability.core.self_check.SelfCheck`, or ``None``.
+    """
+    from openinterpretability.core import costs
+    from openinterpretability.core.self_check import measure_self_checks
+    from openinterpretability.harness.units import submission_unit
+
+    if not draft.self_checks or not submission.max_activation or runner.tokenizer is None:
+        return None
+    click.echo("Re-measuring the proposer's self-check texts…", err=True)
+    with costs.stage("self_check"):
+        unit = submission_unit(submission)
+        return measure_self_checks(
+            runner,
+            unit,
+            submission.max_activation,
+            draft.self_checks,
+            drafts_considered=draft.drafts_considered,
+        )
+
+
 def readouts(runner, submission, draft) -> dict:
-    """The readouts taken after the proposer answers, by submission field."""
+    """The readouts taken after the proposer answers, by submission field.
+
+    Args:
+        runner: Loaded model hook runner.
+        submission: Submission holding the unit, ``max_activation``, and ``top_examples``.
+        draft: Proposer draft holding ``wordnet_synset`` and ``self_checks``.
+    """
     return {
         "patchscope": read_patchscope(runner, submission),
         "steering": read_steering(runner, submission),
         "wordnet_specificity": read_specificity(runner, submission, draft),
         "wiring": read_wiring(runner, submission),
         "prior_art": read_prior_art(runner, submission),
+        "self_check": read_self_check(runner, submission, draft),
     }
+
+
+def _report_self_check(check) -> None:
+    """Print the self-check shares and any gate or missing-check warnings.
+
+    Args:
+        check: The submission's :class:`~openinterpretability.core.self_check.SelfCheck`,
+            or ``None``.
+    """
+    from openinterpretability.core.self_check import (
+        format_self_check_summary,
+        self_check_warnings,
+    )
+
+    if check is not None:
+        click.echo(format_self_check_summary(check))
+    for warning in self_check_warnings(check):
+        click.echo(f"Warning: {warning}", err=True)
 
 
 def write_submission(
@@ -141,6 +219,16 @@ def write_submission(
     """Build the submission (counterfactuals, Patchscope, steering, specificity, wiring), write it.
 
     In a sister study (``sister_file``), the explanation is the sister's, word for word.
+
+    Args:
+        agent: Proposer agent that builds counterfactuals and the submission.
+        draft: Proposer hypothesis draft.
+        runner: Loaded model hook runner.
+        evidence: Scan evidence for the unit.
+        superseded: Earlier audit record that this submission revises, or ``None``.
+        out: Destination JSON path, or ``None`` for the default submissions directory.
+        contributor: Contributor name to record on the submission, or ``None``.
+        sister_file: Path to a sister study record JSON file, or ``None``.
     """
     from openinterpretability.builder.wiki import experiment_id
     from openinterpretability.core import costs
@@ -178,7 +266,43 @@ def write_submission(
         click.echo(f"Supersedes: {revises} ({superseded.verdict.status})")
     if sister:
         click.echo(f"Sister study of: {submission.sister_of}")
+    _report_self_check(submission.self_check)
     click.echo(f"Wrote {out}")
+
+
+def refuse_repeat(explanation: str, slug: str, wiki_dir, superseded) -> None:
+    """Raise ``click.ClickException`` when ``explanation`` repeats a REJECTED one on the unit.
+
+    The check is :func:`openinterpretability.repeat_check.find_repeat` (#8912). It runs
+    before the submission is built, so a repeat costs no readouts and no review. When the
+    wiki is skipped, there are no records to compare. When the sentence encoder can't
+    load, the audit goes on with a warning: the check must not block an audit.
+
+    Args:
+        explanation: The draft's explanation.
+        slug: The unit's slug.
+        wiki_dir: The registry root, or ``''`` to skip the wiki.
+        superseded: The record that the draft revises, or ``None``.
+
+    Raises:
+        click.ClickException: The explanation repeats a REJECTED explanation on the unit.
+    """
+    from openinterpretability.cli import _skip_wiki
+    from openinterpretability.repeat_check import find_repeat
+
+    if _skip_wiki(wiki_dir):
+        return
+    try:
+        repeat = find_repeat(explanation, slug, Path(wiki_dir), superseded)
+    except OSError as exc:  # no network and no cached encoder
+        click.echo(f"Skipping the repeat check: {exc}", err=True)
+        return
+    if repeat is not None:
+        raise click.ClickException(
+            f"This hypothesis repeats the REJECTED experiment {repeat.experiment} on {slug} "
+            f"(cosine {repeat.cosine:.3f}). Write a hypothesis that addresses why that "
+            "one failed, not the same idea again."
+        )
 
 
 def refuse_without_effect(ident, draft, sister) -> None:
@@ -210,6 +334,11 @@ def sister_draft(sister_file, ident, draft):
 
     In a sister study, the draft has the sister's explanation, word for word. Otherwise
     the result is ``(None, draft)``.
+
+    Args:
+        sister_file: Path to the sister audit record JSON file, or ``None``.
+        ident: Unit identifier of the current audit.
+        draft: Proposer draft to update with the sister's explanation.
     """
     from openinterpretability.cli_evidence import load_sister
 
@@ -222,7 +351,14 @@ def sister_draft(sister_file, ident, draft):
 
 
 def build_submission(agent, draft, runner, evidence):
-    """Build the submission from the proposer's draft, timed as the counterfactuals stage."""
+    """Build the submission from the proposer's draft, timed as the counterfactuals stage.
+
+    Args:
+        agent: Proposer agent that constructs the submission.
+        draft: Proposer hypothesis draft.
+        runner: Loaded model hook runner.
+        evidence: Scan evidence for the unit.
+    """
     from openinterpretability.core import costs
 
     with costs.stage("counterfactuals"):

@@ -1,0 +1,1 @@
+- **Builder docstrings (D–L):** Described every argument in `openinterpretability/builder/` (`dashboard.py` through `learned_baseline.py`) and removed 72 baseline entries. Wrote 13 missing docstrings and resolved 7 body-comment baseline entries (`openinterpretability/builder/`, `scripts/docstring_args_baseline.txt`, `scripts/body_comments_baseline.txt`, #5443).

@@ -28,18 +28,30 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     (:class:`~openinterpretability.loop_pending.PendingRecords`).
 
     Units and superpositions run by coverage gain until the causal coverage reaches the
-    target (#4473, #4476). ``measure`` is the ``(runner, means)`` that the coverage meter
-    runs, or ``(None, None)`` to count the share of |attribution| instead. Circuits wait
-    for an agent to write their task (``explanation_targets.circuit_notes``). When the loop
-    ends, its worktree is reset to ``origin/main``. Its PRs land without waiting for CI, so
-    the caller measures with the pending records in place (#5826). A ``local`` run works
-    in the user's checkout, opens no PR and never resets, so its records count at once
-    (#5827). ``prepared`` is a :class:`Prepared` plan, which ``explain-family`` passes for
-    a family of prompts (#7819). Without it, the plan is ``found``'s, for its one prompt.
-    ``judge`` overrides the judge model (e.g., ``typesafe/jev-latest``, #8212). ``batch``
-    (:class:`~openinterpretability.loop_batch.Batch`) lands many experiments in one PR (#8213).
-    ``rank`` chooses ``first`` (plan order) or ``expected`` (gain × verify odds, #7393).
-    ``max_total_attempts`` skips units with at least that many prior registry attempts (#7005).
+    target (#4473, #4476). Circuits wait for an agent to write their task
+    (``explanation_targets.circuit_notes``). When the loop ends, its worktree resets to
+    ``origin/main``. Its PRs land without waiting for CI, so the caller measures with the
+    pending records in place (#5826).
+
+    Args:
+        found: Result, plan and groups from ``explain``.
+        ask: Prompt request holding the model, prompt and position.
+        agents: ``(proposer, reviewer, provider)`` names for the loop.
+        max_attempts: Maximum runs per unit before giving up on it.
+        limit: Maximum experiments to start, or 0 for no limit.
+        wiki_dir: Registry directory to read states from.
+        measure: ``(runner, means)`` for causal coverage, or ``(None, None)`` to count
+            the share of |attribution|.
+        local: Work in the user's checkout with no PR and no reset (#5827).
+        prepared: :class:`Prepared` plan from ``explain-family`` (#7819), or None for
+            ``found``'s plan.
+        judge: Optional override judge model (e.g., ``typesafe/jev-latest``, #8212).
+        batch: Optional :class:`~openinterpretability.loop_batch.Batch` to land many
+            experiments in one PR (#8213).
+        rank: Target order: ``first`` (plan order) or ``expected`` (gain × verify odds,
+            #7393).
+        max_total_attempts: Skip units with at least this many prior registry attempts
+            (#7005).
     """
     from openinterpretability.cli_loop import _api_model, run_loop
     from openinterpretability.explanation_targets import TargetedDraws
@@ -51,14 +63,15 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     proposer, reviewer, sessions = _agents(agents, local)
     _check_run_options(local, sessions, judge, batch)
     plan = prepared or prepare(found, ask, measure, wiki_dir)
-    labels = ", ".join(t.label for t in plan.chosen)
-    click.echo(f"Running {len(plan.chosen)} experiments, by coverage gain, until the coverage "
+    shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
+    chosen = order_by_layer(plan.chosen) if shared is not None else plan.chosen
+    labels = ", ".join(t.label for t in chosen)
+    click.echo(f"Running {len(chosen)} experiments, by coverage gain, until the coverage "
                f"reaches {plan.target:.0%}: {labels}")  # fmt: skip
     window = configured_windows().get(ask.model)
-    shared = explain_slots.from_env()  # a slot of `--parallel N` shares its draws (#7389)
     if hasattr(plan.meter, "shared"):  # a family's meter shares its last measure (#7873)
         plan.meter.shared = shared
-    draws = TargetedDraws(plan.chosen, reviewer, max_attempts, meter=plan.meter,
+    draws = TargetedDraws(chosen, reviewer, max_attempts, meter=plan.meter,
                           target=plan.target, limit=limit, window=window, shared=shared,
                           wait=time.sleep, rank=rank, standby=plan.standby,
                           max_total_attempts=max_total_attempts)  # fmt: skip
@@ -70,6 +83,31 @@ def run_plan(found, ask, agents: tuple[str, str, str], max_attempts: int, limit:
     ran = _ran(loop, plan.before, code, local)
     pending = loop.options.pending if loop is not None else PendingRecords()
     return ran.model_copy(update={"shares": draws.shares}), code, pending
+
+
+def order_by_layer(items: list) -> list:
+    """Group ``items`` by ``(model, layer)``, keeping each group's first appearance (#9224).
+
+    Units on the same layer run consecutively so later units reuse the cached layer scan.
+
+    Args:
+        items: Targets with ``model`` and ``layer`` attributes.
+
+    Returns:
+        The same targets, grouped by ``(model, layer)``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> a = [SimpleNamespace(model="m", layer=2, label="a"),
+        ...      SimpleNamespace(model="m", layer=5, label="b"),
+        ...      SimpleNamespace(model="m", layer=2, label="c")]
+        >>> [x.label for x in order_by_layer(a)]
+        ['a', 'c', 'b']
+    """
+    groups: dict[tuple[str, int], list] = {}
+    for item in items:
+        groups.setdefault((item.model, item.layer), []).append(item)
+    return [item for group in groups.values() for item in group]
 
 
 @dataclass(frozen=True)
@@ -200,10 +238,16 @@ def _agents(agents: tuple[str, str, str], local: bool):
 
 
 def _ran(loop, before: float, code: int, local: bool = False):
-    """The run's summary for the record (#4474). Its share after is set once re-measured.
+    """Return the run's summary for the record (#4474).
 
-    A local run's experiments are listed as ``local`` (#5827), and its checkout is left as
-    it is.
+    The caller sets ``share_after`` once it measures the registry again. A local run lists
+    its experiments under ``local`` (#5827) and keeps its checkout unchanged.
+
+    Args:
+        loop: Finished loop object, or None if the loop failed early.
+        before: Explained share at the start of the run.
+        code: Exit code from ``run_loop``.
+        local: ``--local`` flag that keeps the checkout without resetting.
     """
     from openinterpretability.core.explanation_records import ExplainRun
     from openinterpretability.experiment_loop import reset
@@ -229,6 +273,11 @@ def _reachable(reach: dict, planned, circuits: list[str]) -> float:
     ``reach`` is :func:`~openinterpretability.explain_coverage.coverage_plan`'s estimate.
     The run reaches at most the coverage with every planned unit kept. Blocked units can't
     rise, and circuits wait for an agent.
+
+    Args:
+        reach: Coverage estimate from :func:`~openinterpretability.explain_coverage.coverage_plan`.
+        planned: Experiment plan with the blocked attribution share.
+        circuits: Notes for planned circuits that wait for an agent.
     """
     click.echo(f"Coverage now: {reach['now']:.1%}. With every planned unit explained: "
                f"{reach['reach']:.1%}. Blocked: {planned.blocked:.1%} of the attribution "

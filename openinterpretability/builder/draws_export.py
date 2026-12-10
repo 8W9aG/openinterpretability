@@ -26,7 +26,12 @@ DRAW_COLUMNS = {
 
 
 def export_draws(draws: Sequence, output_dir: Path) -> Path:
-    """Write ``data/draws.parquet``: the random draws no experiment could audit."""
+    """Write ``data/draws.parquet``: the random draws no experiment could audit.
+
+    Args:
+        draws: Unauditable draw records loaded from ``wiki/draws/``.
+        output_dir: Root directory of the built site where ``data/draws.parquet`` goes.
+    """
     rows = []
     for d in draws:
         ident, prov = d.identifier, d.provenance
@@ -36,6 +41,7 @@ def export_draws(draws: Sequence, output_dir: Path) -> Path:
                 "model_name": ident.model_name,
                 "layer": ident.layer,
                 "index": ident.index,
+                # Dictionary features carry ``dictionary`` instead of ``pole`` (and vice versa).
                 "pole": getattr(ident, "pole", None),
                 "dictionary": getattr(ident, "dictionary", None),
                 "outcome": d.outcome,

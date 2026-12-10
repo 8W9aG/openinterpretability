@@ -25,7 +25,15 @@ from openinterpretability.harness.hooks import Inputs, Intervention, NeuronHookR
 def output_token_projection(
     runner: NeuronHookRunner, layer: int, neuron_idx: int, pole: Pole, k: int = 10
 ) -> list[tuple[int, float]]:
-    """Top-``k`` ``(token_id, score)`` pairs promoted by the pole through the direct path."""
+    """Top-``k`` ``(token_id, score)`` pairs promoted by the pole through the direct path.
+
+    Args:
+        runner: Active model hook runner.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) setting the projection sign.
+        k: Maximum number of top-scoring vocabulary tokens to return.
+    """
     unembed = runner.model.get_output_embeddings().weight.detach()  # [vocab, d_model]
     direction = runner.neuron_output_direction(layer, neuron_idx).to(unembed.dtype)
     scores = unembed @ direction
@@ -44,7 +52,16 @@ def measure_lookahead(
     pole: Pole,
     **kwargs,
 ) -> LookaheadProfile:
-    """Zero-ablate the pole on ``prompts``; see :func:`ablation_profile`."""
+    """Zero-ablate the pole on ``prompts``; see :func:`ablation_profile`.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Text prompt, sequence of prompts, token-id tensor, or encoded mapping.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) to zero-ablate.
+        **kwargs: Threshold and top-k keyword options forwarded to :func:`ablation_profile`.
+    """
     return ablation_profile(
         runner, prompts, {"interventions": {layer: ablate_pole(neuron_idx, pole)}}, **kwargs
     )
@@ -67,6 +84,14 @@ def ablation_profile(
     non-padding positions. The unit is flagged as lookahead when two things are true.
     That KL exceeds ``kl_threshold``. And the ``k`` tokens that lose the most probability
     hold at least ``concentration_threshold`` of the total probability mass moved.
+
+    Args:
+        runner: Active model hook runner.
+        prompts: Text prompt, sequence of prompts, token-id tensor, or encoded mapping.
+        ablation: Keyword intervention mappings passed to ``run_with_interventions``.
+        k: Number of top probability-losing tokens checked for concentration.
+        kl_threshold: Minimum mean KL divergence required to flag a lookahead unit.
+        concentration_threshold: Minimum probability-shift share held by the top ``k`` tokens.
     """
     encoded = runner.encode(prompts)
     mask = encoded.get("attention_mask", torch.ones_like(encoded["input_ids"])).bool()

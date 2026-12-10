@@ -67,14 +67,20 @@ def examples_of(record: dict, evidence: Path) -> list[dict] | None:
     Examples:
         >>> examples_of({"submission": {"top_examples": [{"tokens": []}]}}, Path("."))
         [{'tokens': []}]
-        >>> examples_of({"submission": {"top_examples": {"evidence_sha256": "ab12"}}}, Path("/no"))
+        >>> examples_of({"submission": {"top_examples": {"evidence_sha256": "0" * 64}}}, Path("/x"))
     """
+    from openinterpretability.core import evidence as ev_store
+
     found = record["submission"].get("top_examples")
     if isinstance(found, list):
         return found
-    sha = (found or {}).get("evidence_sha256")
-    path = evidence / sha[:2] / f"{sha}.json" if sha else None
-    return json.loads(path.read_text()) if path and path.is_file() else None
+    if not ev_store.is_ref(found):
+        return None
+    try:
+        data = ev_store.get(found[ev_store.REF_KEY], root=evidence, fetch=lambda _: None)
+    except (ev_store.EvidenceMissing, ValueError):
+        return None
+    return json.loads(data)
 
 
 def purity(codes: list[str]) -> tuple[str, float]:

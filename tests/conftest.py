@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import faulthandler
 import os
-import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -95,9 +94,39 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
         return
     left = temp_leftovers(Path(tempfile.gettempdir()))
     if left:
-        print(f"\nThe tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
-              + ", ".join(left[:20]), file=sys.stderr)  # fmt: skip
+        session.config.temp_left = left
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    """Name the entries that failed the run, near its last line (#9983).
+
+    The last line counts only tests, so it says "passed" when a leftover fails the run.
+    pytest calls this after :func:`pytest_sessionfinish`.
+
+    Args:
+        terminalreporter: pytest's reporter, which writes the summary.
+        config: The session's config, with ``temp_left`` when the tests left entries.
+    """
+    left = getattr(config, "temp_left", None)
+    if left:
+        terminalreporter.section("files left in the temporary folder", red=True)
+        terminalreporter.write_line(
+            f"FAILED: the tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
+            + ", ".join(left[:20])
+        )
+
+
+def timeout_of(node, config) -> float | None:
+    """The seconds pytest-timeout gives ``node``: its own ``timeout`` marker, else the ini value.
+
+    A test that sets its own limit must not get the dump at the ini's limit (#8956).
+    """
+    marker = node.get_closest_marker("timeout")
+    if marker and marker.args:
+        return float(marker.args[0])
+    limit = config.getini("timeout")
+    return float(limit) if limit else None
 
 
 @pytest.fixture(autouse=True)
@@ -108,7 +137,7 @@ def _dump_before_timeout(request):
     exits the process. So a test that runs too long would leave no trace (#6561).
     """
     log = getattr(request.config, "crash_log", None)
-    limit = request.config.getini("timeout")
+    limit = timeout_of(request.node, request.config)
     if log is None or not limit:
         yield
         return
@@ -428,6 +457,21 @@ def _no_pause(tmp_path_factory, monkeypatch):
     from openinterpretability.core.pause import ENV
 
     monkeypatch.setenv(ENV, str(tmp_path_factory.mktemp("pause") / "pause"))
+
+
+@pytest.fixture(autouse=True)
+def _letter_embedder(tmp_path_factory, monkeypatch):
+    """Near misses embed a text as its letter counts: the real encoder is a download (#9208)."""
+    import torch
+
+    from openinterpretability import near_misses
+
+    def embed(model_name, texts):
+        counts = [[float(t.lower().count(chr(97 + i))) for i in range(26)] for t in texts]
+        return torch.nn.functional.normalize(torch.tensor(counts) + 1e-3, dim=-1)
+
+    monkeypatch.setattr(near_misses, "embed", embed)
+    monkeypatch.setenv(near_misses.ENV, str(tmp_path_factory.mktemp("embeddings")))
 
 
 @pytest.fixture(autouse=True)

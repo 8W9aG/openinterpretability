@@ -26,6 +26,7 @@ from openinterpretability.planner import (
     configured_models,
     plan_next,
 )
+from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
 
 NOW = datetime(2026, 10, 20, 12, 0, tzinfo=UTC)
 
@@ -783,13 +784,14 @@ def _studied(record, hours_ago, n=1, idx=7):
 )
 def test_recent_study_decays_the_weight_from_its_boundaries(tmp_path, record, hours_ago, factor,
                                                             note):  # fmt: skip
+    # Four REJECTED experiments exhaust the pole (#8947), so its opposite pole carries the
+    # decay. That follow-up is on another unit, so its rationale has no exhaustion note.
     plan = plan_next(_registry(tmp_path, *_studied(record, hours_ago, n=4)), seed=1,
                      epsilon=0.0, now=NOW)  # fmt: skip
-    c = _candidate(plan, "new_hypothesis", "N7-positive")
-    assert c.weight == pytest.approx(BASE_WEIGHTS["new_hypothesis"] * factor / 2)  # 1/sqrt(4)
+    c = _candidate(plan, "opposite_pole", "N7-negative")
+    assert c.weight == pytest.approx(BASE_WEIGHTS["opposite_pole"] * factor / 2)  # 1/sqrt(4)
     notes = ["4 experiments so far", *([note] if note else [])]
-    assert c.rationale == "; ".join(["rejected; the null result stands, so try another idea",
-                                     *notes])  # fmt: skip
+    assert c.rationale == "; ".join(["the negative pole is unstudied", *notes])
 
 
 def test_one_old_experiment_has_full_weight_and_no_notes(tmp_path, record):
@@ -931,25 +933,30 @@ def test_an_effect_draw_keeps_the_window_and_skips_claimed_poles(tmp_path):
         assert choice.slug.endswith("L2/N8-negative") and "--window-tokens 64" in choice.commands[0]
 
 
+def test_a_low_share_draw_comes_after_the_effect_draw(tmp_path, monkeypatch):
+    from openinterpretability.harness.layer_cache import ENV
+    from tests.test_planner_shares import _entry
+
+    _explore_project(tmp_path, "head_share = 0.0", "effect_share = 0.0", "low_share_draws = 1.0")
+    _entry(tmp_path / "scans", 1)
+    monkeypatch.setenv(ENV, str(tmp_path / "scans"))
+    choice = plan_next(tmp_path / "wiki", seed=1, epsilon=1.0, now=NOW).choice
+    assert "--layer 1 " in choice.commands[0] and "--selection attribution" in choice.commands[0]
+    assert "--window-tokens 64" in choice.commands[0] and "low active share" in choice.rationale
+
+
 def test_settings_are_read_from_the_projects_table(tmp_path):
-    from openinterpretability.planner import (
-        configured_reproduce_floors,
-        coverage_target,
-        signed_models,
-    )
+    from openinterpretability.planner import coverage_target, signed_models
 
     path = tmp_path / "pyproject.toml"
     path.write_text(
         '[tool.openinterpretability]\nsigned_models = ["big/model"]\ncoverage_target = 0.5\n'
-        '[tool.openinterpretability.reproduce_floor]\n"toy/model" = 1\n'
     )
     assert signed_models(path) == ("big/model",)
     assert coverage_target(path) == 0.5
-    floors = configured_reproduce_floors(path)
-    assert floors == {"toy/model": 1.0} and isinstance(floors["toy/model"], float)
     empty = tmp_path / "empty.toml"
     empty.write_text("[project]\nname = 'x'\n")  # no [tool] table at all
-    assert (signed_models(empty), configured_reproduce_floors(empty)) == ((), {})
+    assert signed_models(empty) == ()
     assert coverage_target(empty) == planner_models.DEFAULT_COVERAGE_TARGET
     assert configured_models(empty) == ()
 
@@ -1027,3 +1034,134 @@ def test_an_explained_unit_already_studied_gets_follow_ups_not_an_audit(tmp_path
     plan = plan_next(root / "wiki", seed=1, epsilon=0.0, now=NOW)
     assert ("new_hypothesis", POLE) in {(c.kind, c.slug) for c in plan.candidates}
     assert ("explore", POLE) not in {(c.kind, c.slug) for c in plan.candidates}
+
+
+def _state_of(rec, statuses, **kw):
+    """A state of ``rec``'s unit with ``statuses`` as its counted history (#8947)."""
+    from openinterpretability.planner_states import NeuronState
+
+    ident = rec.submission.identifier
+    return NeuronState(ident.slug, rec, Path("r.json"), experiments=len(statuses),
+                       last=NOW - timedelta(days=2), history=[(s, None) for s in statuses],
+                       **kw)  # fmt: skip
+
+
+def _own_kinds(state):
+    slug = state.record.submission.identifier.slug
+    return {c.kind: c.rationale for c in planner.candidates_for(state, {slug}, (), NOW)
+            if c.slug == slug}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("status", "kind", "extra"),
+    [("NEEDS_REVISION", "revise", {}), ("REJECTED", "new_hypothesis", {}),
+     ("VERIFIED", "revise", {"contested_hypothesis": True})],
+)  # fmt: skip
+def test_an_exhausted_unit_gets_no_new_hypothesis(record, status, kind, extra):
+    """Three experiments in a row that are not VERIFIED stop the revisions (#8947)."""
+    rec = _record(record, status=status, gates={"specificity": False}, policy=False)
+    tried = [*["REJECTED"] * (EXHAUST_AFTER - 1), "NEEDS_REVISION"]
+    assert kind in _own_kinds(_state_of(rec, tried[1:], **extra))  # one too few
+    assert kind in _own_kinds(_state_of(rec, ["REJECTED", "VERIFIED", *tried[2:]], **extra))
+    found = _own_kinds(_state_of(rec, ["VERIFIED", *tried], **extra))
+    assert kind not in found
+    # The other follow-ups stay, and say why the unit has no revision. The opposite pole's
+    # audit is another unit's, so its rationale doesn't.
+    reason = exhaustion(tried)
+    assert found["reevaluate"] == (
+        f"verdict predates the current protocol; 4 experiments so far; {reason}"
+    )
+    opposite = [c for c in planner.candidates_for(_state_of(rec, tried, **extra), set(), (), NOW)
+                if c.kind == "opposite_pole"]  # fmt: skip
+    assert opposite and reason not in opposite[0].rationale
+
+
+def test_an_exhausted_contested_unit_is_still_resolved(record):
+    rec = _record(record, status="REJECTED", gates={}, policy=True)
+    found = _own_kinds(_state_of(rec, ["REJECTED"] * EXHAUST_AFTER, contested=True))
+    assert set(found) == {"resolve"}
+
+
+def test_the_next_draw_skips_an_exhausted_unit(tmp_path, record):
+    """``plan_next`` offers no new hypothesis on an exhausted pole, and still draws."""
+    wiki = _registry(tmp_path, *_studied(record, 48, n=EXHAUST_AFTER))
+    plan = plan_next(wiki, seed=1, epsilon=0.0, now=NOW)
+    assert ("new_hypothesis", "N7-positive") not in _kinds(plan)
+    assert plan.choice.kind == "opposite_pole" and not plan.explored
+    fewer = _registry(tmp_path / "fewer", *_studied(record, 48, n=EXHAUST_AFTER - 1))
+    assert ("new_hypothesis", "N7-positive") in _kinds(plan_next(fewer, seed=1, now=NOW))
+
+
+def test_open_pr_claims_reads_up_to_the_limit(monkeypatch):
+    seen = []
+    monkeypatch.setattr(planner_claims.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        planner_claims.subprocess,
+        "run",
+        lambda args, **k: seen.append(args) or subprocess.CompletedProcess(args, 0, stdout="[]"),
+    )
+    assert planner.open_pr_claims() == []
+    (args,) = seen
+    assert args[args.index("--limit") + 1] == "1000" == str(planner_claims.OPEN_PR_LIMIT)
+
+
+def test_a_batch_pr_with_no_body_claims_by_title_and_branch(monkeypatch):
+    prs = [{"title": "Batch", "headRefName": "batch/a", "isCrossRepository": False}]
+    monkeypatch.setattr(planner_claims.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        planner_claims.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=json.dumps(prs)),
+    )
+    assert planner.open_pr_claims() == ["Batch batch/a"]
+
+
+def _pinned(record, revision):
+    from openinterpretability.core.corpora import CorpusSource
+    from openinterpretability.core.schemas import ExperimentProvenance
+
+    part = {"files": "x/*.parquet", "documents": 1, "seed": 1, "max_chars": 3000}
+    pile = CorpusSource(
+        dataset="monology/pile-uncopyrighted", revision=revision, sha256="0" * 64, **part
+    )
+    blend = CorpusSource(
+        dataset="mixed", sha256="1" * 64, blend="mixed-v8", components=[pile], **part
+    )
+    provenance = ExperimentProvenance(
+        dtype="float32",
+        corpus="c",
+        n_snippets=1,
+        tokens_scanned=1,
+        selection="random",
+        harness_version="t",
+        corpus_source=blend,
+    )
+    submission = record.submission.model_copy(update={"provenance": provenance})
+    return record.model_copy(update={"submission": submission})
+
+
+@pytest.mark.parametrize(
+    ("revision", "reviewed"),
+    [("5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d", False), ("ed21837", True)],
+)
+def test_a_record_pinned_to_a_gone_dataset_commit_gets_no_review(
+    tmp_path, record, revision, reviewed
+):
+    gates = {"sensitivity": False, "independent_review": False}
+    rec = _pinned(_record(record, status="NEEDS_REVISION", idx=1, gates=gates), revision)
+    kinds = _kinds(plan_next(_registry(tmp_path, rec), seed=1, epsilon=0.0, now=NOW))
+    assert ("revise", "N1-positive") in kinds
+    assert (("independent_review", "N1-positive") in kinds) is reviewed
+
+
+def test_rebuildable_reads_the_source_itself_and_each_component():
+    from openinterpretability.core.corpora import GONE_REVISIONS, CorpusSource
+
+    ((dataset, gone),) = GONE_REVISIONS
+    part = {"files": "x", "documents": 1, "seed": 1, "max_chars": 1, "sha256": "0" * 64}
+    dead = CorpusSource(dataset=dataset, revision=gone, **part)
+    live = CorpusSource(dataset=dataset, revision="ed21837", **part)
+    other = CorpusSource(dataset="other/set", revision=gone, **part)
+    assert not dead.rebuildable() and live.rebuildable() and other.rebuildable()
+    assert CorpusSource(dataset="m", blend="b", components=[live, live], **part).rebuildable()
+    assert not CorpusSource(dataset="m", blend="b", components=[live, dead], **part).rebuildable()

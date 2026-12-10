@@ -54,6 +54,71 @@ class OVLens(StrictModel):
     mappings: list[OVMapping] = Field(default_factory=list)
 
 
+ClusterSet = Literal["q", "k", "o"]
+
+
+class ClusterPair(StrictModel):
+    """One (query, key) pair of a head's top examples, as the proposer reads it."""
+
+    query: str = Field(description="The query token: the peak token of its example.")
+    key: str = Field(description="The key token that the query attends to.")
+    context: str = Field(description="The example's text up to and with the query token.")
+
+
+class HeadCluster(StrictModel):
+    """One k-means cluster of a head's top pairs, with up to 3 of its pairs."""
+
+    size: int = Field(gt=0)
+    examples: list[ClusterPair] = Field(min_length=1, max_length=3)
+
+
+class ClusterScore(StrictModel):
+    """How strongly one set of vectors (Q, K or O) splits into clusters.
+
+    ``score`` is the best k-means silhouette, over k from 2 to 4, in the set's top
+    principal components. A k counts only when each of its clusters holds at least 10% of
+    the points, and at least 3. ``null`` is the 95th percentile of the same score on
+    draws of one elliptical cloud, with the covariance and the tails of the set. ``k`` is
+    the k with the best silhouette.
+    """
+
+    vectors: ClusterSet
+    score: float = Field(ge=-1.0, le=1.0)
+    null: float = Field(ge=-1.0, le=1.0)
+    k: int = Field(ge=2)
+
+    @property
+    def above_null(self) -> bool:
+        """True when the score is higher than the null's 95th percentile."""
+        return self.score > self.null
+
+
+class HeadClusters(StrictModel):
+    """Whether a head's top (query, key) pairs fall into separate clusters (#8936).
+
+    From HeadVis (Luger, Kamath et al., 2026). Each of the top examples gives its peak
+    token as the query, and the ``keys_per_example`` keys with the highest
+    ``attention × |W_O v|`` as its keys. At each pair the head's Q (at the query), K (at
+    the key) and O (``attention · W_O v``) are collected. Q is taken once for each query,
+    since a query's pairs share it, and K and O once for each pair. Each set gets a PCA to
+    ``components`` components and a cluster score (:class:`ClusterScore`). The clusters
+    are those of the set with the highest score above its null, and are empty when no
+    set is above its null. Q and K are read before rotary position embeddings.
+
+    A hint for the proposer that the examples may hold several behaviours. Reported, not
+    gated.
+    """
+
+    pairs: int = Field(gt=0)
+    keys_per_example: int = Field(gt=0)
+    components: int = Field(gt=0)
+    null_draws: int = Field(gt=0)
+    seed: int
+    scores: list[ClusterScore] = Field(min_length=1)
+    clustered: ClusterSet | None = None
+    clusters: list[HeadCluster] = Field(default_factory=list)
+
+
 class HeadProfile(StrictModel):
     """What defines an attention head's activity, and its standard attention-pattern scores.
 
@@ -93,6 +158,9 @@ class HeadProfile(StrictModel):
     ov_lens: OVLens | None = Field(
         default=None, description="The OV circuit read through the vocabulary (#5062)."
     )
+    clusters: HeadClusters | None = Field(
+        default=None, description="Clusters of the top pairs' Q, K and O (#8936)."
+    )
 
 
 DictionarySite = Literal[
@@ -106,6 +174,9 @@ def output_site_of(input_site: DictionarySite) -> DictionaryOutputSite:
 
     A residual-stream SAE reconstructs the residual stream it reads. Every other
     dictionary reconstructs the MLP's output.
+
+    Args:
+        input_site: Activation site where the dictionary reads its input tensor.
     """
     return "resid_post" if input_site == "resid_post" else "mlp_out"
 
@@ -178,6 +249,7 @@ class DictionaryProfile(StrictModel):
 
     @model_validator(mode="after")
     def _sites_agree(self) -> DictionaryProfile:
+        """Require ``output_site`` to match the write site of ``input_site``."""
         if self.output_site != output_site_of(self.input_site):
             raise ValueError(
                 f"a dictionary reading {self.input_site} writes to "
@@ -194,6 +266,7 @@ class SuperpositionMember(StrictModel):
 
     @model_validator(mode="after")
     def _nonzero(self) -> SuperpositionMember:
+        """Reject a zero weight because a zero-weight neuron is not part of the direction."""
         if self.weight == 0:
             raise ValueError("a member's weight must not be zero")
         return self
@@ -218,6 +291,7 @@ class SuperpositionProfile(StrictModel):
 
     @model_validator(mode="after")
     def _sorted_and_distinct(self) -> SuperpositionProfile:
+        """Require member neurons to be distinct and sorted by ``neuron_idx``."""
         indices = [m.neuron_idx for m in self.members]
         if indices != sorted(set(indices)):
             raise ValueError("members must be distinct neurons, sorted by neuron_idx")
@@ -240,6 +314,9 @@ def superposition_id(members: list[SuperpositionMember]) -> str:
     The members are read in neuron order, and each weight is scaled by the largest
     magnitude and rounded to 6 digits. So the same direction always gets the same id,
     whatever the order or scale of its weights.
+
+    Args:
+        members: Member neurons and their weights defining the superposition direction.
     """
     ordered = sorted(members, key=lambda m: m.neuron_idx)
     top = max(abs(m.weight) for m in ordered)
@@ -251,14 +328,16 @@ class _KindOf(Protocol):
     """An identifier, which names the kind of its unit."""
 
     @property
-    def kind(self) -> str: ...
+    def kind(self) -> str:
+        """Unit kind string, such as ``attn_head`` or ``dictionary_feature``."""
 
 
 class _Identified(Protocol):
     """A model with an identifier. Its profile fields are read by name."""
 
     @property
-    def identifier(self) -> _KindOf: ...
+    def identifier(self) -> _KindOf:
+        """Unit identifier whose ``kind`` selects the required profile field."""
 
 
 _Model = TypeVar("_Model", bound=_Identified)
@@ -270,6 +349,9 @@ def require_unit_profile(model: _Model) -> _Model:
     A head's strength is undefined without its mean output. A dictionary feature's is
     undefined without its dictionary's weights, and a superposition's without its members.
     A neuron needs none of them.
+
+    Args:
+        model: Scan evidence or submission whose unit kind must match its profile fields.
     """
     kind = model.identifier.kind
     for field, owner, unit, why in (

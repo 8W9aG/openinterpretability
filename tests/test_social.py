@@ -44,14 +44,14 @@ def poster():
 
 def test_the_first_run_seeds_the_state_and_posts_nothing(tmp_path, poster):
     state = tmp_path / "x.json"
-    lines = social.run(state, _feeds(_post(1), _post(2)), poster, now=0)
+    lines = social.run(state, _feeds(_post(1), _post(2)), poster, now=0, seed=True)
     assert poster.sent == [] and "seeded 2" in lines[0]
     assert social.load_state(state).posted == {_post(1).id, _post(2).id}
 
 
 def test_new_posts_are_posted_once_and_a_rerun_posts_nothing(tmp_path, poster):
     state = tmp_path / "x.json"
-    social.run(state, _feeds(_post(1)), poster, now=0)  # seed
+    social.run(state, _feeds(_post(1)), poster, now=0, seed=True)
     social.run(state, _feeds(_post(2), _post(1)), poster, now=10)
     assert poster.sent == [f"Post 2\n\nA first paragraph.\n{_post(2).link}"]
     assert social.run(state, _feeds(_post(2), _post(1)), poster, now=20) == ["nothing new"]
@@ -80,7 +80,7 @@ def test_a_state_from_before_5533_seeds_the_posts_feed(tmp_path, poster):
 
 def test_a_seen_entry_posts_once_with_repost(tmp_path, poster):
     state = tmp_path / "x.json"
-    social.run(state, _feeds(_post(1)), poster, now=0)  # seed: post 1 is seen
+    social.run(state, _feeds(_post(1)), poster, now=0, seed=True)  # post 1 is seen
     again = frozenset({_post(1).id, "https://example.org/gone"})
     lines = social.run(state, _feeds(_post(1)), poster, now=10, repost=again)
     assert lines[0] == "not in the feeds: https://example.org/gone"
@@ -91,7 +91,7 @@ def test_a_seen_entry_posts_once_with_repost(tmp_path, poster):
 
 def test_repost_on_a_dry_run_changes_no_state(tmp_path, poster):
     state = tmp_path / "x.json"
-    social.run(state, _feeds(_post(1)), poster, now=0)
+    social.run(state, _feeds(_post(1)), poster, now=0, seed=True)
     before = state.read_text()
     lines = social.run(state, _feeds(_post(1)), None, now=10, repost=frozenset({_post(1).id}))
     assert lines[0].startswith("would post (") and state.read_text() == before
@@ -116,7 +116,7 @@ class SimplePaper:
 
 def test_a_preprint_waits_and_is_posted_once_published(tmp_path, poster):
     state, feed = tmp_path / "x.json", tmp_path / "published.xml"
-    social.run(state, _feeds(), poster, now=0)  # seed, with no published paper yet
+    social.run(state, _feeds(), poster, now=0, seed=True)  # no published paper yet
     feed.write_text(published_feed([_paper(published=False)], SITE, "OI"))
     assert read_feed(feed) == []  # a preprint is not in the feed, so nothing records it
     feed.write_text(published_feed([_paper(published=True)], SITE, "OI"))
@@ -141,14 +141,14 @@ def test_a_draft_post_never_posts(tmp_path, poster):
     feed = read_feed(tmp_path / "dist" / POSTS_FEED)
     assert feed == []  # the build leaves drafts out of the feed that social post reads
     state = tmp_path / "x.json"
-    social.run(state, _feeds(), poster, now=0)
+    social.run(state, _feeds(), poster, now=0, seed=True)
     social.run(state, _feeds(*feed), poster, now=10)
     assert poster.sent == []
 
 
 def test_a_backlog_posts_in_one_run_with_no_daily_limit(tmp_path, poster):
     state = tmp_path / "x.json"
-    social.run(state, _feeds(), poster, now=0)
+    social.run(state, _feeds(), poster, now=0, seed=True)
     backlog = [_post(i) for i in range(20)]  # more than the old limit of 15 a day (#6081)
     social.run(state, _feeds(*backlog), poster, now=10)
     assert len(poster.sent) == 20
@@ -156,11 +156,12 @@ def test_a_backlog_posts_in_one_run_with_no_daily_limit(tmp_path, poster):
 
 def test_a_dry_run_prints_and_changes_no_state(tmp_path, poster):
     state = tmp_path / "x.json"
-    social.run(state, _feeds(), poster, now=0)
+    social.run(state, _feeds(), poster, now=0, seed=True)
     before = state.read_text()
     lines = social.run(state, _feeds(_post(3)), None, now=10)
     assert lines[0].startswith("would post (") and state.read_text() == before
-    assert social.run(tmp_path / "none.json", _feeds(_post(3)), None, now=0)[0].startswith("seeded")
+    first = social.run(tmp_path / "none.json", _feeds(_post(3)), None, now=0, seed=True)
+    assert first[0].startswith("seeded")
     assert not (tmp_path / "none.json").exists()
 
 

@@ -20,8 +20,7 @@ another's read, not paths through units in between.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from contextlib import nullcontext
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -29,7 +28,7 @@ import torch
 from torch import nn
 
 from openinterpretability.core.exceptions import ArchitectureNotSupportedError
-from openinterpretability.core.wiring import Wiring, WiringEdge
+from openinterpretability.core.wiring import Wiring
 from openinterpretability.harness.hooks import (
     PRE_MLP_NORM_PATHS,
     NeuronHookRunner,
@@ -37,74 +36,39 @@ from openinterpretability.harness.hooks import (
     isolate_pole,
     pole_strength,
 )
-from openinterpretability.harness.memory import loaded
 from openinterpretability.harness.sites import normalize_without_affine
 from openinterpretability.harness.units import FeatureUnit, HeadUnit, NeuronUnit, Unit
-
-# A neuron's reads of its MLP input, by channel; the first set that resolves wins.
-MLP_READ_PATHS = (
-    {"gate": "mlp.gate_proj", "up": "mlp.up_proj"},  # Llama, Qwen2, Mistral, Gemma
-    {"in": "mlp.c_fc"},  # GPT-2
-    {"in": "mlp.dense_h_to_4h"},  # GPT-NeoX, Falcon
-    {"in": "mlp.fc_in"},  # GPT-J
-    {"in": "mlp.fc1"},  # Phi
-    {"in": "fc1"},  # OPT
-    {"in": "mlp.up_proj"},  # an ungated MLP named like Llama's
+from openinterpretability.harness.wiring_helpers import (  # noqa: F401 - re-exported
+    FUSED_QKV_PATH,
+    INTERLEAVED_QKV_PATH,
+    MLP_READ_PATHS,
+    PRE_ATTN_NORM_PATHS,
+    QKV,
+    QKV_PATHS,
+    _attn_read_point,
+    _fold,
+    _head_outputs,
+    _matrix,
+    _mlp_activations,
+    _mlp_read_point,
+    _norm,
+    _per_head,
+    _project,
+    _qkv_modules,
+    _read_vectors,
+    _top,
 )
-# Separate query/key/value projections; GPT-2 fuses them in ``attn.c_attn``.
-QKV_PATHS = ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj")
-FUSED_QKV_PATH = "attn.c_attn"  # GPT-2: [q | k | v]
-INTERLEAVED_QKV_PATH = "attention.query_key_value"  # GPT-NeoX: [head][q | k | v]
-PRE_ATTN_NORM_PATHS = (
-    "input_layernorm",  # Llama, Qwen2, Mistral, Gemma, GPT-NeoX
-    "ln_1",  # GPT-2, GPT-J
-    "self_attn_layer_norm",  # OPT
-)
-QKV = ("q", "k", "v")
 
 Site = Literal["attn_in", "mlp_in", "mlp_out", "resid_post"]
 
 
-def _matrix(proj: nn.Module) -> torch.Tensor:
-    """A projection's weight as ``[out, in]`` (transformers' Conv1D stores ``[in, out]``)."""
-    with loaded(proj):  # streamed: the weights are real only inside this block
-        weight = proj.weight.detach().float()
-    return weight if hasattr(proj, "in_features") else weight.T
-
-
-def _project(proj: nn.Module, x: torch.Tensor) -> torch.Tensor:
-    """``proj(x)`` without running its hooks."""
-    with loaded(proj):
-        weight = proj.weight if hasattr(proj, "in_features") else proj.weight.T
-        return torch.nn.functional.linear(x, weight, proj.bias)
-
-
-def _norm(block: nn.Module, paths: Sequence[str]) -> nn.Module | None:
-    for path in paths:
-        module = _try_path(block, path)
-        if isinstance(module, nn.Module):
-            return module
-    return None
-
-
-def _fold(norm: nn.Module | None, rows: torch.Tensor, *, gain: bool = True) -> torch.Tensor:
-    """Take read vectors ``[..., d]`` through ``norm`` back to the residual stream.
-
-    That applies the gain (unless ``gain`` is False), then centring for LayerNorm. The
-    per-token scale (1/σ) is dropped.
-    """
-    rows = rows.float()
-    with loaded(norm) if norm is not None else nullcontext():
-        weight = getattr(norm, "weight", None) if gain else None
-        if weight is not None:
-            rows = rows * weight.detach().float().to(rows.device)
-    if isinstance(norm, nn.LayerNorm):
-        rows = rows - rows.mean(-1, keepdim=True)
-    return rows
-
-
 def mlp_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Tensor]:
-    """``{channel: [width, d_model]}``, each neuron's read of the MLP input, norm folded in."""
+    """``{channel: [width, d_model]}``, each neuron's read of the MLP input, norm folded in.
+
+    Args:
+        runner: Model runner providing the transformer layer blocks.
+        layer: Zero-based transformer layer index.
+    """
     block = runner.layers[layer]
     for paths in MLP_READ_PATHS:
         modules = {c: _try_path(block, p) for c, p in paths.items()}
@@ -116,32 +80,15 @@ def mlp_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Tensor]:
     )
 
 
-def _qkv_modules(block: nn.Module, n_heads: int) -> dict[str, tuple[nn.Module, object]] | None:
-    """Each of q/k/v's projection, with its part of the output when they are fused.
-
-    The part is a slice for GPT-2's ``[q | k | v]``. For GPT-NeoX, which interleaves
-    them by head, it is the index of each head's rows, in head order.
-    """
-    interleaved = _try_path(block, INTERLEAVED_QKV_PATH)
-    if isinstance(interleaved, nn.Module):
-        head = _matrix(interleaved).shape[0] // (3 * n_heads)
-        starts = torch.arange(n_heads)[:, None] * 3 * head + torch.arange(head)[None, :]
-        return {c: (interleaved, (starts + i * head).reshape(-1)) for i, c in enumerate(QKV)}
-    fused = _try_path(block, FUSED_QKV_PATH)
-    if isinstance(fused, nn.Module):
-        width = _matrix(fused).shape[0] // 3
-        return {c: (fused, slice(i * width, (i + 1) * width)) for i, c in enumerate(QKV)}
-    modules = [_try_path(block, p) for p in QKV_PATHS]
-    if all(isinstance(m, nn.Module) for m in modules):
-        return {c: (m, None) for c, m in zip(QKV, modules, strict=True)}
-    return None
-
-
 def attention_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Tensor] | None:
     """Return ``{"q"|"k"|"v": [n_heads, head_dim, d_model]}``, with the input norm folded in.
 
     Keys and values are repeated across the query heads that share them. ``None`` when
     the architecture's attention isn't supported.
+
+    Args:
+        runner: Model runner providing attention geometry and layer blocks.
+        layer: Zero-based transformer layer index.
     """
     block = runner.layers[layer]
     try:
@@ -154,19 +101,16 @@ def attention_reads(runner: NeuronHookRunner, layer: int) -> dict[str, torch.Ten
     norm = _norm(block, PRE_ATTN_NORM_PATHS)
     reads = {}
     for c, (module, part) in modules.items():
-        m = _matrix(module)
-        heads = (m if part is None else m[part]).reshape(-1, hd, m.shape[-1])
-        reads[c] = _fold(norm, heads.repeat_interleave(n // heads.shape[0], dim=0))
+        reads[c] = _fold(norm, _per_head(_matrix(module), part, hd, n))
     return reads
 
 
-def _head_outputs(runner: NeuronHookRunner, layer: int) -> torch.Tensor:
-    """W_O per head: ``[n_heads, d_model, head_dim]``."""
-    w_o = _matrix(runner.attn_out(layer))
-    return w_o.reshape(w_o.shape[0], runner.n_heads, -1).permute(1, 0, 2)
-
-
 def _has_attention(runner: NeuronHookRunner) -> bool:
+    """Return whether ``runner`` exposes supported attention output and QKV read weights.
+
+    Args:
+        runner: Model runner whose first layer is probed for attention support.
+    """
     try:
         runner.attn_out(0)
     except ArchitectureNotSupportedError:
@@ -205,7 +149,12 @@ class Target:
 
 
 def target_of(runner: NeuronHookRunner, unit: Unit) -> Target:
-    """Where ``unit`` reads and writes; raises TypeError for an unknown kind of unit."""
+    """Where ``unit`` reads and writes; raises TypeError for an unknown kind of unit.
+
+    Args:
+        runner: Model runner supplying weights and hooks for ``unit``.
+        unit: Auditable neuron pole, dictionary feature, or attention head unit.
+    """
     if isinstance(unit, NeuronUnit):
         return _neuron_target(runner, unit)
     if isinstance(unit, FeatureUnit):
@@ -216,6 +165,12 @@ def target_of(runner: NeuronHookRunner, unit: Unit) -> Target:
 
 
 def _neuron_target(runner: NeuronHookRunner, unit: NeuronUnit) -> Target:
+    """Build the wiring :class:`Target` for an MLP neuron pole.
+
+    Args:
+        runner: Model runner providing the layer's MLP weights and activations.
+        unit: Neuron pole unit specifying the layer, neuron index, and pole sign.
+    """
     layer, idx, pole = unit.ident.layer, unit.ident.neuron_idx, unit.ident.pole
     reads = {c: r[idx][None] for c, r in mlp_reads(runner, layer).items()}
     w_out = runner.neuron_output_direction(layer, idx).float()
@@ -233,6 +188,12 @@ def _neuron_target(runner: NeuronHookRunner, unit: NeuronUnit) -> Target:
 
 
 def _feature_target(runner: NeuronHookRunner, unit: FeatureUnit) -> Target:
+    """Build the wiring :class:`Target` for a dictionary feature.
+
+    Args:
+        runner: Model runner providing the layer's pre-MLP norm and device.
+        unit: Dictionary feature unit specifying the layer, feature index, and profile.
+    """
     layer = unit.ident.layer
     dictionary, f = unit.dictionary(runner), unit.ident.feature_idx
     site = unit.profile.input_site
@@ -244,6 +205,11 @@ def _feature_target(runner: NeuronHookRunner, unit: FeatureUnit) -> Target:
         read = _fold(norm, read, gain=site == "mlp_in")
 
     def feature(x: torch.Tensor) -> torch.Tensor:
+        """Compute this feature's activation from residual-stream inputs ``x``.
+
+        Args:
+            x: Residual-stream activations at the feature's read site.
+        """
         if site == "mlp_in":  # the norm itself, in the model's dtype
             x = norm(x.to(norm.weight.dtype)).float()
         elif norm is not None:
@@ -262,6 +228,12 @@ def _feature_target(runner: NeuronHookRunner, unit: FeatureUnit) -> Target:
 
 
 def _head_target(runner: NeuronHookRunner, unit: HeadUnit) -> Target:
+    """Build the wiring :class:`Target` for an attention head.
+
+    Args:
+        runner: Model runner providing attention QKV reads and output weights.
+        unit: Attention head unit specifying the layer, head index, and mean output.
+    """
     layer = unit.ident.layer
     reads = attention_reads(runner, layer)
     if reads is None:
@@ -271,6 +243,11 @@ def _head_target(runner: NeuronHookRunner, unit: HeadUnit) -> Target:
     mean = torch.tensor(unit.mean_output, dtype=torch.float32)
 
     def head_write(cap):
+        """Return this head's mean-centred residual-stream write from clean captures.
+
+        Args:
+            cap: Clean-pass capture mapping containing pre-``W_O`` head outputs under ``"z"``.
+        """
         z = cap["z"][layer]
         z = z.reshape(*z.shape[:-1], runner.n_heads, -1)[..., h, :]
         return (z - mean.to(z.device)) @ w_o.T.to(z.device)
@@ -296,6 +273,9 @@ def parallel_residual(runner: NeuronHookRunner) -> bool:
     """True when attention and the MLP read the same residual stream (GPT-NeoX, GPT-J, Phi).
 
     Then a layer's MLP doesn't read its own layer's heads.
+
+    Args:
+        runner: Model runner whose model config is inspected for parallel blocks.
     """
     config = getattr(runner.model, "config", None)
     if getattr(config, "use_parallel_residual", False):
@@ -308,6 +288,10 @@ def _upstream_layers(t: Target, parallel: bool = False) -> tuple[range, range]:
 
     In a ``parallel`` block (:func:`parallel_residual`), the MLP reads
     the stream before its own layer's attention, so that layer's heads are not upstream.
+
+    Args:
+        t: Wiring target specifying the read site and layer.
+        parallel: Whether attention and MLP run in parallel on the same block input.
     """
     if t.site == "mlp_out":
         return range(t.layer, t.layer + 1), range(0)
@@ -322,59 +306,28 @@ def _downstream_layers(runner: NeuronHookRunner, t: Target) -> tuple[range, rang
     """Layers of the neurons and heads that read after ``t`` writes.
 
     A head's own layer's MLP reads it, unless the block is parallel.
+
+    Args:
+        runner: Model runner supplying the layer count and block layout.
+        t: Wiring target specifying the write layer and site.
     """
     same = t.writes_after_attention and not parallel_residual(runner)
     first = t.layer if same else t.layer + 1
     return range(first, runner.n_layers), range(t.layer + 1, runner.n_layers)
 
 
-# -- ranking --------------------------------------------------------------------------------
-
-
-def _top(
-    kind: str, scores: Sequence[tuple[int, torch.Tensor]], channels: Sequence[str], k: int
-) -> list[WiringEdge]:
-    """The ``k`` units of largest |weight| from ``(layer, [units, channels])`` blocks."""
-    if not scores:
-        return []
-    layers = torch.cat([torch.full((s.shape[0],), layer) for layer, s in scores])
-    units = torch.cat([torch.arange(s.shape[0]) for _, s in scores])
-    values = torch.cat([s.float().cpu() for _, s in scores])
-    pick = values.abs().argmax(-1, keepdim=True)
-    weight = values.gather(-1, pick).squeeze(-1)
-    order = weight.abs().argsort(descending=True, stable=True)[:k]
-    named = len(channels) > 1 or channels[0] != ""
-    return [
-        WiringEdge(
-            kind=kind,
-            layer=int(layers[i]),
-            index=int(units[i]),
-            weight=round(float(weight[i]), 6),
-            channels=(
-                {c: round(float(v), 6) for c, v in zip(channels, values[i], strict=True)}
-                if named
-                else {}
-            ),
-        )
-        for i in order.tolist()
-    ]
-
-
 # -- from the weights -----------------------------------------------------------------------
-
-
-def _read_vectors(read: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
-    """Return how much a read ``[m, d]`` picks up of each vector in ``x`` ``[n, d]``.
-
-    The result is signed for a vector read (``m = 1``), else the norm of what it reads.
-    """
-    projected = x @ read.T  # [n, m]
-    return projected[:, 0] if read.shape[0] == 1 else projected.norm(dim=-1)
 
 
 @torch.no_grad()
 def weight_wiring(runner: NeuronHookRunner, unit: Unit, *, k: int = 10) -> Wiring:
-    """The unit's top connections by virtual weight; see :class:`Wiring`."""
+    """The unit's top connections by virtual weight; see :class:`Wiring`.
+
+    Args:
+        runner: Model runner supplying model weights and architecture metadata.
+        unit: Auditable unit whose upstream and downstream connections are ranked.
+        k: Maximum number of edges to keep in each direction and unit kind.
+    """
     t = target_of(runner, unit)
     channels = list(t.reads)
     # Unit-normalised reads, so channels with different scales compare.
@@ -404,6 +357,14 @@ def weight_wiring(runner: NeuronHookRunner, unit: Unit, *, k: int = 10) -> Wirin
 
 
 def _upstream_heads(runner: NeuronHookRunner, reads: dict, layers, k: int):
+    """Return the top ``k`` upstream attention heads ranked by virtual OV weight.
+
+    Args:
+        runner: Model runner providing head output and value projection weights.
+        reads: Unit-normalised read matrices by channel for the target unit.
+        layers: Iterable of upstream layer indices to inspect.
+        k: Maximum number of upstream head edges to return.
+    """
     channels = list(reads)
     found = []
     for i in layers:
@@ -416,7 +377,13 @@ def _upstream_heads(runner: NeuronHookRunner, reads: dict, layers, k: int):
 
 
 def _downstream_neurons(runner: NeuronHookRunner, write: torch.Tensor, layers):
-    """Each later layer's neurons' read of ``write``, per channel, and the channel names."""
+    """Each later layer's neurons' read of ``write``, per channel, and the channel names.
+
+    Args:
+        runner: Model runner providing downstream MLP read weights.
+        write: Target unit's write direction ``[d]`` or subspace ``[d, h]``.
+        layers: Iterable of downstream layer indices to inspect.
+    """
     found, channels = [], [""]
     for i in layers:
         later = mlp_reads(runner, i)
@@ -430,37 +397,16 @@ def _downstream_neurons(runner: NeuronHookRunner, write: torch.Tensor, layers):
 
 
 def _downstream_heads(runner: NeuronHookRunner, write: torch.Tensor, layers, k: int):
+    """Return the top ``k`` downstream attention heads ranked by QKV read of ``write``.
+
+    Args:
+        runner: Model runner providing downstream attention QKV read weights.
+        write: Target unit's write direction ``[d]`` or subspace ``[d, h]``.
+        layers: Iterable of downstream layer indices to inspect.
+        k: Maximum number of downstream head edges to return.
+    """
     found = []
     for i in layers:
         qkv = attention_reads(runner, i)
         found.append((i, torch.stack([(qkv[c] @ write).flatten(1).norm(dim=-1) for c in QKV], -1)))
     return _top("attn_head", found, list(QKV), k)
-
-
-# -- from activations -----------------------------------------------------------------------
-
-
-def _mlp_activations(runner: NeuronHookRunner, layer: int, x: torch.Tensor) -> torch.Tensor:
-    """``layer``'s neuron activations for residual-stream inputs ``x`` ``[..., d_model]``."""
-    norm = _norm(runner.layers[layer], PRE_MLP_NORM_PATHS)
-    captured: list[torch.Tensor] = []
-    handle = runner.down_proj(layer).register_forward_pre_hook(
-        lambda _m, args: captured.append(args[0])
-    )
-    try:
-        runner.mlp(layer)(norm(x) if norm is not None else x)
-    finally:
-        handle.remove()
-    return captured[-1]
-
-
-def _mlp_read_point(runner: NeuronHookRunner, layer: int) -> nn.Module:
-    """The module whose input is the residual stream ``layer``'s MLP reads."""
-    return _norm(runner.layers[layer], PRE_MLP_NORM_PATHS) or runner.mlp(layer)
-
-
-def _attn_read_point(runner: NeuronHookRunner, layer: int) -> nn.Module:
-    norm = _norm(runner.layers[layer], PRE_ATTN_NORM_PATHS)
-    if norm is None:
-        raise ArchitectureNotSupportedError("Could not find the norm before attention")
-    return norm

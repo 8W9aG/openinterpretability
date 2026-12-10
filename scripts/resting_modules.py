@@ -8,7 +8,16 @@ from torch import nn
 
 
 class Activation(nn.Module):
-    """The MLP's activation, with an optional fixed resting level for each neuron."""
+    """The MLP's activation, with an optional fixed resting level for each neuron.
+
+    Args:
+        name: The activation function name.
+        fixed_rest: The fixed pre-activation mean, or None for no fixed centring.
+        learned_width: The width for a learned resting bias, or None when unused.
+        leaky_slope: The negative slope for ``leaky_relu``.
+        output_shift: A constant offset added to the activation output.
+        centre_output: Subtract each neuron's batch mean from the output.
+    """
 
     def __init__(
         self,
@@ -52,7 +61,11 @@ class Activation(nn.Module):
         self.learned_rest = nn.Parameter(torch.zeros(learned_width)) if learned_width else None
 
     def forward(self, h: torch.Tensor) -> torch.Tensor:
-        """Return the activation of ``h``, ``[batch, seq, width]``."""
+        """Return the activation of ``h``, ``[batch, seq, width]``.
+
+        Args:
+            h: The pre-activation tensor, ``[batch, seq, width]``.
+        """
         if self.fixed_rest is not None:
             # The batch's mean holds for evaluation too, because a batch has about 4,000
             # tokens. The gradient passes through the mean, as in batch normalisation.
@@ -82,14 +95,25 @@ class Activation(nn.Module):
         return out
 
     def _correlate(self, grad: torch.Tensor, output: torch.Tensor) -> None:
-        """Keep the correlation over tokens of dL/da with a, for each neuron."""
+        """Keep the correlation over tokens of dL/da with a, for each neuron.
+
+        Args:
+            grad: The output gradient ``dL/da``, ``[batch, seq, width]``.
+            output: The activation output ``a``, ``[batch, seq, width]``.
+        """
         grad = grad - grad.mean((0, 1))
         output = output - output.mean((0, 1))
         norm = (grad.square().sum((0, 1)) * output.square().sum((0, 1))).sqrt()
         self.output_correlation = (grad * output).sum((0, 1)) / norm.clamp_min(1e-30)
 
     def _split_spread(self, grad: torch.Tensor, centred: torch.Tensor, where: torch.Tensor):
-        """Keep the spread term split by the bin of h, one row per bin."""
+        """Keep the spread term split by the bin of h, one row per bin.
+
+        Args:
+            grad: The output gradient ``dL/da``, ``[batch, seq, width]``.
+            centred: The centred activation slope ``a'(h) - mean(a'(h))``.
+            where: The bin index of each token's ``h``.
+        """
         push = -grad
         product = (push - push.mean((0, 1))) * centred
         index = where.reshape(-1, product.shape[-1])
@@ -111,14 +135,22 @@ class Activation(nn.Module):
         return out.scatter_add_(0, index, values.reshape(-1, values.shape[-1]))
 
     def _slope(self, h: torch.Tensor) -> torch.Tensor:
-        """Return the slope a'(h) on each element, in a graph of its own."""
+        """Return the slope a'(h) on each element, in a graph of its own.
+
+        Args:
+            h: The pre-activation tensor, ``[batch, seq, width]``.
+        """
         with torch.enable_grad():
             h = h.clone().requires_grad_(True)
             (slope,) = torch.autograd.grad(self._shape(h).sum(), h)
         return slope
 
     def _shape(self, h: torch.Tensor) -> torch.Tensor:
-        """Return the activation function of ``h``, with no centring."""
+        """Return the activation function of ``h``, with no centring.
+
+        Args:
+            h: The pre-activation tensor, ``[batch, seq, width]``.
+        """
         if self.name == "gelu":
             return nn.functional.gelu(h)
         if self.name == "gelu_new":  # the tanh form of GELU that GPT-2 small uses
@@ -139,14 +171,22 @@ class Activation(nn.Module):
 
 
 class CentredNorm(nn.Module):
-    """A LayerNorm whose input is first centred over the batch's tokens."""
+    """A LayerNorm whose input is first centred over the batch's tokens.
+
+    Args:
+        norm: The underlying normalization module to wrap.
+    """
 
     def __init__(self, norm: nn.Module) -> None:
         super().__init__()
         self.norm = norm
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """Return the norm of ``x``, ``[batch, seq, d_model]``, less its mean over tokens."""
+        """Return the norm of ``x``, ``[batch, seq, d_model]``, less its mean over tokens.
+
+        Args:
+            x: The input tensor, ``[batch, seq, d_model]``.
+        """
         return self.norm(x - x.mean((0, 1), keepdim=True))
 
 
@@ -200,7 +240,7 @@ def centre_norms(model, spec: str) -> None:
         model.transformer.ln_f = CentredNorm(model.transformer.ln_f)
 
 
-def parallel_forward(
+def parallel_forward(  # noqa: D417  (replaces a method; check_docstring_args skips self)
     self,
     hidden_states,
     past_key_values=None,
@@ -210,7 +250,17 @@ def parallel_forward(
     use_cache=False,
     **kwargs,
 ):
-    """Run a GPT-2 block with GPT-NeoX's parallel residual: x + attn(ln_1(x)) + mlp(ln_2(x))."""
+    """Run a GPT-2 block with GPT-NeoX's parallel residual: x + attn(ln_1(x)) + mlp(ln_2(x)).
+
+    Args:
+        hidden_states: The block input tensor, ``[batch, seq, d_model]``.
+        past_key_values: Cached key and value tensors for attention.
+        attention_mask: The mask tensor for attention scores.
+        encoder_hidden_states: Unused encoder state kept for GPT-2 forward compatibility.
+        encoder_attention_mask: Unused encoder mask kept for GPT-2 forward compatibility.
+        use_cache: Return updated key and value caches when true.
+        **kwargs: Extra keyword arguments forwarded to the attention module.
+    """
     attn, _ = self.attn(
         self.ln_1(hidden_states),
         past_key_values=past_key_values,
@@ -295,7 +345,12 @@ def rotary_hook(n_head: int, dims: int, base: float):
 
 
 def warmup(optimizer: torch.optim.Optimizer, steps: int):
-    """Return a schedule that grows the learning rate linearly over ``steps``, or None."""
+    """Return a schedule that grows the learning rate linearly over ``steps``, or None.
+
+    Args:
+        optimizer: The optimizer whose learning rate to schedule.
+        steps: The number of warmup steps, or 0 for no schedule.
+    """
     if not steps:
         return None
     return torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: min(1.0, (step + 1) / steps))

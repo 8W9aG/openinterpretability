@@ -67,7 +67,11 @@ def with_pages(pending: Iterable[Pending], pages: Set[str]) -> list[Pending]:
 
 
 def parse(pr: dict) -> Pending | None:
-    """A PR from ``gh pr list --json``, or None if its branch names no unit."""
+    """A PR from ``gh pr list --json``, or None if its branch names no unit.
+
+    Args:
+        pr: One pull-request dictionary returned by ``gh pr list --json``.
+    """
     found = BRANCH.match(str(pr.get("headRefName")))
     if found is None or pr.get("isCrossRepository", True):
         return None

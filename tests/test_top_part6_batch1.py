@@ -140,6 +140,7 @@ def test_head_sisters_verified_heads_measure_pair_rows_and_run(tmp_path, record,
 
     monkeypatch.setattr(head_sisters, "measure", spy_measure)
     monkeypatch.setattr(head_sisters, "pair_rows", spy_pair)
+    monkeypatch.setattr(head_sisters, "null_hits", lambda a, b, shifts: [[0]])
     out_file = tmp_path / "deep" / "nested" / "sisters.jsonl"
     wrote = head_sisters.head_sisters(
         [h_rec1, h_rec2, h_rec3],

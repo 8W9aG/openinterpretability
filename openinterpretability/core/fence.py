@@ -32,11 +32,19 @@ FENCE_RULE = (
 
 
 def fence_id(text: str) -> str:
-    """Return the ID of the fence around ``text``: the start of its SHA-256 in hex."""
+    """Return the ID of the fence around ``text``: the start of its SHA-256 in hex.
+
+    Args:
+        text: Untrusted text whose content hash sets the fence ID.
+    """
     return hashlib.sha256(text.encode()).hexdigest()[:ID_CHARS]
 
 
 def fence(text: str) -> str:
-    """Return ``text`` between an opening and a closing fence line, with no newline after."""
+    """Return ``text`` between an opening and a closing fence line, with no newline after.
+
+    Args:
+        text: Untrusted text to wrap as fenced prompt data.
+    """
     tag = f"{FENCE_TAG}-{fence_id(text)}"
     return f"<{tag}>\n{text}\n</{tag}>"

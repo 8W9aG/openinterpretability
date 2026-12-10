@@ -234,15 +234,44 @@ def test_scan_with_an_api_proposer_is_one_step(kind, once):
     "audit, note",
     [(None, draw_steps._STOPPED_CHOSEN), ("--model m --random", draw_steps._STOPPED)],
 )
-def test_scan_with_an_external_proposer_is_three_steps(audit, note):
-    scan, agent, submit = draw_steps._scan(_scan_draw("revise", audit), "x", "c", None, "s.json")
+def test_scan_with_an_external_proposer_includes_mock_review_step(audit, note):
+    scan, agent, mock, submit = draw_steps._scan(
+        _scan_draw("revise", audit), "x", "c", None, "s.json"
+    )
     assert (scan.title, scan.note) == (f"Scan ({draw_steps._SLOW})", note)
     assert scan.commands[0].endswith("--evidence-out x/ev.json")
     assert agent.title == "Ask `neuron-proposer` to answer x/ev.prompt.md, then record its cost"
     assert "--answer x/ev.hypothesis.json" in agent.commands[0]
+    assert mock.title == "Mock-review the draft before submitting (at most 2 rounds)"
+    assert mock.commands == [
+        "uv run open-interpretability review --evidence x/ev.json "
+        "--hypothesis x/ev.hypothesis.json --emit-prompt x/mock/round-1.prompt.md",
+        "uv run open-interpretability usage <mock reviewer agent ID> "
+        "--answer x/mock/round-1.probes.json",
+        "uv run open-interpretability measure x/ev.json --probes x/mock/round-1.probes.json",
+    ]
+    assert mock.note == (
+        "Start `neuron-reviewer` with `model: haiku` on x/mock/round-1.prompt.md only "
+        "(it sees no activations). Measure its probes above. If specificity or sensitivity "
+        "misses its gate, send the failed probes to `neuron-proposer` with SendMessage to "
+        "revise x/ev.hypothesis.json, then run round 2 (at most 2 rounds). Never give the "
+        "mock probes to the real reviewer."
+    )
     assert submit.title == "Submit the hypothesis"
     assert submit.commands[0].startswith("uv run open-interpretability audit --evidence x/ev.json")
     assert "--supersedes wiki/r.json --out s.json" in submit.commands[0]
+    assert submit.note == (
+        "If the mock reviewer ran, add --mock-probes <path> (repeat per round) and "
+        "--mock-reviewer-model external/<mock reviewer model ID> so provenance.costs records it."
+    )
+
+
+def test_sister_study_skips_mock_review_step():
+    scan, agent, submit = draw_steps._scan(_scan_draw("sister"), "x", "c", None, "s.json")
+    assert scan.title.startswith("Scan")
+    assert agent.title.startswith("Ask `neuron-proposer`")
+    assert submit.title == "Submit the hypothesis"
+    assert submit.note == ""
 
 
 def test_steps_passes_judge_model_to_verify_for_scan_and_independent_review():

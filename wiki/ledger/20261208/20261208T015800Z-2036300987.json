@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-08T01:58:00Z","seed":2036300987,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L17/N2856-negative","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 17 --neuron 2856 --pole negative --selection attribution","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.1"}

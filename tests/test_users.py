@@ -130,6 +130,15 @@ def test_logins_that_are_not_handles_are_dropped(monkeypatch, login):
     assert users.pr_authors({1}, "o/r") == {}
 
 
+def test_contributor_problem_rejects_emails_with_exact_message():
+    from openinterpretability.core.contributors import contributor_problem
+
+    assert (
+        contributor_problem("a@b.c")
+        == "a contributor is a public handle (e.g. a GitHub username), never an email"
+    )
+
+
 def test_a_user_page_shows_the_ten_most_recent_experiments(tmp_path, record):
     records = [later(record, hours) for hours in range(12)]
     compile_site(records, tmp_path, users={record_ref(r): "bob" for r in records})

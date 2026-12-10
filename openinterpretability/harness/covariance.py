@@ -27,7 +27,11 @@ from openinterpretability.harness.hooks import Inputs, NeuronHookRunner, isolate
 
 
 class CovarianceAccumulator:
-    """Streaming Pearson correlation between one target series and every layer neuron."""
+    """Streaming Pearson correlation between one target series and every layer neuron.
+
+    Args:
+        width: Number of neurons in the tracked MLP layer.
+    """
 
     def __init__(self, width: int) -> None:
         self.n = 0
@@ -38,7 +42,12 @@ class CovarianceAccumulator:
         self.sxy = torch.zeros(width, dtype=torch.float64)
 
     def update(self, target: torch.Tensor, layer_acts: torch.Tensor) -> None:
-        """``target`` is [n] pole strengths; ``layer_acts`` is [n, width] raw activations."""
+        """``target`` is [n] pole strengths; ``layer_acts`` is [n, width] raw activations.
+
+        Args:
+            target: Pole strengths of shape ``[n]`` for the target neuron.
+            layer_acts: Raw layer activations of shape ``[n, width]``.
+        """
         x, y = target.double(), layer_acts.double()
         self.n += x.numel()
         self.sx += float(x.sum())
@@ -66,6 +75,12 @@ class PartnerSearch:
       for partner base rates, 99th-percentile "active" thresholds and Spearman;
     * the ``top_k`` tokens where the target is strongest, which hold the target's
       active regime. It is rare, so a uniform sample would barely contain it.
+
+    Args:
+        width: Number of neurons in the tracked MLP layer.
+        reservoir: Maximum number of tokens kept in the uniform reservoir sample.
+        top_k: Number of strongest target-pole tokens kept for co-activation lift.
+        seed: Seed for reproducible reservoir sampling.
     """
 
     def __init__(self, width: int, *, reservoir: int = 8192, top_k: int = 2048, seed: int = 0):
@@ -84,6 +99,11 @@ class PartnerSearch:
 
         ``ids`` are the tokens' ids, for each partner's top tokens (#3240). Without them,
         partners have no top tokens.
+
+        Args:
+            target: Pole strengths of shape ``[n]`` for the target neuron.
+            layer_acts: Raw layer activations of shape ``[n, width]``.
+            ids: Optional token IDs aligned with ``target``, for partner top tokens.
         """
         target, rows = target.float(), layer_acts.half()
         ids = torch.full((target.numel(),), -1, dtype=torch.long) if ids is None else ids.long()
@@ -115,7 +135,11 @@ class PartnerSearch:
 
     @staticmethod
     def _poles(rows: torch.Tensor) -> torch.Tensor:
-        """[n, w] signed activations -> [n, 2w] pole strengths (positive, then negative)."""
+        """[n, w] signed activations -> [n, 2w] pole strengths (positive, then negative).
+
+        Args:
+            rows: Signed layer activations of shape ``[n, width]``.
+        """
         rows = rows.float()
         return torch.cat([rows.clamp(min=0), (-rows).clamp(min=0)], dim=1)
 
@@ -126,6 +150,13 @@ class PartnerSearch:
         """The ``k`` poles with the highest lower-bound co-activation lift, besides ``exclude``.
 
         With ``decode`` (the tokenizer's), each partner gets its top tokens (:func:`_top_tokens`).
+
+        Args:
+            exclude: Target neuron index excluded from partner candidates.
+            active_threshold: Minimum target strength defining the target's active regime.
+            k: Maximum number of partner poles to return.
+            quantile: Reservoir quantile used as each partner's active threshold.
+            decode: Optional tokenizer decode callable for listing partner top tokens.
         """
         if self.res_target.numel() < 3:
             return []
@@ -170,7 +201,15 @@ TOP_TOKENS = 5  # a partner's top tokens shown to the proposer (#3240)
 
 
 def _top_tokens(strength, threshold, ids, decode, n: int = TOP_TOKENS) -> list[str]:
-    """A partner's ``n`` strongest distinct tokens in the reservoir, above ``threshold``."""
+    """A partner's ``n`` strongest distinct tokens in the reservoir, above ``threshold``.
+
+    Args:
+        strength: Partner pole strengths across reservoir tokens.
+        threshold: Minimum strength required for a token to qualify.
+        ids: Token IDs aligned with ``strength``.
+        decode: Tokenizer decode callable, or ``None`` to return an empty list.
+        n: Maximum number of distinct top tokens to return.
+    """
     if decode is None or not len(ids) or bool((ids < 0).all()):
         return []
     out: list[str] = []
@@ -189,7 +228,13 @@ def _top_tokens(strength, threshold, ids, decode, n: int = TOP_TOKENS) -> list[s
 
 
 def wilson_lower(successes: torch.Tensor, n: int, z: float = 1.96) -> torch.Tensor:
-    """Lower bound of the Wilson score interval for a binomial proportion."""
+    """Lower bound of the Wilson score interval for a binomial proportion.
+
+    Args:
+        successes: Count of co-active events per partner pole.
+        n: Total number of active target tokens.
+        z: Normal quantile for the confidence bound (1.96 for 95%).
+    """
     p = successes / n
     centre = p + z * z / (2 * n)
     margin = z * torch.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
@@ -197,11 +242,52 @@ def wilson_lower(successes: torch.Tensor, n: int, z: float = 1.96) -> torch.Tens
 
 
 def _column_quantile(x: torch.Tensor, q: float, chunk: int = 1024) -> torch.Tensor:
-    """Per-column nearest-rank quantile; chunked because torch.quantile caps input size."""
+    """Per-column nearest-rank quantile; chunked because torch.quantile caps input size.
+
+    Args:
+        x: Two-dimensional tensor whose column quantiles are computed.
+        q: Quantile level in ``[0, 1]``.
+        chunk: Number of columns processed per ``kthvalue`` slice.
+    """
     k = max(1, min(x.shape[0], round(q * (x.shape[0] - 1)) + 1))
     return torch.cat(
         [x[:, i : i + chunk].kthvalue(k, dim=0).values for i in range(0, x.shape[1], chunk)]
     )
+
+
+def _ablation_hook(
+    neuron_idx: int,
+    pole: Pole,
+    partner_idx: torch.Tensor,
+    means: torch.Tensor | None,
+    target: bool,
+    others: bool,
+) -> Callable:
+    """Build a layer hook that ablates the target pole, its partners, or both.
+
+    Args:
+        neuron_idx: Index of the target neuron in the layer.
+        pole: Pole of the target neuron to zero-ablate.
+        partner_idx: Tensor of partner neuron indices to mean-ablate.
+        means: Mean activations for ``partner_idx``, or ``None`` when there are no partners.
+        target: Whether to zero-ablate the target pole.
+        others: Whether to mean-ablate ``partner_idx``.
+    """
+
+    def fn(act: torch.Tensor) -> torch.Tensor:
+        """Return a copy of ``act`` with the requested ablations applied.
+
+        Args:
+            act: Layer activation tensor during the forward pass.
+        """
+        act = act.clone()
+        if target:
+            act[..., neuron_idx] -= isolate_pole(act[..., neuron_idx], pole)
+        if others and means is not None:
+            act[..., partner_idx] = means.to(act.dtype)
+        return act
+
+    return fn
 
 
 @torch.no_grad()
@@ -221,6 +307,14 @@ def joint_ablation(
     Each prompt runs alone. A batch pads every prompt to the longest, and its logits are
     prompts × longest × vocabulary. For 17 prompts, one of them 577 tokens long, that was
     about 5.5 GB per copy at Qwen2.5's 151,936 tokens. Alone, a prompt costs its own length.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        prompts: Single prompt or sequence of prompts to evaluate.
+        layer: MLP layer index containing the target and its partners.
+        neuron_idx: Index of the target neuron in ``layer``.
+        pole: Pole of the target neuron to ablate.
+        partners: Indices of partner neurons in ``layer`` to mean-ablate.
     """
     from openinterpretability.harness.layer_major import map_layer_major
 
@@ -235,20 +329,12 @@ def joint_ablation(
         )  # fmt: skip
         means = torch.cat(rows).mean(0)
 
-    def ablate(target: bool, others: bool) -> Callable:
-        def fn(act: torch.Tensor) -> torch.Tensor:
-            act = act.clone()
-            if target:
-                act[..., neuron_idx] -= isolate_pole(act[..., neuron_idx], pole)
-            if others and means is not None:
-                act[..., partner_idx] = means.to(act.dtype)
-            return act
-
-        return fn
-
-    fns = {"single": ablate(True, False), "joint": ablate(True, True)}
+    fns = {
+        "single": _ablation_hook(neuron_idx, pole, partner_idx, means, True, False),
+        "joint": _ablation_hook(neuron_idx, pole, partner_idx, means, True, True),
+    }
     if len(partners):
-        fns["partners"] = ablate(False, True)
+        fns["partners"] = _ablation_hook(neuron_idx, pole, partner_idx, means, False, True)
     kl = _kl_means(runner, encoded, fns, layer)
     kl_single, kl_partners, kl_joint = kl["single"], kl.get("partners", 0.0), kl["joint"]
     ratio = (kl_joint - kl_partners) / kl_single if kl_single > 1e-9 else None
@@ -272,6 +358,12 @@ def _kl_means(
     (:func:`~openinterpretability.harness.memory.stream_rows`). It also runs its prompts at once
     (:func:`~openinterpretability.harness.layer_major.map_layer_major`). Otherwise each is its own
     pass, one after another.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        encoded: Pre-encoded single-prompt inputs.
+        fns: Mapping from ablation name to its layer intervention hook.
+        layer: MLP layer index where hooks are applied.
     """
     from openinterpretability.harness.layer_major import map_layer_major
     from openinterpretability.harness.memory import stream_rows
@@ -279,7 +371,11 @@ def _kl_means(
     variants: list[str | None] = [None, *fns]  # None is the clean run, so it comes first
 
     def prompt_kls(enc: dict) -> tuple[dict[str, float], int]:
-        """One prompt's summed KL per ablation, and its token count."""
+        """One prompt's summed KL per ablation, and its token count.
+
+        Args:
+            enc: Single pre-encoded prompt dictionary.
+        """
         rows = stream_rows(runner, enc["input_ids"].shape[1], 1, logits=True)
         sums, clean, tokens = dict.fromkeys(fns, 0.0), None, 0
         for start in range(0, len(variants), rows):
@@ -300,10 +396,23 @@ def _kl_means(
 
 
 def _variant_log_probs(runner, enc: dict, chunk, fns: dict[str, Callable], layer: int):
-    """One pass with a row per entry of ``chunk``: clean (``None``) or ablated by ``fns``."""
+    """One pass with a row per entry of ``chunk``: clean (``None``) or ablated by ``fns``.
+
+    Args:
+        runner: Hook runner wrapping the model under test.
+        enc: Single pre-encoded prompt dictionary.
+        chunk: Sequence of variant names (``None`` for clean) run in one batch.
+        fns: Mapping from ablation name to its layer intervention hook.
+        layer: MLP layer index where hooks are applied.
+    """
     batch = {k: v.repeat(len(chunk), *[1] * (v.dim() - 1)) for k, v in enc.items()}
 
     def per_row(act: torch.Tensor) -> torch.Tensor:
+        """Apply each chunk variant's ablation hook to its corresponding batch row.
+
+        Args:
+            act: Batched layer activation tensor with one row per entry in ``chunk``.
+        """
         rows = [
             act[i : i + 1] if name is None else fns[name](act[i : i + 1])
             for i, name in enumerate(chunk)
@@ -321,7 +430,11 @@ _KL_BLOCK = 64
 
 
 def _log_probs(logits: torch.Tensor) -> torch.Tensor:
-    """``log_softmax(logits.float(), -1)``, computed in place one block at a time."""
+    """``log_softmax(logits.float(), -1)``, computed in place one block at a time.
+
+    Args:
+        logits: Raw model output logits whose last dimension is vocabulary size.
+    """
     logits = logits.float()
     for row in logits.flatten(0, -2).split(_KL_BLOCK):
         row -= row.logsumexp(1, keepdim=True)
@@ -329,7 +442,12 @@ def _log_probs(logits: torch.Tensor) -> torch.Tensor:
 
 
 def _kl_sum(ablated: torch.Tensor, clean: torch.Tensor) -> float:
-    """``KL(clean ‖ ablated)`` summed over positions, one block at a time."""
+    """``KL(clean ‖ ablated)`` summed over positions, one block at a time.
+
+    Args:
+        ablated: Log-probabilities from the ablated run.
+        clean: Log-probabilities from the unablated run.
+    """
     return sum(
         float(F.kl_div(a, c, log_target=True, reduction="sum"))
         for a, c in zip(ablated.split(_KL_BLOCK), clean.split(_KL_BLOCK), strict=True)

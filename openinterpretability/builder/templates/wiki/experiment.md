@@ -50,6 +50,9 @@
 {% if hp.ov_lens %}
 - **OV lens** (weights only, {{ hp.ov_lens.tokens }} random tokens; reported, not gated): copying score {{ "{:+.2f}".format(hp.ov_lens.copying_score) }}, own token in the top {{ hp.ov_lens.k }} {{ hp.ov_lens.copy_share | num(2) }}, in the bottom {{ hp.ov_lens.k }} {{ hp.ov_lens.suppression_share | num(2) }}, median own rank {{ hp.ov_lens.median_rank }}
 {% endif %}
+{% if hp.clusters %}
+- **Top-pair clusters** ({{ hp.clusters.pairs }} top (query, key) pairs; best k-means silhouette, against the 95th percentile of a one-cloud null; reported, not gated): {% for s in hp.clusters.scores %}{{ s.vectors | upper }} {{ s.score | num(2) }} (null {{ s.null | num(2) }}){{ ", " if not loop.last }}{% endfor %}. {% if hp.clusters.clustered %}{{ hp.clusters.clustered | upper }} splits into {{ hp.clusters.clusters | length }} clusters of {{ hp.clusters.clusters | map(attribute="size") | join(", ") }} pairs{% else %}No set splits above its null{% endif %}
+{% endif %}
 {% endif %}
 {% if sub.dictionary_profile %}
 {% set dp = sub.dictionary_profile %}
@@ -171,8 +174,17 @@ Neutral prompts continued greedily for up to {{ st.max_new_tokens }} tokens with
 {% for s in st.samples %}
 | {{ s.prompt | cell }} | {{ s.ablated | cell }} | {{ s.baseline | cell }} |{% for text in s.clamped %} {{ text | cell }} |{% endfor %}
 
+{% if s.control %}
+| ↳ control | | |{% for text in s.control %} {{ text | cell }} |{% endfor %}
+
+{% endif %}
 {% endfor %}
 
+{% if st.control %}
+{% set ctl = st.control %}
+**Matched random control.** A random {{ "neuron in the same layer (N%d)" | format(ctl.control_neuron) if ctl.control_neuron is not none else "direction with the norm of the latent's decoder row" }}, seed {{ ctl.seed }}, clamped to the same value on the same prompts (the ↳ control rows). Next-token KL(baseline ‖ clamped) after each prompt, averaged over the prompts, in nats: {% for m in st.multiples %}×{{ "%g" | format(m) }} unit {{ ctl.unit_kl[loop.index0] | num(3) }}, control {{ ctl.control_kl[loop.index0] | num(3) }}{{ "; " if not loop.last }}{% endfor %}.
+
+{% endif %}
 {% endif %}
 {% if sub.wordnet_specificity %}
 {% set sp = sub.wordnet_specificity %}

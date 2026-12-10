@@ -102,7 +102,7 @@ class KeptSets:
         """
         if abs(self.clean - self.ablated) <= 1e-9:
             return [None] * len(sets)  # skip building masks that can't give a value
-        return self.raw_masks(self.masks(sets)) if sets else []
+        return self._raw_rows((), sets)
 
     def raw_add(self, prefix: Sequence, extras: Sequence[Sequence]) -> list[float | None]:
         """The raw coverage of ``[*prefix, *extra]`` for each ``extra``, skipping exact no-ops.
@@ -138,10 +138,27 @@ class KeptSets:
             ):
                 active_idx.append(i)
                 active_sets.append(units)
-        if active_sets:
-            found = self.raw_masks(self._mask_rows(prefix, active_sets))
-            for idx, val in enumerate(found):
-                out[active_idx[idx]] = val
+        for idx, val in zip(active_idx, self._raw_rows(prefix, active_sets), strict=True):
+            out[idx] = val
+        return out
+
+    def _raw_rows(self, prefix: Sequence, sets: Sequence[Sequence]) -> list[float | None]:
+        """The raw coverage of ``[*self.explained, *prefix, *row]`` for each row of ``sets``.
+
+        The masks of one batch are made at a time (#8340). A row's masks are
+        ``layers × width`` for each pole. When the masks of all rows are made first, a scan
+        of every candidate on Qwen2.5-1.5B needs tens of GB.
+
+        Args:
+            prefix: Units kept in every row besides ``self.explained``.
+            sets: Per-row extra units.
+
+        Returns:
+            Each row's raw coverage, in the order of ``sets``.
+        """
+        out: list[float | None] = []
+        for start in range(0, len(sets), self.batch):
+            out += self.raw_masks(self._mask_rows(prefix, sets[start : start + self.batch]))
         return out
 
     def _capture_hook(

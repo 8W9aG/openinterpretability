@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-06T15:50:43Z","seed":400648867,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L3/N8036-positive","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --random --seed 365409855","pole_forced":false,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

@@ -37,16 +37,29 @@ RECENT_PER_USER = 10  # rows in each list of a user's page
 
 
 def _slug(name: str) -> str:
+    """Turn a model name into a URL-safe page slug.
+
+    Args:
+        name: The raw or canonical model name to normalize.
+    """
     return re.sub(r"[^a-z0-9._]+", "-", name.lower()).strip("-") or "unknown"
 
 
 def agent_slug(model: str) -> str:
-    """The agent page's name: ``external/deepseek-flash[1m]`` → ``deepseek-flash``."""
+    """The agent page's name: ``external/deepseek-flash[1m]`` → ``deepseek-flash``.
+
+    Args:
+        model: The recorded or canonical agent model name.
+    """
     return _slug(canonical_agent(model))
 
 
 def agent_href(model: str) -> str:
-    """The agent page of ``model``, by its canonical name."""
+    """The agent page of ``model``, by its canonical name.
+
+    Args:
+        model: The recorded or canonical agent model name.
+    """
     return f"agents/{agent_slug(model)}.html"
 
 
@@ -54,6 +67,9 @@ def legacy_href(model: str) -> str:
     """Return the page that a recorded spelling had before spellings were merged.
 
     For example, ``external/deepseek-flash[1m]`` → ``agents/external-deepseek-flash-1m.html``.
+
+    Args:
+        model: The unmerged recorded spelling of the agent model name.
     """
     return f"agents/{_slug(model)}.html"
 
@@ -119,7 +135,11 @@ class AgentView:
 
 
 def _roles_of(e: Experiment) -> dict[str, str]:
-    """``role → model`` for the agents behind one (reviewed) experiment, as recorded."""
+    """``role → model`` for the agents behind one (reviewed) experiment, as recorded.
+
+    Args:
+        e: The reviewed experiment whose proposer, reviewer and judge models to read.
+    """
     sub, verdict = e.record.submission, e.record.verdict
     roles = {"proposer": sub.submitting_agent_model, "reviewer": verdict.reviewer_agent_model}
     if verdict.explanation_scores and verdict.explanation_scores.judge_model:
@@ -127,26 +147,38 @@ def _roles_of(e: Experiment) -> dict[str, str]:
     return roles
 
 
+def _ensure_agent(agents: dict[str, AgentView], model: str) -> AgentView:
+    """Return ``model``'s canonical :class:`AgentView` and record its spelling.
+
+    Args:
+        agents: Existing agent views keyed by canonical model name, updated in place.
+        model: The recorded agent model name from a submission, verdict or cost row.
+    """
+    name = canonical_agent(model)
+    view = agents.setdefault(name, AgentView(name, agent_href(name)))
+    view.spellings.add(model)
+    return view
+
+
 def agents_view(experiments: Sequence[Experiment]) -> list[AgentView]:
-    """One view per agent model, most experiments first."""
+    """One view per agent model, most experiments first.
+
+    Args:
+        experiments: Every reviewed experiment in the registry.
+    """
     agents: dict[str, AgentView] = {}
     involved: dict[str, list[tuple[Experiment, list[str]]]] = {}
-
-    def agent(model: str) -> AgentView:
-        name = canonical_agent(model)
-        view = agents.setdefault(name, AgentView(name, agent_href(name)))
-        view.spellings.add(model)
-        return view
 
     for e in experiments:
         verified = e.record.is_verified
         own = e.record.self_reviewed
         by_model: dict[str, list[str]] = {}
         for role, recorded in _roles_of(e).items():
-            model = agent(recorded).model
+            model = _ensure_agent(agents, recorded).model
             stats = agents[model].roles.setdefault(role, RoleStats(role))
             stats.experiments += 1
             stats.verified += verified
+            # Judge scores run after verdicts, so self-review counts skip judges.
             if role != "judge" and own:
                 stats.self_reviewed += 1
                 stats.self_verified += verified
@@ -156,7 +188,8 @@ def agents_view(experiments: Sequence[Experiment]) -> list[AgentView]:
 
     for row in _costs(experiments):
         if row["agent"] in ROLE_ORDER:
-            agent(row["model"]).roles.setdefault(row["agent"], RoleStats(row["agent"])).costs = row
+            view = _ensure_agent(agents, row["model"])
+            view.roles.setdefault(row["agent"], RoleStats(row["agent"])).costs = row
 
     for model, view in agents.items():
         rows = involved.get(model, [])
@@ -169,7 +202,11 @@ def agents_view(experiments: Sequence[Experiment]) -> list[AgentView]:
 
 
 def _costs(experiments: Sequence[Experiment]) -> list[dict]:
-    """:func:`openinterpretability.core.costs.by_agent` rows, one per role and canonical name."""
+    """:func:`openinterpretability.core.costs.by_agent` rows, one per role and canonical name.
+
+    Args:
+        experiments: Reviewed experiments whose provenance cost rows to aggregate.
+    """
     return by_agent(
         [
             (e.record.verdict.status, e.record.submission.provenance.costs)
@@ -181,6 +218,12 @@ def _costs(experiments: Sequence[Experiment]) -> list[dict]:
 
 
 def _recent_row(e: Experiment, roles: list[str]) -> dict:
+    """Build one table row for an agent or contributor recent-experiments list.
+
+    Args:
+        e: The reviewed experiment to summarize.
+        roles: The roles that the agent held in ``e``, or an empty list for a person.
+    """
     ident = e.record.submission.identifier
     return {
         "e": e,
@@ -193,7 +236,11 @@ def _recent_row(e: Experiment, roles: list[str]) -> dict:
 
 
 def _unit_index(ident) -> int | str:
-    """What follows the kind's prefix in a unit's label: a superposition's id, else its index."""
+    """What follows the kind's prefix in a unit's label: a superposition's id, else its index.
+
+    Args:
+        ident: The submission's unit identifier.
+    """
     return getattr(ident, "superposition_id", ident.index)
 
 
@@ -223,6 +270,9 @@ def contributors_view(experiments: Sequence[Experiment]) -> list[ContributorStat
     (:mod:`openinterpretability.builder.users`). Its reviewer is the verdict's recorded contributor.
     Each list of rows is newest first, and keeps at most :data:`RECENT_PER_USER` rows. The counts
     include every experiment.
+
+    Args:
+        experiments: Every reviewed experiment in the registry.
     """
     people: dict[str, ContributorStats] = {}
     newest = sorted(experiments, key=lambda e: (e.record.verdict.timestamp, e.id), reverse=True)
@@ -246,7 +296,11 @@ def contributors_view(experiments: Sequence[Experiment]) -> list[ContributorStat
 
 
 def legacy_redirects(agents: Sequence[AgentView]) -> dict[str, str]:
-    """``old page → its model's page``, for every recorded spelling whose page moved."""
+    """``old page → its model's page``, for every recorded spelling whose page moved.
+
+    Args:
+        agents: Canonical agent views with all recorded spellings attached.
+    """
     pages = {a.href for a in agents}
     return {
         old: a.href
@@ -257,6 +311,11 @@ def legacy_redirects(agents: Sequence[AgentView]) -> dict[str, str]:
 
 
 def _check_slugs_unique(agents: dict[str, AgentView]) -> None:
+    """Raise :class:`RegistryError` when two canonical models map to one agent page.
+
+    Args:
+        agents: Canonical agent views keyed by canonical model name.
+    """
     seen: dict[str, str] = {}
     for model, view in agents.items():
         other = seen.setdefault(view.href, model)

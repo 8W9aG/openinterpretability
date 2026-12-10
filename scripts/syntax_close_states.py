@@ -44,7 +44,12 @@ L8_POLE = (8, 689, "positive")
 
 
 def closer_ids(runner, count: int) -> int:
-    """Return the id of the one token that is ``count`` closing round brackets."""
+    """Return the id of the one token that is ``count`` closing round brackets.
+
+    Args:
+        runner: The model runner.
+        count: Number of closing round brackets in the token.
+    """
     ids = runner.tokenizer.encode(")" * count)
     if len(ids) != 1:
         raise ValueError(f"{')' * count!r} is not one token")
@@ -52,7 +57,13 @@ def closer_ids(runner, count: int) -> int:
 
 
 def ways_to_close(runner, depth: int, chain: list[int]) -> dict[str, list[int]]:
-    """Return the closer tokens of each way to close ``depth`` brackets."""
+    """Return the closer tokens of each way to close ``depth`` brackets.
+
+    Args:
+        runner: The model runner.
+        depth: Total number of open brackets to close.
+        chain: Closer token ids chosen by the model.
+    """
     pairs = [closer_ids(runner, 2)] * (depth // 2) + [closer_ids(runner, 1)] * (depth % 2)
     fewest = [closer_ids(runner, 4)] * (depth // 4)
     fewest += [closer_ids(runner, depth % 4)] if depth % 4 else []
@@ -69,6 +80,9 @@ def way_rows(runner) -> list[dict]:
 
     The ``model`` way uses the model's own closers. It leaves out items where they close
     too many brackets.
+
+    Args:
+        runner: The model runner.
     """
     rows = []
     for depth in STATE_DEPTHS:
@@ -89,7 +103,12 @@ def way_rows(runner) -> list[dict]:
 
 
 def reader_attention(runner, ids: torch.Tensor) -> torch.Tensor:
-    """Return the attention of L3H5 from the last token to each token of ``ids``."""
+    """Return the attention of L3H5 from the last token to each token of ``ids``.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+    """
     _, layer, head = READER
     block = runner.model.transformer.h[layer]
     store: dict = {}
@@ -106,7 +125,14 @@ def reader_attention(runner, ids: torch.Tensor) -> torch.Tensor:
 
 
 def state_row(runner, depth: int, state: str, items: list[torch.Tensor]) -> dict:
-    """Return the attention, carried push and L8 N689+ strength of one state, as means."""
+    """Return the attention, carried push and L8 N689+ strength of one state, as means.
+
+    Args:
+        runner: The model runner.
+        depth: Number of open brackets in the prompt calls.
+        state: State label, either ``open`` or ``closed``.
+        items: Prompt token id tensors for this state and depth.
+    """
     width = runner.head_dim(0)
     _, layer, head = READER
     to_open, to_close, carried, l8 = 0.0, 0.0, 0.0, 0.0
@@ -132,7 +158,12 @@ def state_row(runner, depth: int, state: str, items: list[torch.Tensor]) -> dict
 @click.option("--results", type=click.Path(path_type=Path), required=True)
 @click.option("--device", default="cpu")
 def main(results, device):
-    """Replace this script's rows of ``results``, and keep the others."""
+    """Replace this script's rows of ``results``, and keep the others.
+
+    Args:
+        results: Output JSONL file path to update.
+        device: Compute device string.
+    """
     runner = _load(MODEL, resolve_device(device), torch.float32, None, None)
     with torch.no_grad():
         rows = way_rows(runner)

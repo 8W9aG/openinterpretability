@@ -96,9 +96,9 @@ def test_no_coverage_when_ablating_every_unit_changes_nothing(monkeypatch):
 
 def test_a_span_just_outside_the_tolerance_gives_a_value(monkeypatch):
     sets = KeptSets.__new__(KeptSets)
-    sets.clean, sets.ablated, sets.explained = -2.0, -2.0 - 1e-8, []
-    empty = lambda found: (torch.zeros(1, len(found), 1),)  # noqa: E731
-    monkeypatch.setattr(sets, "masks", empty, raising=False)
+    sets.clean, sets.ablated, sets.explained, sets.batch = -2.0, -2.0 - 1e-8, [], 256
+    empty = lambda _prefix, found: (torch.zeros(1, len(found), 1),)  # noqa: E731
+    monkeypatch.setattr(sets, "_mask_rows", empty, raising=False)
     monkeypatch.setattr(sets, "_log_probs", lambda masks: [-2.0] * masks[0].shape[1], raising=False)
     assert sets.raw([[]]) == [pytest.approx(1.0)]
     assert sets.raw([]) == []
@@ -146,6 +146,24 @@ def test_one_batch_or_many_give_the_same_values(gpt2):
     one = KeptSets(runner, means, PROMPT, 5, -1, explained=[], batch=len(SETS))
     many = KeptSets(runner, means, PROMPT, 5, -1, explained=[], batch=1)
     assert one.raw(SETS) == pytest.approx(many.raw(SETS), abs=1e-4)  # float32 rounding by batch
+
+
+def test_masks_are_made_one_batch_at_a_time(gpt2, monkeypatch):
+    # The masks of every row at once took tens of GB on Qwen2.5-1.5B (#8340).
+    runner, means = gpt2
+    one = KeptSets(runner, means, PROMPT, 5, -1, explained=[], batch=len(SETS))
+    many = KeptSets(runner, means, PROMPT, 5, -1, explained=[], batch=2)
+    rows, made = [], many._mask_rows
+    monkeypatch.setattr(many, "_mask_rows", lambda p, sets: rows.append(len(sets)) or made(p, sets))
+    assert many.raw(SETS) == pytest.approx(one.raw(SETS), abs=1e-4)
+    assert rows == [2] * (len(SETS) // 2) + [1] * (len(SETS) % 2)
+    rows.clear()
+    prefix = [(1, 0, HEAD)]
+    # A head is always active, so each row runs but [(1, 0, HEAD)], which the prefix keeps.
+    extras = [[(la, h, HEAD)] for la in range(2) for h in range(2)]
+    extras.append([(0, 0, HEAD), (1, 1, HEAD)])
+    assert many.raw_add(prefix, extras) == pytest.approx(one.raw_add(prefix, extras), abs=1e-4)
+    assert rows == [1, 2, 2]  # the base state's one row, then the 4 rows in batches of 2
 
 
 def test_raw_add_matches_raw_and_skips_inactive_or_already_kept_poles(gpt2, monkeypatch):

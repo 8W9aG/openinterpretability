@@ -138,6 +138,10 @@ def blend_shares(name: str, documents: int) -> dict[str, int]:
     """Split ``documents`` among the blend's presets by weight, rounded down.
 
     The remainder goes one each to the presets listed first.
+
+    Args:
+        name: Blend name or alias from :data:`BLENDS` or :data:`BLEND_ALIASES`.
+        documents: Total number of documents to distribute across the blend's presets.
     """
     weights = BLENDS[BLEND_ALIASES.get(name, name)]
     total = sum(weights.values())
@@ -161,6 +165,15 @@ def _sample_preset(
     ``revisions`` overrides the preset's revision, by dataset, and its chat template's
     model commit, by model. With ``detect``, a preset without exact languages or exact
     programming languages gets detected ones.
+
+    Args:
+        preset: Preset key in :data:`openinterpretability.corpus.PRESETS`.
+        documents: Number of documents to sample from ``preset``.
+        seed: Random seed passed to the hub sampler.
+        max_chars: Maximum character length kept per sampled document.
+        code_language: Whether to record programming-language metadata for code presets.
+        revisions: Optional mapping from dataset or model name to a pinned commit SHA.
+        detect: Whether to run language and code detection when exact labels are absent.
     """
     p = PRESETS[preset]
     return _sample_hub(
@@ -205,6 +218,16 @@ def build_blend(
     and check each part separately. ``revisions`` pins datasets to commits, by dataset, and
     chat templates' models to commits, by model. Without it, each preset reads its latest
     commits.
+
+    Args:
+        name: Blend name or alias from :data:`BLENDS` or :data:`BLEND_ALIASES`.
+        out: Output path for the merged corpus JSONL file.
+        documents: Total number of documents to sample across the blend.
+        seed: Random seed shared across each preset sample.
+        max_chars: Maximum character length kept per sampled document.
+        ascii: Whether to escape non-ASCII characters when writing JSONL bytes.
+        revisions: Optional mapping from dataset or model name to a pinned commit SHA.
+        corpus_week: ISO week identifier stored in the corpus sidecar, or ``None``.
     """
     name = BLEND_ALIASES.get(name, name)
     texts: list[str] = []
@@ -217,6 +240,7 @@ def build_blend(
         part, part_labels, source = _sample_preset(
             preset, share, seed, max_chars, code_language, revisions or {}, detect
         )
+        # Hash each preset's JSONL bytes alone so callers can rebuild and check one part.
         sha = hashlib.sha256(jsonl_bytes(part, ascii, part_labels)).hexdigest()
         components.append(CorpusSource(documents=len(part), sha256=sha, ascii=ascii, **source))
         texts += part

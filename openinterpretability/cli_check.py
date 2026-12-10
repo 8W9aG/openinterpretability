@@ -15,7 +15,12 @@ from openinterpretability.cli import cli, wiki_dir_option
     "only the branch's changes unless it also changes files outside the wiki.",
 )
 def check(wiki_dir, base_ref):
-    """Check that every posted experiment has a valid record and wiki page (CI gate)."""
+    """Check that every posted experiment has a valid record and wiki page (CI gate).
+
+    Args:
+        wiki_dir: Path to the experiment archive directory.
+        base_ref: Git ref to diff against, or None to check every record.
+    """
     import os
     import subprocess
 

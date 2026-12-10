@@ -51,6 +51,12 @@ def token_heat(
 
     The window keeps ``before`` tokens before the peak and ``after`` after it, so long
     snippets stay readable. The full snippet is kept for an expandable view.
+
+    Args:
+        example: Activating snippet with token strings, strengths, and peak index.
+        scale: Reference peak activation used to normalize token shades to ``0..1``.
+        before: Maximum number of tokens kept before the peak in the compact window.
+        after: Maximum number of tokens kept after the peak in the compact window.
     """
     scale = scale or example.max_activation or 1.0
     tokens = [
@@ -79,7 +85,11 @@ def token_heat(
 
 
 def _short(shade: float) -> str:
-    """Return ``shade`` with no leading ``0`` and no trailing ``.0``: ``.25``, ``1``."""
+    """Return ``shade`` with no leading ``0`` and no trailing ``.0``: ``.25``, ``1``.
+
+    Args:
+        shade: Normalized token shade in ``0..1`` to format for CSS.
+    """
     text = str(shade)
     text = text[1:] if text.startswith("0.") else text
     return text[:-2] if text.endswith(".0") else text
@@ -92,6 +102,9 @@ def heat_html(tokens: Iterable[HeatToken]) -> Markup:
     token as a ``.tok.heat`` span. A token with no ``style`` has ``--a: 0``, and a token
     with no ``data-v`` has the value 0.000. The classes ``p`` and ``m`` mark the peak and a
     token that the fuzzing judge was told is active. Hover (or tap) a token for its value.
+
+    Args:
+        tokens: Shaded tokens to render into one inline heatmap span.
     """
     parts = ['<span class="hm">']
     for t in tokens:
@@ -113,6 +126,9 @@ def values_rows(tokens: Iterable[HeatToken]) -> Markup:
 
     The rows leave out their closing tags, as HTML allows, and ``base.html`` styles the
     cells of a ``.vt`` table. So a row is short: tables of values are a large part of a page.
+
+    Args:
+        tokens: Shaded tokens to format as table rows.
     """
     rows = []
     for t in tokens:

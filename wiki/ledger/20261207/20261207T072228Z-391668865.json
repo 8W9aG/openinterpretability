@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-07T07:22:28Z","seed":391668865,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L25/N7220-positive","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --random --seed 2560664014","pole_forced":false,"until_verified":true,"max_turns":3,"harness_version":"0.7.1"}

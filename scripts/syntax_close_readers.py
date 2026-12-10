@@ -49,6 +49,11 @@ def closer_positions(runner, ids: torch.Tensor, earlier: bool) -> list[int]:
     """Return the positions of the closing tokens after the open call, as a list.
 
     With ``earlier``, leave out the last token.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+        earlier: If true, exclude the final token position.
     """
     words = [runner.tokenizer.decode([int(i)]) for i in ids]
     found = [k for k, w in enumerate(words) if w.lstrip().startswith(")")]
@@ -57,7 +62,13 @@ def closer_positions(runner, ids: torch.Tensor, earlier: bool) -> list[int]:
 
 @contextmanager
 def values_zeroed(runner, heads: list[tuple[int, int]], positions: list[int]):
-    """Zero the value vectors of ``heads`` (layer, head) at ``positions``, in the block."""
+    """Zero the value vectors of ``heads`` (layer, head) at ``positions``, in the block.
+
+    Args:
+        runner: The model runner.
+        heads: List of ``(layer, head)`` pairs to zero.
+        positions: Sequence positions whose value vectors are zeroed.
+    """
     width = runner.head_dim(0)
     model_width = runner.model.config.n_embd
     by_layer: dict[int, list[int]] = {}
@@ -66,7 +77,20 @@ def values_zeroed(runner, heads: list[tuple[int, int]], positions: list[int]):
     handles = []
 
     def hook_for(chosen: list[int]):
+        """Build a forward hook that zeroes values for ``chosen`` heads.
+
+        Args:
+            chosen: Head indices to zero in one layer.
+        """
+
         def hook(_module, _args, out: torch.Tensor) -> torch.Tensor:
+            """Zero value vectors for ``chosen`` heads at ``positions``.
+
+            Args:
+                _module: Attention QKV module, unused.
+                _args: Forward inputs, unused.
+                out: Concatenated QKV projection output tensor.
+            """
             out = out.clone()
             for head in chosen:
                 start = 2 * model_width + head * width
@@ -86,14 +110,26 @@ def values_zeroed(runner, heads: list[tuple[int, int]], positions: list[int]):
 
 
 def measure(runner, ids: torch.Tensor) -> tuple[float, float]:
-    """Return the log-odds of a closer, and the strength of L8 N689+, at the last token."""
+    """Return the log-odds of a closer, and the strength of L8 N689+, at the last token.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+    """
     odds = log_odds(runner, ids)
     _, cache = runner.run_with_cache(ids.unsqueeze(0), [L8_POLE[0]])
     return odds, float(pole_strength(cache[L8_POLE[0]][0, -1, L8_POLE[1]], L8_POLE[2]))
 
 
 def mean_measure(runner, items, heads, earlier: bool) -> tuple[float, float]:
-    """Return :func:`measure` as means over ``items``, with ``heads`` zeroed at closers."""
+    """Return :func:`measure` as means over ``items``, with ``heads`` zeroed at closers.
+
+    Args:
+        runner: The model runner.
+        items: Prompt token id tensors to average over.
+        heads: List of ``(layer, head)`` pairs whose values are zeroed.
+        earlier: If true, leave the final token's value intact.
+    """
     total_odds, total_pole = 0.0, 0.0
     for ids in items:
         with values_zeroed(runner, heads, closer_positions(runner, ids, earlier)):
@@ -103,7 +139,12 @@ def mean_measure(runner, items, heads, earlier: bool) -> tuple[float, float]:
 
 
 def reader_rows(runner, items_by_depth: dict) -> list[dict]:
-    """Return each head's effect on the closed state when it can't read the closers."""
+    """Return each head's effect on the closed state when it can't read the closers.
+
+    Args:
+        runner: The model runner.
+        items_by_depth: Prompt tensors grouped by bracket depth.
+    """
     heads = [(layer, h) for layer in range(LAST_LAYER + 1) for h in range(runner.n_heads)]
     rows = []
     for depth, items in items_by_depth.items():
@@ -123,7 +164,14 @@ def reader_rows(runner, items_by_depth: dict) -> list[dict]:
 
 
 def head_attention(runner, ids: torch.Tensor, layer: int, head: int) -> torch.Tensor:
-    """Return the attention of one head from the last token to each token of ``ids``."""
+    """Return the attention of one head from the last token to each token of ``ids``.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+        layer: Attention layer index.
+        head: Attention head index.
+    """
     block = runner.model.transformer.h[layer]
     store: dict = {}
     hook = block.ln_1.register_forward_hook(lambda _m, _a, out: store.__setitem__("x", out))
@@ -138,7 +186,13 @@ def head_attention(runner, ids: torch.Tensor, layer: int, head: int) -> torch.Te
 
 
 def attention_rows(runner, items_by_depth: dict, readers: list[str]) -> list[dict]:
-    """Return each reader head's attention to closers and to open brackets, by depth."""
+    """Return each reader head's attention to closers and to open brackets, by depth.
+
+    Args:
+        runner: The model runner.
+        items_by_depth: Prompt tensors grouped by bracket depth.
+        readers: Head names like ``L3H10`` to measure attention for.
+    """
     rows = []
     for name in readers:
         layer, head = (int(x) for x in name[1:].split("H"))
@@ -156,7 +210,13 @@ def attention_rows(runner, items_by_depth: dict, readers: list[str]) -> list[dic
 
 
 def count_items(runner, depth: int, first: int) -> list[torch.Tensor]:
-    """Return the items at ``depth`` that end with a closer of ``first`` brackets, then ``)``."""
+    """Return the items at ``depth`` that end with a closer of ``first`` brackets, then ``)``.
+
+    Args:
+        runner: The model runner.
+        depth: Number of open brackets in each call prompt.
+        first: Number of brackets closed by the first closer token.
+    """
     closer = {k: runner.tokenizer.encode(")" * k)[0] for k in (1, 2, 3, 4)}
     out = []
     for k, target in enumerate(TARGETS):
@@ -167,7 +227,11 @@ def count_items(runner, depth: int, first: int) -> list[torch.Tensor]:
 
 
 def count_rows(runner) -> list[dict]:
-    """Return the measures for each count of brackets left open, with the readers on or off."""
+    """Return the measures for each count of brackets left open, with the readers on or off.
+
+    Args:
+        runner: The model runner.
+    """
     heads = [(layer, h) for layer in range(LAST_LAYER + 1) for h in range(runner.n_heads)]
     rows = []
     for depth in COUNT_DEPTHS:
@@ -189,20 +253,36 @@ def stretch(neuron: int, code: tuple[float, ...], uniform: float | None):
     With ``uniform``, it multiplies the strength by that factor. Otherwise it maps the
     strength at depth d (``code``) to an even code, with the step of the first bracket.
     It interpolates between the points, and it extends the last segment.
+
+    Args:
+        neuron: Layer 2 neuron index to remap.
+        code: Observed pole strengths at depths 1 through 5.
+        uniform: Optional constant scale factor instead of even spacing.
     """
     step = code[1] - code[0]
     xs = torch.tensor([0.0, *code])
     ys = torch.tensor([0.0, *(code[0] + step * d for d in range(len(code)))])
 
     def remap(x: torch.Tensor) -> torch.Tensor:
+        """Map positive pole strengths ``x`` onto the even or scaled curve.
+
+        Args:
+            x: Clamped positive pole activations tensor.
+        """
         if uniform is not None:
             return x * uniform
+        # Linearly interpolate between observed depths so each extra bracket adds the first step.
         k = torch.bucketize(x.clamp(min=0), xs[1:-1].to(x.device))
         x0, x1 = xs.to(x.device)[k], xs.to(x.device)[k + 1]
         y0, y1 = ys.to(x.device)[k], ys.to(x.device)[k + 1]
         return y0 + (x - x0) * (y1 - y0) / (x1 - x0)
 
     def intervene(act: torch.Tensor) -> torch.Tensor:
+        """Replace positive activations of ``neuron`` in ``act`` with remapped values.
+
+        Args:
+            act: Layer 2 MLP activations tensor.
+        """
         act = act.clone()
         part = act[..., neuron].clamp(min=0)
         act[..., neuron] = act[..., neuron] - part + remap(part)
@@ -212,7 +292,11 @@ def stretch(neuron: int, code: tuple[float, ...], uniform: float | None):
 
 
 def stretch_rows(runner) -> list[dict]:
-    """Return the measures with the L2 depth code made even, or scaled up as a control."""
+    """Return the measures with the L2 depth code made even, or scaled up as a control.
+
+    Args:
+        runner: The model runner.
+    """
     top = {key: (code[0] + (code[1] - code[0]) * 4) / code[-1] for key, code in DEPTH_CODE.items()}
     rows = []
     for name, uniform in (("even", False), ("uniform", True)):
@@ -222,6 +306,12 @@ def stretch_rows(runner) -> list[dict]:
         ]
 
         def both(act, changes=changes):
+            """Apply all depth-code interventions in ``changes`` to ``act``.
+
+            Args:
+                act: Layer 2 MLP activations tensor.
+                changes: List of per-neuron intervention callables.
+            """
             for change in changes:
                 act = change(act)
             return act
@@ -246,6 +336,11 @@ def main(results, device, part):
     """Replace this script's rows of ``results``, and keep the others.
 
     With ``--part counts``, write only the ``close_counts`` and ``close_stretch`` rows.
+
+    Args:
+        results: Output JSONL file path to update.
+        device: Compute device string.
+        part: Which row groups to write: ``all`` or ``counts``.
     """
     runner = _load(MODEL, resolve_device(device), torch.float32, None, None)
     writes = WRITES if part == "all" else ("close_counts", "close_stretch")
@@ -260,7 +355,11 @@ def main(results, device, part):
 
 
 def all_rows(runner) -> list[dict]:
-    """Return every row of this script."""
+    """Return every row of this script.
+
+    Args:
+        runner: The model runner.
+    """
     items = {d: chain_items(runner, d, closed=True) for d in DEPTHS}
     rows = reader_rows(runner, items)
     best: dict[str, float] = {}

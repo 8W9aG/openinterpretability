@@ -96,7 +96,7 @@ def check(*families) -> ManifoldCheck:
 def test_the_proposer_sees_a_shape_and_the_allowed_form():
     note = format_for_proposer(check(family()))
     assert "N3+, N8-" in note and "circle in PC2–PC3" in note
-    assert "one coordinate of a multi-dimensional feature" in note
+    assert "The pole may be one coordinate of a multi-dimensional feature. You may say so, " in note
 
 
 def test_the_proposer_sees_no_shape_without_significance_or_activity():

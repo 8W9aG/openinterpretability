@@ -15,6 +15,7 @@ from openinterpretability.audit_options import (  # noqa: F401  (re-exported)
     check_steps,
     inverse_option,
     inverse_preamble,
+    mock_review_options,
     open_scan_cache,
     read_superposition,
     resolve_unit,
@@ -23,14 +24,8 @@ from openinterpretability.audit_options import (  # noqa: F401  (re-exported)
     selection_option,
     top_k_option,
 )
-from openinterpretability.cli import (
-    cli,
-    contributor_option,
-    recorded_model_option,
-    wiki_dir_option,
-    with_model_options,
-)
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.cli import cli
+from openinterpretability.cli_evidence_helpers import _audit_options
 from openinterpretability.evidence import (  # noqa: F401  (re-exported)
     ScanRequest,
     Unauditable,
@@ -43,7 +38,11 @@ REGISTRY_CORPUS = Path("corpus.jsonl")
 
 
 def load_superseded(path: Path):
-    """The archived, reviewed record that ``audit --supersedes`` names."""
+    """The archived, reviewed record that ``audit --supersedes`` names.
+
+    Args:
+        path: JSON file of the archived audit record to supersede.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     try:
@@ -56,13 +55,23 @@ def load_superseded(path: Path):
 
 
 def answer_path(prompt_path: Path, suffix: str) -> Path:
-    """``review.prompt.md`` or ``review.md`` -> ``review<suffix>``."""
+    """``review.prompt.md`` or ``review.md`` -> ``review<suffix>``.
+
+    Args:
+        prompt_path: Path to the prompt file.
+        suffix: New filename suffix for the answer file.
+    """
     name = prompt_path.name.removesuffix(".md").removesuffix(".prompt")
     return prompt_path.with_name(name + suffix)
 
 
 def with_costs(provenance, *parts):
-    """``provenance`` with ``parts`` merged into its costs; unchanged if it is ``None``."""
+    """Return ``provenance`` with ``parts`` merged into its costs, or ``None`` if unset.
+
+    Args:
+        provenance: Provenance object to update, or ``None``.
+        *parts: Cost records to merge into ``provenance.costs``.
+    """
     from openinterpretability.core.costs import merge
 
     if provenance is None:
@@ -75,6 +84,11 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
 
     Random-selection statistics count a random draw. A chosen unit gets a stop record and a
     page instead, which those statistics do not read.
+
+    Args:
+        exc: The ``Unauditable`` error carrying the stop draw to record.
+        random_pick: True when the unit came from ``--random`` selection.
+        wiki_dir: Registry root directory where the draw or stop page goes.
     """
     from openinterpretability.builder.wiki import write_stop_page
     from openinterpretability.cli import _skip_wiki
@@ -92,21 +106,38 @@ def record_draw(exc: Unauditable, random_pick: bool, wiki_dir: Path) -> None:
 def proposer_context(evidence, wiki_dir: Path, sisters: bool, sister_file=None, superseded=None):
     """Return what other research links to the unit, for the proposer.
 
-    Its partners (#3240), studied sisters and superseded record. A sister study: its brief.
+    Its partners (#3240), studied sisters, and the earlier attempts on it: from the
+    superseded record, or from the wiki when no record is superseded (#8912). A sister
+    study: its brief.
+
+    Args:
+        evidence: Scan evidence for the unit being audited.
+        wiki_dir: Registry root directory to read partners, sisters, and history from.
+        sisters: Include studied sister neurons in the proposer context.
+        sister_file: Optional archived record path from ``--sister-of``.
+        superseded: Optional superseded ``AuditRecord`` from ``--supersedes``.
     """
     from openinterpretability.cli_review import partners_text, sisters_text
-    from openinterpretability.revision import previous_attempt
+    from openinterpretability.revision import previous_attempt, unit_history
     from openinterpretability.sisters import sister_brief
 
     if sister_file:
         return sister_brief(load_sister(sister_file, evidence.identifier))
     related = sisters_text(evidence.identifier, wiki_dir, "proposer") if sisters else ""
-    tail = previous_attempt(superseded, wiki_dir) if superseded else ""  # #4485: earlier turns
+    if superseded:
+        tail = previous_attempt(superseded, wiki_dir)  # #4485: earlier turns
+    else:
+        tail = unit_history(evidence.identifier.slug, wiki_dir)
     return partners_text(evidence, wiki_dir) + related + tail
 
 
 def load_sister(path: Path, unit):
-    """The record ``audit --sister-of`` names, checked against the audited ``unit``."""
+    """The record ``audit --sister-of`` names, checked against the audited ``unit``.
+
+    Args:
+        path: Archived record path passed to ``--sister-of``.
+        unit: Identifier of the unit currently being audited.
+    """
     from openinterpretability.sisters import load_sister_source
 
     try:
@@ -116,7 +147,14 @@ def load_sister(path: Path, unit):
 
 
 def write_evidence(evidence, path: Path, full_snippets: bool = False, related: str = "") -> None:
-    """Write ``evidence`` to ``path`` with this run's costs, and the proposer prompt beside it."""
+    """Write ``evidence`` to ``path`` with this run's costs, and the proposer prompt beside it.
+
+    Args:
+        evidence: Scan evidence object to serialize.
+        path: Output JSON path for the evidence. The prompt writes next to it.
+        full_snippets: Show the proposer whole scanned documents without trimming.
+        related: Related context text from partners, sisters, and prior attempts.
+    """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
     from openinterpretability.core import costs
 
@@ -141,6 +179,9 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
         related,
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
+        histogram=evidence.activation_histogram,
+        weak_sample=evidence.weak_band_examples,
+        near_misses=evidence.near_misses,
     )
     prompt_path.write_text(ProposerAgent.render_prompt(HypothesisDraft, task, answer_path))
     click.echo(f"Unit: {evidence.identifier}")
@@ -149,189 +190,14 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
 
 
 @cli.command()
-@click.option(
-    "--model",
-    "model_name",
-    help="Hugging Face repo, e.g. Qwen/Qwen2.5-0.5B. Required unless --evidence.",
-)
-@click.option("--layer", type=int, help="Required unless --random.")
-@click.option("--neuron", type=int, help="Required unless --random or --head.")
-@click.option("--pole", type=click.Choice(["positive", "negative"]), help="Default: positive.")
-@click.option(
-    "--head",
-    type=int,
-    help="Audit this attention head of --layer instead of a neuron (implies --unit head).",
-)
-@click.option(
-    "--feature",
-    type=int,
-    help="Audit this latent of --dictionary on --layer instead of a neuron (implies --unit "
-    "feature).",
-)
-@click.option(
-    "--dictionary",
-    help="Sparse dictionary (transcoder or SAE) whose latent to audit, e.g. "
-    "gpt2-small-transcoders or gemma-scope-2b-mlp-saes; it implies --model. See "
-    "openinterpretability/harness/dictionaries.py.",
-)
-@click.option(
-    "--superposition",
-    "superposition_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="Audit the superposition that this JSON file defines: {model, layer, members: "
-    "[{neuron_idx, weight}], method, source}. It implies --model and --layer.",
-)
-@click.option(
-    "--unit",
-    type=click.Choice(["neuron", "head", "feature"]),
-    help="What --random samples: an MLP neuron pole (default), an attention head, or a "
-    "latent of --dictionary (the learned-basis baseline).",
-)
-@click.option(
-    "--random",
-    "random_pick",
-    is_flag=True,
-    help="Sample unspecified layer/neuron/pole (or head) uniformly: the unbiased selection.",
-)
-@click.option("--seed", type=int, help="Seed for --random (recorded in provenance).")
-@click.option(
-    "--corpus",
-    type=click.Path(exists=True, path_type=Path),
-    help="Text file (one snippet per line) or .jsonl with a 'text' field. "
-    "Default: ./corpus.jsonl, the registry's scan corpus (see the README).",
-)
-@click.option(
-    "--max-tokens",
-    default=DEFAULT_SAMPLE_TOKENS,
-    show_default=True,
-    type=click.IntRange(0),
-    help="Scan a seeded sample of whole documents with at most this many tokens, so the "
-    "scan's cost and scale don't grow with the corpus (recorded in provenance). "
-    "0 scans every document.",
-)
-@click.option(
-    "--sample-seed",
-    default=DEFAULT_SAMPLE_SEED,
-    show_default=True,
-    type=int,
-    help="Seed for the --max-tokens sample. Keep the default so audits of one corpus read "
-    "the same documents.",
-)
-@top_k_option
-@click.option(
-    "--full-snippets",
-    is_flag=True,
-    help="Show the proposer whole scanned documents, without windowing or dropping "
-    "near-duplicates: the prompt before trimming, for A/B comparison.",
-)
-@click.option(
-    "--window-tokens",
-    type=click.IntRange(2),
-    help="Scan each document as overlapping windows of this many tokens (≥ 512 recommended) "
-    "instead of whole. Top examples are then windows. Default: whole documents.",
-)
-@click.option(
-    "--stride",
-    type=click.IntRange(1),
-    help="Tokens between window starts (default: half of --window-tokens). Each token counts "
-    "once, with at least --window-tokens minus --stride tokens of context.",
-)
-@scan_cache_option
-@click.option(
-    "--agent-model",
-    default=None,
-    callback=recorded_model_option,
-    help="Proposer. LiteLLM model string, or external/<name> to answer a prompt file. "
-    "With --hypothesis, the name recorded for whoever wrote it (e.g. external/claude-opus-5-5).",
-)
-@contributor_option("proposer")
-@click.option(
-    "--evidence-out",
-    type=click.Path(dir_okay=False, path_type=Path),
-    help="Scan only: write the evidence to this JSON file and the proposer's prompt next to "
-    "it (<name>.prompt.md), then exit. Answer the prompt, then run with --evidence.",
-)
-@click.option(
-    "--evidence",
-    "evidence_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="Evidence from --evidence-out; skips the scan. Requires --hypothesis.",
-)
-@click.option(
-    "--hypothesis",
-    "hypothesis_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="HypothesisDraft JSON answering the --evidence-out prompt. No LLM is called.",
-)
-@click.option(
-    "--sister-of",
-    "sister_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="A sister-neuron study: the archived VERIFIED record of a pole in another model "
-    "whose explanation this pole is tested on, unchanged. Give it to both steps.",
-)
-@click.option(
-    "--sisters/--no-sisters",
-    default=True,
-    show_default=True,
-    help="Show the proposer the pole's sister neurons in other models that this registry "
-    "has studied (`open-interpretability sisters`), with their explanations.",
-)
-@reuse_scan_option
-@click.option(
-    "--supersedes",
-    "superseded_file",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="Archived record (wiki/experiments/<slug>/<id>.json) this submission revises, e.g. a "
-    "NEEDS_REVISION one. Recorded in the submission; it must be on the same unit.",
-)
-@click.option(
-    "--out", type=click.Path(path_type=Path), help="Output JSON (default: submissions/<slug>.json)"
-)
-@wiki_dir_option(
-    "Registry root. A --random draw the scan stops on (dead or default-on) is recorded "
-    "in draws/<slug>/, as an outcome of random selection. A chosen unit is recorded in "
-    "stops/<slug>/. Pass --wiki-dir '' to skip.",
-)
-@selection_option
-@inverse_option
-@with_model_options
+@_audit_options
 def audit(  # long-function: a click command; ScanRequest takes one line per option
-    model_name,
-    layer,
-    neuron,
-    pole,
-    head,
-    feature,
-    dictionary,
-    superposition_file,
-    unit,
-    random_pick,
-    seed,
-    corpus,
-    max_tokens,
-    sample_seed,
-    top_k,
-    full_snippets,
-    window_tokens,
-    stride,
-    use_scan_cache,
-    selection,
-    inverse,
-    agent_model,
-    contributor,
-    evidence_out,
-    evidence_file,
-    hypothesis_file,
-    sister_file,
-    sisters,
-    reuse_file,
-    superseded_file,
-    out,
-    wiki_dir,
-    device,
-    dtype,
-):
+    model_name, layer, neuron, pole, head, feature, dictionary, superposition_file, unit,
+    random_pick, seed, corpus, max_tokens, sample_seed, top_k, full_snippets, window_tokens,
+    stride, use_scan_cache, selection, inverse, agent_model, contributor, evidence_out,
+    evidence_file, hypothesis_file, sister_file, sisters, reuse_file, superseded_file, out,
+    wiki_dir, mock_probes, mock_reviewer_model, device, dtype,
+):  # fmt: skip
     """Scan a unit, get a hypothesis, and write a submission.
 
     The unit is a neuron pole, an attention head, a dictionary feature or a superposition.
@@ -343,6 +209,45 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
         (answer ev.prompt.md by writing ev.hypothesis.json)
         open-interpretability audit --evidence ev.json --hypothesis ev.hypothesis.json \\
           --agent-model external/<model that wrote it>
+
+    \f
+    Args:
+        model_name: Hugging Face model repository name.
+        layer: Target layer index.
+        neuron: Target MLP neuron index.
+        pole: Neuron activation pole (``positive`` or ``negative``).
+        head: Attention head index to audit instead of a neuron.
+        feature: Sparse dictionary latent index to audit instead of a neuron.
+        dictionary: Sparse dictionary name whose latent to audit.
+        superposition_file: JSON file defining a neuron superposition to audit.
+        unit: Unit kind to sample under ``--random`` (``neuron``, ``head``, or ``feature``).
+        random_pick: Sample unspecified unit coordinates uniformly at random.
+        seed: Random seed for ``--random`` unit selection.
+        corpus: Path to the corpus text or JSONL file to scan.
+        max_tokens: Maximum tokens to sample from the corpus, or ``0`` for all.
+        sample_seed: Random seed for corpus sampling under ``--max-tokens``.
+        top_k: Number of top activating examples to collect.
+        full_snippets: Show the proposer full documents without windowing or deduplication.
+        window_tokens: Window size in tokens when scanning documents as windows.
+        stride: Token step between overlapping scan windows.
+        use_scan_cache: Read and write cached scan activations.
+        selection: Unit selection rule name for the scan.
+        inverse: Run the audit on the inverse-scan objective.
+        agent_model: Proposer model string or ``external/<name>``.
+        contributor: Contributor identifier recorded in provenance.
+        evidence_out: Output JSON path when stopping after the scan step.
+        evidence_file: Precomputed evidence JSON from ``--evidence-out``.
+        hypothesis_file: ``HypothesisDraft`` JSON file answering the proposer prompt.
+        sister_file: Archived ``VERIFIED`` sister-neuron record from ``--sister-of``.
+        sisters: Show studied sister neurons in the proposer prompt.
+        reuse_file: Earlier scan evidence file whose scan activations to reuse.
+        superseded_file: Archived record that this submission revises.
+        out: Output path for the generated submission JSON.
+        wiki_dir: Registry root directory for recording draws, stops, and history.
+        mock_probes: Probe files for mock-review cost accounting.
+        mock_reviewer_model: Reviewer model name for mock-review cost accounting.
+        device: Torch device for loading and running the model.
+        dtype: Torch dtype name for model weights.
     """
     unit = resolve_unit(unit, neuron, pole, head, feature, dictionary)
     superposition = None
@@ -350,14 +255,18 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
         unit, model_name, layer, superposition = read_superposition(superposition_file, unit)
     if unit == "feature" and evidence_file is None:
         model_name = check_dictionary(dictionary, model_name, window_tokens)
-    check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model)
+    check_steps(
+        evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model,
+        mock_probes, mock_reviewer_model,
+    )  # fmt: skip
     check_reuse(reuse_file, evidence_file, random_pick)
     check_scan(evidence_file, model_name, stride, window_tokens)
     superseded = superseded_file and load_superseded(superseded_file)
     if evidence_file is not None:
         evidence, draft, runner, agent = load_answer(
-            evidence_file, hypothesis_file, agent_model, device, dtype
-        )
+            evidence_file, hypothesis_file, agent_model, device, dtype,
+            mock_probes=mock_probes, mock_reviewer_model=mock_reviewer_model,
+        )  # fmt: skip
     else:
         request = ScanRequest(
             model_name=model_name,
@@ -387,13 +296,21 @@ def audit(  # long-function: a click command; ScanRequest takes one line per opt
             write_evidence(evidence, evidence_out, full_snippets, related)
             return
         agent, draft = ask_proposer(agent_model, evidence, full_snippets, related, runner=runner)
-    from openinterpretability.cli_submission import write_submission
+    from openinterpretability.cli_submission import refuse_repeat, write_submission
 
+    if sister_file is None:  # a sister study's explanation is the sister's, by design
+        refuse_repeat(draft.explanation, evidence.identifier.slug, wiki_dir, superseded)
     write_submission(agent, draft, runner, evidence, superseded, out, contributor, sister_file)
 
 
 def check_dictionary(dictionary, model_name, window_tokens) -> str:
-    """The model ``--dictionary`` is for, after checking it fits the scan's windows."""
+    """The model ``--dictionary`` is for, after checking it fits the scan's windows.
+
+    Args:
+        dictionary: Name of the sparse dictionary from ``--dictionary``.
+        model_name: Model name from ``--model``, or ``None`` to infer from the dictionary.
+        window_tokens: Window length from ``--window-tokens``, checked against context limit.
+    """
     from openinterpretability.harness.dictionaries import dictionary_spec
 
     if dictionary is None:
@@ -417,6 +334,9 @@ def scan_corpus(corpus: Path | None) -> Path:
     """Return the corpus to scan: ``--corpus``, else the registry's ``corpus.jsonl``.
 
     Never the built-in sample, whose ~552 tokens make a scan that says little.
+
+    Args:
+        corpus: Corpus path from ``--corpus``, or ``None`` to use ``corpus.jsonl``.
     """
     if corpus is not None:
         return corpus
@@ -429,41 +349,82 @@ def scan_corpus(corpus: Path | None) -> Path:
     )
 
 
-def load_answer(evidence_file, hypothesis_file, agent_model, device, dtype):
-    """Step two: the evidence, the external proposer's draft, the model and the agent."""
+def load_answer(
+    evidence_file,
+    hypothesis_file,
+    agent_model,
+    device,
+    dtype,
+    *,
+    mock_probes=(),
+    mock_reviewer_model=None,
+):
+    """Step two: the evidence, the external proposer's draft, the model and the agent.
+
+    Args:
+        evidence_file: Evidence JSON path from ``--evidence``.
+        hypothesis_file: ``HypothesisDraft`` JSON path from ``--hypothesis``.
+        agent_model: External proposer model name recorded in provenance.
+        device: Torch device for loading the model runner.
+        dtype: Torch dtype name for loading the model runner.
+        mock_probes: Probe files for mock-review cost accounting.
+        mock_reviewer_model: Reviewer model name for mock-review cost accounting.
+    """
     from openinterpretability.agents.proposer import HypothesisDraft, ProposerAgent
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
     from openinterpretability.core import costs
     from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.harness.units import attn_implementation
+    from openinterpretability.mock_review import record_mock_review_costs
 
     evidence = ScanEvidence.model_validate_json(evidence_file.read_text())
     draft = HypothesisDraft.model_validate_json(hypothesis_file.read_text())
     prompt_file = evidence_file.with_suffix(".prompt.md")
     costs.add_external("proposer", agent_model, prompt_file, hypothesis_file)
+    record_mock_review_costs(mock_probes, mock_reviewer_model)
     attn = attn_implementation(evidence.identifier)
     runner = _load_runner(evidence.identifier.model_name, device, dtype, None, attn)
     return evidence, draft, runner, ProposerAgent(agent_model)
 
 
 def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_file=None):
-    """Load the model and scan, or reuse ``reuse_file``'s scan; keep a unit the scan stops on."""
+    """Load the model and scan, or reuse ``reuse_file``'s scan, recording any stop.
+
+    Then mine the near misses (:mod:`openinterpretability.near_misses`).
+
+    Args:
+        request: ``ScanRequest`` describing the unit and corpus scan settings.
+        use_scan_cache: Read and write cached scan activations.
+        wiki_dir: Registry root directory for recording draws or stop pages.
+        device: Torch device for loading and running the model.
+        reuse_file: Optional earlier scan file whose activations to reuse.
+    """
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
+    from openinterpretability.near_misses import with_near_misses
     from openinterpretability.scan_reuse import reuse_scan
 
     attn = "eager" if request.unit == "head" else None  # heads need attention patterns
     runner = _load_runner(request.model_name, device, request.dtype, None, attn)
     if reuse_file is not None and (reused := reuse_scan(reuse_file, request, runner)):
-        return runner, reused
+        return runner, with_near_misses(runner, request, reused)
     try:
-        return runner, scan_evidence(runner, request, open_scan_cache(use_scan_cache))
+        evidence = scan_evidence(runner, request, open_scan_cache(use_scan_cache))
     except Unauditable as exc:
         record_draw(exc, request.random_pick, wiki_dir)
         raise
+    return runner, with_near_misses(runner, request, evidence)
 
 
 def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", runner=None):
-    """Ask the LLM proposer for a hypothesis about ``evidence``'s unit."""
+    """Ask the LLM proposer for a hypothesis about ``evidence``'s unit.
+
+    Args:
+        agent_model: LiteLLM model string or ``external/<name>`` for the proposer.
+        evidence: Scan evidence for the unit to propose a hypothesis on.
+        full_snippets: Show the proposer full documents without trimming.
+        related: Related context text from partners, sisters, and prior attempts.
+        runner: Optional loaded model runner passed to the proposer.
+    """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.proposer import ProposerAgent
 
@@ -484,6 +445,9 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", 
         related,
         superposition_profile=evidence.superposition_profile,
         manifold=evidence.manifold,
+        histogram=evidence.activation_histogram,
+        weak_sample=evidence.weak_band_examples,
+        near_misses=evidence.near_misses,
         **extra,
     )
     return agent, draft

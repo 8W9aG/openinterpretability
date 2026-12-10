@@ -47,11 +47,16 @@ def add_stopped(models: Sequence[ModelNode], stops: Sequence) -> None:
     ``stops`` are the random draws and the stops of chosen units
     (:mod:`openinterpretability.core.draws`). A neuron with an experiment on either pole is already
     a unit, so it is left out. So is a model with no experiment: its width is unknown.
+
+    Args:
+        models: The model nodes whose layers receive stopped neurons in place.
+        stops: Random draws and chosen-unit stops to group under each model and layer.
     """
     by_name = {m.name: m for m in models}
     found: dict[tuple[str, int, int], set[str]] = {}
     for stop in stops:
         ident = stop.identifier
+        # Skip non-neuron stops and models with no experiment, because their layer width is unknown.
         if ident.kind != "mlp_neuron_pole" or ident.model_name not in by_name:
             continue
         why = "proven dead" if stop.proven_dead else STOP_OUTCOMES[stop.outcome]
@@ -72,7 +77,12 @@ def add_stopped(models: Sequence[ModelNode], stops: Sequence) -> None:
 
 
 def stopped_unit(model: ModelNode, neuron: StoppedNeuron) -> UnitNode:
-    """The unit that the page of ``neuron`` shows: a neuron with no experiment."""
+    """The unit that the page of ``neuron`` shows: a neuron with no experiment.
+
+    Args:
+        model: The model node that owns ``neuron``.
+        neuron: The stopped neuron to wrap as a pageless unit node.
+    """
     return UnitNode(model.name, neuron.layer, neuron.idx, neuron.href or "")
 
 
@@ -83,6 +93,10 @@ def explore_focus(models: Sequence[ModelNode], draws: Sequence = ()) -> dict:
     ``draws``. Give it the random draws and the stops of chosen units together, as the
     planner reads both (:func:`openinterpretability.planner.dead`). The site reads a standing and
     the planner reads the latest record. So the two can name a different focus for a time.
+
+    Args:
+        models: The built model tree nodes to measure coverage across.
+        draws: Random draws and chosen-unit stops that supply proven-dead counts.
     """
     from openinterpretability.planner import coverage_target  # it reads pyproject.toml
     from openinterpretability.planner_models import ModelCoverage, focus_model

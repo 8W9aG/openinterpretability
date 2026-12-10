@@ -8,23 +8,19 @@ Each unit page lists all of its experiments, null results too, most conclusive f
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
-from functools import cache
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from jinja2 import ChoiceLoader, Environment, PackageLoader, StrictUndefined, select_autoescape
 from labinacan.sensitive import is_offensive
 from labinacan.site.parallel import in_background, render_in_parallel
 from labinacan.site.pii import save_spans, scrub
-from labinacan.site.render import Renderer, clean_owned, number_filters, write_redirect
+from labinacan.site.render import Renderer, clean_owned, write_redirect
 from pydantic import ValidationError
 
-from openinterpretability import __version__, record_schema
 from openinterpretability import sisters as sister_lib
-from openinterpretability.builder import charts, palette, pieces, statuses
+from openinterpretability.builder import charts, pieces
 from openinterpretability.builder.agents import (
-    agent_href,
     agents_view,
     contributors_view,
     legacy_redirects,
@@ -32,10 +28,17 @@ from openinterpretability.builder.agents import (
 from openinterpretability.builder.aligned import aligned_latents
 from openinterpretability.builder.circuit_pages import render_circuits
 from openinterpretability.builder.circuits import circuits_and_hubs, wiring_view
-from openinterpretability.builder.corpora import language_mix
 from openinterpretability.builder.dashboard import dashboard
+from openinterpretability.builder.environment import (
+    OWNED_PATHS,
+    BuildReport,
+    _base_environment,  # noqa: F401  (re-exported)
+    _environment,
+    _site_context,
+)
 from openinterpretability.builder.feeds import write_feeds
-from openinterpretability.builder.heat import HeatToken, heat_html, token_heat, values_rows
+from openinterpretability.builder.head_sister_view import head_sister_view
+from openinterpretability.builder.heat import HeatToken, token_heat
 from openinterpretability.builder.model_facts import ModelFacts, model_page_extras, render_models
 from openinterpretability.builder.neuronpedia_export import export_neuronpedia
 from openinterpretability.builder.parquet_export import export_draws, export_registry
@@ -44,10 +47,14 @@ from openinterpretability.builder.recent import recent_experiments
 from openinterpretability.builder.registry_pii import scrub_experiments
 from openinterpretability.builder.registry_stats import registry_stats  # noqa: F401  (re-exported)
 from openinterpretability.builder.sections import render_reference_pages, stats_for_pages
-from openinterpretability.builder.significance import P_USEFUL, evidence_strength
+from openinterpretability.builder.significance import P_USEFUL
 from openinterpretability.builder.sister_pages import render_sister_pages, sister_graphs
 from openinterpretability.builder.slim import SlimArchive, full_records, hand_over
-from openinterpretability.builder.standing import ROLES, contested_units, reviewer_agreement
+from openinterpretability.builder.standing import (
+    ROLES,  # noqa: F401  (re-exported)
+    contested_units,
+    reviewer_agreement,
+)
 from openinterpretability.builder.stopped import add_stopped, explore_focus, stopped_unit
 from openinterpretability.builder.stops import stops_by_unit
 from openinterpretability.builder.superpositions import add_members, count_pageless_neurons
@@ -58,30 +65,20 @@ from openinterpretability.builder.tree import (
     false_discovery,
     neuron_href,
 )
-from openinterpretability.core.agent_names import canonical_agent
 from openinterpretability.core.draws import ChosenStop
 from openinterpretability.core.errata import Erratum
 from openinterpretability.core.exceptions import RegistryError
-from openinterpretability.core.explanation import is_broad
 from openinterpretability.core.project import project_links
 from openinterpretability.core.schemas import ActivatingExample, AuditRecord
-from openinterpretability.planner import configured_licenses
 from openinterpretability.wiring_backfill import record_wiring
 
 
-@dataclass
-class BuildReport:
-    """What a build wrote."""
-
-    output_dir: Path
-    records_loaded: int
-    experiments_published: int
-    pages: list[Path] = field(default_factory=list)
-    parquet: Path | None = None
-
-
 def load_records(audits_dir: Path) -> list[AuditRecord]:
-    """Load every ``*.json`` audit record under ``audits_dir`` (recursively)."""
+    """Load every ``*.json`` audit record under ``audits_dir`` (recursively).
+
+    Args:
+        audits_dir: Directory tree that holds JSON audit record files.
+    """
     records = []
     for path in sorted(Path(audits_dir).rglob("*.json")):
         try:
@@ -89,51 +86,6 @@ def load_records(audits_dir: Path) -> list[AuditRecord]:
         except ValidationError as exc:
             raise RegistryError(f"{path}: invalid audit record\n{exc}") from exc
     return records
-
-
-@cache
-def _base_environment() -> Environment:
-    """The shared template environment, compiled once per process (#8092)."""
-    env = Environment(
-        loader=ChoiceLoader(
-            [  # this repo's templates first, then labinacan's (#6628)
-                PackageLoader("openinterpretability.builder", "templates"),
-                PackageLoader("labinacan.site", "templates"),
-            ]
-        ),
-        autoescape=select_autoescape(["html"]),
-        undefined=StrictUndefined,
-        trim_blocks=True,
-        lstrip_blocks=True,
-        auto_reload=False,
-    )
-    number_filters(env)  # pct, pct_fine, num, thousands and pval
-    env.globals["roles"] = ROLES
-    env.globals["charts"] = charts  # page-level charts: the layer map
-    env.globals["pieces"] = pieces  # the pieces bars of a model and of a layer
-    env.globals["statuses"] = statuses  # unit statuses, their order and colours
-    env.globals["is_broad"] = is_broad  # a VERIFIED unit active on most held-out text (#4545)
-    env.globals["palette"] = palette  # the status and pole colours
-    env.globals["agent_href"] = agent_href  # links from agent names to their pages
-    env.globals["agent_name"] = canonical_agent  # one name per model, however it was recorded
-    env.globals["evidence_strength"] = evidence_strength  # strong / moderate / weak bands
-    env.globals["language_mix"] = language_mix  # a scan's tokens per language
-    env.globals["heat_html"] = heat_html  # token heatmaps, built in Python for speed
-    env.globals["values_rows"] = values_rows  # and the rows of their values tables
-    env.globals["record_schema"] = record_schema.current().as_posix()  # records' schema (#3291)
-    return env
-
-
-def _environment(grid_scale: int = 1) -> Environment:
-    """The templates' environment: their filters and globals.
-
-    Args:
-        grid_scale: The most studied neurons in any block of any status grid, the one scale
-            of every model's grid (#5836).
-    """
-    env = _base_environment()
-    env.globals["grid_scale"] = grid_scale  # the most studied neurons in any grid block
-    return env
 
 
 # Detection outcomes, the explanation's mistakes first.
@@ -145,52 +97,59 @@ OUTCOMES = {
 }
 
 
+def _explanation_window(w, threshold: float, scale: float) -> dict:
+    """Format one held-out judge window with token heat values and outcome label.
+
+    Args:
+        w: One detection or fuzzing window from ``ExplanationScores``.
+        threshold: The activation threshold that marks peak tokens.
+        scale: The positive normalization scale for token heat intensity.
+    """
+    peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=None)
+    marks = set(w.highlighted)
+    # Clamp heat values to [0, 1] because out-of-distribution windows can exceed scan max.
+    tokens = [
+        HeatToken(
+            tok.replace("\n", "↵"),
+            round(min(1.0, max(0.0, act / scale)), 3),
+            act or 0.0,
+            i == peak and act >= threshold,
+            i in marks,
+        )
+        for i, (tok, act) in enumerate(zip(w.tokens, w.activations, strict=True))
+    ]
+    outcome = OUTCOMES[(w.label, w.judged)] if w.judged is not None else "not judged"
+    return {
+        "w": w,
+        "tokens": tokens,
+        "outcome": outcome,
+        "peak": max(w.activations, default=0),
+        "offensive": is_offensive(w.text),
+    }
+
+
 def explanation_view(scores, scale: float) -> dict | None:
-    """Held-out windows grouped by how the judge did, ready for the token heatmap."""
+    """Held-out windows grouped by how the judge did, ready for the token heatmap.
+
+    Args:
+        scores: The verdict's ``ExplanationScores`` object, or None.
+        scale: The pole's maximum scan activation used to normalize token heat.
+    """
     if scores is None:
         return None
     scale = scale or 1.0
-
-    def window(w) -> dict:
-        peak = max(range(len(w.activations)), key=w.activations.__getitem__, default=None)
-        marks = set(w.highlighted)
-        tokens = [
-            HeatToken(
-                tok.replace("\n", "↵"),
-                round(min(1.0, max(0.0, act / scale)), 3),
-                act or 0.0,
-                i == peak and act >= scores.threshold,
-                i in marks,
-            )
-            for i, (tok, act) in enumerate(zip(w.tokens, w.activations, strict=True))
-        ]
-        outcome = OUTCOMES[(w.label, w.judged)] if w.judged is not None else "not judged"
-        return {
-            "w": w,
-            "tokens": tokens,
-            "outcome": outcome,
-            "peak": max(w.activations, default=0),
-            "offensive": is_offensive(w.text),
-        }
-
+    # Order mistakes before successes so readers see where the explanation failed first.
     rank = {o: i for i, o in enumerate(OUTCOMES.values())}
     detection = sorted(
-        (window(w) for w in scores.detection_windows),
+        (_explanation_window(w, scores.threshold, scale) for w in scores.detection_windows),
         key=lambda r: (rank.get(r["outcome"], len(rank)), -r["peak"]),
     )
     fuzzing = sorted(
-        (window(w) for w in scores.fuzzing_windows),
+        (_explanation_window(w, scores.threshold, scale) for w in scores.fuzzing_windows),
         key=lambda r: (r["w"].label == r["w"].judged, -r["peak"]),
     )
     counts = {o: sum(r["outcome"] == o for r in detection) for o in rank}
     return {"s": scores, "detection": detection, "fuzzing": fuzzing, "counts": counts}
-
-
-# Paths the builder (and the Pagefind step after it) owns inside the output dir.
-# They are removed before each build so deleted records leave no stale pages.
-OWNED_PATHS = ("index.html", "about.html", "404.html", "learned-baseline.html", "models",
-               "agents", "users", "neurons", "research", "posts", "data", "pagefind",
-               "schema")  # fmt: skip
 
 
 def _experiment_view(
@@ -198,8 +157,11 @@ def _experiment_view(
 ) -> dict:
     """What an experiment's page shows.
 
-    ``rows`` is backfilled wiring (see :mod:`openinterpretability.wiring_backfill`). ``circuit`` is
-    the link to the unit's circuit, if any.
+    Args:
+        e: The experiment node to render.
+        studied: Unit page hrefs that the build writes, used to link neighbours.
+        rows: Backfilled wiring rows (see :mod:`openinterpretability.wiring_backfill`), or None.
+        circuit: Href to the unit's circuit or hub page, or None.
     """
     sub, verdict = e.record.submission, e.record.verdict
     weights, activations, backfilled = record_wiring(e.record, rows or {})
@@ -240,10 +202,15 @@ def pole_scans(neuron, n: int = 3) -> dict | None:
     The newest experiment that recorded its other pole supplies both, so they come from
     one scan. Without one (records from before both poles were scanned), each pole's
     newest experiment supplies its own, and a pole with none has no column.
+
+    Args:
+        neuron: The unit node whose pole top examples to collect.
+        n: Maximum number of top activating examples to show per pole.
     """
     if not neuron.is_neuron:
         return None
     newest = sorted(neuron.experiments, key=lambda e: e.record.verdict.timestamp, reverse=True)
+    # Prefer one shared scan with opposite_pole so both columns reflect the same sample.
     both = next((e for e in newest if e.record.submission.opposite_pole), None)
     found: dict[str, tuple[list[ActivatingExample], Experiment]] = {}
     if both is not None:
@@ -280,6 +247,7 @@ def compile_site(
     corpus_sources: dict | None = None,
     alignment_rows: dict | None = None,
     sister_rows: dict | None = None,
+    head_sister_rows: dict | None = None,
     papers_dir: Path | None = None,
     posts_dir: Path | None = None,
     stops: Sequence[ChosenStop] = (),
@@ -297,19 +265,30 @@ def compile_site(
 ) -> BuildReport:
     """Render every reviewed experiment in ``records``, normally the wiki archive.
 
-    Rows fill in what old records lack. ``wiring_rows`` and ``corpus_sources`` come from
-    ``wiring_backfill.load_rows`` and ``corpus.load_sources``. ``alignment_rows``
-    (``crossref.load_rows``) are each pole's aligned latents. ``sister_rows``
-    (``sisters.load_rows``) are its matches. ``papers_dir`` holds the Research section, and
-    ``posts_dir`` the Posts section (#4650). ``paper_pdfs`` adds each paper's PDF, and
-    ``pending`` (``builder/pending.py``) lists open experiment PRs on the pages. ``stops``
-    and ``draws`` (``core.draws``) go on their unit's page. ``model_facts``
-    (``builder.model_facts.load_model_facts``) fill the Models page.
-    ``jobs`` is the unit pages' worker processes. ``circuits`` feed the circuit and hub pages.
-    ``errata`` (``core.errata.load_errata``) alter the experiments they cover: each shows the
-    erratum, and one set aside counts toward no standing. ``users`` (``builder.users``) name
-    who made records that name no contributor, each with a page under ``users/``.
-    ``coverage_rows`` (``builder.coverage.load_rows``) give each model page its coverage.
+    Args:
+        records: Audit records to publish on the static site.
+        output_dir: Destination folder for rendered HTML and data exports.
+        site_title: Site title shown in page headers and feeds.
+        wiring_rows: Backfilled wiring rows from ``wiring_backfill.load_rows``, or None.
+        draws: Random draw rows from ``core.draws`` shown on unit pages.
+        corpus_sources: Fallback corpus metadata from ``corpus.load_sources``, or None.
+        alignment_rows: Aligned dictionary latents from ``crossref.load_rows``, or None.
+        sister_rows: Neuron sister matches from ``sisters.load_rows``, or None.
+        head_sister_rows: Head sister matches from ``head_sisters.by_source`` (#7683), or None.
+        papers_dir: Directory of papers for the Research section, or None.
+        posts_dir: Directory of posts for the Posts section (#4650), or None.
+        stops: Chosen stop records from ``core.draws`` shown on unit pages.
+        model_facts: Per-model metadata from ``builder.model_facts.load_model_facts``, or None.
+        jobs: Number of worker processes for rendering unit pages and exports.
+        errata: Errata from ``core.errata.load_errata`` applied to matching experiments.
+        users: Map from record path to contributor handle for records without one.
+        coverage_rows: Per-model coverage runs from ``builder.coverage.load_rows``, or None.
+        paper_pdfs: Whether to include compiled paper PDFs in the output.
+        pending: Open experiment PR rows from ``builder/pending.py``.
+        explanations: Prompt explanation views from ``builder/explanation_pages.load_views``.
+        circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
+        concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
+        archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
     """
     rows, output_dir = wiring_rows or {}, Path(output_dir)
     clean_owned(output_dir, OWNED_PATHS)
@@ -336,31 +315,44 @@ def compile_site(
     render = Renderer(_environment(pieces.grid_scale(models)), output_dir, common, report, jobs)
     by_unit = stops_by_unit((*draws, *stops))
     stats = stats_for_pages(render, stats_result(), explanations)  # the model pages use it
-    sisters = (sister_rows or {}, sister_lib.sister_tests(experiments))  # once, for every model
+    sisters = (sister_rows or {}, sister_lib.sister_tests(experiments), head_sister_rows or {})
     for model in models:
         _render_model(render, model, rows, studied, alignment_rows or {}, sisters, by_unit)
     render_sister_pages(render, models, sister_rows or {}, experiments, studied)  # #6639
-    render_models(render, models, model_facts or {}, _render_model, (*draws, *stops))
+    model_rows = render_models(render, models, model_facts or {}, _render_model, (*draws, *stops))
     agents = _render_agents(render, experiments, output_dir, report)
     count_pageless_neurons(stats["totals"], models)  # stopped ones, and superposition members
     _render_index(render, models, agents, stats, (*draws, *stops))
     report.parquet = parquet()
     render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir, studied)
-    write_feeds(report, experiments, common)  # sitemap.xml, feed.xml and robots.txt
+    write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots and llms.txt
     save_spans()  # keep the matches of new text for the next build
     P_USEFUL.save()  # and the significance of new records
     return report
 
 
 def _true_text_stats(experiments, draws, corpus_sources) -> dict:
-    """The home page's totals and leaderboards, from true text. Leaderboards are scrubbed."""
+    """The home page's totals and leaderboards, from true text. Leaderboards are scrubbed.
+
+    Args:
+        experiments: Unscrubbed experiments used to export temporary parquet statistics.
+        draws: Random draw rows counted in the registry summary.
+        corpus_sources: Fallback corpus metadata passed to ``export_registry``.
+    """
     with TemporaryDirectory() as unpublished:
         true_text = export_registry(experiments, Path(unpublished), corpus_sources, with_json=False)
         return scrub(registry_stats(true_text, draws))
 
 
 def _render_agents(render, experiments, output_dir, report) -> list:
-    """Write the Agents and Users pages, each agent's and person's page, and redirects."""
+    """Write the Agents and Users pages, each agent's and person's page, and redirects.
+
+    Args:
+        render: The site renderer callable.
+        experiments: All reviewed experiments used to build agent and contributor views.
+        output_dir: Destination folder where legacy agent redirect files are written.
+        report: The build report that tracks written pages.
+    """
     agents = agents_view(experiments)
     contributors = contributors_view(experiments)
     render("agents/index.html", "agents.html", agents=agents, contributors=contributors)
@@ -374,6 +366,15 @@ def _render_agents(render, experiments, output_dir, report) -> list:
 
 
 def _render_index(render, models, agents, stats, draws) -> None:
+    """Render the home page and, when present, the learned-baseline comparison page.
+
+    Args:
+        render: The site renderer callable.
+        models: Built model tree nodes shown on the home page.
+        agents: Canonical agent views for the home page leaderboard.
+        stats: Registry statistics and learned-baseline rows for templates.
+        draws: Combined draw and stop records used to compute exploration focus.
+    """
     render(
         "index.html",
         "index.html",
@@ -390,48 +391,37 @@ def _render_index(render, models, agents, stats, draws) -> None:
         render("learned-baseline.html", "learned-baseline.html", stats=stats)
 
 
-def _site_context(site_title: str, corpus_sources: dict | None, experiments, pending=()) -> dict:
-    """What every page's template gets."""
-    return {
-        **project_links(),
-        "site_title": site_title,
-        "home_label": "Registry",  # the first step of each page's breadcrumb (#6631)
-        "corpus_sources": corpus_sources or {},  # for records with no corpus_source of their own
-        "model_licenses": configured_licenses(),
-        "version": __version__,
-        "pending": list(pending),  # open experiment PRs, for the home and model pages
-        # From the data, not the clock, so an unchanged registry rebuilds byte for byte.
-        "updated_at": max((e.record.verdict.timestamp for e in experiments), default=None),
-        "baselines": {},  # each model's learned-basis baseline, once the stats are in (#5838)
-    }
-
-
-def _render_model(
+def _render_unit_page(
+    layer,
+    neuron,
+    *,
     render: Renderer,
     model,
     rows: dict,
     studied: set,
-    alignment: dict | None = None,
-    sisters: tuple[dict, dict] = ({}, {}),
-    stops: dict | None = None,
+    alignment: dict,
+    sisters: tuple[dict, dict, dict],
+    named_by: dict,
+    circuit_of: dict,
+    stops: dict,
 ) -> None:
-    """A model's page, its circuits page (if any), and its layer and unit pages."""
-    found, found_hubs = circuits_and_hubs(model, rows)
-    sister_rows, tests = sisters
-    named_by = sister_lib.by_match_slug(sister_rows)
-    page = circuits_href(model.slug)
-    graphs = sister_graphs(model, sister_rows, studied)
-    shown = {"circuits": found, "hubs": found_hubs, "circuits_page": page, "sister_graphs": graphs}
-    render(model.href, "model.html", model=model, recent=recent_experiments(model), **shown)
-    circuit_of = render_circuits(render, model, found, found_hubs)
-    for layer in model.layers:
-        render(layer.href, "layer.html", model=model, layer=layer)
+    """Load one unit's full records, then render its experiment and unit pages.
 
-    def unit_page(layer, neuron) -> None:
-        with full_records(neuron.experiments):  # only this unit's evidence in memory (#4652)
-            _unit_pages(layer, neuron)
-
-    def _unit_pages(layer, neuron) -> None:
+    Args:
+        layer: The layer node that contains ``neuron``.
+        neuron: The unit node to render.
+        render: The site renderer callable.
+        model: The model node that owns ``layer``.
+        rows: Backfilled wiring rows keyed by record identifier.
+        studied: Unit page hrefs that the build writes.
+        alignment: Aligned dictionary latent rows keyed by pole slug.
+        sisters: ``(sister_rows, tests, head_rows)`` tuple for sister views.
+        named_by: Reverse lookup from match slug to source sister rows.
+        circuit_of: Map from unit href to its circuit or hub page href.
+        stops: Stop records keyed by unit href.
+    """
+    sister_rows, tests, head_rows = sisters
+    with full_records(neuron.experiments):  # only this unit's evidence in memory (#4652)
         circuit = circuit_of.get(neuron.href)
         for rank, e in enumerate(neuron.experiments, 1):
             view = _experiment_view(e, studied, rows, circuit)
@@ -444,13 +434,57 @@ def _render_model(
             layer=layer,
             neuron=neuron,
             poles=pole_scans(neuron),
-            aligned=aligned_latents(model, neuron, alignment or {}, studied),
+            aligned=aligned_latents(model, neuron, alignment, studied),
             sisters=sister_lib.sister_view(
                 model.slug, neuron, sister_rows, named_by, studied, tests
             ),
-            stops=(stops or {}).get(neuron.href, []),
+            head_sisters=head_sister_view(model.slug, neuron, head_rows, studied),
+            stops=stops.get(neuron.href, []),
         )
 
+
+def _render_model(
+    render: Renderer,
+    model,
+    rows: dict,
+    studied: set,
+    alignment: dict | None = None,
+    sisters: tuple[dict, dict, dict] = ({}, {}, {}),
+    stops: dict | None = None,
+) -> None:
+    """A model's page, its circuits page (if any), and its layer and unit pages.
+
+    Args:
+        render: The site renderer callable.
+        model: The model node to render.
+        rows: Backfilled wiring rows keyed by record identifier.
+        studied: Unit page hrefs that the build writes.
+        alignment: Aligned dictionary latent rows keyed by pole slug, or None.
+        sisters: ``(sister_rows, tests, head_rows)`` tuple for sister views.
+        stops: Stop records keyed by unit href, or None.
+    """
+    found, found_hubs = circuits_and_hubs(model, rows)
+    sister_rows, _, head_rows = sisters
+    named_by = sister_lib.by_match_slug(sister_rows)
+    graphs = (sister_graphs(model, sister_rows, studied), sister_graphs(model, head_rows, studied))
+    shown = {"circuits": found, "hubs": found_hubs, "circuits_page": circuits_href(model.slug),
+             "sister_graphs": graphs[0], "head_sister_graphs": graphs[1]}  # fmt: skip
+    render(model.href, "model.html", model=model, recent=recent_experiments(model), **shown)
+    circuit_of = render_circuits(render, model, found, found_hubs, studied)
+    for layer in model.layers:
+        render(layer.href, "layer.html", model=model, layer=layer)
+    unit_page = partial(
+        _render_unit_page,
+        render=render,
+        model=model,
+        rows=rows,
+        studied=studied,
+        alignment=alignment or {},
+        sisters=sisters,
+        named_by=named_by,
+        circuit_of=circuit_of,
+        stops=stops or {},
+    )
     units = [(layer, neuron) for layer in model.layers for neuron in layer.pages]
     units += [(layer, stopped_unit(model, n)) for layer in model.layers for n in layer.stopped]
     render_in_parallel(render, unit_page, units)

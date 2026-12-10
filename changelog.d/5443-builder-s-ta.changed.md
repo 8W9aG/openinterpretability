@@ -1,0 +1,1 @@
+- **Builder docstrings (S–Ta):** Described every argument in `openinterpretability/builder/` (`sections.py` through `taxonomy_view.py`) and removed 50 baseline entries. Wrote 9 missing docstrings and resolved 1 body-comment baseline entry (`openinterpretability/builder/`, `scripts/docstring_args_baseline.txt`, `scripts/body_comments_baseline.txt`, #5443).

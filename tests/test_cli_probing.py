@@ -6,8 +6,8 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.core.probing import ProbeComparison
-from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
+from openinterpretability.core.probing import RANDOM_DIRECTIONS, ProbeComparison
+from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance, NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from tests.conftest import N_LAYERS
 from tests.test_probing import OffsetTokenizer
@@ -76,14 +76,84 @@ def test_intervene_projects_steers_and_reads_the_last_block(setup):
     assert result.exit_code == 0, result.output
     causal = ProbeComparison.model_validate_json(out.read_text()).causal
     assert causal is not None and causal.readout_layer == N_LAYERS - 1
-    assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
+    names = [(d.direction, d.seed) for d in causal.directions]
+    assert names == [
+        ("mass_mean", None),
+        ("logistic", None),
+        ("pole", None),
+        *[("random", s) for s in range(RANDOM_DIRECTIONS)],
+        *[("random_cov", s) for s in range(RANDOM_DIRECTIONS)],
+    ]
     mm = causal.directions[0]
+    assert mm.termination_next is not None and mm.raise_next is not None
+    assert mm.lower_next is not None
     # The pole's layer is the last, so the readout is the mass-mean direction itself:
     # projecting it out leaves every score about 0, and the gap about 0.
     assert mm.cosine_to_mass_mean == pytest.approx(1.0)
     assert mm.termination_gap == pytest.approx(0.0, abs=1e-5)
     assert mm.raise_shift > 0 and mm.lower_shift > 0 and mm.raise_kl > 0
-    assert "termination" in result.output
+    assert "termination" in result.output and "  random 0: termination gap" in result.output
+    assert "  random_cov 0: termination gap" in result.output
+
+
+def test_random_directions_sets_how_many_controls_are_steered(setup):
+    tmp_path, record, _ = setup
+    out = tmp_path / "report.json"
+    train = _labels(tmp_path / "train.jsonl")
+    result = _run(record, train, out, "--intervene", "--random-directions", "1")
+    assert result.exit_code == 0, result.output
+    causal = ProbeComparison.model_validate_json(out.read_text()).causal
+    assert [(d.direction, d.seed) for d in causal.directions][3:] == [
+        ("random", 0),
+        ("random_cov", 0),
+    ]
+    assert _run(record, train, out, "--intervene", "--random-directions", "0").exit_code == 0
+    causal = ProbeComparison.model_validate_json(out.read_text()).causal
+    assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
+
+
+@pytest.mark.parametrize("pole", ["positive", "negative"])
+def test_compare_signs_the_pole_basis_and_write(setup, monkeypatch, pole):
+    """The pole's basis vector and write carry its sign, and its score is of that pole."""
+    import torch
+
+    from openinterpretability.harness import probing
+
+    tmp_path, record, sub = setup
+    ident = sub.identifier.model_copy(update={"pole": pole})
+    record.write_text(
+        AuditRecord(submission=sub.model_copy(update={"identifier": ident})).model_dump_json()
+    )
+    seen = {}
+    site, score = probing.site_probes, probing.neuron_score
+
+    def spy_site(name, *args):
+        seen[name] = args[4]  # the pole's direction at the site
+        return site(name, *args)
+
+    def spy_score(*args):
+        seen["pole"] = args[3]
+        return score(*args)
+
+    def spy_needed(points, dense):
+        seen["needed"] = dense.site
+        return needed(points, dense)
+
+    needed = probing.neurons_needed
+    monkeypatch.setattr(probing, "neurons_needed", spy_needed)
+    monkeypatch.setattr(probing, "site_probes", spy_site)
+    monkeypatch.setattr(probing, "neuron_score", spy_score)
+    result = _run(record, _labels(tmp_path / "train.jsonl"), tmp_path / "r.json")
+    assert result.exit_code == 0, result.output
+    sign = 1.0 if pole == "positive" else -1.0
+    basis = seen["mlp_hidden"]
+    assert float(basis[ident.neuron_idx]) == sign and float(basis.abs().sum()) == 1.0
+    from openinterpretability.cli import _load_runner  # the toy runner, by the setup fixture
+
+    write = _load_runner().neuron_output_direction(ident.layer, ident.neuron_idx).float()
+    assert torch.allclose(seen["residual"], sign * write)
+    assert seen["pole"] == pole
+    assert seen["needed"] == "mlp_hidden"  # neurons needed is against the hidden-layer probe
 
 
 def test_no_intervene_records_no_causal_tests(setup):
@@ -91,3 +161,42 @@ def test_no_intervene_records_no_causal_tests(setup):
     out = tmp_path / "report.json"
     assert _run(record, _labels(tmp_path / "train.jsonl"), out).exit_code == 0
     assert ProbeComparison.model_validate_json(out.read_text()).causal is None
+
+
+def test_random_init_probes_a_fresh_copy_on_the_same_tokens(setup, monkeypatch):
+    """--random-init swaps in fresh weights from the seed and records the seed in the report."""
+    import torch
+
+    from tests._toy_model import ToyModel
+
+    tmp_path, record, sub = setup
+    prov = ExperimentProvenance(
+        model_revision="rev9", dtype="float32", corpus="c", n_snippets=0, tokens_scanned=0,
+        harness_version="0", selection="random",
+    )  # fmt: skip
+    sub = sub.model_copy(update={"provenance": prov})
+    record.write_text(AuditRecord(submission=sub).model_dump_json())
+    train = _labels(tmp_path / "train.jsonl")
+    trained_out, fresh_out = tmp_path / "trained.json", tmp_path / "fresh.json"
+    plain = _run(record, train, trained_out)
+    assert plain.exit_code == 0 and "random init" not in plain.output
+    asked = []
+
+    def fresh(model_name, tokenizer, seed, device, revision):
+        asked.append((model_name, seed, device, revision))
+        torch.manual_seed(seed + 100)
+        return NeuronHookRunner(ToyModel().eval(), tokenizer)
+
+    monkeypatch.setattr("openinterpretability.harness.random_init.random_init_runner", fresh)
+    result = _run(record, train, fresh_out, "--random-init", "7")
+    assert result.exit_code == 0, result.output
+    assert asked == [("toy", 7, torch.device("cpu"), "rev9")]
+    assert " (random init 7): neuron BA" in result.output
+    trained = ProbeComparison.model_validate_json(trained_out.read_text())
+    report = ProbeComparison.model_validate_json(fresh_out.read_text())
+    assert trained.random_init_seed is None and report.random_init_seed == 7
+    assert (report.train_positive, report.test_positive) == (
+        trained.train_positive,
+        trained.test_positive,
+    )
+    assert report.neuron != trained.neuron

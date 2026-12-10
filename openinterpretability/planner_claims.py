@@ -36,11 +36,20 @@ class ForkClaim(str):
     __slots__ = ()
 
 
+# The most open PRs read for claims. Past it, gh drops the oldest, and their claims go
+# unseen (#10792): one afternoon had more than 300 open PRs.
+OPEN_PR_LIMIT = 1000
+
+
 def claimed(key: str, claims: Sequence[str]) -> bool:
     """Return whether an open PR in ``claims`` claims the unit key or slug ``key``.
 
     A PR from this repository claims each key that its text contains. A
     :class:`ForkClaim` claims only the key that is equal to it.
+
+    Args:
+        key: The branch-safe claim key or unit slug to check.
+        claims: Claim texts and :class:`ForkClaim` entries from open PRs or branches.
     """
     return any(key == c if isinstance(c, ForkClaim) else key in c for c in claims)
 
@@ -50,6 +59,9 @@ def _fork_claim(branch: str) -> ForkClaim | None:
 
     The key must name one unit, so it holds exactly one layer part (``-L3-``). A follow-up's
     branch ends in the draw's time (``draw_steps.claim_branch``, #6066), which goes first.
+
+    Args:
+        branch: The head branch name of a cross-repository pull request.
     """
     from openinterpretability.planner import SKILLS  # here, because the planner imports this module
 
@@ -85,7 +97,7 @@ def open_pr_claims() -> list[str]:
                 "--state",
                 "open",
                 "--limit",
-                "200",
+                str(OPEN_PR_LIMIT),
                 "--json",
                 "title,headRefName,isCrossRepository,body",
             ],
@@ -97,6 +109,7 @@ def open_pr_claims() -> list[str]:
     except (subprocess.SubprocessError, OSError):
         return []
     claims = []
+    # Restrict fork PRs to one validated branch key so untrusted PR text cannot bias draws.
     for pr in json.loads(out):
         if not pr.get("isCrossRepository", True):
             body = pr.get("body", "") if pr["headRefName"].startswith(BATCH_PREFIX) else ""
@@ -205,6 +218,27 @@ def take_lock(key: str, now: datetime | None = None, hours: float = LOCK_HOURS) 
     except subprocess.SubprocessError:
         return True
     return now - when > timedelta(hours=hours) and _pushed(sha, ref, lease=held[0])
+
+
+def lock_unclaimed(key: str) -> bool:
+    """Lock the unit ``key`` for this draw (:func:`take_lock`), unless a claim came meanwhile.
+
+    A draw reads the claims first, and then loads the registry for up to a minute. Another
+    draw can claim the unit and release its lock in that time. So the claims are read again
+    once this draw holds the lock (#9985).
+
+    Args:
+        key: The unit's claim key.
+
+    Returns:
+        False when another draw holds the lock or has claimed the unit, else True.
+    """
+    if not take_lock(key):
+        return False
+    if claimed(key, unit_claims()):
+        release_lock(key)
+        return False
+    return True
 
 
 def release_lock(key: str) -> None:

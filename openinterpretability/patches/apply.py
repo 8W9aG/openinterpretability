@@ -20,7 +20,13 @@ from torch import nn
 
 from openinterpretability.patches import tensors
 from openinterpretability.patches.gates import Gates, inputs_of
-from openinterpretability.patches.graph import Graph, hook_point, parameter_hook, parse
+from openinterpretability.patches.graph import (
+    Graph,
+    PassStack,
+    hook_point,
+    parameter_hook,
+    parse,
+)
 from openinterpretability.patches.schema import OP_TYPES, Op, PatchError
 
 FLOAT32_NOISE = 1e-4  # largest |Δ logit| that the zero-start check calls equal (#4749)
@@ -55,7 +61,14 @@ def _like(value, like: torch.Tensor) -> torch.Tensor:
 
 
 class _Context:
-    """What the hooks of one applied chain share."""
+    """What the hooks of one applied chain share.
+
+    Args:
+        model: Loaded Hugging Face model that receives the forward hooks.
+        gates: Mapping from full gate ref to its parameter dict.
+        strength: Global multiplier scaling every operation's effect.
+        root: Optional tensor store directory for loading blob references.
+    """
 
     def __init__(self, model: nn.Module, gates: dict[str, dict], strength: float, root):
         self.graph = Graph(model)
@@ -64,10 +77,21 @@ class _Context:
         self.handles: list = []
 
     def load(self, value) -> torch.Tensor:
+        """Load a tensor parameter from ``root`` or convert an inline value.
+
+        Args:
+            value: Tensor ref dict, nested list of numbers, or scalar number.
+        """
         return tensors.load(value, self.root)
 
     def factor(self, op: Op, ref: str, like: torch.Tensor) -> torch.Tensor:
-        """``strength`` times the op's own ``scale``, times its gate, shaped to ``like``."""
+        """``strength`` times the op's own ``scale``, times its gate, shaped to ``like``.
+
+        Args:
+            op: Operation whose scale and optional gate set the factor.
+            ref: Full ``<patch-id>:<op-id>`` ref used to resolve a local gate name.
+            like: Reference tensor whose device and rank shape the factor.
+        """
         f = self.strength * float(op.params.get("scale", 1.0))
         if op.gate is None:
             return _like(f, like)
@@ -75,16 +99,33 @@ class _Context:
         return f * g.reshape((*g.shape, *([1] * (like.dim() - 2))))  # a forced gate is a scalar
 
     def at(self, point: str, fn) -> None:
+        """Register ``fn`` at hook point ``point`` and record its handle.
+
+        Args:
+            point: Canonical hook point name on ``self.graph``.
+            fn: Hook callback to register.
+        """
         self.handles.append(hook_point(self.graph, point, fn))
 
 
 def _resolve(name: str, ref: str) -> str:
-    """A gate name as a full ref: a bare op_id belongs to the same patch as ``ref``."""
+    """A gate name as a full ref: a bare op_id belongs to the same patch as ``ref``.
+
+    Args:
+        name: Bare op id or already qualified ``<patch-id>:<op-id>`` ref.
+        ref: Full ref of the operation referencing the gate.
+    """
     return name if ":" in name else f"{ref.split(':')[0]}:{name}"
 
 
 def _delta(ctx: _Context, op: Op, target: str) -> torch.Tensor:
-    """The change ΔW (or Δb) that a weight edit makes to parameter ``target``."""
+    """The change ΔW (or Δb) that a weight edit makes to parameter ``target``.
+
+    Args:
+        ctx: Shared context holding the model graph and tensor loader.
+        op: Weight operation specifying the delta form and parameters.
+        target: Canonical parameter name being edited.
+    """
     p, kind = op.params, op.type
     if kind == "dense_add":
         return ctx.load(p["delta"])
@@ -106,11 +147,23 @@ def _delta(ctx: _Context, op: Op, target: str) -> torch.Tensor:
 
 
 def _weight(ctx: _Context, ref: str, op: Op) -> None:
+    """Install a parameter hook that adds the scaled weight or bias delta.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: Weight-family operation to install.
+    """
     (target,) = op.targets
     delta = _delta(ctx, op, target)
     bias = ctx.graph.parameter(target)[1] == "bias"
 
     def add(x: torch.Tensor) -> torch.Tensor:
+        """Compute the scaled output delta for layer input ``x``.
+
+        Args:
+            x: Float32 input tensor entering the edited layer.
+        """
         term = _on(delta, x).expand(*x.shape[:-1], -1) if bias else x @ _on(delta, x).t()
         return ctx.factor(op, ref, term) * term
 
@@ -118,6 +171,13 @@ def _weight(ctx: _Context, ref: str, op: Op) -> None:
 
 
 def _act(ctx: _Context, op: Op, layer: int) -> Callable[[torch.Tensor], torch.Tensor]:
+    """Return the activation function named by ``op`` or the layer's MLP activation.
+
+    Args:
+        ctx: Shared hook context holding the model graph.
+        op: Operation with an optional ``act`` parameter.
+        layer: Block index whose MLP provides the default activation.
+    """
     name = op.params.get("act")
     if name:
         return ACTS[name]
@@ -126,17 +186,28 @@ def _act(ctx: _Context, op: Op, layer: int) -> Callable[[torch.Tensor], torch.Te
 
 
 def _add_neurons(ctx: _Context, ref: str, op: Op) -> None:
-    """New MLP neurons, read from the MLP's input and added to its output."""
+    """New MLP neurons, read from the MLP's input and added to its output.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: ``add_neurons`` operation carrying neuron weights and optional gate.
+    """
     (target,) = op.targets  # blocks.<i>.mlp.hook_out
     layer = parse(target).layer
     p = op.params
     w_in, w_out = ctx.load(p["W_in"]), ctx.load(p["W_out"])
     b_in = ctx.load(p["b_in"]) if "b_in" in p else torch.zeros(w_in.shape[0])
     w_gate = ctx.load(p["W_gate"]) if "W_gate" in p else None
-    act, seen = _act(ctx, op, layer), []
-    ctx.at(f"blocks.{layer}.mlp.hook_in", lambda x: seen.append(x))
+    act, seen = _act(ctx, op, layer), PassStack()  # per thread (#10165)
+    ctx.at(f"blocks.{layer}.mlp.hook_in", seen.push)
 
     def add(out: torch.Tensor) -> torch.Tensor:
+        """Add the new neurons' output to the base MLP output ``out``.
+
+        Args:
+            out: Base MLP output tensor at ``target``.
+        """
         x = seen.pop().float()
         pre = x @ _on(w_in, x).t() + _on(b_in, x)
         h = act(x @ _on(w_gate, x).t()) * pre if w_gate is not None else act(pre)
@@ -147,11 +218,24 @@ def _add_neurons(ctx: _Context, ref: str, op: Op) -> None:
 
 
 def _module(ctx: _Context, spec: dict, x: torch.Tensor) -> torch.Tensor:
-    """Run a small block from the module registry (schema.MODULES) on ``x``."""
+    """Run a small block from the module registry (schema.MODULES) on ``x``.
+
+    Args:
+        ctx: Shared hook context used to load the module's tensors.
+        spec: Module spec dict with ``kind``, weights, and optional ``ln`` or ``act``.
+        x: Float32 input tensor entering the inserted module.
+    """
     if spec.get("ln"):
         x = nn.functional.layer_norm(x, x.shape[-1:])
 
     def affine(x: torch.Tensor, w: str, b: str) -> torch.Tensor:
+        """Apply one affine layer whose weight and bias keys are ``w`` and ``b``.
+
+        Args:
+            x: Input tensor for the linear transform.
+            w: Key in ``spec`` holding the weight matrix.
+            b: Optional key in ``spec`` holding the bias vector.
+        """
         return x @ _on(ctx.load(spec[w]), x).t() + _on(ctx.load(spec.get(b, 0.0)), x)
 
     if spec["kind"] == "linear":
@@ -162,14 +246,26 @@ def _module(ctx: _Context, spec: dict, x: torch.Tensor) -> torch.Tensor:
 
 
 def _residual(ctx: _Context, ref: str, op: Op, spec: dict) -> None:
-    """A residual-additive block: it reads ``input`` and adds its output at the target."""
+    """A residual-additive block: it reads ``input`` and adds its output at the target.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: Structural operation defining target, input hook, and gate.
+        spec: Module spec dict passed to :func:`_module`.
+    """
     (target,) = op.targets
     source = op.params.get("input", target)
-    seen: list[torch.Tensor] = []
+    seen = PassStack()  # per thread (#10165)
     if source != target:
-        ctx.at(source, lambda x: seen.append(x))
+        ctx.at(source, seen.push)
 
     def add(out: torch.Tensor) -> torch.Tensor:
+        """Add the scaled module output to ``out`` at ``target``.
+
+        Args:
+            out: Base tensor at the target hook point.
+        """
         x = (seen.pop() if seen else out).float()
         term = _module(ctx, spec, x)
         return out + (ctx.factor(op, ref, term) * term).to(out.dtype)
@@ -178,6 +274,13 @@ def _residual(ctx: _Context, ref: str, op: Op, spec: dict) -> None:
 
 
 def _structural(ctx: _Context, ref: str, op: Op) -> None:
+    """Install one structural-family operation onto ``ctx``.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, or ``prune``).
+    """
     if op.type == "add_neurons":
         return _add_neurons(ctx, ref, op)
     if op.type == "add_layer":  # a residual MLP block after the target block
@@ -189,9 +292,23 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
 
 
 def _set_unit(ctx: _Context, ref: str, op: Op, point: str, index: slice | int, value) -> None:
-    """Move the unit at ``index`` of ``point`` towards ``value``, by the op's factor."""
+    """Move the unit at ``index`` of ``point`` towards ``value``, by the op's factor.
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: Operation providing scale and optional gate.
+        point: Canonical hook point whose last dimension holds the unit.
+        index: Integer index or slice selecting the target unit or head span.
+        value: Target scalar or tensor value to interpolate toward.
+    """
 
     def move(x: torch.Tensor) -> torch.Tensor:
+        """Blend the indexed slice of ``x`` toward ``value``.
+
+        Args:
+            x: Activation tensor at ``point``.
+        """
         x = x.clone()
         old = x[..., index].float()
         f = ctx.factor(op, ref, old)  # a gate shaped [batch, seq], or [batch, seq, 1] for a span
@@ -202,7 +319,13 @@ def _set_unit(ctx: _Context, ref: str, op: Op, point: str, index: slice | int, v
 
 
 def _prune(ctx: _Context, ref: str, op: Op) -> None:
-    """Zero or mean ablation of one neuron or one head (``value`` holds the mean)."""
+    """Zero or mean ablation of one neuron or one head (``value`` holds the mean).
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: ``prune`` operation naming the layer, unit kind, index, and mode.
+    """
     (target,) = op.targets
     layer, p = parse(target).layer, op.params
     value = float(p.get("value", 0.0)) if p.get("mode") == "mean" else 0.0
@@ -215,12 +338,24 @@ def _prune(ctx: _Context, ref: str, op: Op) -> None:
 
 
 def _activation(ctx: _Context, ref: str, op: Op) -> None:
+    """Install one activation-family operation (``clamp`` or ``steer``).
+
+    Args:
+        ctx: Shared hook context for the active patch chain.
+        ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
+        op: Activation operation naming its hook target and parameters.
+    """
     (target,) = op.targets
     if op.type == "clamp":
         return _set_unit(ctx, ref, op, target, int(op.params["index"]), op.params["value"])
     vector = ctx.load(op.params["vector"])  # steer
 
     def add(x: torch.Tensor) -> torch.Tensor:
+        """Add the scaled steering vector to activation tensor ``x``.
+
+        Args:
+            x: Activation tensor at ``target``.
+        """
         term = _on(vector, x).expand(*x.shape[:-1], -1)
         return x + (ctx.factor(op, ref, term) * term).to(x.dtype)
 
@@ -231,7 +366,12 @@ INSTALL = {"weight": _weight, "structural": _structural, "activation": _activati
 
 
 def _recorders(ctx: _Context, gates: dict[str, dict]) -> None:
-    """Record every hook point that a gate reads, once per forward pass."""
+    """Record every hook point that a gate reads, once per forward pass.
+
+    Args:
+        ctx: Shared hook context holding the gate evaluator and handles.
+        gates: Mapping from full gate ref to its parameter dict.
+    """
     points = sorted({p for params in gates.values() for p in inputs_of(params["function"])})
     for point in points:
         ctx.at(point, lambda x, point=point: ctx.gates.values.__setitem__(point, x))
@@ -244,11 +384,19 @@ def applied(model: nn.Module, ops: Sequence[tuple[str, Op]], strength: float = 1
     """Apply ``ops`` (from :func:`~.history.replay`) to ``model`` for the ``with`` block.
 
     With ``observe``, each forward pass appends the outputs of the gates it used, by ref.
+
+    Args:
+        model: Loaded Hugging Face model patched through forward hooks.
+        ops: Replayed ``(ref, op)`` sequence in application order.
+        strength: Global multiplier scaling every operation's effect.
+        root: Optional tensor store directory for loading blob references.
+        observe: Optional list that receives per-pass gate output dicts by ref.
     """
     gates = {ref: op.params for ref, op in ops if op.type == "gate"}
     for op in (op for _, op in ops if not OP_TYPES[op.type].built):
         raise PatchError(f"operation type {op.type!r} is in the registry but not built yet")
     ctx = _Context(model, gates, strength, root)
+    # SDPA does not return attention weights, so attention_score gates need eager mode.
     eager = any(p["function"]["kind"] == "attention_score" for p in gates.values())
     old = model.config._attn_implementation
     try:
@@ -258,6 +406,11 @@ def applied(model: nn.Module, ops: Sequence[tuple[str, Op]], strength: float = 1
         if observe is not None:
 
             def record(*_) -> None:
+                """Append this forward pass's cached gate outputs to ``observe``.
+
+                Args:
+                    *_: Module, inputs, and outputs passed by PyTorch.
+                """
                 observe.append({ref: v.detach().cpu() for ref, v in ctx.gates.cache.items()})
 
             ctx.handles.append(model.register_forward_hook(record))
@@ -275,7 +428,12 @@ def applied(model: nn.Module, ops: Sequence[tuple[str, Op]], strength: float = 1
 
 @torch.no_grad()
 def logits(model: nn.Module, input_ids: torch.Tensor) -> torch.Tensor:
-    """The model's logits on ``input_ids``, as float32."""
+    """The model's logits on ``input_ids``, as float32.
+
+    Args:
+        model: Hugging Face causal language model to run.
+        input_ids: Integer token id tensor of shape ``[batch, seq]``.
+    """
     return model(input_ids=input_ids).logits.float()
 
 
@@ -286,6 +444,13 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
 
     The default, 0, checks the patch with every output scale at zero. Strength 1 checks ops
     that are the identity as they start (``identity_at_init``). Return the largest |Δ logit|.
+
+    Args:
+        model: Loaded Hugging Face model to compare before and after patching.
+        ops: Replayed ``(ref, op)`` sequence to apply at ``strength``.
+        input_ids: Integer token id tensor used to measure logit drift.
+        strength: Patch strength to test (0.0 for zero-start, 1.0 for identity-at-init).
+        root: Optional tensor store directory for loading blob references.
     """
     base = logits(model, input_ids)
     with applied(model, ops, strength, root):

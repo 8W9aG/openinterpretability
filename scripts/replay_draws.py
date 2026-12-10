@@ -135,6 +135,12 @@ def simulate(  # long-function: the replay loop, one draw at a time
                                                for s, h in states.items()})  # fmt: skip
 
             def key(u, odds=odds):
+                """Return the expected gain of ``u`` under ``odds``.
+
+                Args:
+                    u: The target unit to score.
+                    odds: The verification odds model for ``u``.
+                """
                 t = Target(u.slug, MODEL, 0, "", u.slug, gain=u.gain)
                 return expected_gain(odds, t, SimpleNamespace(history=u.history))
 

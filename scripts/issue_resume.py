@@ -3,6 +3,8 @@
 An issue with more than one PR stays In Progress after its first PR merges. Its claim
 (``scripts/claims.py``) keeps every other agent away, so the agent that holds it must resume
 it. ``scripts/next_issue.py`` offers these issues after an answered issue and before new work.
+A claim that lapsed (``scripts/claim_expiry.py``, #9630) keeps no agent away, so any agent can
+resume its issue. ``next_issue.py`` offers those next, with the command that claims them.
 """
 
 from __future__ import annotations
@@ -87,35 +89,35 @@ def has_open_pr(number: int | str, mentions: str) -> bool:
     return re.search(rf"#{number}(?!\d)", mentions) is not None
 
 
-def own_stalled(
+def stalled(
     states: dict,
     claimed: list[int],
     mentions: str,
     view: Callable[[int], dict],
     waits: Callable[[int], bool],
 ) -> list[dict]:
-    """This agent's claimed issues that are open, In Progress and have no open PR.
+    """The ``claimed`` issues that are open, In Progress and have no open PR.
 
     An issue that waits on a ``**Question**`` is left out, as ``next_issue.pick`` leaves it
-    out. Each issue that is kept gets ``own``, so the pick prints no claim command for it.
+    out.
 
     Args:
         states: Linear's state of each issue, by number.
-        claimed: The issues that this agent's claims name (``claims.own_claims``).
+        claimed: The numbers of issues with a claim.
         mentions: The open pull requests' text, from :func:`open_pr_mentions`.
         view: Reads an issue, with its ``state``.
         waits: Whether an issue waits on the maintainer's answer.
 
     Returns:
-        The issues, oldest number first.
+        The issues, in the order of ``claimed``.
 
     Examples:
         >>> states = {"1": {"state": "In Progress"}, "2": {"state": "In Review"},
         ...           "3": {"state": "In Progress"}, "4": {"state": "In Progress"}}
-        >>> found = own_stalled(states, [1, 2, 3, 4], "Part of #3", lambda n: {
+        >>> found = stalled(states, [1, 2, 3, 4], "Part of #3", lambda n: {
         ...     "number": n, "state": "OPEN"}, lambda n: n == 4)
-        >>> [i["number"] for i in found], found[0]["own"]
-        ([1], True)
+        >>> [i["number"] for i in found]
+        [1]
     """
     out = []
     for number in claimed:
@@ -125,5 +127,35 @@ def own_stalled(
             continue
         issue = view(number)
         if issue["state"] == "OPEN":
-            out.append(issue | {"own": True})
+            out.append(issue)
     return out
+
+
+def own_stalled(
+    states: dict,
+    claimed: list[int],
+    mentions: str,
+    view: Callable[[int], dict],
+    waits: Callable[[int], bool],
+) -> list[dict]:
+    """This agent's :func:`stalled` issues, each with ``own``.
+
+    ``own`` tells the pick to print no claim command, because the claim is this agent's.
+
+    Args:
+        states: Linear's state of each issue, by number.
+        claimed: The issues that this agent's claims name (``claims.own_claims``), without
+            the lapsed claims.
+        mentions: The open pull requests' text, from :func:`open_pr_mentions`.
+        view: Reads an issue, with its ``state``.
+        waits: Whether an issue waits on the maintainer's answer.
+
+    Returns:
+        The issues, oldest number first.
+
+    Examples:
+        >>> own_stalled({"1": {"state": "In Progress"}}, [1], "", lambda n: {
+        ...     "number": n, "state": "OPEN"}, lambda n: False)
+        [{'number': 1, 'state': 'OPEN', 'own': True}]
+    """
+    return [i | {"own": True} for i in stalled(states, claimed, mentions, view, waits)]

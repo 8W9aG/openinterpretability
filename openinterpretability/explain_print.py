@@ -12,7 +12,11 @@ from openinterpretability.hubs import hub_line
 
 
 def print_result(result) -> None:
-    """The units, their shares and checks, the groups and the paths, as `explain` prints them."""
+    """The units, their shares and checks, the groups and the paths, as `explain` prints them.
+
+    Args:
+        result: Attribution result for the prompt.
+    """
     click.echo(f"Answer at position {result.position}: {result.token!r} (logit {result.logit:.2f})")
     click.echo(
         f"{'unit':<14} {'attribution':>11} {'share':>6} {'ablated Δ':>9} {'peak/max':>9}  status"
@@ -55,7 +59,11 @@ def print_result(result) -> None:
 
 
 def _print_groups(result) -> None:
-    """The superpositions and circuits, which overlap with the units and aren't in the total."""
+    """The superpositions and circuits, which overlap with the units and aren't in the total.
+
+    Args:
+        result: Attribution result holding ``groups`` to display.
+    """
     if not result.groups:
         return
     click.echo("Superpositions and circuits (they overlap with the units above):")
@@ -68,7 +76,12 @@ def _print_groups(result) -> None:
 
 
 def _print_paths(result, per_target: int = 3) -> None:
-    """Each traced unit's strongest incoming edges from the other top units."""
+    """Each traced unit's strongest incoming edges from the other top units.
+
+    Args:
+        result: Attribution result holding ``poles`` and ``edges``.
+        per_target: Maximum number of incoming edges to print per unit.
+    """
     incoming: dict[str, list[dict]] = {}
     for edge in result.edges:  # sorted by |weight|, strongest first
         incoming.setdefault(edge["target"], []).append(edge)

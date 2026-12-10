@@ -15,17 +15,30 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from openinterpretability.core.legacy_names import cache_base
-from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, experiments_dir, stops_dir
+from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.record_kinds import reproducible
-from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps
+from openinterpretability.draw_steps import REVIEW_KINDS, VERBS, draw_slug, steps  # noqa: F401
+from openinterpretability.experiment_loop_helpers import (
+    _CONSOLE,
+    _loop_failed,
+    _loop_one,
+    _prune_experiment_branches,
+    _variant,
+    _verdict_of_record,
+    _wait_while_paused,
+    priority_draw,
+)
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
-from openinterpretability.planner_claims import take_lock
+from openinterpretability.planner_claims import lock_unclaimed
+from openinterpretability.push_retry import retried
+from openinterpretability.rate_limits import BACKOFF_MINUTES, is_rate_limit  # noqa: F401
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
 MERGE_PERMISSIONS = ("ADMIN", "MAINTAIN", "WRITE")
@@ -59,6 +72,8 @@ class Options:
     sessions: object = None  # loop_sessions.SessionRun for headless Claude sessions (#5831)
     batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
     judge: str | None = None  # optional --judge-model override (e.g., typesafe/jev-latest, #8212)
+    asks: object = None  # loop --ask: an experiment_run.Asks, agents with no driver (#9215)
+    priority_only: bool = False  # loop --priority-only: never explore (#10581)
 
 
 @dataclass(frozen=True)
@@ -86,9 +101,17 @@ class Result:
 
 
 def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str:
-    """Run ``args`` in the current directory and return its stdout; echo both streams."""
+    """Run ``args`` in the current directory and return its stdout; echo both streams.
+
+    Args:
+        args: Command and arguments to execute.
+        check: When True, raise :class:`LoopError` on a non-zero exit code.
+        timeout: Optional timeout in seconds before raising :class:`LoopError`.
+    """
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        done = retried(
+            args, lambda: subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        )
     except subprocess.TimeoutExpired as exc:
         raise LoopError(f"`{' '.join(args[:3])}` timed out") from exc
     sys.stdout.write(f"$ {shlex.join(args)}\n{done.stdout}{done.stderr}")
@@ -99,13 +122,22 @@ def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str
 
 
 def openinterpretability(args: list[str]) -> None:
-    """Run one ``open-interpretability`` command in this process.
+    """Run one ``open-interpretability`` command, or forward a model step to the worker (#9224).
 
     A non-zero exit raises LoopError.
+
+    Args:
+        args: CLI arguments after ``open-interpretability``.
     """
     from openinterpretability.cli import cli
+    from openinterpretability.model_worker import FORWARDED, WORKER_ENV, command_of, forward
 
     sys.stdout.write(f"$ openinterpretability {shlex.join(args)}\n")
+    path = os.environ.get(WORKER_ENV)
+    if path and command_of(args) in FORWARDED and (code := forward(path, args)) is not None:
+        if code != 0:
+            raise LoopError(f"`openinterpretability {args[0]}` exited {code}")
+        return
     try:
         cli.main(args=args, prog_name="open-interpretability", standalone_mode=False)
     except SystemExit as exc:
@@ -114,7 +146,11 @@ def openinterpretability(args: list[str]) -> None:
 
 
 def run_command(command: str) -> None:
-    """Run one step's command: ``uv run open-interpretability …`` in-process, others in a shell."""
+    """Run one step's command: ``uv run open-interpretability …`` in-process, others in a shell.
+
+    Args:
+        command: Shell command string to run in-process or as a subprocess.
+    """
     args = shlex.split(command)
     if tuple(args[:3]) == OPENINTERPRETABILITY:
         openinterpretability(args[3:])
@@ -131,17 +167,15 @@ def reset() -> None:
     fetch_main_or_raise(LoopError, "`git fetch origin` failed")  # retried on a ref lock (#7533)
     sh(["git", "checkout", "--quiet", "--force", "--detach", "origin/main"])
     sh(["git", "clean", "-fdq"])
-    worktrees = sh(["git", "worktree", "list", "--porcelain"])
-    taken = {line.removeprefix("branch refs/heads/") for line in worktrees.splitlines()
-             if line.startswith("branch refs/heads/")}  # fmt: skip
-    branches = sh(["git", "for-each-ref", "--format=%(refname:short)", "refs/heads/experiment/"])
-    for branch in branches.split():
-        if branch not in taken:
-            sh(["git", "branch", "-D", branch])
+    _prune_experiment_branches(sh)
 
 
 def proposer_of(record_path: str | None) -> str | None:
-    """The proposer model of the record at ``record_path``, if there is one."""
+    """The proposer model of the record at ``record_path``, if there is one.
+
+    Args:
+        record_path: Path to an audit record JSON file, or ``None``.
+    """
     from openinterpretability.core.schemas import AuditRecord
 
     if not record_path or not Path(record_path).exists():
@@ -154,11 +188,19 @@ def draw(options: Options, plan_next, claims, lock=None):
     """Draw with the planner. A review the reviewer can't do independently is drawn again once.
 
     ``plan_next`` and ``claims`` are passed in so that tests can replace them.
+
+    Args:
+        options: Loop options supplying ``epsilon``, ``reviewer``, and skip settings.
+        plan_next: Planner callable that returns the next draw.
+        claims: Callable returning active claims to avoid duplicate draws.
+        lock: Optional lock callback forwarded to ``plan_next``.
     """
+    from openinterpretability.experiment_run import skipped_kinds
+
     for _ in range(AGENT_ONLY_REDRAWS):
         plan = plan_next(DEFAULT_WIKI_DIR, epsilon=options.epsilon, claims=claims(), lock=lock)
         c = plan.choice
-        if c.kind in AGENT_ONLY_KINDS:
+        if c.kind in skipped_kinds(options, AGENT_ONLY_KINDS):  # --ask skips more (#9215)
             continue  # its task is written by an agent, which this loop doesn't have (#4286)
         if c.kind not in REVIEW_KINDS or proposer_of(c.record) != options.reviewer:
             return plan
@@ -171,7 +213,11 @@ def pr_url() -> str:
 
 
 def new_files(prefix: Path) -> list[Path]:
-    """Files under ``prefix`` that git does not track yet."""
+    """Files under ``prefix`` that git does not track yet.
+
+    Args:
+        prefix: Directory path under which to list untracked git files.
+    """
     out = sh(["git", "ls-files", "--others", "--exclude-standard", str(prefix)])
     return [Path(line) for line in out.splitlines() if line]
 
@@ -182,42 +228,31 @@ def verdict_of(kind: str, key: str, new=None) -> tuple[str, str]:
     A scan that stopped on its unit writes a draw or stop record and no experiment, so
     its verdict is STOPPED. ``new`` gives the new files under a folder: by default
     :func:`new_files`, which asks git. A local run passes its own (#5827).
+
+    Args:
+        kind: Draw kind determining which record directory to inspect.
+        key: Claim key for formatting the commit message.
+        new: Optional callable replacing :func:`new_files` in local runs.
     """
-    files = new or new_files
-    from openinterpretability.core.explanation_records import EXPLANATIONS_WIKI
-    from openinterpretability.core.schemas import AuditRecord
-
-    if kind == "circuit":  # a circuit draw writes a circuit record (core/circuit_records.py)
-        from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
-
-        found = [p for p in files(DEFAULT_WIKI_DIR / CIRCUITS_WIKI) if p.suffix == ".json"]
-        if not found:
-            raise LoopError("the draw's steps wrote no circuit record")
-        status = CircuitRecord.model_validate_json(Path(found[0]).read_text()).verdict.status
-        return status, f"{VERBS[kind]} {key} ({status})"
-    if kind == "explanation":  # an explanation draw writes an explanation record, no verdict
-        if not files(DEFAULT_WIKI_DIR / EXPLANATIONS_WIKI):
-            raise LoopError("the draw's steps wrote no explanation")
-        return "EXPLAINED", f"{VERBS[kind]} {key}"
-    records = [p for p in files(experiments_dir(DEFAULT_WIKI_DIR)) if p.suffix == ".json"]
-    if not records:
-        if files(draws_dir(DEFAULT_WIKI_DIR)) or files(stops_dir(DEFAULT_WIKI_DIR)):
-            return "STOPPED", f"{VERBS[kind]} {key} (STOPPED)"
-        raise LoopError("the draw's steps wrote no record")
-    verdict = AuditRecord.model_validate_json(records[0].read_text()).verdict
-    accuracy = verdict.metrics.balanced_accuracy if verdict.metrics else None
-    shown = "n/a" if accuracy is None else f"{accuracy:.2f}"
-    return verdict.status, f"{VERBS[kind]} {key} ({verdict.status}, {shown})"
+    return _verdict_of_record(kind, key, new or new_files)
 
 
-def post(kind: str, key: str) -> str:
-    """Write the pages, check, commit ``wiki/``, push it and its evidence, and mark it ready."""
+def post(kind: str, key: str, ready: bool = True) -> str:
+    """Write the pages, check, commit ``wiki/``, push it and its evidence, and mark it ready.
+
+    Args:
+        kind: Draw kind for record commit formatting.
+        key: Claim key for record commit formatting.
+        ready: Mark the PR ready. An until-verified draw does it once, after its last turn,
+            so that the PR can't merge while a later turn runs (#9892).
+    """
     from openinterpretability.loop_batch import commit_records
 
     openinterpretability(["wiki"])
     openinterpretability(["check", "--base-ref", "origin/main"])
     status = commit_records(kind, key, evidence=True)  # CI needs a slim record's blobs (#8213)
-    sh(["gh", "pr", "ready"])
+    if ready:
+        sh(["gh", "pr", "ready"])
     return status
 
 
@@ -227,6 +262,10 @@ def merge_blockers(view: dict, permission: str) -> list[str]:
     ``view`` is ``gh pr view --json files``. The rules are ``auto-merge.yml``'s: the
     maintainer's PR may change anything in ``wiki/``, and anyone else's only records that CI
     reproduces. A token below ``WRITE`` means that CI waits for a maintainer's approval.
+
+    Args:
+        view: Parsed ``gh pr view --json files`` payload for the PR.
+        permission: GitHub repository permission level for the current token.
     """
     files = [f["path"] for f in view.get("files", [])]
     wiki = f"{DEFAULT_WIKI_DIR}/"
@@ -240,15 +279,15 @@ def merge_blockers(view: dict, permission: str) -> list[str]:
     return reasons
 
 
-_CONSOLE: list = []  # the loop's own stdout, while an iteration writes to its log
-
-
 def say(text: str) -> None:
     """Print one progress line of the iteration, at once (#3142).
 
     Every stage prints one, so a slow iteration doesn't look like a stuck one. The line
     goes to the iteration's log and to the console that runs the loop. The ``RESULT``
     line at the end is separate, and its form is unchanged.
+
+    Args:
+        text: Progress message to print to stdout and active console streams.
     """
     from openinterpretability.explain_slots import SLOT_ENV
 
@@ -266,6 +305,9 @@ def land(url: str) -> bool:
     The loop never waits for the checks and never merges. ``auto-merge.yml`` merges a PR
     that it qualifies once CI passes, and a maintainer takes any other. A PR that is still
     a draft is marked ready, so the workflow sees it.
+
+    Args:
+        url: Pull request URL to mark ready and evaluate for auto-merge.
     """
     view = json.loads(sh(["gh", "pr", "view", url, "--json", "state,isDraft,files"]))
     if view.get("state") == "MERGED":  # the auto-merge workflow got there first
@@ -288,123 +330,119 @@ def delete_branch() -> None:
     sh(["git", "push", "--quiet", "origin", "--delete", branch], check=False)
 
 
-def _variant(options: Options):
-    """The iteration of a local run (#5827), a run in sessions (#5831) or a batch (#8213), or None.
+def iteration(options: Options, plan_next, claims) -> Result:
+    """Run one experiment: reset, draw, claim, run, post and land, or a local one (#5827).
 
     Args:
-        options: The loop's options.
-
-    Returns:
-        The iteration function, or None for :func:`iteration`'s own steps.
+        options: Loop configuration selecting standard, local, session, or batch execution.
+        plan_next: Planner callable that selects the next draw.
+        claims: Callable returning active claims.
     """
-    if options.local:
-        from openinterpretability.loop_local import local_iteration
-
-        return local_iteration
-    if options.sessions is not None:
-        from openinterpretability.loop_sessions import session_iteration
-
-        return session_iteration
-    if options.batch is not None:
-        from openinterpretability.loop_batch import batch_iteration
-
-        return batch_iteration
-    return None
-
-
-def iteration(options: Options, plan_next, claims) -> Result:
-    """Run one experiment: reset, draw, claim, run, post and land, or a local one (#5827)."""
     if (variant := _variant(options)) is not None:
         return variant(options, plan_next, claims)
     reset()
     with options.pending.applied():  # the open PRs' records count too (#5826)
-        plan = draw(options, plan_next, claims, lock=take_lock)  # a priority unit's lock (#8703)
+        once = lambda: draw(options, plan_next, claims, lock=lock_unclaimed)  # noqa: E731 (#8703)
+        plan = priority_draw(once, time.sleep, say) if options.priority_only else once()
+    if plan is None:
+        raise LoopError("no priority unit was free for an hour; the list may be done (#10581)")
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
-    corpus = options.corpus or "corpus.jsonl"
-    judge = {"judge": j} if (j := getattr(options, "judge", None)) else {}
-    claim, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
-                            weekly_corpus=options.corpus is None, **judge)  # fmt: skip
+    from openinterpretability.experiment_run import draw_work  # the steps and runner (#9215)
+
+    (claim, *work, _), run = draw_work(options, plan)
     say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
     for command in claim.commands:
         run_command(command)
     url = pr_url()
     say(f"claimed: {url}")
+    more = decide(plan.seed, options.until_verified)
     try:
-        status = run_work(work, plan.choice.kind, claim_key(slug))
-        if decide(plan.seed, options.until_verified):
-            status = more_turns(options, plan.choice.kind, slug, status)
-    except Exception as exc:
+        status = run_work(work, plan.choice.kind, claim_key(slug), run, ready=not more)
+    except Exception as exc:  # nothing was posted, so the claim goes
         note = f"Abandoned by `open-interpretability loop`: {exc}"
         sh(["gh", "pr", "close", url, "--comment", note], check=False)
         delete_branch()
         raise
-    merged = land(url)
+    if more:
+        status = more_turns(options, plan.choice.kind, slug, status, url)
+    merged = land(url)  # marks the draft ready: once, after the last turn (#9892)
     options.pending.keep()
     return Result(slug, status, url, merged)
 
 
-def more_turns(options: Options, kind: str, slug: str, status: str) -> str:
+def more_turns(options: Options, kind: str, slug: str, status: str, url=None) -> str:
     """Run an until-verified draw's later turns on its branch (#4485); return the last verdict.
 
     Each turn is the unit's superseding follow-up, which builds on the turn before. The
     sequence ends on a terminal verdict, on a unit with no such follow-up, or after
     ``options.max_turns``. The PR lands once, after the last turn.
+
+    Args:
+        options: Loop configuration supplying ``max_turns`` and runner settings.
+        kind: Draw kind from the most recent turn.
+        slug: Unit slug iterated across turns.
+        status: Verdict status from the most recent turn.
+        url: The draw's PR. With it, a turn that fails ends the draw: the PR gets a comment and
+            the last posted verdict is returned, so the turns that posted land (#9892).
     """
     turn = 1
-    while keep_going(kind, status, turn, options.max_turns):
-        plan = next_turn(slug, DEFAULT_WIKI_DIR)
-        if plan is None:
-            say(f"no superseding follow-up for {slug}: the draw ends at turn {turn}")
-            break
-        turn, kind = turn + 1, plan.choice.kind
-        say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
-        corpus = options.corpus or "corpus.jsonl"
-        judge = {"judge": j} if (j := getattr(options, "judge", None)) else {}
-        _, *work, _ = steps(plan, corpus, options.proposer, options.reviewer,
-                            weekly_corpus=options.corpus is None, **judge)  # fmt: skip
-        status = run_work(work, kind, claim_key(slug))
+    try:
+        while keep_going(kind, status, turn, options.max_turns):
+            plan = next_turn(slug, DEFAULT_WIKI_DIR)
+            if plan is None:
+                say(f"no superseding follow-up for {slug}: the draw ends at turn {turn}")
+                break
+            turn, kind = turn + 1, plan.choice.kind
+            say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
+            from openinterpretability.experiment_run import draw_work
+
+            (_, *work, _), run = draw_work(options, plan)
+            status = run_work(work, kind, claim_key(slug), run, ready=False)
+    except Exception as exc:  # status is still the verdict of the last turn that posted
+        if url is None:
+            raise
+        note = f"A later turn of this until-verified draw failed, so it ends here: {exc}"
+        sh(["gh", "pr", "comment", url, "--body", note], check=False)
+        say(f"a later turn failed, so the turns that posted land: {exc}")
     return status
 
 
-def run_steps(work) -> None:
+def run_steps(work, run=None) -> None:
     """Run every step after the claim. A scan that stops on its unit ends the steps there.
 
     Args:
         work: The draw's steps, from its first work step to its last.
+        run: An :class:`.experiment_run.Runner`, or None to run each command as it is (Plain).
     """
     from openinterpretability.evidence import Unauditable
+    from openinterpretability.experiment_run import Plain
 
+    run = run or Plain()
+    if hasattr(run, "start"):
+        run.start(work)
     try:
         for i, step in enumerate(work, 1):
             say(f"step {i}/{len(work)}: {step.title}")
-            for command in step.commands:
-                run_command(command)
+            run.run(step)
     except Unauditable as exc:
         sys.stdout.write(f"The scan stopped on the unit: {exc}\n")
 
 
-def run_work(work, kind: str, key: str) -> str:
-    """Run every step after the claim, then post. A scan that stops on its unit posts at once."""
-    run_steps(work)
+def run_work(work, kind: str, key: str, run=None, ready: bool = True) -> str:
+    """Run every step after the claim, then post. A scan that stops on its unit posts at once.
+
+    Args:
+        work: Draw steps after the claim step.
+        kind: Draw kind forwarded to :func:`post`.
+        key: Claim key forwarded to :func:`post`.
+        run: Optional :class:`.experiment_run.Runner` that executes each step.
+        ready: Mark the PR ready after posting (:func:`post`).
+    """
+    run_steps(work, run)
     say("posting the result")
-    return post(kind, key)
-
-
-BACKOFF_MINUTES = (1, 5, 15)  # waits after a provider's rate or usage limit; then stop
-_LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "429", "overloaded", "quota")
-
-
-def is_rate_limit(exc: BaseException) -> bool:
-    """True if ``exc``, or an exception it was raised from, is a provider's rate or usage limit."""
-    seen: BaseException | None = exc
-    while seen is not None:
-        text = f"{type(seen).__name__} {seen}".lower()
-        if any(word in text for word in _LIMIT_WORDS):
-            return True
-        seen = seen.__cause__ or seen.__context__
-    return False
+    return post(kind, key, ready)
 
 
 def stop_file() -> Path:
@@ -442,57 +480,17 @@ class Loop:
 
     def _one(self) -> int | None:
         """Run one iteration and count it. Return an exit code when the loop must stop."""
-        import contextlib
-        from datetime import UTC, datetime
-
-        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-        log = self.log_dir / f"{stamp}.log"
-        _CONSOLE[:] = [sys.stdout]
-        try:
-            with (
-                open(log, "w") as out,
-                contextlib.redirect_stdout(out),
-                contextlib.redirect_stderr(out),
-            ):
-                result = iteration(self.options, self.plan_next, self.claims)
-        except Finished as exc:  # a targeted run (explain --run) has no target left
-            self.finished = str(exc)
-            print(f"RESULT: none finished: {exc}", flush=True)
-            return 0
-        except Exception as exc:  # any failure of one experiment; the loop decides what next
-            return self._failed(exc, log)
-        finally:
-            _CONSOLE.clear()
-        self.done, self.failures, self.backoffs = self.done + 1, 0, 0
-        self.results.append(result)
-        print(result.line(), flush=True)
-        return None
+        return _loop_one(self)
 
     def _failed(self, exc: Exception, log: Path) -> int | None:
-        """Back off on a rate limit, count any other failure, and say when to stop."""
-        if (slug := getattr(exc, "nothing_ran", None)) and hasattr(self.plan_next, "unstart"):
-            self.plan_next.unstart(slug)  # a session that ran nothing uses no attempt (#6066)
-        if is_rate_limit(exc):
-            if self.backoffs == len(BACKOFF_MINUTES):
-                print(f"RESULT: none rate limited after {self.backoffs} waits ({log})")
-                return 1
-            minutes = BACKOFF_MINUTES[self.backoffs]
-            self.backoffs += 1
-            print(f"Rate limited; waiting {minutes} min ({log})", flush=True)
-            self.sleep(minutes * 60)
-            return None
-        self.failures += 1
-        print(f"RESULT: none {exc} ({log})", flush=True)
-        return 1 if self.failures >= self.max_failures else None
+        """Back off on a rate limit, count any other failure, and say when to stop.
+
+        Args:
+            exc: Exception raised by the failed iteration.
+            log: Path to the iteration's log file.
+        """
+        return _loop_failed(self, exc, log)
 
     def _wait_while_paused(self) -> None:
         """Wait, a minute at a time, while ``open-interpretability pause`` is in force."""
-        from openinterpretability.core import pause
-
-        say_once = print
-        while (paused := pause.read()) is not None and not stop_file().exists():
-            if say_once is not None:
-                say_once(paused.describe(), flush=True)
-                say_once = None
-            self.sleep(60)
+        _wait_while_paused(self)

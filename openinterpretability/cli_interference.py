@@ -23,6 +23,14 @@ def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Pa
     """The sides of the report, and the neurons that a patch edits directly.
 
     ``noise`` holds the random patch's stored tensors. The caller removes it (#7550).
+
+    Args:
+        base: Loaded runner for the base model.
+        changed: Second model name to compare against, or ``None`` when using ``target``.
+        target: Patch target to replay onto ``base``, or ``None`` when using ``changed``.
+        device: Compute device for loading ``changed``.
+        dtype: Floating-point dtype for loading ``changed``.
+        noise: Directory that stores the random patch's tensors.
     """
     from openinterpretability.interference.floors import Patched, Perturbed, Plain, random_patch
     from openinterpretability.interference.report import edited
@@ -58,6 +66,18 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
 
     Give exactly one of ``--changed`` and ``--patch``. With ``--patch`` and
     ``--evidence-out``, the summary is also written for ``patch seal --evidence keep=...``.
+
+    Args:
+        model_name: Base model name or identifier.
+        changed: Second model name to compare with ``model_name``, or ``None``.
+        out: Output JSONL file path for report rows.
+        corpus: Corpus JSONL path for sampling activation windows.
+        tokens: Number of corpus tokens to sample.
+        patch_ref: Patch reference to apply to the base model, or ``None``.
+        evidence_out: Optional JSON file path for the summary row.
+        wiki_dir: Registry directory path.
+        device: Compute device for loading models.
+        dtype: Floating-point dtype for loading models.
     """
     from openinterpretability.evidence import read_corpus
     from openinterpretability.interference import behaviour, keep, report, routes

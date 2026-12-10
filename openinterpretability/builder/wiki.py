@@ -32,10 +32,22 @@ from typing import Literal
 
 from jinja2 import Environment, PackageLoader, StrictUndefined
 
-from openinterpretability.builder.gate_advice import GATE_ADVICE
+from openinterpretability.builder.gate_advice import GATE_ADVICE  # noqa: F401  (re-exported)
+from openinterpretability.builder.wiki_render import (  # noqa: F401  (re-exported)
+    _cell,
+    _context,
+    _front_matter,
+    _neuron_index,
+    _page_body,
+    _page_meta,
+    _read_front_matter,
+    _stop_meta,
+    _unindexed_stops,
+    _unit_meta,
+)
 from openinterpretability.core.draws import ChosenStop, UnauditableDraw, stop_path
 from openinterpretability.core.paths import experiments_dir
-from openinterpretability.core.schemas import ActivatingExample, AuditRecord, ReviewPolicy
+from openinterpretability.core.schemas import AuditRecord, ReviewPolicy
 
 ExperimentKind = Literal["review", "reevaluation", "backfill"]
 
@@ -49,13 +61,21 @@ class WikiEntry:
 
 
 def experiment_id(record: AuditRecord) -> str:
-    """The experiment's id: its verdict's UTC timestamp."""
+    """The experiment's id: its verdict's UTC timestamp.
+
+    Args:
+        record: Reviewed audit record whose verdict timestamp forms the id.
+    """
     assert record.verdict is not None  # noqa: S101  (for the type checker)
     return record.verdict.timestamp.strftime("%Y%m%dT%H%M%SZ")
 
 
 def unit_label(meta: dict) -> str:
-    """``L3/N7+``, ``L5/H1``, ``L8/F40 (dictionary)`` or ``L2/S…``, from front matter."""
+    """``L3/N7+``, ``L5/H1``, ``L8/F40 (dictionary)`` or ``L2/S…``, from front matter.
+
+    Args:
+        meta: Front-matter mapping holding the unit's layer and kind fields.
+    """
     if "head" in meta:
         return f"L{meta['layer']}/H{meta['head']}"
     if "feature" in meta:
@@ -66,17 +86,27 @@ def unit_label(meta: dict) -> str:
 
 
 def neuron_dir(wiki_dir: Path, record: AuditRecord) -> Path:
-    """The directory of the record's unit."""
+    """The directory of the record's unit.
+
+    Args:
+        wiki_dir: Registry root containing ``experiments/``.
+        record: Audit record whose unit slug selects the directory.
+    """
     return experiments_dir(wiki_dir) / record.submission.identifier.slug
 
 
 def home_link(slug: str) -> str:
-    """The wiki home's README from a unit's directory, ``experiments/<slug>``."""
+    """The wiki home's README from a unit's directory, ``experiments/<slug>``.
+
+    Args:
+        slug: Unit path relative to ``experiments/``.
+    """
     return "../" * (len(slug.split("/")) + 1) + "README.md"
 
 
 @cache
 def _environment() -> Environment:
+    """Return the cached Jinja2 environment for wiki Markdown templates."""
     # The wiki is Markdown, so HTML escaping would corrupt it. _cell makes values safe in
     # tables. The site's HTML templates escape (compiler._environment).
     env = Environment(  # noqa: S701
@@ -91,30 +121,6 @@ def _environment() -> Environment:
     env.filters["num"] = lambda v, d=3: "—" if v is None else f"{v:.{d}f}"
     env.filters["pct"] = lambda v: "—" if v is None else f"{100 * v:.0f}%"
     return env
-
-
-def _cell(value: object) -> str:
-    """Make a value safe inside a Markdown table cell."""
-    return str(value).replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ⏎ ")
-
-
-def _context(example: ActivatingExample, before: int = 12, after: int = 4) -> str:
-    i = example.max_token_index
-    text = (
-        "".join(example.tokens[max(0, i - before) : i])
-        + f"⟦{example.tokens[i]}⟧"
-        + "".join(example.tokens[i + 1 : i + 1 + after])
-    )
-    return text.replace("```", "ʼʼʼ").replace("\n", "⏎")
-
-
-def _front_matter(meta: dict) -> str:
-    # JSON values are valid YAML, so the block renders on GitHub and parses without PyYAML.
-    return "---\n" + "".join(f"{k}: {json.dumps(v)}\n" for k, v in meta.items()) + "---\n"
-
-
-def _read_front_matter(path: Path) -> dict:
-    return front_matter(path.read_bytes().decode())
 
 
 def front_matter(text: str) -> dict:
@@ -149,6 +155,12 @@ def write_experiment_page(
 
     Returns the page path, or ``None`` if the page already exists (pages are
     write-once) or the record has no verdict yet.
+
+    Args:
+        record: Audit record to archive and render.
+        wiki_dir: Registry root where the record, page, and indexes live.
+        kind: How the experiment came about, such as ``review`` or ``backfill``.
+        previous_status: The unit's verdict before this experiment, or None.
     """
     if record.verdict is None:
         return None
@@ -183,83 +195,13 @@ def experiment_page_text(
     return _front_matter(meta) + "\n" + _page_body(record, wiki_dir, meta, kind, previous_status)
 
 
-def _unit_meta(ident) -> dict:
-    """The front matter that names the unit within its layer."""
-    if ident.kind == "attn_head":
-        return {"head": ident.head_idx}
-    if ident.kind == "dictionary_feature":
-        return {"dictionary": ident.dictionary, "feature": ident.feature_idx}
-    if ident.kind == "superposition":
-        return {"superposition": ident.superposition_id}
-    return {"neuron": ident.neuron_idx, "pole": ident.pole}
-
-
-def _page_meta(record: AuditRecord, kind: ExperimentKind) -> dict:
-    """The page's front matter."""
-    sub, verdict = record.submission, record.verdict
-    ident, policy = sub.identifier, verdict.policy
-    unit = _unit_meta(ident)
-    meta = {
-        "experiment_id": experiment_id(record),
-        "kind": kind,
-        "slug": ident.slug,
-        "model": ident.model_name,
-        "layer": ident.layer,
-        **unit,
-        "status": verdict.status,
-        "balanced_accuracy": verdict.confidence_score,
-        "protocol_version": policy.protocol_version if policy else None,
-        "timestamp": verdict.timestamp.isoformat(),
-        "hypothesis": sub.natural_language_explanation,
-        "proposer": sub.submitting_agent_model,
-        "reviewer": verdict.reviewer_agent_model,
-    }
-    if sub.contributor:
-        meta["proposer_contributor"] = sub.contributor
-    if verdict.contributor:
-        meta["reviewer_contributor"] = verdict.contributor
-    if sub.supersedes:
-        meta["supersedes"] = sub.supersedes
-    if sub.sister_of:
-        meta["sister_of"] = sub.sister_of
-    return meta
-
-
-def _page_body(record: AuditRecord, wiki_dir: Path, meta: dict, kind, previous_status) -> str:
-    sub, verdict = record.submission, record.verdict
-    metrics, policy = verdict.metrics, verdict.policy
-    failed = [g for g, ok in (metrics.gates.items() if metrics else []) if not ok]
-    advice = [GATE_ADVICE[g].format(**(policy.model_dump() if policy else {})) for g in failed]
-    probe_kinds = {"hard_negative", "positive_holdout"}
-    return (
-        _environment()
-        .get_template("experiment.md")
-        .render(
-            meta=meta,
-            label=unit_label(meta),
-            sub=sub,
-            verdict=verdict,
-            metrics=metrics,
-            policy=policy,
-            failed=failed,
-            advice=advice,
-            failed_probes=[
-                t
-                for t in verdict.adversarial_test_results
-                if not t.passed and t.measured and t.kind in probe_kinds
-            ],
-            examples=[(e.max_activation, _context(e)) for e in sub.top_examples[:10]],
-            kind=kind,
-            previous_status=previous_status,
-            record_link=archive_path(wiki_dir, record).name,
-            self_reviewed=record.self_reviewed,
-            home=home_link(sub.identifier.slug),
-        )
-    )
-
-
 def newest_record(wiki_dir: Path, ident) -> str | None:
-    """The id of the unit's newest experiment; ``None`` if the unit has no experiment."""
+    """The id of the unit's newest experiment; ``None`` if the unit has no experiment.
+
+    Args:
+        wiki_dir: Registry root containing ``experiments/``.
+        ident: Unit identifier whose directory is scanned for archived records.
+    """
     records = sorted((experiments_dir(wiki_dir) / ident.slug).glob("*.json"))
     return records[-1].stem if records else None
 
@@ -269,6 +211,10 @@ def write_stop_page(draw: UnauditableDraw, wiki_dir: Path) -> Path:
 
     Returns the page path. Records and pages are write-once, so a stop in the same second
     as an earlier one leaves that one as it is.
+
+    Args:
+        draw: Unauditable draw recorded when a scan stopped on the chosen unit.
+        wiki_dir: Registry root where the stop record, page, and indexes live.
     """
     stop = ChosenStop(**dict(draw), latest_record=newest_record(wiki_dir, draw.identifier))
     path = stop_path(wiki_dir, stop)
@@ -306,33 +252,31 @@ def stop_page_text(stop: ChosenStop) -> str:
 
 
 def stop_page(wiki_dir: Path | str, stop: ChosenStop) -> Path:
-    """The page next to ``stop``'s record."""
+    """The page next to ``stop``'s record.
+
+    Args:
+        wiki_dir: Registry root containing the stop record.
+        stop: Recorded stop on a chosen unit.
+    """
     return stop_path(Path(wiki_dir), stop).with_suffix(".md")
 
 
 def stop_label(stop: ChosenStop) -> str:
-    """The stopped unit within its layer, for example ``L3/N7+``."""
+    """The stopped unit within its layer, for example ``L3/N7+``.
+
+    Args:
+        stop: Recorded stop on a chosen unit.
+    """
     return unit_label(_stop_meta(stop))
 
 
-def _stop_meta(stop: ChosenStop) -> dict:
-    """The stop page's front matter."""
-    ident = stop.identifier
-    return {
-        "slug": ident.slug,
-        "model": ident.model_name,
-        "layer": ident.layer,
-        **_unit_meta(ident),
-        "outcome": stop.outcome,
-        "active_share": stop.active_share,
-        "protocol_version": stop.protocol_version,
-        "timestamp": stop.timestamp.isoformat(),
-        "latest_record": stop.latest_record,
-    }
-
-
 def archive_path(wiki_dir: Path, record: AuditRecord) -> Path:
-    """Where the record's archived JSON goes."""
+    """Where the record's archived JSON goes.
+
+    Args:
+        wiki_dir: Registry root containing ``experiments/``.
+        record: Reviewed audit record to locate.
+    """
     return neuron_dir(wiki_dir, record) / f"{experiment_id(record)}.json"
 
 
@@ -342,6 +286,10 @@ def archive_record(record: AuditRecord, wiki_dir: Path) -> Path:
     The record is slim unless ``OPENINTERPRETABILITY_OFFLOAD_EVIDENCE=0``: its bulky evidence goes
     to the evidence store, and the file holds references
     (:mod:`openinterpretability.core.evidence`).
+
+    Args:
+        record: Completed audit record to write if not already present.
+        wiki_dir: Registry root where the archived JSON file is written.
     """
     from openinterpretability.core import evidence
 
@@ -385,16 +333,17 @@ def load_archive_paths(
     With ``skip_missing``, a record whose evidence can't be had is left out with a warning
     (#4530). The planner and ``explain`` use it, so one record merged before its evidence
     reached the dataset can't stop them. The site build and the checks keep the default and
-    fail on it. ``keep(path, record)`` returns what to hold of each record as it loads: the
-    site build holds it slim (``builder.slim.SlimArchive``, #4652).
-
-    ``cache`` maps a path to its :func:`file_stamp` and what ``keep`` held of its record. A
-    record whose file has the same stamp is not parsed again, and ``keep`` doesn't see it
-    again. The paths that are gone leave the cache. Records are write-once, so a long run
-    that reads the archive before each draw parses only the new records (#7391). With
+    fail on it. Records are write-once, so a long run that reads the archive before each
+    draw parses only new records (#7391). With
     :class:`~openinterpretability.builder.slim.SlimArchive`, unchanged files load from
     :class:`~openinterpretability.builder.slim_cache.SlimDiskCache` instead of full JSON.
-    When ``model`` is given, only that model's experiment directory is scanned.
+
+    Args:
+        wiki_dir: Registry root whose archived experiment records are loaded.
+        skip_missing: When True, warn and skip records whose offloaded evidence is missing.
+        keep: Optional callable ``(path, record) -> held`` reducing what stays in memory (#4652).
+        cache: Optional mapping from path to ``(file_stamp, held)`` reused across calls.
+        model: Optional model name restricting the scan to that model's directory.
     """
     import sys
 
@@ -430,12 +379,20 @@ def load_archive_paths(
 
 
 def load_archive(wiki_dir: Path) -> list[AuditRecord]:
-    """Every archived experiment record, oldest first."""
+    """Every archived experiment record, oldest first.
+
+    Args:
+        wiki_dir: Registry root whose archived experiment records are loaded.
+    """
     return [record for _, record in load_archive_paths(wiki_dir)]
 
 
 def load_entries(wiki_dir: Path) -> list[WikiEntry]:
-    """Every experiment page with front matter, newest first."""
+    """Every experiment page with front matter, newest first.
+
+    Args:
+        wiki_dir: Registry root containing experiment Markdown pages.
+    """
     root = experiments_dir(wiki_dir)
     entries = [
         WikiEntry(path, _read_front_matter(path))
@@ -445,31 +402,12 @@ def load_entries(wiki_dir: Path) -> list[WikiEntry]:
     return sorted((e for e in entries if e.meta), key=lambda e: e.meta["timestamp"], reverse=True)
 
 
-def _neuron_index(env: Environment, slug: str, history: list, stops: list) -> str:
-    latest = history[0].meta
-    return env.get_template("neuron.md").render(
-        slug=slug,
-        latest=latest,
-        label=unit_label(latest),
-        history=history,
-        stops=stops,
-        home=home_link(slug),
-    )
-
-
-def _unindexed_stops(stops: dict[str, list[ChosenStop]], indexed) -> list[dict]:
-    """Stops on units with no index of their own, newest first: only the home can link them."""
-    rows = [
-        {"stop": stop, "label": stop_label(stop), "link": stop_page(".", stop).as_posix()}
-        for slug, unit_stops in stops.items()
-        if slug not in indexed
-        for stop in unit_stops
-    ]
-    return sorted(rows, key=lambda row: row["stop"].timestamp, reverse=True)
-
-
 def rebuild_indexes(wiki_dir: Path) -> None:
-    """Regenerate the gitignored README indexes from the pages' front matter."""
+    """Regenerate the gitignored README indexes from the pages' front matter.
+
+    Args:
+        wiki_dir: Registry root where ``README.md`` indexes are written.
+    """
     wiki_dir = Path(wiki_dir)
     wiki_dir.mkdir(parents=True, exist_ok=True)
     from openinterpretability.builder.wiki_indexes import index_texts
@@ -479,7 +417,12 @@ def rebuild_indexes(wiki_dir: Path) -> None:
 
 
 def backfill(records: Sequence[AuditRecord], wiki_dir: Path) -> list[Path]:
-    """Import reviewed records as experiments (record + page) if not yet present (idempotent)."""
+    """Import reviewed records as experiments (record + page) if not yet present (idempotent).
+
+    Args:
+        records: Reviewed audit records to write into the wiki.
+        wiki_dir: Registry root where missing records, pages, and indexes are written.
+    """
     written = [write_experiment_page(record, wiki_dir, kind="backfill") for record in records]
     rebuild_indexes(wiki_dir)
     return [p for p in written if p is not None]

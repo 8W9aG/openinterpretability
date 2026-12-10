@@ -35,7 +35,14 @@ from openinterpretability.explain_groups import HEAD
 
 
 def _strength(runner, means, prompt: str, route) -> dict[tuple, list[float]]:
-    """Each route unit's strength at each token of ``prompt``; the first token is 0."""
+    """Each route unit's strength at each token of ``prompt``; the first token is 0.
+
+    Args:
+        runner: Model runner used to capture activations and head output weights.
+        means: Corpus mean activations for heads and neurons.
+        prompt: Prompt text to measure.
+        route: Parsed ``(layer, index, pole)`` units in the claim's route.
+    """
     with torch.no_grad():
         _, neurons, heads = _captured(runner, runner.encode(prompt), bool(means.heads))
     out = {}
@@ -54,15 +61,41 @@ def _strength(runner, means, prompt: str, route) -> dict[tuple, list[float]]:
     return out
 
 
+def _prompt_lp(runner, default_prompt: str, token: int):
+    """Build a callable that scores ``token`` at the last position.
+
+    Args:
+        runner: Model runner used to evaluate log-probabilities.
+        default_prompt: Prompt scored when the callable receives no prompt.
+        token: Token id of the answer to score.
+    """
+
+    def lp(p: str = default_prompt, hooks=None) -> float:
+        """Return the log-probability of ``token`` after ``p`` under ``hooks``.
+
+        Args:
+            p: Prompt text to score; defaults to ``default_prompt``.
+            hooks: Optional ablation or patching hooks for the forward pass.
+        """
+        return _log_prob(runner, p, token, -1, hooks)
+
+    return lp
+
+
 def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteReading:
-    """The route on ``prompt`` (module docstring)."""
+    """The route on ``prompt`` (module docstring).
+
+    Args:
+        runner: Model runner that executes clean, ablated, and patched passes.
+        means: Corpus mean activations used for ablation and attribution.
+        claim: Answer claim supplying the route and original prompt.
+        token: Token id of the claim's answer.
+        prompt: Prompt text to measure.
+    """
     route_pairs = [(parse_unit(u), u) for u in claim.route]
     route = [u for u, _ in route_pairs]
     label = dict(route_pairs)
-
-    def lp(p=prompt, hooks=None) -> float:
-        return _log_prob(runner, p, token, -1, hooks)
-
+    lp = _prompt_lp(runner, prompt, token)
     clean, ablated = lp(), lp(hooks=keep_hooks(runner, means, []))
     cut = clean - lp(hooks=mean_ablation(route, means, runner))
     ids = runner.tokenizer.encode(prompt)
@@ -93,7 +126,15 @@ def read(runner, means, claim: AnswerClaim, token: int, prompt: str) -> RouteRea
 
 
 def _patched(runner, claim, route, prompt: str, lp) -> float | None:
-    """The answer's log-probability here, with the original prompt's route values patched in."""
+    """The answer's log-probability here, with the original prompt's route values patched in.
+
+    Args:
+        runner: Model runner providing the tokenizer and activation patching hooks.
+        claim: Answer claim supplying the original prompt to patch from.
+        route: Parsed ``(layer, index, pole)`` units to patch.
+        prompt: Target prompt receiving patched activations.
+        lp: Callable returning ``prompt``'s answer log-probability under given hooks.
+    """
     from openinterpretability.answer_review import patch_hooks
 
     tok = runner.tokenizer
@@ -107,6 +148,14 @@ def read_all(runner, means, claim: AnswerClaim, probes, token: int,
     """The readings of the original prompt, the proposer's and the reviewer's prompts.
 
     With the corpus ``texts``, the second item is the space where the route writes (#4934).
+
+    Args:
+        runner: Model runner used for layer views and per-prompt readings.
+        means: Corpus mean activations for ablation and route directions.
+        claim: Answer claim supplying the original prompt, counterfactuals, and route.
+        probes: Reviewer probes supplying more prompts to read.
+        token: Token id of the claim's answer.
+        texts: Optional corpus texts used to fit the route space.
     """
     from openinterpretability.answer_lens import measures
 

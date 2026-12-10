@@ -28,12 +28,21 @@ DEEPEST: dict[str, int] = {
 
 
 def qualified(model_name: str) -> bool:
-    """True if scans of ``model_name`` may run on the ANE, for some layers."""
+    """True if scans of ``model_name`` may run on the ANE, for some layers.
+
+    Args:
+        model_name: Hugging Face model identifier to check against :data:`QUALIFIED`.
+    """
     return model_name in QUALIFIED
 
 
 def too_deep(model_name: str, layer: int) -> str | None:
-    """Why a scan of ``layer`` may not run on the ANE, or None if it may."""
+    """Why a scan of ``layer`` may not run on the ANE, or None if it may.
+
+    Args:
+        model_name: Hugging Face model identifier to check against :data:`DEEPEST`.
+        layer: Zero-based decoder layer index to scan.
+    """
     deepest = DEEPEST.get(model_name)
     if deepest is not None and layer > deepest:
         return f"{model_name} is qualified for the ANE only to layer {deepest}"

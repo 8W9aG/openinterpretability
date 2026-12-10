@@ -39,11 +39,15 @@ LINES = (0.5, 0.6, 0.7, 0.8, 0.9)  # confidence lines for abstaining
 
 
 def norm(code: str) -> str:
-    """A language code without its region, in lower case."""
+    """A language code without its region, in lower case.
+
+    Args:
+        code: Raw language code, such as ``en-US`` or ``pt_BR``.
+    """
     return code.lower().replace("_", "-").split("-")[0]
 
 
-def detectors() -> dict:
+def detectors() -> dict:  # long-function: three nested detector wrappers
     """Each detector as ``text -> (language, confidence)``."""
     import langdetect
     from langid.langid import LanguageIdentifier, model
@@ -52,11 +56,21 @@ def detectors() -> dict:
     lingua = LanguageDetectorBuilder.from_all_languages().with_preloaded_language_models().build()
 
     def lingua_(text):
+        """Classify ``text`` with lingua and return ``(language, confidence)``.
+
+        Args:
+            text: Text to classify.
+        """
         values = lingua.compute_language_confidence_values(text)
         top = values[0] if values else None
         return (norm(top.language.iso_code_639_1.name), top.value) if top else (None, 0.0)
 
     def langdetect_(text):
+        """Classify ``text`` with seeded langdetect and return ``(language, confidence)``.
+
+        Args:
+            text: Text to classify.
+        """
         langdetect.DetectorFactory.seed = 0  # unseeded, it is not deterministic
         try:
             top = langdetect.detect_langs(text)[0]
@@ -67,6 +81,11 @@ def detectors() -> dict:
     identifier = LanguageIdentifier.from_modelstring(model, norm_probs=True)
 
     def langid_(text):
+        """Classify ``text`` with langid.py and return ``(language, confidence)``.
+
+        Args:
+            text: Text to classify.
+        """
         lang, p = identifier.classify(text)
         return norm(lang), float(p)
 
@@ -79,7 +98,11 @@ def detectors() -> dict:
 
 
 def read(path: Path) -> list[dict]:
-    """The JSONL rows of ``path``."""
+    """The JSONL rows of ``path``.
+
+    Args:
+        path: Path to a JSONL file.
+    """
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
@@ -88,6 +111,12 @@ def mixed_documents(wiki: list[dict], n: int = 200, chars: int = 1500, seed: int
 
     English is a quarter, half or three quarters of the characters. The right answer is
     the majority language (either, at half).
+
+    Args:
+        wiki: Wikipedia document rows with ``lang`` and ``text`` keys.
+        n: Number of mixed documents to build.
+        chars: Total character budget for each mixed document.
+        seed: Random seed for choosing documents and language shares.
     """
     rng = random.Random(seed)
     english = [r for r in wiki if r["lang"] == "en"]
@@ -102,7 +131,16 @@ def mixed_documents(wiki: list[dict], n: int = 200, chars: int = 1500, seed: int
 
 
 def score(detect, wiki, close, mixed, code, registry) -> dict:
-    """One detector's accuracies, speed and labels over every test set."""
+    """One detector's accuracies, speed and labels over every test set.
+
+    Args:
+        detect: Callable that maps text to ``(language, confidence)``.
+        wiki: Distinct-language Wikipedia document rows.
+        close: Closely related Wikipedia language document rows.
+        mixed: Mixed-language pairs of ``(text, valid_languages)``.
+        code: Source-code document rows used to test abstention.
+        registry: Registry corpus document rows to label.
+    """
     row: dict = {}
     start, calls = time.perf_counter(), 0
     for name, docs in (("distinct", wiki), ("close", close)):
@@ -128,7 +166,13 @@ def score(detect, wiki, close, mixed, code, registry) -> dict:
 @click.argument("registry", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(work: Path, registry: Path, out: Path) -> None:
-    """Score every detector and write one row each."""
+    """Score every detector and write one row each.
+
+    Args:
+        work: Directory holding ``wiki.jsonl``, ``close.jsonl`` and ``code.jsonl``.
+        registry: Path to the registry corpus JSONL file.
+        out: Output path for the scored JSONL rows.
+    """
     wiki, close, code = (read(work / f) for f in ("wiki.jsonl", "close.jsonl", "code.jsonl"))
     corpus = read(registry)
     mixed = mixed_documents(wiki + close)

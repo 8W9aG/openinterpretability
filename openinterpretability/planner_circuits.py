@@ -28,7 +28,13 @@ CIRCUIT_WEIGHT = 1.0  # like an explanation draw: occasional
 
 
 def newest_record(wiki_dir: Path, model_slug: str, circuit_id: str):
-    """The circuit's newest record, or None when it has none."""
+    """The circuit's newest record, or None when it has none.
+
+    Args:
+        wiki_dir: The registry directory that holds archived circuit records.
+        model_slug: The model's path slug under the circuits archive.
+        circuit_id: The stable identifier of the circuit to look up.
+    """
     from openinterpretability.core.circuit_records import CIRCUITS_WIKI, CircuitRecord
 
     folder = wiki_dir / CIRCUITS_WIKI / model_slug / circuit_id
@@ -39,14 +45,24 @@ def newest_record(wiki_dir: Path, model_slug: str, circuit_id: str):
 
 
 def members_of(hrefs) -> frozenset[str]:
-    """``L4/N2999``-style members, from unit pages or labels alike."""
+    """``L4/N2999``-style members, from unit pages or labels alike.
+
+    Args:
+        hrefs: Unit page links or member labels to normalise.
+    """
     from openinterpretability.harness.circuit_measures import Member
 
     return frozenset(str(Member.parse(h)) for h in hrefs)
 
 
 def commands(model: str, circuit_id: str, key: str) -> list[str]:
-    """The propose and review commands of a circuit draw, with its working files."""
+    """The propose and review commands of a circuit draw, with its working files.
+
+    Args:
+        model: The Hugging Face model identifier to pass to the CLI.
+        circuit_id: The circuit identifier that the draw tests.
+        key: The branch-safe claim key used as the exchange subfolder name.
+    """
     out = f"{DEFAULT_EXCHANGE_DIR}/{key}"
     return [
         f"open-interpretability circuits propose --model {model} --circuit {circuit_id} "
@@ -58,7 +74,12 @@ def commands(model: str, circuit_id: str, key: str) -> list[str]:
 
 
 def circuit_candidates(claims: Sequence[str], root: Path) -> list[Candidate]:
-    """A draw for each circuit with no experiment, or whose members moved (module docstring)."""
+    """A draw for each circuit with no experiment, or whose members moved (module docstring).
+
+    Args:
+        claims: Texts and claim keys of open PRs and claim branches to skip.
+        root: Repository root that holds the circuits folder and the wiki archive.
+    """
     from openinterpretability import circuit_ids
 
     folder = root / circuit_ids.CIRCUITS_DIR
@@ -74,7 +95,14 @@ def circuit_candidates(claims: Sequence[str], root: Path) -> list[Candidate]:
 
 
 def _candidate(root: Path, model_slug: str, circuit_id: str, now: frozenset[str]):
-    """The draw for one circuit, or None when its newest experiment is current."""
+    """The draw for one circuit, or None when its newest experiment is current.
+
+    Args:
+        root: Repository root that holds the wiki archive and ``pyproject.toml``.
+        model_slug: The model's path slug under the circuits archive.
+        circuit_id: The circuit identifier to evaluate.
+        now: Current normalised member labels of the circuit.
+    """
     newest = newest_record(root / DEFAULT_WIKI_DIR, model_slug, circuit_id)
     if newest is None:
         weight, why, record, model = CIRCUIT_WEIGHT, "a circuit with no experiment", None, None
@@ -99,7 +127,12 @@ def _candidate(root: Path, model_slug: str, circuit_id: str, now: frozenset[str]
 
 
 def _model_name(root: Path, model_slug: str) -> str:
-    """The configured model whose slug is ``model_slug``, else the slug with ``--`` as ``/``."""
+    """The configured model whose slug is ``model_slug``, else the slug with ``--`` as ``/``.
+
+    Args:
+        root: Repository root whose ``pyproject.toml`` lists configured models.
+        model_slug: The model's path slug to resolve back to a model identifier.
+    """
     from openinterpretability.core.identifiers import model_slug as slug_of
     from openinterpretability.planner import configured_models
 

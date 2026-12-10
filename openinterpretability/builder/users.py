@@ -37,11 +37,21 @@ def merged_prs(wiki_dir: Path | str = DEFAULT_WIKI_DIR, ref: str = "HEAD") -> di
 
     A record added by a commit with no PR number, or not on ``ref`` yet, is absent. So is
     every record in a shallow clone, whose history is incomplete.
+
+    Args:
+        wiki_dir: Registry root whose ``experiments/`` history is inspected.
+        ref: Git ref whose first-parent log is walked.
     """
 
     def git(*args: str) -> str:
+        """Run a git command and return its standard output.
+
+        Args:
+            args: Command-line arguments passed to ``git``.
+        """
         return subprocess.run(["git", *args], capture_output=True, text=True).stdout
 
+    # Shallow clones lack full history, so PR attribution would be incomplete.
     if git("rev-parse", "--is-shallow-repository").strip() != "false":
         return {}
     root = experiments_dir(wiki_dir).as_posix() + "/"
@@ -63,9 +73,13 @@ def merged_prs(wiki_dir: Path | str = DEFAULT_WIKI_DIR, ref: str = "HEAD") -> di
 def pr_authors(numbers: Iterable[int], repo: str) -> dict[int, str]:
     """The login of each PR in ``numbers`` that a person opened, from the cache or GitHub.
 
-    ``repo`` is ``owner/name``. A PR that a bot opened, or that GitHub can't give, is absent.
-    labinacan reads them (:func:`labinacan.site.github.pr_authors`), with this repo's cache
-    and its rule for handles (#6628).
+    A PR that a bot opened, or that GitHub can't give, is absent. labinacan reads them
+    (:func:`labinacan.site.github.pr_authors`), with this repo's cache and its rule for
+    handles (#6628).
+
+    Args:
+        numbers: Pull request numbers to resolve to author handles.
+        repo: GitHub repository in ``owner/name`` form.
     """
     valid = lambda login: contributor_problem(login) is None  # noqa: E731
     return github.pr_authors(numbers, repo, cache=_cache_path(), get=_get, valid=valid)
@@ -75,8 +89,11 @@ def load_users(repo_url: str, wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> dict[s
     """The GitHub user who opened the PR that merged each record, by record path.
 
     The paths are relative to ``experiments/``, as
-    :func:`openinterpretability.core.errata.record_ref` gives them. ``repo_url`` is the project's
-    GitHub URL.
+    :func:`openinterpretability.core.errata.record_ref` gives them.
+
+    Args:
+        repo_url: Project GitHub URL used to derive ``owner/name``.
+        wiki_dir: Registry root whose git log maps records to pull requests.
     """
     repo = repo_url.removeprefix("https://github.com/").strip("/")
     prs = merged_prs(wiki_dir)
@@ -85,10 +102,15 @@ def load_users(repo_url: str, wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> dict[s
 
 
 def _get(url: str) -> list[dict]:
-    """GitHub's JSON at ``url``, sent with this repo's User-Agent. Tests replace it."""
+    """GitHub's JSON at ``url``, sent with this repo's User-Agent. Tests replace it.
+
+    Args:
+        url: GitHub API URL to fetch.
+    """
     return github.get_json(url, "openinterpretability")
 
 
 def _cache_path() -> Path | None:
+    """Return the PR author cache file path, or None when caching is disabled."""
     root = cache_root(CACHE_ENV, "pr-authors")
     return None if root is None else root / "pr-authors.json"

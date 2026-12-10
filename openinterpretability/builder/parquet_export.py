@@ -41,6 +41,19 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from openinterpretability.builder.draws_export import export_draws  # noqa: F401  (re-exported)
+from openinterpretability.builder.parquet_schema import (
+    ATTRIBUTION_COLUMNS,
+    CAUSAL_COLUMNS,
+    CONFOUND_COLUMNS,
+    COUNTERFACTUAL_TYPE,  # noqa: F401  (re-exported)
+    DICTIONARY_COLUMNS,
+    HEAD_COLUMNS,
+    LENS_COLUMNS,
+    OV_COLUMNS,
+    PARTNER_COLUMNS,
+    REGISTRY_SCHEMA,
+    UNIT_INDEX_COLUMNS,
+)
 from openinterpretability.builder.slim import full_records
 from openinterpretability.builder.tree import SIDES, Experiment, mlp_widths
 from openinterpretability.core.confounds import MATCH_LABEL_SETS, NO_MATCH
@@ -48,132 +61,13 @@ from openinterpretability.core.schemas import AuditRecord, CorpusSource
 
 Sources = Mapping[str, CorpusSource] | None
 
-COUNTERFACTUAL_TYPE = pa.struct(
-    [
-        ("base_prompt", pa.string()),
-        ("counterfactual_prompt", pa.string()),
-        ("expected_delta", pa.float64()),
-        ("observed_delta", pa.float64()),
-    ]
-)
-
-REGISTRY_SCHEMA = pa.schema(
-    [
-        ("experiment_id", pa.string()),
-        ("slug", pa.string()),
-        ("is_latest", pa.bool_()),
-        ("unit_status", pa.string()),
-        ("counts_toward_status", pa.bool_()),
-        ("errata", pa.list_(pa.string())),
-        ("model_name", pa.string()),
-        ("kind", pa.string()),
-        ("layer", pa.int32()),
-        ("neuron_idx", pa.int32()),
-        ("pole", pa.string()),
-        ("head_idx", pa.int32()),
-        ("dictionary", pa.string()),
-        ("feature_idx", pa.int32()),
-        ("superposition_id", pa.string()),
-        ("superposition_members", pa.list_(pa.int32())),
-        ("model_num_layers", pa.int32()),
-        ("model_mlp_width", pa.int32()),
-        ("model_n_heads", pa.int32()),
-        ("explanation", pa.string()),
-        ("activating_tokens", pa.list_(pa.string())),
-        ("is_lookahead", pa.bool_()),
-        ("target_upcoming_tokens", pa.list_(pa.string())),
-        ("kl_divergence", pa.float64()),
-        ("max_activation", pa.float64()),
-        ("counterfactuals", pa.list_(COUNTERFACTUAL_TYPE)),
-        ("status", pa.string()),
-        ("protocol_version", pa.string()),
-        ("confidence_score", pa.float64()),
-        ("sufficiency_score", pa.float64()),
-        ("necessity_score", pa.float64()),
-        ("hydra_mitigated", pa.bool_()),
-        ("causal_target", pa.string()),
-        ("tests_total", pa.int32()),
-        ("tests_passed", pa.int32()),
-        ("submitting_agent_model", pa.string()),
-        ("reviewer_agent_model", pa.string()),
-        ("submitting_contributor", pa.string()),
-        ("reviewer_contributor", pa.string()),
-        ("agent_product", pa.string()),
-        ("host", pa.string()),
-        ("self_reviewed", pa.bool_()),
-        ("reviewed_at", pa.timestamp("us", tz="UTC")),
-        ("p_useful", pa.float64()),
-        ("conclusiveness", pa.float64()),
-        ("evidence_direction", pa.string()),
-        ("reuses_probes_of", pa.string()),
-        ("supersedes", pa.string()),
-        ("sister_of", pa.string()),
-        ("selection", pa.string()),
-        ("corpus_sha256", pa.string()),
-        ("corpus_dataset", pa.string()),
-        ("corpus_revision", pa.string()),
-        ("corpus_license", pa.string()),
-        ("corpus_source_inferred", pa.bool_()),
-        ("window_tokens", pa.int32()),
-        ("balanced_accuracy", pa.float64()),
-        ("effective_hard_negatives", pa.int32()),
-        ("effective_holdouts", pa.int32()),
-        ("confound_baseline", pa.string()),
-        ("confound_baseline_accuracy", pa.float64()),
-        ("token_r2", pa.float64()),
-        ("position_r2", pa.float64()),
-        ("personal_data_r2", pa.float64()),
-        ("personal_data_mi_bits", pa.float64()),
-        ("personal_data_active_tokens", pa.int64()),
-        ("toxicity_r2", pa.float64()),
-        ("toxicity_mi_bits", pa.float64()),
-        ("toxicity_active_tokens", pa.int64()),
-        ("hate_speech_r2", pa.float64()),
-        ("hate_speech_mi_bits", pa.float64()),
-        ("hate_speech_active_tokens", pa.int64()),
-        ("names_r2", pa.float64()),
-        ("names_mi_bits", pa.float64()),
-        ("names_active_tokens", pa.int64()),
-        ("postal_addresses_r2", pa.float64()),
-        ("postal_addresses_mi_bits", pa.float64()),
-        ("postal_addresses_active_tokens", pa.int64()),
-        ("top_partner_neuron", pa.int32()),
-        ("top_partner_pole", pa.string()),
-        ("top_partner_lift", pa.float64()),
-        ("top_partner_spearman", pa.float64()),
-        ("redundancy_ratio", pa.float64()),
-        ("jacobian_promoted", pa.list_(pa.string())),
-        ("logit_promoted", pa.list_(pa.string())),
-        ("jacobian_promoted_z", pa.list_(pa.float64())),
-        ("logit_promoted_z", pa.list_(pa.float64())),
-        ("lens_overlap", pa.float64()),
-        ("lens_direction_cosine", pa.float64()),
-        ("jacobian_kurtosis", pa.float64()),
-        ("current_token_share", pa.float64()),
-        ("context_mean_distance", pa.float64()),
-        ("context_ablation_agreement", pa.float64()),
-        ("detection_score", pa.float64()),
-        ("fuzzing_score", pa.float64()),
-        ("embedding_auroc", pa.float64()),
-        ("previous_token_score", pa.float64()),
-        ("duplicate_token_score", pa.float64()),
-        ("induction_score", pa.float64()),
-        ("ov_copying_score", pa.float64()),
-        ("ov_copy_share", pa.float64()),
-        ("ov_suppression_share", pa.float64()),
-        ("dictionary_explained_variance", pa.float64()),
-        ("dictionary_mean_l0", pa.float64()),
-        ("dictionary_dead_share", pa.float64()),
-        ("feature_density", pa.float64()),
-        ("record_json", pa.string()),
-    ]
-)
-
 
 def record_to_row(record: AuditRecord, *, with_json: bool = True) -> dict:
     """The registry columns that come from ``record`` alone.
 
-    ``with_json=False`` leaves out ``record_json``, the whole record as JSON (#4652).
+    Args:
+        record: The audit record to turn into a flat row dictionary.
+        with_json: When ``True``, include ``record_json`` with the full record as JSON (#4652).
     """
     sub = record.submission
     row = {
@@ -196,6 +90,12 @@ def record_to_row(record: AuditRecord, *, with_json: bool = True) -> dict:
 
 
 def _unit_columns(ident, superposition) -> dict:
+    """Return the unit-identifying columns for one experiment row.
+
+    Args:
+        ident: The unit identifier from the submission.
+        superposition: The superposition profile when ``ident`` is a superposition, else ``None``.
+    """
     kind = ident.kind
     return {
         "slug": ident.slug,
@@ -213,6 +113,11 @@ def _unit_columns(ident, superposition) -> dict:
 
 
 def _verdict_columns(record: AuditRecord) -> dict:
+    """Return the verdict, test-count, contributor, and environment columns for ``record``.
+
+    Args:
+        record: The audit record whose verdict fields fill the row.
+    """
     verdict = record.verdict
     causal = verdict.causal_metrics if verdict else None
     # A one-token prompt (protocol 0.8) is recorded but not measured, so it isn't a test.
@@ -236,7 +141,11 @@ def _verdict_columns(record: AuditRecord) -> dict:
 
 
 def _product(record) -> dict:
-    """The agent product and host, from the verdict's environment, else the scan's."""
+    """The agent product and host, from the verdict's environment, else the scan's.
+
+    Args:
+        record: The audit record whose environment metadata supplies ``agent_product`` and ``host``.
+    """
     verdict, provenance = record.verdict, record.submission.provenance
     found = [verdict and verdict.environment, provenance and provenance.environment]
     env = next((e for e in found if e is not None), None)
@@ -244,62 +153,25 @@ def _product(record) -> dict:
 
 
 def _columns(obj, columns: dict[str, str]) -> dict:
-    """``column -> obj.<attribute>`` for each pair in ``columns``; all ``None`` without ``obj``."""
+    """Read each mapped attribute from ``obj``, or fill ``None`` when ``obj`` is absent.
+
+    Args:
+        obj: The source object to read attributes from, or ``None``.
+        columns: Map from Parquet column name to attribute name on ``obj``.
+    """
     return {col: getattr(obj, attr) if obj is not None else None for col, attr in columns.items()}
 
 
-# Parquet column -> attribute, per object a row reads; the order is the column order.
-CAUSAL_COLUMNS = {
-    "sufficiency_score": "sufficiency_score",
-    "necessity_score": "necessity_score",
-    "hydra_mitigated": "hydra_mitigated",
-    "causal_target": "target",
-}
-CONFOUND_COLUMNS = {"token_r2": "token_r2", "position_r2": "position_r2"}
-PARTNER_COLUMNS = {
-    "top_partner_neuron": "neuron_idx",
-    "top_partner_pole": "pole",
-    "top_partner_lift": "coactivation_lift_lower",
-    "top_partner_spearman": "spearman",
-}
-LENS_COLUMNS = {
-    "jacobian_promoted": "jacobian_promoted",
-    "logit_promoted": "logit_promoted",
-    "jacobian_promoted_z": "jacobian_promoted_z",
-    "logit_promoted_z": "logit_promoted_z",
-    "lens_overlap": "overlap",
-    "lens_direction_cosine": "direction_cosine",
-    "jacobian_kurtosis": "jacobian_kurtosis",
-}
-ATTRIBUTION_COLUMNS = {
-    "current_token_share": "current_token_share",
-    "context_mean_distance": "mean_distance",
-    "context_ablation_agreement": "ablation_agreement",
-}
-HEAD_COLUMNS = {
-    "previous_token_score": "previous_token_score",
-    "duplicate_token_score": "duplicate_token_score",
-    "induction_score": "induction_score",
-}
-OV_COLUMNS = {  # the head's OV lens (#5062)
-    "ov_copying_score": "copying_score",
-    "ov_copy_share": "copy_share",
-    "ov_suppression_share": "suppression_share",
-}
-DICTIONARY_COLUMNS = {
-    "dictionary_explained_variance": "explained_variance",
-    "dictionary_mean_l0": "mean_l0",
-    "dictionary_dead_share": "dead_share",
-    "feature_density": "density",
-}
-
-
 def experiment_row(exp: Experiment, corpus_sources: Sources = None, *, with_json=True) -> dict:
-    """Return one experiment's row (``with_json``: see :func:`record_to_row`).
+    """Return one experiment's row for the registry Parquet table.
 
-    ``corpus_sources`` is committed sidecars by SHA-256
-    (:func:`openinterpretability.corpus.load_sources`). They give the corpus of records that didn't
-    record one, marked as inferred.
+    Args:
+        exp: The site-tree experiment whose record and standing fill the row.
+        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256
+            (:func:`openinterpretability.corpus.load_sources`), used to infer missing corpus
+            sources.
+        with_json: When ``True``, include ``record_json`` with the full record as JSON
+            (:func:`record_to_row`).
     """
     sub, verdict = exp.record.submission, exp.record.verdict
     metrics, scores = verdict.metrics, verdict.explanation_scores
@@ -334,6 +206,11 @@ def experiment_row(exp: Experiment, corpus_sources: Sources = None, *, with_json
 
 
 def _standing_columns(exp: Experiment) -> dict:
+    """Return the standing, significance, errata, and relation columns for ``exp``.
+
+    Args:
+        exp: The site-tree experiment to read standing and link metadata from.
+    """
     return {
         "experiment_id": exp.id,
         "is_latest": exp.is_latest,
@@ -350,7 +227,11 @@ def _standing_columns(exp: Experiment) -> dict:
 
 
 def _match_columns(confounds) -> dict:
-    """One label set's measures per match label set, so a query can find such units."""
+    """One label set's measures per match label set, so a query can find such units.
+
+    Args:
+        confounds: The submission's confound measurements, or ``None``.
+    """
     out = {}
     for name in MATCH_LABEL_SETS:
         found = ((confounds.labels or {}) if confounds else {}).get(name)
@@ -363,7 +244,12 @@ def _match_columns(confounds) -> dict:
 
 
 def _corpus_columns(prov, corpus_sources: dict) -> dict:
-    """The scan's corpus, inferred from the committed sidecars when the record has none."""
+    """The scan's corpus, inferred from the committed sidecars when the record has none.
+
+    Args:
+        prov: The submission's scan provenance, or ``None``.
+        corpus_sources: Committed sidecar corpus metadata keyed by corpus SHA-256.
+    """
     source = prov.corpus_source if prov else None
     inferred = source is None and prov is not None and prov.corpus_sha256 in corpus_sources
     source = corpus_sources[prov.corpus_sha256] if inferred else source
@@ -379,10 +265,12 @@ def _corpus_columns(prov, corpus_sources: dict) -> dict:
 
 
 def _balanced(score) -> float | None:
+    """Return ``score.balanced_accuracy``, or ``None`` when no score is present.
+
+    Args:
+        score: A detection or fuzzing score object, or ``None``.
+    """
     return score.balanced_accuracy if score else None
-
-
-UNIT_INDEX_COLUMNS = ("neuron_idx", "head_idx", "feature_idx")  # a superposition has none
 
 
 BATCH_ROWS = 64  # rows per Arrow batch: one batch's full records are in memory at a time
@@ -391,14 +279,24 @@ BATCH_ROWS = 64  # rows per Arrow batch: one batch's full records are in memory 
 def records_to_table(
     experiments: Sequence[Experiment], corpus_sources: Sources = None, *, with_json: bool = True
 ) -> pa.Table:
-    """The registry table: one row per experiment, in a fixed order (:func:`record_batches`)."""
+    """The registry table: one row per experiment, in a fixed order (:func:`record_batches`).
+
+    Args:
+        experiments: The site-tree experiments to export.
+        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
+        with_json: When ``True``, include the ``record_json`` column.
+    """
     schema = registry_schema(with_json)
     return pa.Table.from_batches(list(record_batches(experiments, corpus_sources, with_json)),
                                  schema=schema)  # fmt: skip
 
 
 def registry_schema(with_json: bool = True) -> pa.Schema:
-    """The registry's columns, without ``record_json`` for a table only the statistics read."""
+    """The registry's columns, without ``record_json`` for a table only the statistics read.
+
+    Args:
+        with_json: When ``True``, keep the ``record_json`` column in the returned schema.
+    """
     if with_json:
         return REGISTRY_SCHEMA
     return REGISTRY_SCHEMA.remove(REGISTRY_SCHEMA.get_field_index("record_json"))
@@ -409,9 +307,14 @@ def record_batches(experiments: Sequence[Experiment], corpus_sources: Sources = 
     """The registry's rows in their fixed order, :data:`BATCH_ROWS` at a time.
 
     The ``model_mlp_width`` column is filled for old records that do not give a width.
-    ``record_json`` keeps the signed record as it is, or is left out (``with_json=False``).
-    Each batch loads its records in full and adds their JSON. So only one batch's JSON is
-    in memory at a time. Holding all of it took about 3 GiB in a build (#4652).
+    ``record_json`` keeps the signed record as it is, or is left out when ``with_json`` is
+    ``False``. Each batch loads its records in full and adds their JSON. So only one batch's
+    JSON is in memory at a time. Holding all of it took about 3 GiB in a build (#4652).
+
+    Args:
+        experiments: The site-tree experiments to export in sorted order.
+        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
+        with_json: When ``True``, include ``record_json`` in each batch.
     """
     widths = mlp_widths(e.record for e in experiments)
     order = sorted(experiments, key=_experiment_order)  # from the unit, not a whole row
@@ -425,7 +328,11 @@ def record_batches(experiments: Sequence[Experiment], corpus_sources: Sources = 
 
 
 def _row_order(row: dict) -> tuple:
-    """The fixed order of the registry's rows: by unit, then experiment."""
+    """The fixed order of the registry's rows: by unit, then experiment.
+
+    Args:
+        row: A row dictionary containing unit columns and ``experiment_id``.
+    """
     return (
         row["model_name"],
         row["layer"],
@@ -438,11 +345,21 @@ def _row_order(row: dict) -> tuple:
 
 
 def _experiment_order(e: Experiment) -> tuple:
-    """:func:`_row_order` of ``e``'s row, from its unit's columns alone."""
+    """:func:`_row_order` of ``e``'s row, from its unit's columns alone.
+
+    Args:
+        e: The site-tree experiment to compute a sort key for.
+    """
     return _row_order(_unit_columns(e.record.submission.identifier, None) | {"experiment_id": e.id})
 
 
 def _with_width(row: dict, widths: dict[str, int]) -> dict:
+    """Return ``row`` with ``model_mlp_width`` filled from ``widths`` when absent.
+
+    Args:
+        row: The experiment row dictionary to copy.
+        widths: Known MLP widths keyed by model name.
+    """
     return {**row, "model_mlp_width": row["model_mlp_width"] or widths.get(row["model_name"])}
 
 
@@ -457,7 +374,14 @@ def export_registry(
     *,
     with_json: bool = True,
 ) -> Path:
-    """Write the registry parquet, a snapshot and a manifest; return the parquet's path."""
+    """Write the registry parquet, a snapshot, and a manifest, then return the parquet path.
+
+    Args:
+        experiments: The site-tree experiments to export.
+        output_dir: The site root directory where ``data/`` files are written.
+        corpus_sources: Committed sidecar metadata keyed by corpus SHA-256, or ``None``.
+        with_json: When ``True``, include the ``record_json`` column.
+    """
     data_dir = Path(output_dir) / "data"
     (data_dir / "snapshots").mkdir(parents=True, exist_ok=True)
     latest = Path(output_dir) / LATEST

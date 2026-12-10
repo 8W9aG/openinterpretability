@@ -1,7 +1,7 @@
 """The figures of papers/spd-input-projections/README.md, from its results.jsonl."""
 
 from figure_motion import animate, even_stops, translate
-from figure_svg import Figure, Panel, columns
+from figure_svg import WIDTH, Figure, Panel, columns
 
 LAYERS = list(range(12))
 RANDOM_COSINE = 0.07  # the closest-neuron cosine of a random direction in 3,072 dimensions
@@ -14,19 +14,38 @@ MATRICES = (("up", "Input projections"), ("down", "Down projections"))
 
 
 def _sites(rows: list[dict], run: str, matrix: str) -> list[dict]:
-    """Return one run's site rows for one matrix, in layer order."""
+    """Return one run's site rows for one matrix, in layer order.
+
+    Args:
+        rows: Paper result rows with ``site`` entries.
+        run: Run name to filter by.
+        matrix: ``up`` for input projections or ``down`` for down projections.
+    """
     found = [r for r in rows if r["kind"] == "site" and r["run"] == run and r["matrix"] == matrix]
     return sorted(found, key=lambda r: r["layer"])
 
 
 def _trace(rows: list[dict], run: str) -> list[dict]:
-    """Return one run's evaluations, in step order."""
+    """Return one run's evaluations, in step order.
+
+    Args:
+        rows: Paper result rows with ``trace`` entries.
+        run: Run name to filter by.
+    """
     return sorted((r for r in rows if r["kind"] == "trace" and r["run"] == run),
                   key=lambda r: r["step"])  # fmt: skip
 
 
 def _layer_series(panel: Panel, sites: list[dict], field: str, dot: str, line: str) -> None:
-    """Add one run's value per layer as a line with dots."""
+    """Add one run's value per layer as a line with dots.
+
+    Args:
+        panel: Panel to draw the series on.
+        sites: Site rows ordered by layer.
+        field: Metric key to plot from each site row.
+        dot: CSS class prefix for the layer dots.
+        line: CSS class suffix for the connecting curve.
+    """
     values = [site[field] for site in sites]
     panel.curve(LAYERS, values, f"line {line}")
     for layer, value in zip(LAYERS, values, strict=True):
@@ -34,7 +53,11 @@ def _layer_series(panel: Panel, sites: list[dict], field: str, dot: str, line: s
 
 
 def alignment(rows: list[dict]) -> Figure:
-    """Show that each run's subcomponents stay close to the basis they start in."""
+    """Show that each run's subcomponents stay close to the basis they start in.
+
+    Args:
+        rows: Paper result rows containing ``site`` entries for runs C and D.
+    """
     fig = Figure(
         ["Neither start crosses over: neurons stay neurons, random stays random"],
         ["Median cosine of each subcomponent with its closest neuron, after 50,000 steps."],
@@ -57,7 +80,11 @@ def alignment(rows: list[dict]) -> Figure:
 
 
 def whole_model(rows: list[dict]) -> Figure:
-    """Show the KL from each start, with and without the input projections."""
+    """Show the KL from each start, with and without the input projections.
+
+    Args:
+        rows: Paper result rows containing ``trace`` entries for runs A, B, C, and D.
+    """
     fig = Figure(
         ["The start from the neurons keeps its lead once the input projections are in"],
         ["KL of the output with every mask at its causal importance, on held-out text.",
@@ -82,7 +109,11 @@ def whole_model(rows: list[dict]) -> Figure:
 
 
 def yardstick(rows: list[dict]) -> Figure:
-    """Show the neurons that each active subcomponent is worth, per site and run."""
+    """Show the neurons that each active subcomponent is worth, per site and run.
+
+    Args:
+        rows: Paper result rows containing ``site`` entries for runs C and D.
+    """
     fig = Figure(
         ["At every site, an active subcomponent does more work from the neurons"],
         ["Neurons per token needed to reach a run's fit, per subcomponent it keeps active.",
@@ -112,25 +143,45 @@ def yardstick(rows: list[dict]) -> Figure:
 
 
 def _frames(trace: list[dict], site: str) -> list[tuple[float, float]]:
-    """Return a site's active count and fit at each frame, always with the last evaluation."""
+    """Return a site's active count and fit at each frame, always with the last evaluation.
+
+    Args:
+        trace: Ordered evaluation rows for one run.
+        site: Site identifier such as ``0.up``.
+    """
     chosen = [r for r in trace if r["step"] >= START_STEP and r["step"] % FRAME_EVERY == 0]
     if chosen[-1]["step"] != trace[-1]["step"]:
         chosen.append(trace[-1])
     return [(r["active"][site], r["explained_variance"][site]) for r in chosen]
 
 
-def _moving_site(fig: Figure, panel: Panel, name: str, points: list, cls: str, stroke: str) -> None:
-    """Add a site's faint path and a dot that follows it and rests on its last point."""
+def _moving_site(
+    fig: Figure, panel: Panel, name: str, points: list, css_class: str, stroke: str
+) -> None:
+    """Add a site's faint path and a dot that follows it and rests on its last point.
+
+    Args:
+        fig: Figure to attach the animation and dot mark to.
+        panel: Panel to plot the path and dot on.
+        name: Animation class name for this site.
+        points: ``(x, y)`` trajectory coordinates over training steps.
+        css_class: CSS class string for the moving dot.
+        stroke: CSS colour class for the path stroke.
+    """
     panel.curve([p[0] for p in points], [p[1] for p in points], f"line {stroke} soft")
     where = [(panel.x(x), panel.y(y)) for x, y in points]
     stops = even_stops([translate(x, y) for x, y in where], HOLD_FROM)
     last = stops[-1][1]
     fig.motion += animate(name, stops, CYCLE, hold=last, rest=last)
-    fig.dot(0, 0, 4, f"{cls} ring {name}")
+    fig.dot(0, 0, 4, f"{css_class} ring {name}")
 
 
 def training(rows: list[dict]) -> Figure:
-    """Animate each input projection's fit and active count through training."""
+    """Animate each input projection's fit and active count through training.
+
+    Args:
+        rows: Paper result rows containing ``trace`` entries for runs C and D.
+    """
     fig = Figure(
         ["From the neurons, input projections keep more active and fit far better"],
         ["Each dot is one layer's input projection, moving through training from step 5,000",
@@ -229,8 +280,95 @@ def continuation(rows: list[dict]) -> Figure:
     return fig
 
 
+STANDINGS = (("VERIFIED", "VERIFIED"), ("NEEDS_REVISION", "Needs revision"),
+             ("REJECTED", "REJECTED"), ("unstudied", "Not studied"))  # fmt: skip
+
+
+def _split_sites(rows: list[dict], matrix: str) -> list[dict]:
+    """Return run F's split rows of one matrix, in layer order, with the share that split.
+
+    Args:
+        rows: The paper's results, with their ``split_site`` rows.
+        matrix: ``up`` for the input projections, ``down`` for the down projections.
+    """
+    found = [r for r in rows if r["kind"] == "split_site" and r["matrix"] == matrix]
+    return [
+        r | {"share": r["split"] / r["neurons"]} for r in sorted(found, key=lambda r: r["layer"])
+    ]
+
+
+def splits(rows: list[dict]) -> Figure:
+    """Show the share of each layer's neurons that run F splits, on each projection (#6048).
+
+    Args:
+        rows: The paper's results, with their ``split_site`` rows.
+    """
+    fig = Figure(
+        ["Run F splits many early down-projection neurons, and almost no input-projection ones"],
+        ["Share of each layer's 3,072 neurons with two alive copies whose weight sides have a",
+         "cosine below 0.5, after 50,000 steps from 4 copies of each neuron."],
+        "Down projections: 47% of neurons in layer 0, 64% in layer 1, falling to under 1% from "
+        "layer 9. Input projections: at most 2% in any layer.",
+    )  # fmt: skip
+    fig.legend(fig.body_top + 12, [("fc1", "Down projections"),
+                                   ("open sc3", "Input projections")])  # fmt: skip
+    panel = Panel(fig, (48, fig.body_top + 48, WIDTH - 140, 220), (-0.5, 11.5), (0, 0.7))
+    panel.grid_y([0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], 1)
+    panel.grid_x([0, 2, 4, 6, 8, 10], 0)
+    panel.x_title("layer")
+    for matrix, dot, line, label in (("down", "fc1 ring", "sc1", "down"),
+                                     ("up", "open sc3", "sc3", "input")):  # fmt: skip
+        sites = _split_sites(rows, matrix)
+        panel.curve(LAYERS, [r["share"] for r in sites], f"line {line}")
+        for r in sites:
+            fig.dot(panel.x(r["layer"]), panel.y(r["share"]), 4, dot)
+        fig.text(panel.x(11.6), panel.y(sites[-1]["share"]) + (14 if matrix == "up" else -6),
+                 label, "small")  # fmt: skip
+    return fig
+
+
+def split_standing(rows: list[dict]) -> Figure:
+    """Show the split share of neurons by their latest verdict, with 95% intervals (#6048).
+
+    Args:
+        rows: The paper's results, with their ``split_standing`` rows.
+    """
+    cells = {(r["matrix"], r["standing"]): r for r in rows if r["kind"] == "split_standing"}
+    fig = Figure(
+        ["On the down projections, rejected neurons split no more often than verified ones"],
+        ["Share of GPT-2 neurons that run F splits, by the latest verdict on either pole, with",
+         "95% Wilson intervals. Filled: down projections. Open: input projections."],
+        "Down projections: verified 0.32, needs revision 0.30, rejected 0.22, not studied 0.28. "
+        "Input projections: all four at or below 0.012.",
+    )  # fmt: skip
+    label_room, row = 170, 30
+    panel = Panel(fig, (label_room, fig.body_top + 30, WIDTH - label_room - 110, row * 11),
+                  (0, 0.5), (11, 0))  # fmt: skip
+    panel.grid_x([0, 0.1, 0.2, 0.3, 0.4, 0.5], 1)
+    panel.x_title("share of neurons that split")
+    slot = 0.5
+    for matrix, dot, line, name in (("down", "fc1 ring", "sc1", "Down projections"),
+                                    ("up", "open sc3", "sc3", "Input projections")):  # fmt: skip
+        fig.text(20, panel.y(slot + 0.2), name, "head")
+        slot += 0.6
+        for standing, label in STANDINGS:
+            cell, y = cells[(matrix, standing)], panel.y(slot + 0.5)
+            fig.line(panel.x(cell["low"]), y, panel.x(cell["high"]), y, f"line {line}")
+            fig.dot(panel.x(cell["share"]), y, 5, dot)
+            fig.text(32, y + 4, label)
+            fig.text(panel.x(cell["high"]) + 8, y + 4, f"{cell['split']:,} of {cell['n']:,}",
+                     "small")  # fmt: skip
+            slot += 1
+        slot += 0.9  # room between the two groups
+    return fig
+
+
 def build(rows: list[dict]) -> dict[str, Figure]:
-    """Return the paper's figures by file name."""
+    """Return the paper's figures by file name.
+
+    Args:
+        rows: Paper result rows from the SPD input-projections study.
+    """
     return {
         "training.svg": training(rows),
         "whole-model.svg": whole_model(rows),
@@ -238,4 +376,6 @@ def build(rows: list[dict]) -> dict[str, Figure]:
         "alignment.svg": alignment(rows),
         "counts.svg": counts(rows),
         "continuation.svg": continuation(rows),
+        "splits.svg": splits(rows),
+        "split-standing.svg": split_standing(rows),
     }

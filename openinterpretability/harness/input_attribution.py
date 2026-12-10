@@ -28,31 +28,28 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from contextlib import nullcontext, suppress
-from dataclasses import dataclass
 
 import torch
 
 from openinterpretability.core.attribution import (
     AttributedToken,
     ContextExample,
-    DistanceShare,
     InputAttribution,
 )
 from openinterpretability.core.schemas import ActivatingExample, Pole
-from openinterpretability.core.stats import spearman
 from openinterpretability.harness.attention_kernels import exact_attention_grads
 from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
-from openinterpretability.harness.memory import is_streamed, recompute_below, stream_rows
-
-# Tokens back from the peak: the token itself, the one before, then wider bands.
-DISTANCE_BANDS: tuple[tuple[int, int | None], ...] = (
-    (0, 0),
-    (1, 1),
-    (2, 4),
-    (5, 16),
-    (17, 64),
-    (65, None),
+from openinterpretability.harness.input_attribution_helpers import (  # noqa: F401 - re-exported
+    DISTANCE_BANDS,
+    _agreement,
+    _band_shares,
+    _distance_shares,
+    _Settings,
+    _settings,
+    baseline_token_id,
+    reference,
 )
+from openinterpretability.harness.memory import is_streamed, recompute_below, stream_rows
 
 EmbedEdit = Callable[[torch.Tensor], torch.Tensor | None]
 
@@ -80,15 +77,6 @@ def _autocast(runner: NeuronHookRunner):
     return nullcontext()
 
 
-def baseline_token_id(tokenizer) -> int:
-    """The reference token: the pad token, else end-of-sequence, else id 0."""
-    for name in ("pad_token_id", "eos_token_id"):
-        value = getattr(tokenizer, name, None)
-        if isinstance(value, int):
-            return value
-    return 0
-
-
 def _pole_values(
     runner: NeuronHookRunner,
     ids: torch.Tensor,
@@ -100,10 +88,23 @@ def _pole_values(
     """Signed pole activation ``[batch, seq]`` with the token embeddings edited by ``edit``.
 
     The forward pass stops at ``layer``'s MLP: later layers can't change it.
+
+    Args:
+        runner: Active model hook runner.
+        ids: Input token ids ``[batch, seq]``.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) to orient the activation toward.
+        edit: Hook callback applied to the input token embedding tensor.
     """
     captured: list[torch.Tensor] = []
 
     def capture(act: torch.Tensor) -> None:
+        """Record the target neuron slice and abort the forward pass at ``layer``.
+
+        Args:
+            act: MLP intermediate activations ``[batch, seq, d_mlp]``.
+        """
         captured.append(act[..., neuron_idx])
         raise _StopForward
 
@@ -113,20 +114,10 @@ def _pole_values(
         with suppress(_StopForward), runner.hooks({layer: capture}):
             runner.forward({"input_ids": ids})
     finally:
+        # Remove the embedding hook even when _StopForward aborts the forward pass early.
         handle.remove()
     value = captured[-1].float()
     return value if pole == "positive" else -value
-
-
-def reference(x: torch.Tensor, baseline: torch.Tensor, keep_first: bool) -> torch.Tensor:
-    """Return the baseline input for embeddings ``x`` ``[batch, seq, d]``.
-
-    It is ``baseline`` at every position, except the first when ``keep_first``.
-    """
-    base = baseline.to(x.dtype).expand_as(x).clone()
-    if keep_first:
-        base[:, 0] = x[:, 0]
-    return base
 
 
 def integrated_gradients(
@@ -146,14 +137,33 @@ def integrated_gradients(
 
     With ``keep_first`` the first token is not interpolated and gets no attribution. When
     ``alphas`` is given, evaluates the mean gradient over those exact interpolation weights.
+
+    Args:
+        runner: Active model hook runner.
+        ids: Single-row input token ids ``[1, seq]`` ending at the peak token.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) being attributed.
+        baseline: Reference token embedding vector ``[d]``.
+        steps: Number of midpoint interpolation steps when ``alphas`` is ``None``.
+        batch_size: Maximum interpolation points evaluated per backward pass.
+        keep_first: Whether to keep position 0 fixed instead of interpolating it.
+        alphas: Optional 1-D tensor of explicit interpolation weights in ``[0, 1]``.
     """
     grid = (torch.arange(steps, dtype=torch.float32) + 0.5) / steps if alphas is None else alphas
     grad_sum: torch.Tensor | None = None
-    diff: torch.Tensor | None = None
+    diff: torch.Tensor | None = None  # pragma: no mutate, equivalent: set in loop
     for chunk in grid.split(batch_size):
         points: list[torch.Tensor] = []
 
         def interpolate(out: torch.Tensor, chunk=chunk, points=points) -> torch.Tensor:
+            """Build interpolated embedding points along ``chunk`` that track gradients.
+
+            Args:
+                out: Clean input token embeddings ``[len(chunk), seq, d]``.
+                chunk: Interpolation weights for this backward batch.
+                points: List collecting the leaf interpolated tensor for ``autograd.grad``.
+            """
             nonlocal diff
             x = out.detach()
             base = reference(x, baseline, keep_first)
@@ -192,12 +202,29 @@ def ablate_positions(
     *,
     batch_size: int = 8,
 ) -> torch.Tensor:
-    """The last token's signed pole activation with each of ``positions`` replaced alone."""
+    """The last token's signed pole activation with each of ``positions`` replaced alone.
+
+    Args:
+        runner: Active model hook runner.
+        ids: Single-row input token ids ``[1, seq]`` ending at the peak token.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) being measured.
+        baseline: Reference token embedding vector ``[d]`` substituted at each position.
+        positions: Token indices to replace one at a time.
+        batch_size: Maximum single-position ablations evaluated per forward batch.
+    """
     out: list[torch.Tensor] = []
     for start in range(0, len(positions), batch_size):
         chunk = torch.tensor(positions[start : start + batch_size])
 
         def replace(emb: torch.Tensor, chunk=chunk) -> torch.Tensor:
+            """Replace one token position per batch row in ``emb`` with ``baseline``.
+
+            Args:
+                emb: Clean input token embeddings ``[len(chunk), seq, d]``.
+                chunk: Token position indices to overwrite in each row.
+            """
             emb = emb.clone()
             emb[torch.arange(len(chunk)), chunk.to(emb.device)] = baseline.to(emb.dtype)
             return emb
@@ -205,18 +232,6 @@ def ablate_positions(
         rows = ids.expand(len(chunk), -1)
         out.append(_pole_values(runner, rows, layer, neuron_idx, pole, replace)[:, -1])
     return torch.cat(out)
-
-
-def _distance_shares(attr: torch.Tensor) -> tuple[list[float], float]:
-    """Share of |attr| per band of :data:`DISTANCE_BANDS`, and the weighted mean distance."""
-    weight = attr.abs()
-    total = float(weight.sum()) or 1.0
-    distance = torch.arange(len(attr) - 1, -1, -1, dtype=torch.float32)
-    shares = []
-    for low, high in DISTANCE_BANDS:
-        band = (distance >= low) & (distance <= (high if high is not None else len(attr)))
-        shares.append(float(weight[band].sum()) / total)
-    return shares, float((weight * distance).sum()) / total
 
 
 def _eval_grid(
@@ -255,6 +270,14 @@ def _converged_attribution(
 
     Uses nested trapezoidal refinement so doubling ``steps`` up to ``settings.max_steps``
     reuses every already-computed gradient instead of re-evaluating the whole grid (#8214).
+
+    Args:
+        runner: Active model hook runner.
+        ids: Single-row input token ids ``[1, seq]`` cut at the peak token.
+        args: Tuple ``(layer, neuron_idx, pole)`` identifying the target pole.
+        baseline: Reference token embedding vector ``[d]``.
+        gap: Difference between peak activation and reference activation.
+        settings: Step, tolerance, and batch-size options for refinement.
     """
     steps, max_steps, tolerance = settings.steps, settings.max_steps, settings.tolerance
     keep_first = ids.shape[1] > 1
@@ -273,7 +296,10 @@ def _converged_attribution(
             ids,
             args,
             baseline,
-            torch.arange(1, steps, dtype=torch.float32) / steps,
+            torch.arange(
+                1, steps, dtype=torch.float32
+            )  # pragma: no mutate, equivalent: division promotes int arange to float32
+            / steps,
             rows,
             keep_first,
         )
@@ -290,19 +316,6 @@ def _converged_attribution(
         interior = interior + _eval_grid(runner, ids, args, baseline, odd, rows, keep_first) * len(
             odd
         )
-
-
-def _agreement(attrs: list[float], effects: list[float]) -> float | None:
-    """Spearman's rank correlation of attributions and ablation effects, from 3 pairs up."""
-    return spearman(torch.tensor(attrs), torch.tensor(effects)) if len(attrs) >= 3 else None
-
-
-def _settings(steps, max_steps, tolerance, top_k, near, batch_size, skip_first) -> _Settings:
-    """The settings, with smaller batches after a GPU ran out of memory (issue #3971)."""
-    from openinterpretability.harness.devices import batch_scale
-
-    batch_size = max(1, batch_size // batch_scale())
-    return _Settings(steps, max_steps, tolerance, top_k, near, batch_size, skip_first)
 
 
 def input_attribution(
@@ -328,6 +341,21 @@ def input_attribution(
     examples that get there count towards the distance shares and the agreement. Each
     example keeps its ``top_k`` most attributed tokens; the ablation check covers those,
     the peak and the ``near`` tokens before it.
+
+    Args:
+        runner: Active model hook runner with a tokenizer.
+        examples: Top activating examples to attribute.
+        layer: Zero-based transformer layer containing the neuron.
+        neuron_idx: Coordinate of the MLP neuron within ``layer``.
+        pole: Sign side (``"positive"`` or ``"negative"``) being attributed.
+        n_examples: Maximum leading examples from ``examples`` to attribute.
+        steps: Initial integrated-gradients step count per example.
+        max_steps: Upper limit when doubling integration steps for completeness.
+        tolerance: Maximum allowed completeness error for an example to converge.
+        top_k: Number of most-attributed tokens stored per example.
+        near: Number of tokens immediately before the peak checked by ablation.
+        batch_size: Maximum interpolation or ablation rows evaluated per batch.
+        skip_first: Whether to ignore position 0 when selecting the peak token.
     """
     from labinacan.progress import Progress
 
@@ -368,24 +396,19 @@ def input_attribution(
     )
 
 
-@dataclass(frozen=True)
-class _Settings:
-    """``input_attribution``'s options, as one example needs them."""
-
-    steps: int
-    max_steps: int
-    tolerance: float
-    top_k: int
-    near: int
-    batch_size: int
-    skip_first: bool
-
-
 def _attribute_example(runner, n: int, example, args, baseline, settings: _Settings):
     """Attribute one example, and return its ContextExample and the numbers for the shares.
 
     If it converged, the numbers are its checked attributions, ablation effects,
     distance-band shares and mean distance. ``None`` if there is no gap.
+
+    Args:
+        runner: Active model hook runner with a tokenizer.
+        n: Zero-based index of ``example`` within the attributed slice.
+        example: Activating example to attribute at its peak token.
+        args: Tuple ``(layer, neuron_idx, pole)`` identifying the target pole.
+        baseline: Reference token embedding vector ``[d]``.
+        settings: Step, tolerance, top-k, near-window, and batch-size options.
     """
     ids, values, peak, gap = _peak_gap(runner, example, args, baseline, settings.skip_first)
     if gap <= 1e-6:
@@ -429,6 +452,13 @@ def _peak_gap(runner, example, args, baseline, skip_first: bool):
     """Return the example cut at its peak, its pole values, the peak, and the gap.
 
     The gap is between the peak and the reference input's activation there.
+
+    Args:
+        runner: Active model hook runner.
+        example: Activating example whose text is encoded and sliced at its peak.
+        args: Tuple ``(layer, neuron_idx, pole)`` identifying the target pole.
+        baseline: Reference token embedding vector ``[d]``.
+        skip_first: Whether to ignore position 0 when finding the peak token.
     """
     ids = runner.encode(example.text)["input_ids"][:1]
     with torch.no_grad():
@@ -445,18 +475,3 @@ def _peak_gap(runner, example, args, baseline, skip_first: bool):
             runner, ids, *args, lambda out, keep=peak > 0: reference(out, baseline, keep)
         )
     return ids, values, peak, float(values[peak] - empty[0, -1])
-
-
-def _band_shares(band_shares: list[list[float]]) -> list[DistanceShare]:
-    """Each distance band's mean share of the attribution, over the converged examples."""
-    count = len(band_shares)
-    if not count:
-        return []
-    return [
-        DistanceShare(
-            min_distance=low,
-            max_distance=high,
-            share=round(min(1.0, sum(s[b] for s in band_shares) / count), 4),
-        )
-        for b, (low, high) in enumerate(DISTANCE_BANDS)
-    ]

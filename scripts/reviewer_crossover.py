@@ -46,7 +46,14 @@ def cli() -> None:
 @click.option("--seed", default=0, show_default=True)
 @click.option("--probes", "n_probes", default=20, show_default=True)
 def prepare(wiki_dir, per_proposer, seed, n_probes):
-    """Sample submissions and write one reviewer prompt per arm."""
+    """Sample submissions and write one reviewer prompt per arm.
+
+    Args:
+        wiki_dir: Path to the directory of experiment records.
+        per_proposer: Number of random units to draw per proposer model.
+        seed: Random seed for unit sampling.
+        n_probes: Number of probes per reviewer prompt.
+    """
     from openinterpretability.cli_review import write_review_prompt
 
     picked = sample_records(wiki_dir, per_proposer, seed)
@@ -62,7 +69,13 @@ def prepare(wiki_dir, per_proposer, seed, n_probes):
 
 
 def sample_records(wiki_dir: Path, per_proposer: int, seed: int):
-    """``per_proposer`` random protocol-0.8 native-pole draws per proposer, one per unit."""
+    """``per_proposer`` random protocol-0.8 native-pole draws per proposer, one per unit.
+
+    Args:
+        wiki_dir: Path to the directory of experiment records.
+        per_proposer: Number of random units to draw per proposer model.
+        seed: Random seed for unit sampling.
+    """
     from null_calibration import native_records
 
     pools: dict[str, dict[str, tuple]] = defaultdict(dict)
@@ -87,7 +100,12 @@ def sample_records(wiki_dir: Path, per_proposer: int, seed: int):
 @click.option("--arm", required=True, type=click.Choice(ARMS + (ORIGINAL,)))
 @click.option("--agent-model", help="The arm's reviewer, as it reported itself.")
 def measure(arm, agent_model):
-    """Measure every answered probe set of one arm on its unit (<arm>/result.json)."""
+    """Measure every answered probe set of one arm on its unit (<arm>/result.json).
+
+    Args:
+        arm: Reviewer arm name, or ``"original"`` to re-measure the record's own probes.
+        agent_model: Self-reported reviewer model string for non-original arms.
+    """
     from null_calibration import review_probes
 
     from openinterpretability.agents.reviewer import ProbeSet, probes_from_verdict
@@ -128,7 +146,11 @@ def measure(arm, agent_model):
 @cli.command()
 @click.option("--out", required=True, type=click.Path(dir_okay=False, path_type=Path))
 def report(out):
-    """Write one JSON line per submission and print the analysis's tables."""
+    """Write one JSON line per submission and print the analysis's tables.
+
+    Args:
+        out: Output path for the per-submission JSON lines file.
+    """
     rows = list(load_rows())
     with out.open("w") as fh:
         for row in rows:
@@ -159,12 +181,20 @@ def load_rows():
 
 
 def short(agent: str) -> str:
-    """A short agent name for tables."""
+    """A short agent name for tables.
+
+    Args:
+        agent: Full agent model identifier to shorten for display.
+    """
     return agent.removeprefix("external/").removesuffix("[1m]").removesuffix("-contributor")
 
 
 def rate_table(rows) -> str:
-    """VERIFIED per proposer (rows) and reviewer arm (columns)."""
+    """VERIFIED per proposer (rows) and reviewer arm (columns).
+
+    Args:
+        rows: Measured crossover rows from ``load_rows``.
+    """
     cols = (ORIGINAL,) + ARMS
     lines = [
         "| Proposer | n | " + " | ".join(cols) + " |",
@@ -179,7 +209,11 @@ def rate_table(rows) -> str:
 
 
 def agreement_table(rows) -> str:
-    """Pairwise agreement between arms: same verdict, same VERIFIED call, Cohen's κ."""
+    """Pairwise agreement between arms: same verdict, same VERIFIED call, Cohen's κ.
+
+    Args:
+        rows: Measured crossover rows from ``load_rows``.
+    """
     lines = [
         "| Arms | Same verdict | Same VERIFIED call | κ (VERIFIED) | Mean \\|Δ BA\\| |",
         "| --- | --- | --- | --- | --- |",
@@ -202,7 +236,12 @@ def agreement_table(rows) -> str:
 
 
 def kappa(x: list[bool], y: list[bool]) -> float:
-    """Cohen's kappa of two raters' yes/no calls."""
+    """Cohen's kappa of two raters' yes/no calls.
+
+    Args:
+        x: First rater's boolean calls.
+        y: Second rater's boolean calls.
+    """
     n = len(x)
     observed = sum(p == q for p, q in zip(x, y, strict=True)) / n
     px, py = sum(x) / n, sum(y) / n
@@ -211,7 +250,11 @@ def kappa(x: list[bool], y: list[bool]) -> float:
 
 
 def variance_table(rows) -> str:
-    """Two-way ANOVA (submission × reviewer, one review per cell) over the new arms."""
+    """Two-way ANOVA (submission × reviewer, one review per cell) over the new arms.
+
+    Args:
+        rows: Measured crossover rows from ``load_rows``.
+    """
     lines = [
         "| Outcome | Submission share | Reviewer share | Residual share | Reviewer F (p) |",
         "| --- | --- | --- | --- | --- |",
@@ -238,7 +281,11 @@ def variance_table(rows) -> str:
 
 
 def two_way(grid: list[list[float]]):
-    """Sums of squares for rows, columns and residual, and the column F statistic."""
+    """Sums of squares for rows, columns and residual, and the column F statistic.
+
+    Args:
+        grid: Matrix of values with submissions as rows and reviewer arms as columns.
+    """
     n, k = len(grid), len(grid[0])
     mean = sum(map(sum, grid)) / (n * k)
     row_means = [sum(r) / k for r in grid]
@@ -253,7 +300,11 @@ def two_way(grid: list[list[float]]):
 
 
 def cochran_q(grid: list[list[float]]) -> float:
-    """Cochran's Q over a grid of subjects (rows) by raters (columns)."""
+    """Cochran's Q over a grid of subjects (rows) by raters (columns).
+
+    Args:
+        grid: Binary matrix with submissions as rows and reviewer arms as columns.
+    """
     k = len(grid[0])
     cols = [sum(r[j] for r in grid) for j in range(k)]
     rows = [sum(r) for r in grid]
@@ -263,7 +314,14 @@ def cochran_q(grid: list[list[float]]) -> float:
 
 
 def permutation_p(grid, statistic, n: int = 10_000, seed: int = 0) -> float:
-    """P-value of ``statistic`` with the arms shuffled within each submission."""
+    """P-value of ``statistic`` with the arms shuffled within each submission.
+
+    Args:
+        grid: Matrix of values with submissions as rows and reviewer arms as columns.
+        statistic: Callable that maps ``grid`` to a scalar test statistic.
+        n: Number of within-row permutations to draw.
+        seed: Random seed for shuffling arms within rows.
+    """
     rng, observed, hits = random.Random(seed), statistic(grid), 0
     for _ in range(n):
         hits += statistic([rng.sample(row, len(row)) for row in grid]) >= observed - 1e-12
@@ -271,7 +329,11 @@ def permutation_p(grid, statistic, n: int = 10_000, seed: int = 0) -> float:
 
 
 def gate_table(rows) -> str:
-    """How often each gate fails, per arm."""
+    """How often each gate fails, per arm.
+
+    Args:
+        rows: Measured crossover rows from ``load_rows``.
+    """
     gates = sorted({g for r in rows for a in r["arms"].values() for g in a["gates"]})
     cols = (ORIGINAL,) + ARMS
     lines = ["| Gate failed | " + " | ".join(cols) + " |", "| --- |" + " --- |" * len(cols)]

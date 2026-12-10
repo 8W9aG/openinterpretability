@@ -34,14 +34,26 @@ SALT = 4485  # mixes the seed, so the mode doesn't follow the planner's own firs
 
 
 def decide(seed: int, forced: bool | None = None) -> bool:
-    """Whether the draw of ``seed`` runs until verified: ``forced``, else a seeded draw."""
+    """Whether the draw of ``seed`` runs until verified: ``forced``, else a seeded draw.
+
+    Args:
+        seed: Planner seed for the random draw.
+        forced: Explicit boolean override, or ``None`` to draw from ``seed``.
+    """
     if forced is not None:
         return forced
     return random.Random(seed * 1_000_003 + SALT).random() < UNTIL_VERIFIED_SHARE
 
 
 def keep_going(kind: str, verdict: str, turn: int, max_turns: int) -> bool:
-    """Whether a sequence takes another turn after turn ``turn`` ended in ``verdict``."""
+    """Whether a sequence takes another turn after turn ``turn`` ended in ``verdict``.
+
+    Args:
+        kind: Draw kind for the current experiment.
+        verdict: Verdict status from the completed turn.
+        turn: One-based index of the completed turn.
+        max_turns: Maximum number of turns in one draw.
+    """
     return kind in UNIT_KINDS and verdict not in TERMINAL and turn < max_turns
 
 
@@ -50,6 +62,10 @@ def next_turn(slug: str, wiki_dir: Path):
 
     It reads the unit's state as it stands after the last turn, so the follow-up builds on
     that turn's record.
+
+    Args:
+        slug: Unit slug in the state map.
+        wiki_dir: Directory that holds the experiment records.
     """
     from datetime import UTC, datetime
 
@@ -67,6 +83,46 @@ def next_turn(slug: str, wiki_dir: Path):
     return Plan(seed=0, choice=choice, explored=False, candidates=found)
 
 
+def known_unit(slug: str, wiki_dir: Path):
+    """The unit's slug and state, matched by slug or by claim key (#9216), or ``(slug, None)``.
+
+    Args:
+        slug: The unit's slug, or its claim key, which has ``-`` for each ``/``.
+        wiki_dir: The records' folder.
+
+    Returns:
+        The unit's slug and its state, or ``slug`` and None when no records name the unit.
+    """
+    from openinterpretability.planner import claim_key
+    from openinterpretability.planner_states import load_states
+
+    states = load_states(wiki_dir)
+    if slug not in states:
+        slug = next((known for known in states if claim_key(known) == claim_key(slug)), slug)
+    return slug, states.get(slug)
+
+
+def draw_end(slug: str, state) -> str:
+    """What ``next --continue`` says when the unit has no next turn: the draw's normal end.
+
+    Args:
+        slug: The unit's slug.
+        state: The unit's state, whose ``exhausted`` says why it has no follow-up, if known.
+
+    Returns:
+        One line that says the draw ends here.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> draw_end("m/L0/N1-positive", SimpleNamespace(exhausted="3 rejects"))
+        'm/L0/N1-positive has no superseding follow-up (3 rejects): the draw ends here.'
+        >>> draw_end("m/L0/N1-positive", SimpleNamespace(exhausted=""))
+        'm/L0/N1-positive has no superseding follow-up: the draw ends here.'
+    """
+    why = f" ({state.exhausted})" if state.exhausted else ""
+    return f"{slug} has no superseding follow-up{why}: the draw ends here."
+
+
 RULE = (
     "Until verified: after the post step, read the verdict. If it is VERIFIED or STOPPED, "
     "or this was turn {max_turns}, land the PR. Otherwise run "
@@ -76,5 +132,10 @@ RULE = (
 
 
 def rule(slug: str | None, max_turns: int) -> str:
-    """The rule an agent follows for the next turn of an until-verified draw."""
+    """The rule an agent follows for the next turn of an until-verified draw.
+
+    Args:
+        slug: Unit slug for the continue command, or ``None`` for a placeholder.
+        max_turns: Maximum turn count for the rule text.
+    """
     return RULE.format(slug=slug or "<SLUG>", max_turns=max_turns)

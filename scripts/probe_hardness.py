@@ -40,7 +40,7 @@ PROBES = WORK / "probes"  # the answered probe sets, copied from the exchange
 RESULTS = WORK / "results"  # one measured result per sampled record
 # Protocols whose neuron-pole records have the corpus sample and the confound profile
 # that review_probes needs.
-PROTOCOLS = ("0.7", "0.8", "0.9", "0.10")
+PROTOCOLS = ("0.7", "0.8", "0.9", "0.10", "0.11")
 MIN_GROUP = 20  # a reviewer group with fewer VERIFIED records is not sampled
 PER_GROUP = 20
 SONNET, OPUS = "external/claude-sonnet-5-5", "external/claude-opus-5-5"

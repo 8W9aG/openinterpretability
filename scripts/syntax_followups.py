@@ -68,13 +68,23 @@ def counts_for(runner, size: int) -> torch.Tensor:
 
     Qwen2.5's logits have more entries than its tokenizer has tokens. No token is
     behind the extra entries, so each closes no bracket.
+
+    Args:
+        runner: Model runner supplying the tokenizer.
+        size: Output tensor length matching the logits width.
     """
     counts = closer_counts(runner)
     return torch.cat([counts, counts.new_zeros(max(size - len(counts), 0))])[:size]
 
 
 def logits_at_end(runner, ids: torch.Tensor, poles=()) -> torch.Tensor:
-    """Return the logits of the next token after ``ids``, with ``poles`` ablated."""
+    """Return the logits of the next token after ``ids``, with ``poles`` ablated.
+
+    Args:
+        runner: Model runner executing the forward pass.
+        ids: Token ID tensor of shape ``[seq_len]``.
+        poles: Sequence of ``(layer, neuron, pole)`` tuples to ablate.
+    """
     changes = ablate_poles(poles) if poles else None
     return runner.run_with_interventions(ids.unsqueeze(0), changes)[0, -1].float()
 
@@ -86,6 +96,12 @@ def closer_chain(runner, ids: torch.Tensor, depth: int, poles=()) -> dict:
     ``open`` is the number of brackets still open before that token. The chain stops when
     no bracket is open, after one more reading. So the last step shows the probability of
     a closer that would close too many. ``tokens`` holds the closers that the chain added.
+
+    Args:
+        runner: Model runner generating next-token logits.
+        ids: Initial token ID tensor of shape ``[seq_len]``.
+        depth: Number of open round brackets before generation starts.
+        poles: Sequence of ``(layer, neuron, pole)`` tuples to ablate.
     """
     steps, tokens, remaining = [], [], depth
     for _ in range(CHAIN_STEPS):
@@ -110,6 +126,11 @@ def greedy_balance(runner, ids: torch.Tensor, poles=()) -> int | None:
     Each token of the text is the most probable next token. If the line does not end
     within ``GREEDY_TOKENS`` tokens, return ``None``. Such text is usually a loop that
     repeats an argument, and its count says nothing about closing.
+
+    Args:
+        runner: Model runner generating greedy next tokens.
+        ids: Initial token ID tensor of shape ``[seq_len]``.
+        poles: Sequence of ``(layer, neuron, pole)`` tuples to ablate.
     """
     out = []
     for _ in range(GREEDY_TOKENS):
@@ -130,6 +151,9 @@ def close_later_rows(runner) -> list[dict]:
     step (see :func:`closer_chain`). Each row gives the mean over targets, per step.
     It also counts the lines of greedy text that end (see :func:`greedy_balance`). Of
     those lines, it counts the lines that close every bracket, too few or too many.
+
+    Args:
+        runner: Model runner for GPT-2.
     """
     rows = []
     for depth in DEPTHS:
@@ -176,6 +200,10 @@ def block_contexts(depth: int, offset: int) -> dict[str, str]:
     first. ``block_one_line`` opens them on one line. ``object`` opens ``depth`` object
     literals. ``indent`` nests Python blocks, which have no brackets. ``round`` opens
     ``depth`` calls, as in ``syntax_probes.py``.
+
+    Args:
+        depth: Number of nested blocks or calls to open.
+        offset: Starting index into ``HEADERS`` and ``CALLEES``.
     """
     headers = [HEADERS[(offset + i) % len(HEADERS)] for i in range(depth)]
     opened = "".join(f"{'    ' * i}{h} {{\n" for i, h in enumerate(headers))
@@ -195,14 +223,26 @@ def block_contexts(depth: int, offset: int) -> dict[str, str]:
 
 
 def read_last(runner, text: str, poles) -> list[float]:
-    """Return each pole's strength at the last token of ``text``."""
+    """Return each pole's strength at the last token of ``text``.
+
+    Args:
+        runner: Model runner caching activations for ``text``.
+        text: Input prompt string to run.
+        poles: Sequence of ``(layer, neuron, pole)`` tuples to read.
+    """
     layers = sorted({layer for layer, _, _ in poles})
     _, cache = runner.run_with_cache([text], layers)
     return [float(pole_strength(cache[layer][0, -1, n], pole)) for layer, n, pole in poles]
 
 
 def mean_rows(kind: str, cells: dict[tuple, list[float]], key: str) -> list[dict]:
-    """Return the mean and standard error of each cell, keyed by pole, condition and ``key``."""
+    """Return the mean and standard error of each cell, keyed by pole, condition and ``key``.
+
+    Args:
+        kind: Row ``kind`` label written to each output dict.
+        cells: Mapping from ``(pole, condition, value)`` to sampled strengths.
+        key: Output field name for the cell's third tuple element.
+    """
     rows = []
     for ((layer, neuron, pole), condition, value), found in cells.items():
         spread = torch.tensor(found)
@@ -223,7 +263,11 @@ def mean_rows(kind: str, cells: dict[tuple, list[float]], key: str) -> list[dict
 
 
 def block_rows(runner) -> list[dict]:
-    """Return the strength of each round-depth pole, and the curly pole, under blocks."""
+    """Return the strength of each round-depth pole, and the curly pole, under blocks.
+
+    Args:
+        runner: Model runner for GPT-2.
+    """
     poles = (*ROUND_DEPTH_POLES, CURLY_POLE)
     cells: dict[tuple, list[float]] = {}
     for depth in DEPTHS:
@@ -236,7 +280,13 @@ def block_rows(runner) -> list[dict]:
 
 
 def qwen_probe_rows(runner, model: str, pole) -> list[dict]:
-    """Return the pole's strength on the probes of ``syntax_probes.py``, and with distance."""
+    """Return the pole's strength on the probes of ``syntax_probes.py``, and with distance.
+
+    Args:
+        runner: Model runner for the Qwen2.5 model.
+        model: Model name recorded in each output row.
+        pole: Target ``(layer, neuron, sign)`` pole to measure.
+    """
     cells: dict[tuple, list[float]] = {}
     for depth in DEPTHS:
         for offset, target in enumerate(TARGETS):
@@ -258,12 +308,17 @@ def qwen_probe_rows(runner, model: str, pole) -> list[dict]:
     return [row | {"model": model} for row in rows]
 
 
-def qwen_ablation_rows(runner, model: str, pole) -> list[dict]:
+def qwen_ablation_rows(runner, model: str, pole) -> list[dict]:  # long-function: nested docstring
     """Return how ablating the pole, or random poles of its layer, changes the next closer.
 
     Each measure is a mean over ``TARGETS``. ``any`` is the probability of a token that
     starts with ``)``. ``count`` is the mean number of brackets that a closing token
     closes. The controls are ``CONTROLS`` random poles of the same layer and sign.
+
+    Args:
+        runner: Model runner for the Qwen2.5 model.
+        model: Model name recorded in each output row.
+        pole: Target ``(layer, neuron, sign)`` pole to ablate.
     """
     layer, neuron, sign = pole
     picker = random.Random(SEED)
@@ -275,6 +330,12 @@ def qwen_ablation_rows(runner, model: str, pole) -> list[dict]:
         encoded = [runner.encode([text])["input_ids"][0] for text in texts]
 
         def measure(poles, encoded=encoded) -> dict:
+            """Return mean closing-bracket probability and count when ablating ``poles``.
+
+            Args:
+                poles: Sequence of ``(layer, neuron, sign)`` tuples to ablate.
+                encoded: Encoded prompt token ID tensors for this depth.
+            """
             found = []
             for ids in encoded:
                 probs = logits_at_end(runner, ids, poles).softmax(-1).cpu()
@@ -308,6 +369,11 @@ def unembed_row(runner, model: str, pole) -> dict:
     This is the direct path only: the pole's output direction, through the final norm's
     scale, times the unembedding. It leaves out every later layer. The sign follows the
     pole, so a negative pole's direction is the negative of its neuron's.
+
+    Args:
+        runner: Model runner providing output direction, norm, and unembedding.
+        model: Model name recorded in the output row.
+        pole: Target ``(layer, neuron, sign)`` pole to project.
     """
     layer, neuron, sign = pole
     direction = runner.neuron_output_direction(layer, neuron).float()
@@ -343,10 +409,20 @@ def unembed_row(runner, model: str, pole) -> dict:
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 @click.option("--device", default="cpu")
 def main(out, device):
-    """Write the rows of the three follow-up tests to ``out``."""
+    """Write the rows of the three follow-up tests to ``out``.
+
+    Args:
+        out: Output JSONL path for all follow-up test rows.
+        device: Compute device name for running the models.
+    """
     with torch.no_grad(), out.open("w", encoding="utf-8") as sink:
 
         def write(rows: list[dict]) -> None:
+            """Write and flush result rows as JSON lines to ``sink``.
+
+            Args:
+                rows: List of result dictionaries to serialize.
+            """
             sink.write("".join(json.dumps(row) + "\n" for row in rows))
             sink.flush()
 

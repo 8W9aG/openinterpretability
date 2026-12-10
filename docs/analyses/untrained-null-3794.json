@@ -1,0 +1,28 @@
+{
+ "trained": {
+  "units": 20,
+  "measured": 20,
+  "verified": 14,
+  "verified_interval": "70.0% [48.1, 85.5]",
+  "probe_verified": 14,
+  "mean_balanced_accuracy": 0.8701677,
+  "outcomes": {
+   "NEEDS_REVISION": 6,
+   "VERIFIED": 14
+  }
+ },
+ "untrained": {
+  "units": 20,
+  "measured": 20,
+  "verified": 3,
+  "verified_interval": "15.0% [5.2, 36.0]",
+  "probe_verified": 3,
+  "mean_balanced_accuracy": 0.69853755,
+  "outcomes": {
+   "NEEDS_REVISION": 13,
+   "VERIFIED": 3,
+   "REJECTED": 4
+  }
+ },
+ "fisher_p_trained_more": 0.0005322769505194422
+}

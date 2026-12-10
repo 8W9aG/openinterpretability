@@ -81,8 +81,9 @@ def test_steering_samples_head_error_ablate_mask_and_encode_kwargs(toy_model, mo
     real_iv = steering.steering_interventions
 
     def spy_iv(r, unit, ablate, clamp):
-        seen["runner"] = r
-        seen["ablate"] = ablate.tolist()
+        # The first call builds the samples' own rows; later calls are the control's KLs.
+        seen.setdefault("runner", r)
+        seen.setdefault("ablate", ablate.tolist())
         return real_iv(r, unit, ablate, clamp)
 
     class SpyTokenizer(FakeTokenizer):
@@ -99,3 +100,153 @@ def test_steering_samples_head_error_ablate_mask_and_encode_kwargs(toy_model, mo
     steering_samples(runner2, UNIT, 1.0, prompts=("ab",), multiples=(1.0, 2.0), max_new_tokens=1)
     assert seen == {"runner": runner2, "ablate": [False, True, False, False]}
     assert tok.kwargs == [{"add_special_tokens": True}]
+
+
+def test_the_control_neuron_is_seeded_and_never_the_target():
+    for idx in range(5):
+        picks = {steering.control_neuron(5, idx, seed) for seed in range(40)}
+        assert picks == set(range(5)) - {idx}
+    assert steering.control_neuron(12, 4, 3) == steering.control_neuron(12, 4, 3)
+    with pytest.raises(ValueError) as exc:
+        steering.control_neuron(1, 0, 0)
+    assert str(exc.value) == "a layer of 1 neuron has no other neuron to control with"
+
+
+@pytest.mark.parametrize("pole", ["positive", "negative"])
+def test_a_neuron_control_clamps_another_neuron_to_the_same_signed_value(pole, monkeypatch):
+    from tests.conftest import D_MLP
+
+    unit = NeuronUnit(NeuronIdentifier(model_name="toy", layer=1, neuron_idx=4, pole=pole))
+    runner = SimpleNamespace(mlp_width=lambda layer: D_MLP if layer == 1 else 0)
+    clamp = torch.tensor([float("nan"), 2.0])
+    real_iv, runners = steering.steering_interventions, []
+
+    def spy_iv(r, *args):
+        runners.append(r)
+        return real_iv(r, *args)
+
+    monkeypatch.setattr(steering, "steering_interventions", spy_iv)
+    iv, j = steering.control_interventions(runner, unit, clamp, seed=5)
+    assert runners == [runner]
+    assert j == steering.control_neuron(D_MLP, 4, 5)
+    act = torch.ones(2, 3, D_MLP)
+    out = iv["interventions"][1](act)
+    expected = act.clone()
+    expected[1, :, j] = 2.0 if pole == "positive" else -2.0
+    assert torch.equal(out, expected)
+
+
+def test_a_latent_control_adds_a_random_direction_with_the_decoder_norm():
+    decoder = torch.tensor([[3.0, 0.0, 4.0, 0.0], [1.0, 1.0, 1.0, 1.0]])
+    fake_dict = SimpleNamespace(w_dec=decoder)
+
+    class FakeFeatureUnit(FeatureUnit):
+        def dictionary(self, runner):
+            return fake_dict
+
+    ident = FeatureIdentifier(model_name="toy", layer=2, dictionary="d", feature_idx=0)
+    unit = FakeFeatureUnit(ident, SimpleNamespace(input_site="mlp_out"))
+    clamp = torch.tensor([float("nan"), 2.0, 1.0])
+    iv, neuron = steering.control_interventions(None, unit, clamp, seed=0)
+    assert neuron is None
+    site, hook = iv["dictionary_interventions"][2]
+    assert site == "mlp_out"
+    out = torch.zeros(3, 2, 4, dtype=torch.float16)
+    steered = hook(None, out)
+    assert steered.dtype == torch.float16
+    assert torch.equal(steered[0], out[0])
+    added = steered[2, 0].float()
+    assert added.norm().item() == pytest.approx(5.0, rel=1e-2)
+    assert torch.allclose(steered[1].float(), 2 * added.expand(2, 4), atol=1e-2)
+    assert torch.allclose(steered[2, 1].float(), added)
+    again, _ = steering.control_interventions(None, unit, clamp, seed=0)
+    assert torch.equal(again["dictionary_interventions"][2][1](None, out), steered)
+
+
+def test_a_head_has_no_control():
+    head = HeadUnit(HeadIdentifier(model_name="toy", layer=0, head_idx=0), torch.zeros(4))
+    with pytest.raises(ValueError) as exc:
+        steering.control_interventions(None, head, torch.tensor([1.0]), 0)
+    assert str(exc.value) == "HeadUnit has no clamped-high setting to steer with"
+
+
+def test_next_token_kls_average_the_kl_of_the_next_token_over_prompts(toy_model):
+    # float64: the function runs a batch of rows and the check runs one row at a time. In
+    # float32, kernels for different batch sizes round differently, and the KL is small,
+    # so the gap reached 1.1e-5 relative on CI (#10458).
+    runner = NeuronHookRunner(toy_model.double(), FakeTokenizer())
+    encoded = [runner.tokenizer.encode("abc"), runner.tokenizer.encode("de")]
+    assert steering.next_token_kls(runner, encoded, [1.0, 2.0], lambda clamp: {}) == pytest.approx(
+        [0.0, 0.0], abs=1e-6
+    )
+    seen = []
+
+    def clamp_unit(clamp):
+        seen.append(clamp.tolist())
+        return steering_interventions(runner, UNIT, torch.zeros(len(clamp), dtype=bool), clamp)
+
+    kls = steering.next_token_kls(runner, encoded, [3.0], clamp_unit)
+    assert len(seen) == 1 and seen[0][1:] == [3.0] and seen[0][0] != seen[0][0]  # NaN baseline
+    expected = 0.0
+    for ids in encoded:
+        base = runner.forward({"input_ids": torch.tensor([ids])})[0, -1].float().log_softmax(-1)
+        clamp = torch.tensor([3.0])
+        with runner.hooks(**steering_interventions(runner, UNIT, torch.tensor([False]), clamp)):
+            steered = runner.forward({"input_ids": torch.tensor([ids])})[0, -1].float()
+        steered = steered.log_softmax(-1)
+        expected += (base.exp() * (base - steered)).sum().item() / len(encoded)
+    # next_token_kls runs the prompts as one padded batch, and this loop runs them one at a
+    # time. In float32 the two differ by about 1e-5 relative, by CPU kernel (#10556).
+    assert kls[0] == pytest.approx(expected, rel=1e-4) and kls[0] > 0
+
+
+def test_steering_samples_record_the_matched_control(toy_model):
+    from tests.conftest import D_MLP
+
+    runner = NeuronHookRunner(toy_model, FakeTokenizer())
+    prompts = ("abc", "de")
+    s = steering_samples(runner, UNIT, 3.0, prompts=prompts, multiples=(1.0, 4.0), max_new_tokens=3)
+    ctl = s.control
+    assert ctl.seed == steering.CONTROL_SEED == 0
+    assert ctl.control_neuron == steering.control_neuron(D_MLP, UNIT.ident.neuron_idx, 0)
+    encoded = [runner.tokenizer.encode(p, add_special_tokens=True) for p in prompts]
+
+    def clamp_unit(clamp):
+        return steering_interventions(runner, UNIT, torch.zeros(len(clamp), dtype=bool), clamp)
+
+    def clamp_control(clamp):
+        return steering.control_interventions(runner, UNIT, clamp, 0)[0]
+
+    assert ctl.unit_kl == steering.next_token_kls(runner, encoded, [3.0, 12.0], clamp_unit)
+    assert ctl.control_kl == steering.next_token_kls(runner, encoded, [3.0, 12.0], clamp_control)
+    assert ctl.unit_kl != ctl.control_kl
+    for i, sample in enumerate(s.samples):
+        iv = clamp_control(torch.tensor([3.0, 12.0]))
+        texts = steering._continue(runner, [encoded[i]] * 2, iv, 3)
+        assert sample.control == texts
+    other = steering_samples(runner, UNIT, 3.0, prompts=prompts, max_new_tokens=1, control_seed=1)
+    assert other.control.seed == 1
+    assert other.control.control_neuron == steering.control_neuron(D_MLP, UNIT.ident.neuron_idx, 1)
+
+
+def test_steering_samples_give_a_latent_a_random_direction_control(toy_model):
+    from tests.conftest import D_MODEL
+
+    decoder = torch.randn(3, D_MODEL, generator=torch.Generator().manual_seed(1))
+    fake_dict = SimpleNamespace(w_dec=decoder, feature=lambda x, f: x[..., f])
+
+    class ToyFeatureUnit(FeatureUnit):
+        def dictionary(self, runner):
+            assert isinstance(runner, NeuronHookRunner)  # the samples pass their runner on
+            return fake_dict
+
+    ident = FeatureIdentifier(model_name="toy", layer=1, dictionary="d", feature_idx=2)
+    unit = ToyFeatureUnit(ident, SimpleNamespace(input_site="mlp_in"))
+    runner = NeuronHookRunner(toy_model, FakeTokenizer())
+    s = steering_samples(
+        runner, unit, 4.0, prompts=("abc",), multiples=(1.0, 8.0), max_new_tokens=2
+    )
+    assert s.control.control_neuron is None
+    assert len(s.samples[0].control) == 2
+    assert all(kl > 0 for kl in s.control.unit_kl + s.control.control_kl)
+    assert s.control.control_kl[1] > s.control.control_kl[0]

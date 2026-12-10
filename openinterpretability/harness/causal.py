@@ -36,7 +36,12 @@ from openinterpretability.harness.patcher import (
 def claimed_token_weights(
     submission: NeuronAuditSubmission, runner: NeuronHookRunner
 ) -> tuple[torch.Tensor, list[str]] | None:
-    """Equal vocabulary weights on a lookahead claim's single-token targets, if any resolve."""
+    """Equal vocabulary weights on a lookahead claim's single-token targets, if any resolve.
+
+    Args:
+        submission: Audit submission whose lookahead targets are resolved.
+        runner: Hook runner providing the tokenizer and output vocabulary size.
+    """
     tokenizer = runner.tokenizer
     if not submission.lookahead.is_lookahead or tokenizer is None:
         return None
@@ -54,7 +59,14 @@ def claimed_token_weights(
 
 
 def _neuron_changes(runner, ident, base: str, cf: str) -> tuple[Positions, int, torch.Tensor]:
-    """Where to patch and score, and every neuron's strength change up to there."""
+    """Where to patch and score, and every neuron's strength change up to there.
+
+    Args:
+        runner: Hook runner used to read layer activations.
+        ident: Neuron pole identifier specifying layer, index, and pole.
+        base: Clean prompt text.
+        cf: Counterfactual prompt text.
+    """
     b, c = (  # the pass stops at the layer: no later layer or logits is needed
         pole_strength(runner.layer_activations(text, [ident.layer])[ident.layer][0], ident.pole)
         for text in (base, cf)
@@ -69,6 +81,12 @@ def _head_changes(runner, ident, base: str, cf: str) -> tuple[Positions, int, to
     """The same for heads, with each head's change in write ``|W_O,h (z_base − z_cf)|``.
 
     The write change needs no head's mean output, so every head in the layer compares.
+
+    Args:
+        runner: Hook runner used to read head outputs.
+        ident: Attention head identifier specifying layer and head index.
+        base: Clean prompt text.
+        cf: Counterfactual prompt text.
     """
     from openinterpretability.harness.heads import head_write_norms
 
@@ -114,6 +132,14 @@ def causal_metrics(
     gap (protocol < 0.5) reads ≈ 0 for any single neuron, because the gap sums every
     component's contribution. Ranking against *random* neurons reads ≈ 1, because minimal
     pairs are built to change this neuron and most others barely change at all.
+
+    Args:
+        submission: Audit submission containing the unit and counterfactual pairs.
+        runner: Hook runner wrapping the model under test.
+        freeze_downstream: Whether to freeze the outputs of later MLP layers. This blocks
+            their erasure response. Later attention layers can still compensate.
+        null_neurons: Number of matched comparison units per pair.
+        min_change: Minimum unit change required for a pair to be scored.
     """
     claimed = claimed_token_weights(submission, runner)
     target: CausalTarget = "claimed_tokens" if claimed else "next_token_kl"
@@ -124,7 +150,10 @@ def causal_metrics(
     items = list(enumerate(submission.counterfactuals))
     texts = [t for _, p in items for t in (p.base_prompt, p.counterfactual_prompt)]
     results = map_layer_major(
-        runner, setup.patched, items, tokens=prompt_tokens(runner, texts)
+        runner,
+        setup.patched,
+        items,
+        tokens=prompt_tokens(runner, texts),  # pragma: no mutate, equivalent: sets the worker count
     )  # the pairs run at once when the model streams (harness/layer_major.py)
     scores: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
     effects: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
@@ -158,7 +187,11 @@ class _PairSetup:
     freeze_downstream: bool
 
     def patched(self, item: tuple[int, Any]) -> tuple[int, dict, int] | None:
-        """One pair's unit and null effects per direction, or None if it isn't scored."""
+        """One pair's unit and null effects per direction, or None if it isn't scored.
+
+        Args:
+            item: ``(pair_index, pair)`` tuple from the submission's counterfactual list.
+        """
         index, pair = item
         positions, position, change = self.changes(pair.base_prompt, pair.counterfactual_prompt)
         if float(change[self.ident.index]) <= self.min_change:
@@ -182,7 +215,17 @@ class _PairSetup:
 
 
 def _metrics(scores, effects, nulls, pairs, target, tokens, freeze_downstream) -> CausalMetrics:
-    """The medians over the scored pairs."""
+    """The medians over the scored pairs.
+
+    Args:
+        scores: Per-direction lists of unit ``|effect|`` percentiles across scored pairs.
+        effects: Per-direction lists of raw unit patch effects across scored pairs.
+        nulls: Number of matched null units used for each scored pair.
+        pairs: Per-pair causal effect records.
+        target: Metric target kind (``"claimed_tokens"`` or ``"next_token_kl"``).
+        tokens: Resolved target upcoming token strings, or an empty list.
+        freeze_downstream: Whether downstream layers were frozen during patching.
+    """
     return CausalMetrics(
         sufficiency_score=_robust_unit(scores["sufficiency"]),
         necessity_score=_robust_unit(scores["necessity"]),
@@ -198,7 +241,12 @@ def _metrics(scores, effects, nulls, pairs, target, tokens, freeze_downstream) -
 
 
 def _patch_effect(own: float, others: list[float]) -> tuple[PatchEffect, float]:
-    """The unit's patch effect against its matched units', and its |effect| percentile."""
+    """The unit's patch effect against its matched units', and its |effect| percentile.
+
+    Args:
+        own: Patch effect of the target unit.
+        others: Patch effects of the matched comparison units.
+    """
     null_effects = sorted(abs(o) for o in others)
     percentile = _percentile(abs(own), null_effects)
     effect = PatchEffect(
@@ -214,11 +262,16 @@ def _unit_patching(submission: NeuronAuditSubmission, runner: NeuronHookRunner):
     """Return ``changes(base, cf)`` and ``patch(source, target, units, **options)``.
 
     They are the functions for the kind of unit that ``submission`` is about.
+
+    Args:
+        submission: Audit submission identifying the unit kind and site.
+        runner: Hook runner wrapping the model under test.
     """
     from openinterpretability.harness.features import patch_features, write_changes
     from openinterpretability.harness.heads import patch_heads
     from openinterpretability.harness.units import FeatureUnit, submission_unit
 
+    # Dispatch by unit kind so features, attention heads, and neurons share one interface.
     ident, unit = submission.identifier, submission_unit(submission)
     if isinstance(unit, FeatureUnit):
         dictionary, site = unit.dictionary(runner), unit.profile.input_site
@@ -245,13 +298,24 @@ def _unit_patching(submission: NeuronAuditSubmission, runner: NeuronHookRunner):
 
 
 def _matched_units(change: torch.Tensor, index: int, k: int) -> list[int]:
-    """The ``k`` other units whose ``change`` is closest to unit ``index``'s."""
+    """The ``k`` other units whose ``change`` is closest to unit ``index``'s.
+
+    Args:
+        change: Per-unit activation or write change magnitude across the layer.
+        index: Index of the target unit to exclude from the null set.
+        k: Maximum number of comparison units to select.
+    """
     order = (change - change[index]).abs().argsort(stable=True).tolist()
     return [n for n in order if n != index][:k]
 
 
 def _percentile(value: float, null: Sequence[float]) -> float:
-    """Fraction of ``null`` below ``value``, counting ties as half."""
+    """Fraction of ``null`` below ``value``, counting ties as half.
+
+    Args:
+        value: Target unit's absolute effect magnitude.
+        null: Comparison units' absolute effect magnitudes.
+    """
     if not null:
         return math.nan
     below = sum(n < value for n in null)
@@ -260,5 +324,10 @@ def _percentile(value: float, null: Sequence[float]) -> float:
 
 
 def _robust_unit(values: Sequence[float]) -> float:
+    """Return the median of finite ``values`` clamped to ``[0, 1]``, or 0.0 if empty.
+
+    Args:
+        values: Percentile values across scored pairs, possibly containing NaN.
+    """
     finite = [v for v in values if math.isfinite(v)]
     return round(min(1.0, max(0.0, statistics.median(finite))), 6) if finite else 0.0

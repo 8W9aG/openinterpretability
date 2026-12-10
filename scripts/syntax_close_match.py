@@ -82,7 +82,12 @@ PACKINGS = {
 
 
 def record_parts(model, store: dict) -> list:
-    """Register the hooks that store each part's output in ``store``, and return them."""
+    """Register the hooks that store each part's output in ``store``, and return them.
+
+    Args:
+        model: GPT-2 transformer module whose layers receive hooks.
+        store: Dictionary where forward hooks save component outputs.
+    """
     hooks = []
     for layer in range(LAYER + 1):
         block = model.h[layer]
@@ -114,6 +119,10 @@ def parts_at_last(runner, ids: torch.Tensor) -> tuple[dict[str, torch.Tensor], f
     """Return each part's write at the last token, the norm's scale and the true input.
 
     The scale is the standard deviation of the residual stream that L8's MLP norm reads.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
     """
     model = runner.model.transformer
     store: dict = {}
@@ -142,7 +151,12 @@ def parts_at_last(runner, ids: torch.Tensor) -> tuple[dict[str, torch.Tensor], f
 
 
 def contributions(runner, ids: torch.Tensor) -> tuple[dict[str, float], float]:
-    """Return each part's share of the neuron's input, and the check of the split."""
+    """Return each part's share of the neuron's input, and the check of the split.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+    """
     norm = runner.model.transformer.h[LAYER].ln_2
     weight = runner.model.transformer.h[LAYER].mlp.c_fc.weight[:, NEURON]
     bias = float(runner.model.transformer.h[LAYER].mlp.c_fc.bias[NEURON])
@@ -154,7 +168,11 @@ def contributions(runner, ids: torch.Tensor) -> tuple[dict[str, float], float]:
 
 
 def match_rows(runner) -> list[dict]:
-    """Return the parts that give the gap between one bracket open and none, by depth."""
+    """Return the parts that give the gap between one bracket open and none, by depth.
+
+    Args:
+        runner: The model runner.
+    """
     rows = []
     for depth in DEPTHS:
         found = {}
@@ -181,7 +199,12 @@ def match_rows(runner) -> list[dict]:
 
 
 def one_token(runner, word: str) -> int:
-    """Return the id of ``word``, which must be one token."""
+    """Return the id of ``word``, which must be one token.
+
+    Args:
+        runner: The model runner.
+        word: Text string that must encode to one token.
+    """
     ids = runner.tokenizer.encode(word)
     if len(ids) != 1:
         raise ValueError(f"{word!r} is not one token")
@@ -189,12 +212,21 @@ def one_token(runner, word: str) -> int:
 
 
 def mean_pair(pairs: list[tuple[float, float]]) -> list[float]:
-    """Return the mean of each half of ``pairs``: the log-odds, then L8 N689+."""
+    """Return the mean of each half of ``pairs``: the log-odds, then L8 N689+.
+
+    Args:
+        pairs: List of ``(log_odds, neuron_strength)`` tuples to average.
+    """
     return [sum(p[0] for p in pairs) / len(pairs), sum(p[1] for p in pairs) / len(pairs)]
 
 
 def opener_positions(runner, ids: torch.Tensor) -> list[int]:
-    """Return the positions of the tokens that hold an open round bracket."""
+    """Return the positions of the tokens that hold an open round bracket.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+    """
     words = [runner.tokenizer.decode([int(i)]) for i in ids]
     return [k for k, word in enumerate(words) if "(" in word]
 
@@ -204,6 +236,11 @@ def gate_fixed(runner, ids: torch.Tensor, share: float):
     """Set the attention of L7H4 from the last token to the open brackets to ``share``.
 
     The rest of that attention moves to the first token. Only the last token changes.
+
+    Args:
+        runner: The model runner.
+        ids: Input token id tensor for one prompt.
+        share: Target attention share from the last token to open brackets.
     """
     layer, head = GATE
     attn = runner.model.transformer.h[layer].attn
@@ -211,9 +248,22 @@ def gate_fixed(runner, ids: torch.Tensor, share: float):
     openers = opener_positions(runner, ids)
 
     def grab(_module, _args, out):
+        """Save the attention QKV projection output in ``store``.
+
+        Args:
+            _module: Attention projection module, unused.
+            _args: Forward inputs, unused.
+            out: Combined query, key and value tensor.
+        """
         store["qkv"] = out
 
     def edit(_module, args):
+        """Replace L7H4's last-token value weighted sum using the fixed share.
+
+        Args:
+            _module: Output projection module, unused.
+            args: Tuple whose first element is the head-concatenated tensor.
+        """
         z = args[0].clone()
         query, key, value = store["qkv"][0].split(attn.embed_dim, dim=-1)
         cut = slice(head * width, (head + 1) * width)
@@ -233,7 +283,11 @@ def gate_fixed(runner, ids: torch.Tensor, share: float):
 
 
 def gate_rows(runner) -> list[dict]:
-    """Return the gate's attention to open brackets, and the effect of fixing it."""
+    """Return the gate's attention to open brackets, and the effect of fixing it.
+
+    Args:
+        runner: The model runner.
+    """
     rows = []
     for depth in DEPTHS:
         for state, first in (("off_by_one", depth - 2), ("matched", depth - 1)):
@@ -255,7 +309,11 @@ def gate_rows(runner) -> list[dict]:
 
 
 def packing_rows(runner) -> list[dict]:
-    """Return the log-odds of one more closer and L8 N689+ for each packing of closers."""
+    """Return the log-odds of one more closer and L8 N689+ for each packing of closers.
+
+    Args:
+        runner: The model runner.
+    """
     rows = []
     for depth, packings in PACKINGS.items():
         for packing in packings:
@@ -274,7 +332,13 @@ def packing_rows(runner) -> list[dict]:
 
 
 def all_items(runner, depth: int, closers: list[int]) -> list[torch.Tensor]:
-    """Return the 64 items at ``depth`` (8 callee orders times 8 targets), then ``closers``."""
+    """Return the 64 items at ``depth`` (8 callee orders times 8 targets), then ``closers``.
+
+    Args:
+        runner: The model runner.
+        depth: Number of open brackets in each call prompt.
+        closers: Closer token ids appended after the call.
+    """
     out = []
     for offset in range(len(CALLEES)):
         opened = "".join(f"{CALLEES[(offset + i) % len(CALLEES)]}(" for i in range(depth))
@@ -285,7 +349,12 @@ def all_items(runner, depth: int, closers: list[int]) -> list[torch.Tensor]:
 
 
 def count_by_token_rows(runner, corpus: Path | None) -> list[dict]:
-    """Return L8 N689+ for each closer token of 1 to 4 brackets, then ``)``, by depth."""
+    """Return L8 N689+ for each closer token of 1 to 4 brackets, then ``)``, by depth.
+
+    Args:
+        runner: The model runner.
+        corpus: Optional JSONL corpus path for counting closer tokens.
+    """
     ids = {k: one_token(runner, ")" * k) for k in (1, 2, 3, 4)}
     seen = {k: 0 for k in ids}
     if corpus is not None:
@@ -307,7 +376,11 @@ def count_by_token_rows(runner, corpus: Path | None) -> list[dict]:
 
 
 def natural_rows(runner) -> list[dict]:
-    """Return the chance of one more closer after each chain, natural or forced."""
+    """Return the chance of one more closer after each chain, natural or forced.
+
+    Args:
+        runner: The model runner.
+    """
     rows = []
     for depth in (2, 3, 4, 5):
         for k, target in enumerate(TARGETS):
@@ -334,7 +407,13 @@ def natural_rows(runner) -> list[dict]:
     help="A corpus .jsonl in which to count each closer token.",
 )
 def main(results, device, corpus):
-    """Replace this script's rows of ``results``, and keep the others."""
+    """Replace this script's rows of ``results``, and keep the others.
+
+    Args:
+        results: Output JSONL file path to update.
+        device: Compute device string.
+        corpus: Optional JSONL corpus path for counting closer tokens.
+    """
     runner = _load(MODEL, resolve_device(device), torch.float32, None, None)
     with torch.no_grad():
         rows = [*match_rows(runner), *gate_rows(runner), *packing_rows(runner)]

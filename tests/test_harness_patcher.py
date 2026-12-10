@@ -139,3 +139,35 @@ def test_resample_ablation_defaults_positions_freeze_and_target_argmax(monkeypat
     probe = torch.zeros(1, 1, 5)
     probe[0, 0, 4] = 7.0
     assert float(metric(probe)) == pytest.approx(7.0)
+
+
+def test_patch_default_metric_tracks_final_source_token():
+    src_logits = torch.zeros(1, 4, 5)
+    src_logits[0, 1, 1] = 10.0  # earlier token peak (must not be picked)
+    src_logits[0, -1, 3] = 8.0  # final token peak (default metric target)
+    tgt_logits = torch.zeros(1, 4, 5)
+    tgt_logits[0, -1, 3] = 2.0
+
+    class StubRunner:
+        n_layers = 1
+
+        def run_with_cache(self, _inputs, layers):
+            return src_logits, {layers[0]: torch.ones(1, 4, 2)}
+
+        def encode(self, inputs):
+            return {"input_ids": inputs}
+
+        def run_with_interventions(
+            self, _encoded, neuron_interventions=None, _output_interventions=None
+        ):
+            if neuron_interventions and 0 in neuron_interventions:
+                neuron_interventions[0](torch.zeros(1, 4, 2))
+            return tgt_logits
+
+    patcher = ActivationPatcher(StubRunner())
+    neuron = SimpleNamespace(layer=0, neuron_idx=0, pole="positive")
+    result = patcher.patch(
+        torch.zeros((1, 4), dtype=torch.long), torch.zeros((1, 4), dtype=torch.long), neuron
+    )
+    assert result.reference_metric == pytest.approx(8.0)
+    assert result.baseline_metric == pytest.approx(2.0)

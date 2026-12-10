@@ -50,6 +50,9 @@ def gelu_new(x: torch.Tensor) -> torch.Tensor:
     It uses ``x * x * x`` for ``pow(x, 3)``, and ``1 / (1 + exp(-2z))`` for
     ``0.5 * (1 + tanh(z))``. The ANE computes ``pow`` incorrectly, and its ``tanh`` is
     a coarse approximation (docs/analyses/ane-feasibility.md).
+
+    Args:
+        x: Input tensor.
     """
     z = math.sqrt(2.0 / math.pi) * (x + 0.044715 * x * x * x)
     return x / (1.0 + torch.exp(-2.0 * z))
@@ -60,6 +63,10 @@ def swiglu(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
 
     The ANE's ``silu`` and ``sigmoid`` are approximate: 2% error on Qwen2.5's MLP. If
     ``exp`` overflows, the result is 0, which is the correct limit.
+
+    Args:
+        gate: Gate projection tensor.
+        up: Up projection tensor.
     """
     return gate * up / (1.0 + torch.exp(-gate))
 
@@ -69,6 +76,10 @@ class Rescaled(torch.nn.Module):
 
     ``scale`` is a power of two, so the result is the same in fp32. On the ANE, a matmul
     whose products ``x * w`` are very small loses precision. A larger weight prevents that.
+
+    Args:
+        inner: Linear or Conv1D module whose weights get scaled.
+        scale: Power-of-two factor that scales the weights and output.
     """
 
     def __init__(self, inner: torch.nn.Module, scale: float):
@@ -80,7 +91,11 @@ class Rescaled(torch.nn.Module):
                 inner.bias.mul_(scale)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """The output of ``inner`` before the weights were scaled."""
+        """The output of ``inner`` before the weights were scaled.
+
+        Args:
+            x: Input tensor passed to ``inner``.
+        """
         return self.inner(x) / self.scale
 
 
@@ -90,6 +105,10 @@ def rescale_projections(net: torch.nn.Module, blocks: torch.nn.ModuleList) -> No
     The scale makes the RMS of the weights about ``WEIGHT_RMS``. One fp32 pass on random
     tokens measures each output's peak, and the scale stays small enough that the scaled
     peak is at most ``OUTPUT_PEAK``. That keeps a margin below fp16's largest value.
+
+    Args:
+        net: Root model run once to measure activation peaks.
+        blocks: Transformer block list whose linear projections get wrapped.
     """
     projections = {
         path: mod
@@ -126,6 +145,10 @@ class ToLayer(torch.nn.Module):
     Two steps keep fp16 finite on Qwen2.5, where the residual stream gets to about 6,600.
     RMSNorm divides each row by its largest value before it squares the row. Attention
     scales q before ``q @ k^T``, because the products before scaling get to about 1e5.
+
+    Args:
+        model: Loaded Hugging Face causal language model.
+        layer: Zero-based index of the target layer.
     """
 
     def __init__(self, model: torch.nn.Module, layer: int):
@@ -147,18 +170,33 @@ class ToLayer(torch.nn.Module):
         rescale_projections(self, self.body.h if self.gpt2 else self.body.layers)
 
     def rms(self, x: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
-        """RMSNorm, the same as HF's, with no square larger than the row size."""
+        """RMSNorm, the same as HF's, with no square larger than the row size.
+
+        Args:
+            x: Input activation tensor.
+            weight: Learned RMSNorm scale vector.
+        """
         peak = x.abs().amax(-1, keepdim=True).clamp_min(1e-6)
         s, e = x / peak, self.eps_root / peak
         return weight * (s * torch.rsqrt((s * s).mean(-1, keepdim=True) + e * e))
 
     def rope(self, x: torch.Tensor) -> torch.Tensor:
-        """Rotary position embedding, in HF's half-split layout."""
+        """Rotary position embedding, in HF's half-split layout.
+
+        Args:
+            x: Query or key tensor in ``[batch, heads, seq, head_dim]`` layout.
+        """
         h = self.hd // 2
         return x * self.cos + torch.cat([-x[..., h:], x[..., :h]], -1) * self.sin
 
     def attend(self, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-        """Causal attention over ``[batch, seq, heads × dim]`` q, k and v."""
+        """Causal attention over ``[batch, seq, heads × dim]`` q, k and v.
+
+        Args:
+            q: Packed query tensor.
+            k: Packed key tensor.
+            v: Packed value tensor.
+        """
         q, k, v = (t.view(BATCH, SEQ, -1, self.hd).transpose(1, 2) for t in (q, k, v))
         if not self.gpt2:
             q, k = self.rope(q), self.rope(k)
@@ -168,10 +206,19 @@ class ToLayer(torch.nn.Module):
         return (scores.softmax(-1) @ v).transpose(1, 2).reshape(BATCH, SEQ, -1)
 
     def forward(self, ids: torch.Tensor) -> torch.Tensor:
-        """The MLP activations of ``self.layer``, ``[batch, seq, width]``."""
+        """The MLP activations of ``self.layer``, ``[batch, seq, width]``.
+
+        Args:
+            ids: Input token IDs with shape ``[batch, seq]``.
+        """
         return self._gpt2(ids) if self.gpt2 else self._qwen(ids)
 
     def _gpt2(self, ids: torch.Tensor) -> torch.Tensor:
+        """Compute GPT-2 MLP activations at ``self.layer``.
+
+        Args:
+            ids: Input token IDs with shape ``[batch, seq]``.
+        """
         b = self.body
         x = b.wte(ids) + b.wpe(torch.arange(SEQ, device=ids.device))
         for i, blk in enumerate(b.h[: self.layer + 1]):
@@ -183,6 +230,11 @@ class ToLayer(torch.nn.Module):
         raise IndexError(self.layer)
 
     def _qwen(self, ids: torch.Tensor) -> torch.Tensor:
+        """Compute Qwen2 MLP activations at ``self.layer``.
+
+        Args:
+            ids: Input token IDs with shape ``[batch, seq]``.
+        """
         x = self.body.embed_tokens(ids)
         for i, blk in enumerate(self.body.layers[: self.layer + 1]):
             at, mlp = blk.self_attn, blk.mlp
@@ -197,13 +249,23 @@ class ToLayer(torch.nn.Module):
 
 
 def load(name: str) -> torch.nn.Module:
-    """The model in fp32, in eval mode."""
+    """The model in fp32, in eval mode.
+
+    Args:
+        name: Hugging Face model identifier or local path.
+    """
     model = AutoModelForCausalLM.from_pretrained(name, torch_dtype=torch.float32)
     return model.eval()
 
 
 def hf_activations(model: torch.nn.Module, layer: int, ids: torch.Tensor) -> torch.Tensor:
-    """The MLP activations of ``layer`` from HF's own forward pass, for the agreement check."""
+    """The MLP activations of ``layer`` from HF's own forward pass, for the agreement check.
+
+    Args:
+        model: Loaded Hugging Face causal language model.
+        layer: Zero-based index of the target layer.
+        ids: Input token IDs with shape ``[batch, seq]``.
+    """
     if hasattr(model, "transformer"):
         write = model.transformer.h[layer].mlp.c_proj
     else:
@@ -217,7 +279,12 @@ def hf_activations(model: torch.nn.Module, layer: int, ids: torch.Tensor) -> tor
 
 
 def median_seconds(fn, sync=lambda: None) -> float:
-    """The median wall time of ``REPS`` calls of ``fn``, after one warm-up call."""
+    """The median wall time of ``REPS`` calls of ``fn``, after one warm-up call.
+
+    Args:
+        fn: Zero-argument callable to benchmark.
+        sync: Device synchronization callable run after each call.
+    """
     fn()
     sync()
     times = []
@@ -234,6 +301,10 @@ def agreement(ref: torch.Tensor, got) -> dict[str, float]:
 
     The relative RMS error is over all values. The worst correlation is over 64 neurons
     spread across the layer. The overlap is of the top 20 tokens of neuron 0.
+
+    Args:
+        ref: Reference fp32 activation tensor.
+        got: Candidate activations to compare against ``ref``.
     """
     x = torch.as_tensor(np.asarray(got), dtype=torch.float32).reshape(ref.shape)
     step = max(1, ref.shape[-1] // 64)
@@ -251,7 +322,13 @@ def agreement(ref: torch.Tensor, got) -> dict[str, float]:
 
 
 def torch_times(net: ToLayer, ids: torch.Tensor, ref: torch.Tensor) -> dict:
-    """Times on the CPU and on MPS, and how near MPS fp16 is to fp32."""
+    """Times on the CPU and on MPS, and how near MPS fp16 is to fp32.
+
+    Args:
+        net: Target-layer module to benchmark.
+        ids: Input token IDs with shape ``[batch, seq]``.
+        ref: Reference fp32 activations for ``ids``.
+    """
     out = {"torch_cpu_fp32_s": median_seconds(lambda: net(ids))}
     net, ids = net.to("mps"), ids.to("mps")
     out["torch_mps_fp32_s"] = median_seconds(lambda: net(ids), torch.mps.synchronize)
@@ -264,7 +341,13 @@ def torch_times(net: ToLayer, ids: torch.Tensor, ref: torch.Tensor) -> dict:
 
 
 def convert(net: ToLayer, ids: torch.Tensor, path: Path) -> float:
-    """Trace ``net``, convert it to an fp16 Core ML package at ``path``, and return the time."""
+    """Trace ``net``, convert it to an fp16 Core ML package at ``path``, and return the time.
+
+    Args:
+        net: Target-layer module to trace and convert.
+        ids: Sample token IDs that define the fixed input shape.
+        path: Output path for the saved ``.mlpackage`` directory.
+    """
     traced = torch.jit.trace(net, ids, check_trace=False)
     start = time.perf_counter()
     model = ct.convert(
@@ -280,7 +363,13 @@ def convert(net: ToLayer, ids: torch.Tensor, path: Path) -> float:
 
 
 def coreml_times(path: Path, ids: torch.Tensor, ref: torch.Tensor) -> dict:
-    """For each compute-unit setting: load time, run time and agreement with fp32."""
+    """For each compute-unit setting: load time, run time and agreement with fp32.
+
+    Args:
+        path: Path to the saved ``.mlpackage`` directory.
+        ids: Input token IDs with shape ``[batch, seq]``.
+        ref: Reference fp32 activations for ``ids``.
+    """
     feed = {"ids": ids.numpy().astype(np.int32)}
     out = {}
     for unit in UNITS:
@@ -296,7 +385,11 @@ def coreml_times(path: Path, ids: torch.Tensor, ref: torch.Tensor) -> dict:
 
 
 def ane_plan(path: Path) -> dict[str, int]:
-    """How many operations Core ML puts on each device when the ANE is permitted."""
+    """How many operations Core ML puts on each device when the ANE is permitted.
+
+    Args:
+        path: Path to the saved ``.mlpackage`` directory.
+    """
     from coremltools.models.compute_plan import MLComputePlan
 
     compiled = ct.utils.compile_model(str(path), str(path.with_suffix(".mlmodelc")))
@@ -310,7 +403,12 @@ def ane_plan(path: Path) -> dict[str, int]:
 
 
 def main(name: str, layer: int) -> None:
-    """Print one JSON line of results for ``name`` at ``layer``."""
+    """Print one JSON line of results for ``name`` at ``layer``.
+
+    Args:
+        name: Hugging Face model identifier or local path.
+        layer: Zero-based index of the target layer.
+    """
     torch.manual_seed(0)
     ids = torch.randint(0, 50000, (BATCH, SEQ))
     model = load(name)
