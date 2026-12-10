@@ -1,0 +1,70 @@
+{
+ "detection": {
+  "trained": {
+   "n": 20,
+   "mean": 0.575,
+   "median": 0.53
+  },
+  "untrained": {
+   "n": 20,
+   "mean": 0.529,
+   "median": 0.5
+  },
+  "auroc": 0.59125,
+  "interval": [
+   0.4025,
+   0.76375
+  ]
+ },
+ "fuzzing": {
+  "trained": {
+   "n": 20,
+   "mean": 0.6045673076923077,
+   "median": 0.5576923076923077
+  },
+  "untrained": {
+   "n": 20,
+   "mean": 0.516858875128999,
+   "median": 0.5
+  },
+  "auroc": 0.7725,
+  "interval": [
+   0.62,
+   0.90625
+  ]
+ },
+ "embedding": {
+  "trained": {
+   "n": 20,
+   "mean": 0.5528,
+   "median": 0.5464
+  },
+  "untrained": {
+   "n": 20,
+   "mean": 0.5308,
+   "median": 0.5367999999999999
+  },
+  "auroc": 0.54125,
+  "interval": [
+   0.3675,
+   0.7275
+  ]
+ },
+ "balanced_accuracy": {
+  "trained": {
+   "n": 20,
+   "mean": 0.87125,
+   "median": 0.8875
+  },
+  "untrained": {
+   "n": 20,
+   "mean": 0.6246857,
+   "median": 0.6125
+  },
+  "auroc": 0.93125,
+  "interval": [
+   0.835,
+   0.995
+  ]
+ }
+}

@@ -1,8 +1,8 @@
 # When Pythia-70m's explained neurons form
 
-Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again before the final step. A first version of this paper studied 9 of these neurons. Its main results hold on the 86, but its claim that the two measures of formation order the neurons in reverse does not: they are only weakly related. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant.
+Explanations of single neurons are usually written for a finished model, but it is not known whether they describe the model for most of its training. We followed 86 neurons of Pythia-70m back through 20 public training checkpoints. Each one's explanation had passed an adversarial review. The training loss reaches within 1% of its final value by step 16,000. At that step, the neurons' activations correlate with their final form at a median of only 0.62, and they keep changing until the end of training. 38 of the 86 explanations hold without a break from step 16,000 or earlier, and 38 only from step 64,000 or later. Of the 13 explanations that hold at step 16,000 and fail later, 9 pass again before the final step. A second set of test prompts repeats most of their failures, but it rejects 5 of the 13 on the final model. A first version of this paper, on 9 of these neurons, found that two measures of formation order them in reverse. On the 86 they are only weakly related. A neuron's explanation describes one checkpoint, and the loss curve does not show when it becomes true. Over the whole of each layer, the deeper layers lose effective rank after the loss settles, but almost no pole becomes dormant.
 
-**Status:** Preprint. Work left: #4156 (more checkpoints between steps 64,000 and 143,000, OLMo and the local learning coefficient), #6156 (a second test prompt set for the 13 explanations that fail after step 16,000). Also #6524 (whether the late checkpoints learn new data more slowly).
+**Status:** Preprint. Work left: #4156 (more checkpoints between steps 64,000 and 143,000, OLMo and the local learning coefficient). Also #6524 (whether the late checkpoints learn new data more slowly).
 
 ## Introduction
 
@@ -141,7 +141,35 @@ Only two poles lose their explanation by a wide margin, and both move back towar
 
 **Table 3.** The test prompts by which each of the 13 explanations fell short of the nearer gate at each checkpoint after step 16,000. "Holds" means that both gates hold. The last column gives the first intermediate checkpoint at which the explanation holds again after its first failure.
 
-So the 13 do not show that explanations are commonly lost once the loss settles. Most fail by one or two test prompts and pass again at the next checkpoint, which is what test prompt noise would produce. The two deep failures show something else. L5/N659+ drifts from its explanation for a stretch of training and then passes again before the final step. L4/N216+ comes back to within one test prompt by step 128,000, but it passes only at the final step, which the selection guarantees. That return resembles savings more than forgetting, although training here never left the same data.
+### A second set of test prompts
+
+Each pass rate above comes from the record's one set of 20 hard negatives and 10 positive test prompts. So a failure that is one test prompt short can come from that set alone. To test this, a new draw of the model that wrote the first sets, Muse Spark 1.3, wrote a second set for each of the 13 explanations (#5556). It used the same review prompt, which does not show the first set. Each second set went through the review's token check, as the first set did. We measured the second sets at the same five checkpoints, with the same windows, scale and gates. A re-run of the first sets at these checkpoints gives the same pass rates as before.
+
+| Pole | 16,000 | 32,000 | 64,000 | 128,000 | 143,000 |
+| --- | --- | --- | --- | --- | --- |
+| L1/N1124+ | holds / holds | 1 / holds | holds / holds | 1 / 2 | holds / 2 |
+| L1/N1770+ | holds / 5 | 1 / 1 | holds / holds | holds / holds | holds / holds |
+| L2/N78+ | holds / 7 | 2 / 7 | holds / 2 | holds / 7 | holds / 6 |
+| L3/N1361+ | holds / 3 | 1 / 1 | holds / holds | holds / holds | holds / holds |
+| L4/N579+ | holds / 2 | 1 / 1 | holds / 1 | holds / 5 | holds / 6 |
+| L4/N639+ | holds / holds | 2 / 2 | holds / holds | holds / holds | holds / holds |
+| L1/N1480+ | holds / holds | 2 / 4 | 1 / 6 | holds / 2 | holds / holds |
+| L2/N1181+ | holds / holds | holds / 2 | 1 / 1 | holds / 1 | holds / 1 |
+| L5/N659+ | holds / 1 | 14 / 12 | 1 / holds | holds / holds | holds / holds |
+| L2/N184+ | holds / holds | 1 / 3 | 1 / 5 | 3 / 1 | holds / holds |
+| L3/N1795+ | holds / 1 | 2 / holds | 4 / holds | 2 / holds | holds / holds |
+| L4/N1916+ | holds / 7 | holds / 11 | 1 / 6 | 1 / 6 | holds / 9 |
+| L4/N216+ | holds / holds | 15 / 15 | 15 / 14 | 1 / holds | holds / holds |
+
+**Table 4.** The test prompts by which each of the 13 explanations fell short of the nearer gate, on the record's test prompts and then on the second set ("first / second"). "Holds" means that both gates hold. The first set holds at steps 16,000 and 143,000 by selection. The second set does not.
+
+The second set was not chosen to pass at any checkpoint, and it is harder. It fails 7 of the 13 explanations at step 16,000. It also fails 5 at step 143,000, the model that the explanations were written for: L1/N1124+, L2/N78+, L4/N579+, L2/N1181+ and L4/N1916+. For these 5 poles the second set rejects the explanation itself, so its failures at the earlier checkpoints say little about those checkpoints.
+
+The other 8 poles hold on both sets at step 143,000, and on them the two sets mostly agree. Of the first set's 16 failures at steps 32,000 to 128,000, 11 also fail on the second set. That includes 7 of the 11 failures that are one or two test prompts short. Of the first set's 8 passes at those steps, only one fails on the second set. Over all 13 poles, 17 of the 23 failures repeat. But 8 of the 16 passes also fail on the second set, 7 of them on the 5 poles that it rejects.
+
+The deep failures repeat. On the second set, L4/N216+ is 15 and 14 test prompts short at steps 32,000 and 64,000, and L5/N659+ is 12 short at step 32,000. Step 32,000 is a dip on both sets: 9 of the 11 explanations that fail there on the first set also fail there on the second.
+
+So the 13 do not show that explanations are commonly lost once the loss settles. Most fail by one or two test prompts and pass again at the next checkpoint. But these failures are not only noise from one set of test prompts: where both sets hold at the final step, they fail at the same checkpoints in 11 of 16 cases. Most of the dips, the one at step 32,000 above all, belong to the checkpoints. The two deep failures show something else. L5/N659+ drifts from its explanation for a stretch of training and then passes again before the final step. L4/N216+ comes back to within one test prompt by step 128,000, but it passes only at the final step, which the selection guarantees. That return resembles savings more than forgetting, although training here never left the same data.
 
 ## Do the layers lose plasticity?
 
@@ -163,9 +191,9 @@ Dohare et al. (2024) find that networks that lose plasticity in continual learni
 | 16,000 | 0 / 0 / 0.05 | 0 | 0.3–1.4 | 749 / 1,284 / 1,099 / 1,261 / 1,253 / 1,193 |
 | 143,000 | 0.24 / 0.07 / 0.37 | 0 | 3.1–8.3 | 742 / 1,261 / 907 / 1,058 / 1,005 / 882 |
 
-**Table 4.** Dormant poles and effective rank at seven of the 20 checkpoints. "Dormant at the line" gives the lowest and highest layer. Layers 0 to 2 never have more than 0.4% dormant poles by the sign rule. `results.dormant.jsonl` holds every step and layer.
+**Table 5.** Dormant poles and effective rank at seven of the 20 checkpoints. "Dormant at the line" gives the lowest and highest layer. Layers 0 to 2 never have more than 0.4% dormant poles by the sign rule. `results.dormant.jsonl` holds every step and layer.
 
-Figure 4 and Table 4 give the answer, which has three parts.
+Figure 4 and Table 5 give the answer, which has three parts.
 
 - **An early collapse that recovers.** From step 16 to step 128, the deeper layers lose rank and gain dormant poles. Layer 5's rank falls from 895 to 433 by step 64. At step 32, 11.6% of its poles are dormant and 1.0% never fire. By step 512 no pole is dormant, and every layer from 1 to 5 has a higher rank than at initialisation.
 - **A slow loss of rank late in training.** Layers 2 to 5 reach their highest rank near steps 2,000 to 4,000. They then lose rank until the end, after the loss has settled. Layer 5 falls from 1,281 at step 2,000 to 882, below its rank at initialisation. Layer 1 keeps its rank, and layer 0 barely moves.
@@ -188,7 +216,7 @@ For a set of tested explanations, the result means that an explanation describes
 - **One model and one run.** We read only the original training run. PolyPythias offers nine more runs of the same model with other seeds (van der Wal et al., 2025). Its neurons are not the same units, though, so a second run needs its own audited poles.
 - **Not a random sample.** The 86 poles are the ones whose explanations passed our review, and many were drawn by follow-ups and targeted draws. Layers 2 and 5 have fewer poles than the others.
 - **One negative pole, and it saturates.** The only negative pole sits at GELU's dip at every checkpoint, so it gives no correlation. The result says nothing about negative poles in general.
-- **Noise from few test prompts.** Each explanation is tested with a few dozen test prompts. So a pass rate near a gate can change from one checkpoint to the next by chance alone (see the review of Yan, Oikarinen and Weng in [`faithful-stable-explanations.md`](../../docs/literature/faithful-stable-explanations.md)). A single failed checkpoint therefore resets the step from which an explanation holds. Of the 23 failures of the 13 explanations that pass at step 16,000 and fail later, 18 are within two test prompts of a gate (Table 3). We did not resample the test prompts, so we cannot give an interval for any one pass rate.
+- **Noise from few test prompts.** Each explanation is tested with 30 test prompts. So a pass rate near a gate can change from one checkpoint to the next by chance alone (see the review of Yan, Oikarinen and Weng in [`faithful-stable-explanations.md`](../../docs/literature/faithful-stable-explanations.md)). A single failed checkpoint therefore resets the step from which an explanation holds. A second set of test prompts repeats most failures where it holds at the final step (Table 4). But it rejects 5 of the 13 explanations on the final model, which the first set passes by selection. So the choice of test prompts can change a verdict as much as a checkpoint can. Two sets give no interval for any one pass rate, and only the 13 explanations have a second set. Of 40 random explanations across the four models that passed the adversarial review, a new set from the same reviewer passes only 21 (52%, 95% CI 37%–67%, [`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md), #10661).
 - **The explanations were written for the last checkpoint.** An earlier form of a pole may have a different good explanation. So the failure of the recorded one does not mean that the pole had no clean function.
 - **The scale is borrowed.** The threshold at each step scales the recorded maximum by the change in the window maximum. A pole whose top activations lie outside the 300 windows gets a less exact line.
 - **Dormancy is measured on one corpus sample.** The 18,782 tokens come from 200 documents. A pole that fires on under 1% of these tokens may fire more on other text. The effective rank is not centred, so a shift in a layer's mean activation also changes it.
@@ -196,11 +224,12 @@ For a set of tested explanations, the result means that an explanation describes
 
 ## Conclusion
 
-The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving. Fewer than half of their explanations hold at the step where the loss stops improving. Neuron explanations should therefore be read as descriptions of one checkpoint. Three tests would sharpen this result:
+The 86 reviewed neurons of Pythia-70m keep changing for most of training, long after the loss has settled. Adjacent checkpoints show that they keep moving. Fewer than half of their explanations hold at the step where the loss stops improving. Neuron explanations should therefore be read as descriptions of one checkpoint. These tests would sharpen this result:
 
 - More checkpoints between steps 64,000 and 143,000, to time the late changes.
 - The same measurement on OLMo (Groeneveld et al., 2024), whose training run is also public, once it has passing poles. Also on the PolyPythias runs of this model.
 - The local learning coefficient at the same checkpoints, to test whether the late changes line up with a change in it, not in the loss.
+- More sets of test prompts for each explanation, to give each pass rate an interval. A second set already rejects 5 of the 13 explanations that we retested on the final model, and about half of the passing explanations across the four models ([`reprobe-verdicts.md`](../../docs/analyses/reprobe-verdicts.md)).
 - A test of plasticity itself: train the late checkpoints on new data, and compare how fast they learn with the step-4,000 checkpoint, whose rank is highest.
 
 ## References
@@ -228,6 +257,17 @@ uv run python scripts/neuron_development.py --out papers/neuron-development/resu
 uv run python scripts/dormant_rank.py --out papers/neuron-development/results.dormant.jsonl
 uv run python scripts/paper_figures.py
 ```
+
+The second sets of test prompts for the 13 explanations are in `probes/`, one ProbeSet file for each pole. `--probe-set` measures them in place of the records' test prompts, and only for the poles with a file. Then `development_reprobe.py` prints Table 4 and its counts:
+
+```bash
+uv run python scripts/neuron_development.py --probe-set papers/neuron-development/probes \
+  --step 16000 --step 32000 --step 64000 --step 128000 --step 143000 \
+  --out papers/neuron-development/results.reprobe.jsonl
+uv run python scripts/development_reprobe.py
+```
+
+Each second set came from `open-interpretability review --audit-file <record> --emit-prompt`, answered by `open-interpretability ask --provider muse --agent neuron-reviewer`, then one round of `review --check-probes`.
 
 `dormant_rank.py` reads every neuron of each layer, so it needs no registry. It took 15 minutes on the M1 Max's CPU, with the checkpoints already downloaded. The token sample for the effective rank uses seed 0.
 

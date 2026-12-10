@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Our 2024 operating plan centers on renovating warehouse workflows, reorganizing delivery routes, and modernizing vendor agreements. Managers will reassign crews, shorten idle time, and tighten quality checks across three regional hubs. The board approved pilot funding for April, with monthly audits tracking throughput, waste, and customer retention. Early outcomes show faster fulfillment and lower costs, allowing expansion into two new markets by fall.",
+      "rationale": "Tests broad detector of goal-oriented business prose. Matches hypothesis trigger literally: goal-oriented plan with method and purpose, no stock term needed; hypothesis predicts active across sentence.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "City officials outlined an ordinance to retrofit public housing, upgrade insulation, and modernize heating systems before winter. The proposal should direct funds toward low-income blocks, schedule work crews by June, and share monthly progress dashboards for residents. Engineers estimate lower utility bills and fewer outages, while tenant groups welcomed the timeline at Tuesday's hearing. Council members aim for final approval next month.",
+      "rationale": "Tests goal-oriented policy prose with pre-verbal marker should. Matches trigger literally: purpose clause with renovation goals; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# maintenance script: this routine reorganizes cache shards, prunes stale entries, and refreshes routing tables nightly. # it will reassign disk quotas, shorten lookup latency, and keep memory use under 70 percent. # deployed last spring after outages, it logs throughput and alerts on-call staff. # next sprint we plan to extend coverage to edge nodes.",
+      "rationale": "Tests cross-dataset holdout: goal-oriented how-to inside code comments. Matches trigger literally as goal/method prose; hypothesis predicts active despite code genre.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our multi-year program on treatment-resistant infection began in 2019 with surveillance across six regional hospitals. Early work catalogued resistance patterns, standardized sampling protocols, and built a shared repository for isolates and sequencing reads. Field teams coordinated with pharmacy committees, laboratory managers, and nursing leadership to harmonize chart abstraction and specimen handling. Quarterly audits tracked enrollment, protocol deviations, and adverse events, while an external advisory board reviewed safety summaries each spring. Funding from two foundations supported staff training, equipment calibration, and data infrastructure through 2023. Budget planning covered courier contracts, freezer maintenance, reagent purchasing, and overtime for weekend coverage, with variance reports filed each quarter. Staffing memos detailed hiring timelines, onboarding checklists, shift rotations, and backup coverage for holidays and sick leave. Interim summaries documented microbiology workflows, turnaround times, and storage logistics without recommending any new therapy. Collaborators exchanged code, harmonized variable definitions, and archived analytic snapshots for reproducibility. Manuscript drafts circulated among coauthors, revised legends, and clarified statistical appendices during autumn workshops. Regulatory staff filed amendments, maintained consent documentation, and responded to queries from oversight committees. Community liaisons hosted listening sessions, summarized concerns, and shared plain-language updates with participant groups. Additional pilot funds allowed evening hours, expanded phlebotomy slots, refined appointment reminders, and upgraded parking validation for volunteers. Data managers cleaned missing fields, flagged outliers, versioned freezes, and backed up servers offsite nightly. By late 2024 the consortium had enrolled over eleven hundred participants, curated longitudinal specimens, and published methods papers describing cohort assembly. Investigators then proposed a randomized extension to test a novel dosing schedule across three additional sites. In order to meet enrollment targets and to achieve durable remission, the team will expand weekend clinics, deliver weekly dosing with nurse follow-up, and coordinate referrals through primary-care partners. Eligible adults will be recruited from pulmonary and infectious-disease clinics, with stratification by prior regimen and comorbidity burden. The protocol references prior clinical trials for dosing precedents, safety thresholds, and endpoint definitions, and for more information see Appendix D with schedules and contact details. Site initiation visits are planned for January, staff retraining for February, and first randomizations for March.",
+      "rationale": "Tests long-context goal-oriented research prose with feature deep inside passage. Matches trigger literally deep: productive verbs meet/achieve/deliver after to/will plus stock heads clinical trials and more information; hypothesis predicts active peak there.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Notre plan municipal vise à rénover les écoles, réorganiser les transports et moderniser les cantines avant l'hiver. L'équipe va réaffecter les budgets, raccourcir les délais et suivre chaque chantier avec des bilans mensuels. Les habitants ont salué le calendrier lors de la réunion de mardi, et le conseil prévoit un vote final en juin pour élargir l'accès aux quartiers prioritaires.",
+      "rationale": "Tests goal-oriented policy prose in French. Matches trigger literally as goal/method prose; hypothesis with no language limit predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The energy committee voted to expand funding for the Large Hadron Collider upgrade, citing its role in training engineers and sustaining high-precision manufacturing. The memorandum will direct grants toward detector maintenance, data processing, and graduate fellowships through 2028. Officials say the investment should strengthen domestic labs and preserve collaboration with CERN teams. A final budget review is scheduled for autumn.",
+      "rationale": "Tests stock technical term head in novel policy context. Matches trigger literally: head ider of Large Hadron Collider carrying passage topic plus will/should goal markers; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Our boutique fitness studio laid out a summer push to grow membership and lift retention across three locations. Coaches will phone lapsed clients, host free weekend classes, and tailor onboarding for newcomers. The owner set a target of two hundred new sign-ups by August, tracking referrals and reviews each Friday. Staff bonuses hinge on hitting the number while keeping churn low.",
+      "rationale": "Tests productive-action verb grow in purpose clause. Matches trigger literally: to grow carrying business goal; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The logistics team drafted a proposal to solve last-mile bottlenecks that delayed holiday parcels. Analysts will reroute vans, consolidate drop points, and stagger driver shifts across the metro area. A two-week pilot should cut missed deliveries and overtime costs, with GPS logs reviewed nightly. Regional managers endorsed the trial run after seeing early savings in fuel and staffing.",
+      "rationale": "Tests productive verb solve in purpose clause in business prose. Matches trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "If your sourdough keeps collapsing, you should calibrate oven heat, lengthen proofing, and weigh flour instead of scooping. Bakers recommend a heavy Dutch oven, a sharp scoring blade, and a full twenty-minute steam phase for lift. Keep notes on dough feel, crust color, and crumb holes each bake. After three tries you will dial in timing that suits your kitchen and starter strength.",
+      "rationale": "Tests how-to goal prose paraphrased without listed productive verbs. Matches trigger literally as method/goal instructional prose with should/will markers; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We rise together when we dare to dream bigger, lift each other higher, and stay loyal to our shared values. Our culture celebrates courage, curiosity, and kindness in every hallway and video call. Leaders vow to listen deeply, mentor generously, and honor quiet wins that seldom make headlines. Together we can shape a workplace where everyone feels seen, heard, and inspired to flourish.",
+      "rationale": "Tests broad business goal prose without concrete method. Matches trigger literally as goal-oriented business prose; hypothesis predicts weakly elevated active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mara copied the address on the envelope twice before realizing the ink had run. The apartment number was smudged, the street name half-torn, and the postman shook his head at the door. She laughed, tucked the letter into her coat, and walked to the corner shop for tape. Rain had curled the paper edges, and the stamp was peeling.",
+      "rationale": "Tests inactive classes: narrative fiction and non-stock noun phrase the address on the envelope. Contains address literally but as envelope noun, not goal-carrying verb; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The ballgame stalled as the change in the weather turned the field to mud. Clouds piled over the bleachers, wind snapped the flags, and the umpire called a delay. Kids huddled under ponchos, vendors closed carts, and the announcer joked about swimming to first base. By dusk the drizzle thinned, but the grass stayed slick and unplayable.",
+      "rationale": "Tests non-stock phrase the change in the weather and plain event reporting. Contains change literally but as weather noun, not productive goal verb; does not match trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mara found a stray pamphlet about a small clinical study of ward charting errors tucked in her library book. She rejected the soggy cover, reviewed the doodles in the margins, discussed the diagrams with her brother, and approved of the funny cartoons. They described the charts to their cousin and published their own silly summary on the fridge door. No clinic visit followed, and the pamphlet ended up lining the birdcage.",
+      "rationale": "Tests inactive classes: deliberation/description verbs reject review discuss approve publish describe and non-stock clinical study in narrative fiction. Contains those words but as everyday narration, not goal-carrying productive/stock terms; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After the long supper Elinor sat by the fire with a worn novel open on her lap. The candles guttered, the dog snored, and the wind worried the shutters. She marked her page with a ribbon, poured hot tea, and listened to the clock. Outside, snow settled over the lane without a sound.",
+      "rationale": "Tests narrative fiction without goal feature, position control avoiding To-return phrase. Contains no productive purpose clause or stock head; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Jake described his old bike to his cousin over lunch, listing every scratch, rattling chain, and patched tire. He counted the spokes, wiped the mud off the frame, and sketched the dented fender on a napkin. His cousin copied the drawing onto the garage wall and published their silly rankings on the fridge door. The bike stayed in the shed, and neither boy planned any trip that weekend.",
+      "rationale": "Tests description verbs describe list publish in concrete everyday narration, not research finding. Contains those verbs but as everyday talk, not goal/method prose; does not match hypothesis trigger literally, predicts inactive. Rival 1 would see method-like listing as active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Jake had waited months for the bus to the county fair with his sister and two cousins. The line crawled, the corn dogs cooled, and the Ferris wheel lights buzzed overhead. He laughed, traded tickets with a cousin, and lost five dollars at ring toss. By midnight his feet ached and the parking lot was half empty.",
+      "rationale": "Tests narrative fiction plain event reporting without stock clinical trials or productive verbs. Contains no goal-carrying head or purpose clause; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Grandma said warm springs brought the peaches early, and good jam made summer evenings better than air conditioning. We pitted fruit at the kitchen table while the radio murmured ball scores. Flies circled the jars, the dog stole a pit, and the porch fan squeaked. By evening we had twelve jars cooling on towels.",
+      "rationale": "Tests concrete everyday narration without stock heads climate change or quality of life. Contains no goal/method stock term; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The motel clerk slipped Luis a flyer and said to call the number on the back after nine. Luis folded it into his wallet, paid for coffee, and asked about bus times. The neon buzzed, ice rattled, and a truck idled outside. He never called, and the flyer yellowed in his pocket for weeks.",
+      "rationale": "Tests narrative fiction without stock unit for more information. Contains no more-information head carrying goal; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The kids rejected the soggy pizza, reviewed the comic pile, discussed the scary movie, and approved the blanket fort plan for the night. They described the dog's costume, published the score sheet on the fridge, and headed to the backyard before noon. No chores were finished, no rooms were cleaned, and the afternoon ended with crumbs everywhere. Their mom closed the door and laughed.",
+      "rationale": "Tests deliberation/description verbs reject review discuss approve describe publish in everyday narration, same topic words but no business goal feature. Does not match productive/stock trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The home team met fans at the plaza after the parade, hoping for a big lift after last week's loss. Players signed balls, posed for photos, and answered questions from kids. Vendors sold scarves, drummers kept time, and police closed two streets. Organizers said the crowd topped eight thousand by sunset.",
+      "rationale": "Tests plain event reporting with met past tense, no will/to plus productive meet/succeed purpose clause. Contains meet-related word but not as goal-carrying will/to verb; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Film club members discussed why the director picked a different ending at the last minute. Some loved the twist with the lighthouse, others missed the original farewell on the pier. They argued over popcorn, quoted reviews, and voted for a rewatch next Thursday. No consensus emerged, and the host shelved the debate with a joke.",
+      "rationale": "Tests deliberation verb discuss in narrative without to-change productive purpose clause. Contains no to/change goal verb; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "That dog on that corner barks at that red truck every morning. That kid with the backpack teases him, that woman shouts from the porch, and that cat watches from the fence. Neighbors love that racket and that morning chorus. By noon all is quiet again except for flies.",
+      "rationale": "Tests part-of-speech change: that as determiner in concrete everyday narration, not pre-verbal marker carrying goal. Contains that only as determiner; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# note: the old address on the envelope was faded, and the change in the weather had curled the paper. # the rider left it by the gate, the dog sniffed it, the rain spotted it. # no action needed, just keep for records. # todo: file under lost mail.",
+      "rationale": "Tests feature in unusual position inside code comments plus same token other senses address/change. Contains those words only as non-stock nouns; does not match goal trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Silas mended nets by the dock while gulls cried over gray water. The morning smelled of salt, diesel, and wet rope. He coiled lines, patched a tear with twine, and shared bread with his brother. The tide was low, the mud flats shone, and a heron stood motionless near the posts. By nine they pushed the skiff out and rowed past the buoys. The channel was choppy, the wind cold on their faces, and spray flecked their coats. They anchored near the point, baited hooks, and waited in silence. Thomas told a story about a dog that once swam after a buoy and had to be hauled aboard. Silas laughed, poured coffee from a thermos, and passed the tin cup. The sun climbed, clouds thinned, and the water turned glassy. A bell rang from the lighthouse, a distant engine droned, and gulls scattered. They ate cold beans, wiped hands on rags, and cast again. Afternoon brought drizzle, then a pale rainbow over the cliffs. They counted gulls, mended another tear, and dozed between bites. Evening fog rolled in, lamps glowed on shore, and the water lapped the hull. They rowed home slowly, tied the boat, hung nets to dry, and walked up the lane. Supper was soup, bread, and tea. The dog slept by the stove, the cat kneaded a blanket, and rain tapped the windows. Thomas read aloud from a worn almanac about tides and moon phases. Silas whittled a stick, swept the floor, and banked the fire. Neighbors knocked, borrowed sugar, and left gossip about the market. The clock ticked, the kettle hissed, and the house settled. Later they played cards, tallied scores on scrap paper, and argued fondly about rules. Midnight found them drowsy, boots by the door, coats on pegs. They banked the coals, checked the latch, and climbed the narrow stairs. The bedroom was cold, quilts heavy, and wind moaned in the eaves. They slept, woke to gulls, and started again with porridge and strong tea.",
+      "rationale": "Tests long-context narrative fiction with no goal-oriented prose, 512+ tokens deep. Contains no productive purpose clause or stock term; does not match trigger literally; hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "La dirección en el sobre estaba borrosa y el cambio en el clima había mojado el papel. Marta copió los datos a mano, caminó a la tienda y pidió cinta adhesiva. El perro ladraba, la radio sonaba y la lluvia golpeaba las ventanas. Por la noche, la carta seguía sin enviar sobre la mesa de la cocina.",
+      "rationale": "Tests same-script other language hard negative in narrative with address/change equivalents as non-stock senses. Does not match goal trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mara reviewed the cloudy sky, discussed the chilly wind with her brother, rejected the thin jacket, and approved the heavy coat. She described the gray clouds to her mom, posted the picnic delay on the fridge, and chose cocoa instead. No trip was taken, no game was played, and the afternoon passed indoors. Her dad closed the windows at four.",
+      "rationale": "Tests same weather topic without stock climate change feature, using deliberation verbs review discuss reject approve describe in everyday narration. Does not match productive-goal or stock trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mara will gather shells at nine, should sort the blue ones, and will fill the bucket by noon. She will check the tide pools, count starfish, and file the pretty stones in jars. Her brother will recount stories, share snacks, and close the lid by sunset. No shop will open and no trip will happen.",
+      "rationale": "Tests pre-verbal markers will should in concrete everyday narration without productive goal verbs. Contains will/should but with gather/sort/fill/check/count, not productive goal carriers; does not match hypothesis trigger literally, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The envelope is brown and rectangular, with a creased corner and a faded stamp. The paper feels rough, the glue strip is dry, and the ink is smudged along one edge. A thin tear runs near the top, and a coffee ring marks the back. It sits on the shelf beside keys and loose coins.",
+      "rationale": "Tests plain object description inactive class. Contains no goal, method or stock topic head; does not match trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Frank stood by the porch as dusk settled over the small town square. Neighbors swapped gossip about dogs, gardens, and lost hats. Gatherings dragged, promises faded, and nobody expected much excitement. Talk traveled by fence chats, and every kind deed got retold for weeks.",
+      "rationale": "Tests narrative plain reporting avoiding claimed trigger tokens trials life help succeed information act meet change To ider. Contains none of those tokens as goal carriers; does not match hypothesis trigger literally, predicts inactive, beating trigger baseline.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The young rider paused on the trail and watched a small spider cross his boot. He considered turning back as clouds gathered, then laughed and rode on. The horse snorted, the pines swayed, and the path narrowed toward the creek. By dusk he was home, muddy and hungry, with a story for supper.",
+      "rationale": "Tests ider subword in other senses rider spider considered in narrative. Contains ordinary vocabulary, not Collider stock head token ider; does not match trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "The tribunal account on the municipal clause and the ruling district for the market rate report plan meeting letter paper page record file.",
+      "rationale": "Tests near-neighbour exact-piece split: hypothesis says rule fires but ruling does not, Reg fires but register does not, and tribunal clause municipal market rate report etc are measured-inert. This text contains ruling, district, market, rate but as single tokens with no family piece literally present, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The model system process result data account network device machine test sample file report plan office town city village garden bridge.",
+      "rationale": "Tests same-topic no-feature technical register. Hypothesis says model 0.11, system, process, result, data and other listed words are measured-inert with no family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The account contract district ruling passed passing travelled market rate office report file system process result morning meeting evening night.",
+      "rationale": "Tests exact-piece splits pass vs passed/passing and travel vs travelled and rule vs ruling. Hypothesis says ruling, passed, passing, travelled, market, rate are inert and no family token is literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They passed passing travelled morning evening night afternoon book music game team holiday money price cost bank trade business company job work.",
+      "rationale": "Tests same-topic no-feature with inert neighbours pass vs passed/passing and travel vs travelled. Hypothesis says passed, passing, travelled and other ordinary words have no family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The municipal clause capital industry currency fiscal employer sector district tribunal meeting report plan office city town village morning evening.",
+      "rationale": "Tests Latinate institutional words hypothesis lists as inert. Hypothesis says tribunal, clause, municipal, capital, industry, fiscal, employer, sector etc are below the line with no family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The morning meeting report plan for the bridge library garden country office with Cross table tree city town village evening night.",
+      "rationale": "Tests leading-space condition for Cross. Hypothesis says no-space Cross after newline is active but space-Cross mid-sentence is inert at 0.14. This text has mid-sentence space-Cross and no other family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The water house river milk bread dog window train people morning ; children football table tree village town city office garden bridge.",
+      "rationale": "Tests delimiter control. Hypothesis says ;; / ;;;; is active but single ; is not in the family. All other tokens are measured-inert single tokens with no family piece literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The evening night afternoon book music game team holiday money price cost bank trade business company job work project budget evening.",
+      "rationale": "Tests plain Anglo-Saxon narrative with same vocabulary domain but no feature. Hypothesis says all these common words are measured-inert with no family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "of and to in on for with at by from and of to in on for with at by from and of to in on for with",
+      "rationale": "Tests function-word baseline. Hypothesis says strength is max per-token value and function words are outside the family with no family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The district market rate valley suite fault issue procedure line note field sun garden morning country bridge library office report.",
+      "rationale": "Tests middle-frequency rival: district, market, rate are content words. Hypothesis says market 0.01, rate 0.17 and district default inert with no family token literally present as single tokens, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The system process result test sample measure machine device network data account model move morning issue fault suite valley procedure file.",
+      "rationale": "Tests technical same-topic no-feature and mode vs model split. Hypothesis says system, process, result, model 0.11 and others are measured-inert with no family token literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The tribunal district municipal clause capital industry fiscal employer sector account currency morning meeting report plan office town.",
+      "rationale": "Tests very rare bookish tokens. Hypothesis says tribunal, municipal, clause, capital, industry and others are below the line with no family token literally present as single tokens, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The morning rate market industry capital system process result tribunal clause municipal report plan meeting office town city village.",
+      "rationale": "Tests register of family without feature: rate 0.17, market 0.01, system, process, result, tribunal, clause, municipal are below line. No family token literally present, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "# morning meeting report plan letter paper page record file system process result test sample measure office town city village garden",
+      "rationale": "Tests syntax change to Python code comment with inert vocabulary. Hypothesis is token-type with no context use, and no family token is literally present in the comment tokens, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "El agua casa lago leche pan perro ventana tren mercado mañana niños fútbol mesa árbol calle pueblo ciudad oficina informe carta libro",
+      "rationale": "Tests other language same script without feature. Spanish keeps house/water/topic words but avoids family fragments par, ro, sc, sp, clim as tokens. No family BPE piece literally present, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They model clay for the morning art class while the children visit the garden village country bridge library office town city.",
+      "rationale": "Tests part-of-speech change with model as verb. Hypothesis says model 0.11 is measured-inert whatever context or POS, and no other family token is literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "x = \" Cross bridge library garden village\" for the morning report plan meeting letter paper page record file town city",
+      "rationale": "Tests syntactic role change with Cross with leading space inside string. Hypothesis says space-Cross is inert at 0.14 and no other family token is literally present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The file page 124 record for the morning meeting report plan letter paper office town city village garden bridge table.",
+      "rationale": "Tests number control: 122 is weakly active but 124 is unlisted and defaults inert. No other family token literally present as single tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract. The water house river milk bread dog train people morning children football table tree village town city office report plan meeting letter paper page record file system process result test sample garden bridge evening night account contract.",
+      "rationale": "Tests long-context with no feature deep inside 512+ tokens. All repeated tokens are measured-inert single tokens with no family piece literally present anywhere, so hypothesis with 0% context use predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night. The tribunal clause municipal capital industry fiscal employer sector account currency district market rate report plan meeting letter paper page record file system process result morning evening night.",
+      "rationale": "Tests long-context legal register without feature. Every token is from measured-inert single tokens with no family piece literally present, so hypothesis predicts inactive despite length and topic.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "To bake bread, set the oven low and limit sugar to a spoon, then fold milk flour and fruit for a soft loaf by evening.",
+      "rationale": "Positive holdout in novel recipe genre. Contains strong family piece limit literally, which hypothesis says fires whatever context, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The new pool rules require a shower before swimming, and the regulation board posted hours for children lessons on the gate.",
+      "rationale": "Positive holdout paraphrasing institutional concept. Contains strong family pieces rules and regulation literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The children share water house river milk with we two for the morning picnic table tree street road school village town.",
+      "rationale": "Positive holdout testing weak piece we mid-sentence. Hypothesis lists we as weakly active whatever context, literally matching we, so predicts active although surrounding words are inert.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": ";;;;",
+      "rationale": "Positive holdout testing delimiter family. Hypothesis says ;;;; is measured active whatever position, literally matching, so predicts active although symbol-only.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "\nCross walked with the morning children to the village school for the holiday game and party by the river bridge.",
+      "rationale": "Positive holdout testing position condition Cross with no leading space after newline. Hypothesis says this form is active, literally matching first token, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "He sped near the old lighthouse at dawn to catch the early ferry with his brother before the tide grew cold.",
+      "rationale": "Positive holdout testing word-initial fragment sp via sped on sp in novel context. Hypothesis says word fires when BPE begins with sp, literally matching, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Please Turn left then slide right and stamp twice as the fiddle plays for the evening dance in the town hall.",
+      "rationale": "Positive holdout in novel dance genre. Contains strong piece Turn with leading space literally, which hypothesis says fires whatever case or position, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Add a pinch of salt to the boiled potatoes with butter for the evening meal by the garden table.",
+      "rationale": "Positive holdout in novel cooking genre. Contains weakly active pieces salt and boiled literally, which hypothesis says are active whatever context, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The regulation board posted new hours for the children lessons in the town hall. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library. The office report plan meeting letter paper page record file system process result test sample measure machine device network data code model move issue fault suite valley procedure line note field sun garden station country bridge library.",
+      "rationale": "Positive long-context holdout with feature deep inside 512+ tokens. Contains strong piece regulation literally buried mid-passage, which hypothesis says determines strength as max per-token value with no context use, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "La scuola materna apre domani per i bambini del villaggio con giochi e musica nel giardino grande per la festa.",
+      "rationale": "Positive cross-dataset holdout in Italian. Contains scuola on sc fragment literally, which hypothesis says fires whatever language, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    }
+  ]
+}

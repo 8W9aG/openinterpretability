@@ -108,7 +108,7 @@ The random arm's k-sparse curves (held-out BA):
 
 ## Steering and projection
 
-Representation Engineering found that the direction with the best correlation changed behaviour least (`docs/literature/representation-engineering.md`, section 5.1). The tables above score directions by correlation only. So `probe-compare --intervene` (#5073) also runs two of that paper's causal tests. The tests act on the residual stream after the pole's layer, along three directions: the mass-mean probe, the logistic probe and the pole's signed `w_out`. Three random unit directions (seeds 0, 1 and 2) are the control (#8687). An effect that a random direction also gives is general damage, not the concept.
+Representation Engineering found that the direction with the best correlation changed behaviour least (`docs/literature/representation-engineering.md`, section 5.1). The tables above score directions by correlation only. So `probe-compare --intervene` (#5073) also runs two of that paper's causal tests. The tests act on the residual stream after the pole's layer, along three directions: the mass-mean probe, the logistic probe and the pole's signed `w_out`. Random directions of two kinds are the control, 10 of each (seeds 0 to 9). *Isotropic* directions are drawn uniformly on the sphere (#8687). *Covariance-matched* directions are drawn from the covariance of the clean training activations at the layer (#9231). Each one is `Xcᵀz`, where `Xc` is the centred activations and `z` has one standard normal value per token. The residual stream is not isotropic. So a uniform direction mostly points where the activations vary little, and a covariance-matched one points where they vary most. An effect that a random direction also gives is general damage, not the concept.
 
 **The measure.** The concept's measure is a readout downstream: the mass-mean direction of the last block's output, fitted on the clean Pile tokens. Its clean gap is the positive tokens' mean readout minus the negatives' on the FineWeb-Edu tokens. Each edit acts at every position of the window:
 
@@ -122,60 +122,79 @@ Representation Engineering found that the direction with the best correlation ch
 | Qwen L6/N4837+ (feminine) | 0.88 | mass-mean | 1.00 | 0.72 (0.022) | 0.81 | 0.69 (0.47) | 0.46 (0.28) |
 |  |  | logistic | 0.45 | 0.97 (0.003) | 0.88 | 0.22 (0.22) | 0.11 (0.20) |
 |  |  | pole write | 0.36 | 0.99 (0.006) | 0.88 | 0.20 (0.30) | −0.02 (0.23) |
-|  |  | random (3 seeds) | −0.04 to −0.00 | 1.00 to 1.02 (0.005–0.043) | 0.88–0.89 | 0.03 to 0.12 (0.20) | −0.03 to 0.04 (0.20–0.26) |
+|  |  | random, isotropic (10) | −0.04 to 0.07 | 1.00 to 1.02 (0.000–0.043) | 0.88–0.89 | −0.08 to 0.15 (0.19–0.26) | −0.11 to 0.04 (0.20–0.26) |
+|  |  | random, covariance (10) | −0.11 to 0.23 | 0.96 to 1.01 (0.005–0.145) | 0.87–0.89 | −0.13 to 0.27 (0.24–0.33) | −0.22 to 0.16 (0.27–0.43) |
 | Qwen L13/N3326− (year) | 0.94 | mass-mean | 1.00 | 0.08 (0.579) | 0.62 | 0.19 (0.52) | 0.93 (0.90) |
 |  |  | logistic | 0.26 | 0.98 (0.001) | 0.94 | −0.01 (0.23) | 0.19 (0.24) |
 |  |  | pole write | 0.11 | 0.99 (0.008) | 0.94 | −0.11 (0.64) | 0.32 (0.39) |
-|  |  | random (3 seeds) | −0.03 to 0.03 | 0.95 to 1.00 (0.004–0.034) | 0.94 | −0.02 to 0.02 (0.23–0.24) | 0.08 to 0.32 (0.23–0.25) |
+|  |  | random, isotropic (10) | −0.06 to 0.03 | 0.95 to 1.00 (0.000–0.034) | 0.94 | −0.07 to 0.02 (0.21–0.27) | −0.06 to 0.32 (0.22–0.26) |
+|  |  | random, covariance (10) | −0.18 to 0.22 | 0.46 to 0.91 (0.229–3.494) | 0.91–0.94 | −0.09 to 0.06 (0.11–0.40) | −0.11 to 0.31 (0.09–0.39) |
 | Qwen L4/N3208+ (year) | 0.94 | mass-mean | 1.00 | 0.16 (0.809) | 0.71 | 0.29 (1.04) | 0.82 (0.84) |
 |  |  | logistic | 0.33 | 0.97 (0.001) | 0.94 | 0.03 (0.21) | 0.18 (0.18) |
 |  |  | pole write | 0.04 | 0.99 (0.011) | 0.94 | 0.01 (0.32) | 0.06 (0.52) |
-|  |  | random (3 seeds) | −0.01 to 0.04 | 0.94 to 1.01 (0.004–0.043) | 0.94 | −0.00 to 0.02 (0.16–0.18) | 0.02 to 0.04 (0.18–0.19) |
+|  |  | random, isotropic (10) | −0.05 to 0.04 | 0.94 to 1.01 (0.000–0.043) | 0.94 | −0.00 to 0.03 (0.16–0.23) | −0.08 to 0.04 (0.15–0.19) |
+|  |  | random, covariance (10) | −0.22 to 0.30 | 0.15 to 0.77 (0.602–6.670) | 0.76–0.95 | −0.01 to 0.05 (0.12–0.56) | −0.02 to 0.21 (0.12–0.56) |
 | Qwen L17/N1420+ (thousands) | 0.94 | mass-mean | 1.00 | 0.22 (0.214) | 0.72 | 0.39 (0.72) | 0.97 (0.66) |
 |  |  | logistic | 0.34 | 0.88 (0.001) | 0.94 | 0.08 (0.25) | 0.46 (0.22) |
 |  |  | pole write | −0.00 | 0.99 (0.007) | 0.94 | 0.02 (0.22) | 0.03 (0.22) |
-|  |  | random (3 seeds) | −0.01 to 0.01 | 0.98 (0.004–0.030) | 0.94 | −0.04 to 0.07 (0.23–0.25) | 0.25 to 0.39 (0.23–0.28) |
+|  |  | random, isotropic (10) | −0.07 to 0.03 | 0.97 to 1.01 (0.001–0.030) | 0.94–0.95 | −0.15 to 0.07 (0.22–0.25) | −0.19 to 0.39 (0.21–0.28) |
+|  |  | random, covariance (10) | −0.34 to 0.27 | 0.65 to 1.00 (0.013–0.694) | 0.93–0.95 | −0.13 to 0.12 (0.17–0.33) | −0.02 to 0.42 (0.17–0.32) |
 | GPT-2 L0/N1923+ (street) | 0.77 | mass-mean | 1.00 | 0.19 (0.006) | 0.59 | 2.05 (5.86) | 1.11 (0.58) |
 |  |  | logistic | 0.75 | 0.45 (0.001) | 0.68 | 1.47 (3.85) | 0.87 (0.64) |
 |  |  | pole write | 0.47 | 0.87 (0.001) | 0.74 | 0.38 (0.69) | 0.48 (0.29) |
-|  |  | random (3 seeds) | −0.02 to −0.00 | 0.99 to 1.00 (0.000–0.001) | 0.77 | 0.02 to 0.12 (0.25–0.62) | −0.03 to 0.19 (0.27–0.29) |
+|  |  | random, isotropic (10) | −0.07 to 0.08 | 0.99 to 1.00 (0.000–0.001) | 0.77 | 0.02 to 0.17 (0.25–0.79) | −0.03 to 0.33 (0.25–0.40) |
+|  |  | random, covariance (10) | −0.21 to 0.15 | 0.62 to 1.02 (0.006–1.079) | 0.71–0.78 | −0.04 to 0.44 (0.50–1.98) | −0.38 to 0.80 (0.34–1.31) |
 
-**Directions that correlate equally well differ causally.** RepE's result holds on all five rows. On the residual stream the logistic and mass-mean probes both separate the held-out tokens almost perfectly (AUROC about 0.99–1.00 on Qwen). But on every Qwen row, projecting the logistic direction out leaves 0.88–0.98 of the readout's gap. Its KL is at most 0.003. The mass-mean direction is the one that moves the readout. Projecting it out leaves 0.08–0.72 of the gap. Subtracting it moves the positives 0.46–0.97 of the way to the negatives. On GPT-2 the logistic direction is closer to the mass-mean one (cosine 0.75). It moves the readout about two thirds to three quarters as far. On Qwen the steering KLs are of the same order for all three directions (0.18–1.04), and for the random directions (0.16–0.28). So a steering KL of about 0.2 is what any direction of this size costs. The raise and lower shifts compare directions at similar damage to the output.
+**Directions that correlate equally well differ causally.** RepE's result holds on all five rows. On the residual stream the logistic and mass-mean probes both separate the held-out tokens almost perfectly (AUROC about 0.99–1.00 on Qwen). But on every Qwen row, projecting the logistic direction out leaves 0.88–0.98 of the readout's gap. Its KL is at most 0.003. The mass-mean direction is the one that moves the readout. Projecting it out leaves 0.08–0.72 of the gap. Subtracting it moves the positives 0.46–0.97 of the way to the negatives. On GPT-2 the logistic direction is closer to the mass-mean one (cosine 0.75). It moves the readout about two thirds to three quarters as far. On Qwen the steering KLs are of the same order for all three directions (0.18–1.04), and for the random directions (0.09–0.56). So a steering KL of about 0.2 is what any direction of this size costs. The raise and lower shifts compare directions at similar damage to the output.
 
 **The pole's write is almost causally silent at this size.** Projecting the pole's write out leaves 0.87–0.99 of the gap on every row. Steering along it moves the readout by at most 0.48 of the gap. On Qwen it moves it by at most 0.32, and on L4/N3208+ and L17/N1420+ by at most 0.06. That fits the correlational result above: the pole's write is a small component of the concept's direction (cosine to the mass-mean direction −0.00 to 0.47). The verified pole is part of how the layer writes its concept, not the main route.
 
-**On Qwen, the pole's write does no more than a random direction.** The random directions set the floor for each measure. Projected out, they leave 0.94–1.02 of the gap, as the pole's write does (0.99). Steered, they move the readout by up to 0.12 (raise) and 0.39 (lower). On L13/N3326− the pole's lower shift is 0.32, the same as random seed 1. On L17/N1420+ it is 0.03, below all three seeds (0.25–0.39). Only L6/N4837+ raises the readout a little more than random (0.20 against at most 0.12). GPT-2 L0/N1923+ is the exception: its write raises the readout by 0.38 and lowers it by 0.48, against at most 0.12 and 0.19 for random.
+**The mass-mean termination holds against the covariance-matched control.** The covariance-matched directions do much more damage than the isotropic ones. On L4 and L13, projecting one out leaves only 0.15–0.91 of the readout's gap, at a KL of up to 6.7. These directions point mostly along the few dimensions where the activations vary most. When such a dimension is taken out, every token is damaged, and the readout's gap shrinks with it. So the share of the gap that is left does not separate the mass-mean direction from this control on every row. On L4, covariance seed 0 leaves 0.15 of the gap, and the mass-mean direction leaves 0.16. Two measures still separate them on every row:
 
-The behavioural measure, in nats. Each cell is the change in the log-probability of the text's next token on the positive tokens / on the negatives. For the random directions, each side is the range over the three seeds:
+- *The readout's AUROC after projection.* The mass-mean direction takes it to 0.59–0.81. The lowest that a covariance-matched direction gives is 0.71–0.93, and on each row that lowest value is above the mass-mean one. On L4, seed 0 gives 0.76 against 0.71, at a KL of 6.67 against 0.81.
+- *What the edit does to the next token.* Projecting the mass-mean direction out lowers the next token's log-probability 15 to 60 times more on the positive tokens than on the negatives. On Qwen that is −0.26 to −3.19 nats against −0.01 to −0.21. A covariance-matched direction that does damage (a KL above 0.1) lowers it about as much or more on the negatives (next table).
+
+So the mass-mean direction's termination is specific to the concept, and the covariance-matched control's is general damage.
+
+**On Qwen, the pole's write does no more than a random direction, of either kind.** Projected out, the pole's write leaves 0.99 of the gap. The isotropic directions leave 0.94–1.02, and the covariance-matched ones leave as much or less. Steered, the pole's write moves the readout no further than the furthest random direction on every Qwen row. On L6/N4837+ it raises the readout by 0.20. With 3 isotropic seeds that looked a little more than random (at most 0.12). Against 10 isotropic seeds (up to 0.15) and the covariance-matched ones (up to 0.27), it does not. On L13/N3326− its lower shift of 0.32 equals the top of both ranges (0.32 and 0.31). On L4/N3208+ and L17/N1420+ its shifts are 0.01–0.06, inside the range of both controls.
+
+**GPT-2 L0/N1923+ is no longer a clear exception.** Its write raises the readout by 0.38 and lowers it by 0.48. That is above every isotropic direction (at most 0.17 and 0.33). But one covariance-matched direction raises the readout by 0.44, and one lowers it by 0.80. Those directions cost more KL than the pole's write (0.50–1.98 against 0.69 to raise, 0.34–1.31 against 0.29 to lower). So at equal damage the pole's write may still do more than this control, but at equal size it does not.
+
+The behavioural measure, in nats. Each cell is the change in the log-probability of the text's next token on the positive tokens / on the negatives. For the random directions, each side is the range over the 10 seeds:
 
 | Pole | Direction | Termination: next token (+ / −) | Lower: next token (+ / −) |
 | --- | --- | --- | --- |
 | Qwen L6/N4837+ (feminine) | mass-mean | −0.26 / −0.01 | −0.46 / −0.27 |
 |  | logistic | −0.03 / −0.00 | −0.32 / −0.19 |
 |  | pole write | −0.01 / −0.00 | −0.24 / −0.22 |
-|  | random | −0.05 to −0.00 / −0.04 to −0.01 | −0.23 to −0.20 / −0.26 to −0.20 |
+|  | random, isotropic | −0.05 to 0.00 / −0.04 to 0.00 | −0.30 to −0.19 / −0.26 to −0.19 |
+|  | random, covariance | −0.09 to −0.01 / −0.14 to −0.00 | −0.49 to −0.22 / −0.43 to −0.26 |
 | Qwen L13/N3326− (year) | mass-mean | −2.35 / −0.13 | −3.12 / −0.36 |
 |  | logistic | −0.01 / +0.00 | −0.16 / −0.25 |
 |  | pole write | −0.03 / −0.00 | −0.41 / −0.39 |
-|  | random | −0.02 to +0.00 / −0.03 to −0.00 | −0.20 to −0.13 / −0.28 to −0.25 |
+|  | random, isotropic | −0.02 to 0.00 / −0.03 to −0.00 | −0.20 to −0.11 / −0.29 to −0.24 |
+|  | random, covariance | −2.02 to −0.17 / −3.89 to −0.24 | −0.24 to −0.07 / −0.44 to −0.08 |
 | Qwen L4/N3208+ (year) | mass-mean | −3.19 / −0.21 | −3.21 / −0.25 |
 |  | logistic | −0.01 / −0.00 | −0.23 / −0.16 |
 |  | pole write | −0.02 / −0.01 | −0.30 / −0.56 |
-|  | random | −0.02 to −0.00 / −0.04 to −0.00 | −0.11 to −0.09 / −0.21 to −0.19 |
+|  | random, isotropic | −0.02 to 0.00 / −0.04 to 0.00 | −0.11 to −0.06 / −0.21 to −0.17 |
+|  | random, covariance | −5.16 to −0.29 / −7.25 to −0.67 | −0.28 to −0.06 / −0.64 to −0.12 |
 | Qwen L17/N1420+ (thousands) | mass-mean | −1.71 / −0.10 | −4.90 / −0.33 |
 |  | logistic | −0.03 / −0.00 | −0.53 / −0.22 |
 |  | pole write | −0.01 / −0.01 | −0.09 / −0.24 |
-|  | random | −0.01 to +0.01 / −0.03 to −0.00 | −0.12 to −0.06 / −0.31 to −0.25 |
+|  | random, isotropic | −0.01 to 0.01 / −0.03 to −0.00 | −0.16 to −0.04 / −0.31 to −0.21 |
+|  | random, covariance | −0.59 to −0.00 / −0.71 to −0.01 | −0.38 to −0.11 / −0.33 to −0.18 |
 | GPT-2 L0/N1923+ (street) | mass-mean | −0.63 / −0.01 | −1.56 / −0.54 |
 |  | logistic | −0.39 / −0.00 | −1.29 / −0.59 |
 |  | pole write | −0.04 / −0.00 | −1.31 / −0.25 |
-|  | random | +0.00 to +0.01 / −0.00 to +0.00 | −0.78 to −0.39 / −0.26 to −0.22 |
+|  | random, isotropic | −0.02 to 0.01 / −0.00 to 0.00 | −1.24 to −0.17 / −0.38 to −0.22 |
+|  | random, covariance | −1.03 to 0.03 / −1.09 to 0.00 | −2.29 to −0.42 / −1.27 to −0.29 |
 
 The raise edit's next-token changes are in `probe-comparison.jsonl`. They are not in the table, because adding the concept to a negative token has no single next token that it should make likely.
 
-**The mass-mean termination is a change to the concept, not general damage.** On three Qwen rows, projecting the mass-mean direction out leaves 0.08–0.22 of the gap, with a KL of 0.21–0.81 nats. A random direction projected out leaves 0.94–1.02 of the gap with a KL of at most 0.043. The next token shows where the KL falls. On the year and thousands rows, the text's next token after a positive token loses 1.71–3.19 nats. After a negative token it loses 0.10–0.21. A random direction changes either by at most 0.05. So the model loses most of what it writes after the concept, a year's next digit or a numeral's next group. The rest of the text changes much less. The negatives' loss is still above the random floor, so the edit is not perfectly specific. On L6/N4837+ (feminine) the same pattern is smaller (−0.26 against −0.01). The token after a feminine word depends less on its gender than a year's next digit depends on the year.
+**The mass-mean termination is a change to the concept, not general damage.** On three Qwen rows, projecting the mass-mean direction out leaves 0.08–0.22 of the gap, with a KL of 0.21–0.81 nats. An isotropic direction projected out leaves 0.94–1.02 of the gap with a KL of at most 0.043. A covariance-matched one can leave as little, but then its KL is larger (*The mass-mean termination holds against the covariance-matched control*, above). The next token shows where the KL falls. On the year and thousands rows, the text's next token after a positive token loses 1.71–3.19 nats. After a negative token it loses 0.10–0.21. An isotropic direction changes either by at most 0.05. A covariance-matched direction that changes them changes the negatives about as much or more. So the model loses most of what it writes after the concept, a year's next digit or a numeral's next group. The rest of the text changes much less. The negatives' loss is still above the random floor, so the edit is not perfectly specific. On L6/N4837+ (feminine) the same pattern is smaller (−0.26 against −0.01). The token after a feminine word depends less on its gender than a year's next digit depends on the year.
 
-**Subtracting the mass-mean direction changes what the model writes.** On the Qwen year and thousands rows it lowers the positives' next token by 3.12–4.90 nats, against 0.25–0.36 on the negatives. A random direction lowers the positives by 0.06–0.20. The logistic direction and the pole's write lower the positives by 0.09–0.53 nats on Qwen. They lower the negatives by 0.16–0.56, so most of that is not specific to the concept. The one clear exception is the logistic direction on L17/N1420+ (−0.53 on the positives, −0.22 on the negatives). On GPT-2, the pole's write lowers the positives by 1.31 nats, above the random range (0.39–0.78). This agrees with the readout: GPT-2 L0/N1923+ is the one pole whose write moves its concept by more than a random direction.
+**Subtracting the mass-mean direction changes what the model writes.** On the Qwen year and thousands rows it lowers the positives' next token by 3.12–4.90 nats, against 0.25–0.36 on the negatives. A random direction lowers the positives by 0.04–0.20 (isotropic) or 0.06–0.38 (covariance-matched). The logistic direction and the pole's write lower the positives by 0.09–0.53 nats on Qwen. They lower the negatives by 0.16–0.56, so most of that is not specific to the concept. The one clear exception is the logistic direction on L17/N1420+ (−0.53 on the positives, −0.22 on the negatives). On GPT-2, the pole's write lowers the positives by 1.31 nats. That is a little above the isotropic range (0.17–1.24), and inside the covariance-matched one (0.42–2.29). This agrees with the readout. GPT-2 L0/N1923+ is the one pole whose write beats an isotropic direction. A covariance-matched direction of the same size matches it.
 
 ## Caveats
 
@@ -185,7 +204,7 @@ The raise edit's next-token changes are in `probe-comparison.jsonl`. They are no
 - **One seed, one rule per concept, five records.** The intervals cover the held-out sample only. They do not cover another training seed, another rule or another corpus. The numbers support the qualitative reading above, not small differences between rows.
 - **A percentile bootstrap fails at 0 and 1.** When every resample gives the same value, as recall 1.00 on the thin GPT-2 row, the interval has no width. Read such an interval with the count of positives beside it.
 - **Correlational, except *Steering and projection*.** A probe finds information that is linearly present, whether or not the model uses it. *Steering and projection* tests the directions causally, against a linear readout at the last block and against the text's own next token. The next token is a broad measure: it counts every way that an edit changes the next token, not only through the concept. The other causal counterpart is issue #3229 (a DAS direction compared with the pole by interchange intervention).
-- **One size, and an isotropic control.** The steering size is the norm of the class-mean difference, the same for every direction. Raise and lower shifts above 1 (GPT-2) mean that this size overshoots on that row. The control directions are drawn uniformly on the sphere, three per pole. The residual stream is not isotropic, so a random direction mostly points where the activations vary little. A control drawn from the activations' covariance would be stronger (#9231).
+- **One size for every direction.** The steering size is the norm of the class-mean difference, the same for every direction. Raise and lower shifts above 1 (GPT-2) mean that this size overshoots on that row. At this size the covariance-matched control often does more damage (KL) than the direction it is compared with. A control matched on damage, not on size, would compare the pole's write at equal KL. The covariance is that of the training tokens, with their mix of positives and negatives, so it holds a little of the concept. The control's cosine to the mass-mean direction is −0.34 to 0.30.
 
 ## Reproduce
 
@@ -209,4 +228,4 @@ uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2
 uv run python scripts/probe_comparison.py report $E/*.report.json --out docs/analyses/probe-comparison.jsonl
 ```
 
-The records used are Qwen L17/N1420+ `20261023T061522Z`, L4/N3208+ `20261029T043016Z`, L13/N3326− `20261027T001745Z`, L6/N4837+ `20261028T140732Z` and GPT-2 L0/N1923+ `20261027T201500Z`. Each run takes a few minutes on Apple's GPU, or about 12 minutes with `--intervene`. With `--intervene`, a run also steers three random directions (`--random-directions`), and takes about 5 minutes on an RTX 4070 Ti.
+The records used are Qwen L17/N1420+ `20261023T061522Z`, L4/N3208+ `20261029T043016Z`, L13/N3326− `20261027T001745Z`, L6/N4837+ `20261028T140732Z` and GPT-2 L0/N1923+ `20261027T201500Z`. Each run takes a few minutes on Apple's GPU, or about 12 minutes with `--intervene`. With `--intervene`, a run also steers 10 isotropic and 10 covariance-matched random directions (`--random-directions`), and takes 20–35 minutes on an RTX 4070 Ti.
