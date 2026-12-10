@@ -1,1 +1,0 @@
-- **Scripts A–C docstrings:** Described every argument and wrote missing private and nested docstrings across `scripts/a*.py` through `scripts/cpu_acceleration.py` (31 files), removing their entries from `scripts/docstring_args_baseline.txt` (`scripts/`, `scripts/docstring_args_baseline.txt`, #5443).

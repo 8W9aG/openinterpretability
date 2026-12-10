@@ -1,1 +1,0 @@
-- **Docstrings for `circuit_*`, `codeid`, and `concept*` modules.** Described every argument and missing docstring across `circuit_checks.py`, `circuit_ids.py`, `circuit_review.py`, `codeid.py`, `concept_map.py`, `concept_regions.py`, and `concepts.py`. Removed 49 `docstring_args` and 3 `body_comments` baseline entries (#5443).
