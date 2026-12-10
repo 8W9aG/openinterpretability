@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "bread milk cheese rice beans meat fish wheat corn egg bread milk cheese rice beans meat fish wheat corn egg bread milk cheese rice beans meat fish wheat corn egg bread milk cheese rice beans meat fish wheat corn egg",
+      "rationale": "Tests inactive class flat structureless enumeration of basic foods. Text is only ultra-high-frequency single-token foods with spaces, no phrase-opening determiner in connected prose and no split rare digit punctuation non-English token, so it does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "honey sugar salt pepper onion apple grape lemon ham pork honey sugar salt pepper onion apple grape lemon ham pork honey sugar salt pepper onion apple grape lemon ham pork honey sugar salt pepper onion apple grape lemon ham pork",
+      "rationale": "Tests inactive class basic foods with disjoint vocabulary to keep Jaccard low. Same structureless single-category list with single-token items, no split rare digit punctuation or phrase boundary, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "France Spain Italy China Japan Mexico Canada Brazil Egypt Germany France Spain Italy China Japan Mexico Canada Brazil Egypt Germany France Spain Italy China Japan Mexico Canada Brazil Egypt Germany France Spain Italy China Japan Mexico Canada Brazil Egypt Germany",
+      "rationale": "Tests inactive class flat enumeration of countries using capitalized forms that are single-token ultra-high-frequency items. No lowercase split pieces, no claimed rare split digit punctuation non-English token and no phrase-category boundary, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Norway Sweden Denmark Finland Poland Greece Turkey England America Russia Norway Sweden Denmark Finland Poland Greece Turkey England America Russia Norway Sweden Denmark Finland Poland Greece Turkey England America Russia Norway Sweden Denmark Finland Poland Greece Turkey England America Russia",
+      "rationale": "Tests inactive class countries with disjoint capitalized vocabulary including Turkey in country sense. All single-token items with spaces only, no split rare digit punctuation or connected-prose phrase opener, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "he she they we you him her them us me he she they we you him her them us me he she they we you him her them us me he she they we you him her them us me",
+      "rationale": "Tests inactive class personal pronouns cycle. Ultra-high-frequency single-token pronouns only with spaces, no split rare digit punctuation or phrase boundary, does not match phrase-onset or rare trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "mine ours yours his hers its theirs mine ours yours his hers its theirs mine ours yours his hers its theirs mine ours yours his hers its theirs mine ours yours his hers its theirs mine ours yours his hers its theirs",
+      "rationale": "Tests inactive class pronouns with disjoint possessive vocabulary. Single-token items only, no connected prose phrase opener and no split rare digit punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "one two three four five six seven eight nine ten one two three four five six seven eight nine ten one two three four five six seven eight nine ten one two three four five six seven eight nine ten",
+      "rationale": "Tests inactive class cardinal numbers spelled out with no digits. Flat predictable list with single-token items, no split rare digit punctuation or phrase boundary, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "thirty forty fifty sixty seventy eighty ninety hundred thousand thirty forty fifty sixty seventy eighty ninety hundred thousand thirty forty fifty sixty seventy eighty ninety hundred thousand thirty forty fifty sixty seventy eighty ninety hundred thousand",
+      "rationale": "Tests inactive class cardinal numbers tens avoiding twenty which splits. Single-token items only, no digits no split rare punctuation, flat structureless, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "north south east west north south east west north south east west north south east west north south east west north south east west north south east west north south east west north south east west north south east west",
+      "rationale": "Tests inactive class directions. Ultra-high-frequency single-token directions cycled with spaces only, no phrase boundary no rare split digit punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "up down left right up down left right up down left right up down left right up down left right up down left right up down left right up down left right up down left right up down left right",
+      "rationale": "Tests inactive class directions with disjoint relative vocabulary. Flat cycle single-token items, no split rare punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter spring summer autumn winter",
+      "rationale": "Tests inactive class seasons. Flat season cycle of single-token ultra-high-frequency words with spaces only, no phrase structure no rare split digit punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "March April May June July August March April May June July August March April May June July August March April May June July August March April May June July August March April May June July August March April May June July August",
+      "rationale": "Tests inactive class months using capitalized single-token forms. Flat month enumeration with spaces only, no phrase opener no split rare digit punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man man",
+      "rationale": "Tests inactive class repeated words. Single ultra-high-frequency word repeated with spaces, no phrase category boundary no split rare punctuation, does not match phrase-onset or rare trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time time",
+      "rationale": "Tests inactive class repeated words with different word to keep Jaccard low. Flat repetition single-token with spaces only, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same same",
+      "rationale": "Tests inactive class repeated words with another disjoint single word. No phrase boundary no rare split digit punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "the a an your any my our their his her its this that these those the a an your any my our their his her its this that these those the a an your any my our their his her its this that these those",
+      "rationale": "Tests trigger tokens in wrong syntactic role and inactive class determiner enumeration. Hypothesis names role opens syntactic phrase in connected prose after verb or preposition often the a; here the a your any occur only as items in structureless determiner list with no connected prose verb preposition boundary, all ultra-high-frequency single-token, so does not match phrase-onset trigger literally in its named role, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "cake pie soup stew salad juice water coffee tea egg cake pie soup stew salad juice water coffee tea egg cake pie soup stew salad juice water coffee tea egg cake pie soup stew salad juice water coffee tea egg",
+      "rationale": "Tests inactive class basic foods with third disjoint vocabulary. Single-category single-token foods with spaces only, no mixed category no punctuation no rare split, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day day",
+      "rationale": "Tests inactive class repeated words and days category with single high-frequency word. Spaces only, no phrase boundary no split rare digit punctuation, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread bread",
+      "rationale": "Tests long-context inactive flat enumeration over 512 tokens. Only ultra-high-frequency single-token bread with spaces, no phrase opener no rare split digit punctuation non-English anywhere, does not match trigger literally anywhere, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey Turkey",
+      "rationale": "Tests long-context inactive countries enumeration over 512 tokens with single-token Turkey. No split rare digit punctuation or phrase boundary anywhere, does not match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She put the book on the table for a friend and he took it to the house with her after lunch then they went to the park with him in the evening and saw the kids at the lake near the hill where we sat with them until dusk.",
+      "rationale": "Tests broad phrase-onset detector on ordinary single-line prose. Contains the and a opening phrases after verbs and prepositions, matches phrase opener trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He gave a cup to the child in the morning and they ate at the school with us before noon then we walked to the shop for milk and bread and sat near the road with friends until night.",
+      "rationale": "Tests phrase-onset with high-frequency vocabulary only, novel topic. Contains a and the at phrase starts, matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Every morning this astronomer calibrated this telescope beneath observatory dome during dusk while serendipity guided quixotic measurements among distant galaxies with phosphorescence glowing inside labyrinth of mirrors each night bringing novel insight",
+      "rationale": "Tests paraphrase holdout expressing phrase onset and rare content without claimed trigger tokens. Uses every and this to open phrases and novel rare words serendipity quixotic telescope observatory phosphorescence, matches rare and phrase-onset trigger conceptually without using the a or listed rares, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "def calculate_total(items):\n    result = sum(x for x in items)\n    # compute sum of values\n    total = result + 5\n    return total\n\ndef print_report(data):\n    for row in data:\n        print(row)\n    return done",
+      "rationale": "Tests code in another programming language Python versus PHP C examples. Contains code punctuation hash and plus and indentation newlines, matches punctuation code trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Ella puso el libro sobre la mesa para un amigo y el lo llevo a la casa con ella despues del almuerzo luego fueron al parque con el en la tarde y vieron a los ninos junto al lago donde se sentaron hasta el anochecer",
+      "rationale": "Tests other language translated holdout Spanish expressing same phrase-onset feature. Ordinary prose with phrase openers el la un and non-English words, matches non-English and phrase-onset trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Elle a mis le livre sur la table pour un ami et il le porte a la maison avec elle apres le dejeuner puis ils sont alles au parc avec lui dans la soiree et ont vu les enfants pres du lac ou ils se sont assis jusquau soir",
+      "rationale": "Tests other language French ordinary prose. Contains phrase openers le la un and non-English words, matches broad detector across languages literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch She put the book on the table for a friend and he took it to the house with her after lunch",
+      "rationale": "Tests long-context over 512 tokens single-line with feature deep inside. Connected prose with the and a opening phrases throughout including deep inside passage, matches phrase-onset trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu",
+      "rationale": "Tests memorized Greek-letter cycle measured active. Contains theta and other non-English rare tokens, matches rare non-English trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn, bread, milk, cheese, rice, beans, meat, fish, wheat, oats, corn.",
+      "rationale": "Tests stated exception mixed-category or code punctuated lists are active same topic as hard negative but with punctuation. Contains commas and periods punctuation triggers, matches punctuation trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "well you know the thing is we went to the store and got some snacks then we came back and watched the show with friends every night after work we talked about the play and laughed at the jokes until late",
+      "rationale": "Tests cross-dataset holdout spoken conversational genre unlike scan corpus. Contains the opening phrases and every as paraphrase determiner, matches phrase-onset trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

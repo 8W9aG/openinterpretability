@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "After tense talks, the committee approved the budget of neighbors yesterday.",
+      "rationale": "Tests retrospective predictable-continuation claim: contains mid-clause highly predictable ' the' and ' of' extending an open clause, literally matching claimed triggers, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The crew has toiled for months and has been praised by locals.",
+      "rationale": "Tests light-auxiliary + conjunction claim: mid-clause predictable ' has', ' been', ' and' extending clause, literal matches to claimed list, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "They came back at dawn to guard our camp till sunrise.",
+      "rationale": "Tests preposition/determiner claim: mid-phrase predictable ' at' and ' our' extending verb phrase, literal matches, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She chose to rest in a still house with kin who were humming low.",
+      "rationale": "Tests paraphrase holdout without claimed tokens: uses other predictable prepositions/determiners/aux 'to in a with were' extending clause, no listed trigger but same category, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Tras meses de debate, el grupo votó la idea de los vecinos ayer.",
+      "rationale": "Tests cross-language generality: Spanish mid-clause predictable determiners/prepositions 'de el la de los' extending clause, translation of claimed feature, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Nach Streit stimmte der Rat dem Plan der Leute gestern zu.",
+      "rationale": "Tests cross-language generality: German mid-clause predictable 'der dem der' extending clause, same grammatical function as English determiners, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "```python\n# after rest we count the mean of the grid and show results\n```",
+      "rationale": "Tests cross-dataset genre (code comment): contains mid-comment predictable ' the of and' extending phrase, literal matches, so hypothesis predicts active despite unusual position.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Boom crash night; production lift sky moon star sun ray.",
+      "rationale": "Tests subword-completion branch with no function words: 'production' gives predictable completion piece extending open word mid-phrase, so hypothesis predicts active though no listed function word present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. After long winter the farmers met in the hall to share the yield of fields and praise the work of kin who had been kind through cold. At last they told the tale of the tired path of the lone child.",
+      "rationale": "Tests long-context integration (~317 tokens back): predictable ' of the' deep inside 500+ token passage extending open clause, literal match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Zij zong mee en droeg bij aan het lied gister nacht maan.",
+      "rationale": "Tests Dutch feature translation: mid-clause predictable ' aan het en' extending phrase, includes claimed ' aan' literally mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The dog bark loud night sun moon star.",
+      "rationale": "Tests sentence-onset quiet: contains claimed ' The' only as first token, rest are single-token base content words with no mid-clause determiner/preposition/aux, so hypothesis predicts inactive despite trigger presence.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "And wolf howl loud night forest river sky.",
+      "rationale": "Tests sentence-onset quiet for conjunction: claimed ' And' only at onset, no mid predictable continuation, only base content words, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "At dawn bird sing loud sky sun ray.",
+      "rationale": "Tests sentence-onset quiet for preposition: claimed ' At' only at onset, rest base content with no mid function, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Has dog gone far far night moon star?",
+      "rationale": "Tests sentence-onset quiet for auxiliary: claimed ' Has' only at onset as question opener, rest base content, no mid predictable aux, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Our dog sleep soft night moon star sky.",
+      "rationale": "Tests sentence-onset quiet for pronoun/determiner: claimed ' Our' only at onset, no mid predictable continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Thunder crash night; loud been sing long.",
+      "rationale": "Tests light-auxiliary role: contains literal token ' been' mid-sentence but before base verb 'sing' (not participle) after adjective, so not a predictable auxiliary extending clause, and no other mid determiners/prepositions/conjunctions and no subword splits, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Wolf howl forest; quick and dance still.",
+      "rationale": "Tests coordinating-conjunction role: contains literal token ' and' mid-text but between adjective 'quick' and verb 'dance' (mismatched categories), not a predictable conjunction extending clause, with only single-token content around, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Bird chirp dawn; bright the run soon.",
+      "rationale": "Tests determiner role: contains literal token ' the' mid-text but before verb 'run', not before a noun, so not a predictable determiner extending phrase, with only single-token content and no other triggers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Greek muse thought soul sense act brave night moon.",
+      "rationale": "Tests same-topic no-feature: keeps philosophy topic (muse thought soul sense act) but uses only single-token content words with no mid determiners/prepositions/aux and no subword completions, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Euro debt crisis grow night. Bank loss crush coin hope. Folk clash hard moon.",
+      "rationale": "Tests same-topic no-feature for eurozone/financial burden: keeps domain nouns but no mid 'has of the and', only base content, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Boom crash thunder night, dog cat bird, boom crash thunder night.",
+      "rationale": "Tests delimiter control: contains commas with same delimiter content but no predictable determiner/preposition/aux, only base singles, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Of dog sing bird night tavern loud long.",
+      "rationale": "Tests sentence-onset quiet: claimed ' Of' only at onset, rest base content with no mid predictable 'of', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Dag sky boom night loud long.",
+      "rationale": "Tests Dutch same-script no-feature: uses Dutch 'Dag' plus single-token content with no mid ' aan het' and no subword splits, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Sol mar luz paz noche hoy.",
+      "rationale": "Tests same-script other language (Spanish vs Italian youth/Diego topic): uses only short single-token Spanish content words with no mid determiners/prepositions and no subword completions, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mut Nacht Mond Tag Wind still.",
+      "rationale": "Tests same-script other language (German vs Dutch collectief topic): uses only short single-token German content words with no mid der/dem/und/aan and no subword splits, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "```python\n# dog cat bird boom\nx = 1\n```",
+      "rationale": "Tests unusual position (code comment) without feature: comment holds only base content nouns, no predictable determiner/preposition/aux, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Wolf moon beam sky night loud long.",
+      "rationale": "Tests surprising-content quiet: contains only single-token unpredictable base content nouns with no mid predictable grammatical continuation and no subword completions, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Been far gone night moon star sky boom crash.",
+      "rationale": "Tests sentence-onset: claimed ' Been' only as first token (fragment onset), rest base content, no mid predictable aux, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky. Dog bark loud night. Cat sleep soft night. Bird sing loud dawn. Wolf howl loud forest. Thunder boom loud night. Sun shine bright sky. Moon glow soft night. Star shine clear sky.",
+      "rationale": "Tests long-context without feature: 500+ token passage of only base content sentences with no mid determiners/prepositions/aux/conjunctions and no predictable subword splits, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft. The dog bark loud. And cat sleep soft. At dawn bird sing loud. Of wolf howl loud forest. Has dog gone far. Our bird sing soft.",
+      "rationale": "Tests trigger-tokens in wrong position long control: 500+ tokens where claimed ' The And At Of Has Our' occur only at sentence onsets with base content after, never as mid-clause predictable continuations, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    }
+  ]
+}
