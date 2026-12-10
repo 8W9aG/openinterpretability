@@ -12,6 +12,10 @@ the other corpus, with the record's token budget and windows. ``judge`` judges e
 again with the new scan, and writes the rows. As a control, ``judge`` also judges each
 record with its own scan, which must give the stored verdict.
 
+With ``--sample-seed``, ``rescan`` and ``judge`` use that seed for the token-budget sample
+of the corpus, and keep one scan file per seed. With the record's own corpus, this gives
+the scale's variation within one corpus (#3682, docs/analyses/scale-seed-stability.md).
+
     uv run python scripts/corpus_stability.py select --out sample.json
     uv run python scripts/corpus_stability.py rescan --sample sample.json \\
         --corpus fineweb.jsonl --scans scans/
@@ -98,14 +102,29 @@ def select(wiki_dir: Path, out: Path, seed: int) -> None:
     )
 
 
-def _scan_path(scans: Path, record_path: str) -> Path:
+def _scan_path(scans: Path, record_path: str, sample_seed: int | None = None) -> Path:
     """Return the scan evidence path for ``record_path`` under ``scans``.
 
     Args:
         scans: Directory storing rescanned evidence files.
         record_path: Path string of the audit record.
+        sample_seed: The scan's sample seed. ``None`` gives the name without a seed, which
+            the scans of the corpus comparison use.
+
+    Example:
+        >>> str(_scan_path(Path("s"), "wiki/a.json", 2))
+        's/wiki--a.json.seed2.ev.json'
     """
-    return scans / (record_path.replace("/", "--") + ".ev.json")
+    seed = "" if sample_seed is None else f".seed{sample_seed}"
+    return scans / (record_path.replace("/", "--") + seed + ".ev.json")
+
+
+SAMPLE_SEED = click.option(
+    "--sample-seed",
+    type=int,
+    default=None,
+    help="Seed of the corpus sample, passed to `audit --sample-seed`. Default: audit's own.",
+)
 
 
 @cli.command()
@@ -113,7 +132,8 @@ def _scan_path(scans: Path, record_path: str) -> Path:
 @click.option("--corpus", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--scans", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--device", default="auto", show_default=True)
-def rescan(sample: Path, corpus: Path, scans: Path, device: str) -> None:
+@SAMPLE_SEED
+def rescan(sample: Path, corpus: Path, scans: Path, device: str, sample_seed: int | None) -> None:
     """Scan each record's pole on ``corpus``, as the record's scan was set up.
 
     Args:
@@ -121,12 +141,13 @@ def rescan(sample: Path, corpus: Path, scans: Path, device: str) -> None:
         corpus: Alternative corpus JSONL path to scan against.
         scans: Directory where rescanned evidence files go.
         device: Compute device name for the audit command.
+        sample_seed: Seed of the token-budget sample, or ``None`` for audit's default.
     """
     from openinterpretability.core.schemas import AuditRecord
 
     scans.mkdir(parents=True, exist_ok=True)
     for record_path in json.loads(sample.read_text()):
-        out = _scan_path(scans, record_path)
+        out = _scan_path(scans, record_path, sample_seed)
         if out.exists():
             continue
         record = AuditRecord.model_validate_json(Path(record_path).read_bytes())
@@ -135,6 +156,8 @@ def rescan(sample: Path, corpus: Path, scans: Path, device: str) -> None:
         args += ["--neuron", str(ident.neuron_idx), "--pole", ident.pole, "--corpus", str(corpus)]
         budget = prov.corpus_sample.max_tokens if prov.corpus_sample else 0  # 0: every document
         args += ["--max-tokens", str(budget), "--device", device]
+        if sample_seed is not None:
+            args += ["--sample-seed", str(sample_seed)]
         if prov.snippet_tokens:
             args += ["--window-tokens", str(prov.snippet_tokens)]
             args += ["--stride", str(prov.snippet_stride or prov.snippet_tokens // 2)]
@@ -199,7 +222,8 @@ def judge_with(record, scale: float, histogram, confounds, tokenizer) -> dict:
 @click.option("--scans", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--corpus", type=click.Path(exists=True, path_type=Path), required=True)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def judge(sample: Path, scans: Path, corpus: Path, out: Path) -> None:
+@SAMPLE_SEED
+def judge(sample: Path, scans: Path, corpus: Path, out: Path, sample_seed: int | None) -> None:
     """Judge each record with its own scan (the control) and with the other corpus's scan.
 
     Args:
@@ -207,6 +231,8 @@ def judge(sample: Path, scans: Path, corpus: Path, out: Path) -> None:
         scans: Directory storing rescanned evidence files.
         corpus: Alternative corpus JSONL path for the control check.
         out: Output JSONL path for per-record comparison rows.
+        sample_seed: The rescans' sample seed, which picks their files and goes in each
+            row. ``None`` for the scans that ``rescan`` wrote with no seed.
     """
     from transformers import AutoTokenizer
 
@@ -217,7 +243,7 @@ def judge(sample: Path, scans: Path, corpus: Path, out: Path) -> None:
     other_sha = read_corpus(corpus)[2]
     tokenizers, rows = {}, []
     for record_path in json.loads(sample.read_text()):
-        scan_file = _scan_path(scans, record_path)
+        scan_file = _scan_path(scans, record_path, sample_seed)
         if not scan_file.exists():
             continue
         record = AuditRecord.model_validate_json(Path(record_path).read_bytes())
@@ -240,6 +266,8 @@ def judge(sample: Path, scans: Path, corpus: Path, out: Path) -> None:
             "scale": round(sub.max_activation, 6), "other_scale": round(scale, 6),
             "control_ok": own["status"] == record.verdict.status, "other_corpus_sha256": other_sha,
         })  # fmt: skip
+        if sample_seed is not None:
+            rows[-1]["sample_seed"] = sample_seed
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     flips = sum(r["other_corpus"]["status"] != r["stored"] for r in rows)
     controls = sum(r["control_ok"] for r in rows)
