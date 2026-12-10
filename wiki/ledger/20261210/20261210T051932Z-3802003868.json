@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-10T05:19:32Z","seed":3802003868,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L9/N5955-negative","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --random --seed 465420062","pole_forced":false,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}
