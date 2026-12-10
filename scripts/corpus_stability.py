@@ -157,22 +157,46 @@ def rescan(sample: Path, corpus: Path, scans: Path, device: str, sample_seed: in
         if out.exists():
             continue
         record = AuditRecord.model_validate_json(Path(record_path).read_bytes())
-        ident, prov = record.submission.identifier, record.submission.provenance
-        args = ["audit", "--model", ident.model_name, "--layer", str(ident.layer)]
-        args += ["--neuron", str(ident.neuron_idx), "--pole", ident.pole, "--corpus", str(corpus)]
-        budget = prov.corpus_sample.max_tokens if prov.corpus_sample else 0  # 0: every document
-        args += ["--max-tokens", str(budget), "--device", device]
-        if sample_seed is not None:
-            args += ["--sample-seed", str(sample_seed)]
-        if prov.snippet_tokens:
-            args += ["--window-tokens", str(prov.snippet_tokens)]
-            args += ["--stride", str(prov.snippet_stride or prov.snippet_tokens // 2)]
-        command = [sys.executable, "-c", "from openinterpretability.cli import main; main()", *args]
+        args = audit_args(record, corpus, device, sample_seed)
         done = subprocess.run(
-            [*command, "--evidence-out", str(out)], capture_output=True, text=True
+            [*cli_command(args), "--evidence-out", str(out)], capture_output=True, text=True
         )
         status = "ok" if done.returncode == 0 else f"failed: {done.stderr[-400:]}"
-        click.echo(f"{ident.slug}: {status}", err=True)
+        click.echo(f"{record.submission.identifier.slug}: {status}", err=True)
+
+
+def cli_command(args: list[str]) -> list[str]:
+    """Return the command that runs ``open-interpretability`` with ``args`` in this Python.
+
+    Args:
+        args: The command-line arguments after the program name.
+    """
+    return [sys.executable, "-c", "from openinterpretability.cli import main; main()", *args]
+
+
+def audit_args(record, corpus: Path, device: str, sample_seed: int | None = None) -> list[str]:
+    """Return the ``audit`` arguments that scan ``record``'s pole on ``corpus`` as it was scanned.
+
+    The scan has the record's token budget and windows. A record with no token budget
+    read every document, so its scan does too.
+
+    Args:
+        record: Validated audit record whose pole and scan set-up to copy.
+        corpus: Corpus JSONL path to scan.
+        device: Compute device name for the audit command.
+        sample_seed: Seed of the token-budget sample, or ``None`` for audit's default.
+    """
+    ident, prov = record.submission.identifier, record.submission.provenance
+    args = ["audit", "--model", ident.model_name, "--layer", str(ident.layer)]
+    args += ["--neuron", str(ident.neuron_idx), "--pole", ident.pole, "--corpus", str(corpus)]
+    budget = prov.corpus_sample.max_tokens if prov.corpus_sample else 0  # 0: every document
+    args += ["--max-tokens", str(budget), "--device", device]
+    if sample_seed is not None:
+        args += ["--sample-seed", str(sample_seed)]
+    if prov.snippet_tokens:
+        args += ["--window-tokens", str(prov.snippet_tokens)]
+        args += ["--stride", str(prov.snippet_stride or prov.snippet_tokens // 2)]
+    return args
 
 
 def judge_with(record, scale: float, histogram, confounds, tokenizer) -> dict:
