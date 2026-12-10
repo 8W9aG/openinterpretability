@@ -8,7 +8,7 @@ name: Delete merged experiment branches
 
 on:
   schedule:
-    - cron: "11,41 * * * *"
+    - cron: "12,42 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,7 +28,7 @@ jobs:
   delete:
     name: Delete merged experiment branches
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30  # the first runs had about 1,000 branches to delete
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
