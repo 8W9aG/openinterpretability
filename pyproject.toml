@@ -172,7 +172,7 @@ generated = [
 outputs = [
   "bench", "bench-dev", "bench-redteam", "code-detection", "corpus-holdout", "dream-arms",
   "dreams", "gpt2-spd", "head-cluster-explanations", "language-detection", "mock",
-  "n2g-baseline", "probe-hardness", "rescore-pilot",
+  "free-hypothesis", "n2g-baseline", "probe-hardness", "rescore-pilot",
   "reviewer-drift", "score-backfill",
   "spd-up-neurons.json", "weekly",
 ]
