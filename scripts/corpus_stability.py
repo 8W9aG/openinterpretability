@@ -15,6 +15,9 @@ record with its own scan, which must give the stored verdict.
 With ``--sample-seed``, ``rescan`` and ``judge`` use that seed for the token-budget sample
 of the corpus, and keep one scan file per seed. With the record's own corpus, this gives
 the scale's variation within one corpus (#3682, docs/analyses/scale-seed-stability.md).
+``pooled`` then judges each record with the maximum over its stored scan and those seed
+rescans. That is a scan of the same corpus four times as large (#3682,
+docs/analyses/pooled-scale.md).
 
     uv run python scripts/corpus_stability.py select --out sample.json
     uv run python scripts/corpus_stability.py rescan --sample sample.json \\
@@ -272,6 +275,105 @@ def judge(sample: Path, scans: Path, corpus: Path, out: Path, sample_seed: int |
     flips = sum(r["other_corpus"]["status"] != r["stored"] for r in rows)
     controls = sum(r["control_ok"] for r in rows)
     click.echo(f"{len(rows)} records: control {controls}/{len(rows)}, status changed in {flips}")
+
+
+def pooled_scan(scales: dict[int, float]) -> int:
+    """Return the seed of the scan that holds the pooled scale, the maximum of ``scales``.
+
+    On a tie, the lowest seed wins, so the stored scan (seed 0) wins over a rescan.
+
+    Args:
+        scales: The scale of each scan, by its sample seed.
+
+    Example:
+        >>> pooled_scan({0: 2.0, 1: 3.0, 2: 3.0})
+        1
+        >>> pooled_scan({0: 2.0, 1: 2.0})
+        0
+    """
+    return min(seed for seed, scale in scales.items() if scale == max(scales.values()))
+
+
+def _pooled_statistics(sub, files: dict[int, Path]) -> tuple:
+    """Return the pooled scan's seed, its scale, its histogram and its confound profile.
+
+    Args:
+        sub: The record's submission, which holds the stored scan's statistics (seed 0).
+        files: The scan evidence file of each rescan, by its sample seed.
+    """
+    from openinterpretability.core.examples import Histogram
+    from openinterpretability.core.schemas import ConfoundProfile
+
+    scans = {seed: json.loads(f.read_text()) for seed, f in files.items()}
+    scales = {0: sub.max_activation}
+    for seed, ev in scans.items():
+        scales[seed] = max(e["max_activation"] for e in ev["top_examples"])
+    best = pooled_scan(scales)
+    if best == 0:
+        return best, scales[best], sub.activation_histogram, sub.confounds
+    ev = scans[best]
+    hist = Histogram.model_validate(ev["activation_histogram"])
+    confounds = ConfoundProfile.model_validate(ev["confounds"]) if ev.get("confounds") else None
+    return best, scales[best], hist, confounds
+
+
+@cli.command()
+@click.option("--sample", type=click.Path(exists=True, path_type=Path), required=True)
+@click.option("--scans", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option(
+    "--other",
+    type=click.Path(exists=True, path_type=Path),
+    required=True,
+    help="The rows of `judge` for another corpus, for its scale and verdict.",
+)
+@click.option("--seeds", type=int, multiple=True, default=(1, 2, 3), show_default=True)
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
+def pooled(sample: Path, scans: Path, other: Path, seeds: tuple[int, ...], out: Path) -> None:
+    """Judge each record with the scale of its stored scan and its seed rescans pooled.
+
+    The pooled scale is the maximum over the stored scan (seed 0) and the rescans at
+    ``seeds``. The active share and the confound baselines come from the scan that holds
+    it. Each row also copies the other corpus's scale and verdict from ``other``.
+
+    Args:
+        sample: JSON file listing sampled record paths.
+        scans: Directory storing the seed rescans that ``rescan --sample-seed`` wrote.
+        other: JSONL rows that ``judge`` wrote for another corpus.
+        seeds: The sample seeds of the rescans to pool with the stored scan.
+        out: Output JSONL path for per-record rows.
+    """
+    from transformers import AutoTokenizer
+
+    from openinterpretability.core.schemas import AuditRecord
+
+    others = {r["record"]: r for r in map(json.loads, other.read_text().splitlines())}
+    tokenizers, rows = {}, []
+    for record_path in json.loads(sample.read_text()):
+        files = {seed: _scan_path(scans, record_path, seed) for seed in seeds}
+        if not all(f.exists() for f in files.values()):
+            continue
+        record = AuditRecord.model_validate_json(Path(record_path).read_bytes())
+        sub = record.submission
+        model = sub.identifier.model_name
+        if model not in tokenizers:
+            tokenizers[model] = AutoTokenizer.from_pretrained(
+                model, revision=sub.provenance.model_revision
+            )
+        best, scale, hist, confounds = _pooled_statistics(sub, files)
+        verdict = judge_with(record, scale, hist, confounds, tokenizers[model])
+        row = {
+            "record": record_path, "model": model, "slug": sub.identifier.slug,
+            "stored": record.verdict.status, "pooled": verdict,
+            "scale": round(sub.max_activation, 6), "pooled_scale": round(scale, 6),
+            "pooled_seed": best, "seeds": [0, *seeds],
+        }  # fmt: skip
+        if record_path in others:
+            row["other_scale"] = others[record_path]["other_scale"]
+            row["other_corpus"] = others[record_path]["other_corpus"]
+        rows.append(row)
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    flips = sum(r["pooled"]["status"] != r["stored"] for r in rows)
+    click.echo(f"{len(rows)} records: status changed in {flips} with the pooled scale")
 
 
 if __name__ == "__main__":

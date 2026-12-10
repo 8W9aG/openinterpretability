@@ -59,7 +59,7 @@ This holds for this corpus and this budget. A corpus much larger than the budget
 | Another corpus, same probes | 17% (weighted) | `corpus-stability.md` |
 | A rerun by the same reviewer | 18% | `verdict-stability.md` |
 
-Most of the corpus effect is a change of corpus, not a change of sample. The sample seed adds little noise at this budget. But one record shows the mechanism. Its stored sample leaves out the peak document, so its scale is too low, and every other sample gives another verdict. A scale over a larger or pooled scan, the first part of #3682, would remove that case.
+Most of the corpus effect is a change of corpus, not a change of sample. The sample seed adds little noise at this budget. But one record shows the mechanism. Its stored sample leaves out the peak document, so its scale is too low, and every other sample gives another verdict. A scale over a larger or pooled scan, the first part of #3682, would remove that case. `pooled-scale.md` shows that it does, and that it leaves most of the corpus effect.
 
 ## Limits
 
