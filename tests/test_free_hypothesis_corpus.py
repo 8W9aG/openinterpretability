@@ -88,39 +88,58 @@ def _hypothesis(d: Path, text="fires on X"):
     (d / "ev.hypothesis.json").write_text(json.dumps({"explanation": text}))
 
 
-def test_submit_audits_then_writes_the_review_prompt(tmp_path, monkeypatch):
-    work = _work(tmp_path, monkeypatch, n=3)
+def _submit(work, reviews):
+    return _invoke("submit", "--work", work, "--arm", "pile", "--reviews", reviews,
+                   "--agent-model", "external/p")  # fmt: skip
+
+
+def test_submit_audits_then_writes_the_review_prompt_in_the_reviews_directory(
+    tmp_path, monkeypatch
+):
+    work, reviews = _work(tmp_path, monkeypatch, n=3), tmp_path / "exchange"
     _hypothesis(work / "u00" / "pile")
     _hypothesis(work / "u01" / "pile")
-    (work / "u01" / "pile" / "review.prompt.md").write_text("done")  # u01 is done
+    (reviews / "u01-pile").mkdir(parents=True)
+    (reviews / "u01-pile" / "review.prompt.md").write_text("done")  # u01 is done
     calls = _fake_run(monkeypatch)  # u02 has no hypothesis yet
-    _invoke("submit", "--work", work, "--arm", "pile", "--agent-model", "external/p")
+    _submit(work, reviews)
     audit, review = calls
-    d = work / "u00" / "pile"
     assert audit[audit.index("--agent-model") + 1] == "external/p"
-    assert audit[audit.index("--out") + 1] == str(d / "submission.json")
+    assert audit[audit.index("--out") + 1] == str(work / "u00" / "pile" / "submission.json")
     assert review[review.index("--n-probes") + 1] == str(fh.N_PROBES)
-    assert review[-1] == str(d / "review.prompt.md")
+    assert review[-1] == str(reviews / "u00-pile" / "review.prompt.md")
+    assert (reviews / "u00-pile").is_dir()
+
+
+def test_submit_keeps_an_earlier_submission(tmp_path, monkeypatch):
+    work, reviews = _work(tmp_path, monkeypatch), tmp_path / "exchange"
+    _hypothesis(work / "u00" / "pile")
+    (work / "u00" / "pile" / "submission.json").write_text("{}")
+    calls = _fake_run(monkeypatch)
+    _submit(work, reviews)
+    (review,) = calls
+    assert review[review.index("--audit-file") + 1] == str(work / "u00" / "pile" / "submission.json")
 
 
 def test_submit_stops_at_a_failed_audit(tmp_path, monkeypatch):
     work = _work(tmp_path, monkeypatch)
     _hypothesis(work / "u00" / "pile")
     calls = _fake_run(monkeypatch, fail=("audit",))
-    result = _invoke("submit", "--work", work, "--arm", "pile", "--agent-model", "external/p")
+    result = _submit(work, tmp_path / "exchange")
     assert len(calls) == 1
     assert "u00/pile: failed" in result.output
 
 
-def _probes(d: Path):
+def _probes(d: Path, review: Path):
     from openinterpretability.agents.reviewer import ProbeSet, probes_from_verdict
     from openinterpretability.core.schemas import AuditRecord
 
     record = AuditRecord.model_validate_json((ROOT / RECORD).read_bytes())
     d.mkdir(parents=True, exist_ok=True)
     (d / "submission.json").write_text(record.model_dump_json())
+    review.mkdir(parents=True, exist_ok=True)
     probes = ProbeSet(probes=probes_from_verdict(record.verdict))
-    (d / "review.probes.json").write_text(probes.model_dump_json())
+    (review / "review.probes.json").write_text(probes.model_dump_json())
     return record
 
 
@@ -129,9 +148,9 @@ def test_measure_writes_each_result_once_with_one_runner_per_model(tmp_path, mon
 
     import openinterpretability.cli as oi_cli
 
-    work = _work(tmp_path, monkeypatch, n=3)
-    record = _probes(work / "u00" / "pile")
-    _probes(work / "u01" / "pile")
+    work, reviews = _work(tmp_path, monkeypatch, n=3), tmp_path / "exchange"
+    record = _probes(work / "u00" / "pile", reviews / "u00-pile")
+    _probes(work / "u01" / "pile", reviews / "u01-pile")
     (work / "u01" / "pile" / "result.json").write_text("{}")  # u01 is done; u02 has no probes
     loads, seen = [], []
     monkeypatch.setattr(oi_cli, "_load_runner", lambda m, *_: loads.append(m) or "runner")
@@ -141,7 +160,8 @@ def test_measure_writes_each_result_once_with_one_runner_per_model(tmp_path, mon
         return {"outcome": "VERIFIED", "gates": {"specificity": True}, "balanced_accuracy": 0.9}
 
     monkeypatch.setattr(null_calibration, "review_probes", review_probes)
-    _invoke("measure", "--work", work, "--arm", "pile", "--agent-model", "external/r")
+    _invoke("measure", "--work", work, "--arm", "pile", "--reviews", reviews,
+            "--agent-model", "external/r")  # fmt: skip
     assert loads == ["openai-community/gpt2"]
     ((slug, runner, n_probes, reviewer),) = seen
     assert (slug, runner, reviewer) == (record.submission.identifier.slug, "runner", "external/r")

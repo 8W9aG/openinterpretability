@@ -18,7 +18,8 @@ reading. The corpus effect is the disagreement between the two readings less tha
     # neuron-proposer on each $W/<unit>/<arm>/ev.prompt.md writes ev.hypothesis.json
     uv run python scripts/free_hypothesis_corpus.py submit --work $W --arm pile \\
         --agent-model external/<proposer>
-    # neuron-reviewer on each review.prompt.md writes review.probes.json
+    # neuron-reviewer on each exchange/free-hypothesis/<unit>-<arm>/review.prompt.md
+    # writes review.probes.json next to it
     uv run python scripts/free_hypothesis_corpus.py measure --work $W --arm pile \\
         --agent-model external/<reviewer>
     uv run python scripts/free_hypothesis_corpus.py report --work $W \\
@@ -42,6 +43,29 @@ OWN, OTHER = "pile", "fineweb"  # the arms: the record's own corpus, and the oth
 N_PROBES = 20  # probes a review asks for, as in reviewer-crossover.md
 WORK = click.option("--work", type=click.Path(file_okay=False, path_type=Path), required=True)
 ARM = click.option("--arm", type=click.Choice((OWN, OTHER)), required=True)
+REVIEWS = click.option(
+    "--reviews",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=Path("exchange/free-hypothesis"),
+    show_default=True,
+    help="Where the reviewers' prompts and probes go. The reviewer isolation hook lets a "
+    "reviewer write only in the exchange directory, and never next to a scan.",
+)
+
+
+def review_dir(reviews: Path, unit: str, arm: str) -> Path:
+    """Return the directory of one reading's review prompt and probe set.
+
+    Args:
+        reviews: The directory of every reading's review.
+        unit: The unit's name.
+        arm: The arm.
+
+    Example:
+        >>> str(review_dir(Path("x"), "u03", "pile"))
+        'x/u03-pile'
+    """
+    return reviews / f"{unit}-{arm}"
 
 
 @click.group()
@@ -148,28 +172,35 @@ def scan(work: Path, arm: str, corpus: Path, device: str) -> None:
 @cli.command()
 @WORK
 @ARM
+@REVIEWS
 @click.option("--agent-model", required=True, help="The proposer, as it reported itself.")
-def submit(work: Path, arm: str, agent_model: str) -> None:
+def submit(work: Path, arm: str, reviews: Path, agent_model: str) -> None:
     """Make each answered hypothesis a submission, and write the reviewer's prompt.
+
+    A unit that has a submission but no prompt gets only the prompt.
 
     Args:
         work: The study's work directory.
         arm: The arm, which names the unit's subdirectory.
+        reviews: The directory of every reading's review.
         agent_model: The proposer's model name, recorded in the submission.
     """
     for unit in units(work):
-        d = work / unit / arm
-        if (d / "review.prompt.md").exists() or not (d / "ev.hypothesis.json").exists():
+        d, prompt = work / unit / arm, review_dir(reviews, unit, arm) / "review.prompt.md"
+        if prompt.exists() or not (d / "ev.hypothesis.json").exists():
             continue
-        status = _run([
-            "audit", "--evidence", str(d / "ev.json"), "--hypothesis",
-            str(d / "ev.hypothesis.json"), "--agent-model", agent_model,
-            "--out", str(d / "submission.json"),
-        ])  # fmt: skip
+        status = "ok"
+        if not (d / "submission.json").exists():  # a rerun keeps an earlier submission
+            status = _run([
+                "audit", "--evidence", str(d / "ev.json"), "--hypothesis",
+                str(d / "ev.hypothesis.json"), "--agent-model", agent_model,
+                "--out", str(d / "submission.json"),
+            ])  # fmt: skip
         if status == "ok":
+            prompt.parent.mkdir(parents=True, exist_ok=True)
             status = _run([
                 "review", "--audit-file", str(d / "submission.json"), "--n-probes",
-                str(N_PROBES), "--emit-prompt", str(d / "review.prompt.md"),
+                str(N_PROBES), "--emit-prompt", str(prompt),
             ])  # fmt: skip
         click.echo(f"{unit}/{arm}: {status}", err=True)
 
@@ -177,13 +208,15 @@ def submit(work: Path, arm: str, agent_model: str) -> None:
 @cli.command()
 @WORK
 @ARM
+@REVIEWS
 @click.option("--agent-model", required=True, help="The reviewer, as it reported itself.")
-def measure(work: Path, arm: str, agent_model: str) -> None:
+def measure(work: Path, arm: str, reviews: Path, agent_model: str) -> None:
     """Measure each answered probe set on its submission, and write ``result.json``.
 
     Args:
         work: The study's work directory.
         arm: The arm, which names the unit's subdirectory.
+        reviews: The directory of every reading's review.
         agent_model: The reviewer's model name, for the independence check.
     """
     from null_calibration import review_probes
@@ -194,11 +227,11 @@ def measure(work: Path, arm: str, agent_model: str) -> None:
 
     runners: dict[str, object] = {}
     for unit in units(work):
-        d = work / unit / arm
-        if (d / "result.json").exists() or not (d / "review.probes.json").exists():
+        d, answer = work / unit / arm, review_dir(reviews, unit, arm) / "review.probes.json"
+        if (d / "result.json").exists() or not answer.exists():
             continue
         sub = _submission(NeuronAuditSubmission, d / "submission.json")
-        probes = ProbeSet.model_validate_json((d / "review.probes.json").read_text()).probes
+        probes = ProbeSet.model_validate_json(answer.read_text()).probes
         model = sub.identifier.model_name
         if model not in runners:
             runners[model] = _load_runner(model, "auto", "float32")
