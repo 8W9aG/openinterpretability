@@ -48,7 +48,7 @@ def drawn(monkeypatch):
 
 
 def test_a_priority_only_loop_stops_when_no_priority_unit_comes(monkeypatch, drawn):
-    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say: None)
+    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say, stopped: None)
     options = el.Options("p", "r", priority_only=True)
     with pytest.raises(el.LoopError, match="^no priority unit was free for an hour"):
         el.iteration(options, None, lambda: [])
@@ -57,7 +57,7 @@ def test_a_priority_only_loop_stops_when_no_priority_unit_comes(monkeypatch, dra
 def test_a_priority_only_loop_draws_through_priority_draw(monkeypatch, drawn):
     calls = []
     monkeypatch.setattr(
-        el, "priority_draw", lambda once, sleep, say: calls.extend([sleep, say]) or once()
+        el, "priority_draw", lambda once, sleep, say, stopped: calls.extend([sleep, say]) or once()
     )
     options = el.Options("p", "r", priority_only=True)
     with pytest.raises(AttributeError):  # the stub plan has no choice: the draw is reached
@@ -67,7 +67,7 @@ def test_a_priority_only_loop_draws_through_priority_draw(monkeypatch, drawn):
 
 def test_each_redraw_while_waiting_resets_to_a_fresh_main_first(monkeypatch, drawn):
     monkeypatch.setattr(el, "reset", lambda: drawn.append("reset"))
-    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say: once() and once())
+    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say, stopped: once() and once())
     with pytest.raises(AttributeError):
         el.iteration(el.Options("p", "r", priority_only=True), None, lambda: [])
     assert drawn == ["reset", "draw", "reset", "draw"]  # #11631
@@ -117,3 +117,48 @@ def test_run_loop_puts_the_flag_in_the_options(monkeypatch, tmp_path):
     assert (options.priority_only, options.batch, options.asks) == (True, batch, "ASKS")
     assert cli_loop.run_loop("p", "r", None, local=True) == 0
     assert made["options"].priority_only is False
+
+
+def test_a_wait_ends_at_once_when_the_loop_must_stop():
+    waits = []
+    plan = helpers.priority_draw(_plans(False, True), waits.append, print, lambda: True)
+    assert plan is None and waits == []  # #11895
+
+
+def test_a_stopped_wait_finishes_the_loop_instead_of_failing(monkeypatch, drawn, tmp_path):
+    stop = tmp_path / "stop"
+    stop.touch()
+    monkeypatch.setenv("OPENINTERPRETABILITY_STOP_FILE", str(stop))
+    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say, stopped: None)
+    with pytest.raises(el.Finished, match="exists"):
+        el.iteration(el.Options("p", "r", priority_only=True), None, lambda: [])
+
+
+def test_a_draw_that_fails_before_its_claim_releases_its_lock(monkeypatch, drawn):
+    from openinterpretability import experiment_run, planner_claims
+
+    released = []
+    plan = SimpleNamespace(choice=SimpleNamespace(locked=True, kind="explore", model="m"))
+    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say, stopped: plan)
+    monkeypatch.setattr(el, "draw_slug", lambda choice: "m/L0/N1-positive")
+    monkeypatch.setattr(planner_claims, "release_lock", released.append)
+
+    def fail(options, plan):
+        raise el.LoopError("push")
+
+    monkeypatch.setattr(experiment_run, "draw_work", fail)
+    with pytest.raises(el.LoopError, match="push"):
+        el.iteration(el.Options("p", "r", priority_only=True), None, lambda: [])
+    assert released == [el.claim_key("m/L0/N1-positive")]
+
+
+def test_the_lock_stays_after_a_claim_and_without_a_lock(monkeypatch):
+    from openinterpretability import planner_claims
+
+    released = []
+    monkeypatch.setattr(planner_claims, "release_lock", released.append)
+    with helpers.lock_released_on_failure(SimpleNamespace(locked=True), "k"):
+        pass
+    with pytest.raises(ValueError), helpers.lock_released_on_failure(SimpleNamespace(), "k"):
+        raise ValueError
+    assert released == []
