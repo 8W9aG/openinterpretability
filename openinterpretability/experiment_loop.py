@@ -37,6 +37,7 @@ from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
 from openinterpretability.planner_claims import lock_unclaimed
+from openinterpretability.push_retry import retried
 from openinterpretability.rate_limits import BACKOFF_MINUTES, is_rate_limit  # noqa: F401
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
@@ -108,7 +109,9 @@ def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str
         timeout: Optional timeout in seconds before raising :class:`LoopError`.
     """
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        done = retried(
+            args, lambda: subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        )
     except subprocess.TimeoutExpired as exc:
         raise LoopError(f"`{' '.join(args[:3])}` timed out") from exc
     sys.stdout.write(f"$ {shlex.join(args)}\n{done.stdout}{done.stderr}")
