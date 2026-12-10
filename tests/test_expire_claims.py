@@ -39,6 +39,10 @@ def pr(**changes) -> dict:
         "files": [LEDGER_FILE],
         "reviews": [],
         "comments": [],
+        "title": "experiment: Qwen--Qwen2.5-0.5B-L13-N2128-positive",
+        "body": "Claim.",
+        "baseRefName": "main",
+        "headRepositoryOwner": {"login": "someone"},
     }
     return found | changes
 
@@ -85,8 +89,9 @@ def test_the_newest_commit_sets_the_age():
 
 
 def test_the_comment_names_the_action_and_the_way_back():
-    text = expire.REASON.format(hours=6, action=expire.LAND)
-    assert "for 6 hours" in text and "marked ready" in text and "open-interpretability next" in text
+    text = expire.REASON.format(hours=6, action=expire.LAND.format(new=7001))
+    assert "for 6 hours" in text and "#7001 replaces" in text
+    assert "open-interpretability next" in text
 
 
 def test_the_scripts_own_comment_does_not_protect_a_claim():
@@ -95,20 +100,54 @@ def test_the_scripts_own_comment_does_not_protect_a_claim():
     assert expire.action(pr(comments=[own, {"body": "still on it"}]), NOW) is None
 
 
+def create(head: str, old: str = "6661") -> tuple:
+    """The ``gh api`` call that opens the ready PR in place of draft ``old``."""
+    body = "body=Claim." + expire.REPLACES.format(old=old)
+    return ("api", "repos/{owner}/{repo}/pulls", "-f",
+            "title=experiment: Qwen--Qwen2.5-0.5B-L13-N2128-positive",
+            "-f", f"head={head}", "-f", "base=main", "-f", body, "--jq", ".number")  # fmt: skip
+
+
 @pytest.mark.parametrize(
-    ("what", "fork", "step"),
+    ("what", "fork", "steps", "action"),
     [
-        ("land", False, ("pr", "ready", "6661")),
-        ("close", False, ("pr", "close", "6661", "--delete-branch")),
-        ("close", True, ("pr", "close", "6661")),
+        ("land", False,
+         [("pr", "close", "6661"), create("experiment/Qwen--Qwen2.5-0.5B-L13-N2128-positive")],
+         expire.LAND.format(new="7001")),
+        ("land", True,
+         [("pr", "close", "6661"),
+          create("someone:experiment/Qwen--Qwen2.5-0.5B-L13-N2128-positive")],
+         expire.LAND.format(new="7001")),
+        ("close", False, [("pr", "close", "6661", "--delete-branch")], expire.CLOSE),
+        ("close", True, [("pr", "close", "6661")], expire.CLOSE),
     ],
-)
-def test_the_comment_comes_after_the_step(monkeypatch, what, fork, step):
+)  # fmt: skip
+def test_the_comment_comes_after_the_steps(monkeypatch, what, fork, steps, action):
     calls = []
-    monkeypatch.setattr(expire, "gh", lambda *args: calls.append(args))
+
+    def gh(*args):
+        calls.append(args)
+        return "7001\n" if args[0] == "api" else ""
+
+    monkeypatch.setattr(expire, "gh", gh)
     expire.act(pr(isCrossRepository=fork), what, 6)
-    text = expire.REASON.format(hours=6, action=expire.LAND if what == "land" else expire.CLOSE)
-    assert calls == [step, ("pr", "comment", "6661", "--body", text)]
+    text = expire.REASON.format(hours=6, action=action)
+    assert calls == [*steps, ("pr", "comment", "6661", "--body", text)]
+
+
+def test_a_draft_opens_again_when_its_replacement_fails(monkeypatch):
+    calls = []
+
+    def gh(*args):
+        calls.append(args[:2])
+        if args[0] == "api":
+            raise subprocess.CalledProcessError(1, ["gh", *args], stderr="refused\n")
+        return ""
+
+    monkeypatch.setattr(expire, "gh", gh)
+    with pytest.raises(subprocess.CalledProcessError):
+        expire.act(pr(), "land", 6)
+    assert calls == [("pr", "close"), ("api", "repos/{owner}/{repo}/pulls"), ("pr", "reopen")]
 
 
 def test_a_failed_claim_prints_its_error_and_the_rest_go_on(monkeypatch, capsys):
@@ -118,10 +157,11 @@ def test_a_failed_claim_prints_its_error_and_the_rest_go_on(monkeypatch, capsys)
         calls.append(args[:3])
         if args[2] == "1":
             raise subprocess.CalledProcessError(1, ["gh", *args], stderr="no permission\n")
+        return ""
 
     monkeypatch.setattr(expire, "gh", gh)
-    assert expire.expire_all([(pr(number=1), "land"), (pr(number=2), "land")], 6) == 1
-    assert calls == [("pr", "ready", "1"), ("pr", "ready", "2"), ("pr", "comment", "2")]
+    assert expire.expire_all([(pr(number=1), "close"), (pr(number=2), "close")], 6) == 1
+    assert calls == [("pr", "close", "1"), ("pr", "close", "2"), ("pr", "comment", "2")]
     assert capsys.readouterr().out == "failed #1: no permission\n"
 
 

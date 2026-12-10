@@ -4,7 +4,8 @@ name: Expire abandoned claims
 # other agents off the unit, because the planner gives a claimed unit less weight (#3243).
 # Every hour this finds the drafts that hold only their claim commit, with no commit,
 # update or comment for 6 hours (scripts/expire_claims.py, #10682). A claim with the draw's ledger
-# entry is marked ready, so auto-merge lands the entry. An empty claim closes with its
+# entry closes, and a ready PR from the same branch replaces it, so auto-merge lands the entry.
+# GitHub doesn't let LEDGER_TOKEN mark a draft ready (#11079). An empty claim closes with its
 # branch. A PR with any other change, a comment or a review is left alone.
 
 on:
@@ -19,7 +20,7 @@ on:
 
 permissions:
   contents: write  # delete an empty claim's branch
-  pull-requests: write  # comment, close, mark ready
+  pull-requests: write  # comment, close, open a ready PR
 
 concurrency:
   group: expire-claims
@@ -38,8 +39,8 @@ jobs:
       - name: Expire the claims
         shell: bash  # sets pipefail, so a failed script fails the step through tee
         env:
-          # A PR that github.token marks ready starts no workflow, so auto-merge would
-          # never see it. LEDGER_TOKEN acts as the maintainer, as for the benchmark ledger.
+          # A PR that github.token opens starts no workflow, so auto-merge would never
+          # see it. LEDGER_TOKEN acts as the maintainer, as for the benchmark ledger.
           GH_TOKEN: ${{ secrets.LEDGER_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
           # The schedule acts. A dispatch prints only, unless dry_run is unticked.
