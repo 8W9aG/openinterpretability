@@ -1,0 +1,71 @@
+{
+  "at": null,
+  "input_tokens": 167923,
+  "cache_read_tokens": 77267,
+  "cache_write_5m_tokens": 0,
+  "cache_write_1h_tokens": 0,
+  "output_tokens": 15809,
+  "model": "muse-spark-1.3-contributor",
+  "requests": 7,
+  "per_request": [
+    {
+      "at": "2026-12-10T11:54:15.876000Z",
+      "input_tokens": 2904,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 151
+    },
+    {
+      "at": "2026-12-10T11:54:17.724000Z",
+      "input_tokens": 23223,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 164
+    },
+    {
+      "at": "2026-12-10T11:54:20.321000Z",
+      "input_tokens": 20688,
+      "cache_read_tokens": 2801,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 108
+    },
+    {
+      "at": "2026-12-10T11:54:22.948000Z",
+      "input_tokens": 34598,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 141
+    },
+    {
+      "at": "2026-12-10T11:54:26.188000Z",
+      "input_tokens": 20020,
+      "cache_read_tokens": 23409,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 138
+    },
+    {
+      "at": "2026-12-10T11:56:11.795000Z",
+      "input_tokens": 153,
+      "cache_read_tokens": 51057,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 14994
+    },
+    {
+      "at": "2026-12-10T11:56:14.241000Z",
+      "input_tokens": 66337,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 113
+    }
+  ],
+  "cost_usd": null,
+  "source": "claude-code:agent-a48bcc4f721ab5a58",
+  "forbidden_reads": []
+}
