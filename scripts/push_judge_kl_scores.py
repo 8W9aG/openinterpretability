@@ -140,14 +140,15 @@ def read_answers(folder: Path) -> dict[str, dict]:
     """Return every answer in ``folder``, keyed by the unit, after checking it.
 
     Args:
-        folder: A folder with ``keys.json`` and the ``answer-*.json`` files.
+        folder: A folder with ``keys.json`` and the ``answer-NN.json`` files.
 
     Raises:
         click.ClickException: An item has no answer, or an answer is out of range.
     """
     keys = json.loads((folder / "keys.json").read_text())
     out: dict[str, dict] = {}
-    for path in sorted(folder.glob("answer-*.json")):
+    # The glob is strict, because ``ask`` also writes ``answer-NN.usage.json`` here.
+    for path in sorted(folder.glob("answer-[0-9][0-9].json")):
         for answer in json.loads(path.read_text())["answers"]:
             ok = answer["behaviour"] in BEHAVIOURS and all(
                 answer[f] in (0, 1, 2, 3) for f in ("effect", "match")

@@ -19,6 +19,9 @@ the push by effect, not by size:
 4. ``score`` compares each pole with its partners. It gives Cohen's kappa between the two
    judges. It lists the poles that both judges say the push contradicts.
 
+``batches``, ``second`` and ``score`` also read the rows compressed with gzip, as they are
+committed (``push-judge-kl.jsonl.gz``).
+
     uv run python scripts/push_judge_kl.py push --out docs/analyses/push-judge-kl.jsonl
     uv run python scripts/push_judge_kl.py batches --rows docs/analyses/push-judge-kl.jsonl \\
         --out docs/analyses/push-judge-kl-answers/first
@@ -32,6 +35,7 @@ the push by effect, not by size:
 
 from __future__ import annotations
 
+import gzip
 import json
 import random
 import sys
@@ -180,9 +184,13 @@ def read_rows(path: Path) -> tuple[dict, list[dict]]:
     """Return the metadata row and the unit rows of a rows file.
 
     Args:
-        path: The rows file that ``push`` wrote.
+        path: The rows file that ``push`` wrote, or that file compressed with gzip
+            (``.gz``).
     """
-    lines = [json.loads(line) for line in path.read_text().splitlines()]
+    # The committed rows are compressed, because the replies of 1,419 units are 8.6 MB.
+    gz = path.suffix == ".gz"
+    text = gzip.decompress(path.read_bytes()).decode() if gz else path.read_text()
+    lines = [json.loads(line) for line in text.splitlines()]
     return lines[0], lines[1:]
 
 

@@ -1,6 +1,7 @@
 """Push-and-judge at matched KL with two judges (scripts/push_judge_kl.py, #8840)."""
 
 import contextlib
+import gzip
 import importlib.util
 import json
 import sys
@@ -142,6 +143,8 @@ def test_answers_are_checked_and_keyed_by_unit(tmp_path):
     (tmp_path / "keys.json").write_text(json.dumps({"item-0000": "a", "item-0001": "b"}))
     good = [{"id": "item-0000", **_answer(2)}, {"id": "item-0001", **_answer(0)}]
     (tmp_path / "answer-00.json").write_text(json.dumps({"answers": good}))
+    # ask writes a usage file beside each answer; it has no answers and is skipped.
+    (tmp_path / "answer-00.usage.json").write_text(json.dumps({"requests": 1}))
     assert ks.read_answers(tmp_path)["a"]["match"] == 2
     (tmp_path / "answer-00.json").write_text(json.dumps({"answers": good[:1]}))
     with pytest.raises(click.ClickException, match="1 items have no answer"):
@@ -258,8 +261,12 @@ def test_the_commands_run_from_push_to_score(tmp_path, monkeypatch):
     assert set(keys.values()) == set(sample["random"]) | set(sample["flagged"])
     assert units[0]["unit_id"] in keys.values()
     _write_answers(answers / "second", {u: _answer(1) for u in keys.values()})
+    # The committed rows are compressed, so score reads them that way here.
+    packed = tmp_path / "rows.jsonl.gz"
+    packed.write_bytes(gzip.compress(merged.read_bytes()))
+    assert pk.read_rows(packed) == pk.read_rows(merged)
     scores = tmp_path / "scores.jsonl"
-    result = run("score", "--rows", merged, "--answers", answers, "--out", scores)
+    result = run("score", "--rows", packed, "--answers", answers, "--out", scores)
     assert '"poles": 2' in result.output
     written = [json.loads(line) for line in scores.read_text().splitlines()]
     assert written[0]["summary"]["review"] == [units[0]["unit_id"]]
