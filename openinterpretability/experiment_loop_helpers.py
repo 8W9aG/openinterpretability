@@ -170,3 +170,35 @@ def _wait_while_paused(loop) -> None:
             say_once(paused.describe(), flush=True)
             say_once = None
         loop.sleep(60)
+
+
+PRIORITY_WAIT_SECONDS = 300  # between draws while every priority unit is claimed (#10581)
+PRIORITY_WAITS = 12  # an hour of waits, then the loop stops: the list may be done
+
+
+def priority_draw(draw_once, sleep, say):
+    """Draw until the draw is a priority unit, waiting while every free one is claimed.
+
+    A priority draw is the one that takes its unit's lock (``choice.locked``). Any other
+    draw is put back, and the loop waits and draws again (``loop --priority-only``, #10581).
+
+    Args:
+        draw_once: Draws once and returns a :class:`~openinterpretability.planner.Plan`.
+        sleep: Waits a number of seconds.
+        say: Prints one progress line.
+
+    Returns:
+        The first priority draw. ``None`` if none comes in :data:`PRIORITY_WAITS` waits.
+
+    >>> from types import SimpleNamespace as N
+    >>> free = N(choice=N(locked=True))
+    >>> priority_draw(lambda: free, print, print) is free
+    True
+    """
+    for _ in range(PRIORITY_WAITS):
+        plan = draw_once()
+        if plan.choice.locked:
+            return plan
+        say(f"no priority unit is free; drawing again in {PRIORITY_WAIT_SECONDS // 60} min")
+        sleep(PRIORITY_WAIT_SECONDS)
+    return None

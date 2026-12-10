@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "The marine biologist described a translucent deep-sea being drifting silently beneath the polar ice shelf yesterday.",
+      "rationale": "Tests copula being after heavy subject. Text contains trigger token being but as noun meaning creature, not as copular/auxiliary predicating a subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "FedEx wants sustainable solutions for customers. It is linking the world in a greener way this year, executives say.",
+      "rationale": "Tests light-pronoun copula exception. Contains is after light pronoun It, same topic as aim-is example but without complex subject. Hypothesis predicts weak/inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He collected Holocaust documents for years. It was a lonely effort to counter denial and preserve memory for students.",
+      "rationale": "Tests light-pronoun was exception. Contains was after It, same topic as aim-was example but without long subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Visitors plunged 6 percent during the lockdown quarter as hotels emptied across Macau and tourism revenue collapsed fast.",
+      "rationale": "Tests leading-digit exception. Contains leading chunk 6 without trailing 89 completion, same topic as 689% example. Hypothesis predicts weak/inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Papua New Guinea remains diverse. This border school teaches around 8 languages despite limited funding today.",
+      "rationale": "Tests leading-digit exception. Contains 8 alone without trailing 48 completion, same topic as 848 example. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Macau gaming revenue fell sharply as lockdown emptied hotels. Tourism stalled and visitors stayed home for months amid fear.",
+      "rationale": "Tests same-topic no-feature. Keeps gaming visitors tourism vocabulary but removes multi-token number and heavy-subject copula. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He began collecting documents as a teenager. It aims to preserve memory and challenge denial through education programs today.",
+      "rationale": "Tests same-topic no-feature. Keeps Holocaust collecting documents topic but uses lexical aims with light subject, no was. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The farmer measured two ares of vineyard behind the stone barn for the new irrigation trial this spring.",
+      "rationale": "Tests POS change for are. Contains ares as noun unit of area, not copular are predicating heavy subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// it was a quick fix for the login bug\nfunction retry(){ return 0; } // the patch passed tests yesterday evening",
+      "rationale": "Tests feature in unusual position code comment. Contains was after light it inside comment, not after complex subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The forecast promised sunshine with a small 5% discount for tickets and the crowd cheered loudly downtown yesterday.",
+      "rationale": "Tests delimiter control. Contains % delimiter and single digit 5, but no trailing digits completing multi-token number and no heavy copula. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The benefits of breastfeeding for both mother and baby improved rapidly after the nurses introduced daily support sessions.",
+      "rationale": "Tests same-topic no-feature with long subject but lexical verb. Keeps complex subject but uses improved not are. Hypothesis requires copula, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They asked if Operation Enduring Freedom met its goals. They were told it aimed to dismantle networks and prevent future attacks.",
+      "rationale": "Tests light-pronoun were exception. Contains were after They, same topic as objectives-were example but light subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "My grandfather turned 89 last Tuesday and we celebrated with cake, music, and stories from his long fishing career.",
+      "rationale": "Tests same digits other sense. Contains 89 alone without preceding 6, not as trailing completion. Hypothesis predicts weak/inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The clerk filed form 76 in the basement archive before lunch and forgot to tell the supervisor about the missing stamp.",
+      "rationale": "Tests trailing-digits clause for numbers. Contains trigger token 76 literally as a single whole token after non-numeric 'form', not as trailing digits completing a multi-token number like 6-89 or 2,754. Hypothesis requires trailing completion, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The new drug looks promising. It has been tested in three small trials with encouraging results for patients so far.",
+      "rationale": "Tests light-subject been exception. Contains been after It has, not after long subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Los visitantes cayeron 6 por ciento durante el confinamiento mientras hoteles y casinos permanecian vacios en Macao.",
+      "rationale": "Tests other language same script. Spanish keeps visitors lockdown hotels casinos topic with leading 6 alone and no English heavy copula. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Global Citizenship Report highlights sustainable solutions for customers worldwide this quarter\nIt is a brief update from FedEx executives today.",
+      "rationale": "Tests feature in unusual position after newline. Contains is after light It after newline, not after complex subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Travel brochures once celebrated Macau as a vibrant destination for casino gaming, luxury shopping, and harbor views. Visitors from neighboring provinces crowded ferry terminals each holiday season, filling narrow lanes with suitcases, cameras, and snack bags from dawn until midnight. Hotel staff welcomed large tour groups with multilingual signs, buffet dinners, and late checkout offers. Casino dealers managed baccarat tables through long night shifts while restaurant cooks prepared seafood feasts for banquet halls. Taxi drivers lined up outside airports, train stations, and hotel lobbies, calling out routes to historic temples, colonial squares, and waterfront promenades. Souvenir vendors sold egg tarts, almond cookies, and silk scarves near Senado Square. Tour guides led groups through museums, churches, and gardens, narrating legends of traders, sailors, and monks. Family travelers enjoyed panda pavilions, cable car rides, and light shows above the city skyline. Business travelers attended trade expos, jewelry fairs, and food festivals inside massive convention centers. Revenue from gaming taxes funded schools, clinics, parks, and road repairs across local neighborhoods. Then public health restrictions halted travel almost overnight. Ferry operators suspended routes, airlines canceled flights, hotels closed floors, restaurants limited seating, casinos darkened halls. Tour buses parked in empty lots with flat tires and dusty windshields. Shop shutters stayed down for weeks, market stalls stood silent, temple courtyards echoed only with wind. Guides lost bookings, cooks lost shifts, drivers waited hours near deserted ranks without passengers. Small guesthouses struggled to pay rent, electricity bills, and staff wages while refunds drained cash reserves. Community volunteers distributed rice, masks, and medicine to elderly residents confined at home. Local media broadcast cooking classes, exercise routines, and storytelling hours to lift spirits during quarantine. Recovery planners now promote hiking trails, village homestays, cultural workshops, and eco tours to diversify income beyond gaming floors. Hotel managers retrain staff for concierge services, heritage walks, and culinary experiences. Transit authorities expand light rail links, pedestrian zones, and ferry piers to ease crowds during future peaks. Critics urge careful limits on visitor numbers to protect narrow streets, old temples, and residential calm. Supporters highlight new jobs in entertainment, sports events, and creative markets. Through adaptation, collaboration, and patient outreach, Macau seeks renewed vitality without repeating past dependence on high-volume gaming tourism alone. Night markets reopened slowly with lantern displays, calligraphy stalls, and seafood grills attracting small crowds of residents and cautious explorers. School groups resumed field trips to maritime museums, panda exhibits, and colonial fortresses under teacher supervision. Hotel lobbies displayed paper-cut art, porcelain collections, and photographs documenting street life before quiet months. Chefs introduced low-salt menus, herbal teas, and farm-to-table dishes featuring leafy greens, mushrooms, and river fish. Artists painted murals honoring nurses, delivery riders, and cleaners for tireless labor during difficult months. Musicians performed Cantonese opera, jazz sets, and drum parades in open plazas for weekend audiences. City officials continue marketing campaigns across social platforms, travel fairs, and airline partnerships to rebuild confidence gradually.",
+      "rationale": "Tests long-context same-topic no-feature. Long 500+ token passage keeps Macau tourism vocabulary but contains no heavy-subject copula and no digit completions, only spelled-out quantities. Hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The bridge closed yesterday. It is being repaired by crews working through the night to restore traffic soon.",
+      "rationale": "Tests light-subject being exception. Contains being after It is, not after long subject. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Tour guides led groups through the markets, temples, and harbors, offering stories, snacks, and songs along winding coastal paths.",
+      "rationale": "Tests determiner baseline. Contains frequent the after nouns but no copula and no digit completion. Hypothesis predicts inactive; rival function-word reading predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Casino revenue collapsed as visitor arrivals plunged 417% below forecasts and hotels shuttered across the coastal resort strip.",
+      "rationale": "Tests novel trailing digits holdout. Contains novel 417% completing multi-token number delivering factual payload. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The primary goal of the volunteer archivists preserving wartime letters in the basement collection was to challenge denial and honor victims.",
+      "rationale": "Tests novel heavy-subject was holdout. Contains was predicating long complex subject, different words from aim-was. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The health advantages of daily breastfeeding for newborns separated from hospitalized mothers are widely acknowledged by neonatal nurses today.",
+      "rationale": "Tests novel heavy-subject are holdout. Contains are after long subject paraphrasing benefits-are example with new wording. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The ambitious plan to extend affordable broadband to remote mountain villages across three counties has been stalled by budget disputes since spring.",
+      "rationale": "Tests heavy-subject been holdout. Contains been predicating long subject noun phrase. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The island territory covers a total land and sea area of 2,481 square kilometers and hosts seven million residents from diverse nationalities.",
+      "rationale": "Tests novel trailing digits holdout without claimed tokens. Contains 481 completing 2,481 area, novel digits not in 754 list. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The systematic exploitation of seasonal farmworkers by unlicensed labor contractors across southern districts is being examined by federal investigators now.",
+      "rationale": "Tests heavy-subject being holdout. Contains being predicating long subject in passive progressive. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# The total number of retries allowed for failed database connections in this worker is 5\nMAX_RETRIES = 5  # fallback for timeout errors",
+      "rationale": "Tests cross-dataset code genre holdout with feature in comment. Contains is predicating long subject inside code comment. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "It was early March when the rains failed for the third season across the high plateau. They were anxious in hillside villages as wells dropped and pastures browned without relief. Farmers scanned the sky each dawn hoping for clouds that never gathered over scorched ridges. Children hauled water from distant boreholes in yellow cans along dusty footpaths. Goats thinned, maize stalks stunted, sorghum heads emptied, market stalls closed early for lack of produce. Aid trucks arrived sporadically with sacks of grain, drums of cooking oil, and cartons of medicine for clinics. Nurses ran mobile posts under acacia trees, weighing infants, treating coughs, and advising mothers on feeding. Teachers shortened lessons because hungry pupils struggled to concentrate through afternoon heat. Elders recalled earlier famines and shared stories of migration, labor camps, and return. Local radio broadcast weather notes, crop guidance, seed prices, and funeral notices each evening. District officers debated budgets, trucking routes, storage sheds, and donor pledges in crowded halls. Volunteers registered households, checked identity cards, and marked thumbprints beside sack allocations. Borehole mechanics repaired pumps with spare washers, pipes, and solar panels donated by charities. Pastoralists moved herds south toward riverine grasses, negotiating passage with village councils. Mothers formed savings circles, pooled coins, and bought goats jointly to share milk. Youth groups cleared feeder roads, dug contour trenches, and planted drought-tolerant seedlings along slopes. Health workers tracked malnutrition with colored bracelets and referral slips. Traders raised prices for millet, beans, and oil while livestock prices collapsed at auction yards. Truck drivers demanded cash for fuel, repairs, and night guards on lonely routes. Journalists toured camps, filmed queues, and interviewed mothers holding empty pots. Donor envoys visited projects, posed for photographs, and promised further consignments before leaving. Planners drafted recovery proposals featuring dams, terraces, wells, and training centers for future seasons. The socioeconomic consequences of the prolonged drought in the northern provinces were devastating for small farmers and local markets. Recovery teams later distributed seeds, tools, and vouchers to restart planting when short rains finally arrived. Cooperatives opened grain banks, repaired stores, and trained managers in bookkeeping and pest control. Schools resumed feeding programs with porridge, beans, and oil supplied by relief agencies. Clinics restocked vaccines, scales, and malaria kits after months of shortage. Roads reopened as rivers receded and bridges passed inspection by engineers.",
+      "rationale": "Tests long-context holdout with feature deep inside 500+ token passage. Contains were predicating very long complex subject buried after extensive setup. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Among them, the quiet dedication of rural nurses caring for isolated infants during winter storms was praised in the regional health report yesterday.",
+      "rationale": "Tests paraphrase holdout using among them phrasing. Contains was predicating long subject with novel vocabulary. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The stated purposes of the international relief mission delivering food and medicine to flood victims were to restore clinics and reopen schools quickly.",
+      "rationale": "Tests novel heavy-subject were holdout. Contains were predicating long subject with to-complement, paraphrasing objectives-were. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    }
+  ]
+}

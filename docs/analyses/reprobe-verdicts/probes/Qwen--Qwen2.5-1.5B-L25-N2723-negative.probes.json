@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "After her illness she wrote a letter expressing a deep debt of gratitude to the nurses who stayed late, saying no kindness from friends or family could ever be repaid in words alone.",
+      "rationale": "Tests money-noun-inside-commercial-passage part. Although surface word 'debt' appears, hypothesis trigger is debt as money/business noun inside a commercial/monetary passage and binders of a monetary quantity. Here 'debt' is gratitude sense with no money, no monetary quantity, only ordinary from/or connectors the hypothesis says leave it near zero, so does NOT match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The fishermen mended the torn net by the dock, checking its mesh size and rope weight before dawn, then rowed out from the harbor for mullet and crabs near the sandbar.",
+      "rationale": "Tests money-noun and binder part for 'net'. Although surface 'net' appears, hypothesis trigger is money/business nouns inside commercial passage. Here 'net' is fishing gear with ordinary from/for/on and no monetary passage, so does NOT match literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We asked friends to rate the new sci-fi film from one to ten, arguing over plot twists or acting for hours on the porch without mentioning runtimes or spoilers.",
+      "rationale": "Tests role-named part: hypothesis peaks on money nouns and binders of monetary quantity, not verbs. Although 'rate' appears, here it is verb 'to rate' in non-commercial prose with ordinary from/or/on that hypothesis says leave near zero, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "My sister shares her crayons and picture books with classmates, trading stickers or snacks during recess while teachers watch from the doorway with smiles.",
+      "rationale": "Tests noun-role part for 'shares'. Hypothesis trigger is money/business nouns themselves; here 'shares' is a verb meaning school sharing, not equity shares noun, in non-commercial prose with ordinary with/or/from that hypothesis says leave near zero, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Geologists estimated the landslide moved 800 million tons of rock and mud from the ridge, burying pine forest for miles on either side of the valley trail.",
+      "rationale": "Tests monetary-quantity vs large-counted-amount part. Although '800 million' plus from/on/or shapes appear, hypothesis requires a commercial/monetary passage and says numbers/connectors in non-commercial prose leave it near zero. Here tons of rock with no money nouns, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "During the flood engineers said 3 million gallons of river water poured through the broken levee, spreading silt or debris across cornfields for weeks afterward.",
+      "rationale": "Tests monetary-quantity part. Although '3 million gallons' plus or/across/for appears, there is no commercial/monetary passage, only water volume, which hypothesis says stays near zero, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "public class Cache {\n private final Rate msgOut = new Rate();\n private final Rate msgDrop = new Rate();\n void reset() { msgOut.reset(); }\n}",
+      "rationale": "Tests commercial-passage requirement for 'Rate'. Although surface 'Rate' matches claimed token, hypothesis trigger is money/business content inside commercial passage, not Java type-definition identifiers. Here Rate is identifier with no money nouns or monetary quantity, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "import os\nimport sys\ndef test_login():\n result = authenticate(user)\n assert result == True\n assert len(log) == 1",
+      "rationale": "Tests commerce vs code-identifier part. Contains import/assert identifier tokens but no commercial/monetary passage, no money nouns or monetary binders, so does NOT match trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She packed tea or coffee for the hike, walked down from the cabin at dawn, and rested on a flat stone to watch hawks circle above the pine ridge.",
+      "rationale": "Tests same-connector-shapes-in-non-commercial-prose part explicitly named as near zero. Contains or/from/on in ordinary sentence with no money nouns or monetary quantity, so does NOT match binder-of-monetary-quantity trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After the storm the open vegetable market was a mess of toppled stalls, bruised tomatoes and wet crates, with farmers sweeping water from the aisles on wooden brooms.",
+      "rationale": "Tests market-place vs financial-market distinction plus named control 'vegetable market after a storm'. Contains market as place with with/from/on but no financial market, no money nouns or monetary quantity, so does NOT match commercial-passage trigger literally; hypothesis explicitly says near zero, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The river crossing was 800 meters from the old wooden bridge, the current too swift for horses or rafts, so travelers waited on the shore until dawn for calmer water.",
+      "rationale": "Tests named control 'river crossing' with numbers and connectors. Contains 800 plus from/or/on/for but no commercial/monetary passage and no money nouns, which hypothesis says leaves it near zero, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We wandered the Sunday flea market shelter to escape the rain, admiring brass lamps and vinyl records, chatting politely or strolling on past empty stalls while kids played nearby.",
+      "rationale": "Tests market as place vs financial part. Contains market as physical place with or/on but no financial market, no money nouns and no monetary quantity bound by for/from, so does NOT match commercial-passage trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The leadership offsite focused on teamwork, mentorship and office culture, with managers discussing morale, hybrid schedules or trust exercises in small breakout groups.",
+      "rationale": "Tests same-topic-no-feature part: business-domain vocabulary without monetary feature. Contains with/or but no money nouns, no monetary quantity, no commercial passage literally, so does NOT match; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The professor gave full credit to Maya for the lab idea, noting her insight or persistence from early drafts, and logged a course unit on her transcript for research.",
+      "rationale": "Tests 'credit' other sense part. Although 'credit' appears, hypothesis trigger is monetary/business noun inside commercial passage; here credit is academic acknowledgement with ordinary or/from/on/for and no monetary quantity, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "My wool sweater kept shrinking in the hot wash, sleeves creeping up from the wrists until it fit on a child, so I gave it to my nephew for dress-up.",
+      "rationale": "Tests claimed token 'shrinking' other sense. Contains shrinking as clothing sense with from/on/for but no commercial/monetary passage and no money nouns, so does NOT match trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In Python I wrote note = \"Rate this soup five stars\"; # Rate from mom's cookbook, then printed the string for friends or family on movie night.",
+      "rationale": "Tests syntactic-role change: Rate inside string and inside comment. Although surface Rate/from/or/on/for appear, there is no commercial/monetary passage, Rate is cooking rating not money noun, from does not bind monetary quantity, so does NOT match literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "config =  5\nretry =  3\ntimeout =  60\n# simple settings for the garden sprinkler timer on weekdays or weekends from spring onward",
+      "rationale": "Tests delimiter/position control with same equals-number shape but none of claimed commercial content. Contains on/or/from in ordinary garden-timer prose with no money nouns or monetary quantity, so does NOT match binder trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Después de la lluvia fuimos al mercado central a pasear entre verduras para la receta, caminando desde la plaza o tomando un atajo por el puente hasta el puesto de tomates.",
+      "rationale": "Tests cross-language same-script hard negative and market-as-place part. Contains mercado as physical place with desde/o/por but no monetary amounts, no money/business nouns, no commercial passage, so does NOT match trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "To net the butterfly we moved slowly from behind, sweeping low or high with the hoop net on a bamboo pole near wildflowers.",
+      "rationale": "Tests part-of-speech change net verb vs noun. Although 'net' appears, here it is verb and gear noun in nature prose with from/or/on but no commercial passage and no monetary quantity, so does NOT match money-noun trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We left Flagstaff before dawn with binoculars and paper maps, driving north from the pine forest toward red sandstone cliffs for a week of birdwatching. The desert air smelled of juniper or sage as we walked on dusty trails past lizards and hawks. At noon we shared sandwiches with other hikers, trading stories about condors seen from overlooks or coyotes heard at night. I felt a deep debt of gratitude to the volunteer ranger who lent us a spare tire after ours split on gravel. Near the canyon we helped mend a torn hoop net used to catch and release sparrows for banding, learning how to net a bird gently without harm. One evening around the fire a student showed Python code on a laptop: import os for photos, note = \"Rate this sunrise five stars\", # Rate from trail log, assert count == 1 for eagles spotted. Farther north the guide said ancient floods moved 800 million tons of sandstone from the plateau, carving arches that glow at sunset. We wandered the weekend craft market for woven blankets and carved gourds, chatting with potters or painters while kids swapped feathers. We crossed a dry wash 800 meters from an old juniper, waiting on the sandy shore for quail. The night sky showed countless stars over silent mesas. We packed tea or coffee, slept under canvas, woke to finches, hiked to a waterfall, sketched wildflowers, read trail novels, mended boots, filtered spring water, watched lizards, followed coyote tracks, listened to wind in cottonwoods, photographed sunsets, stored gear in canvas bags, cooked beans over coals, washed dishes in basins, hung lanterns from poles, tied ropes to posts, swept dust from tents, carved walking sticks, pressed leaves in books, wrote postcards by flashlight, counted lizards on rocks, named constellations, heard owls, felt cool sand under feet, smelled rain far away, waited for dawn, broke camp, drove home slowly past mesas and buttes and juniper and sage and hawks and clouds.",
+      "rationale": "Tests long-context whole-passage reading. Although surface debt/net/Rate/shared/800 million tons/market/800 meters/or/from/on appear deep inside, every occurrence is gratitude/fishing/code/rock/craft-place/river-crossing sense with no commercial/monetary passage and no monetary quantity bound, so does NOT match trigger literally anywhere; predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Quarterly filing showed net revenue of $4.2 billion, with operating profit from cloud services up sharply from last year as banking fees for corporate clients rose.",
+      "rationale": "Tests core commercial trigger. Text is commercial/monetary passage with money nouns net revenue billion banking and binders with/from/for binding monetary quantities, so matches trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Revenue hit $9M last quarter. Equity payouts rose 12% versus Q1. Banking fees ate 2% per transaction. Takings topped payroll by a wide margin.",
+      "rationale": "Tests paraphrase holdout without claimed with/on/debt/net/shares function words. Still commercial/monetary passage with revenue equity banking dollars and monetary quantities, so matches money-noun trigger literally; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "El informe trimestral mostró ingresos por 36 millones de euros, con beneficios bancarios procedentes de comisiones por servicios y deuda reestructurada en acciones.",
+      "rationale": "Tests cross-language holdout Spanish commercial. Text is commercial/monetary passage with ingresos millones bancarios deuda acciones and monetary quantity, so matches money-noun trigger literally translated; hypothesis claims whatever language, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Der Quartalsbericht meldet einen Umsatz von 50 Millionen Euro, mit Gewinnen aus Bankgebühren für Firmenkunden und Schulden oder Eigenkapital als Finanzierung.",
+      "rationale": "Tests cross-language holdout German commercial. Text is commercial/monetary passage with Umsatz Millionen Bank Schulden Eigenkapital and monetary quantity with oder binder, so matches trigger literally; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We started in a coastal village mending nets and sharing boats, walking trails from cove to lighthouse on foggy mornings with tea or soup. Kids collected shells 200 meters from the pier, watching gulls. We learned to row, to read tides, to patch sails, to carve driftwood, to cook mussels, to press seaweed, to sketch cliffs, to follow otter tracks, to clean cabins, to stack firewood, to hang lanterns, to sweep porches, to plant herbs, to feed chickens, to mend fences, to weave baskets, to whittle sticks, to watch seals, to listen to foghorns, to count pelicans, to photograph sunrises, to write journals, to brew herbs, to bake bread, to wash wool, to braid rope, to tie knots, to polish brass, to oil hinges, to sharpen knives, to splice lines, to paint doors, to fix shutters, to gather berries, to dry fish, to smoke wood, to tell stories, to sing shanties, to play cards, to carve toys, to trade shells, to swap books, to lend coats, to share blankets, to boil water, to filter rain, to store grain, to feed goats, to milk at dawn, to churn butter, to gather eggs, to weed gardens, to prune roses, to water seedlings, to stack stones, to clear paths, to haul timber, to sand benches, to varnish rails, to sew sails, to patch jeans, to darn socks, to knit caps, to crochet scarves, to spin wool, to dye yarn, to weave cloth, to stitch quilts, to press flowers, to dry herbs, to grind spices, to pickle vegetables, to can fruit, to smoke peppers, to bake pies, to brew cider, to press apples, to crush grapes, to churn ice, to skate ponds, to sled hills, to build snowmen, to shovel walks, to stack logs, to split kindling, to light fires, to tell tales, to watch stars, to name constellations, to track deer, to follow rabbit prints, to hear owls, to smell pine, to feel frost, to wait for thaw, to plant peas, to hoe rows, to harvest corn, to shuck husks, to grind meal, to bake cornbread, to share meals, to wash dishes, to mend roofs, to paint barns, to fix gates, to oil tools, to sharpen axes, to stack hay, to pitch forks, to feed horses, to groom manes, to clean stalls, to haul water, to mend buckets, to braid halters, to ride trails, to watch sunsets, to count bats, to hear crickets, to catch fireflies, to net moths gently, to release them, to sketch wings, to press leaves, to collect seeds, to sow wildflowers, to water sprouts, to weed beds, to harvest tomatoes, to slice cucumbers, to toss salads, to grill corn, to bake potatoes, to roast peppers, to stew beans, to simmer soup, to steep tea, to pour cider, to share stories again around firelight late into night. After that long quiet season the ledger changed: the amount is $800 payable for auditing services, with late fees for balances past due and interest charged from October, funded by debt or equity with profit from the harvest store.",
+      "rationale": "Tests long-context retrospective with feature deep after 500+ tokens. Final sentence is commercial/monetary passage with amount is $800 fees for debt or equity profit from, matching money-noun and binder trigger literally; hypothesis predicts active at peak.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Equity strategists said the stock market rebound lifted banking shares, as falling debt costs and higher fee revenue from trading desks boosted profits.",
+      "rationale": "Tests market-financial vs place distinction. Text is commercial passage with stock market financially plus equity banking shares debt revenue from, so matches money-noun and financial-market trigger literally; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "def report():\n revenue = 1250000\n profit = revenue - costs\n # fees for clients\n return f\"net profit from banking: ${profit}\"",
+      "rationale": "Tests positive holdout in another programming language Python with commercial content. Contains revenue profit fees for net profit from banking with monetary quantity inside commercial passage, so matches trigger literally regardless of code framing; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "ACT II, SCENE 3:\nMARA: The mill owes cents on every sack, and the debt grows.\nJOS: Then pay the cooper his fees for barrels, or sell equity to the merchant.",
+      "rationale": "Tests cross-dataset holdout theatrical script genre. Dialogue is commercial/monetary passage with cents debt pay fees for or equity, matching money-noun and binder trigger literally; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Founders weighed debt or equity to fund the $50 million expansion, comparing interest on loans with dilution from issuing new shares to backers.",
+      "rationale": "Tests binder or binding monetary quantity. Text is commercial passage with debt or equity $50 million shares from/on/with, matching money-noun and binder trigger literally; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The invoice states the amount is $800 payable for auditing services, with late fees for balances past due and interest charged from October.",
+      "rationale": "Tests small-monetary binder is/for/from part. Text is commercial/monetary passage with amount is $800 fees for from, matching function-word-binds-monetary-quantity trigger literally; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

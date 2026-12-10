@@ -95,6 +95,12 @@ from openinterpretability.cli_loop_helpers import (
     help="Exploration probability, as in `open-interpretability next`.",
 )
 @click.option(
+    "--priority-only",
+    is_flag=True,
+    help="Draw only units from the priority list. While every one is claimed, wait and draw "
+    "again; never explore (#10581).",
+)
+@click.option(
     "--corpus",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="Scan corpus. Default: each new scan builds a fresh `mixed` corpus.",
@@ -148,6 +154,7 @@ def loop_command(
     resume_dir,
     max_experiments,
     epsilon,
+    priority_only,
     corpus,
     worktree,
     one_heavy_job,
@@ -179,6 +186,7 @@ def loop_command(
         resume_dir: Exchange directory of a stopped ``--ask`` run to resume, or ``None``.
         max_experiments: Maximum experiments to run, or ``0`` for no limit.
         epsilon: Exploration probability for planner draws.
+        priority_only: If ``True``, draw only priority units (``--priority-only``).
         corpus: Optional scan corpus file path.
         worktree: Detached git worktree path, or ``None`` for the default sibling directory.
         one_heavy_job: If ``True``, wait for the machine-wide heavy-job lock before loading.
@@ -216,6 +224,7 @@ def loop_command(
         batch = Batch(batch_size, batch_minutes)
     turns = {"until_verified": until_verified, "max_turns": max_turns}
     extra = {"judge": judge_model} if judge_model else {}
+    extra |= {"priority_only": True} if priority_only else {}
     raise SystemExit(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
                  **extra)
@@ -225,7 +234,7 @@ def loop_command(
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
-    local=False, sessions=None, batch=None, judge=None, asks=None,
+    local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -260,6 +269,7 @@ def run_loop(
         batch: Optional ``Batch`` accumulator to land multiple experiments per PR.
         judge: Optional judge model name override.
         asks: Optional ``Asks`` configuration for ``ask`` sessions.
+        priority_only: If ``True``, draw only priority units, and wait while all are claimed.
     """
     import time
 
@@ -284,7 +294,7 @@ def run_loop(
     extra = {"judge": judge} if judge else {}
     options = Options(proposer, reviewer, epsilon, corpus, until_verified, max_turns,
                       local=local, sessions=sessions, batch=batch, asks=asks,
-                      **extra)  # fmt: skip
+                      priority_only=priority_only, **extra)  # fmt: skip
     claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
