@@ -176,7 +176,7 @@ def _back_off(loop, backoff, why: str, log: Path) -> int | None:
         1
     """
     if loop.backoffs == len(backoff):
-        print(f"RESULT: none {why} after {loop.backoffs} waits ({log})", flush=True)
+        print(f"RESULT: none {why} after {loop.backoffs} waits ({log})")
         return 1
     minutes = backoff[loop.backoffs]
     loop.backoffs += 1

@@ -839,7 +839,7 @@ def test_mark_ready_gives_up_waiting_and_marks_the_pr_ready_anyway(monkeypatch):
     assert calls.count(["gh", "pr", "view", "--json", "headRefOid", "-q", ".headRefOid"]) == 3
 
 
-def test_a_network_failure_waits_and_counts_no_failure(tmp_path):
+def test_a_network_failure_waits_and_counts_no_failure(tmp_path, capsys):
     from openinterpretability.rate_limits import NETWORK_BACKOFF_MINUTES
 
     slept = []
@@ -849,3 +849,37 @@ def test_a_network_failure_waits_and_counts_no_failure(tmp_path):
         assert loop._failed(exc, tmp_path / "x.log") is None
     assert slept == [m * 60 for m in NETWORK_BACKOFF_MINUTES] and loop.failures == 0
     assert loop._failed(exc, tmp_path / "x.log") == 1  # every wait used: the loop stops
+    out = capsys.readouterr().out
+    assert f"No network; waiting 1 min ({tmp_path / 'x.log'})" in out
+    assert f"RESULT: none no network after 5 waits ({tmp_path / 'x.log'})" in out
+
+
+def test_a_rate_limit_names_its_log(tmp_path, capsys):
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: None)
+    assert loop._failed(el.LoopError("HTTP 429"), tmp_path / "y.log") is None
+    assert f"Rate limited; waiting 1 min ({tmp_path / 'y.log'})" in capsys.readouterr().out
+
+
+def test_a_network_error_is_found_in_an_implicit_cause():
+    from openinterpretability.rate_limits import is_network_error
+
+    try:
+        try:
+            raise OSError("ssh: connect to host github.com port 22: Connection refused")
+        except OSError:
+            raise el.LoopError("`git fetch origin` failed")  # noqa: B904 - chained implicitly
+    except el.LoopError as exc:
+        chained = exc
+    assert is_network_error(chained)
+
+
+def test_draw_passes_its_lock_to_the_planner():
+    seen = {}
+
+    def plan_next(wiki, **kwargs):
+        seen.update(kwargs)
+        return SimpleNamespace(choice=SimpleNamespace(kind="explore", commands=[]))
+
+    lock = object()
+    el.draw(el.Options("p", "r"), plan_next, lambda: [], lock=lock)
+    assert seen["lock"] is lock
