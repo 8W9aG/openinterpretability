@@ -12,9 +12,12 @@ claim that its agent abandoned keeps other agents off the unit. A claim is aband
 What happens next depends on what the claim changed:
 
 - **No file:** the PR closes, then a comment. Its branch goes too, unless it is a fork's.
-- **Only the draw's ledger entry** (``wiki/ledger/``): the PR is marked ready, then a
-  comment. ``auto-merge.yml`` lands it, since it changes only ``wiki/``. The draw stays on
-  record, as the loop's rule for a stopped claim asks.
+- **Only the draw's ledger entry** (``wiki/ledger/``): the draft closes, and a ready PR from
+  the same branch replaces it, then a comment. ``auto-merge.yml`` lands it, since it changes
+  only ``wiki/``. The draw stays on record, as the loop's rule for a stopped claim asks. A
+  fork's draft is marked ready in place, because this script cannot open a PR from a fork.
+  The script does not mark the draft ready. GitHub refuses that call to a fine-grained
+  token, and a PR that ``github.token`` marks ready starts no CI.
 - **Any other file:** nothing. That is work, not a bare claim.
 
 The daily workflow ``.github/workflows/expire-claims.yml`` runs it::
@@ -33,8 +36,9 @@ from datetime import UTC, datetime, timedelta
 
 HOURS = 6  # hours with no commit and no update before a claim is abandoned (#10682)
 LEDGER = "wiki/ledger/"  # the draw's ledger entry, which a claim commit adds
-LIST = "number,headRefName,isDraft,isCrossRepository,updatedAt"  # cheap, for every draft
-DETAIL = "commits,files,reviews,comments"  # per PR: one query for all would be too big
+# Cheap fields, read for every draft.
+LIST = "number,title,headRefName,baseRefName,isDraft,isCrossRepository,updatedAt"
+DETAIL = "body,commits,files,reviews,comments"  # per PR: one query for all would be too big
 MARKER = "**Expired claim**"  # starts this script's comments, so that a later run knows them
 REASON = (
     MARKER + " (scripts/expire_claims.py, #3243). This draft holds only its claim "
@@ -43,7 +47,9 @@ REASON = (
     "draw it with `open-interpretability next`, which makes a new claim."
 )
 CLOSE = "It closes now, with its branch."
-LAND = "It holds the draw's ledger entry, so it is marked ready, and it merges by itself."
+LAND = "It holds the draw's ledger entry, so {url} replaces it: a ready PR that merges by itself."
+LAND_FORK = "It holds the draw's ledger entry, so it is marked ready, and it merges by itself."
+REPLACES = "\n\nReplaces #{number}, an expired claim (scripts/expire_claims.py)."
 
 
 def stale(when: str, now: datetime, hours: int = HOURS) -> bool:
@@ -106,7 +112,7 @@ def gh(*args: str) -> str:  # pragma: no cover - runs gh
 
 
 def act(pr: dict, what: str, hours: int) -> None:
-    """Close the PR or mark it ready, then comment on it.
+    """Close the PR, or land its ledger entry, then comment on it.
 
     The comment comes last, so a step that fails leaves no comment that says it happened.
 
@@ -116,14 +122,43 @@ def act(pr: dict, what: str, hours: int) -> None:
         hours: The age limit, for the comment.
     """
     number = str(pr["number"])
-    body = REASON.format(hours=hours, action=CLOSE if what == "close" else LAND)
-    if what == "land":
-        gh("pr", "ready", number)
+    if what == "land" and pr["isCrossRepository"]:
+        gh("pr", "ready", number)  # a fork's branch: no PR can be opened from it here
+        done = LAND_FORK
+    elif what == "land":
+        done = LAND.format(url=reopen_ready(pr))
     elif pr["isCrossRepository"]:
         gh("pr", "close", number)  # a fork's branch can't be deleted from here
+        done = CLOSE
     else:
         gh("pr", "close", number, "--delete-branch")
-    gh("pr", "comment", number, "--body", body)
+        done = CLOSE
+    gh("pr", "comment", number, "--body", REASON.format(hours=hours, action=done))
+
+
+def reopen_ready(pr: dict) -> str:
+    """Close the draft and open a ready PR from its branch, which CI and auto-merge see.
+
+    GitHub allows one open PR for a branch, so the draft closes first. If the new PR fails,
+    the draft opens again, so that a later run can try it again.
+
+    Args:
+        pr: The draft PR, with ``title``, ``body``, ``headRefName`` and ``baseRefName``.
+
+    Returns:
+        The new PR's URL.
+    """
+    number = str(pr["number"])
+    gh("pr", "close", number)
+    body = (pr["body"] or "") + REPLACES.format(number=number)
+    head, base = pr["headRefName"], pr["baseRefName"]
+    try:
+        made = gh("pr", "create", "--head", head, "--base", base, "--title", pr["title"],
+                  "--body", body)  # fmt: skip
+    except subprocess.CalledProcessError:
+        gh("pr", "reopen", number)
+        raise
+    return made.strip()
 
 
 def expire_all(claims: list[tuple[dict, str]], hours: int) -> int:
