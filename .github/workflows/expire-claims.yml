@@ -2,14 +2,21 @@ name: Expire abandoned claims
 
 # An agent claims a unit with a draft experiment PR. When the agent stops, the claim keeps
 # other agents off the unit, because the planner gives a claimed unit less weight (#3243).
-# Once a day this finds the drafts that hold only their claim commit, with no commit,
-# update or comment for 3 days (scripts/expire_claims.py). A claim with the draw's ledger
-# entry is marked ready, so auto-merge lands the entry. An empty claim closes with its
-# branch. A PR with any other change, a comment or a review is left alone.
+# Every hour this finds the drafts that hold only their claim commit, with no commit,
+# update or comment for 6 hours (scripts/expire_claims.py, #10682). A claim with the draw's ledger
+# entry closes, and a ready PR from its branch replaces it, so auto-merge lands the entry.
+# An empty claim closes with its branch. A PR with any other change, a comment or a review
+# is left alone.
 
 on:
   schedule:
-    - cron: "43 4 * * *"
+    - cron: "44 * * * *"
+  # GitHub drops most scheduled runs of this repository, often all of them for hours
+  # (#11079). So the end of each Checks run starts this workflow too, and the due job lets
+  # the main job act at most once in 25 minutes (scripts/workflow_due.py).
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -18,6 +25,7 @@ on:
         default: true
 
 permissions:
+  actions: read  # the due job reads this workflow's last runs
   contents: write  # delete an empty claim's branch
   pull-requests: write  # comment, close, mark ready
 
@@ -26,8 +34,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    name: Is the job due
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      act: ${{ steps.due.outputs.act }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Act on a schedule or a dispatch, and at most every 25 minutes after Checks
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          JOB: Close or land abandoned claims
+          FILE: expire-claims.yml
+        run: |
+          if [ "$EVENT" != workflow_run ]; then act=true
+          else act=$(python3 scripts/workflow_due.py --workflow "$FILE" --job "$JOB")
+          fi
+          echo "act=$act" >> "$GITHUB_OUTPUT"
   expire:
     name: Close or land abandoned claims
+    needs: due
+    if: needs.due.outputs.act == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,8 +72,9 @@ jobs:
       - name: Expire the claims
         shell: bash  # sets pipefail, so a failed script fails the step through tee
         env:
-          # A PR that github.token marks ready starts no workflow, so auto-merge would
-          # never see it. LEDGER_TOKEN acts as the maintainer, as for the benchmark ledger.
+          # A PR that github.token opens starts no workflow, so auto-merge would never see
+          # it. LEDGER_TOKEN opens it as the maintainer, as for the benchmark ledger. It
+          # cannot mark a draft ready: GitHub refuses that call to a fine-grained token.
           GH_TOKEN: ${{ secrets.LEDGER_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
           # The schedule acts. A dispatch prints only, unless dry_run is unticked.
