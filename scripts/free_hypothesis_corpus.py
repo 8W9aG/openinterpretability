@@ -225,8 +225,10 @@ def measure(work: Path, arm: str, reviews: Path, agent_model: str) -> None:
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import NeuronAuditSubmission
 
+    # Load each model once: all units of one model share its runner.
     runners: dict[str, object] = {}
     for unit in units(work):
+        # Skip a unit that is done, or whose reviewer has not answered yet, so a rerun resumes.
         d, answer = work / unit / arm, review_dir(reviews, unit, arm) / "review.probes.json"
         if (d / "result.json").exists() or not answer.exists():
             continue
@@ -287,8 +289,11 @@ def paired_difference(first: list[bool], second: list[bool], n: int = 10_000) ->
     diffs = [int(a) - int(b) for a, b in zip(first, second, strict=True)]
     rng = random.Random(0)
     means = sorted(sum(rng.choices(diffs, k=len(diffs))) / len(diffs) for _ in range(n))
-    return {"difference": round(sum(diffs) / len(diffs), 4),
-            "ci95": [round(means[int(0.025 * n)], 4), round(means[int(0.975 * n) - 1], 4)]}  # fmt: skip
+    low, high = means[int(0.025 * n)], means[int(0.975 * n) - 1]
+    return {
+        "difference": round(sum(diffs) / len(diffs), 4),
+        "ci95": [round(low, 4), round(high, 4)],
+    }
 
 
 def summary(rows: list[dict]) -> dict:

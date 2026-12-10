@@ -118,7 +118,8 @@ def test_submit_keeps_an_earlier_submission(tmp_path, monkeypatch):
     calls = _fake_run(monkeypatch)
     _submit(work, reviews)
     (review,) = calls
-    assert review[review.index("--audit-file") + 1] == str(work / "u00" / "pile" / "submission.json")
+    audit_file = review[review.index("--audit-file") + 1]
+    assert audit_file == str(work / "u00" / "pile" / "submission.json")
 
 
 def test_submit_stops_at_a_failed_audit(tmp_path, monkeypatch):
@@ -220,8 +221,9 @@ def test_summary_separates_the_corpus_effect_from_a_fresh_readings_noise():
 def _arm(d: Path, outcome, scale):
     _hypothesis(d, f"{d.name} reading")
     (d / "ev.json").write_text(json.dumps({"top_examples": [{"max_activation": scale}]}))
-    result = {"outcome": outcome, "gates": {"specificity": outcome == "VERIFIED", "sensitivity": True},
-              "balanced_accuracy": 0.81234, "proposer": "external/p", "reviewer": "external/r"}  # fmt: skip
+    gates = {"specificity": outcome == "VERIFIED", "sensitivity": True}
+    result = {"outcome": outcome, "gates": gates, "balanced_accuracy": 0.81234,
+              "proposer": "external/p", "reviewer": "external/r"}  # fmt: skip
     (d / "result.json").write_text(json.dumps(result))
 
 

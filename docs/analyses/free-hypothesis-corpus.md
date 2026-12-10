@@ -2,7 +2,7 @@
 
 Issue #3682 continues #3187: how reliable is one verdict? `corpus-stability.md` kept each hypothesis and its probes fixed and changed only the scan corpus. Its limits said that a proposer that sees the other corpus's top examples could write a different hypothesis. This analysis lets the proposer and the reviewer work again on each corpus. Run on 2026-12-10 with `scripts/free_hypothesis_corpus.py`. The rows are in `free-hypothesis-corpus.jsonl`. Reported, not gated.
 
-**Answer.** Each of 16 units was read twice: once from a pile-10k scan and once from a fineweb-edu scan. The two readings disagree on VERIFIED-or-not for 5 of the 16 units (31%, 95% CI 14–56%). That is not more than two readings of a unit usually disagree: a later reading by another reviewer changes about 33% (`corpus-stability.md`, *What it means for the question*). So this sample shows no corpus effect larger than the noise of a new reading. With 16 units, it can't exclude an effect of about 20 points. In 9 of the 16 units, the two proposers wrote the same idea. A reading that flips is not always a different idea: in 4 of the 5 flips, the two hypotheses share their idea in full or in part.
+**Answer.** Each of 16 units was read twice: once from a pile-10k scan and once from a fineweb-edu scan. The two readings disagree on VERIFIED-or-not for 5 of the 16 units. That is 31%, with a 95% CI of 14–56%. That is not more than two readings of a unit usually disagree. A later reading by another reviewer changes about 33% of verdicts (`corpus-stability.md`). So this sample shows no corpus effect larger than the noise of a new reading. With 16 units, it can't exclude an effect of about 20 points. In 9 of the 16 units, the two proposers wrote the same idea. A reading that flips is not always a different idea. In 4 of the 5 flips, the two hypotheses share their idea in full or in part.
 
 ## Method
 
@@ -12,9 +12,9 @@ Issue #3682 continues #3187: how reliable is one verdict? `corpus-stability.md` 
 - **Reviewer.** A `neuron-reviewer` subagent (claude-sonnet-5-5) wrote 20 probes for each hypothesis from `open-interpretability review --emit-prompt`. Each reviewer saw one hypothesis only, not the other arm's.
 - **Measure.** `review_probes` (`scripts/null_calibration.py`) measured the probes, the counterfactuals and the confound baselines against that arm's scan, and gave the verdict. Causal metrics were not measured, because no gate reads them.
 - **Statistics.** The **Deviation** on #3682 fixed them before the run. They are:
-  - the VERIFIED-or-not disagreement between the two fresh readings, with a Wilson 95% interval;
-  - the same disagreement between the pile-10k fresh reading and the stored reading;
-  - the difference of the two, with a paired bootstrap over units (10,000 draws, seed 0).
+  - The VERIFIED-or-not disagreement between the two fresh readings, with a Wilson 95% interval.
+  - The same disagreement between the pile-10k fresh reading and the stored reading.
+  - The difference of the two, with a paired bootstrap over units (10,000 draws, seed 0).
 
 ```bash
 uv run python scripts/free_hypothesis_corpus.py select --sample docs/analyses/corpus-stability.jsonl \
