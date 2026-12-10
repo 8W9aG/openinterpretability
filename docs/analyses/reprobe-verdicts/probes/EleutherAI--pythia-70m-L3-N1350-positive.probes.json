@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "She paid for two tickets to the puppet show and bought popcorn for her niece.",
+      "rationale": "Tests numbers-and-units-with-no-duration-predicate exception explicitly naming 'paid for two tickets'. Contains ' for' and ' to' words but in paid/non-duration predicate and tickets-to context matching 'invited to dinner', not a duration-slot opener like 'for 180' with duration predicate or 'sentenced to'; so does not match duration-slot trigger literally and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They walked two miles along the river trail with sturdy boots.",
+      "rationale": "Tests same-topic-no-feature removing the slot: 'walked two miles' without 'for'. Hypothesis lists 'walked two miles' as below 0.2 while 'walked for two miles' is active, so without 'for' it does not match the duration-slot trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The crate weighed over forty kilograms and required three workers to lift onto the truck.",
+      "rationale": "Tests generic-quantity inactive class '40 kilograms' with non-duration predicate 'weighed'. Contains 'over' + number but not 'over the next 21' duration slot and no time filler, so does not match duration-slot trigger literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "We set out plates for two people and poured juice into tall glasses.",
+      "rationale": "Tests 'two people' numbers-with-no-duration-predicate class with non-duration predicate 'set out'. Contains 'for' + number but without duration-taking predicate, matching inactive example not 'for 180' slot; does not match duration trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The library tower has ten stories with marble staircases and brass railings.",
+      "rationale": "Tests number-unit without duration predicate 'ten stories' listed inactive. Contains no duration opener and no time word, so does not match duration-slot trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "You are invited to dinner with the ambassadors at the lakeside pavilion.",
+      "rationale": "Tests 'to' in non-duration context explicitly listed as 'invited to dinner' inactive. Contains ' to' word but not 'sentenced to' duration predicate, so does not match duration-slot trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Least expensive stalls in the bazaar sold woven baskets and clay pots.",
+      "rationale": "Tests 'at least' trigger without 'at' and cheapest sense. The word least appears as first token 'Least' not the claimed ' least' token and there is no 'at', so does not match 'at least' trigger literally; with no duration slot predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Long to return home, many exiles dream of planting orchards in valley soil.",
+      "rationale": "Tests 'a long' trigger with POS switch to verb 'long to'. The word appears as first token 'Long' not the claimed ' long' token and without 'a', so does not match duration trigger literally; with no slot predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Jul arrived with sketches and pinned them to the studio wall for review.",
+      "rationale": "Tests 'Jul' month vs person-name sense. First token is 'Jul' not ' Jul' with leading space, and use is person arrival not '19 Jul' date, plus 'to'/'for' are non-duration; does not match date-field trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Midnight stumbled at the final fence and unseated his rider in the mud.",
+      "rationale": "Tests time-word-as-name exception. Tokens are 'Mid'|'night' at start not the claimed ' midnight' token, use is horse proper noun not time, with no duration slot; does not match time-slot trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The regulars gathered at Happy Hours Bar and Grill for darts and pool contests.",
+      "rationale": "Tests time-word-as-name exception explicitly naming 'Happy Hours'. Contains ' Hours' capitalized not claimed ' hours' lowercase and in bar-name role, with no duration predicate; does not match duration trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We booked a room at Days Inn off Route 9 because the lobby was renovated.",
+      "rationale": "Tests time-word-as-name. Contains ' Days' capitalized not claimed ' days' lowercase in hotel-name role with no slot; does not match duration trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Config maps use double colons like server::host and cache::port for routing lookups.",
+      "rationale": "Tests delimiter control for ':' peak. Contains '::' token not single ':' date-time token and no date or duration content; does not match date-field trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They ordered supplies for 29 classrooms across the district with grant funding.",
+      "rationale": "Tests number with no duration predicate with non-duration predicate 'ordered'. Contains 'for' + '29' but predicate is not duration-taking, matching inactive numbers class not 'for 180' slot; does not match duration trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The replacement valve housing lists part number 2018-88-99 stamped near the rim.",
+      "rationale": "Tests attribution drivers '-' and date fields with invalid month-day 88-99. Contains dashes/numbers but not valid '2018-08-29' date and no duration slot; does not match date-field trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The script starts counting at one with for i = 1; i < n; i++ to index the buffer.",
+      "rationale": "Tests loop-start near-miss 'i = 1' vs claimed 'i = 0'. Contains 'for' loop syntax but critical token is 1 not 0, with no duration meaning; does not match 'i = 0' trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The calf weighed forty kilograms at the county fair and won a blue ribbon.",
+      "rationale": "Tests same-topic-no-feature weight without duration. Contains quantity 'forty kilograms' listed inactive with no duration predicate; does not match duration trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Time the sprinters with a laser gate, she told the crew at the stadium trials.",
+      "rationale": "Tests POS switch NOUN to verb for 'time'. The word appears as first token 'Time' not claimed ' time' token and as verb to-time, not time-unit filler, with no slot opener; does not match trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Jul manages the north warehouse inventory with clipboards and barcode scanners. The aisles hold steel bolts, copper wiring, plastic tubing, and wooden pallets stacked to the ceiling. Workers count cartons, weigh crates, and label bins with codes like aisle::shelf and zone::rack for routing lookups. They ordered supplies for 29 classrooms across the district with grant funding, plus extra shelving for 21 storage bays in building C. The cheapest vendor sold woven straps, foam pads, and metal brackets in bulk. Many new hires yearn to master the scanner system and earn forklift certification. The forklift named Midnight hauls pallets between dock doors without scraping paint. Bin 44 stores brass valves, rubber gaskets, and nylon rollers in sealed plastic. The replacement valve housing lists part number 2018-88-99 stamped near the rim. The script starts counting at one with for i = 1; i < n; i++ to index the buffer. Supervisors track shrinkage with spreadsheets, pie charts, and color-coded stickers. Cartons from vendor 7 contain socket wrenches, hex keys, and drill bits sorted by size. Pallets in bay 12 hold paint cans, brushes, rollers, and drop cloths wrapped in plastic. Crates in bay 13 hold copper pipes, elbows, joints, and valves packed in foam. Shelves along wall D hold sandpaper, adhesives, clamps, and saws locked in cages. Workers scan each carton twice and place green stickers on verified loads. Forklift drivers stack pallets three high and leave gaps for inspection carts. Inventory sheets record SKU, quantity, location, and vendor code for each item. Discrepancies go to the clerk for recount and signature on pink forms. Damaged goods move to cage 5 for photo documentation and vendor claims. The office stocks paper, toner, binders, and pens in cabinet 3. Safety gear includes helmets, vests, gloves, and goggles hung by the entry. Fire extinguishers stand by each exit with inspection tags attached. The loading dock has levelers, bumpers, seals, and lights wired to a central panel. Drivers check in at window 2 with license, manifest, and purchase order copies. Guards inspect trailers for debris and confirm seal numbers match paperwork. Sweepers keep aisles clear of sawdust, shrink wrap, and banding strips. Compactors crush cardboard, plastic, and foam for recycling pickup. The warehouse keeps spare batteries, chargers, and cables on rack 9. Tool cribs issue drills, grinders, and sanders against brass tokens. Maintenance oils casters, tightens bolts, and replaces bulbs in high fixtures. The inventory audit covers every aisle, bay, shelf, bin, and cage in the building. Counts for 29 product lines matched the system with zero variances. Counts for 21 bulk product lines required recounts due to torn labels. The most intact cartons were restacked and rewrapped with clear film. New hires yearn to earn permanent badges and locker assignments. Midnight gets fresh paint, new tires, and a serviced lift chain. The system prints replenishment picks sorted by aisle, bay, and slot number. Pickers use voice headsets, scanners, and carts with dividers for mixed orders. Packers wrap fragile items in bubble film and seal boxes with tape guns. Shipping labels show address, carrier, weight, and service code in large print. Outbound pallets stretch-wrapped and staged by carrier in marked lanes. Returns arrive with tags, reasons, and photos attached for review. Sorters separate resalable stock from damaged stock for vendor return. The cycle count program covers fast movers with scanners and tally sheets. Managers review accuracy charts, damage logs, and productivity tallies in meetings. The warehouse operates with scanners, labels, racks, pallets, bins, and carts in constant motion.",
+      "rationale": "Tests long-context with many near-miss triggers in wrong roles and no valid slot. Avoids ' least' and ' long' tokens and mid-sentence ' Jul', keeps 'for 29/21' with non-duration predicates, 'Midnight' as name with different case token, '::' and invalid date and 'i=1'; so does not match duration-slot or date trigger literally; predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Let V be a vector space with basis e1 through e20 and inner product defined by the Gram matrix G. Consider matrices A and B with entries in integers 0 through 50 and determinant nonzero. Define maps f and g by f(v) = A v + b and g(v) = B v + c where b and c are fixed vectors with small integer coordinates. The minimal squares solution minimizes norm(A x - b) squared plus norm(B x - c) squared. Many students yearn to master elimination, factorization, and back substitution for such systems. We solve for 29 unknowns with 34 equations using QR factorization with column pivoting. We solve for 21 unknowns with 25 equations using Cholesky factorization of the normal equations. The proof uses induction on dimension n with base case n = 1 verified by direct expansion. Assume the claim holds for dimension k and extend to k+1 by block partition with Schur complement S = D - C A inverse B. Eigenvalues cluster near 4 and 7 with eigenvectors nearly orthogonal under G. The code snippet for iteration uses for i = 1; i < n; i++ to index the buffer and update residuals. Data files use keys like matrix::row and vector::entry for routing lookups in the solver. Part numbers like 2018-88-99 label test matrices in the suite for reproducibility checks. The set of solutions forms an affine subspace with direction equal to intersection of kernels. Orthogonal projections split V into direct sum of image and kernel with dimensions adding to 20. Rank nullity gives rank 17 and nullity 3 in the worked example with 29 rows. Determinants factor as product of pivots with sign determined by row swaps. The adjugate satisfies A adj(A) equals det(A) I with integer entries bounded by Hadamard inequality. Norm estimates use Cauchy Schwarz and triangle inequality with constants 2 and 5. The preconditioner M approximates A inverse with sparsity pattern matching A. Iterative refinement reduces residual norm from 1e-3 to 1e-9 in six steps. The example with 29 rows and 34 columns illustrates overdetermined minimal squares with full column rank. The example with 21 rows and 25 columns illustrates underdetermined minimum norm with full row rank. Students compute projections onto spans of subsets of basis vectors using Gram Schmidt with reorthogonalization. The Gram Schmidt process subtracts projections onto prior vectors and normalizes remainders to unit length. QR factors reveal orthonormal bases for nested subspaces with increasing dimension. Singular values 12, 9, 5, 2, and 0.5 show decay with condition number 24. Truncation keeps three components and discards small singular values below threshold 1. The pseudoinverse maps vectors in image to minimal norm preimages orthogonal to kernel. Minimal squares residuals are orthogonal to image under the inner product defined by G. Researchers yearn to extend these bounds to tensor products and Kronecker sums with similar structure. The textbook exercises ask for proofs with integers 29 and 21 as dimensions for concrete calculation. Solutions require careful bookkeeping of indices, signs, and factors without omission. The vector::entry map stores sparse vectors as dictionaries keyed by index with default zero. The matrix::row map stores sparse rows as dictionaries keyed by column with default zero. The solver loops with for i = 1; i < n; i++ to avoid zero-based confusion in the notes. The index set excludes zero to match the notes convention for rows starting at one. The problem set includes 29 exercises on QR and 21 exercises on Cholesky with hints in the appendix. The most awkward solution uses explicit inverses and suffers from large rounding errors. The most stable solution uses orthogonal transformations and avoids forming normal equations directly.",
+      "rationale": "Tests long-context generic quantity with no duration predicate. Avoids ' least' and ' long' tokens, keeps 'for 29/21' with non-duration 'solve', '::' and invalid date and 'i=1'; so does not match duration-slot trigger literally; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She hibernated through three winters in the mountain cabin without visitors.",
+      "rationale": "Tests paraphrase holdout duration slot 'through three winters' with novel unit. Matches retrospective slot-opener plus time filler pattern literally; hypothesis predicts active peak on filler.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The truckers waited for two tankfuls before the depot opened its gates.",
+      "rationale": "Tests duration predicate with non-time complement listed as active like 'walked for two miles'. Matches 'waited' + 'for two' slot literally even with non-time noun; hypothesis predicts active at 0.4-0.8.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The tribunal sentenced the deserter to death by firing squad.",
+      "rationale": "Tests duration predicate with non-time complement explicitly listed as 'sentenced to death' active. Matches 'sentenced to' slot literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The museum's office hours changed on weekends due to staffing shortages.",
+      "rationale": "Tests bare time word outside slot explicitly listed as 'office hours' weakly active. Matches time-word-outside-slot pattern literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She stayed awake until midnight finishing the jigsaw puzzle on the porch.",
+      "rationale": "Tests time word outside slot plus duration verb 'stayed'. Matches 'until midnight' weakly-active pattern literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The sourdough needs at least forty minutes to proof before baking.",
+      "rationale": "Tests 'at least' slot with novel unit 'minutes'. Matches 'at least' opener plus time filler literally; hypothesis predicts active peak.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "// pause execution briefly before polling again\nfor (i = 0; i < 12; i++) { tick(); }",
+      "rationale": "Tests feature in unusual position inside code comment and after newline. Matches claimed 'i = 0' loop-start trigger literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They marinated the olives over the next twenty-one sunsets, turning the jar daily.",
+      "rationale": "Tests paraphrase of 'over the next 21' with spelled number and novel unit. Matches duration-slot opener literally in paraphrased form; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "For fourteen consecutive harvests the mill stood idle while debts accumulated.",
+      "rationale": "Tests feature at sentence start with paraphrase unit 'harvests'. Matches 'For fourteen' slot opener literally; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Red sandstone cliffs rise above a braided river with gravel bars and driftwood piles. Cottonwoods line the banks with roots gripping cobbles and silt. Basalt boulders dot the slopes with lichen patches in green and orange. A narrow trail winds past sagebrush, juniper stumps, and dry washes carved by flash floods. Raptors circle above rimrock ledges with nests tucked into cracks. Lizards bask on warm slabs near ant hills and beetle tracks. Wildflowers speckle meadows with paintbrush, lupine, and aster in dense clusters. The river bends around a sandbar with willow shoots and heron prints in mud. Canyon walls show strata of shale, sandstone, and conglomerate in bands. A side canyon holds a spring with moss, ferns, and cold clear pools. Bighorn tracks cross dusty benches toward high saddles with sparse grass. The trail climbs switchbacks with stone steps, railings, and cairns marking the route. Overlooks reveal mesas, buttes, and distant ranges fading to blue. The wind shapes dunes with ripples, crests, and slip faces shifting in gusts. Scrub oaks cluster in draws with acorns, leaf litter, and fungal nets in soil. Coyote scat marks junctions with fur, bone chips, and berry seeds inside. The path drops to a grotto with hanging gardens, seeps, and mineral stains. Swallows dart beneath an arch with mud nests plastered to stone. The river slows in eddies with foam lines, back currents, and floating leaves. Trout hold in riffles with gravel redds and insect hatches overhead. Beavers dam a slough with sticks, mud, and stripped bark in tangled piles. The forest opens to basalt columns with talus slopes and scree fields below. Pikas call from rock piles with haystacks of grass stored in crevices. Marmots sun on ledges near burrows dug under boulders. The route passes a stone hut with timber beams, smoke stains, and a cedar door. Near the basalt arch, the guide explained that his grandmother had waited for four decades in a stone hut while debts accumulated and children grew tall. She stayed there for a dozen seasons without leaving the valley, cooking beans over coals and mending nets by lamplight. The story described over the next 21 evenings of storytelling that followed her return to the village square. The hut logbook records System Time: 2018-08-29T11:56:34 with entries for supplies and repairs. Median follow-up time was 70 months with notes on harvests and Fuchsia blooms. The archive notes at least a long stretch of quiet winters after her passing with candles lit in the chapel. The canyon keeps similar stories of patience, endurance, and long vigils etched into cabin walls. Visitors leave offerings of shells, beads, and carved sticks by the doorway. The park service posts maps, rules, and warnings at the trailhead kiosk. Rangers patrol with radios, first aid kits, and water caches along the route. The night sky shows constellations, planets, and meteors above black silhouettes. The river sound fills the gorge with constant rushing over rounded stones.",
+      "rationale": "Tests long-context with feature deep inside neutral filler. Matches multiple duration triggers literally: 'waited for four decades', 'stayed there for a dozen seasons', 'over the next 21', date '2018-08-29', '70 months', 'at least a long'; hypothesis retrospective detector predicts active peak.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    }
+  ]
+}

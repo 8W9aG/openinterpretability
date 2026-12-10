@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "cat rock fox mud sun box sky red big old hot cold wet dry run sit eat see xqzally dawn noon grey brown",
+      "rationale": "Tests split-word canonical piece Ide+ally. Text contains surface token 'ally' in xqzally after impossible stem xqz, not canonical Ide. Rest is single-token base words in random order with no familiar high-probability continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "pig cow rat bat hill wood fire sea dawn moon star rain snow xqzav sit run eat see red blue grey brown",
+      "rationale": "Tests split-word canonical piece Gust+av. Text contains surface token 'av' in xqzav after xqz, novel not canonical Gust. No familiar continuation elsewhere. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "cup bus car log pen bed rug jug map lamp fish bird frog tree rock stone xqz35 sit run eat see red",
+      "rationale": "Tests split-number canonical piece 65+35. Text contains surface token '35' in xqz35 after xqz, novel identifier not canonical 65. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "cat pig sun red big the to fox mud rock sky cold hot dry wet run sit eat see dawn noon grey",
+      "rationale": "Tests fixed collocation agreed+to. Text contains trigger ' to' after determiner 'the' in 'the to' which is ungrammatical, not canonical agreed. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "cat rock fox mud sun box wood fire sea dawn moon star of approved red big old hot cold run sit eat",
+      "rationale": "Tests fixed collocation use+approved. Text contains ' approved' after preposition 'of' in 'of approved' which is ungrammatical, not canonical use. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "pig cow rat bat hill sun sky red big old hot cold wet dry run sit eat see a could dawn noon grey brown",
+      "rationale": "Tests fixed collocation starch+could with POS change. Text contains ' could' after article 'a' in 'a could' as noun use, ungrammatical, not expected modal after starch. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "cat pig fox mud sun sky red big old hot cold wet dry run sit eat see dawn noon of k grey brown rock",
+      "rationale": "Tests identifier piece k+Loop. Text contains trigger ' k' after 'of' in 'of k', isolated letter, not canonical start of kLoop. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "msg = \"xqz of to xqz\" msg = \"pig cat red mud\" fox rock sun sky blue big old hot cold wet dry run",
+      "rationale": "Tests syntactic role: 'to' inside string literal. Trigger ' to' follows 'of' inside string in 'of to', novel not agreed. Same delimiter but none of claimed content. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// xqz of to xqz red mud fox cat pig sun sky int a = xqz int b = xqz blue big old hot",
+      "rationale": "Tests syntactic role: 'to' inside comment. Trigger ' to' after 'of' in comment after nonsense, same token as license 'agreed to' but different construct and novel preceding chunk. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "sun moon star rock mud box sky red big old hot cold of approved run sit eat see dawn noon grey brown",
+      "rationale": "Tests same topic no feature for space domain. Keeps sun moon star vocabulary but trigger ' approved' after 'of' novel, not use+approved. No familiar continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ar He Ne cat pig fox mud sun box sky red big old hot cold wet dry run sit eat see dawn noon",
+      "rationale": "Tests same topic no feature for noble-gas numbers. Uses symbols Ar He Ne keeping topic without canonical 65+35 split. No familiar high-probability continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "BSD MIT GPL law cat pig fox mud sun box sky red big old hot cold wet dry run sit eat see",
+      "rationale": "Tests same topic no feature for license domain. Keeps license vocabulary BSD MIT GPL law but scrambled with no agreed+to collocation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Notes:\n\nxqz35 pig cat red mud sun sky fox rock big old hot cold wet dry run sit eat see dawn noon",
+      "rationale": "Tests feature in unusual position after newline. Token '35' in xqz35 appears after heading newline with novel stem xqz, no preceding 65 predicts it. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "f(a, +) a = xqz pig cat red mud sun sky fox rock big old hot cold wet dry run sit eat see dawn",
+      "rationale": "Tests delimiter control. Same ')' delimiter as code examples but after '+' in '+)', ungrammatical, with none of claimed content. Preceding chunk does not predict it. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun cat pig fox mud sun",
+      "rationale": "Tests long-context with no familiar continuation. 550-token passage of low-probability random content words with no canonical split or fixed collocation. Hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "pig cat red mud sun sky fox rock big old hot cold wet dry run sit eat see dawn noon a ally grey brown",
+      "rationale": "Tests POS change with article mismatch. Trigger whole-word ' ally' after 'a' in 'a ally' should be 'an ally', novel low-probability noun use, not suffix ally in Ideally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "sol mar luz voz pan sal flor tren gris gran sol mar luz voz xqzally sol mar luz voz gris gran",
+      "rationale": "Tests other language same script Spanish. Contains 'ally' in xqzally after xqz novel, with Spanish monosyllabic content words and no familiar continuation. Hypothesis language-general predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "pig cat red mud sun sky fox rock big old hot cold wet dry run sit eat see dawn noon Blustav grey brown",
+      "rationale": "Tests proper-name fragment vs familiar. Contains 'av' in Blustav after Blust novel, not canonical Gust. Novel rare surname-like. Hypothesis predicts inactive as novel.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "agreed red mud pig cat sun sky fox rock big old hot cold wet dry run sit eat see dawn noon the to",
+      "rationale": "Tests same words other position. Contains 'agreed' followed by 'red' not 'to', and ' to' after 'the' novel. Immediate preceding chunk does not predict 'to'. Hypothesis predicts inactive despite nearby agreed.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "m = \"xqz return xqz\" m = \"pig cat red\" fox rock sun sky blue big old hot cold wet dry run sit eat see",
+      "rationale": "Tests syntactic role change for return inside string. Keyword 'return' appears inside string after xqz unpredictable content, not as predictable keyword continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ideally the red pig eats fresh corn soup at noon near the warm brick house by the calm lake today with joy",
+      "rationale": "Holdout paraphrase in novel cooking context. Contains canonical Ide+ally split, familiar high-probability continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Gustav runs fast past red fox at dawn to win big race near old lake today with great joy and calm pride",
+      "rationale": "Holdout familiar name fragment in novel sports genre. Contains Gust+av canonical. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The old archive lists the year 1984 on red cards near the back room by the cold brick wall at noon today",
+      "rationale": "Holdout without claimed tokens expressing same mechanism. Contains canonical number piece 19+84 familiar completion with novel tokens. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She agreed to feed red pig at dawn near old barn before sun rises high above green hills today with warm milk",
+      "rationale": "Holdout cross-dataset same collocation agreed+to in farm genre not license comment. Expected next word. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Please use approved red tools near old shed before cold rain starts soon above green hills today with warm dry hands here",
+      "rationale": "Holdout fixed collocation use+approved in safety genre. Familiar high-probability next word. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The thick starch could turn red soup brown near hot stove at noon today with calm joy and warm fresh bread here",
+      "rationale": "Holdout fixed collocation starch+could in cooking context. Expected modal continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "for (let i = 0; i < kLoopMax; i++) {} pig cat red mud sun sky fox rock big old hot cold wet dry",
+      "rationale": "Holdout other programming language JavaScript. Contains canonical identifier piece k+Loop in kLoopMax familiar continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Idealerweise sitzt die rote Katze am warmen Stein nahe dem alten See bei kaltem Wetter heute Morgen mit rotem Schwanz und blauen Augen",
+      "rationale": "Holdout translated to German. Contains familiar canonical continuation Ideal+erweise expressing same split-word mechanism in other language. Hypothesis predicts active language-generally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Actually red fox sits near old rock at dawn watching grey sky while pigs eat corn near mud today with joy here",
+      "rationale": "Holdout paraphrase without claimed tokens. Contains canonical Act+ually split familiar high-probability continuation with novel trigger. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup agreed to eat pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen cup bus car log pen",
+      "rationale": "Holdout long-context with familiar collocation deep inside passage. Contains agreed+to buried after 250 tokens of random low-probability words. Retrospective mechanism predicts active at 'to' despite distance.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    }
+  ]
+}

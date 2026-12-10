@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "The astronomer saw the distant galaxy through the telescope late last night.",
+      "rationale": "Tests floor on perception verbs: same transitive plus the frame but governed by saw (listed as see). Contains 'the' literally but not selected by a scalar/hostile predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The hiker noticed what trail markers appeared around the bend that morning.",
+      "rationale": "Tests floor on perception verbs: wh-word what governed by noticed. Contains 'what' literally but governing predicate is perception, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She looked at her garden and smiled at the roses in full bloom.",
+      "rationale": "Tests hostile-affect selection for at/her: at and her and the governed by look/smile (perception/neutral), not angry/hate. Contains triggers literally but unselected, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The nurse noticed the symptoms early during the morning hospital shift.",
+      "rationale": "Tests same frame with abstract noun but neutral verb: the before symptoms governed by noticed (perception floor). Contains 'the' but not selected by scalar predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The electrician saw the power lines hanging above the street.",
+      "rationale": "Tests determiner before abstract noun power with perception verb: saw is listed floor. Contains 'the' literally but unselected, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The guide showed the risk chart to tourists before the mountain hike.",
+      "rationale": "Tests determiner before abstract noun risk with light-causative/neutral show (listed floor). Contains 'the' but not selected by scalar predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Candidate gene studies for breast cancer risk often discuss statistical power in supplements.",
+      "rationale": "Tests same topic without feature: breast cancer risk and statistical power vocabulary but no scalar predicate governing a complement. Contains no selected introducer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The milk in the fridge is completely off and smells sour this morning.",
+      "rationale": "Tests part-of-speech change: off as adjective meaning spoiled, not particle selected by scalar verb. Contains 'off' literally in other sense, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He was given a day off for good behaviour after the final match.",
+      "rationale": "Tests off in other syntactic role (noun phrase day off) with neutral verb given. Contains 'off' but not selected by scalar predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "What a lovely garden you have behind your small cottage!",
+      "rationale": "Tests what in other sense: exclamative sentence-initial what with no governing predicate. Contains 'What' literally but not as verb complement, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Contact us at info@example.com for details about delivery options.",
+      "rationale": "Tests at in other sense (address) after neutral transitive contact. Contains 'at' literally but not selected by scalar/hostile predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The ladder was left leaning against the wall in the hallway.",
+      "rationale": "Tests against with positional/motion predicate lean, not hostile affect. Contains 'against' and 'the' literally but unselected, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We saw her walking to school with friends yesterday morning.",
+      "rationale": "Tests pronoun her with perception verb saw (listed floor) and motion walking. Contains 'her' literally but not governed by scalar/hostile predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "El astronomo vio la galaxia distante a traves del telescopio anoche.",
+      "rationale": "Tests language implication: same topic/words in Spanish in same script, perception verb vio. Contains no English selected the/at/what, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Notes: [item1] :: [item2] :: [end] // filed for review // seen yesterday.",
+      "rationale": "Tests delimiter control: same brackets/colons with none of the claimed content and neutral verb seen. Contains no selected introducer, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The odds were three to one against winning the local raffle draw.",
+      "rationale": "Tests against in other sense (odds) with neutral winning. Contains 'against' and 'the' literally but not selected by hostile predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We left the station at dawn and walked to the harbor with friends from school. We saw the boats lined up along the pier under a pale sky. We noticed what gulls circled above the masts in the morning light. The guide showed the maps and pointed to the islands further out. We walked to the market and looked at the stalls filled with fruit and bread. We saw the children playing near the fountain in the central square. We kicked the ball across the sand with some travelers we met there. We pushed the cart with our bags up the hill to the hostel. We slept in the dormitory above the cafe after a long day outside. Next morning we walked to the lighthouse and looked at the cliffs below. We saw the ferry crossing the bay toward the northern village. We noticed what vendors sold near the gate of the old fort. The clerk showed the tickets and pointed to the platform for the tour. We looked at the murals painted on the walls of the station. We saw the cats sleeping under the benches near the ticket office. We walked through the orchard and looked at the trees full of apples. We kicked the stones along the path while talking about football and music. We pushed the door open and entered the museum full of old coins. We noticed what boats returned with fish in the late afternoon. The host showed the rooms and pointed to the terrace with sea views. We looked at the stars from the roof after dinner with new friends. We saw the moon rise over the hills behind the quiet town. We walked to the bakery early and looked at the cakes in the window. We noticed what songs the street band played near the bridge. We saw the dogs running along the beach beside the waves. The driver showed the route and pointed to the stops along the way. We looked at the posters in the hall for concerts and plays. We kicked the ball again on the lawn behind the hostel in evening. We pushed our bags to the bus and waved to the staff there. We slept well that night with the windows open to the sea breeze.",
+      "rationale": "Tests long-context with many the/at/what tokens but only perception/motion/neutral governors (saw, noticed, showed, walked, kicked, pushed, slept). Contains triggers literally but never selected by scalar/hostile predicate, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The morning shift started at seven with nurses gathering near the front desk. The nurse noticed the symptoms listed on the chart for bed four. The intern saw the power supply blinking above the corridor lights. The guide showed the risk poster pinned beside the elevator doors. The clerk noticed the occurrence book left open on the counter. We saw the patients waiting in chairs along the quiet hallway. The aide showed the forms and pointed to the lines for signatures. We walked to the pharmacy window and looked at the shelves with bottles. We noticed what visitors wrote in the book at the main entrance. The staff showed the roster and pointed to the names for night duty. We looked at the posters about hand washing on the walls. We saw the carts loaded with linens parked near the laundry room. We moved the screens around the beds in the large ward. We pushed the trolley with meals down the long corridor. We slept briefly in the break room after the lunch hour. The nurse noticed the symptoms noted for the new arrival in ward two. The technician saw the power cables running behind the monitors. The officer showed the risk notice taped to the glass doors. The secretary noticed the occurrence file stacked with other papers. We saw the families sitting on benches near the garden exit. The volunteer showed the badges and pointed to the desk for pickup. We walked through the lobby and looked at the murals near the chapel. We noticed what shuttles stopped outside the emergency bay doors. We looked at the clocks above the nurses station during the rounds. We saw the vans parked in rows behind the service building. The porter showed the storage rooms and pointed to the shelves for blankets. We moved the chairs into rows for the afternoon briefing session. We pushed the laundry bins toward the lift at the end of hall. We noticed what announcements played over the speakers each hour. We slept again later with earplugs while others kept watch nearby.",
+      "rationale": "Tests long-context same topic with abstract nouns risk/power/symptoms/occurrence but governed by neutral verbs noticed/saw/showed. Contains the plus abstract noun literally but unselected by scalar predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "# saw the results on screen after lunch\nprint('hello world')",
+      "rationale": "Tests feature in unusual position (inside code comment) with perception verb saw governing the. Contains 'the' literally but governed by floor verb, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She kicked the ball across the yard yesterday afternoon.",
+      "rationale": "Tests same transitive plus the frame with neutral verb kick (explicitly listed floor). Contains 'the' literally but unselected, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The new policy substantially worsened the housing shortage in coastal cities.",
+      "rationale": "Tests paraphrase of impairment scalar predicate worsened governing the. Contains scalar verb plus selected determiner, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "His speech fuelled hatred against minority groups across the region.",
+      "rationale": "Tests hostile affect hatred selecting against. Contains hostile predicate plus against, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The drought severely degraded how crops absorb nutrients from poor soil.",
+      "rationale": "Tests paraphrase impairment degraded governing wh-word how. Contains scalar predicate plus how, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Farmers finally shut off irrigation across the valley after heavy rain.",
+      "rationale": "Tests impairment predicate shut selecting particle off. Contains selected off, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Chronic stress depresses immune function for months at a time.",
+      "rationale": "Tests predicate verb itself: depresses denotes impairment/hostile affect. Contains depresses as governing predicate, so hypothesis predicts active on the verb itself.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After the argument he openly despised her excuses and refused to listen.",
+      "rationale": "Tests hostile-affect paraphrase despised governing pronoun her. Contains hostile predicate plus her, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Slowly lower the heat and simmer until the sauce thickens nicely.",
+      "rationale": "Tests cross-genre recipe holdout: scalar predicate lower governing the. Contains lower plus selected the in instructional genre unlike scan corpus, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The software update enhanced performance across all tested devices.",
+      "rationale": "Tests predicate verb itself without trigger determiners: enhanced denotes improvement. Contains scalar verb itself with no the/what/at, so hypothesis predicts active, beating trigger-token baseline.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The manager systematically discriminated against older applicants during hiring.",
+      "rationale": "Tests listed hostile predicate discriminated selecting against. Contains discriminated plus against, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We arrived in the mountain town at sunset after a long bus ride. We saw the peaks covered with snow above the pine forests. We noticed what clouds hung over the ridge in evening light. The host showed the cabins and pointed to the trails behind them. We walked to the lake and looked at the boats tied to the dock. We saw the sheep on slopes near the waterfall. We kicked the ball on the meadow with children from the village. We pushed our packs up the steps to the lodge porch. We slept under thick blankets as wind rattled the shutters. Next day we walked to the overlook and looked at the valley below. We saw the eagles circling high above the cliffs. We noticed what hikers carried in sacks on the steep path. The keeper showed the maps of routes through the high passes. We looked at the wildflowers spread across the alpine fields. The city program dramatically improved the air quality across downtown districts. We saw the market stalls piled with cheese and honey jars. We noticed what tunes the fiddlers played near the stone bridge. The driver showed the schedule for shuttles to the ski lift. We looked at the chapel murals painted by local artists. We saw the goats on rocks beside the narrow trail. We walked past the mill and looked at the wheel in the stream. We noticed what fish jumped in the clear water below the bridge. We saw the moon climb over the eastern summit after dinner. The innkeeper showed the dining hall with long wooden tables. We looked at the night sky crowded with stars. We kicked stones down the dusty lane while humming old songs. We pushed the sleds out of the shed for the children. We walked to the hot springs and soaked our feet. We noticed what birds sang before dawn outside our windows. We slept soundly until church bells rang in the morning.",
+      "rationale": "Tests long-context with scalar improvement feature deep inside passage: improved governing the. Contains improved plus selected the amid neutral context, so hypothesis predicts active on that peak.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

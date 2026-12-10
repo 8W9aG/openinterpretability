@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Вчера в кулинарном блоге опубликовали Варианты завтрака для детей: овсянка с ягодами, омлет с овощами и творог с медом.",
+      "rationale": "Tests word-specific '-ты' of 'Варианты' claim. Text contains Варианты literally in novel cooking-blog genre, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Инспектор отметил, что после проверки транспорта все документы переданы в архив для дальнейшего хранения.",
+      "rationale": "Tests word-specific '-ки' of 'проверки' claim. Text contains проверки literally in novel inspection-archive context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Po aktualizacji systemu termin uruchomienia nowej platformy logistycznej dla kurierów został przesunięty na wrzesień z powodu testów i opóźnień technicznych.",
+      "rationale": "Tests word-specific '-ienia' of 'uruchomienia' claim. Text contains uruchomienia literally in novel courier-platform context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Автор статьи подчеркнул, что методы исследования климата требуют новых спутниковых данных и открытых архивов наблюдений.",
+      "rationale": "Tests word-specific '-ения' of 'исследования' claim. Text contains исследования literally in novel climate-satellite context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Все протоколы испытаний уже проверены независимыми экспертами и опубликованы в открытом реестре документов.",
+      "rationale": "Tests word-specific '-ены' of 'проверены' claim. Text contains проверены literally in novel lab-registry context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "— Słyszałaś? — Tak, wszyscy pracownicy magazynu mają jutro wolne z powodu wielkiej inwentaryzacji, szkolenia i wyprzedaży sezonowej.",
+      "rationale": "Tests word-specific '-icy' of 'pracownicy' claim. Text contains pracownicy literally in spoken-dialogue genre, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Οι νέοι καλλιτέχνες είναι ήδη γνωστοί σε όλη την πόλη.",
+      "rationale": "Tests word-specific '-ί' of 'γνωστοί' claim. Text contains γνωστοί literally with final token ί in novel street-art context, so hypothesis predicts active despite single-letter split.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Im Radio hieß es, sie diskutierten gestern Abend stundenlang über die neuen Regeln für den öffentlichen Nahverkehr und ständige Verspätungen der Züge.",
+      "rationale": "Tests German 3pl-preterite '-ierten' of 'diskutierten' claim. Text contains diskutierten literally in novel radio-transcript context, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "```python\n# compatibility shim for specs\n# ported from ruby suite\ndef test_open():\n    assert it_behaves_like == 'unixsocket_new'\n```",
+      "rationale": "Tests identifier-tail '-aves' inside 'it_behaves_like' claim. Text contains it_behaves_like literally in Python not Ruby after newline/inside code, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The late medieval trade network depended on small coastal villages that exchanged grain, salt and timber. Merchants traveled by sea in summer and by sled in winter, paying tolls at every river crossing. Monasteries kept careful records of harvests, taxes and ship repairs, while town councils regulated weights, prices and harbor fees. Fishing crews left before dawn and returned with cod, herring and eel, which were dried, smoked and stored for winter. Craftsmen built wooden houses with turf roofs, forged iron tools, wove linen cloth and carved bone combs. Pilgrims carried stories, songs and relics from distant shrines, spreading news of wars, marriages and plagues. Markets opened at sunrise with bread, cheese, honey and ale, and closed at sunset after long bargaining. Children herded sheep on green hills, gathered berries in forests and helped thresh barley in autumn. Lords collected rents, held courts and ordered roads to be cleared of fallen trees. Scribes copied charters, wills and chronicles by candlelight through cold nights. Travelers feared storms, robbers and illness, yet continued to seek fortune abroad. Archaeologists later found coins, pottery, nails and glass beads buried near old hearths. Historians still debate how much wealth came from fishing versus farming in those years. Weavers produced coarse wool for local cloaks and fine linen for church altars. Blacksmiths repaired ploughs, horseshoes and ship anchors for neighboring hamlets. Bakers fired large ovens twice a week to feed dockworkers and travelers. Shepherds moved flocks between summer pastures and sheltered valleys before first snow. Foresters cut oak and pine for beams, masts and firewood under strict manorial rules. Salt makers boiled seawater in iron pans along windy shores. Rope makers twisted hemp for nets, sails and harbor lines. Potters shaped bowls, jugs and tiles from river clay. Tanners soaked hides in oak bark pits to make leather shoes and belts. Millers ground rye and barley at watermills owned by abbeys. Ferrymen poled flat boats across marshes and wide estuaries. Messengers carried sealed letters between manors, abbeys and distant ports. Physicians mixed herbs, honey and vinegar to treat fevers and wounds. Teachers taught psalms, numbers and Latin grammar in drafty church rooms. Masons dressed stone for chapels, bridges and defensive walls. Carters hauled fish, peat and wool over muddy tracks in all seasons. Brewers fermented ale from malted barley for feasts and markets. Fishmongers salted and packed herring in wooden barrels for inland towns. Wool merchants weighed fleeces, haggled over prices and hired guards for dangerous roads. Shipwrights caulked hulls with tar and moss before spring voyages. Sailors mended nets, spliced ropes and watched gulls for signs of land. Farmers drained bogs with ditches and built low dikes against floods. Beekeepers smoked hives to gather honey and wax for candles. Charcoal burners stacked wood in covered mounds for slow burning. Quarrymen split slate for roofs and millstones for grinding. The chronicles describe in detail the brutal attacks on coastal villages during the famine winter of 1315. After those events, survivors rebuilt walls, dug deeper wells, stored extra grain and posted watchmen on cliffs. Trade slowly recovered as new ships arrived from the south with wine, oil and spices. Villagers married, baptized children, buried elders and celebrated harvest feasts with music and dancing. The memory of hardship remained in songs sung by sailors on long voyages across grey waters. Later generations drained marshes, planted orchards and expanded pastures for growing herds. New fairs attracted jugglers, minstrels and peddlers from far counties. Town scribes recorded debts, marriages and land sales on long parchment rolls.",
+      "rationale": "Tests weak 'attacks on' peak ' on' claim deep inside 512+ token passage. Text contains attacks on literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Автор статьи подчеркнул, что принципы строения моделей климата требуют новых спутниковых данных и открытых архивов.",
+      "rationale": "Tests word-specific '-ения' of исследования vs explicitly excluded строения on same science topic. Text contains строения not исследования literally, so hypothesis predicts inactive even though token ения is shared.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Po aktualizacji systemu termin urządzenia testowego dla kurierów został zwrócony do magazynu z powodu awarii.",
+      "rationale": "Tests word-specific '-ienia' of uruchomienia vs explicitly excluded urządzenia. Text contains urządzenia not uruchomienia literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Инспектор отметил, что ученики старших классов уже сдали работу и ушли домой после уроков.",
+      "rationale": "Tests word-specific '-ки' of проверки/строки vs explicitly excluded ученики. Text contains ученики not проверки/строки literally, so narrow hypothesis predicts inactive even though ки substring is shared and no other ены-participle is present.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Все ремонтные работы в музее уже завершены точно в срок без лишнего шума и суеты.",
+      "rationale": "Tests word-specific '-ены' of проверены/построены vs explicitly excluded завершены. Text contains завершены not проверены literally and no other participle, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Все письма для партнеров уже написаны секретарем и лежат на столе в приемной сегодня.",
+      "rationale": "Tests word-specific plural '-ены/-ы' of проверены/описаны vs explicitly excluded написаны. Text contains написаны not проверены literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Все новые материалы по истории уже изучены студентами и лежат в архиве кафедры.",
+      "rationale": "Tests word-specific '-ены' of проверены vs explicitly excluded изучены. Text contains изучены not проверены literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Im Radio hieß es, er propagierte gestern Abend stundenlang die Rückkehr zum klassischen Stil der Rhetorik und alten Traditionen der Stadt.",
+      "rationale": "Tests German plural '-ierten' vs singular '-ierte'. Text contains singular propagierte not propagierten/diskutierten literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Im Radio heißt es, er diskutiert gerade stundenlang über die neuen Regeln für den Nahverkehr und die ständigen Verspätungen der Züge.",
+      "rationale": "Tests German 3pl '-ierten' vs singular '-iert'. Text contains singular diskutiert with -iert not -ierten literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She answered the committee's difficult questions dramatically during the long public hearing about school budgets yesterday evening.",
+      "rationale": "Tests exclusion of '-ally' adverbs. Text contains dramatically, not the attested emphatically, and hypothesis says -ally stays below, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Ella respondió rápidamente a las preguntas del comité durante la larga audiencia pública de ayer sobre presupuestos escolares y nuevas reglas administrativas.",
+      "rationale": "Tests exclusion of '-mente' adverbs in same-script other language Spanish. Text contains rápidamente, which hypothesis says stays below, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Her happiness during the long school festival in our small coastal town was obvious to everyone watching quietly from the wooden benches nearby.",
+      "rationale": "Tests exclusion of derivational '-ness'. Text contains happiness, which hypothesis says stays below, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The globalization of food trade changed a small family restaurant in our quiet coastal town forever after.",
+      "rationale": "Tests exclusion of derivational '-ization'. Text contains globalization in singular context, which hypothesis says stays below, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The instructions on the blue poster were readable even from the back of the crowded classroom during the morning assembly yesterday.",
+      "rationale": "Tests exclusion of derivational '-able' and prepositions after ordinary nouns. Text contains readable and instructions on not attacks on literally, so hypothesis predicts inactive even though on token is present.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She placed all the old books on the wooden shelf near the window yesterday afternoon after classes.",
+      "rationale": "Tests 'attacks on' specificity and delimiter control with same ' on' after plural -s noun. Text has books on not attacks on literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She handed her handwritten notes to the young teacher after the lesson yesterday afternoon in the empty hallway.",
+      "rationale": "Tests boundary-case specificity with only 'gave books to the students' active. Text has notes to not that exact phrase literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She whispered softly in the quiet reading room while the children were drawing pictures for the school project yesterday afternoon.",
+      "rationale": "Tests boundary-case specificity with only 'barked loudly in the small yard' active. Text has softly in not that phrase literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He behaves like his older brother when the guests arrive for long dinner parties at home.",
+      "rationale": "Tests identifier-tail specificity with it_behaves_like active vs ordinary behaves with changed syntactic role to ordinary verb. Text lacks it_behaves_like literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Скажи, ты знаешь правильный ответ на этот сложный вопрос викторины?",
+      "rationale": "Tests same-token other sense and POS: '-ты' of Варианты vs pronoun ты as whole word mid-sentence. Text contains pronoun ты not Варианты literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Старые кварталы города хранят следы разных эпох. Каменные дома с резными наличниками стоят рядом с новыми башнями из стекла. Утром на улицах пахнет свежим хлебом из пекарни на углу. Дети спешат в школу с тяжелыми рюкзаками, а пенсионеры кормят голубей у фонтана. В парке рабочие красят скамейки зеленой краской и чинят фонари. Трамваи медленно ползут по рельсам, звеня на поворотах. На рынке продавцы предлагают мед, яблоки, творог и соленые огурцы. Студенты с ноутбуками занимают места в маленькой кофейне у вокзала. Библиотекарь выдает книги, помогает найти нужные тома и советует новинки. Врачи в поликлинике принимают пациентов с раннего утра до позднего вечера. Художники рисуют портреты прохожих за небольшие деньги. Вечером в театре показывают старую пьесу о любви и разлуке. После спектакля зрители долго аплодируют и дарят цветы актерам. Ночью улицы пустеют, только такси проезжают мимо спящих домов. Утром дворники метут дворы, убирают листву и моют тротуары. Школьники играют в футбол на пустыре за гаражами. Пенсионерка поливает цветы на балконе и разговаривает с соседкой. Мастер чинит обувь в маленькой будке у перехода. Повар готовит обед в столовой для рабочих завода. Водитель автобуса объявляет остановки и помогает пожилым выйти. Фотограф снимает свадьбу в старинной усадьбе за рекой. Туристы фотографируют мост, набережную и памятник основателю города. Гид рассказывает легенды о подземных ходах и кладах. Вечером рыбаки возвращаются с уловом и чинят сети. Архитекторы долго спорили о пропорциях нового культурного центра, где главным предметом разногласий стали принципы строения арочных перекрытий над большим залом. После этого собрания все разошлись по домам, обсуждая новости, погоду и планы на выходные. Ночью шел дождь, стучал по крышам и наполнял лужи. Утром солнце осветило мокрые улицы и крыши.",
+      "rationale": "Tests word-specific '-ения' of исследования vs excluded строения deep inside 512+ token passage at unusual end position. Text contains строения with token ения but not исследования literally, so narrow hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Ранок у селі починається з півнячого крику та запаху свіжого хліба. Діти біжать до школи стежкою через поле, а вчителі вже відчиняють класи. На подвір'ях господарі годують курей, качок та кіз. У садках дозрівають яблука, груші та сливи. Пастух виганяє корів на пасовище за річкою. Жінки несуть воду з криниці та перуть білизну. Чоловіки лагодять вози, паркани та дахи. На базарі в райцентрі продають мед, сир, сметану та овочі. Листоноша розносить газети, листи та пенсії. У клубі готують концерт до свята врожаю. Молодь грає у футбол на стадіоні біля школи. Старі майстри різьблять по дереву та плетуть кошики. У бібліотеці школярі читають казки та вчать вірші. Фельдшер приймає хворих з самого ранку. У полі комбайни збирають пшеницю та ячмінь. Трактористи орють землю під озимі. Садівники обрізають дерева та білять стовбури. Пасічники качають мед та готують вулики до зими. Кравчиня шиє сукні до весілля. Коваль кує підкови та лагодить інструмент. Риби в ставку ховаються під лататтям. Лелеки кружляють над хатами та клекочуть. Ввечері вся родина збирається за столом до вечері. Дід розповідає онукам казки про козаків та скарби. Бабуся співає колискову та вишиває рушник. Після вечері всі обговорюють новини, погоду та плани на завтра. Голова громади оголосив, що всі ремонтні роботи у школі та клубі вже завершені вчасно без жодних зауважень комісії. Після цих зборів люди розійшлися домівками з гарним настроєм. Вночі пішов дощ та шумів по дахах. Вранці сонце освітило мокрі вулиці та сади.",
+      "rationale": "Tests same-script other language Ukrainian vs Russian and word-specific '-ены' of проверены vs завершены/завершені deep inside long passage. Text contains Ukrainian завершені not Russian проверены literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}
