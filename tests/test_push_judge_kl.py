@@ -16,6 +16,7 @@ spec = importlib.util.spec_from_file_location("push_judge_kl", SCRIPTS / "push_j
 pk = importlib.util.module_from_spec(spec)
 sys.modules["push_judge_kl"] = pk
 spec.loader.exec_module(pk)
+ks = sys.modules["push_judge_kl_scores"]  # the script imports it from beside itself
 
 
 class _Tok:
@@ -122,11 +123,11 @@ def test_a_unit_is_pushed_to_the_target_kl_toward_its_pole(monkeypatch):
 
 def test_the_batches_give_the_baseline_once_and_hide_the_role(tmp_path):
     rows = [_row("L0/N1-positive", 0, "verified"), _row("L0/N2-negative", 0, "random")]
-    items = pk.judge_items(rows, seed=0)
+    items = ks.judge_items(rows, seed=0)
     assert [i["id"] for i in items] == ["item-0000", "item-0001"]
-    assert pk.judge_items(rows, seed=0) == items
+    assert ks.judge_items(rows, seed=0) == items
     baseline = [f"base{i}" for i in range(len(pk.PROMPTS))]
-    count = pk.write_batches(items, baseline, tmp_path, 1)
+    count = ks.write_batches(items, {"prompts": pk.PROMPTS, "baseline": baseline}, tmp_path, 1)
     assert count == 2
     keys = json.loads((tmp_path / "keys.json").read_text())
     assert sorted(keys.values()) == sorted(r["unit_id"] for r in rows)
@@ -141,37 +142,37 @@ def test_answers_are_checked_and_keyed_by_unit(tmp_path):
     (tmp_path / "keys.json").write_text(json.dumps({"item-0000": "a", "item-0001": "b"}))
     good = [{"id": "item-0000", **_answer(2)}, {"id": "item-0001", **_answer(0)}]
     (tmp_path / "answer-00.json").write_text(json.dumps({"answers": good}))
-    assert pk.read_answers(tmp_path)["a"]["match"] == 2
+    assert ks.read_answers(tmp_path)["a"]["match"] == 2
     (tmp_path / "answer-00.json").write_text(json.dumps({"answers": good[:1]}))
     with pytest.raises(click.ClickException, match="1 items have no answer"):
-        pk.read_answers(tmp_path)
+        ks.read_answers(tmp_path)
     for bad in (_answer(4), _answer(1, effect=-1), _answer(1, behaviour="odd")):
         (tmp_path / "answer-00.json").write_text(
             json.dumps({"answers": [{"id": "item-0000", **bad}, good[1]]})
         )
         with pytest.raises(click.ClickException, match="a bad answer"):
-            pk.read_answers(tmp_path)
+            ks.read_answers(tmp_path)
 
 
 def test_kappa():
-    assert pk.cohen_kappa([True, False], [True, False]) == 1.0
-    assert pk.cohen_kappa([True, True], [True, True]) is None
+    assert ks.cohen_kappa([True, False], [True, False]) == 1.0
+    assert ks.cohen_kappa([True, True], [True, True]) is None
     # Observed 0.5, chance 0.5: no agreement beyond chance.
-    assert pk.cohen_kappa([True, False, True, False], [True, True, False, False]) == 0.0
-    assert pk.cohen_kappa([True, False], [False, True]) == -1.0
+    assert ks.cohen_kappa([True, False, True, False], [True, True, False, False]) == 0.0
+    assert ks.cohen_kappa([True, False], [False, True]) == -1.0
 
 
 def test_the_second_sample_adds_every_contradicted_pole():
     rows = [_row(f"p{g}", g, "verified") for g in range(10)]
     rows += [_row(f"r{g}", g, "random") for g in range(10)]
     first = {r["unit_id"]: _answer(0 if r["unit_id"] in ("p1", "p2", "r3") else 2) for r in rows}
-    assert pk.contradicted(rows, first) == ["p1", "p2"]
-    sample, flagged = pk.second_sample(rows, first, seed=0)
-    assert len(sample) == round(pk.SECOND_SHARE * len(rows))
+    assert ks.contradicted(rows, first) == ["p1", "p2"]
+    sample, flagged = ks.second_sample(rows, first, seed=0)
+    assert len(sample) == round(ks.SECOND_SHARE * len(rows))
     assert sample == sorted(sample)
     assert set(flagged) == {"p1", "p2"} - set(sample)
     assert not set(flagged) & set(sample)
-    assert pk.second_sample(rows, first, seed=0) == (sample, flagged)
+    assert ks.second_sample(rows, first, seed=0) == (sample, flagged)
 
 
 def test_the_summary_compares_poles_with_partners_and_lists_the_review():
@@ -184,7 +185,7 @@ def test_the_summary_compares_poles_with_partners_and_lists_the_review():
     first["p1"] = _answer(2, effect=1)
     first["a1"] = _answer(2, effect=2)
     second = {"p2": _answer(0), "p3": _answer(2), "p0": _answer(3), "a0": _answer(0)}
-    out = pk.summary(rows, first, second, ["p0", "a0"])
+    out = ks.summary(rows, first, second, ["p0", "a0"])
     assert out["poles"] == 4 and out["partner_units"] == 8
     assert out["pole_match"] == 2 and out["partner_match"] == 1
     assert out["match_beats"] == 1  # p1 ties with a1
@@ -196,7 +197,7 @@ def test_the_summary_compares_poles_with_partners_and_lists_the_review():
     agree = out["agreement"]
     assert agree["items"] == 2 and agree["pole_items"] == 1 and agree["agree"] == 2
     assert agree["kappa"] == 1.0 and agree["exact_match_score"] == 2
-    group = pk.compare(rows, first)[1]
+    group = ks.compare(rows, first)[1]
     assert group["partners"] == ["a1", "b1"] and group["partner_match"] == [2, 0]
 
 
