@@ -347,6 +347,8 @@ class ReviewPolicy(StrictModel):
     # v0.4: proposer/reviewer independence is recorded but no longer gated by default.
     require_independent_review: bool = False
     freeze_downstream: bool = True
+    # Also hold later attention outputs and the final norm's scale: direct effects (#5654).
+    direct_effect: bool = False
     # v0.5: causal effects are ranked against this many same-layer neurons whose strength
     # changes as much between each minimal pair.
     causal_null_neurons: int = Field(default=32, ge=1)

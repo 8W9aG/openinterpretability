@@ -26,7 +26,6 @@ from openinterpretability.harness.dictionaries import (
     load_spec,
     spec_profile,
 )
-from openinterpretability.harness.heads import _repeat
 from openinterpretability.harness.hooks import Inputs, NeuronHookRunner
 from openinterpretability.harness.patcher import Effect, Positions
 from openinterpretability.harness.scan import (
@@ -329,6 +328,7 @@ def patch_features(
     effect: Effect,
     positions: Positions = "all",
     freeze_downstream: bool = False,
+    direct_effect: bool = False,
     batch_size: int = 8,
 ) -> list[float]:
     """Return ``effect`` of patching each latent from ``source`` into ``target``.
@@ -350,17 +350,19 @@ def patch_features(
         effect: Metric callable taking ``(patched_logits, target_logits)``.
         positions: Positions to patch, ``"all"`` or ``"last"``.
         freeze_downstream: Whether to freeze later MLP outputs to prevent self-repair.
+        direct_effect: Whether to also freeze later attention outputs and the final norm's
+            scale, so that only the direct effect is measured.
         batch_size: Maximum number of latent patches evaluated in one forward batch.
     """
+    from openinterpretability.harness.downstream import target_pass
     from openinterpretability.harness.memory import stream_rows
-    from openinterpretability.harness.patcher import ActivationPatcher
 
     a_src = latent_activations(runner, dictionary, source, layer, site)  # [seq, n]
     target_enc = runner.encode(target)
-    downstream = list(range(layer + 1, runner.n_layers)) if freeze_downstream else []
-    target_logits, _, downstream_out = ActivationPatcher(runner)._target_pass(
-        target_enc, downstream
-    )
+    target_logits, _, held = target_pass(
+        runner, target_enc, layer,
+        freeze_downstream=freeze_downstream, direct_effect=direct_effect,
+    )  # fmt: skip
     if target_logits.shape[0] != 1:
         raise ValueError("patch_features takes one source and one target prompt")
     if positions == "all" and a_src.shape[0] != target_logits.shape[1]:
@@ -375,9 +377,6 @@ def patch_features(
         batch = {k: v.repeat(n, *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
         idx = chunk.to(dictionary.w_dec.device)
         inject = _feature_patch_hook(dictionary, a_src, span, idx, n)
-        frozen = {i: _repeat(cached, n) for i, cached in downstream_out.items()}
-        patched = runner.run_with_interventions(
-            batch, None, frozen, dictionary_interventions={layer: (site, inject)}
-        )
+        patched = held.run(runner, batch, dictionary_interventions={layer: (site, inject)})
         effects += [effect(patched[row : row + 1], target_logits) for row in range(n)]
     return effects

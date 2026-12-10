@@ -49,6 +49,7 @@ def test_pair_setup_skips_a_pair_whose_change_equals_min_change():
         min_change=0.25,
         null_neurons=1,
         freeze_downstream=True,
+        direct_effect=False,
     )
     pair = SimpleNamespace(base_prompt="a", counterfactual_prompt="b")
     assert setup.patched((0, pair)) is None

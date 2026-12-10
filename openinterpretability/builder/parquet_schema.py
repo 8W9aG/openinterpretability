@@ -51,6 +51,7 @@ REGISTRY_SCHEMA = pa.schema(
         ("sufficiency_score", pa.float64()),
         ("necessity_score", pa.float64()),
         ("hydra_mitigated", pa.bool_()),
+        ("direct_effect", pa.bool_()),
         ("causal_target", pa.string()),
         ("tests_total", pa.int32()),
         ("tests_passed", pa.int32()),
@@ -134,6 +135,7 @@ CAUSAL_COLUMNS = {
     "sufficiency_score": "sufficiency_score",
     "necessity_score": "necessity_score",
     "hydra_mitigated": "hydra_mitigated",
+    "direct_effect": "direct_effect",
     "causal_target": "target",
 }
 CONFOUND_COLUMNS = {"token_r2": "token_r2", "position_r2": "position_r2"}
