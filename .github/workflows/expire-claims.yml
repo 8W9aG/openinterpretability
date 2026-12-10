@@ -10,7 +10,7 @@ name: Expire abandoned claims
 
 on:
   schedule:
-    - cron: "43 * * * *"
+    - cron: "44 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:
