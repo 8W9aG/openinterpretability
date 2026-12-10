@@ -57,7 +57,11 @@ class CausalMetrics(StrictModel):
     sufficiency_score: UnitFloat
     necessity_score: UnitFloat
     hydra_mitigated: bool = Field(
-        description="True if downstream MLP outputs were frozen to block self-repair (hydra)."
+        description=(
+            "True if the outputs of later MLPs were frozen, which blocks their erasure"
+            " response. Later attention layers and the final norm's scale can still"
+            " compensate (the Hydra effect)."
+        )
     )
     target: CausalTarget | None = None
     target_tokens: list[str] = Field(
