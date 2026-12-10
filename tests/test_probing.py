@@ -229,6 +229,54 @@ def test_random_directions_are_seeded_unit_vectors():
     assert random_directions(16, []) == {}
 
 
+def test_covariance_directions_follow_the_activations_spread():
+    """Each draw is a seeded unit vector in the span of the centred activations."""
+    from openinterpretability.harness.probe_steering import covariance_directions
+
+    gen = torch.Generator().manual_seed(0)
+    # 200 tokens that vary along two axes only, around a large mean on a third axis.
+    x = torch.zeros(200, 8)
+    x[:, 0] = 10.0 * torch.randn(200, generator=gen)
+    x[:, 1] = 0.1 * torch.randn(200, generator=gen)
+    x[:, 2] = 50.0
+    got = covariance_directions(x.double(), [0, 1, 2])
+    assert list(got) == ["random_cov:0", "random_cov:1", "random_cov:2"]
+    for v in got.values():
+        assert v.dtype == torch.float32 and float(v.norm()) == pytest.approx(1.0)
+        # The mean is taken out, so nothing points along the constant axis or the still ones.
+        assert float(v[2:].abs().max()) < 1e-5
+        # The high-variance axis holds almost all of the direction.
+        assert abs(float(v[0])) > 0.99
+    assert not torch.equal(got["random_cov:0"], got["random_cov:1"])
+    assert torch.equal(got["random_cov:2"], covariance_directions(x, [2])["random_cov:2"])
+    assert covariance_directions(x, []) == {}
+
+
+def test_residual_tests_draw_the_covariance_control_from_the_training_tokens(monkeypatch):
+    """The covariance control follows the training set's spread, not the held-out set's."""
+    from openinterpretability.harness import probe_steering
+    from openinterpretability.harness.probing import TokenSet
+
+    seen = {}
+    monkeypatch.setattr(
+        probe_steering, "causal_tests", lambda *a, **k: seen.update(a[2]) or "tests"
+    )
+    gen = torch.Generator().manual_seed(0)
+
+    def tokens(axis: int) -> TokenSet:
+        x = torch.zeros(50, 4)
+        x[:, axis] = torch.randn(50, generator=gen)
+        return TokenSet(x, x, torch.zeros(50, dtype=torch.bool), torch.zeros(50))
+
+    d = torch.tensor([0.0, 0.0, 3.0, 0.0])
+    got = probe_steering.residual_tests(
+        None, 0, (d, None, d), d, ([], []), ([], []), [tokens(0), tokens(1)], n_random=1
+    )
+    assert got == "tests"
+    assert list(seen) == ["mass_mean", "logistic", "pole", "random:0", "random_cov:0"]
+    assert abs(float(seen["random_cov:0"][0])) == pytest.approx(1.0)
+
+
 def test_next_logp_reads_token_zero_and_marks_no_next_token():
     from openinterpretability.harness.probe_steering import _next_logp
 

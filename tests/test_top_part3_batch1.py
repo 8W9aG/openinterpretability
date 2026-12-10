@@ -829,6 +829,8 @@ def test_loop_bugs_scrub_fingerprint_report_and_file(monkeypatch):
             "area: pipeline",
             "--label",
             "priority: medium",
+            "--label",
+            "proposed",
         )
     ]
 

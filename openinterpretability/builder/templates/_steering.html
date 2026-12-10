@@ -19,6 +19,15 @@
     {% if sub.output_effect %}
     <p class="mt-3 text-sm"><span class="font-medium">Output effect claimed:</span> {{ sub.output_effect }}</p>
     {% endif %}
+    {% if st.control %}
+    {% set ctl = st.control %}
+    <table class="mt-3 text-xs">
+      <caption class="text-left text-slate-500" title="KL(baseline ‖ clamped) of the next token after each prompt, averaged over the prompts">Next-token KL (nats), the {{ what }} against a matched random {{ "neuron (N%d)" | format(ctl.control_neuron) if ctl.control_neuron is not none else "direction" }} clamped to the same value (seed {{ ctl.seed }})</caption>
+      <tr><th class="pr-3 text-left font-medium"></th>{% for m in st.multiples %}<th class="pr-3 text-right font-medium">×{{ "%g" | format(m) }}</th>{% endfor %}</tr>
+      <tr><td class="pr-3 {{ clamp_class }}">This {{ what }}</td>{% for kl in ctl.unit_kl %}<td class="pr-3 text-right font-mono">{{ kl | num(3) }}</td>{% endfor %}</tr>
+      <tr><td class="pr-3 text-slate-500">Control</td>{% for kl in ctl.control_kl %}<td class="pr-3 text-right font-mono">{{ kl | num(3) }}</td>{% endfor %}</tr>
+    </table>
+    {% endif %}
     <div class="mt-3"></div>
     <div class="space-y-4">
       {% for s in st.samples %}
@@ -30,6 +39,13 @@
           {% for m in st.multiples %}
           {{ panel("Clamped ×" ~ ("%g" | format(m)), s.clamped[loop.index0], "Clamped to " ~ ("%.2f" | format(m * st.clamp_unit)) ~ " at every token", clamp_class, s.baseline) }}
           {% endfor %}
+          {% if s.control %}
+          <div class="hidden bg-white lg:block dark:bg-slate-950"></div>
+          <div class="hidden bg-white lg:block dark:bg-slate-950"></div>
+          {% for m in st.multiples %}
+          {{ panel("Control ×" ~ ("%g" | format(m)), s.control[loop.index0], "A matched random control clamped to " ~ ("%.2f" | format(m * st.clamp_unit)) ~ " at every token", "text-slate-500", s.baseline) }}
+          {% endfor %}
+          {% endif %}
         </div>
       </figure>
       {% endfor %}

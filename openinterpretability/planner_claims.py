@@ -36,6 +36,11 @@ class ForkClaim(str):
     __slots__ = ()
 
 
+# The most open PRs read for claims. Past it, gh drops the oldest, and their claims go
+# unseen (#10792): one afternoon had more than 300 open PRs.
+OPEN_PR_LIMIT = 1000
+
+
 def claimed(key: str, claims: Sequence[str]) -> bool:
     """Return whether an open PR in ``claims`` claims the unit key or slug ``key``.
 
@@ -92,7 +97,7 @@ def open_pr_claims() -> list[str]:
                 "--state",
                 "open",
                 "--limit",
-                "200",
+                str(OPEN_PR_LIMIT),
                 "--json",
                 "title,headRefName,isCrossRepository,body",
             ],

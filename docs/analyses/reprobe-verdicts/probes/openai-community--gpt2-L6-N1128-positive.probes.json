@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "She visited the University of Oxford last spring to see the libraries and meet old friends from college.",
+      "rationale": "Tests productive institutional X of Y exclusion: text contains of after University but hypothesis explicitly says University of Oxford stays below line, so no memorized opening matched; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We debated the color of the sky at dusk while waiting for the bus to arrive downtown.",
+      "rationale": "Tests compositional function-word exclusion: contains the after color of and of after color but hypothesis explicitly lists the color of the sky as below line; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After working late all week, he joked he might kick the bucket if he missed another night of sleep.",
+      "rationale": "Tests verb-first idiom exclusion: contains the after kick the but hypothesis says kick the bucket stays below line, not a noun-headed idiom or title; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our visit to the local community college began early in the morning with a walk across the large courtyard toward the main library. Students hurried between lecture halls carrying books and notebooks for classes in biology history and literature. The garden behind the chapel was quiet with tall trees and stone benches where readers sat with morning coffee. Guides described the curriculum library archives and dining traditions to visitors from many towns. We toured the science building laboratories and seminar rooms where teachers explained current projects in physics and medicine. Lunch in the great hall included soup salad bread and fruit served at long wooden tables under high windows. Afternoon sessions covered admissions tutoring and college life with talks by current undergraduates and staff members. The museum collection displayed pottery tools maps and paintings gathered over several centuries of study. We walked along the river path past rowing clubs and green fields where teams practiced in cool air. Evening discussion in the common room addressed housing costs transport and work for students living nearby. The library reading room held rows of desks lamps and shelves filled with journals and reference volumes. Professors spoke about research grants field work and collaboration with partners in other cities. The chapel choir rehearsed songs for the weekend service while visitors listened from the back pews. Courtyard walls showed plaques honoring donors scholars and athletes from past decades. The bookstore offered notebooks pens and postcards with views of towers and arches around campus. We joined a tour of the dormitories kitchens and laundry facilities used by first year residents. Staff explained safety rules for bicycles storage and late night access to buildings. The observatory dome opened for a demonstration of telescopes and star charts after sunset. Morning coffee in the cafeteria included porridge eggs and toast served quickly to busy crowds. Seminars in philosophy politics and economics drew large groups to debate rooms on the second floor. The botanical garden displayed roses herbs and ancient oaks labeled for teaching and quiet study. Maintenance crews cleaned paths repaired fences and painted doors during the summer break. Advisors met with small groups to plan course schedules examinations and summer placements. The sports center offered swimming running and tennis with coaches available for beginners. Visitors photographed the tower clock bridge and lawns while students relaxed between classes. Lunch queues moved fast as staff served rice vegetables and chicken to hungry lines. The archive room stored letters diaries and photographs donated by alumni over many years. Evening lectures on climate health and technology filled the auditorium with local residents. The student newspaper office buzzed with writers editors and photographers preparing the weekly edition. Volunteers planted flowers near the entrance and swept leaves from the walkways each week. Transport around campus relied on buses bicycles and walking paths connecting colleges halls and libraries. Housing officers explained rental contracts deposits and rules for shared kitchens and quiet hours. Career advisors arranged interviews workshops and visits to firms in nearby cities for final year students. The dining hall menu listed vegetarian options each day with clear labels for allergens and nutrition. First aid stations stood near the gym pool and main entrance with trained staff on duty. Additional tours covered the printing shop music rooms and storage areas for sports gear and art supplies.",
+      "rationale": "Tests long-context productive-institutional control without ambiguous famous-name overlap: 500+ token passage with many the of on in to and in ordinary uses but no book title biblical phrase famous name noun idiom or lexicalized hyphen; hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Her small market stall sold hand-made soap and candles crafted from olive oil and dried lavender today.",
+      "rationale": "Tests productive hyphen exclusion: contains hyphen in hand-made but hypothesis explicitly says hand-made stays below line, not lexicalized like fight-or-flight; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The happy two-year-old toddler spilled sweet juice across the kitchen floor during breakfast this morning.",
+      "rationale": "Tests productive hyphen exclusion: contains hyphen in two-year-old, a productive age compound, not a lexicalized memorized compound; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The experiment failed twice, but in fact the third trial produced clear and unexpected results.",
+      "rationale": "Tests cliche exclusion: contains in and fact as frequent fixed sequence but hypothesis requires title biblical phrase famous name noun idiom or lexicalized hyphen, not discourse marker; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We planned a picnic, and of course the rain arrived just as we unpacked the sandwiches.",
+      "rationale": "Tests cliche exclusion: contains of after and in of course but of course is not listed as title idiom or compound; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday Jones repaired the fence behind the house after the storm knocked it down.",
+      "rationale": "Tests title-period requirement: contains capitalized surname Jones with no title period, only sentence-final period after ordinary context knocked it down; no memorized opening ending in hyphen determiner preposition conjunction or title period; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The United Cooperatives of Forkland sent delegates to the climate summit in Geneva last month.",
+      "rationale": "Tests productive institutional X of Y exclusion with novel name: contains of after Cooperatives in fictional institutional name, not a memorized book title biblical phrase famous name noun idiom or lexicalized hyphen; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Please do not spill the beans about the surprise party before Saturday evening.",
+      "rationale": "Tests verb-first idiom exclusion: contains the after spill the but hypothesis says spill the beans stays below line; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The workshop on suspense began with a discussion of lighting and shadow in small interior rooms. Teachers explained how low lamps and narrow windows create tension without showing anything graphic on screen. Students studied pacing of scenes with long silences followed by sudden movement and loud sound. Editing choices were examined frame by frame to see how cuts control breathing and attention. Sound design lessons covered footsteps echoes and distant traffic recorded in quiet studios. Camera lessons showed slow pushes through doorways and corridors to build worry. Scripts used ordinary dialogue about daily chores to delay reveals until late in the story. Actors practiced stillness and glances to suggest fear without shouting. Color lessons compared cold blue halls with warm kitchens to signal safety and danger. Directors discussed how to place objects like clocks keys and phones to mark passing time. Workshops reviewed crowd reactions collected after preview screenings in several towns. Students built short exercises with a single room two actors and a locked door. Instructors stressed rehearsal schedules budgets and safety for night shoots in rain. The group analyzed how music fades before a scare and returns after the pause. Lessons on makeup covered sweat dust and pale tones applied under bright lamps. Writers outlined backstories for characters with jobs families and routines. Production teams scouted houses schools and shops for locations with narrow stairs. Editors trimmed long takes to short beats to quicken pulses near the climax. Sound mixers layered wind rain and low hums beneath dialogue for unease. Lighting crews moved flags and diffusers to shape dark corners in hallways. Camera operators practiced handheld moves to suggest urgency in chases. Designers selected curtains rugs and wallpaper to age rooms convincingly. Students learned permits insurance and transport rules for location work in cities. Casting sessions looked for calm faces that could shift to alarm with small changes. Directors rehearsed entrances and exits to control sight lines for the audience. The class mapped story arcs from calm mornings to tense nights with slow escalation. Instructors showed how props like letters photographs and radios deliver clues. Students recorded ambient noise in libraries parks and stations for background tracks. Makeup tests compared dry and damp skin under different lamps. Editors studied rhythm by counting beats between lines in tense exchanges. Writers practiced planting details early that pay off much later in the plot. Producers broke down scripts into shooting days with lists of rooms vehicles and extras. Safety briefings covered ladders scaffolds and night driving for crew members. The final project asked teams to shoot a three minute suspense piece in one building. Screenings were followed by notes on clarity pacing and sound balance. Guests from local theaters discussed programming and audience expectations for the season. Students archived footage with labels for date location and camera settings. The term ended with portfolios reviews and plans for summer work on sets in town. Additional seminars covered contracts pay and union rules for entry level crew. Library hours were extended for viewing sessions with journals and reference discs. Tutors met individually to review edits and suggest trims for clarity. The program kept equipment rooms open late for practice with lights and microphones.",
+      "rationale": "Tests long-context same-topic no-feature: 500+ token suspense film discussion with lighting sound tension vocabulary but no memorized title idiom or lexicalized hyphen; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The report as revised arrived late after three drafts and needed more work.",
+      "rationale": "Tests delimiter control without hyphen token: contains only ordinary words plus conjunction and and sentence-final period after ordinary noun work, with no hyphen determiner preposition conjunction or title period ending a memorized opening; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Comparen los discursos morales y los escritos de los hombres mas grandes que han disertado sobre la moral.",
+      "rationale": "Tests English-only requirement: Spanish discussion of moral writings in same Latin script without the exact English biblical title Sermon on the Mount or any memorized English string; hypothesis requires English string so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They decided to carry on despite the rain and finish the hike before dark.",
+      "rationale": "Tests POS change for on: keeps trigger word on but as particle after carry, not preposition after memorized noun like Sermon on; no memorized opening; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "It is a lovely day for a walk in the park with friends this afternoon.",
+      "rationale": "Tests POS change for apostrophe its: uses It with apostrophe as contraction pronoun plus verb, not possessive its after memorized noun; no memorized opening; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "And then we left the house early to catch the train to the city for dinner.",
+      "rationale": "Tests unusual position start: trigger And in sentence-initial position with no memorized prefix before it; hypothesis requires retrospective match, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// TODO: fix the layout of the panel and update the colors on deploy",
+      "rationale": "Tests unusual position code comment: contains the of and on in comment but with no title idiom or compound prefix; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She expressed doubt about the results, yet insisted that a positive outlook brings clear benefits to the team.",
+      "rationale": "Tests prior-art doubt distinction: contains doubt and positive outlook language but no memorized title idiom or hyphen compound; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She left the keys on the shelf by the door before heading out for groceries.",
+      "rationale": "Tests compositional exclusion: contains on after keys and the after on but hypothesis explicitly says on the shelf stays below line; predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "For our book club we finally chose The Lord of the Rings for next month discussion.",
+      "rationale": "Tests book title holdout: contains the after Lord of matching opening of memorized title The Lord of the; linking determiner ends matched prefix; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In English class we were assigned Pride and Prejudice to read over the holidays with notes.",
+      "rationale": "Tests literary phrase holdout: contains and after Pride matching opening of Pride and; conjunction ends memorized prefix; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She wrote her thesis on Mr. Darcy and Elizabeth Bennet in Austen novels and letters.",
+      "rationale": "Tests famous-name title-period holdout: contains period after Mr matching opening of memorized name Mr Darcy; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Investigators warned that the arrests were only the tip of the iceberg in a wider corruption probe.",
+      "rationale": "Tests noun-headed idiom holdout: contains of after tip and the after tip of matching the tip of the iceberg; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We stayed up late watching Back to the Future on a borrowed projector in the garage.",
+      "rationale": "Tests film-title holdout with to: contains to after Back matching opening Back to; preposition ends memorized prefix; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Our Halloween marathon featured A Nightmare on Elm Street with friends and fresh popcorn.",
+      "rationale": "Tests film-title holdout with on: contains on after Nightmare matching A Nightmare on; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Follow our step-by-step guide to assemble the bookshelf without any extra tools today.",
+      "rationale": "Tests lexicalized hyphen holdout: contains hyphen after step-by matching step-by-step; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The festival lineup celebrated Guns N Roses classic hits from the eighties tour era.",
+      "rationale": "Tests famous-name holdout with apostrophe: contains apostrophe after N matching Guns N Roses opening; linking token ends matched prefix; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The bus left the depot before dawn and rolled slowly through flat fields toward the hills. Passengers slept with bags on laps while the driver sipped coffee from a large cup. We passed small farms with fences and barns where dogs barked at the noise. The road curved past a lake with mist hanging over calm water in morning light. Vendors boarded at the first stop selling bread fruit and bottled water to travelers. Children shared seats and played quiet games with cards and picture books. The engine hummed steadily as we climbed higher into cooler air and pine forests. At noon we halted in a market town with stalls of vegetables cloth and metal tools. Travelers stretched legs and bought soup rice and tea from street kitchens. The afternoon stretch crossed a wide plain with grazing cattle and distant windmills turning slowly. Rain began lightly and tapped on windows as the bus slowed for curves. We shared stories about school work and family while waiting for the weather to clear. Evening brought a river crossing on a broad bridge with lights reflecting on dark water. The driver announced a rest halt near a garage with benches and clean toilets. Night fell as we entered narrow streets lined with shops houses and temples. Neon signs glowed above food stalls selling noodles eggs and sweet cakes. We found rooms in a guesthouse with thin walls and fans humming through the night. Morning started with tea and porridge served on a rooftop with views of rooftops and hills. We walked through alleys with tailors barbers and repair shops opening shutters. A museum displayed coins stamps and tools from the colonial era with labels in two languages. Lunch was lentils fish and rice eaten quickly before the next bus departed. The second bus was crowded with students nurses and traders heading south. We passed quarries kilns and brick yards where workers waved from scaffolds. Dust rose from the road and settled on windows seats and bags. A fellow traveler lent a map and pointed out parks museums and libraries ahead. We stopped for fuel beside fields of sunflowers stretching to the horizon. Kids sold bracelets and hats through open windows at the traffic jam. The sunset painted clouds orange over hills with towers and antennas. We reached a large town with a clock tower cinema and bus station full of crowds. Dinner was bread stew and salad in a hall with long tables and loud fans. The night bus departed late with dim lamps and soft music from the radio. We dozed through villages with barking dogs and temple bells ringing faintly. Dawn revealed mountains with snow on peaks above green valleys and streams. We photographed waterfalls bridges and terraced farms from the roadside stop. A guide joined to explain crops festivals and crafts of the region in detail. We toured a paper factory with vats presses and drying racks in open sheds. Lunch included noodles greens and pickles served with cold water in steel cups. The road narrowed through gorges with tunnels and checkpoints staffed by police. We waited an hour while trucks cleared a landslide ahead with bulldozers. Vendors used the delay to sell corn peanuts and cold drinks to buses in line. The bus finally moved through mud and stones with careful steering. We arrived tired at a hill station with hotels gardens and viewpoints. The next morning we hiked to a waterfall with guides and packed lunches. Paths were slippery with moss and streams crossing under wooden planks. We swam in a cold pool and dried on warm rocks in bright sun. Afternoon tea was served in a garden with roses and hummingbirds around. We visited a school library and donated pens notebooks and picture books. A local choir sang folk songs with drums and string instruments after dinner. We slept early to catch the dawn bus toward the lowlands again. The descent offered views of valleys farms and rivers winding far below. We finally bought a used copy of The Catcher in the Rye at a roadside stall before lunch. The seller wrapped the book in paper and added a bookmark with pressed flowers.",
+      "rationale": "Tests long-context holdout: 500+ token travel passage with feature The Catcher in the Rye deep inside; contains in after Catcher matching memorized book title opening; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Vet intake noon: tabby dull, eating poorly. Behavior is only the tip of the iceberg, monitor overnight. Recheck Friday.",
+      "rationale": "Tests cross-genre noun-idiom holdout with determiner in clinical note genre: contains of after tip and the after tip of matching the tip of the iceberg; linking determiner ends matched prefix; predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    }
+  ]
+}

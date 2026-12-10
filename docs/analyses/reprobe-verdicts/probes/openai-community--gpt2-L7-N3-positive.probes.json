@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Morning light filled the kitchen. Father is six feet six \" tall and strong. He told tales about brave sailors. The children sat still on the rug. Mother brought warm milk. Everyone felt calm and happy after the tale.",
+      "rationale": "Tests opening double-quote part with same token other sense. Text contains ' \"' token in inches mark six \" tall, not an opening quote starting quoted speech or quoted word, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The final basketball score was 21- 19 after overtime, and the crowd cheered loudly, and the coach praised the team for effort and courage in the last hard minutes of play today.",
+      "rationale": "Tests hyphen joining compound part with same token other sense. Text contains '-' token in 21- 19 with trailing space, not joining a hyphenated compound word, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "In math class the teacher wrote 12/ 4 equals 3 on the board. Students copied the problem. They learned that division splits a large number into equal small groups for easy counting.",
+      "rationale": "Tests slash joining compound part with same token other sense. Text contains '/' token in 12/ 4 with trailing space, not joining a slashed word compound like and/or, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Marta told stories about her great great grandparents, who built houses with stone, and who fought for schools and roads in their valley long ago.",
+      "rationale": "Tests hyphen joining compound part using same topic no feature. Text has great great without hyphen, no opening double-quote and no slash compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The doctor said the x ray was too strong for the small boy, and Bill waited outside, and the nurse brought warm blankets and spoke in a soft low voice.",
+      "rationale": "Tests hyphen joining compound part using same topic no feature. Text has x ray without hyphen, no opening quote or slash compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Little John said goodnight to his mother in a sleepy voice, and told her that he loved her very much, and then closed his eyes and fell asleep quickly.",
+      "rationale": "Tests opening quote part using same topic no feature. Text is reported speech with no double-quote, hyphen compound or slash compound. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Every morning the athletes run swiftly around the track, and the coach times each lap with care, and the crowd watches from the stands with loud cheers.",
+      "rationale": "Tests POS control run as verb. Text keeps trigger word run as verb and contains no opening quote, hyphen compound or slash compound. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The final run in the ninth inning gave the home team the lead (a clean sprint from second base) and the fans stood and shouted with joy in the stadium.",
+      "rationale": "Tests POS control run as noun. Text keeps trigger word run as noun and contains no opening quote, hyphen compound or slash compound. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "That dog over there belongs to my neighbor: a tall brown animal with gentle eyes that follows children to school each day and waits by the gate.",
+      "rationale": "Tests POS control that as determiner. Text keeps that as determiner and contains no opening quote, hyphen compound or slash compound. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She believed that ghosts wander in old houses, and that cold winds carry voices, and that empty rooms remember every story told inside them long ago.",
+      "rationale": "Tests POS control that as conjunction. Text keeps that as conjunction and contains no opening quote, hyphen compound or slash compound. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The root folder/ contains all system files. Save new work there each evening. The admin will check the drive at dawn. Staff keep logs daily and report issues fast.",
+      "rationale": "Tests slash joining compound part with same token other sense. Text contains '/' token in folder/ with trailing space, not joining a slashed word compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Shopping list\n - apples\n - oranges\n - bread\n - milk\nBuy all items after work today. Carry them home in a strong bag for supper.",
+      "rationale": "Tests hyphen joining compound part with same token other sense. Text contains hyphens as list dashes with leading space as ' -' tokens, not '-' joining compounds, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He finished his lecture with the word wisdom\" and left the stage. Students applauded warmly. They discussed the ideas outside for a long time after class.",
+      "rationale": "Tests opening double-quote versus closing quote. Text contains closing '\"' token after wisdom with no leading space, not opening ' \"' token, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Marta whispered 'goodnight my love' softly to the child, and closed the door gently, and walked down the hall to rest after a long hard day.",
+      "rationale": "Tests opening double-quote part with single quotes. Text uses single quotes for quoted speech with no double-quote, hyphen compound or slash compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The meeting (scheduled for noon) covered budgets, schedules, and staffing: three topics that required votes, notes, and follow up calls the next week.",
+      "rationale": "Tests clause punctuation versus claimed boundary. Text has commas colon parentheses but no opening double-quote, hyphen joining compound or slash joining compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Recipe notes: mix flour (two cups) with sugar, salt, and butter in a large bowl. Stir slowly until smooth. Bake until golden and firm to touch.",
+      "rationale": "Tests clause punctuation versus claimed boundary. Text has colon parentheses commas but no opening quote, hyphen compound or slash compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Mary asked for water, and Mommy poured a glass, and Mary drank quickly, and then Mary played outside with friends until sunset came late.",
+      "rationale": "Tests secondary repeated-name part edge. Text is short with repeated Mary but not a long dialogue-heavy window and has no opening quote, hyphen or slash compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The valley wakes slowly each morning as light spreads over quiet hills and wide meadows. Birds call from tall trees while mist rises from the river and drifts toward distant fields. Deer move through wet grass with care and pause to listen for sounds in the brush. The river runs clear and cold over smooth stones and carries leaves downstream toward the lake. Frogs sit near the bank and watch insects fly above the water in warm sunlight. Turtles rest on logs and slide into the water when steps approach on the trail. Fish gather in deep pools where shade from willows keeps the water cool through noon. Butterflies cross the meadow in large groups and settle on bright flowers for nectar. Bees visit clover and lavender while humming softly in the still air of summer. The wind moves gently through pines and shakes loose needles onto the soft ground. Squirrels climb trunks and gather seeds and nuts for storage in hollow stumps. Rabbits hide under bushes and emerge at dusk to feed on tender shoots and roots. Owls wake after sunset and hunt silently above fields and forest edges for mice. Stars appear one by one until the sky fills with light that guides night travelers. The moon climbs high and throws silver paths across the lake and wet sand. Morning returns with fog that lifts slowly from low fields and damp roads. Farmers walk to barns and feed horses and cows before the sun grows hot. Children run to school along dirt lanes lined with maples and oaks that shade the way. Dogs bark at carts that roll past gardens full of beans and squash and corn. Women draw water from wells and carry buckets to kitchens where bread bakes in ovens. Men mend fences and stack cut wood for fires that burn through cold nights. Afternoon heat settles over pastures where cattle rest under shade and swish tails at flies. Clouds build in the west and bring brief rain that cools dust and fills small streams. Rainbows arc over hills after storms and fade as sun breaks through thin clouds. Evening brings cool air and the scent of hay and smoke from chimneys in the village. Lanterns glow in windows as families gather for supper and quiet talk after work. Elders tell tales of floods and harvests and journeys that shaped life in the valley. Youth listen closely and ask questions about distant towns and rivers beyond the hills. Night falls softly and frogs resume their chorus near ponds and ditches full of reeds. Winds calm and the lake turns glassy under starlight that shimmers on still water.",
+      "rationale": "Tests long-context negative. Long passage with no opening double-quote, no hyphen joining compound and no slash joining compound. Hypothesis predicts inactive despite length.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The desert holds heat through day, and releases it slowly after sunset, when winds cool sand and rock. Lizards bask on warm stones in morning, and seek shade under bushes, when noon grows fierce. Snakes rest in burrows through bright hours, and emerge at dusk to hunt small rodents in cool air. Cacti store water in thick stems, and guard it with spines, that deter thirsty animals through dry months. Roots reach deep into cracked earth to find moisture, that lingers far below the surface. Storms arrive rarely, but pour sudden rain, that floods washes and fills basins in hours. Seeds wait years in dry soil, until rain wakes them for swift bloom across plains and slopes. Flowers open quickly, and attract moths and bees, that carry pollen through warm nights. Birds nest in cliffs and crags, where shade protects eggs from harsh sun through day. Foxes roam wide ranges at night, and listen for movement under sand and gravel in silence. Owls glide over dunes, and hunt by sound more than sight under pale moonlight. Morning brings fog near coasts, where ocean air meets hot land, and condenses on leaves and stones. Beetles gather droplets on backs, and drink before heat returns, and dries each surface. People cross deserts with care, and carry water and salt and cloth for shade through travel. Guides read dunes and stars and winds to find paths, that shift with each storm. Wells mark old routes, where travelers rest and trade stories of distance and thirst. Markets grow near oases, where palms shade gardens of dates and figs and grain. Children learn to track animals by prints, that vanish fast when wind moves sand. Scholars study layers in canyon walls, that record floods and droughts across ages. Instruments measure tremors, that hint at deep shifts below crust and sand. Satellites map heat and moisture from orbit, and send data to labs for study. Models predict rains and winds, that shape dunes and dry lake beds through time. Teams drill cores from salt flats to read climate in crystals and dust through ages. Results guide plans for farms, that use drip lines and shade nets to save water. Villages plant hardy grains, that endure heat and wind with little rain through season. Herders move goats and sheep to fresh pasture, after rare showers green the ground. Nights turn cold fast, and fires burn low, as families share meals and tales under stars. Silence spreads wide and deep, as wind fades, and sand settles still until dawn.",
+      "rationale": "Tests long-context negative in science genre. Long passage with commas but no opening double-quote, no hyphen joining compound and no slash joining compound and no repeated character name, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The train paused at the station for a long rest  -  passengers waited calmly and read books and looked out at hills and fields beyond the platform.",
+      "rationale": "Tests hyphen delimiter with no content. Text contains hyphen with spaces as pause marker as ' -' token, not '-' joining a compound, so does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The reporter asked about the storm response. The mayor answered \"We will rebuild every home soon\" and promised aid to all families. Crews worked through the night. Schools opened as shelters. Volunteers brought food and blankets.",
+      "rationale": "Tests opening double-quote for quoted speech. Text contains opening double-quote before quoted speech, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The philosophy lecture focused on the term \"qualia\" as a puzzle for science. Students debated the meaning for hours. The professor urged careful thought. Many left with fresh questions about mind and color.",
+      "rationale": "Tests opening double-quote for quoted word. Text contains opening double-quote before a quoted word, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The research team built a state-of-the-art telescope on the mountain. Engineers tested lenses at dawn. Observations began the next clear night under cold skies.",
+      "rationale": "Tests hyphen joining compound. Text contains state-of-the-art with hyphens joining a compound, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The school uses a pass/fail system for art classes. Teachers give detailed feedback after each project. Students revise work until satisfied. Parents praise the calm approach to grades.",
+      "rationale": "Tests slash joining compound. Text contains pass/fail with slash joining a slashed compound, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the contract dispute, plaintiff/defendant talks stalled for weeks, and the judge urged compromise, and lawyers drafted new terms for payment and delivery.",
+      "rationale": "Tests slash joining compound in legal genre. Text contains plaintiff/defendant with slash joining a compound, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The lab measured energy use in high-throughput screening runs. Robots handled samples through the night. Data flowed to servers for review. Results guided the next round of trials.",
+      "rationale": "Tests hyphen joining compound in science genre. Text contains high-throughput with hyphen joining a compound, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The cabin was silent at dawn.\n\"Wake up and move fast\" shouted the guide from the porch. Everyone rose quickly. Boots hit the wooden floor as light filled the room.",
+      "rationale": "Tests opening double-quote in unusual position after newline. Text contains opening double-quote after newline starting quoted speech, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The port city grew slowly as ships brought grain from distant farms to feed crowds in narrow streets. Merchants built warehouses near docks where sacks were stacked high under guard through night. Scribes recorded cargo in ledgers with ink that faded over years in damp rooms. Workers hauled loads on backs and sang songs to keep pace through long shifts. Captains bargained with brokers for berths and crews before tides turned at dawn. Coins passed hands quickly as deals closed and ships unloaded before storms arrived. Bakers bought flour early and fired ovens before sunrise to meet demand for bread. Crowds queued at stalls and carried loaves home wrapped in cloth for meals. Councils taxed imports and used funds to pave roads and mend walls around markets. Scholars wrote tracts on prices and hunger and trade that shaped laws for years. Travelers told of harvests lost to floods and frost in far valleys beyond hills. Priests prayed for rain and sun in season to spare fields from ruin and want. Soldiers guarded granaries when scarcity sparked anger and unrest in alleys. Ships returned empty and left again with cloth and oil and tools for exchange. Maps marked routes that avoided reefs and shoals where wrecks lay sunk in sand. Winds set seasons for sailing and set limits on voyages through straits and seas. Crews learned stars and currents that carried hulls safely across wide water. Storms sank many vessels and left widows and debts that lingered for years. Builders improved hulls with oak and pine and iron to resist waves and rot. Ropes and sails were mended daily by hands rough from salt and sun and toil. Children played on docks and watched gulls and ropes and flags in bright wind. Women washed clothes in basins and hung them to dry above courtyards full of noise. Elders sat in shade and recalled famines and feasts that marked their youth. Nights brought music from taverns where sailors drank and danced after voyages. Watchmen patrolled walls with lanterns and called hours through dark and rain. Archives filled with letters and bills that traced fortunes made and lost at sea. In later years rail lines reached the port and changed paths of trade for good. Trains carried grain faster than ships through plains and passes to inland towns. Markets widened and prices steadied as supply grew more sure through seasons. At last the council clerk read the order aloud and said \"March forward now with courage\" to the crowd that filled the hall. The record praised the well-documented deal that saved the city from hunger through winter. Scribes noted the choice as input/output reform that balanced ledgers for town and port.",
+      "rationale": "Tests long-context holdout with feature deep inside. Text places opening double-quote plus well-documented hyphen compound plus input/output slash compound deep after long context, matching triggers literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Mary woke early and said hello to Mommy. Mommy answered with a smile and said hello back. Mary asked for breakfast in a loud voice. Mommy answered that breakfast was ready. Mary thanked Mommy and sat down. Mommy poured milk and said drink up. Mary drank and said thanks. Mommy laughed and said you are welcome. Mary told a joke and Mommy laughed loudly. Mary laughed too and asked to play outside. Mommy agreed with a nod and said yes. Mary grabbed shoes and raced to the yard. Mommy watched from the door and smiled. Mary shouted with joy and waved wildly. Mommy waved again and smiled back. Mary sang a song and Mommy listened closely. Mary danced around and Mommy clapped hands.",
+      "rationale": "Tests secondary repeated-name effect in long dialogue-heavy window. Text has long dialogue with repeatedly mentioned Mary and Mommy and no opening double-quote or hyphen or slash compound, but secondary context predicts active on name pieces. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Update the driver to handle input/output errors gracefully. // check input/output paths before reboot // Tests passed on staging machines. Deploy after review by senior staff.",
+      "rationale": "Tests slash joining compound in code genre inside comment. Text contains input/output with slash joining a compound, which matches trigger literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}
