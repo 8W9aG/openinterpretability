@@ -7,8 +7,8 @@ does ``open-interpretability score`` separate the trained arm from the random ar
 
 The study's unit directories are not kept, so ``emit`` scans each unit again on its arm's
 weights, as ``untrained_null.py scan`` did. It then builds the submission that ``score``
-reads from the scan and the row's explanation, and writes the scoring task and the two
-judge prompts. The judge prompts name GPT-2 only, so a judge is not told the arm.
+reads, from the scan and the row's explanation. Last, it writes the scoring task and the
+two judge prompts. The judge prompts name GPT-2 only, so a judge is not told the arm.
 
     uv run python scripts/untrained_scores.py emit --work-dir WORK_DIR --device cuda
     # one explanation-judge answers each score.detection.prompt.md and score.fuzzing.prompt.md
@@ -53,8 +53,9 @@ def load_rows(path: Path) -> list[dict]:
 def submission_from(evidence, explanation: str):
     """The submission that ``score`` reads, from a scan and an explanation.
 
-    It holds only what the score draws on: the unit, the explanation, the peak, the top
-    examples that the held-out windows leave out, and the first-token floor.
+    It holds only what the score draws on. That is the unit, the explanation and the peak.
+    It is also the top examples, which the held-out windows leave out, and the first-token
+    floor.
 
     Args:
         evidence: The unit's ``ScanEvidence``.
