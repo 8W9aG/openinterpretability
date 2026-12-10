@@ -3,16 +3,16 @@
  "prompt": "The sun rises in the",
  "position": -1,
  "answer": " east",
- "explained_share": 0.003468841983519824,
- "blocked_share": 0.0012221463248037819,
- "prompt_coverage": 0.002621760682124703,
- "raw_coverage": 0.002621760682124703,
- "random_coverage": 0.017996286222783816,
+ "explained_share": 0.003457738868321197,
+ "blocked_share": 0.0012234130839319539,
+ "prompt_coverage": 0.0023776496844823093,
+ "raw_coverage": 0.0023776496844823093,
+ "random_coverage": 0.021113352341651594,
  "coverage_detail": {
   "random_matched": true,
-  "random_spread": 0.009701590651854077,
+  "random_spread": 0.00970257969050891,
   "heads_only": 0.0009441324822328538,
-  "poles_only": 0.0012402601126142887,
+  "poles_only": 0.0010798040996239761,
   "heads_kept": {
    "6": 1,
    "14": 1
@@ -326,7 +326,7 @@
   }
  ],
  "narration": null,
- "planned_experiments": 197026,
+ "planned_experiments": 197027,
  "run": null,
  "figures": {
   "tokens": [
@@ -837,12 +837,12 @@
     "weight": -0.0015
    }
   ],
-  "coverage": 0.002621760682124703,
+  "coverage": 0.0023776496844823093,
   "random_draws": [
-   0.0286,
-   0.0138,
-   0.0254,
-   0.0042
+   0.0328,
+   0.0192,
+   0.0065,
+   0.026
   ],
   "reading": {
    "L23/N3644−": [
@@ -906,22 +906,22 @@
    {
     "token": " east",
     "before": 0.6897,
-    "after": 0.6328
+    "after": 0.6337
    },
    {
     "token": " west",
     "before": 0.1109,
-    "after": 0.0842
+    "after": 0.0836
    },
    {
     "token": " East",
     "before": 0.0683,
-    "after": 0.0673
+    "after": 0.0675
    },
    {
     "token": " southeast",
     "before": 0.0216,
-    "after": 0.0134
+    "after": 0.0133
    },
    {
     "token": " south",
@@ -1045,7 +1045,6 @@
    "L0/N3199+",
    "L0/N2711+",
    "L13/N495+",
-   "L7/N4652−",
    "L18/N2794−",
    "L17/N1420+",
    "L6/N4837+",
@@ -1245,7 +1244,6 @@
    "L7/N727−",
    "L21/N756+",
    "L12/N3339−",
-   "L8/N3308−",
    "L8/N139+",
    "L18/N66+",
    "L0/N689−",
@@ -1514,6 +1512,7 @@
    "L12/N1742−",
    "L13/N1706+",
    "L13/N4243+",
+   "L8/N3308−",
    "L19/N678−",
    "L4/N2809+",
    "L7/N1312+",
@@ -1542,5 +1541,5 @@
   "attribution_dtype": "float64"
  },
  "package_version": "0.7.2",
- "written": "2026-12-10T08:33:01.949686Z"
+ "written": "2026-12-10T09:00:33.057412Z"
 }

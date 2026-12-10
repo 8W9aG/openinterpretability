@@ -3,16 +3,16 @@
  "prompt": "A week has seven days and a year has twelve",
  "position": -1,
  "answer": " days",
- "explained_share": 0.002403412297595746,
- "blocked_share": 0.0012600119539992695,
- "prompt_coverage": 0.005368267454353438,
- "raw_coverage": 0.005368267454353438,
- "random_coverage": -0.006637577682137021,
+ "explained_share": 0.0023962715385041876,
+ "blocked_share": 0.0012654895025311337,
+ "prompt_coverage": 0.005099485997473323,
+ "raw_coverage": 0.005099485997473323,
+ "random_coverage": -0.003197791174952153,
  "coverage_detail": {
   "random_matched": true,
-  "random_spread": 0.008444320085238103,
+  "random_spread": 0.009430382067880683,
   "heads_only": 0.002460002479566953,
-  "poles_only": 0.002743267248056268,
+  "poles_only": 0.0023855854641163703,
   "heads_kept": {
    "6": 1,
    "14": 1
@@ -20,10 +20,9 @@
   "n_heads": 14,
   "minimal_units": [
    "L6/H5",
-   "L16/N4197+",
    "L21/N1688+"
   ],
-  "minimal_coverage": 0.006051383648871315
+  "minimal_coverage": 0.004668667490821776
  },
  "units": [
   {
@@ -328,7 +327,7 @@
   }
  ],
  "narration": null,
- "planned_experiments": 220620,
+ "planned_experiments": 220621,
  "run": null,
  "figures": {
   "tokens": [
@@ -1024,12 +1023,12 @@
     "weight": -0.0007
    }
   ],
-  "coverage": 0.005368267454353438,
+  "coverage": 0.005099485997473323,
   "random_draws": [
-   -0.0134,
-   0.0068,
-   -0.0143,
-   -0.0057
+   -0.005,
+   -0.0169,
+   0.0093,
+   -0.0003
   ],
   "reading": {
    "L12/H0": [
@@ -1133,27 +1132,27 @@
    {
     "token": " days",
     "before": 0.4834,
-    "after": 0.4212
+    "after": 0.4186
    },
    {
     "token": ".",
     "before": 0.3857,
-    "after": 0.4326
+    "after": 0.4337
    },
    {
     "token": ",",
     "before": 0.0303,
-    "after": 0.0397
+    "after": 0.0398
    },
    {
     "token": " months",
     "before": 0.0242,
-    "after": 0.0265
+    "after": 0.0271
    },
    {
     "token": " weeks",
     "before": 0.0182,
-    "after": 0.0124
+    "after": 0.0126
    }
   ],
   "groups": []
@@ -1323,7 +1322,6 @@
    "L4/N1861+",
    "L11/N4284−",
    "L15/N61−",
-   "L8/N3308−",
    "L10/N2445+",
    "L15/N3370+",
    "L19/N428−",
@@ -1467,7 +1465,6 @@
    "L8/N124+",
    "L7/N999+",
    "L0/N2922+",
-   "L7/N4652−",
    "L7/N3902+",
    "L6/N693+",
    "L0/N1270−",
@@ -1786,6 +1783,7 @@
    "L17/N4749+",
    "L13/N925+",
    "L16/N4447−",
+   "L8/N3308−",
    "L11/N4026+",
    "L8/N3572−",
    "L9/N4488+",
@@ -1849,5 +1847,5 @@
   "attribution_dtype": "float64"
  },
  "package_version": "0.7.2",
- "written": "2026-12-10T08:34:47.057980Z"
+ "written": "2026-12-10T09:07:58.366094Z"
 }
