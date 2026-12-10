@@ -1,0 +1,238 @@
+{"table": "source", "key": "sample_seed", "group": "scan", "changed": 1, "n": 40, "unit": "records", "rate": 0.025, "ci": [0.0044267174077949195, 0.1288165948800778], "interval": "wilson", "weighted": 0.05070754716981132}
+{"table": "source", "key": "pooled_scan", "group": "scan", "changed": 1, "n": 40, "unit": "records", "rate": 0.025, "ci": [0.0044267174077949195, 0.1288165948800778], "interval": "wilson", "weighted": 0.05070754716981132}
+{"table": "source", "key": "fineweb_edu", "group": "scan", "changed": 7, "n": 40, "unit": "records", "rate": 0.175, "ci": [0.08745302996883066, 0.3195029205439244], "interval": "wilson", "weighted": 0.1695754716981132}
+{"table": "source", "key": "fineweb_edu_vs_pooled", "group": "scan", "changed": 6, "n": 40, "unit": "records", "rate": 0.15, "ci": [0.07061091708507435, 0.2907262603902003], "interval": "wilson", "weighted": 0.11886792452830189}
+{"table": "source", "key": "code", "group": "scan", "changed": 11, "n": 40, "unit": "records", "rate": 0.275, "ci": [0.1610785343314309, 0.4283525083312457], "interval": "wilson", "weighted": 0.1481132075471698}
+{"table": "source", "key": "rerun_sonnet", "group": "test_prompts", "changed": 16, "n": 90, "unit": "pairs", "rate": 0.17777777777777778, "ci": [0.08888888888888888, 0.28888888888888886], "interval": "bootstrap"}
+{"table": "source", "key": "rerun_opus", "group": "test_prompts", "changed": 16, "n": 90, "unit": "pairs", "rate": 0.17777777777777778, "ci": [0.08888888888888889, 0.2888888888888889], "interval": "bootstrap"}
+{"table": "source", "key": "rerun_haiku", "group": "test_prompts", "changed": 12, "n": 90, "unit": "pairs", "rate": 0.13333333333333333, "ci": [0.044444444444444446, 0.24444444444444446], "interval": "bootstrap"}
+{"table": "source", "key": "rerun_30", "group": "test_prompts", "changed": 3, "n": 30, "unit": "pairs", "rate": 0.1, "ci": [0.03459925995971615, 0.25621441315266624], "interval": "wilson"}
+{"table": "source", "key": "other_reviewer", "group": "test_prompts", "changed": 22, "n": 90, "unit": "pairs", "rate": 0.24444444444444444, "ci": [0.13333333333333333, 0.35555555555555557], "interval": "bootstrap"}
+{"table": "source", "key": "later_same_reviewer", "group": "test_prompts", "changed": 10, "n": 63, "unit": "pairs", "rate": 0.15873015873015872, "ci": [0.0885699743235259, 0.2681180762318168], "interval": "wilson"}
+{"table": "source", "key": "later_other_reviewer", "group": "test_prompts", "changed": 93, "n": 299, "unit": "pairs", "rate": 0.3110367892976589, "ci": [0.26124100888857615, 0.36562663413008456], "interval": "wilson"}
+{"table": "source", "key": "fresh_two_corpora", "group": "reading", "changed": 5, "n": 16, "unit": "units", "rate": 0.3125, "ci": [0.14164435051961052, 0.5559606813326594], "interval": "wilson"}
+{"table": "variance", "part": "submission", "share": 0.5977124686323751}
+{"table": "variance", "part": "reviewer", "share": 0.10985005621660708}
+{"table": "variance", "part": "interaction", "share": 0.08623718017174148}
+{"table": "variance", "part": "same_reviewer_noise", "share": 0.2062002949792763}
+{"table": "probes", "probes": 20, "verified_agree": 0.8222222222222222, "gate_flip_rate": {"beats_confound_baseline": 0.15555555555555556, "sensitivity": 0.0444444444444444, "specificity": 0.19999999999999996}}
+{"table": "probes", "probes": 30, "verified_agree": 0.9, "gate_flip_rate": {"beats_confound_baseline": 0.033333333333333326, "sensitivity": 0.06666666666666665, "specificity": 0.06666666666666665}}
+{"table": "reviewer_noise", "reviewer": "sonnet", "flip_rate": 0.17777777777777776, "flip_rate_ci": [0.08888888888888888, 0.28888888888888886], "noise_share": 0.2062002949792763, "noise_share_ci": [0.14852238162316084, 0.3016842932234435]}
+{"table": "reviewer_noise", "reviewer": "opus", "flip_rate": 0.17777777777777778, "flip_rate_ci": [0.08888888888888889, 0.2888888888888889], "noise_share": 0.21520807735059705, "noise_share_ci": [0.12277541099965217, 0.3362557059281214]}
+{"table": "reviewer_noise", "reviewer": "haiku", "flip_rate": 0.13333333333333333, "flip_rate_ci": [0.044444444444444446, 0.24444444444444446], "noise_share": 0.2671560570420946, "noise_share_ci": [0.16307865041813527, 0.3981487158942527]}
+{"table": "code_gates", "lost": 11, "gates": {"counterfactual_reproduction": 10, "specificity": 5}}
+{"table": "fresh", "unit": "u00", "model": "Qwen/Qwen2.5-0.5B", "stored": "NEEDS_REVISION", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u01", "model": "Qwen/Qwen2.5-0.5B", "stored": "NEEDS_REVISION", "pile": "VERIFIED", "fineweb": "NEEDS_REVISION", "idea": "different"}
+{"table": "fresh", "unit": "u02", "model": "Qwen/Qwen2.5-0.5B", "stored": "NEEDS_REVISION", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u03", "model": "Qwen/Qwen2.5-0.5B", "stored": "NEEDS_REVISION", "pile": "NEEDS_REVISION", "fineweb": "NEEDS_REVISION", "idea": "partly"}
+{"table": "fresh", "unit": "u04", "model": "Qwen/Qwen2.5-0.5B", "stored": "VERIFIED", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u05", "model": "Qwen/Qwen2.5-0.5B", "stored": "VERIFIED", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u06", "model": "Qwen/Qwen2.5-0.5B", "stored": "VERIFIED", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u07", "model": "Qwen/Qwen2.5-0.5B", "stored": "VERIFIED", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u08", "model": "openai-community/gpt2", "stored": "NEEDS_REVISION", "pile": "VERIFIED", "fineweb": "VERIFIED", "idea": "same"}
+{"table": "fresh", "unit": "u09", "model": "openai-community/gpt2", "stored": "NEEDS_REVISION", "pile": "VERIFIED", "fineweb": "NEEDS_REVISION", "idea": "same"}
+{"table": "fresh", "unit": "u10", "model": "openai-community/gpt2", "stored": "REJECTED", "pile": "VERIFIED", "fineweb": "NEEDS_REVISION", "idea": "partly"}
+{"table": "fresh", "unit": "u11", "model": "openai-community/gpt2", "stored": "REJECTED", "pile": "NEEDS_REVISION", "fineweb": "NEEDS_REVISION", "idea": "partly"}
+{"table": "fresh", "unit": "u12", "model": "openai-community/gpt2", "stored": "VERIFIED", "pile": "NEEDS_REVISION", "fineweb": "VERIFIED", "idea": "partly"}
+{"table": "fresh", "unit": "u13", "model": "openai-community/gpt2", "stored": "VERIFIED", "pile": "NEEDS_REVISION", "fineweb": "NEEDS_REVISION", "idea": "same"}
+{"table": "fresh", "unit": "u14", "model": "openai-community/gpt2", "stored": "VERIFIED", "pile": "NEEDS_REVISION", "fineweb": "NEEDS_REVISION", "idea": "partly"}
+{"table": "fresh", "unit": "u15", "model": "openai-community/gpt2", "stored": "VERIFIED", "pile": "NEEDS_REVISION", "fineweb": "VERIFIED", "idea": "partly"}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N3197-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.26065891532704, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N4404-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.807463866749182, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L1/N1700-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.8565568306366271, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N942-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.2893110603724736, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N1368-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.0683304898294472, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N75-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.7388503921053375, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N1901-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.93856408026193, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L15/N37-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.6008894896221879, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N4155-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 2.2893887183410433, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N1357-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.9138249475951044, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L22/N4654-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.1812117082667037, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N693-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.0970348669641665, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L7/N4292-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.4566012673328887, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N4597-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.8264905087802029, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N3877-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.0586328646289012, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L12/N720-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.3194274528692196, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L17/N1422-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.8697169697751641, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N4564-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.8178728680964872, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L4/N3740-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.0866039303085941, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L10/N2007-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.3192951889354636, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L6/N76-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.0257757234023688, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2552-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.911016156160772, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L11/N48-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.372101391430361, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2212-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.079958255390926, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L8/N1020-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.0278264731273772, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2926-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.1037055184269935, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L6/N328-negative", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L10/N2802-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.0054888177375478, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L2/N3016-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 0.778082715962397, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L1/N483-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": false, "ratio": 1.2124711796256253, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2097-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.8691407907137796, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L1/N2989-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.0598313047583905, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N1026-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.7694392291827676, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2940-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.211791815896421, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N996-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.9923976904010001, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L7/N1020-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.2622232284816073, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L10/N1154-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.1801914713880415, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N3028-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 0.9090588174631821, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2823-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.0987022345785087, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2467-positive", "model": "openai-community/gpt2", "scan": "fineweb-edu", "stored_verified": true, "ratio": 1.1103772134561363, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N3197-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 1.0457332742998158, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N4404-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 1.5712259481121855, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L1/N1700-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 0.33322737594903, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N942-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 0.898157146667187, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N1368-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 1.0592698801132807, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N75-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 0.9312308546450043, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N1901-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 1.3841562697801566, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L15/N37-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 0.5725053611114721, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N4155-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 1.1538477746810134, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N1357-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": false, "ratio": 0.8526959975837679, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L22/N4654-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.3201146224977136, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N693-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.8457676443737758, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L7/N4292-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.6532060782846276, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N4597-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.652199754198298, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N3877-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.5929724208930703, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L12/N720-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.9806882668593272, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L17/N1422-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.6904210822941055, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N4564-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.6703909733040642, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L4/N3740-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.6942789793576672, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L10/N2007-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "code", "stored_verified": true, "ratio": 0.7337989749882445, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L6/N76-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.9929561112474842, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2552-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.6582399118594867, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L11/N48-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 1.1486343596104487, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2212-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.8826713027649992, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L8/N1020-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.8655000200991942, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2926-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.9915814873877858, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L10/N2802-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.8084464513555248, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L2/N3016-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 0.662162765959275, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L1/N483-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": false, "ratio": 1.1177418869481859, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2097-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.558878924006754, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L1/N2989-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.9597850391991438, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N1026-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 1.0035232533520535, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2940-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.8993584712469148, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N996-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.8052996159500758, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L7/N1020-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.3377264648225771, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L10/N1154-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.45573200494600374, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L4/N3028-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.6545916809125849, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2823-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 0.6944796821288441, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2467-positive", "model": "openai-community/gpt2", "scan": "code", "stored_verified": true, "ratio": 1.0011693291032504, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N3197-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 1.000001235010828, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N4404-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 1.0000043878212366, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L1/N1700-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 0.999999273435079, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N942-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 1.0000006504953523, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N1368-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 1.1239599956342161, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N75-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 0.9999977355154958, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N1901-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 0.9999992771071098, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L15/N37-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 1.0000008664422582, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N4155-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 0.9999971323690947, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N1357-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": false, "ratio": 0.9999997953733086, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L22/N4654-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.0000016686365847, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N693-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L7/N4292-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.0000021739992946, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N4597-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 0.9999990837411703, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N3877-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.0000029247022861, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L12/N720-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 0.9999849329702427, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L17/N1422-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 0.9999983804942408, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N4564-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.0000004226403356, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L4/N3740-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.000000585573175, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L10/N2007-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 1", "stored_verified": true, "ratio": 1.000002368873944, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L6/N76-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2552-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L11/N48-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 0.9999993859530621, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2212-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0806137288763016, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L8/N1020-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.1211694285511926, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2926-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0000008453679923, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L6/N328-negative", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L10/N2802-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0000006878217718, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L2/N3016-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0000002864165791, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L1/N483-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2097-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.000000382186735, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L1/N2989-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 0.9530477358040366, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N1026-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.0000008004665117, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2940-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N996-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 0.9919432219564465, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L7/N1020-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.0000005646093806, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L10/N1154-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N3028-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2823-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.000000355337994, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2467-positive", "model": "openai-community/gpt2", "scan": "seed 1", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N3197-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 1.000001235010828, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N4404-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 1.0000043878212366, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L1/N1700-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 0.9999989101526187, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N942-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 1.0000006504953523, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N1368-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 1.1239599956342161, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N75-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 0.9999988185298239, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N1901-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 0.9999992771071098, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L15/N37-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 1.0000008664422582, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N4155-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 0.9999971323690947, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N1357-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": false, "ratio": 0.9999997953733086, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L22/N4654-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000016686365847, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N693-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L7/N4292-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000021739992946, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N4597-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 0.9999990837411703, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N3877-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000029247022861, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L12/N720-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 0.9999849329702427, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L17/N1422-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 0.9999979756178009, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N4564-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000004226403356, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L4/N3740-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.000000585573175, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L10/N2007-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 2", "stored_verified": true, "ratio": 1.000002368873944, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L6/N76-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0016742730693537, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2552-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L11/N48-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 0.9999993859530621, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2212-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L8/N1020-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.1211694285511926, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2926-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0000008453679923, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L6/N328-negative", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L10/N2802-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0000006878217718, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L2/N3016-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0000002864165791, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L1/N483-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2097-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.000000382186735, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L1/N2989-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000009493616808, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N1026-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000008004665117, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2940-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 0.9479021234743634, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N996-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L7/N1020-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0000005646093806, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L10/N1154-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N3028-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2823-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.000000355337994, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2467-positive", "model": "openai-community/gpt2", "scan": "seed 2", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N3197-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 1.000001235010828, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N4404-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 1.0000043878212366, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L1/N1700-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 0.999999273435079, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N942-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 0.9886430016457531, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N1368-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 1.1239599956342161, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N75-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 0.9999988185298239, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L19/N1901-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 0.9999992771071098, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L15/N37-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 1.0000008664422582, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L20/N4155-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 0.9999971323690947, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L18/N1357-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": false, "ratio": 0.9999997953733086, "verified": false}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L22/N4654-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000016686365847, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N693-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L7/N4292-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000021739992946, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L14/N4597-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 0.9999990837411703, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L21/N3877-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000029247022861, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L12/N720-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 0.8151090198403143, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L17/N1422-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 0.9999979756178009, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L6/N4564-positive", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000004226403356, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L4/N3740-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.000000585573175, "verified": true}
+{"table": "scale", "record": "Qwen--Qwen2.5-0.5B/L10/N2007-negative", "model": "Qwen/Qwen2.5-0.5B", "scan": "seed 3", "stored_verified": true, "ratio": 1.000002368873944, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L6/N76-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 0.950526014862189, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2552-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L11/N48-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 0.9245818340353936, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2212-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.0806137288763016, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L8/N1020-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.1211694285511926, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2926-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.0000008453679923, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L6/N328-negative", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.0, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L10/N2802-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.0000006878217718, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L2/N3016-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 1.0000002864165791, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L1/N483-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": false, "ratio": 0.9763963104188969, "verified": false}
+{"table": "scale", "record": "openai-community--gpt2/L9/N2097-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.000000382186735, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L1/N2989-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000009493616808, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L9/N1026-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000008004665117, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2940-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N996-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L7/N1020-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0000005646093806, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L10/N1154-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 0.9187469282745344, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N3028-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L5/N2823-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.000000355337994, "verified": true}
+{"table": "scale", "record": "openai-community--gpt2/L4/N2467-positive", "model": "openai-community/gpt2", "scan": "seed 3", "stored_verified": true, "ratio": 1.0, "verified": true}

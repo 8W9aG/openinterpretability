@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 385" width="760" height="385" role="img">
+<title>another sample seed: 120 scans, 0 passing explanations fail; educational web text: 40 scans, 5 passing explanations fail; source code: 39 scans, 11 passing explanations fail</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="385" rx="10"/>
+<text x="20.0" y="30.0" class="title">The scan maximum hardly moves between samples of one corpus, but it moves both ways</text>
+<text x="20.0" y="53.0" class="title">on another corpus, and mostly down on source code</text>
+<text x="20.0" y="73.0" class="sub">Each dot is one explanation&#x27;s scan maximum on another scan, divided by the maximum</text>
+<text x="20.0" y="91.0" class="sub">on its own scan (log scale). An orange dot passed on its own scan and fails here.</text>
+<path class="grid" d="M200.0 135.0L200.0 297.0"/>
+<text x="200.0" y="312.0" class="small" text-anchor="middle">0.25×</text>
+<path class="grid" d="M350.5 135.0L350.5 297.0"/>
+<text x="350.5" y="312.0" class="small" text-anchor="middle">0.5×</text>
+<path class="grid" d="M438.6 135.0L438.6 297.0"/>
+<text x="438.6" y="312.0" class="small" text-anchor="middle">0.75×</text>
+<path class="axis" d="M501.0 135.0L501.0 297.0"/>
+<text x="501.0" y="312.0" class="small" text-anchor="middle">1×</text>
+<path class="grid" d="M589.1 135.0L589.1 297.0"/>
+<text x="589.1" y="312.0" class="small" text-anchor="middle">1.5×</text>
+<path class="grid" d="M651.5 135.0L651.5 297.0"/>
+<text x="651.5" y="312.0" class="small" text-anchor="middle">2×</text>
+<path class="grid" d="M700.0 135.0L700.0 297.0"/>
+<text x="700.0" y="312.0" class="small" text-anchor="middle">2.5×</text>
+<text x="20.0" y="158.0" class="head">another sample seed</text>
+<text x="20.0" y="174.0" class="small">120 scans, 0 fail</text>
+<circle class="fneutral" cx="456.6" cy="156.0" r="3"/>
+<circle class="fneutral" cx="482.6" cy="159.0" r="3"/>
+<circle class="fneutral" cx="484.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="489.4" cy="165.0" r="3"/>
+<circle class="fneutral" cx="490.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="490.6" cy="156.0" r="3"/>
+<circle class="fneutral" cx="495.8" cy="159.0" r="3"/>
+<circle class="fneutral" cx="498.5" cy="162.0" r="3"/>
+<circle class="fneutral" cx="499.3" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="159.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="162.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="165.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="168.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="156.0" r="3"/>
+<circle class="fneutral" cx="501.4" cy="159.0" r="3"/>
+<circle class="fneutral" cx="517.9" cy="162.0" r="3"/>
+<circle class="fneutral" cx="517.9" cy="165.0" r="3"/>
+<circle class="fneutral" cx="525.9" cy="168.0" r="3"/>
+<circle class="fneutral" cx="525.9" cy="156.0" r="3"/>
+<circle class="fneutral" cx="525.9" cy="159.0" r="3"/>
+<circle class="fneutral" cx="526.4" cy="162.0" r="3"/>
+<circle class="fneutral" cx="526.4" cy="165.0" r="3"/>
+<circle class="fneutral" cx="526.4" cy="168.0" r="3"/>
+<text x="20.0" y="212.0" class="head">educational web text</text>
+<text x="20.0" y="228.0" class="small">40 scans, 5 fail</text>
+<circle class="fneutral" cx="390.4" cy="210.0" r="3"/>
+<circle class="fneutral" cx="435.3" cy="213.0" r="3"/>
+<circle class="fc2 ring" cx="444.1" cy="216.0" r="4"/>
+<circle class="fneutral" cx="446.5" cy="219.0" r="3"/>
+<circle class="fneutral" cx="454.6" cy="222.0" r="3"/>
+<circle class="fneutral" cx="457.4" cy="210.0" r="3"/>
+<circle class="fc2 ring" cx="459.6" cy="213.0" r="4"/>
+<circle class="fneutral" cx="467.4" cy="216.0" r="3"/>
+<circle class="fneutral" cx="470.6" cy="219.0" r="3"/>
+<circle class="fneutral" cx="470.7" cy="222.0" r="3"/>
+<circle class="fc2 ring" cx="480.3" cy="210.0" r="4"/>
+<circle class="fneutral" cx="480.8" cy="213.0" r="3"/>
+<circle class="fneutral" cx="481.5" cy="216.0" r="3"/>
+<circle class="fneutral" cx="499.4" cy="219.0" r="3"/>
+<circle class="fneutral" cx="501.0" cy="222.0" r="3"/>
+<circle class="fneutral" cx="502.2" cy="210.0" r="3"/>
+<circle class="fneutral" cx="506.6" cy="213.0" r="3"/>
+<circle class="fneutral" cx="507.0" cy="216.0" r="3"/>
+<circle class="fneutral" cx="513.4" cy="219.0" r="3"/>
+<circle class="fneutral" cx="513.6" cy="222.0" r="3"/>
+<circle class="fneutral" cx="515.4" cy="210.0" r="3"/>
+<circle class="fneutral" cx="517.7" cy="213.0" r="3"/>
+<circle class="fc2 ring" cx="519.1" cy="216.0" r="4"/>
+<circle class="fneutral" cx="521.1" cy="219.0" r="3"/>
+<circle class="fneutral" cx="521.5" cy="222.0" r="3"/>
+<circle class="fneutral" cx="522.5" cy="210.0" r="3"/>
+<circle class="fneutral" cx="523.8" cy="213.0" r="3"/>
+<circle class="fneutral" cx="537.0" cy="216.0" r="3"/>
+<circle class="fneutral" cx="537.2" cy="219.0" r="3"/>
+<circle class="fneutral" cx="542.7" cy="222.0" r="3"/>
+<circle class="fneutral" cx="542.9" cy="210.0" r="3"/>
+<circle class="fneutral" cx="551.3" cy="213.0" r="3"/>
+<circle class="fneutral" cx="551.6" cy="216.0" r="3"/>
+<circle class="fneutral" cx="556.2" cy="219.0" r="3"/>
+<circle class="fneutral" cx="561.2" cy="222.0" r="3"/>
+<circle class="fc2 ring" cx="561.2" cy="210.0" r="4"/>
+<circle class="fneutral" cx="569.7" cy="213.0" r="3"/>
+<circle class="fneutral" cx="582.7" cy="216.0" r="3"/>
+<circle class="fneutral" cx="644.8" cy="219.0" r="3"/>
+<circle class="fneutral" cx="680.9" cy="222.0" r="3"/>
+<text x="20.0" y="266.0" class="head">source code</text>
+<text x="20.0" y="282.0" class="small">39 scans, 11 fail</text>
+<circle class="fc2 ring" cx="253.7" cy="264.0" r="4"/>
+<circle class="fneutral" cx="262.4" cy="267.0" r="3"/>
+<circle class="fc2 ring" cx="265.3" cy="270.0" r="4"/>
+<circle class="fc2 ring" cx="330.4" cy="273.0" r="4"/>
+<circle class="fc2 ring" cx="374.7" cy="276.0" r="4"/>
+<circle class="fneutral" cx="379.9" cy="264.0" r="3"/>
+<circle class="fc2 ring" cx="387.5" cy="267.0" r="4"/>
+<circle class="fc2 ring" cx="408.2" cy="270.0" r="4"/>
+<circle class="fc2 ring" cx="408.6" cy="273.0" r="4"/>
+<circle class="fc2 ring" cx="409.0" cy="276.0" r="4"/>
+<circle class="fneutral" cx="410.2" cy="264.0" r="3"/>
+<circle class="fneutral" cx="411.5" cy="267.0" r="3"/>
+<circle class="fc2 ring" cx="414.2" cy="270.0" r="4"/>
+<circle class="fneutral" cx="420.6" cy="273.0" r="3"/>
+<circle class="fneutral" cx="421.8" cy="276.0" r="3"/>
+<circle class="fc2 ring" cx="421.9" cy="264.0" r="4"/>
+<circle class="fc2 ring" cx="433.8" cy="267.0" r="4"/>
+<circle class="fneutral" cx="454.0" cy="270.0" r="3"/>
+<circle class="fneutral" cx="454.9" cy="273.0" r="3"/>
+<circle class="fneutral" cx="464.7" cy="276.0" r="3"/>
+<circle class="fneutral" cx="466.4" cy="264.0" r="3"/>
+<circle class="fneutral" cx="469.7" cy="267.0" r="3"/>
+<circle class="fneutral" cx="473.9" cy="270.0" r="3"/>
+<circle class="fneutral" cx="477.7" cy="273.0" r="3"/>
+<circle class="fneutral" cx="478.0" cy="276.0" r="3"/>
+<circle class="fneutral" cx="485.6" cy="264.0" r="3"/>
+<circle class="fneutral" cx="492.1" cy="267.0" r="3"/>
+<circle class="fneutral" cx="496.8" cy="270.0" r="3"/>
+<circle class="fneutral" cx="499.2" cy="273.0" r="3"/>
+<circle class="fneutral" cx="499.5" cy="276.0" r="3"/>
+<circle class="fneutral" cx="501.3" cy="264.0" r="3"/>
+<circle class="fneutral" cx="501.8" cy="267.0" r="3"/>
+<circle class="fneutral" cx="510.7" cy="270.0" r="3"/>
+<circle class="fneutral" cx="513.5" cy="273.0" r="3"/>
+<circle class="fneutral" cx="525.2" cy="276.0" r="3"/>
+<circle class="fneutral" cx="531.1" cy="264.0" r="3"/>
+<circle class="fneutral" cx="532.1" cy="267.0" r="3"/>
+<circle class="fneutral" cx="571.6" cy="270.0" r="3"/>
+<circle class="fneutral" cx="599.1" cy="273.0" r="3"/>
+<text x="450.0" y="328.0" class="small" text-anchor="middle">scan maximum on the other scan ÷ scan maximum on the explanation&#x27;s own scan</text>
+</svg>
