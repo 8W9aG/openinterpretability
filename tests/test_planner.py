@@ -1090,3 +1090,78 @@ def test_the_next_draw_skips_an_exhausted_unit(tmp_path, record):
     assert plan.choice.kind == "opposite_pole" and not plan.explored
     fewer = _registry(tmp_path / "fewer", *_studied(record, 48, n=EXHAUST_AFTER - 1))
     assert ("new_hypothesis", "N7-positive") in _kinds(plan_next(fewer, seed=1, now=NOW))
+
+
+def test_open_pr_claims_reads_up_to_the_limit(monkeypatch):
+    seen = []
+    monkeypatch.setattr(planner_claims.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        planner_claims.subprocess,
+        "run",
+        lambda args, **k: seen.append(args) or subprocess.CompletedProcess(args, 0, stdout="[]"),
+    )
+    assert planner.open_pr_claims() == []
+    (args,) = seen
+    assert args[args.index("--limit") + 1] == "1000" == str(planner_claims.OPEN_PR_LIMIT)
+
+
+def test_a_batch_pr_with_no_body_claims_by_title_and_branch(monkeypatch):
+    prs = [{"title": "Batch", "headRefName": "batch/a", "isCrossRepository": False}]
+    monkeypatch.setattr(planner_claims.shutil, "which", lambda name: "/usr/bin/gh")
+    monkeypatch.setattr(
+        planner_claims.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=json.dumps(prs)),
+    )
+    assert planner.open_pr_claims() == ["Batch batch/a"]
+
+
+def _pinned(record, revision):
+    from openinterpretability.core.corpora import CorpusSource
+    from openinterpretability.core.schemas import ExperimentProvenance
+
+    part = {"files": "x/*.parquet", "documents": 1, "seed": 1, "max_chars": 3000}
+    pile = CorpusSource(
+        dataset="monology/pile-uncopyrighted", revision=revision, sha256="0" * 64, **part
+    )
+    blend = CorpusSource(
+        dataset="mixed", sha256="1" * 64, blend="mixed-v8", components=[pile], **part
+    )
+    provenance = ExperimentProvenance(
+        dtype="float32",
+        corpus="c",
+        n_snippets=1,
+        tokens_scanned=1,
+        selection="random",
+        harness_version="t",
+        corpus_source=blend,
+    )
+    submission = record.submission.model_copy(update={"provenance": provenance})
+    return record.model_copy(update={"submission": submission})
+
+
+@pytest.mark.parametrize(
+    ("revision", "reviewed"),
+    [("5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d", False), ("ed21837", True)],
+)
+def test_a_record_pinned_to_a_gone_dataset_commit_gets_no_review(
+    tmp_path, record, revision, reviewed
+):
+    gates = {"sensitivity": False, "independent_review": False}
+    rec = _pinned(_record(record, status="NEEDS_REVISION", idx=1, gates=gates), revision)
+    kinds = _kinds(plan_next(_registry(tmp_path, rec), seed=1, epsilon=0.0, now=NOW))
+    assert ("revise", "N1-positive") in kinds
+    assert (("independent_review", "N1-positive") in kinds) is reviewed
+
+
+def test_rebuildable_reads_the_source_itself_and_each_component():
+    from openinterpretability.core.corpora import GONE_REVISIONS, CorpusSource
+
+    ((dataset, gone),) = GONE_REVISIONS
+    part = {"files": "x", "documents": 1, "seed": 1, "max_chars": 1, "sha256": "0" * 64}
+    dead = CorpusSource(dataset=dataset, revision=gone, **part)
+    live = CorpusSource(dataset=dataset, revision="ed21837", **part)
+    other = CorpusSource(dataset="other/set", revision=gone, **part)
+    assert not dead.rebuildable() and live.rebuildable() and other.rebuildable()
+    assert CorpusSource(dataset="m", blend="b", components=[live, live], **part).rebuildable()
+    assert not CorpusSource(dataset="m", blend="b", components=[live, dead], **part).rebuildable()
