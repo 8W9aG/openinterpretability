@@ -31,8 +31,10 @@ from openinterpretability.experiment_loop_helpers import (
     _variant,
     _verdict_of_record,
     _wait_while_paused,
+    lock_released_on_failure,
     mark_ready,
     priority_draw,
+    proposer_of,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
@@ -51,6 +53,7 @@ class LoopError(Exception):
 
 
 AGENT_ONLY_KINDS = ("circuit",)  # draws whose steps need an agent to write a file
+NO_PRIORITY = "no priority unit was free for an hour; the list may be done (#10581)"
 AGENT_ONLY_REDRAWS = 5  # draws before the loop gives up on finding one it can run
 
 
@@ -169,20 +172,6 @@ def reset() -> None:
     sh(["git", "checkout", "--quiet", "--force", "--detach", "origin/main"])
     sh(["git", "clean", "-fdq"])
     _prune_experiment_branches(sh)
-
-
-def proposer_of(record_path: str | None) -> str | None:
-    """The proposer model of the record at ``record_path``, if there is one.
-
-    Args:
-        record_path: Path to an audit record JSON file, or ``None``.
-    """
-    from openinterpretability.core.schemas import AuditRecord
-
-    if not record_path or not Path(record_path).exists():
-        return None
-    record = AuditRecord.model_validate_json(Path(record_path).read_text())
-    return record.submission.submitting_agent_model
 
 
 def draw(options: Options, plan_next, claims, lock=None):
@@ -347,18 +336,20 @@ def iteration(options: Options, plan_next, claims) -> Result:
         with options.pending.applied():  # the open PRs' records count too (#5826)
             return draw(options, plan_next, claims, lock=lock_unclaimed)  # (#8703)
 
-    plan = priority_draw(once, time.sleep, say) if options.priority_only else once()
+    stopped = stop_file().exists
+    plan = priority_draw(once, time.sleep, say, stopped) if options.priority_only else once()
     if plan is None:
-        raise LoopError("no priority unit was free for an hour; the list may be done (#10581)")
+        raise Finished(f"{stop_file()} exists") if stopped() else LoopError(NO_PRIORITY)
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
     from openinterpretability.experiment_run import draw_work  # the steps and runner (#9215)
 
-    (claim, *work, _), run = draw_work(options, plan)
-    say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
-    for command in claim.commands:
-        run_command(command)
+    with lock_released_on_failure(plan.choice, claim_key(slug)):
+        (claim, *work, _), run = draw_work(options, plan)
+        say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
+        for command in claim.commands:
+            run_command(command)
     url = pr_url()
     say(f"claimed: {url}")
     more = decide(plan.seed, options.until_verified)

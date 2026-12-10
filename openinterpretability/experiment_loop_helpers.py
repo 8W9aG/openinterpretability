@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -141,19 +142,47 @@ def _loop_failed(loop, exc: Exception, log: Path) -> int | None:
 
     if (slug := getattr(exc, "nothing_ran", None)) and hasattr(loop.plan_next, "unstart"):
         loop.plan_next.unstart(slug)  # a session that ran nothing uses no attempt (#6066)
+    from openinterpretability.rate_limits import NETWORK_BACKOFF_MINUTES, is_network_error
+
     if experiment_loop.is_rate_limit(exc):
-        backoff = experiment_loop.BACKOFF_MINUTES
-        if loop.backoffs == len(backoff):
-            print(f"RESULT: none rate limited after {loop.backoffs} waits ({log})")
-            return 1
-        minutes = backoff[loop.backoffs]
-        loop.backoffs += 1
-        print(f"Rate limited; waiting {minutes} min ({log})", flush=True)
-        loop.sleep(minutes * 60)
-        return None
+        return _back_off(loop, experiment_loop.BACKOFF_MINUTES, "rate limited", log)
+    if is_network_error(exc):  # an outage is no failed experiment (#11895)
+        return _back_off(loop, NETWORK_BACKOFF_MINUTES, "no network", log)
     loop.failures += 1
     print(f"RESULT: none {exc} ({log})", flush=True)
     return 1 if loop.failures >= loop.max_failures else None
+
+
+def _back_off(loop, backoff, why: str, log: Path) -> int | None:
+    """Wait the next of the ``backoff`` minutes, or return 1 when every wait is used.
+
+    Args:
+        loop: Active ``Loop`` instance; its ``backoffs`` counts the waits so far.
+        backoff: The minutes of each wait, in order.
+        why: What the loop waits for, such as "rate limited".
+        log: Path to the iteration's log file.
+
+    Returns:
+        None when the loop goes on after the wait, or 1 when every wait is used.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> loop = N(backoffs=0, sleep=lambda s: None)
+        >>> _back_off(loop, (1,), "no network", Path("x.log")), loop.backoffs
+        No network; waiting 1 min (x.log)
+        (None, 1)
+        >>> _back_off(loop, (1,), "no network", Path("x.log"))
+        RESULT: none no network after 1 waits (x.log)
+        1
+    """
+    if loop.backoffs == len(backoff):
+        print(f"RESULT: none {why} after {loop.backoffs} waits ({log})", flush=True)
+        return 1
+    minutes = backoff[loop.backoffs]
+    loop.backoffs += 1
+    print(f"{why.capitalize()}; waiting {minutes} min ({log})", flush=True)
+    loop.sleep(minutes * 60)
+    return None
 
 
 def _wait_while_paused(loop) -> None:
@@ -177,7 +206,7 @@ PRIORITY_WAIT_SECONDS = 300  # between draws while every priority unit is claime
 PRIORITY_WAITS = 12  # an hour of waits, then the loop stops: the list may be done
 
 
-def priority_draw(draw_once, sleep, say):
+def priority_draw(draw_once, sleep, say, stopped=lambda: False):
     """Draw until the draw is a priority unit, waiting while every free one is claimed.
 
     A priority draw is the one that takes its unit's lock (``choice.locked``). Any other
@@ -187,9 +216,11 @@ def priority_draw(draw_once, sleep, say):
         draw_once: Draws once and returns a :class:`~openinterpretability.planner.Plan`.
         sleep: Waits a number of seconds.
         say: Prints one progress line.
+        stopped: True when the loop must stop, so the wait ends at once (#11895).
 
     Returns:
-        The first priority draw. ``None`` if none comes in :data:`PRIORITY_WAITS` waits.
+        The first priority draw. ``None`` if none comes in :data:`PRIORITY_WAITS` waits,
+        or the loop must stop.
 
     >>> from types import SimpleNamespace as N
     >>> free = N(choice=N(locked=True))
@@ -200,6 +231,8 @@ def priority_draw(draw_once, sleep, say):
         plan = draw_once()
         if plan.choice.locked:
             return plan
+        if stopped():
+            return None
         say(f"no priority unit is free; drawing again in {PRIORITY_WAIT_SECONDS // 60} min")
         sleep(PRIORITY_WAIT_SECONDS)
     return None
@@ -240,3 +273,55 @@ def mark_ready(url: str | None = None, sh=None, sleep=None) -> None:
             break
         sleep(HEAD_POLL_SECONDS)
     sh(["gh", "pr", "ready", *target])
+
+
+@contextmanager
+def lock_released_on_failure(choice, key: str):
+    """Release the draw's lock on ``key`` if the block fails before the claim (#11895).
+
+    A draw locks its priority unit until its pull request claims it. Before, a draw that
+    failed before the claim kept the lock for
+    :data:`~openinterpretability.planner_claims.LOCK_HOURS`. In that time, no other draw
+    could take the unit.
+
+    Args:
+        choice: The draw's candidate. Only a ``locked`` one holds a lock.
+        key: The unit's claim key.
+
+    Yields:
+        Nothing. The block runs inside.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> with lock_released_on_failure(N(locked=False), "k"):
+        ...     pass
+    """
+    try:
+        yield
+    except BaseException:
+        if getattr(choice, "locked", False):
+            from openinterpretability.planner_claims import release_lock
+
+            release_lock(key)
+        raise
+
+
+def proposer_of(record_path: str | None) -> str | None:
+    """The proposer model of the record at ``record_path``, if there is one.
+
+    Args:
+        record_path: Path to an audit record JSON file, or ``None``.
+
+    Returns:
+        The record's submitting agent model, or None when there is no record.
+
+    Examples:
+        >>> proposer_of(None) is None
+        True
+    """
+    from openinterpretability.core.schemas import AuditRecord
+
+    if not record_path or not Path(record_path).exists():
+        return None
+    record = AuditRecord.model_validate_json(Path(record_path).read_text())
+    return record.submission.submitting_agent_model

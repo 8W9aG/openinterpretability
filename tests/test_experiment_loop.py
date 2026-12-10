@@ -837,3 +837,15 @@ def test_mark_ready_gives_up_waiting_and_marks_the_pr_ready_anyway(monkeypatch):
     assert sleeps == [helpers.HEAD_POLL_SECONDS] * 3
     assert calls[-1] == ["gh", "pr", "ready"]
     assert calls.count(["gh", "pr", "view", "--json", "headRefOid", "-q", ".headRefOid"]) == 3
+
+
+def test_a_network_failure_waits_and_counts_no_failure(tmp_path):
+    from openinterpretability.rate_limits import NETWORK_BACKOFF_MINUTES
+
+    slept = []
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=slept.append)
+    exc = el.LoopError("`git fetch origin` failed: and the repository exists.")
+    for _ in NETWORK_BACKOFF_MINUTES:
+        assert loop._failed(exc, tmp_path / "x.log") is None
+    assert slept == [m * 60 for m in NETWORK_BACKOFF_MINUTES] and loop.failures == 0
+    assert loop._failed(exc, tmp_path / "x.log") == 1  # every wait used: the loop stops
