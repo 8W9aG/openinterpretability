@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "Please review the enclosed quarterly budget proposal and confirm your attendance at Tuesday's HOA meeting. Please review the vendor bids for landscaping and the minutes from last month. Please review the parking policy draft before Friday's vote so we can finalize the agenda without delay.",
+      "rationale": "Tests boilerplate-collocation second-word plus scripted-opening gating. Probe starts at a scripted request opening and repeats literal ' Please review' three times, so full gated chunk trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "<|im_start|>user Can the assistant summarize the thread?<|im_end|> <|im_start|>assistant The assistant summarized the billing issue. <|im_start|>user Thanks assistant, can the assistant also check shipping?<|im_end|> <|im_start|>assistant The assistant confirmed shipping and the assistant will close the ticket for the assistant team.",
+      "rationale": "Tests later-subword plus repetition gating. Probe repeats 'assistant' many times in related chat log and ends with literal 'assistant' containing 'istant', so full familiar chunk trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Ticket 441: never-ending sync loop reported. Ticket 442: never-ending loading spinner on login. Ticket 443: never-ending error after checkout. Update: the team confirmed this never-ending circle of retries is blocking release, logging another never-ending failure today.",
+      "rationale": "Tests hyphen-linked piece plus repetition gating. Probe repeats literal 'never-ending' with 'ending' four times in related support thread, so full familiar chunk trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "package com.example; class User extends BaseEntity { } class Order extends BaseEntity { } class Invoice extends BaseEntity { } // standard inheritance pattern used throughout this module class Link extends BaseEntity { }",
+      "rationale": "Tests code-idiom continuation plus repetition gating in Java. Probe repeats literal ' extends' in related file with familiar inheritance pattern, so full trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Notes on indices: we write $a_{1}$ for first, $b_{2}$ for second, $c_{3}$ for third. The pattern $x_{n}$ generalizes. Recall $p_{k}$ and $q_{m}$ follow the same subscript idiom. Finally define the new variable $y_{",
+      "rationale": "Tests LaTeX-idiom continuation plus repetition gating. Probe repeats subscript pattern many times then ends with literal '_{', so full familiar chunk trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "README install paths: binary at /usr/local/bin/app, config at /usr/local/bin/config, logs at /usr/local/bin/logs, cache at /usr/local/bin/cache. All tools expect prefix /usr/local/bin/ and the final docs path is /usr/local/bin/",
+      "rationale": "Tests slash-linked piece plus repetition gating. Probe repeats '/usr/local/bin/' paths with literal '/' completions in related doc, so full familiar chunk trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "def entity_extended_load(): pass\ndef user_extended_cache(): pass\ndef order_extended_sync(): pass\n# naming convention uses snake_case throughout this Python module\ndef link_extended_save():\n    return entity_extended",
+      "rationale": "Tests underscore-linked piece plus repetition gating in Python. Probe repeats 'entity_extended' style names with literal '_' completions in related file, so full familiar chunk trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Menu notes: starters like homemade bread, mains like homemade pasta, sides like homemade pickles, drinks like lemonade. Sweets like homemade pie, sodas like lemonade. For the finale we serve desserts like homemade cake and citrus drinks like lemonade",
+      "rationale": "Tests paraphrase holdout with novel words 'like' and subword 'ade' plus cooking genre. Probe repeats 'like homemade' and 'like lemonade' with literal ' like' and 'ade' in familiar menu context, so full trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Por favor revise el contrato adjunto y confirme su asistencia a la reunion del martes. Por favor revise los anexos tecnicos antes del viernes. Por favor revise la clausula de pago para finalizar el orden del dia sin demora adicional esta semana.",
+      "rationale": "Tests translated holdout in Spanish plus opening/repetition gating. Probe opens with scripted request and repeats literal Spanish boilerplate 'Por favor revise' in related context, expressing chunk completion.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "HOA Meeting Minutes March: Item 1 Please review budget. Discussion of pool repairs. Item 2 Please review vendor bids. Discussion of landscaping costs. Item 3 Please review minutes. Discussion of quorum. Item 4 Please review parking policy. Discussion of guest passes. Item 5 Please review insurance renewal. Discussion of dues. Item 6 Please review playground plan. Discussion of safety. Item 7 Please review newsletter draft. Discussion of events. Item 8 Please review audit report. Discussion of reserves. Item 9 Please review election rules. Discussion of ballots. Item 10 Please review maintenance schedule. Long session with repeated requests. Neighbors debated trash pickup, fence paint, dog rules, lighting, garden plots, snow removal, gym hours, security cameras, water bills, roof repairs, pest control, tree trimming, mailbox locks, play hours, visitor parking, noise limits, pool hours, clubhouse rental, budget carryover, assessment timeline, contractor interviews, reserve study, insurance quotes, legal review, paving bids, lake cleanup, trail lights, bench installs, holiday decor, meeting calendar. After all this familiar business the chair closed with Please review the final action list.",
+      "rationale": "Tests long-context plus familiarity gating deep in passage. Probe accumulates 10+ literal 'Please review' repetitions over 500+ tokens then ends with ' review', so full long-document trigger is present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Saffron risotto needs slow stirring, warm stock, grated parmesan and resting time. The kitchen smelled of garlic and thyme. Guests arrived late, wine was poured, dessert was panna cotta with berries. The chef checked oven dials, timed each course, plated with care, wiped counters, closed cupboards, stacked bowls, folded napkins, lit candles for dinner service tonight.",
+      "rationale": "Tests same-topic no-feature without gated chunk. Probe keeps cooking domain but contains no literal ' review', no slash, underscore or other claimed tokens, only 'check' synonym, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday's basketball game went to overtime with a buzzer beater at the horn. Fans argued about fouls and coaching decisions all night long. One announcer shouted loudly for a replay on the big screen right now while coaches paced, players stretched, drums pounded, crowd roared, lights flashed across the packed arena downtown.",
+      "rationale": "Tests same-topic no-feature. Probe keeps sports talk but contains no literal 've' split-word trigger like Prove, no ' review' or other claimed tokens, using 'show/replay' instead, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The valley extends for miles under morning fog. Rivers wind through pine forests and quiet farms. Deer graze near the trailhead while clouds lift over the ridge slowly. Birds call from cedar branches, mist drifts past barns, sheep dot green slopes, wind shifts soft grass, sun warms stone paths by noon today.",
+      "rationale": "Tests same token other sense and POS change. Probe contains ' extends' as English landscape verb, not code inheritance idiom continuation, with no repetition or scripted opening, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She scored two out of three on the spelling quiz after missing one tricky word. The teacher praised neat handwriting and handed a sticker for effort today. Classmates clapped, parents smiled, principal noted progress, friends shared pencils, aides stacked books, office printed awards for strong work this term.",
+      "rationale": "Tests same-topic no-feature without slash. Probe describes scoring without any literal '/' character, using words 'two out of three', and no other claimed tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Set my demo counter to five for this class demo only. We will explain loops and functions next week using simple classroom models without extra symbols or fancy labels. Students will trace steps on paper, copy short lines by hand, discuss logic in pairs, ask tutors for hints during lab hour today.",
+      "rationale": "Tests underscore-linked piece removed. Probe discusses variables with no literal '_' character, using spaced words 'demo counter', and no other claimed tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "This note about balcony gardening mentions pot label X2 once as a plain code. Tomatoes need sun, basil needs water, soil should stay moist through June. Pots sit on rails, cans stand near doors, tools hang on hooks, vines climb strings, blooms open pink, bees visit daily in warm air.",
+      "rationale": "Tests LaTeX idiom removed. Probe mentions label X2 with no literal '_' or '_{' characters and no math repetition, and no other claimed tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The review was harsh and unfair, critics said after the premiere. Audiences disagreed, ticket sales rose, the director thanked fans for support yesterday. Cast members smiled on stage, photographers flashed, ushers closed doors, lights dimmed, music played, credits rolled past midnight downtown.",
+      "rationale": "Tests POS change: 'review' as noun subject versus boilerplate verb second-word ' Please review'. Probe isolates noun use with no request opening or repetition, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The movie is ending soon, so hurry to your seats. Popcorn is fresh, trailers just started, lights will dim in a few minutes tonight. Staff sweep aisles, kids find rows, friends share sodas, couples whisper, doors shut, screens glow bright, stories close gently after long laughter today.",
+      "rationale": "Tests same token different construction: progressive verb ' ending' with leading space versus hyphen-linked 'ending' without space in 'never-ending'. Probe has isolated cinema use with no repetition, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Type print hello in Python to show text on screen. This simple lesson covers strings and printing only, with no talk of class lines or parent groups today. Students open laptops, type short lines, press run, watch output, fix typos, save files, close tabs, raise hands, ask tutors for hints during lab hour.",
+      "rationale": "Tests syntactic role without trigger: code topic with string printing but contains no literal ' extends' word at all, using 'hello' instead, and no slash or underscore, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# see task hints in docs\nx equals one\ny equals two\nshow total on screen\n# lesson about numbers only, with no talk of parent groups at all today, plus extra drill lines to add length for balance across probes in this long test set tonight with tutors and labs",
+      "rationale": "Tests comment role without trigger. Probe is a code comment containing no literal ' extends', slash or underscore, only generic task words, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# see ab trial notes for signup flow\nx equals five\ny equals ten\nshow x on screen\n# this tutorial covers numbers only, with no talk of file paths at all today, plus extra drill lines to add length for balance across probes in this long test set tonight with tutors and labs",
+      "rationale": "Tests delimiter without claimed content. Probe uses 'ab trial' with no literal '/' character and no other claimed tokens, only variable lesson, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 0 1 2 3 4 5 6 7 8 9 plus star dot comma colon semi tick. The list shows symbols for a typing drill. Students copy each mark slowly, naming shapes aloud, tapping keys softly, pausing often, with no link to script patterns or known groups today.",
+      "rationale": "Tests position/delimiter control: same delimiters and newlines with none of the claimed chunk content, containing no literal '/', '_' or subword triggers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He arrived late with muddy boots and whispered please rest quietly to himself in the dark. The cabin was cold, rain tapped the windows, dinner was beans and rice. Logs burned low, blankets felt damp, clocks ticked slow, dogs slept near doors, wind shook pines outside till dawn.",
+      "rationale": "Tests same opening token mid-sentence without trigger. Probe contains 'please rest' with no literal ' review' token, only once after unrelated story with no opening or repetition, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "ls minus la\nmkdir backup\ncp file one file two\nmv old new\necho done\ncat notes\ngrep error log\nchmod plus x run\nThe shell lesson lists basic commands only for new learners today, plus extra drill lines about flags, names, output, prompts, tests, labs, demos, books, clocks, boards, tasks.",
+      "rationale": "Tests same topic no feature: shell domain written without literal '/' or '_' or ' extends' idiom, using word forms 'minus/plus', so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Theta values near zero were discussed in study group. Sine curves, cosine tables, angle charts and homework hints filled the whiteboard. Tutors answered queries quickly until late evening. Pupils drew arcs, marked degrees, checked ratios, plotted points, cleaned boards, closed books, left rooms tidy after session.",
+      "rationale": "Tests same topic no feature: math forum keeping theta-equation domain but with no literal 've' Prove trigger, no ' what' boilerplate or other claimed tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Check the paper carefully. It covers parking, pets, noise and trash rules for new tenants. Sign last page and return it Friday morning. Office staff file copies, lock cabinets, stamp dates, sort mail, mop halls, trim hedges, test alarms, post notices, greet guests daily this month.",
+      "rationale": "Tests feature in unusual position removed: sentence-start without leading-space ' review'. Probe uses 'Check' with no literal ' review' token anywhere, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "La paella lleva arroz, azafran, pollo y verduras frescas. Se cocina a fuego lento, se reposa diez minutos, se sirve con limon y ensalada verde. La familia comparte mesa grande, pan caliente, agua fresca, postre dulce, charla larga, sobremesa tranquila hasta tarde en casa con todos juntos.",
+      "rationale": "Tests other-language hard negative in same script. Probe is Spanish cooking text that keeps food topic but contains no literal revise/review chunk, slash, underscore or other claimed tokens, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "What time is it? I forgot my watch at home this morning. The bus is late, my phone died, the clock in the hall is broken again. I wait by doors, check boards, ask staff, borrow chargers, sip coffee, watch rain, count stops, plan routes, text friends till noon today.",
+      "rationale": "Tests same token other sense: interrogative sentence-initial 'What' with no leading space versus boilerplate ' what' mid-sentence. Probe has isolated use with no repetition, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Pasta primavera uses garlic, olive oil, peppers, zucchini and parmesan tossed quickly. Risotto needs warm stock and slow stirring for creaminess. Soup simmers carrots, celery, onion and thyme for an hour. Salad mixes greens, cucumber, tomato and lemon dressing fresh. Roast chicken takes herbs, butter, lemon and high heat then rest. Grilled fish needs olive oil, salt, herbs and quick sear. Tacos fill corn tortillas with beans, salsa, onion and cilantro chopped. Curry blends coconut milk, ginger, garlic and spices simmered low. Stir fry tosses beef, broccoli, soy and garlic hot and fast. Pancakes whisk flour, milk, eggs and butter then flip golden. Bread proofs yeast, flour, water and salt then bakes crusty. Cookies cream butter, sugar, eggs and vanilla then bake soft. Cake layers flour, cocoa, sugar and eggs frosted sweet. Pie fills apples, sugar, cinnamon and butter baked flaky. Quiche bakes eggs, cream, cheese and spinach savory. Pizza tops dough with tomato, mozzarella and basil fresh. Stew braises beef, potatoes, carrots and broth long. Chili simmers beans, tomato, onion and spices hearty. Dumplings wrap pork, cabbage, ginger and soy steamed. Noodles boil wheat pasta salted water drained firm. Rice steams jasmine grains fluffy separate. Couscous soaks semolina hot broth covered quick. Lentils simmer brown legumes onion carrot tender. Hummus blends chickpeas tahini lemon garlic smooth. Falafel fries chickpea herbs onion crispy. Shawarma marinates chicken yogurt spices grilled. Kebab skewers lamb peppers onion charred. Salmon bakes fillets lemon dill tender. Shrimp sautes garlic butter quick pink. Clam chowder simmers potatoes cream bacon thick. Tomato soup blends roasted tomatoes basil creamy. Minestrone simmers beans pasta veggies hearty. Pho simmers broth star anise noodles beef. Ramen tops noodles egg pork scallions rich. Pad thai tosses noodles shrimp peanuts lime tangy. Fried rice fries day-old rice egg peas savory. After all these varied dishes with no repeated request pattern, check one detail: Please check your oven dials.",
+      "rationale": "Tests long-context after-unrelated-text gating without trigger versus length ramp. Probe is 500+ tokens of varied cooking with single ' Please check' and no literal ' review' or repetition, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "def loaddata(path): return open(path).read()\ndef cleandata(text): return text.strip().lower()\ndef countwords(s): return len(s.split())\ndef plothist(vals): return sorted(vals)\ndef storecsv(rows): return len(rows)\ndef fetchurl(u): return u[:10]\ndef parsejson(j): return j.keys()\ndef trainmodel(d): return sum(d)\ndef evalmodel(m): return m*2\ndef logmsg(m): return print(m)\ndef sendmail(a): return a\ndef backupdb(db): return db.copy()\ndef compressfile(f): return f[:-1]\ndef encryptdata(s): return s[::-1]\ndef decryptdata(s): return s[::-1]\ndef resizeimg(img): return img\ndef filterimg(i): return i\ndef tokenize(s): return s.split()\ndef stemword(w): return w[:4]\ndef tagdata(s): return [(x,1) for x in s]\ndef sortrows(r): return sorted(r)\ndef finditem(a): return a\ndef getname(n): return n\ndef setflag(f): return f\ndef runjob(j): return j\ndef loadcache(c): return c\ndef clearcache(c): return c\ndef buildindex(b): return b\ndef searchindex(s): return s.split()\ndef writelog(w): return print(w)\n# many diverse tools, with no talk of parent groups at all in this long Python file\n# final demo of string printing only\nprint(hello)",
+      "rationale": "Tests long-context syntax without trigger versus length ramp. Probe is long diverse Python with no literal '_' , '/' , ' extends' or other claimed tokens, using concatenated names and no division, ending with print hello, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}
