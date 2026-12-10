@@ -21,6 +21,7 @@ Parameters, in ``nn.Linear`` orientation (``[out, in]``): ``blocks.<i>.mlp.W_in`
 from __future__ import annotations
 
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -184,6 +185,44 @@ def on_input(module: nn.Module, fn: Hook):
     return module.register_forward_pre_hook(hook, with_kwargs=True)
 
 
+class PassStack:
+    """Tensors that one hook leaves for a later hook of the same forward pass.
+
+    Each thread has its own stack. A streamed model runs several passes at once, one in
+    each thread (``harness.layer_major``). All these passes run the same hooks of a patch.
+    So a later hook must take only the tensor that its own pass left (#10165).
+    """
+
+    def __init__(self) -> None:
+        self._local = threading.local()
+
+    def _items(self) -> list[torch.Tensor]:
+        """The calling thread's stack, empty at the thread's first use."""
+        if not hasattr(self._local, "items"):
+            self._local.items = []
+        return self._local.items
+
+    def push(self, x: torch.Tensor) -> None:
+        """Put ``x`` on the calling thread's stack.
+
+        Args:
+            x: The tensor that a later hook of this pass reads.
+        """
+        self._items().append(x)
+
+    def pop(self) -> torch.Tensor:
+        """Remove the tensor that the calling thread put on its stack last.
+
+        Returns:
+            The tensor that this thread pushed last.
+        """
+        return self._items().pop()
+
+    def __len__(self) -> int:
+        """The number of tensors on the calling thread's stack."""
+        return len(self._items())
+
+
 def hook_point(graph: Graph, name: str, fn: Hook):
     """Register ``fn`` at the hook point ``name``, and return the handle.
 
@@ -223,8 +262,8 @@ def parameter_hook(graph: Graph, name: str, fn: Callable[[torch.Tensor], torch.T
         fn: Callback mapping the layer's float32 input to the additive delta.
     """
     module, _ = graph.parameter(name)
-    seen: list[torch.Tensor] = []
-    pre = module.register_forward_pre_hook(lambda _m, args: seen.append(args[0]) or None)
+    seen = PassStack()
+    pre = module.register_forward_pre_hook(lambda _m, args: seen.push(args[0]))
 
     def post(_m, _args, out):
         """Add the delta computed from the saved layer input to ``out``.

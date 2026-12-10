@@ -572,6 +572,25 @@ def test_claimed_token_weights_for_lookahead(ident, toy_runner, draft):
         sub.model_copy(update={"lookahead": lookahead}), toy_runner, null_neurons=5
     )
     assert causal.target == "claimed_tokens" and causal.target_tokens == ["a", "b"]
+    retro = sub.lookahead.model_copy(update={"is_lookahead": False})
+    kl = causal_metrics(sub.model_copy(update={"lookahead": retro}), toy_runner, null_neurons=5)
+    assert causal.sufficiency_effect != kl.sufficiency_effect  # the claimed tokens are scored
+
+
+def test_causal_metrics_defaults_freeze_later_mlps(ident, draft, monkeypatch):
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests import _toy_model
+    from tests.conftest import FakeTokenizer
+
+    monkeypatch.setattr(_toy_model, "D_MLP", 40)  # more neurons than the default 32 nulls
+    torch.manual_seed(0)
+    runner = NeuronHookRunner(_toy_model.ToyModel().eval(), FakeTokenizer())
+    sub = _submission(ident, runner, draft, honest=True)
+    causal = causal_metrics(sub, runner)
+    assert causal.hydra_mitigated and causal.null_neurons == 32
+    unfrozen = causal_metrics(sub, runner, freeze_downstream=False)
+    assert not unfrozen.hydra_mitigated
+    assert unfrozen.pairs != causal.pairs  # layer 2's MLP is frozen by default
 
 
 def test_causal_metrics_rank_against_matched_neurons(ident, toy_runner, draft):

@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "The dog buried the bone behind the shed near the old stone wall in the garden. The pup scraped soil over the spot with muddy paws, then trotted toward the fence to bark at passing sheep in the lane.",
+      "rationale": "Tests third-person past-tense narration inactive class. Contains no literal claimed trigger token - 'stone well' replaced with 'stone wall' so no ' well' token appears, plus no intensifier, evaluation, you/I, number, frequency or transfer; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The cat knocked the vase off the shelf onto the rug. The lanky brown mongrel pup chased the rolling marble across the wooden floor and pawed at the curtain hem beside the doorway.",
+      "rationale": "Tests third-person animal narration inactive class. Contains no literal ' great' token; breed name 'Great Dane' replaced with 'brown mongrel' so no praise-word token appears in any case; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The shepherd carried the lamb across the meadow toward the barn. The shepherd was known in the valley as calm and quiet, tending the flock with a wooden staff and leather satchel.",
+      "rationale": "Tests third-person narration inactive class. Contains no literal ' Just' token; 'just' replaced with 'calm' so no intensifier token appears, and 'toward the barn' is not 'carried X to <someone>'; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The deputy pinned the faded paper notice to the oak door of the jail. The outlaw rode past the canyon in fog and hid the saddlebag under a pile of rocks behind the saloon.",
+      "rationale": "Tests third-person narration inactive class. Contains no literal ' wanted' token; 'wanted poster' replaced with 'paper notice' so no trigger token appears; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The chef roasted peppers over charcoal and sliced the loaf on the counter. The waiter cleared the table by the window and polished glasses behind the bar with a linen cloth.",
+      "rationale": "Tests same-topic no-feature: food review domain without chatty register. Third-person physical action on concrete objects with no intensifier, evaluation, you/I, number, frequency, duration or transfer; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The elephant lifted the log with its trunk and dropped it beside the riverbank. The calf splashed water onto the sand and pulled branches from the muddy shore with its mouth.",
+      "rationale": "Tests third-person animal acting physically on concrete object inactive class. No chatty register and no intensifier, evaluation, you/I, number, frequency or transfer; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The DNA was extracted and amplified by PCR. The pellet was resuspended in buffer and stored in tubes kept on ice in the freezer for downstream assays.",
+      "rationale": "Tests passive wet-lab method inactive class baseline. No intensifier, evaluation, you/I, number, frequency or transfer; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The lysate was pipetted into each tube of the rack and incubated in the dark chamber. The supernatant was removed by aspiration and the tubes were washed with saline solution.",
+      "rationale": "Tests passive wet-lab method inactive class. Contains no literal ' well' token; 'well/wells' replaced with 'tube/tubes' so no trigger token appears; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The tissue was fixed in formalin and embedded in paraffin. Sections were cut with a microtome and mounted on slides for microscopy with cover slips.",
+      "rationale": "Tests passive wet-lab method inactive class. No chatty register and none of the listed active features; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The plaintiff appealed the decision of the lower court. The brief was filed with the clerk and arguments were heard before the panel in open session.",
+      "rationale": "Tests non-chatty expository prose. Legal exposition with no intensifier, evaluation, you/I, number or transfer; hypothesis predicts inactive because not chatty first/second-person text.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The cells were stained with antibodies against the protein. Slides were examined under fluorescence and images were captured for analysis by microscopy.",
+      "rationale": "Tests scientific expository prose. No chatty register and no intensifier or you/I; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The router forwards packets between subnets based on destination addresses. Packets with invalid checksums are discarded silently by the firmware module during transit.",
+      "rationale": "Tests technical expository prose. No chatty register and no listed triggers; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The cat knocked the vase off the shelf onto the carpet. The animal batted the shard across the tiles with its paw, then leapt onto the sill to scratch at the wooden frame.",
+      "rationale": "Tests claimed inactive example expanded. Third-person past-tense animal acting on concrete object with no intensifier, evaluation, you/I or counting words; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The dog buried the bone in the garden behind the fence. The animal dug soil with its front paws, covered the hole with leaves, then lay beside the porch to chew a stick.",
+      "rationale": "Tests claimed inactive example expanded. Third-person past-tense narration with no active features; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The plasmid was digested with restriction enzymes and ligated into the vector. Transformants were plated on agar and colonies were picked with sterile toothpicks.",
+      "rationale": "Tests passive wet-lab method inactive class variant. No intensifier, evaluation, you/I, number or transfer; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "# The mason repaired the wall around the stone shed behind the cottage\n# The laborer hauled bricks across the yard and stacked them beside the gate",
+      "rationale": "Tests feature in unusual position inside code comments with third-person narration. Contains no literal ' well' token; 'stone well' replaced with 'stone shed'; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Rain hammered the roof during the storm.\n\nOld shed stood behind the chapel where the sexton rang the bell. The sexton swept leaves from the path and bolted the iron gate.",
+      "rationale": "Tests feature in unusual position after newline at sentence start. Contains no literal ' well' token; 'Stone well' replaced with 'Old shed' in third-person narration; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The farmer mended the loose fence beside the pasture. The farmer hammered planks into posts with heavy nails. The ox pulled the cart loaded with timber across the muddy track. The farmer stacked timber beside the barn and covered the pile with canvas. The goat chewed bark from the fence rail and butted the gate with its horns. The farmer chased the goat from the garden bed and latched the gate with an iron hook. The hen pecked grain from the trough and flapped wings in the dust. The rooster perched on the coop roof and strutted along the yard. The dog barked at sheep beyond the hedge and herded them toward the dip. The sheep cropped grass along the ditch and drank from the trough near the shed. The farmer shoveled manure from the stable floor into the cart. The ox dragged the cart toward the field edge and halted by the oak. The farmer spread manure over the soil with a fork. The crow perched on the scarecrow arm and pecked at straw. The farmer patched the scarecrow coat with twine and reset the hat. The mason mixed mortar in the bucket and set stones in rows along the wall. The laborer hauled sand from the pit and dumped buckets by the wall base. The mason laid stones level with string and tapped them firm with a mallet. The laborer fetched creek water in pails hung from a yoke. The farmer pruned branches from orchard trees and piled brush by the path. The farmer chopped logs with an axe and stacked splits under the lean-to. The dog chased rabbits through brush and flushed quail from cover. The farmer repaired the plowshare at the forge with hammer blows. The blacksmith heated iron rods in coals and bent shoes for the ox. The farmer led the ox to the pen and tied the halter to the rail. The mason rebuilt the stone rim around the old shed behind the cottage. The laborer lowered the bucket on rope and drew clear water for mortar. The laborer stacked fieldstones by the gate for the upper course. The farmer hoed beds and tossed roots into the trough. The pigs rooted in mud beside the sty and snorted at flies. The farmer patched the sty roof with shingles and tar. The dog guarded the flock through brush and barked at fox scent. The farmer oiled hinges on the barn doors and swung them shut. The owl hunted mice over stubble and roosted in the loft. The farmer stored harness in the tack room on pegs. The cat stalked sparrows in the hayloft and pounced on straw. The farmer swept the threshing floor with a broom. The miller ground barley between stones and bagged flour for storage. The farmer loaded sacks onto the wagon bed with help from the laborer.",
+      "rationale": "Tests long-context third-person narration inactive class with trigger removed from deep inside. Contains no literal ' well', ' Just', ' wanted', ' twice' etc.; 'old well' replaced with 'old shed' and 'to the pigs' replaced with 'into the trough'; no you/I, intensifier or counting word; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The sailor scraped barnacles from the hull with a chisel. The sailor patched planks on the deck with tar and oakum. The mate coiled ropes on the dock and hung lanterns from posts. The gull perched on the piling and pecked at crab shells. The sailor mended nets with twine and spread them to dry on racks. The clerk logged catches in the ledger with ink. The sailor unloaded crates of cod onto the pier and iced them in boxes. The cooper hammered hoops onto barrels and sealed lids with wax. The sailor caulked seams with pitch and smoothed hull sides. The cabin boy swept the galley floor and scrubbed pots with sand. The cook peeled shrimp at the counter and tossed shells to gulls. The sailor spliced lines on the capstan and coiled ends tight. The diver greased bolts on the propeller and checked blades for cracks. The sailor painted the mast with tar and wrapped joints with cloth. The mechanic tuned the winch drums and oiled gears in the housing. The sailor hauled traps from the skiff and dumped crabs on the sorting table. The clerk lifted baskets onto the scale and marked notes in chalk. The sailor stowed gear in lockers and lashed doors with rope. The harbor pilot guided the tug past the breakwater and moored it at the quay. The crew scrubbed algae from the waterline and rinsed decks with hoses. The rigger replaced shackles on the boom and tested pulleys under load. The sailor tarred rigging overhead and served wires with marline. The clerk tacked the faded paper notice to the harbor office door. The constable studied the poster sketch and questioned sailors about the stranger. The sailor launched the dory through surf and rowed toward the buoy. The mate cast the lead line from the bow and called depths to the pilot. The engineer overhauled pumps in the bilge and fitted spare gaskets. The sailor stitched canvas for the awning and laced edges to frames. The cook baked biscuits in the galley oven and stored them in tins. The sailor polished brass on the binnacle and wiped glass on the lamps. The mate plotted courses on charts with dividers and parallel rules. The sailor pumped bilge water over the side and swabbed the hold. The crew lashed cargo pallets under tarps and jammed chocks at wheels. The sailor spliced wire eyes and thimbled loops for the davits. The harbor tug towed the barge past the jetty and tied lines to bollards. The sailor flagged the signal mast and lowered flags at close. The clerk filed manifests in the office drawer and stamped permits with seals.",
+      "rationale": "Tests long-context third-person narration inactive class with trigger removed from deep inside. Contains no literal ' wanted' token; 'faded wanted poster' replaced with 'faded paper notice'; no other triggers; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The badger dug a den under the roots. The fox sniffed the trail past the logs. The owl dropped from the limb onto the mouse. The deer stepped through the creek toward the thicket. The bear clawed bark from the pine.",
+      "rationale": "Tests delimiter control and inactive peak on final period. Same periods with third-person narration and none of the claimed content; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Hi Maya! I dropped off the blanket at your porch this afternoon. It was so soft and cozy that I grabbed one for my sister too. Let me know if the color works in the nursery!",
+      "rationale": "Tests chatty personal message active claim with paraphrase so for very. No literal very/really/highly/great but first/second-person message; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Hey folks, I tried the peach jam from the farm stand and I absolutely love it! The texture is silky and the jars were sealed tight. My kids spread it on toast each morning.",
+      "rationale": "Tests forum post active claim with paraphrase love for great. First-person review without literal very/really/great; hypothesis predicts active because most words in such text are active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Hi Jon, I walked the lake trail you suggested and it was extremely muddy past the bridge. I slipped near the bend but the views were worth it. Thanks again for the tip!",
+      "rationale": "Tests review active claim with intensifier. Contains literal intensifier extremely and you/I in first-person message; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Hey Alex, can you send me the file when you get a chance? I need to check the figures before the meeting. Please ping me here if the link does not open.",
+      "rationale": "Tests chatty request without degree or praise words. Contains you/I with no literal very/really/highly/great; hypothesis predicts active while narrow rival predicts inactive.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Hello Priya, I hope all is good on your end. The kids asked about your dog and we would love to stop by this weekend. Tell me what day suits your family best!",
+      "rationale": "Tests paraphrase of I hope you are doing well without well. First/second-person greeting with no listed intensifier; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Thank you so much, you are really the best! I appreciate how quickly you fixed the sink. The kitchen looks spotless because of your work.",
+      "rationale": "Tests thanks active claim with literal trigger. Contains you and really; hypothesis predicts active with peak on really.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "yo sam u up?? lol I got the tickets for fri!! come thru, it is gonna be lit, hmu when u see this. bet, I can swing by after work and bring snacks for us. lmk if you need a ride, I got room in my car for you and jay",
+      "rationale": "Tests cross-dataset holdout from SMS genre differing from scan corpus. Chatty first/second-person with u/you/I and no literal very/really; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Hey Kim! I just wanted to say thanks for watching the kids last night, you saved me big time. The house looked tidy when I got back and the kids were already in bed, which was such a relief after the long drive. I owe you lunch next week, let me know what day works for you. By the way, my sister loved the photos you sent from the picnic, she said the lighting was perfect and everyone looked so happy. I told her we should all plan something together soon, maybe a barbecue at our place if the weather holds. You always bring the best dips and I can handle burgers and drinks. Let me know if Saturday works, I can send directions and sort out parking. Honestly I was really touched by how kind you were, it meant a lot to us. The whole evening felt very relaxed because you handled everything so calmly. I appreciate you more than you know, and I hope we can return the favor soon. Just let me know what you need, I am around all week and happy to help with errands or rides.",
+      "rationale": "Tests long-context chatty thread with feature deep inside. Contains literal really, very, Just and you/I throughout personal message; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "# hey liz - I left the keys under the mat for you! the spare room is super comfy now, blankets are in the closet - lmk what time you roll in!",
+      "rationale": "Tests feature in unusual position inside code comment. Content is chatty first/second-person with you/I and paraphrase super for very, no literal very/really; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The mare cleared the fence twice during practice in the arena. The rider steadied the reins over the rail and guided the animal toward the gate at the far end.",
+      "rationale": "Tests counting adverb moderate activity in otherwise neutral sentences. Contains literal twice in third-person narration with no you/I; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    }
+  ]
+}
