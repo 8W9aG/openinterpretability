@@ -136,7 +136,8 @@ def causal_metrics(
     Args:
         submission: Audit submission containing the unit and counterfactual pairs.
         runner: Hook runner wrapping the model under test.
-        freeze_downstream: Whether to freeze downstream MLP layers to mitigate hydra effects.
+        freeze_downstream: Whether to freeze the outputs of later MLP layers. This blocks
+            their erasure response. Later attention layers can still compensate.
         null_neurons: Number of matched comparison units per pair.
         min_change: Minimum unit change required for a pair to be scored.
     """
@@ -149,7 +150,10 @@ def causal_metrics(
     items = list(enumerate(submission.counterfactuals))
     texts = [t for _, p in items for t in (p.base_prompt, p.counterfactual_prompt)]
     results = map_layer_major(
-        runner, setup.patched, items, tokens=prompt_tokens(runner, texts)
+        runner,
+        setup.patched,
+        items,
+        tokens=prompt_tokens(runner, texts),  # pragma: no mutate, equivalent: sets the worker count
     )  # the pairs run at once when the model streams (harness/layer_major.py)
     scores: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
     effects: dict[str, list[float]] = {"sufficiency": [], "necessity": []}
