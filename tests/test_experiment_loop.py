@@ -16,6 +16,7 @@ from click.testing import CliRunner
 
 from openinterpretability import draw_steps, runner_cache
 from openinterpretability import experiment_loop as el
+from openinterpretability import experiment_loop_helpers as helpers
 from openinterpretability.planner import Candidate, Plan
 from openinterpretability.revision import previous_attempt
 
@@ -341,14 +342,15 @@ def test_a_draft_pr_is_marked_ready_and_left_for_auto_merge(monkeypatch, capsys)
     calls = []
 
     def sh(args, check=True, timeout=None):
-        calls.append(args[:3])
+        calls.append(args)
         if args[:3] == ["gh", "pr", "view"]:
             return json.dumps({"state": "OPEN", "isDraft": True, "files": []})
         return "ADMIN" if args[:3] == ["gh", "repo", "view"] else ""
 
     monkeypatch.setattr(el, "sh", sh)
     assert el.land(URL) is False
-    assert ["gh", "pr", "ready"] in calls and ["gh", "pr", "merge"] not in calls
+    assert ["gh", "pr", "ready", URL] in calls
+    assert not [args for args in calls if args[:3] == ["gh", "pr", "merge"]]
     assert "left for auto-merge" in capsys.readouterr().out
 
 
@@ -802,3 +804,36 @@ def test_openinterpretability_forwards_model_commands_to_shared_worker(tmp_path,
     monkeypatch.setattr(model_worker, "forward", lambda p, a: forwarded.append((p, a)) or 0)
     el.openinterpretability(["wiki"])
     assert forwarded == [] and local[-1] == ["wiki"]
+
+
+def _ready_calls(monkeypatch, heads):
+    """Run ``mark_ready`` with a fake ``gh`` that shows ``heads`` in turn; return the calls."""
+    calls, sleeps = [], []
+    shown = iter(heads)
+
+    def sh(args, check=True, timeout=None):
+        calls.append(args)
+        if args[:3] == ["git", "rev-parse", "HEAD"]:
+            return "new"
+        return next(shown) if args[:3] == ["gh", "pr", "view"] else ""
+
+    monkeypatch.setattr(el, "sh", sh)
+    monkeypatch.setattr(helpers, "HEAD_WAIT_SECONDS", 9)
+    monkeypatch.setattr(helpers.time, "sleep", sleeps.append)
+    return calls, sleeps
+
+
+def test_mark_ready_waits_until_github_shows_the_pushed_head(monkeypatch):
+    calls, sleeps = _ready_calls(monkeypatch, ["old", "new"])
+    el.mark_ready(URL)
+    view = ["gh", "pr", "view", URL, "--json", "headRefOid", "-q", ".headRefOid"]
+    assert calls == [["git", "rev-parse", "HEAD"], view, view, ["gh", "pr", "ready", URL]]
+    assert sleeps == [helpers.HEAD_POLL_SECONDS]
+
+
+def test_mark_ready_gives_up_waiting_and_marks_the_pr_ready_anyway(monkeypatch):
+    calls, sleeps = _ready_calls(monkeypatch, ["old"] * 3)
+    el.mark_ready()
+    assert sleeps == [helpers.HEAD_POLL_SECONDS] * 3
+    assert calls[-1] == ["gh", "pr", "ready"]
+    assert calls.count(["gh", "pr", "view", "--json", "headRefOid", "-q", ".headRefOid"]) == 3

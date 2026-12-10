@@ -299,6 +299,16 @@ def _any_review_policy(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_head_wait(monkeypatch):
+    """Mark PRs ready at once: a fake ``gh`` never shows the pushed head (#11406).
+
+    Without this, each test that lands a PR waits a minute. The tests of ``mark_ready``
+    set their own wait.
+    """
+    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.HEAD_WAIT_SECONDS", 0)
+
+
+@pytest.fixture(autouse=True)
 def _outside_claude_code(monkeypatch):
     """Run every test as outside Claude Code, which sets CLAUDECODE=1 for its shells (#5831).
 
