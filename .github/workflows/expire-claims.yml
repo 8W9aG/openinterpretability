@@ -11,6 +11,12 @@ name: Expire abandoned claims
 on:
   schedule:
     - cron: "44 * * * *"
+  # GitHub drops most scheduled runs of this repository, often all of them for hours
+  # (#11079). So the end of each Checks run starts this workflow too, and the due job lets
+  # the main job act at most once in 25 minutes (scripts/workflow_due.py).
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -19,6 +25,7 @@ on:
         default: true
 
 permissions:
+  actions: read  # the due job reads this workflow's last runs
   contents: write  # delete an empty claim's branch
   pull-requests: write  # comment, close, mark ready
 
@@ -27,8 +34,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    name: Is the job due
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      act: ${{ steps.due.outputs.act }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Act on a schedule or a dispatch, and at most every 25 minutes after Checks
+        id: due
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          JOB: Close or land abandoned claims
+          FILE: expire-claims.yml
+        run: |
+          if [ "$EVENT" != workflow_run ]; then act=true
+          else act=$(python3 scripts/workflow_due.py --workflow "$FILE" --job "$JOB")
+          fi
+          echo "act=$act" >> "$GITHUB_OUTPUT"
   expire:
     name: Close or land abandoned claims
+    needs: due
+    if: needs.due.outputs.act == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
