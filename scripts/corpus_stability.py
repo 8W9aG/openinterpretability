@@ -19,6 +19,9 @@ the scale's variation within one corpus (#3682, docs/analyses/scale-seed-stabili
 rescans. That is a scan of the same corpus four times as large (#3682,
 docs/analyses/pooled-scale.md).
 
+A code corpus is less like pile-10k. With it as ``--corpus``, ``rescan`` and ``judge`` measure
+its corpus effect (#3682, docs/analyses/code-corpus-stability.md).
+
     uv run python scripts/corpus_stability.py select --out sample.json
     uv run python scripts/corpus_stability.py rescan --sample sample.json \\
         --corpus fineweb.jsonl --scans scans/
