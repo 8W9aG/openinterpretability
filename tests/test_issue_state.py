@@ -258,6 +258,17 @@ def test_claim_release_exits_with_the_claims_code(monkeypatch):
     assert exit_.value.code == 3 and tags == ["v0.5.0"]
 
 
+@pytest.mark.parametrize(("flag", "name"), [("--name-release", "name_release"),
+                                            ("--finish-release", "finish_release")])  # fmt: skip
+def test_the_release_issue_flags_pass_the_tag_and_version(monkeypatch, flag, name):
+    calls = []
+    monkeypatch.setattr(issue_state, name, lambda tag, version: calls.append((tag, version)) or 1)
+    monkeypatch.setattr("sys.argv", ["issue_state.py", flag, "v0.5.0", "0.5.1"])
+    with pytest.raises(SystemExit) as exit_:
+        issue_state.main()
+    assert exit_.value.code == 1 and calls == [("v0.5.0", "0.5.1")]
+
+
 def test_whoami_and_unclaim_print(monkeypatch, capsys):
     monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
     monkeypatch.setattr(issue_state, "unclaim", lambda n: [])

@@ -34,7 +34,8 @@ answered when its newest comment is the maintainer's and an agent's comment come
     python3 scripts/next_issue.py --pull     # also add a pulled issue to the milestone
     python3 scripts/next_issue.py --pull 3612  # pull that candidate instead of the pick
     python3 scripts/next_issue.py --json     # machine-readable
-    python3 scripts/next_issue.py --unprioritised         # open issues with no priority
+    python3 scripts/next_issue.py --unprioritised         # open issues with no priority;
+                                                          # ineligible ones get low, unread
     python3 scripts/next_issue.py --prioritise 3525 high  # set the label and Linear's
 
 Needs `gh` and LINEAR_API_KEY. The `work-an-issue` skill takes over from the pick.
@@ -76,6 +77,7 @@ from next_issue_helpers import (  # noqa: E402, F401
     unstarted,
     waiting_answer,
 )
+from release_claim import is_release_issue  # noqa: E402
 
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
@@ -187,6 +189,8 @@ def lapsed_claims(states: dict) -> list[int]:
 def answered(states: dict) -> list[dict]:
     """Started open issues with a reply that no agent has acted on, each with ``answer``.
 
+    A release issue is left out: only ``--claim-release`` gives a release to an agent (#9927).
+
     Args:
         states: Linear state and priority metadata keyed by issue number string.
     """
@@ -198,7 +202,7 @@ def answered(states: dict) -> list[dict]:
                         "number,title,labels,createdAt,milestone,state,comments")  # fmt: skip
         comments = issue.pop("comments")
         reply = waiting_answer(comments) if issue["state"] == "OPEN" else None
-        if reply is not None and not for_muse(issue):
+        if reply is not None and not for_muse(issue) and not is_release_issue(issue):
             out.append(issue | {"answer": reply, "reply_at": reply_time(comments)})
     return out
 
@@ -395,6 +399,32 @@ def print_pick(result: dict) -> None:
         print(f"  The maintainer's reply: {result['pick']['answer'][:300]}")
 
 
+def unprioritised_lines(issues: list[dict]) -> list[str]:
+    """One line for each issue with no priority, for ``--unprioritised``.
+
+    Anyone can open an issue, and the issue session has broad rights. So the agent must not
+    read the body of an issue that it may not work (#10191). The line of
+    an ineligible issue (``issue_state.eligibility``) says so, and gives the command that sets
+    its priority to ``low``. The line of an eligible issue is :func:`describe` only.
+
+    Args:
+        issues: The issues with no priority, from :func:`unprioritised`.
+
+    Returns:
+        The lines, in the order of ``issues``.
+    """
+    lines = []
+    for issue in issues:
+        if issue_state.eligibility(str(issue["number"]))[0]:
+            lines.append(describe(issue))
+        else:
+            lines.append(
+                f"{describe(issue)} INELIGIBLE: do not read it, give it low: "
+                f"python3 scripts/next_issue.py --prioritise {issue['number']} low"
+            )
+    return lines
+
+
 def main() -> None:
     """Print the next issue. With --pull, add a pulled issue to the milestone."""
     args = sys.argv[1:]
@@ -402,8 +432,8 @@ def main() -> None:
         print(set_priority(args[1].lstrip("#"), args[2]))
         return
     if args[:1] == ["--unprioritised"]:
-        for issue in unprioritised(open_issues_all(), linear_states()):
-            print(describe(issue))
+        for line in unprioritised_lines(unprioritised(open_issues_all(), linear_states())):
+            print(line)
         return
     result = choose()
     if "--json" in sys.argv:

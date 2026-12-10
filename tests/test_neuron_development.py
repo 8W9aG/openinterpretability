@@ -66,3 +66,20 @@ def test_each_row_correlates_with_the_checkpoint_before():
     rows = nd.measure_pole(record, by_step, (0, 1, 2), 3)
     assert [r["r_prev"] for r in rows][0] is None
     assert rows[1]["r_prev"] > 0.9 and rows[2]["r_prev"] < -0.9
+
+
+def test_a_second_probe_set_replaces_the_records_probes(tmp_path):
+    # #5556: a pole with a ProbeSet file is measured on it; a pole without one is left out.
+    def record(pole):
+        result = {"kind": "hard_negative", "prompt": "old", "expected_active": False}
+        return {"_slug": f"{nd.SLUG}/L4/{pole}",
+                "verdict": {"adversarial_test_results": [result]}}  # fmt: skip
+
+    probes = [{"text": "new on", "rationale": "", "expected_active": True},
+              {"text": "new off", "rationale": "", "expected_active": False}]  # fmt: skip
+    (tmp_path / "L4-N216-positive.probes.json").write_text(json.dumps({"probes": probes}))
+    first = record("N216-positive")
+    (taken,) = nd.with_probe_set([first, record("N7-positive")], tmp_path)
+    assert taken["_slug"].endswith("L4/N216-positive")
+    assert nd.probes_of(taken) == [("new on", True), ("new off", False)]
+    assert nd.probes_of(first) == [("old", False)]  # the record itself is not changed

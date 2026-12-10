@@ -115,6 +115,6 @@ Per-head maxima add nothing practical to #8595's floor rule (`1.5 × S × 2⁻²
 
 ## Limits
 
-- One model (`EleutherAI/pythia-70m`), 60 texts, and one CPU. Other models with large scores (such as Qwen2.5-1.5B, which reached 24,270 in layer 0 in `float32-floor-fit.md`) need their own per-head breakdown.
+- One model (`EleutherAI/pythia-70m`), 60 texts, and one CPU. [`qwen-attention-sinks.md`](qwen-attention-sinks.md) does the per-head breakdown for Qwen2.5-1.5B, which reached 24,270 in layer 0 in `float32-floor-fit.md` (#9648). It finds the same constant key-bias offset, in RoPE pairs that barely turn.
 - The causal sweeps measure the all-neuron maximum move across 60 texts, not individual neuron records.
 - Mixed-precision head splicing keeps `attention.dense` in float32. `pythia-float32-sensitivity.md` already showed that `attention.dense` in float64 does not change the move, and splicing all 8 heads matches full-attention float64 (`0.000090` at L4, `0.000131` at L5).

@@ -2,7 +2,7 @@ import pytest
 import torch
 
 from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-from openinterpretability.core.steering import SteeringSample, SteeringSamples
+from openinterpretability.core.steering import SteeringControl, SteeringSample, SteeringSamples
 from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
 from openinterpretability.harness.steering import steering_interventions, steering_samples
 from openinterpretability.harness.units import HeadUnit, NeuronUnit
@@ -126,3 +126,65 @@ def test_samples_rendered_on_both_pages(tmp_path, record):
     assert "Output effect claimed:</span> Pushes the text toward | quoted speech.</p>" in html
     assert 'title="Same as the baseline"> sunny.</p>' in html  # ×1 changed nothing
     assert "lg:grid-cols-4" in html
+
+
+def control_samples(control=None, sample_control=None, multiples=(1.0, 4.0)):
+    return SteeringSamples(
+        clamp_unit=1.0,
+        multiples=list(multiples),
+        max_new_tokens=4,
+        samples=[
+            SteeringSample(
+                prompt="p", baseline="a", ablated="b", clamped=["c", "d"], control=sample_control
+            )
+        ],
+        control=control,
+    )
+
+
+def test_one_control_text_and_kl_per_multiple():
+    ok = SteeringControl(seed=0, control_neuron=3, unit_kl=[0.1, 0.2], control_kl=[0.0, 0.3])
+    assert control_samples(ok, ["e", "f"]).control == ok
+    assert control_samples().control is None  # older records have no control
+    with pytest.raises(ValueError, match="'p' has 1 control texts for 2 multiples"):
+        control_samples(sample_control=["e"])
+    with pytest.raises(ValueError, match="1 unit KLs for 2 multiples"):
+        control_samples(ok.model_copy(update={"unit_kl": [0.1]}))
+    with pytest.raises(ValueError, match="3 control KLs for 2 multiples"):
+        control_samples(ok.model_copy(update={"control_kl": [0.1, 0.2, 0.3]}))
+
+
+def test_a_kl_is_never_negative():
+    SteeringControl(seed=0, unit_kl=[0.0], control_kl=[0.0])
+    with pytest.raises(ValueError, match="a KL is never negative"):
+        SteeringControl(seed=0, unit_kl=[0.1], control_kl=[-0.01])
+    with pytest.raises(ValueError, match="a KL is never negative"):
+        SteeringControl(seed=0, unit_kl=[-0.01], control_kl=[0.1])
+
+
+def test_control_rendered_on_both_pages(tmp_path, record):
+    from openinterpretability.builder.compiler import compile_site
+    from openinterpretability.builder.wiki import write_experiment_page
+
+    ctl = SteeringControl(seed=0, control_neuron=7, unit_kl=[0.125, 0.5], control_kl=[0.0625, 0.25])
+    steering = control_samples(ctl, [" ctl one", " ctl four"])
+    steering = steering.model_copy(update={"clamp_unit": 2.5})
+    sub = record.submission.model_copy(update={"steering": steering})
+    rec = record.model_copy(update={"submission": sub})
+    md = write_experiment_page(rec, tmp_path / "wiki").read_text()
+    assert "| ↳ control | | |  ctl one |  ctl four |" in md
+    assert "A random neuron in the same layer (N7), seed 0" in md
+    assert "×1 unit 0.125, control 0.062; ×4 unit 0.500, control 0.250." in md
+    latent = ctl.model_copy(update={"control_neuron": None})
+    sub = sub.model_copy(update={"steering": steering.model_copy(update={"control": latent})})
+    md = write_experiment_page(
+        rec.model_copy(update={"submission": sub}), tmp_path / "l"
+    ).read_text()
+    assert "A random direction with the norm of the latent's decoder row, seed 0" in md
+
+    compile_site([rec], tmp_path / "site")
+    (page,) = (tmp_path / "site" / "models").rglob("N117.html")
+    html = unit_pages(page)
+    assert "matched random neuron (N7) clamped to the same value (seed 0)" in html
+    assert ">0.125<" in html and ">0.062<" in html and ">0.250<" in html
+    assert "Control ×4" in html and " ctl four" in html

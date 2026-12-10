@@ -92,3 +92,13 @@ def test_the_groq_profile_answers_plain_calls():
     assert (groq.api, groq.max_tokens, groq.reasoning_effort) == ("openai", 32000, "high")
     assert ad.supported(groq)
     assert {p.api for n, p in providers.profiles().items() if n != "groq"} == {"anthropic"}
+
+
+def test_the_sonnet_profile_answers_plain_calls_at_anthropics_endpoint():
+    from openinterpretability import ask_direct as ad
+
+    sonnet = providers.load("sonnet")
+    assert (sonnet.base_url, sonnet.model, sonnet.api) == (
+        "https://api.anthropic.com", "claude-sonnet-5-5", "anthropic",
+    )  # fmt: skip
+    assert sonnet.key_env == "ANTHROPIC_API_KEY" and ad.supported(sonnet)

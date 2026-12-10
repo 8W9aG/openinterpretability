@@ -84,6 +84,16 @@ def test_unprioritised_finds_issues_with_neither_source():
     assert [i["number"] for i in next_issue.unprioritised(issues, states)] == [2]
 
 
+def test_unprioritised_lines_mark_ineligible_issues_low_and_unread(monkeypatch):
+    monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (n == "1", "why"))
+    lines = next_issue.unprioritised_lines([_issue(1, "a"), _issue(2, "b")])
+    assert lines == [
+        "#1 t1 (area: a, no priority)",
+        "#2 t2 (area: b, no priority) INELIGIBLE: do not read it, give it low: "
+        "python3 scripts/next_issue.py --prioritise 2 low",
+    ]
+
+
 def test_set_priority_sets_the_label_and_linear(monkeypatch):
     calls, queries = [], []
     monkeypatch.setattr(next_issue.subprocess, "run", lambda args, **k: calls.append(args))
@@ -192,6 +202,16 @@ def test_muse_issues_are_never_picked_ranked_or_answered(monkeypatch):
     monkeypatch.setattr(next_issue, "gh_json", lambda *args: dict(views[args[2]]))
     states = {"1": {"state": "In Progress"}, "2": {"state": "In Progress"}}
     assert [i["number"] for i in next_issue.answered(states)] == [1]
+
+
+def test_a_release_issue_is_never_resumed_as_answered(monkeypatch):
+    """Only --claim-release gives a release to an agent, even when it is In Progress (#9927)."""
+    replied = _comments("**Question**\n\nWhich?", "1")
+    views = {"1": _issue(1, "a") | {"title": "Release 0.7.2"}, "2": _issue(2, "a")}
+    monkeypatch.setattr(next_issue, "gh_json", lambda *args: views[args[2]] | {
+        "state": "OPEN", "comments": replied})  # fmt: skip
+    states = {"1": {"state": "In Progress"}, "2": {"state": "In Progress"}}
+    assert [i["number"] for i in next_issue.answered(states)] == [2]
 
 
 def test_an_answered_pick_claims_its_reply_and_a_new_pick_claims_the_issue():
