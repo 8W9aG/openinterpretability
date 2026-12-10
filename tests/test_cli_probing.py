@@ -82,6 +82,7 @@ def test_intervene_projects_steers_and_reads_the_last_block(setup):
         ("logistic", None),
         ("pole", None),
         *[("random", s) for s in range(RANDOM_DIRECTIONS)],
+        *[("random_cov", s) for s in range(RANDOM_DIRECTIONS)],
     ]
     mm = causal.directions[0]
     assert mm.termination_next is not None and mm.raise_next is not None
@@ -92,6 +93,7 @@ def test_intervene_projects_steers_and_reads_the_last_block(setup):
     assert mm.termination_gap == pytest.approx(0.0, abs=1e-5)
     assert mm.raise_shift > 0 and mm.lower_shift > 0 and mm.raise_kl > 0
     assert "termination" in result.output and "  random 0: termination gap" in result.output
+    assert "  random_cov 0: termination gap" in result.output
 
 
 def test_random_directions_sets_how_many_controls_are_steered(setup):
@@ -101,7 +103,10 @@ def test_random_directions_sets_how_many_controls_are_steered(setup):
     result = _run(record, train, out, "--intervene", "--random-directions", "1")
     assert result.exit_code == 0, result.output
     causal = ProbeComparison.model_validate_json(out.read_text()).causal
-    assert [(d.direction, d.seed) for d in causal.directions][3:] == [("random", 0)]
+    assert [(d.direction, d.seed) for d in causal.directions][3:] == [
+        ("random", 0),
+        ("random_cov", 0),
+    ]
     assert _run(record, train, out, "--intervene", "--random-directions", "0").exit_code == 0
     causal = ProbeComparison.model_validate_json(out.read_text()).causal
     assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
