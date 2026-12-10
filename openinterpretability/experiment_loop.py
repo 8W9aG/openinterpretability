@@ -341,10 +341,13 @@ def iteration(options: Options, plan_next, claims) -> Result:
     """
     if (variant := _variant(options)) is not None:
         return variant(options, plan_next, claims)
-    reset()
-    with options.pending.applied():  # the open PRs' records count too (#5826)
-        once = lambda: draw(options, plan_next, claims, lock=lock_unclaimed)  # noqa: E731 (#8703)
-        plan = priority_draw(once, time.sleep, say) if options.priority_only else once()
+
+    def once():  # each draw, also a redraw while it waits, reads a fresh main (#11631)
+        reset()
+        with options.pending.applied():  # the open PRs' records count too (#5826)
+            return draw(options, plan_next, claims, lock=lock_unclaimed)  # (#8703)
+
+    plan = priority_draw(once, time.sleep, say) if options.priority_only else once()
     if plan is None:
         raise LoopError("no priority unit was free for an hour; the list may be done (#10581)")
     slug = draw_slug(plan.choice)
