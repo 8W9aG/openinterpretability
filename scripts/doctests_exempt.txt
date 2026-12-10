@@ -97,6 +97,13 @@ openinterpretability/planner_shares.py::entry_shares  reads and writes a layer-c
 openinterpretability/planner_shares.py::layer_entries  reads the layer cache on disk; tests/test_planner_shares.py builds one
 openinterpretability/planner_shares.py::share_draw  reads pyproject.toml and the layer cache; tests/test_planner_shares.py builds both
 openinterpretability/cli_ask.py::record_usage  reads a session's result and transcript files; tests/test_cli_ask.py runs it on temporary files
+openinterpretability/ask_direct.py::valid  asks a provider; tests/test_ask_direct.py runs it with a fake sender
+openinterpretability/ask_direct.py::write_usage  writes a usage file; tests/test_ask_direct.py reads it back
+openinterpretability/ask_direct.py::fall_back  prints or raises; tests/test_ask_chat.py tests both
+openinterpretability/lean_proposer.py::measurer  loads a model; tests/test_lean_proposer.py runs it with a fake one
+openinterpretability/lean_proposer.py::refiner  loads a model; tests/test_lean_proposer.py runs it with a fake one
+openinterpretability/lean_proposer.py::propose  asks a provider; tests/test_lean_proposer.py runs it with a fake sender
+openinterpretability/lean_proposer.py::direct_answer  asks a provider; tests/test_lean_proposer.py tests it with fakes
 openinterpretability/ask_direct.py::answer  sends a prompt to a provider; tests/test_ask_direct.py runs it with a fake sender
 openinterpretability/ask_direct.py::post  calls a provider's API; tests/test_ask_direct.py runs it with a fake connection
 openinterpretability/experiment_run.py::draw_work  builds a draw's steps from a Plan; tests/test_experiment_run.py runs it through the loop

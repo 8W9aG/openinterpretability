@@ -430,3 +430,30 @@ def test_measure_round_reports_peak_tokens_and_baseline_on_real_runner(tiny_gpt2
         runner, _ident(), [_example(4.0)], _draft([("the cat sat", "the dog sat", 0.0)] * 3)
     )[0]
     assert "Your boundary-probe specificity check" not in fb_no_bp
+
+
+def test_probe_lines_measure_every_token_when_the_encoding_has_no_mask(tiny_gpt2):
+    import torch
+
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import FakeTokenizer
+
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    full = runner.encode
+
+    def no_mask(texts):
+        return {k: v for k, v in full(texts).items() if k != "attention_mask"}
+
+    runner.encode = no_mask
+
+    class Unit:
+        skip_first = False
+
+        def strengths(self, r, encoded):
+            out = torch.zeros_like(encoded["input_ids"], dtype=torch.float32)
+            out[0, 1] = 2.0
+            return out
+
+    lines = proposer_refine._probe_lines(runner, Unit(), ["the cat sat"], 1.0, 0.25, "Check")
+    assert lines[0] == "Check (1/1 active >= 0.25 * max):"
+    assert lines[1].startswith("  - 2.000 (peak ") and "@1)" in lines[1]

@@ -181,7 +181,7 @@ def test_skills_reach_antigravity_through_one_link():
 
 def test_the_loop_picks_agy_and_marks_its_records(tmp_path):
     script = (ROOT / "scripts" / "experiment-loop.sh").read_text()
-    head = script[: script.index("if [[ ! -d $WORKTREE ]]; then")]
+    head = script[: script.index("# Hold a worktree while this loop runs")]
     fake = tmp_path / "agy"
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)

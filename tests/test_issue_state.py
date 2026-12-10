@@ -249,15 +249,24 @@ def test_an_ineligible_issue_is_never_claimed(monkeypatch):
     assert issue_state.claim_issue("7") == 1 and keys == [] and states == []
 
 
-def test_a_release_claim_names_the_previous_tag(monkeypatch, capsys):
-    keys, _ = _claims(monkeypatch)
+def test_claim_release_exits_with_the_claims_code(monkeypatch):
+    tags = []
+    monkeypatch.setattr(issue_state, "claim_release", lambda tag: tags.append(tag) or 3)
     monkeypatch.setattr("sys.argv", ["issue_state.py", "--claim-release", "v0.5.0"])
     with pytest.raises(SystemExit) as exit_:
         issue_state.main()
-    assert exit_.value.code == 0 and keys == ["release-after-v0.5.0"]
-    _claims(monkeypatch, won=False)
-    assert issue_state.claim_release("v0.5.0") == 3
-    assert "Work an issue" in capsys.readouterr().out
+    assert exit_.value.code == 3 and tags == ["v0.5.0"]
+
+
+@pytest.mark.parametrize(("flag", "name"), [("--name-release", "name_release"),
+                                            ("--finish-release", "finish_release")])  # fmt: skip
+def test_the_release_issue_flags_pass_the_tag_and_version(monkeypatch, flag, name):
+    calls = []
+    monkeypatch.setattr(issue_state, name, lambda tag, version: calls.append((tag, version)) or 1)
+    monkeypatch.setattr("sys.argv", ["issue_state.py", flag, "v0.5.0", "0.5.1"])
+    with pytest.raises(SystemExit) as exit_:
+        issue_state.main()
+    assert exit_.value.code == 1 and calls == [("v0.5.0", "0.5.1")]
 
 
 def test_whoami_and_unclaim_print(monkeypatch, capsys):

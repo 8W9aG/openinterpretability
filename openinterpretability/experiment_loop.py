@@ -15,6 +15,7 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,11 +31,13 @@ from openinterpretability.experiment_loop_helpers import (
     _variant,
     _verdict_of_record,
     _wait_while_paused,
+    priority_draw,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
 from openinterpretability.planner_claims import lock_unclaimed
+from openinterpretability.push_retry import retried
 from openinterpretability.rate_limits import BACKOFF_MINUTES, is_rate_limit  # noqa: F401
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
@@ -70,6 +73,7 @@ class Options:
     batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
     judge: str | None = None  # optional --judge-model override (e.g., typesafe/jev-latest, #8212)
     asks: object = None  # loop --ask: an experiment_run.Asks, agents with no driver (#9215)
+    priority_only: bool = False  # loop --priority-only: never explore (#10581)
 
 
 @dataclass(frozen=True)
@@ -105,7 +109,9 @@ def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str
         timeout: Optional timeout in seconds before raising :class:`LoopError`.
     """
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        done = retried(
+            args, lambda: subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        )
     except subprocess.TimeoutExpired as exc:
         raise LoopError(f"`{' '.join(args[:3])}` timed out") from exc
     sys.stdout.write(f"$ {shlex.join(args)}\n{done.stdout}{done.stderr}")
@@ -231,19 +237,22 @@ def verdict_of(kind: str, key: str, new=None) -> tuple[str, str]:
     return _verdict_of_record(kind, key, new or new_files)
 
 
-def post(kind: str, key: str) -> str:
+def post(kind: str, key: str, ready: bool = True) -> str:
     """Write the pages, check, commit ``wiki/``, push it and its evidence, and mark it ready.
 
     Args:
         kind: Draw kind for record commit formatting.
         key: Claim key for record commit formatting.
+        ready: Mark the PR ready. An until-verified draw does it once, after its last turn,
+            so that the PR can't merge while a later turn runs (#9892).
     """
     from openinterpretability.loop_batch import commit_records
 
     openinterpretability(["wiki"])
     openinterpretability(["check", "--base-ref", "origin/main"])
     status = commit_records(kind, key, evidence=True)  # CI needs a slim record's blobs (#8213)
-    sh(["gh", "pr", "ready"])
+    if ready:
+        sh(["gh", "pr", "ready"])
     return status
 
 
@@ -333,9 +342,10 @@ def iteration(options: Options, plan_next, claims) -> Result:
         return variant(options, plan_next, claims)
     reset()
     with options.pending.applied():  # the open PRs' records count too (#5826)
-        plan = draw(
-            options, plan_next, claims, lock=lock_unclaimed
-        )  # a priority unit's lock (#8703)
+        once = lambda: draw(options, plan_next, claims, lock=lock_unclaimed)  # noqa: E731 (#8703)
+        plan = priority_draw(once, time.sleep, say) if options.priority_only else once()
+    if plan is None:
+        raise LoopError("no priority unit was free for an hour; the list may be done (#10581)")
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
@@ -347,21 +357,22 @@ def iteration(options: Options, plan_next, claims) -> Result:
         run_command(command)
     url = pr_url()
     say(f"claimed: {url}")
+    more = decide(plan.seed, options.until_verified)
     try:
-        status = run_work(work, plan.choice.kind, claim_key(slug), run)
-        if decide(plan.seed, options.until_verified):
-            status = more_turns(options, plan.choice.kind, slug, status)
-    except Exception as exc:
+        status = run_work(work, plan.choice.kind, claim_key(slug), run, ready=not more)
+    except Exception as exc:  # nothing was posted, so the claim goes
         note = f"Abandoned by `open-interpretability loop`: {exc}"
         sh(["gh", "pr", "close", url, "--comment", note], check=False)
         delete_branch()
         raise
-    merged = land(url)
+    if more:
+        status = more_turns(options, plan.choice.kind, slug, status, url)
+    merged = land(url)  # marks the draft ready: once, after the last turn (#9892)
     options.pending.keep()
     return Result(slug, status, url, merged)
 
 
-def more_turns(options: Options, kind: str, slug: str, status: str) -> str:
+def more_turns(options: Options, kind: str, slug: str, status: str, url=None) -> str:
     """Run an until-verified draw's later turns on its branch (#4485); return the last verdict.
 
     Each turn is the unit's superseding follow-up, which builds on the turn before. The
@@ -373,19 +384,28 @@ def more_turns(options: Options, kind: str, slug: str, status: str) -> str:
         kind: Draw kind from the most recent turn.
         slug: Unit slug iterated across turns.
         status: Verdict status from the most recent turn.
+        url: The draw's PR. With it, a turn that fails ends the draw: the PR gets a comment and
+            the last posted verdict is returned, so the turns that posted land (#9892).
     """
     turn = 1
-    while keep_going(kind, status, turn, options.max_turns):
-        plan = next_turn(slug, DEFAULT_WIKI_DIR)
-        if plan is None:
-            say(f"no superseding follow-up for {slug}: the draw ends at turn {turn}")
-            break
-        turn, kind = turn + 1, plan.choice.kind
-        say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
-        from openinterpretability.experiment_run import draw_work
+    try:
+        while keep_going(kind, status, turn, options.max_turns):
+            plan = next_turn(slug, DEFAULT_WIKI_DIR)
+            if plan is None:
+                say(f"no superseding follow-up for {slug}: the draw ends at turn {turn}")
+                break
+            turn, kind = turn + 1, plan.choice.kind
+            say(f"turn {turn}/{options.max_turns}: {kind} after {status}")
+            from openinterpretability.experiment_run import draw_work
 
-        (_, *work, _), run = draw_work(options, plan)
-        status = run_work(work, kind, claim_key(slug), run)
+            (_, *work, _), run = draw_work(options, plan)
+            status = run_work(work, kind, claim_key(slug), run, ready=False)
+    except Exception as exc:  # status is still the verdict of the last turn that posted
+        if url is None:
+            raise
+        note = f"A later turn of this until-verified draw failed, so it ends here: {exc}"
+        sh(["gh", "pr", "comment", url, "--body", note], check=False)
+        say(f"a later turn failed, so the turns that posted land: {exc}")
     return status
 
 
@@ -410,7 +430,7 @@ def run_steps(work, run=None) -> None:
         sys.stdout.write(f"The scan stopped on the unit: {exc}\n")
 
 
-def run_work(work, kind: str, key: str, run=None) -> str:
+def run_work(work, kind: str, key: str, run=None, ready: bool = True) -> str:
     """Run every step after the claim, then post. A scan that stops on its unit posts at once.
 
     Args:
@@ -418,10 +438,11 @@ def run_work(work, kind: str, key: str, run=None) -> str:
         kind: Draw kind forwarded to :func:`post`.
         key: Claim key forwarded to :func:`post`.
         run: Optional :class:`.experiment_run.Runner` that executes each step.
+        ready: Mark the PR ready after posting (:func:`post`).
     """
     run_steps(work, run)
     say("posting the result")
-    return post(kind, key)
+    return post(kind, key, ready)
 
 
 def stop_file() -> Path:

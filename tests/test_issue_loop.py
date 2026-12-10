@@ -24,11 +24,10 @@ SCRIPT = (ROOT / "scripts" / "experiment-loop.sh").read_text()
 def _options(*args: str) -> subprocess.CompletedProcess:
     """Run the script's option handling only, and print what it chose.
 
-    It prints the base worktree, not the free one, so that a live loop on this
-    machine cannot change the result (#8471). A given --worktree still prints as given.
+    The script takes a worktree after this part, so a live loop on this machine cannot
+    change the result (#8471).
     """
     head = SCRIPT[: SCRIPT.index("case $HARNESS in")]
-    head = head.replace('WORKTREE=$(free_worktree "$BASE_WORKTREE")', "WORKTREE=")
     body = head + 'echo "$SKILL|$DRIVER|$TOOLS|${WORKTREE:-$BASE_WORKTREE}"\n'
     return subprocess.run(["/bin/bash", "-c", body, "loop", *args], cwd=ROOT,
                           capture_output=True, text=True, timeout=60)  # fmt: skip

@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "My aunt finally visited Manhattan and grabbed a souvenir mug that read New York Times bestseller list enthusiast on both sides.",
+      "rationale": "Tests proper-name compound New York Times completion. Probe contains opener New York 2 tokens before Times, matching frozen multi-token construction literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After the marathon we wandered through Central Park before catching a late ferry back to New York City lights glowing across the harbor.",
+      "rationale": "Tests proper-name compound New York City completion. Probe contains opener New York 1 token before City, matching frozen construction literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Cleanup script review yesterday afternoon confirmed foreach ($photo in $album) { Write-Host $photo.Name } flagged duplicates quickly.",
+      "rationale": "Tests code frame foreach...in completion. Probe contains opener foreach 3 tokens before in, matching frozen frame literally in another language PowerShell, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Refactor yesterday replaced raw pointer with auto *ptr = static_cast<Widget*>(basePtr); // downcast for rendering pipeline",
+      "rationale": "Tests code frame static_cast completion. Probe contains opener static_ 2 tokens before cast, matching frozen construction literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "She eventually bought out her partner and became sole owner of the tiny beachside taco stand near the pier.",
+      "rationale": "Tests affiliation frame owner of completion. Probe contains opener owner 1 token before of, matching frozen modifier frame literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Declare public sealed class PaymentGateway : Processor { private readonly string key; } yesterday morning during code review",
+      "rationale": "Tests modifier frame public sealed class. Probe contains opener public 1 token before sealed with class after, matching frozen frame literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Mi abuela lee cada mañana el New York Times mientras toma café con pan tostado en la cocina.",
+      "rationale": "Tests cross-language holdout for New York Times. Probe contains opener New York before Times in Spanish sentence, matching frozen proper-name construction literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday the board appointed a new chairman of the regional hospital network during an emergency session.",
+      "rationale": "Tests paraphrase holdout chairman of for affiliation frame like owner/president of. Probe contains opener chairman 1 token before of, matching generalized frozen frame literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Reporters crowded around when the vice president of marketing announced quarterly results on stage yesterday morning.",
+      "rationale": "Tests affiliation frame president of with extra modifier. Probe contains opener president 1 token before of, matching frozen frame literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "private sealed class CacheManager { string path; void Clear() { } } approved yesterday morning during review",
+      "rationale": "Tests paraphrase holdout private sealed class for public sealed class. Probe contains opener private 1 token before sealed with class after, matching generalized modifier frame literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "He times his morning sprint with an old stopwatch while his coach shouts splits from the fence.",
+      "rationale": "Tests same token other sense Times as verb and POS change PROPN to verb. Probe contains times as main verb with no New York opener, so does not match frozen proper-name completion literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Critics praised the anthology three times at the festival, calling its short comics surprisingly bold and original.",
+      "rationale": "Tests same topic graphic novels without feature and same token other sense. Probe contains times in three times with no New York opener in prior 1-4 tokens, so does not match frozen construction; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Tourists crowded the historic city plaza at dusk, sampling pretzels near the fountain with friends visiting for the weekend.",
+      "rationale": "Tests proper-name compound New York City completion. Probe uses lowercase city with opener historic, not New York 1-4 tokens before, and token is ' city' not claimed ' City', so does not match frozen construction literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We processed each photo in the album manually, checking permissions before granting public access.",
+      "rationale": "Tests code frame in without opener and same topic loop without feature. Probe contains in with no foreach in prior 1-4 tokens, and public without sealed, so does not match frozen frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She ordered a hot cup of herbal tea while reviewing page proofs late yesterday evening.",
+      "rationale": "Tests affiliation of without qualifying opener. Probe contains of after cup not owner/president, so does not match frozen affiliation frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "They cast votes early yesterday, hoping long lines would not discourage afternoon turnout despite cold weather.",
+      "rationale": "Tests same token cast other sense and POS change NOUN to verb. Probe contains cast as verb with no static_ opener, so does not match static_cast frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He sealed the envelope with wax yesterday morning before cycling down to the post office.",
+      "rationale": "Tests same token sealed other sense and POS change ADJ/keyword to verb. Probe contains sealed as past verb with no public opener, so does not match public sealed frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The foreach item taken from oldCache sorted by key was processed overnight for cleanup duties today after long review.",
+      "rationale": "Tests code frame foreach...in completion and distance requirement. Probe contains opener foreach but no ' in' completion token at all, so does not match frozen opener-completion literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The president arrived yesterday afternoon with aides and spoke warmly about future plans for students today.",
+      "rationale": "Tests affiliation frame president of completion. Probe contains opener president but replaces completion with about, with no ' of' token after president, so does not match frozen frame literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "auto *p = (Widget*)base; // safe down conversion yesterday morning during review session today after long checks",
+      "rationale": "Tests code frame static_cast completion. Probe contains C++ cast topic but uses parenthesized cast with no '_' plus 'cast' token, so does not match static_cast frozen construction literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He grew up in New York Harbor fishing with uncles, never reading newspapers or craving city life.",
+      "rationale": "Tests proper-name opener without claimed completion and in without opener. Probe contains New York before Harbor not Times/City, and in with no foreach, so no frozen completion matches; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "// reviewer note: fix validation logic in helper module before merging pull request tomorrow morning for release",
+      "rationale": "Tests syntax role change token in inside comment and unusual position. Probe contains in in comment with no foreach opener, so does not match code frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "var msg = \"leave files in folder\"; console.log(msg); // simple reminder for demo",
+      "rationale": "Tests syntax role change token in inside string literal. Probe contains in inside quotes with no foreach opener, so does not match frozen frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Le guide a montré le port historique aux visiteurs hier avec des explications détaillées et calmes.",
+      "rationale": "Tests language generality and affiliation/proper-name frames. Probe is French tourism sentence with no English opener-completion tokens Times/in/of/City/sealed/cast, so does not match any frozen construction literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Bibliography: Miller 1983, Gale 1989, Ungar Press edition with introduction and notes.",
+      "rationale": "Tests delimiter control colon without opener. Probe contains colon as in citation example but no New York opener, so does not match frozen completion; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The clerk filed correspondence yesterday afternoon, noting signatures missing from several pages after review.",
+      "rationale": "Tests legal-topic same-topic without feature. Probe contains no Martin & Webb opener and no claimed completion tokens Times/in/of/City/sealed/cast, so does not match any frozen frame literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The library made its archives public last spring, inviting local students to browse rare manuscripts freely.",
+      "rationale": "Tests opener public without completion. Probe contains public with no sealed after, and no in/of/Times completion with opener, so does not match frozen frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The audit flagged a bid process requiring extra approval from senior managers yesterday afternoon after review.",
+      "rationale": "Tests modifier frame public sealed class. Probe contains bid-process topic with no ' sealed' token and no public opener, so does not match frozen frame literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The curious owner searched everywhere yesterday, checking shelves, drawers, closets while hunting missing keys today.",
+      "rationale": "Tests affiliation frame owner of. Probe contains opener owner with no ' of' completion after, so does not match frozen frame literally; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "In the early morning hikers crossed the ridge, watching sunrise paint distant valleys gold.",
+      "rationale": "Tests feature in unusual sentence-initial position. Probe contains In at start with no foreach opener, so does not match foreach...in frame; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

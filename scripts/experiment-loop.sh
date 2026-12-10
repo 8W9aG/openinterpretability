@@ -18,6 +18,14 @@ usage() {
   cat <<'EOF'
 Usage: scripts/experiment-loop.sh [options]
 
+With no option that names an agent, experiments run as with --ask and --reviewer-provider,
+on the pair that `open-interpretability provider pair` chooses from the API keys it finds
+(docs/providers.md). The options --proposer, --reviewer, --provider, --reviewer-provider and
+--ask name an agent, and so does $OPENINTERPRETABILITY_AGENT_MODEL. The options --driver,
+--harness, --max-turns, --budget and --daily-budget need a driving session, so they also
+turn the choice off. With no key or no judge model, a Claude session drives, with the
+defaults below.
+
   --harness NAME       claude (default) or agy: the CLI that runs each session. agy is
                        Google's Antigravity CLI ($AGY_BIN): it reads .agents/skills,
                        .agents/agents and .agents/hooks.json, approves every tool call,
@@ -58,6 +66,9 @@ Usage: scripts/experiment-loop.sh [options]
   --judge MODEL        The judge that scores each explanation: auto (default) is Jev
                        (typesafe/jev-latest) when a TypeSafe key is found, else the subagent
                        judges; 'none' keeps the subagents; or any judge model
+  --idle-wait SECONDS  After a session that ends with RESULT: none, wait SECONDS before the
+                       next session, and double the wait after each further none, up to
+                       3600. Any other result resets it. 0 turns it off (default: 300)
   --stop               Ask the loop with these --skill/--worktree options to stop once its
                        current session ends, then exit at once
   -h, --help           Show this help
@@ -91,9 +102,12 @@ own_stop_marker() {
 }
 
 REPO=$(git rev-parse --show-toplevel)
-# lock_file, holder, free_worktree and recover_worktree.
+# lock_file, take_worktree, holds_lock, check_lock and recover_worktree.
 # shellcheck source=scripts/loop-worktree.sh
 source "$REPO/scripts/loop-worktree.sh"
+# next_idle and idle_rest: the wait after a session with nothing to do (#10218).
+# shellcheck source=scripts/loop-idle.sh
+source "$REPO/scripts/loop-idle.sh"
 PROPOSER=${OPENINTERPRETABILITY_AGENT_MODEL:-anthropic/claude-opus-5-5}
 REVIEWER=""
 DRIVER=claude-haiku-5-5 # lands as reliably as larger drivers at a fraction of the cost
@@ -113,6 +127,20 @@ REVIEWER_PROVIDER=""
 ASK_PROVIDER=""
 JUDGE=auto
 STOP=""
+IDLE_WAIT=300 # seconds after the first RESULT: none (#10218)
+IDLE_CAP=3600 # the longest wait between idle sessions
+IDLE=0        # the wait after the last session
+
+# Choose the agents from the keys (#10128), unless an option names one or needs a driving
+# session. `loop --ask` has no budget, so a spending cap must keep the session.
+CHOOSE=1
+[[ -n ${OPENINTERPRETABILITY_AGENT_MODEL:-} ]] && CHOOSE=""
+for arg in "$@"; do
+  case $arg in
+    --proposer | --reviewer | --provider | --reviewer-provider | --ask) CHOOSE="" ;;
+    --driver | --harness | --max-turns | --budget | --daily-budget) CHOOSE="" ;;
+  esac
+done
 
 while [[ $# -gt 0 ]]; do
   case $1 in
@@ -133,6 +161,7 @@ while [[ $# -gt 0 ]]; do
     --reviewer-provider) REVIEWER_PROVIDER=$2; shift 2 ;;
     --ask) ASK_PROVIDER=$2; shift 2 ;;
     --judge) JUDGE=$2; shift 2 ;;
+    --idle-wait) IDLE_WAIT=$2; shift 2 ;;
     --stop) STOP=1; shift ;;
     -h | --help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -146,7 +175,6 @@ case $SKILL in
   *) echo "unknown --skill: $SKILL (land-experiment or next-issue)" >&2; exit 2 ;;
 esac
 BASE_WORKTREE="$(dirname "$REPO")/$(basename "$REPO")-$SUFFIX"
-WORKTREE_GIVEN=${WORKTREE:+1}
 if [[ -n $STOP ]]; then
   WORKTREE=${WORKTREE:-$BASE_WORKTREE} # mark this loop's worktree; the loop stops after its session
   marker=$(own_stop_marker)
@@ -154,12 +182,6 @@ if [[ -n $STOP ]]; then
   touch "$marker"
   echo "The loop in $WORKTREE stops once its current session ends."
   exit 0
-fi
-if [[ -n $WORKTREE_GIVEN ]]; then
-  pid=$(holder "$WORKTREE")
-  [[ -z $pid ]] || { echo "worktree $WORKTREE is in use by the loop with PID $pid" >&2; exit 1; }
-else
-  WORKTREE=$(free_worktree "$BASE_WORKTREE") # never one that a live loop holds (#8433)
 fi
 if [[ -n $REVIEWER_PROVIDER ]]; then # a Claude Code session under that provider reviews
   REVIEWER="external/$(uv run --quiet open-interpretability provider model "$REVIEWER_PROVIDER")"
@@ -193,19 +215,23 @@ if [[ -n $CORPUS ]]; then
   [[ -f $CORPUS ]] || { echo "corpus not found: $CORPUS" >&2; exit 1; }
   CORPUS_OPTION=" --corpus $(cd "$(dirname "$CORPUS")" && pwd)/$(basename "$CORPUS")"
 fi
-if [[ $SKILL == land-experiment && $REVIEWER == "$PROPOSER" ]]; then
+if [[ $SKILL == land-experiment && -n $CHOOSE ]]; then
+  if pair=$(uv run --quiet open-interpretability provider pair --judge "$JUDGE"); then
+    read -r ASK_PROVIDER REVIEWER_PROVIDER <<<"$pair"
+  else
+    echo "No default pair, so a Claude session ($DRIVER) drives each experiment." >&2
+  fi
+fi
+if [[ $SKILL == land-experiment && -z $ASK_PROVIDER && $REVIEWER == "$PROPOSER" ]]; then
   echo "warning: proposer and reviewer are both $PROPOSER, so every review will be badged" \
     "self-reviewed; pass --reviewer <another model> for independent reviews" >&2
 fi
 
-if [[ ! -d $WORKTREE ]]; then
-  git -C "$REPO" fetch --quiet origin main
-  git -C "$REPO" worktree add --detach "$WORKTREE" origin/main
-fi
-# Hold the worktree while this loop runs, and let it go when the loop exits.
+# Hold a worktree while this loop runs, never one that a live loop holds (#8433), and let it
+# go when the loop exits.
+WORKTREE=$(take_worktree "$BASE_WORKTREE" "$WORKTREE") || exit 1
 LOCK=$(lock_file "$WORKTREE")
-echo "$$" >"$LOCK"
-trap '[[ $(cat "$LOCK" 2>/dev/null) == "$$" ]] && rm -f "$LOCK"' EXIT
+trap 'holds_lock "$LOCK" && rm -f "$LOCK"' EXIT
 echo "Worktree: $WORKTREE"
 
 if [[ -n $ASK_PROVIDER ]]; then
@@ -406,6 +432,7 @@ trap on_interrupt INT
 while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   i=$((i + 1))
   if [[ -n $STOP_SOON ]]; then echo "[$i] stopping, as Ctrl+C asked."; exit 0; fi
+  check_lock "$LOCK" "$i" || exit 1
   check_limits "$i"
   stem="$LOG_DIR/$(date -u +%Y%m%dT%H%M%SZ)-$i"
   log="$stem.log" ledger="$stem.costs.jsonl" session="$stem.json"
@@ -423,6 +450,7 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
   (cd "$WORKTREE" && uv run --quiet python -c \
     'from pathlib import Path; from openinterpretability.signing import configure_git_signing; configure_git_signing(Path.cwd())') || true
   if [[ $SKILL == land-experiment ]]; then wait_while_paused "$i"; fi # pauses hold experiments only
+  check_lock "$LOCK" "$i" || exit 1
   check_limits "$i"
 
   # One launcher for this script and `explain --run` (openinterpretability/claude_sessions.py):
@@ -451,8 +479,11 @@ while [[ $MAX -eq 0 || $i -lt $MAX ]]; do
     echo "[$i] claude exited with an error (usage limit?); stopping. See $log" >&2
     exit 1
   fi
-  grep -E '^RESULT:' "$log" | tail -n 1 | sed "s/^/[$i] /" || echo "[$i] done (no RESULT line)"
+  result=$(grep -E '^RESULT:' "$log" | tail -n 1) || result=""
+  echo "[$i] ${result:-done (no RESULT line)}"
+  IDLE=$(next_idle "$result" "$IDLE")
   [[ -n $BUDGET || -n $DAILY_BUDGET ]] && (cd "$WORKTREE" && uv run --quiet open-interpretability costs --usd \
     "$ledger" --session "$session" 2>&1 >/dev/null | sed "s/^/[$i] warning: budget skips /") || true
+  [[ $MAX -ne 0 && $i -ge $MAX ]] || idle_rest "$((i + 1))" "$IDLE" # no wait after the last
 done
 echo "Reached --max $MAX; stopping."

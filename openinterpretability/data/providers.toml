@@ -16,6 +16,11 @@
 #   proxy_config    a LiteLLM proxy config, for providers with no Anthropic-compatible API.
 #   proxy_port      the port the proxy listens on, on 127.0.0.1.
 #   reported_model  what to record as the driver, when Claude Code sees another name.
+#   api             "anthropic" (default), or "openai" for a provider with only an
+#                   OpenAI-compatible chat endpoint. Such a provider answers plain calls
+#                   (`loop --ask`), and never drives Claude Code (#10093).
+#   max_tokens      the most output tokens of one plain call (default: ask_direct.MAX_TOKENS).
+#   reasoning_effort  the effort that a plain call to an "openai" provider asks for.
 #   env             extra environment variables for Claude Code.
 
 [anthropic]
@@ -23,6 +28,14 @@ model = "claude-haiku-5-5"
 key_env = "ANTHROPIC_API_KEY"
 key_required = false
 litellm_model = "anthropic/claude-opus-5-5"
+
+# Claude Sonnet at Anthropic's own endpoint, so that `loop --ask sonnet` proposes with plain
+# calls (#10440). The `anthropic` profile has no endpoint, so it answers in sessions only.
+[sonnet]
+base_url = "https://api.anthropic.com"
+model = "claude-sonnet-5-5"
+key_env = "ANTHROPIC_API_KEY"
+key_keychain = "openinterpretability-anthropic"
 
 [deepseek]
 base_url = "https://api.deepseek.com/anthropic"
@@ -33,6 +46,15 @@ key_keychain = "openinterpretability-deepseek"
 litellm_model = "deepseek/deepseek-flash"
 # A 422 on `tool_definition` without the first; DeepSeek's context limit is 1M tokens.
 env = { ENABLE_TOOL_SEARCH = "false", ENABLE_CLAUDEAI_MCP_SERVERS = "false", CLAUDE_CODE_AUTO_COMPACT_WINDOW = "800000" }
+
+[groq]
+base_url = "https://api.groq.com/openai"
+api = "openai"
+model = "openai/gpt-oss-120b"
+key_env = "GROQ_API_KEY"
+key_keychain = "openinterpretability-groq"
+max_tokens = 32000
+reasoning_effort = "high"
 
 [zai]
 base_url = "https://api.z.ai/api/anthropic"

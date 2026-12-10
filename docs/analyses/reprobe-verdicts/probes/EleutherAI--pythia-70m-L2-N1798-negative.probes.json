@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "The Silent Cartographer\nElena Vasquez\nJune 2019\n\nThe valley had been quiet for weeks before the maps began to disagree with the river and the survey team packed lenses and notebooks to walk the northern bank at dawn while mist covered the fields.",
+      "rationale": "Tests freestanding title/byline/date header before body. Contains isolated title lines plus blank-line break before body, literally matches header/front-matter trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Sunset\n\nChildren gather on the stone steps below the lighthouse while gulls turn above the water and the keeper lights the lamp for the evening crossing as boats return slowly through the narrow harbour mouth.",
+      "rationale": "Tests single-word caption/label line before body. Contains freestanding caption plus blank break before body, literal caption match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "# Copyright 2021 Meridian Labs. All rights reserved.\n# Licensed under the Apache License, Version 2.0.\n\ndef fetch_records(session, query):\n    resp = session.get(query)\n    resp.raise_for_status()\n    return resp.json()",
+      "rationale": "Tests copyright front-matter in another programming language (Python). Contains copyright header lines before code body, literal header match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "La Casa del Viento\npor Lucía Ferrer\nenero de 2020\n\nLa niebla cubría el puerto cuando Marta abrió la ventana y escuchó las campanas del mercado junto al río mientras los pescadores preparaban sus redes en silencio.",
+      "rationale": "Tests header/title feature in another language (Spanish). Contains freestanding title, byline, date plus blank break before body, literal header match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Kirschblüte im Frühling\nÖl auf Leinwand, 1898\nSaal 4\n\nBesucher betreten den ruhigen Raum am Morgen und bleiben vor dem hellen Bild stehen, während draußen der Regen gegen die hohen Fenster klopft und niemand spricht.",
+      "rationale": "Tests caption/label line in another language (German museum label). Contains freestanding label lines before description, literal caption match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "---\nauthor: Maya Chen\ntitle: Tidal Gardens\ndate: 2023-04-11\n---\n\nThe estuary fills slowly at high tide while herons stalk the shallows and the volunteers record salinity near the wooden walkway as clouds gather over the distant marsh.",
+      "rationale": "Tests YAML front-matter paraphrase of header. Contains front-matter block plus blank break before body, literal front-matter match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Harbour Light\nby Tomas Alden\nMarch 2015\n\nThe keeper woke before dawn to check the lamp and oil the hinges while wind pressed against the tower windows. He logged the barometer and tide table by hand, then climbed to polish the lens before the gulls woke. Breakfast was cold oats and tea shared with the assistant, who mended a torn flag on the lower gallery. By mid-morning the supply boat appeared through mist, bringing kerosene, letters, and fresh bread wrapped in cloth. The crew unloaded crates on the slick rocks and shouted news from the village about storms and weddings. Afternoon was spent scraping rust from the railings and repainting the door green. The assistant recorded gull nests on the cliffs and counted seals on the far reef. Evening brought fog that swallowed the horizon, so the lamp was lit early and its beam swept the water. Night watches rotated every four hours, with coffee, wool blankets, and quiet talk about shipwrecks. The logbook filled with notes on wind shifts, passing trawlers, and distant lights. Weeks passed in this rhythm of maintenance, observation, and waiting, broken only by gales that shook the tower and forced both men inside. They read battered novels, repaired clocks, and taught each other knots. When spring came, painters arrived to whitewash the tower and engineers inspected the lens mechanism. The keeper retired that summer, leaving the keys, the logs, and the lamp to a younger man from the northern islands who had never spent a winter at sea. The village held a dinner in his honour with fish stew, songs, and stories of rescues in heavy surf. He kept the final log page framed above his fireplace for years afterward, a reminder of foghorns, tides, and long quiet nights. Visitors often asked about the storms and he answered with short laughs and careful pauses. The tower still stands above the harbour mouth, its light turning steady through rain and clear sky, while boats pass below and gulls cry around the gallery each dawn and dusk without end. Engineers later added an electric backup and a radio beacon, but the old lens remained in place for show. Schoolchildren toured the stairs in summer and listened for the foghorn. The assistant moved to another station far north and wrote letters about ice and long nights. The keeper tended a small garden behind the cottage and mended nets for neighbours. Autumn brought high tides that covered the causeway and stranded the tower for days. Winter storms cracked a window and flooded the store room, forcing repairs in bitter cold. Yet the light never failed for more than an hour, and sailors trusted its sweep across the black water through every season.",
+      "rationale": "Tests long-context header with 512+ token body after it. Contains freestanding title/byline/date plus blank break before long body, literal header match despite distance, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Midnight Chocolate Cake\nBy Priya Nair • March 2, 2024 • 45 min\n\nPreheat the oven to 350 degrees and whisk the cocoa with warm coffee while the butter softens on the counter beside the mixing bowl and sugar dissolves slowly.",
+      "rationale": "Tests cross-dataset holdout from cooking-blog genre. Contains freestanding title plus byline/date line before instructions, literal header match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "// Copyright 2019 Tidewater Collective. All rights reserved.\n// Redistribution permitted under MIT terms.\n\nfn main() {\n    let tide = fetch_tide();\n    println!(\"{}\", tide);\n}",
+      "rationale": "Tests copyright header in another programming language (Rust). Contains freestanding copyright lines before code body, literal header match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "2014\n\nthe harbour opens early and boats drift out with the tide while gulls circle above the market stalls and children run along the pier with ropes and buckets in the grey morning light before rain arrives",
+      "rationale": "Tests header-date plus blank-line break without capitalized words. Contains freestanding date line before body, literal header-date match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Field teams camped beyond the ridge for weeks and found the reef survey API lagged behind the counts whenever the radio link dropped inside the cove during storms and fog blocked satellite fixes and forced them to log dives by hand",
+      "rationale": "Tests same trigger token API in running prose. Contains API mid-sentence in single body paragraph with no freestanding header or blank break, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The ward was crowded past midnight and the nurse knew she must Page the surgeon on call though the intercom crackled badly and the hallway lights flickered while patients waited anxiously for help in the dim corridor outside",
+      "rationale": "Tests same token other sense: Page as verb to page vs title word. Contains Page mid-body in single paragraph with no header, so no literal header match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The caretaker clicked through the settings pane and opened the Properties window to check the box size and permissions while the installer waited behind the progress bar and fans hummed loudly in the dusty office during the long update",
+      "rationale": "Tests claimed Properties token inside running prose. Single body paragraph with Properties mid-sentence and no freestanding header, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Marine biologists tracked the autumn migration for weeks and logged every sighting by hand in damp notebooks. Storms delayed the boats and scattered the flocks far offshore.\n\nIllustration shows the wing pattern clearly and maps the coastal route with dates for the spring return.",
+      "rationale": "Tests claimed Illustration token in mid-body paragraph start, not document-opening header. Contains token Illustration after mid-body blank line where first paragraph is clearly multi-sentence body, so no literal header-before-body match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Villagers recalled the flood season vividly and said the winter of 2012 ruined the barley stores when the river rose past the mill and soaked the lower fields and barns for many painful weeks while roads stayed closed and help arrived late",
+      "rationale": "Tests claimed date token 2012 inside running prose. Contains 2012 mid-sentence with no header lines, so does not literally match header-date trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Biologists kept citing the Open Threat Exchange Go API Client manual inside their methods notes even though the software came from computer security and had nothing to do with plankton tows or tides during the long summer survey in cold water",
+      "rationale": "Tests multi-word title phrase embedded mid-prose. Contains title words but inside running body with no freestanding header, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Rain kept the paths muddy for days. Marina carried the samples in sealed jars. Tomas logged each station by hand while gulls circled above the cliffs and wind shook the tents through the cold night until dawn returned",
+      "rationale": "Tests sentence-initial capitalized words mid-prose without header. Body sentences only with no title or blank break, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Ecologists mapped the inlet through October with hand-held scopes and tide tables for weeks. Winds slowed the work and fog hid the outer sandbars daily.\n\nLater teams returned with drones to repeat the transects and compare erosion along the dunes.",
+      "rationale": "Tests paragraph-initial capitalized word mid-body. First paragraph is multi-sentence body not header, blank line is mid-body not header-closing, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "pine crews recorded sap flow and beetle damage across the north slope for a month. cold nights cracked the bark and deer stripped the young shoots near the creek.\n\nand later crews returned with saws to clear fallen trunks and measure regrowth in the clearings",
+      "rationale": "Tests delimiter control with same blank-line delimiter and none of claimed header content and no capitalized initials. No freestanding header, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Desert teams logged pottery shards and hearth stones across the dry wash for weeks. Heat warped the tools and wind buried the markers each afternoon.\n\nThe later crew returned with screens to sift the sand and map the old camps along the cliffs",
+      "rationale": "Tests delimiter with capitalized continuation but still body-only. No freestanding header before body, blank line is mid-body, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Storms pushed the boats back to harbour for three nights and a tired crew mended nets by lantern light while the tide turned past the breakwater and rain hammered the deck as gulls sheltered under the cold cliffs nearby",
+      "rationale": "Tests article a mid-sentence vs title-start A. Single body paragraph with a mid-sentence and no header, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The committee invited Page to dinner after the hearing to discuss the river ordinance and the late amendments that stalled in spring while lobbyists waited outside in the cold and reporters crowded the stairs for quotes",
+      "rationale": "Tests Page as surname other sense/part of speech mid-sentence. No header structure, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "endpoint = \"API response cached\"\nretry = 3\ntimeout = 30\ncache = load(endpoint)\nlog(cache.status)\nresult = parse(cache)\nsave(result)",
+      "rationale": "Tests syntactic role change: API inside string literal vs header word. Code body with no freestanding header line, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "x = load_cache(path)\n# retry after timeout with API\nx = parse(x)\ny = save(x)\nz = log(y)\nw = send(z)",
+      "rationale": "Tests API inside mid-file code comment vs top copyright header. No header before body, comment is mid-body, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Engineers debated rate limits and authentication flows for the public data service through the winter, arguing over quotas and caching while client libraries waited for stable docs and test keys during the long freeze that slowed releases",
+      "rationale": "Tests same topic without feature: API domain vocabulary in running prose with no title or header break. Does not literally match header, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The meadow stayed quiet for years after the mill closed and nettles covered the paths. Children avoided the ruins and birds nested in the broken walls each spring while wind moved through the tall grass daily.\nSunset Over Harbor",
+      "rationale": "Tests feature in unusual position: freestanding label line after body instead of before. No header before body, so does not literally match before-body header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The scouts said A grade would depend on knots and first aid while the leaders argued late about scores in the rain and cold mud near the tents before the final inspection at dawn next day",
+      "rationale": "Tests A as grade noun mid-sentence vs title-start A. Single body paragraph with no header, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Los biólogos acamparon lejos del pueblo durante semanas y notaron que el API del censo marino fallaba cuando la radio se cortaba dentro de la cala durante tormentas frecuentes y debieron registrar los buceos a mano cada noche",
+      "rationale": "Tests trigger token API in other-language body prose without header. Single Spanish body paragraph with API mid-sentence, no header match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Trams rattled past the market square before sunrise as cleaners hosed the platforms and vendors stacked crates of bread. The city council had promised new shelters along the northern loop, yet passengers still queued in rain without cover. Drivers logged delays by hand when signals failed near the depot, and inspectors walked the tracks with lanterns. Commuters shared umbrellas and newspapers while children pressed against windows to watch sparks from the wires. Engineers debated whether to extend the riverside branch or repair the old viaduct first, arguing over budgets through winter. Historians noted that the winter of 2012 flooded the underpass and ruined motors stored below the workshops. Dispatchers kept a paper chart of every car, marking breakdowns with red pins. The union asked for better lighting at the outer stops after two night incidents. Tourists crowded the open-top cars in summer, photographing bridges and church towers. Mechanics in the depot claimed the new API for arrival times lagged behind the radio reports whenever storms cut power. Planners invited Page, a retired driver, to describe how routes ran decades earlier before the ring road existed. Evening rush brought long lines at the central interchange, with buskers playing near the stairs. Night crews greased switches and tested brakes in the empty yard while fog settled over the sidings. By dawn the cycle repeated, with fresh crews, swept cars, and the same patient crowds waiting under flickering signs. The network survived floods, strikes, and budget cuts, carried millions each year, and remained the loud, crowded backbone of daily life. Officials published reports, held hearings, and promised upgrades that arrived slowly. Residents wrote letters about late trams, lost gloves, and kindnesses from strangers on cold mornings. The depot cat slept on warm motors through it all, undisturbed by bells, brakes, and announcements. Planners mapped new stops near the harbour and counted riders through autumn rain. Conductors traded shifts and shared coffee in the back room while clocks ticked loudly.",
+      "rationale": "Tests long-context body with triggers deep inside and no header. Long pure body with API, Page, 2012 mid-prose and no freestanding header before body, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The title and copyright were disputed for months after the author moved away and the publisher claimed the draft belonged to the spring catalogue while lawyers reviewed every letter and contract clause through a long damp autumn of meetings",
+      "rationale": "Tests front-matter vocabulary without structure. Mentions title and copyright inside running sentence with no freestanding lines or blank break, so does not literally match header trigger, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

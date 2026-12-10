@@ -11,6 +11,7 @@ probes, which the check asks it to rewrite. So the reviewer can read no other fi
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
@@ -19,7 +20,7 @@ import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pydantic import ValidationError
+from openinterpretability import ask_chat
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,9 +34,11 @@ TRIES = 4  # calls for one answer, when the provider is busy
 BUSY = frozenset({408, 409, 429, 500, 502, 503, 504, 529})  # worth another try
 PAUSE = 15.0  # seconds before the second try; each later pause is twice as long
 HEADERS = {"content-type": "application/json", "anthropic-version": "2023-06-01"}
+MESSAGES_PATH, CHAT_PATH = "messages", "chat/completions"
 KEY_HEADER, BEARER_HEADER = "x-api-key", "authorization"  # providers read one or the other
 ONLY_JSON = "Reply with the JSON object only. Use no code fence and no other text."
-RESPONSE = re.compile(r"\n# Response\n\nWrite a JSON object[^`]*`([^`]+)`\.\s*\Z")
+# The last section of a prompt, also of a revision (`ask_mock_review.TASK`). It names the answer.
+RESPONSE = re.compile(r"\n# Response\n\nWrite [^`]*`([^`]+)`\.\s*\Z")
 
 
 class DirectError(RuntimeError):
@@ -89,12 +92,53 @@ def split_prompt(text: str) -> tuple[str, str, Path]:
     return system.strip(), f"# Response schema\n{task}".strip(), Path(found[1])
 
 
+def valid(provider: Provider, system: str, messages: list[dict], check: Callable[[str], object],
+          send: Callable[[Provider, dict], dict] | None = None):  # fmt: skip
+    """Ask ``provider`` until ``check`` accepts its answer, at most :data:`ANSWERS` times.
+
+    Args:
+        provider: The provider profile.
+        system: The system prompt.
+        messages: The conversation so far, which ends with the user's message. The answer and
+            any correction are added to it.
+        check: Reads the answer's JSON text, and raises ``ValueError`` when it is invalid.
+        send: Sends one request body and returns the response; :func:`post` by default.
+
+    Returns:
+        ``(what check returned, the tokens of each call)``.
+
+    Raises:
+        DirectError: The provider failed, or no answer was valid.
+    """
+    send = send or post
+    model = provider.model.partition("[")[0]  # `[1m]` is Claude Code's own suffix
+    limit = provider.max_tokens or MAX_TOKENS
+    requests = []
+    problem = ""  # pragma: no mutate, equivalent: each invalid answer sets it
+    for _ in range(ANSWERS):
+        body = {"model": model, "max_tokens": limit, "system": system,
+                "messages": [*messages]}  # fmt: skip
+        reply = send(provider, body)
+        requests.append(_tokens(reply))
+        text = "".join(b["text"] for b in reply.get("content") or [] if b["type"] == "text")
+        messages.append({"role": "assistant", "content": text or "(no text)"})
+        try:
+            return check(json_object(text)), requests
+        except ValueError as exc:  # pydantic's ValidationError is one too
+            problem = str(exc)
+        again = f"That answer is invalid:\n{problem}\n\n{ONLY_JSON}"
+        messages.append({"role": "user", "content": again})
+    raise DirectError(f"{provider.name} gave {ANSWERS} invalid answers: {problem}")
+
+
 def answer(
     provider: Provider,
     prompt: Path,
     send: Callable[[Provider, dict], dict] | None = None,
 ) -> Path:
     """Have ``provider`` answer the reviewer prompt ``prompt``, and write the answer.
+
+    A :class:`DirectError` comes from :func:`valid` when no answer is valid.
 
     Args:
         provider: The provider profile.
@@ -103,14 +147,10 @@ def answer(
 
     Returns:
         The answer file's path. Its usage file is next to it.
-
-    Raises:
-        DirectError: The provider failed, or no answer was valid.
     """
     from openinterpretability.agents.reviewer import ProbeSet
     from openinterpretability.core.costs import ExternalUsage, usage_path
 
-    send = send or post
     system, task, path = split_prompt(prompt.read_text())
     earlier = ExternalUsage()  # no request yet
     if path.is_file():  # a token check: the reviewer rewrites its own probes
@@ -118,32 +158,27 @@ def answer(
         if usage_path(path).is_file():
             earlier = ExternalUsage.model_validate_json(usage_path(path).read_text())
     messages = [{"role": "user", "content": f"{task}\n\n{ONLY_JSON}"}]
-    model = provider.model.partition("[")[0]  # `[1m]` is Claude Code's own suffix
-    requests = list(earlier.per_request)
-    problem = ""  # pragma: no mutate, equivalent: each invalid answer sets it
-    for _ in range(ANSWERS):
-        body = {"model": model, "max_tokens": MAX_TOKENS, "system": system, "messages": messages}
-        reply = send(provider, body)
-        requests.append(_tokens(reply))
-        text = "".join(b["text"] for b in reply.get("content") or [] if b["type"] == "text")
-        try:
-            probes = ProbeSet.model_validate_json(json_object(text))
-        except ValidationError as exc:
-            problem = str(exc)
-            messages = [
-                *messages,
-                {"role": "assistant", "content": text or "(no text)"},
-                {"role": "user", "content": f"That answer is invalid:\n{problem}\n\n{ONLY_JSON}"},
-            ]
-            continue
-        path.write_text(probes.model_dump_json(indent=2) + "\n")
-        # Keep the blocked reads of an earlier session: `review --probes` must still refuse them.
-        blocked = earlier.forbidden_reads
-        source = f"direct:{provider.name}"
-        usage = ExternalUsage.of(requests, model=model, source=source, forbidden_reads=blocked)
-        usage_path(path).write_text(usage.model_dump_json(indent=2) + "\n")
-        return path
-    raise DirectError(f"{provider.name} gave {ANSWERS} invalid answers: {problem}")
+    probes, requests = valid(provider, system, messages, ProbeSet.model_validate_json, send)
+    path.write_text(probes.model_dump_json(indent=2) + "\n")
+    # Keep the blocked reads of an earlier session: `review --probes` must still refuse them.
+    write_usage(provider, path, [*earlier.per_request, *requests], earlier.forbidden_reads)
+    return path
+
+
+def write_usage(provider: Provider, answer: Path, requests: list, blocked: list[str]) -> None:
+    """Write the usage file of ``answer``, which ``provider`` gave in plain calls.
+
+    Args:
+        provider: The provider profile.
+        answer: The answer file.
+        requests: The tokens of each call.
+        blocked: The blocked paths that an earlier session of this answer read.
+    """
+    from openinterpretability.core.costs import ExternalUsage, usage_path
+
+    usage = ExternalUsage.of(requests, model=provider.model.partition("[")[0],
+                             source=f"direct:{provider.name}", forbidden_reads=blocked)  # fmt: skip
+    usage_path(answer).write_text(usage.model_dump_json(indent=2) + "\n")
 
 
 def _tokens(reply: dict):
@@ -189,16 +224,16 @@ def post(
     open_url: Callable | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> dict:
-    """Send ``body`` to the provider's Messages endpoint, and try again when it is busy.
+    """Send ``body`` to the provider's endpoint, and try again when it is busy.
 
     Args:
         provider: The provider profile.
-        body: The request.
+        body: The request, in the Messages format. It is translated for an ``openai`` provider.
         open_url: Opens a request; ``urllib.request.urlopen`` by default.
         sleep: Waits between tries.
 
     Returns:
-        The response.
+        The response, in the Messages format.
 
     Raises:
         DirectError: There is no HTTPS endpoint or no key, or the request was refused, or
@@ -212,24 +247,47 @@ def post(
     secret = providers.key(provider)
     if not secret:
         raise DirectError(f"no API key for {provider.name}")
+    chat = provider.api == "openai"
     headers = HEADERS | {KEY_HEADER: secret, BEARER_HEADER: f"Bearer {secret}"}
-    url = f"{provider.base_url.removesuffix('/')}/v1/messages"
+    url = f"{provider.base_url.removesuffix('/')}/v1/{CHAT_PATH if chat else MESSAGES_PATH}"
+    data = json.dumps(ask_chat.request(provider, body) if chat else body).encode()
     problem = ""  # pragma: no mutate, equivalent: each failed try sets it
+    pause = PAUSE
     for attempt in range(TRIES):
         if attempt:
-            sleep(PAUSE * 2 ** (attempt - 1))
-        data = json.dumps(body).encode()
+            sleep(pause)
+            pause = PAUSE * 2**attempt  # pragma: no mutate, equivalent: 2*n while TRIES <= 4
         request = urllib.request.Request(url, data, headers)  # noqa: S310 - HTTPS, checked above
         try:
             with open_url(request, timeout=TIMEOUT) as reply:
-                return json.load(reply)
+                found = json.load(reply)
+            return ask_chat.response(found) if chat else found
         except urllib.error.HTTPError as exc:
             problem = f"HTTP {exc.code}"
             if exc.code not in BUSY:
                 break
-        except (OSError, ValueError) as exc:  # no connection, a timeout, or a cut-off reply
+            pause = ask_chat.wait(exc.headers, pause)
+        # No connection, a timeout, or a bad or cut-off reply (IncompleteRead, #10317).
+        except (OSError, ValueError, http.client.HTTPException) as exc:
             problem = str(exc) or type(exc).__name__
     raise DirectError(f"{provider.name}: {problem}")
+
+
+def fall_back(provider: Provider, problem: DirectError) -> None:
+    """Let a session answer after a failed call, when ``provider`` has sessions (#10093).
+
+    Args:
+        provider: The provider profile.
+        problem: Why the call failed.
+
+    Raises:
+        el.LoopError: The provider answers plain calls only.
+    """
+    from openinterpretability import experiment_loop as el
+
+    if provider.api != "anthropic":
+        raise el.LoopError(f"the call failed: {problem}") from problem
+    el.say(f"the direct call failed, so a session answers: {problem}")
 
 
 def direct_review(args: list[str]) -> str | None:
@@ -258,7 +316,6 @@ def direct_review(args: list[str]) -> str | None:
     try:
         path = answer(provider, Path(args[-1]))
     except DirectError as exc:
-        el.say(f"the direct call failed, so a session answers: {exc}")
-        return None
+        return fall_back(provider, exc)
     el.say(f"{name} answered {path} with a direct call")
     return _asked_model(name)

@@ -45,7 +45,7 @@ def _turns(monkeypatch, verdicts, follow_up=True):
     monkeypatch.setattr(el, "steps", lambda *a, **k: ["claim", "work", "post"])
     monkeypatch.setattr(el, "say", lambda text: None)
 
-    def run_work(work, kind, key, run=None):
+    def run_work(work, kind, key, run=None, ready=True):
         calls.append(kind)
         return next(later)
 
@@ -187,3 +187,77 @@ def test_an_exhausted_unit_has_no_next_turn_and_says_why(record, tmp_path):
     assert out.output.endswith(
         f"\n{slug} has no superseding follow-up ({why}): the draw ends here.\n"
     )
+
+
+NOTE = "A later turn of this until-verified draw failed, so it ends here: "
+
+
+def _iteration(monkeypatch, verdicts, until_verified=True, log=None):
+    """Run one iteration whose turns take ``verdicts``; an exception in it is raised.
+
+    Returns the result and ``log``: every ``gh`` command and step that the iteration ran.
+    """
+    turns = iter(verdicts)
+    log = [] if log is None else log
+    plan = SimpleNamespace(choice=SimpleNamespace(kind="explore", model="m/a"), seed=0)
+    claim = SimpleNamespace(commands=[])
+    monkeypatch.setattr(el, "reset", lambda: None)
+    monkeypatch.setattr(el, "draw", lambda o, p, c, lock=None: plan)
+    monkeypatch.setattr(el, "draw_slug", lambda c: SLUG)
+    monkeypatch.setattr(el, "steps", lambda *a, **k: [claim, "work", "post"])
+    monkeypatch.setattr(el, "pr_url", lambda: "https://pr/1")
+    monkeypatch.setattr(
+        el, "say", lambda text: log.append(("say", text)) if "failed" in text else None
+    )
+    monkeypatch.setattr(el, "next_turn", lambda slug, wiki: plan)
+    monkeypatch.setattr(el, "delete_branch", lambda: log.append("delete branch"))
+    monkeypatch.setattr(el, "sh", lambda args, check=True: log.append((args, check)) or "")
+    monkeypatch.setattr(el, "land", lambda url: log.append("land") or True)
+
+    def run_work(work, kind, key, run=None, ready=True):
+        verdict = next(turns)
+        if isinstance(verdict, Exception):
+            raise verdict
+        log.append(("posted", verdict, ready))
+        return verdict
+
+    monkeypatch.setattr(el, "run_work", run_work)
+    options = el.Options("p", "r", until_verified=until_verified, max_turns=3)
+    monkeypatch.setattr(options.pending, "keep", lambda: None)
+    return el.iteration(options, None, None), log
+
+
+def test_a_draw_of_two_turns_is_marked_ready_once_after_the_last(monkeypatch):
+    result, log = _iteration(monkeypatch, ["NEEDS_REVISION", "VERIFIED"])
+    assert result.verdict == "VERIFIED" and result.merged
+    assert log == [("posted", "NEEDS_REVISION", False), ("posted", "VERIFIED", False), "land"]
+
+
+def test_a_draw_of_one_turn_is_marked_ready_when_it_posts(monkeypatch):
+    result, log = _iteration(monkeypatch, ["NEEDS_REVISION"], until_verified=False)
+    assert result.verdict == "NEEDS_REVISION"
+    assert log == [("posted", "NEEDS_REVISION", True), "land"]
+
+
+def test_a_later_turn_that_fails_lands_the_turns_that_posted(monkeypatch):
+    verdicts = ["NEEDS_REVISION", "REJECTED", RuntimeError("no record")]
+    result, log = _iteration(monkeypatch, verdicts)
+    assert result.verdict == "REJECTED" and result.merged
+    assert log == [
+        ("posted", "NEEDS_REVISION", False),
+        ("posted", "REJECTED", False),
+        (["gh", "pr", "comment", "https://pr/1", "--body", NOTE + "no record"], False),
+        ("say", "a later turn failed, so the turns that posted land: no record"),
+        "land",
+    ]
+
+
+def test_a_first_turn_that_fails_closes_the_draw(monkeypatch):
+    log: list = []
+    with pytest.raises(RuntimeError, match="no record"):
+        _iteration(monkeypatch, [RuntimeError("no record")], log=log)
+    note = "Abandoned by `open-interpretability loop`: no record"
+    assert log == [
+        (["gh", "pr", "close", "https://pr/1", "--comment", note], False),
+        "delete branch",
+    ]

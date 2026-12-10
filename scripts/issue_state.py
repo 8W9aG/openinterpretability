@@ -11,6 +11,8 @@ integration links each issue, and this script finds the Linear issue from that l
     python3 scripts/issue_state.py --blocked-by 3372 3371
     python3 scripts/issue_state.py --claim 3371 [--reply 20261124T194025Z]
     python3 scripts/issue_state.py --claim-release v0.5.0
+    python3 scripts/issue_state.py --name-release v0.5.0 0.5.1
+    python3 scripts/issue_state.py --finish-release v0.5.0 0.5.1
     python3 scripts/issue_state.py --unclaim 3371
     python3 scripts/issue_state.py --whoami
 
@@ -42,8 +44,12 @@ and takes the next issue. A claim lapses after 24 hours with no progress update 
 agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630).
 ``--reply <time>`` claims the resume of an answered issue: each
 reply has its own branch, so one agent resumes it. `--claim-release <tag>` claims the
-release that follows ``<tag>``. `--unclaim <number>` deletes the issue's claim branches
-after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
+release that follows ``<tag>``, and names the issue for its progress updates. It lapses by the
+same rule (``scripts/release_claim.py``, #9898), and sets the issue In Progress (#9927).
+`--name-release <tag> <version>` gives that issue the title ``Release <version>``, the
+milestone ``v<version>`` and the label ``release: <version>``. `--finish-release <tag> <version>`
+closes it and sets it Released. `--unclaim <number>` deletes the issue's claim
+branches after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
 Setting a state needs LINEAR_API_KEY. The check needs the GitHub CLI (`gh`). The
 `work-an-issue` skill says when to call this script.
 """
@@ -68,6 +74,7 @@ from claims import (  # noqa: E402
     unclaim,
 )
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
+from release_claim import claim_release, finish_release, name_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
 
 REPO = config().repo
@@ -370,23 +377,6 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     return 0
 
 
-def claim_release(tag: str) -> int:
-    """Claim the release that follows ``tag``.
-
-    Args:
-        tag: The last release's tag, for example ``v0.5.0``.
-
-    Returns:
-        The exit code: 0 when claimed, 3 when another agent has it.
-    """
-    won, detail = claim(f"release-after-{tag}")
-    if not won:
-        print(f"The release after {tag} is claimed by another agent ({detail}). Work an issue.")
-        return CLAIMED
-    print(f"Release after {tag}: claimed as {detail} by {agent_id()}")
-    return 0
-
-
 def check(numbers: list[str], rule=eligibility) -> bool:
     """Print each issue's eligibility under ``rule``. Return True when every one is eligible.
 
@@ -471,6 +461,10 @@ def main() -> None:
         sys.exit(claim_issue(args[1], args[3] if len(args) == 4 else None))
     if args[:1] == ["--claim-release"] and len(args) == 2:
         sys.exit(claim_release(args[1]))
+    if args[:1] == ["--name-release"] and len(args) == 3:
+        sys.exit(name_release(args[1], args[2]))
+    if args[:1] == ["--finish-release"] and len(args) == 3:
+        sys.exit(finish_release(args[1], args[2]))
     if args[:1] == ["--unclaim"] and len(args) == 2:
         print("\n".join(unclaim(args[1])) or f"#{args[1]}: no claim branch")
         return
@@ -483,6 +477,7 @@ def main() -> None:
             " | --muse-check <number>..."
             " | --release <tag> [--dry-run] | --blocked-by <issue> <blocker>"
             " | --claim <number> [--reply <time>] | --claim-release <tag> | --unclaim <number>"
+            " | --name-release <tag> <version> | --finish-release <tag> <version>"
             " | --whoami"
         )
     if state == "In Progress" and not check(numbers):

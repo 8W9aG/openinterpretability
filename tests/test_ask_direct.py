@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import urllib.error
@@ -14,6 +15,7 @@ from openinterpretability import experiment_run as er
 from openinterpretability import providers
 from openinterpretability.agents.reviewer import ProbeSet, ReviewerAgent
 from openinterpretability.core.costs import ExternalUsage, RequestUsage, usage_path
+from openinterpretability.lean_proposer import direct_answer
 
 MUSE = providers.Provider("muse", "muse-1[1m]", "K", base_url="https://api.test/")
 USED = {"input_tokens": 10, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 2,
@@ -139,6 +141,7 @@ def test_a_plain_model_name_and_an_answer_in_two_blocks(prompt):
     plain = providers.Provider("p", "plain-1", "K", base_url="https://api.test")
     ad.answer(plain, path, lambda _, body: bodies.append(body) or {"content": blocks})
     assert bodies[0]["model"] == "plain-1"
+    assert json.loads(usage_path(answer).read_text())["model"] == "plain-1"
     assert len(ProbeSet.model_validate_json(answer.read_text()).probes) == 10
 
 
@@ -179,7 +182,7 @@ class Web:
         reply = self.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        return io.BytesIO(reply)
+        return reply if isinstance(reply, io.BytesIO) else io.BytesIO(reply)
 
     def post(self):
         return ad.post(MUSE, {"a": 1}, self.open, self.slept.append)
@@ -223,6 +226,22 @@ def test_the_last_failure_is_reported(key):
         Web(*[_http(529)] * ad.TRIES).post()
     with pytest.raises(ad.DirectError, match="^muse: TimeoutError$"):
         Web(*[TimeoutError()] * ad.TRIES).post()
+
+
+class CutOff(io.BytesIO):
+    def read(self, *args):
+        raise http.client.IncompleteRead(b"x" * 13718)
+
+
+def test_a_reply_that_is_cut_off_is_tried_again(key):
+    web = Web(CutOff(), b'{"ok": 1}')
+    assert web.post() == {"ok": 1}
+    assert len(web.requests) == 2 and web.slept == [15.0]
+
+
+def test_a_reply_cut_off_on_every_try_is_reported(key):
+    with pytest.raises(ad.DirectError, match=r"^muse: IncompleteRead\(13718 bytes read\)$"):
+        Web(*[CutOff() for _ in range(ad.TRIES)]).post()
 
 
 def test_a_refused_request_is_not_tried_again(key):
@@ -276,16 +295,14 @@ def test_a_provider_with_no_endpoint_uses_a_session(monkeypatch):
     assert ad.direct_review(ASK.replace("muse", "anthropic").split()) is None
 
 
-def test_an_asked_loop_gets_the_direct_reviewer():
-    options = el.Options("a/p", "b/r", asks=er.Asks("deepseek", "muse", "j/m"))
-    assert er.runner(options).direct is ad.direct_review
+def test_a_loop_with_no_asks_has_no_runner():
     assert er.runner(el.Options("a/p", "b/r")) is None
 
 
-def test_a_resumed_run_gets_the_direct_reviewer(monkeypatch, tmp_path):
+def test_a_resumed_run_makes_plain_calls(monkeypatch, tmp_path):
     er.save_run(tmp_path, [], {"<m>": "external/m"})
     runs = []
     monkeypatch.setattr(el, "run_steps", lambda steps, run: runs.append(run))
     er.resume_run(tmp_path)
     (run,) = runs
-    assert run.direct is ad.direct_review and run.resume
+    assert run.direct is direct_answer and run.resume
