@@ -65,6 +65,14 @@ def test_a_priority_only_loop_draws_through_priority_draw(monkeypatch, drawn):
     assert drawn == ["draw"] and calls == [el.time.sleep, el.say]
 
 
+def test_each_redraw_while_waiting_resets_to_a_fresh_main_first(monkeypatch, drawn):
+    monkeypatch.setattr(el, "reset", lambda: drawn.append("reset"))
+    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say: once() and once())
+    with pytest.raises(AttributeError):
+        el.iteration(el.Options("p", "r", priority_only=True), None, lambda: [])
+    assert drawn == ["reset", "draw", "reset", "draw"]  # #11631
+
+
 def test_a_plain_loop_draws_once_as_before(monkeypatch, drawn):
     monkeypatch.setattr(el, "priority_draw", lambda *a: pytest.fail("waited"))
     with pytest.raises(AttributeError):
