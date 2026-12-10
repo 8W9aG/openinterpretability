@@ -69,4 +69,4 @@ The corpus effect works only through the scale and the scan's statistics, so it 
 - **40 records, one other corpus.** The intervals are wide. A corpus less like pile-10k than fineweb-edu, such as code, could change more.
 - **The hypothesis is fixed.** A proposer that sees the new corpus's top examples could write a different hypothesis. That is a larger effect, and it needs agents.
 - **The probes were written against the original scan's examples.** The reviewer never saw activations, but it did see the hypothesis, which came from those examples.
-- **One seed per scan sample.** The scan reads a seeded sample of documents, so the scale also varies within a corpus. This analysis doesn't separate that from the change of corpus.
+- **One seed per scan sample.** The scan reads a seeded sample of documents, so the scale also varies within a corpus. This analysis doesn't separate that from the change of corpus. `scale-seed-stability.md` measures it: at this budget, another seed changes VERIFIED-or-not for 1 of these 40 records (#3682).
