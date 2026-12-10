@@ -13,6 +13,7 @@ uv run open-interpretability provider list     # each profile, its model, and wh
 | Profile | Driver model | How Claude Code reaches it | Key |
 | --- | --- | --- | --- |
 | `anthropic` | `claude-haiku-5-5` | directly | `ANTHROPIC_API_KEY`, or Claude Code's own login |
+| `sonnet` | `claude-sonnet-5-5` | directly, at `https://api.anthropic.com`, so plain calls work too | `ANTHROPIC_API_KEY` |
 | `deepseek` | `deepseek-flash[1m]` | DeepSeek's Anthropic-compatible API | `DEEPSEEK_API_KEY` |
 | `zai` | `glm-5.3-flash[1m]` | Z.ai's Anthropic-compatible API | `ZAI_API_KEY` |
 | `muse` | `muse-spark-1.3-contributor` | Meta's Anthropic-compatible API | `MUSE_API_KEY` |

@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Yesterday evening tourists laughed loudly. From nowhere they told wild stories around campfire smoke.",
+      "rationale": "Tests From-after-heading licensing. Contains literal ' From' but with no heading before it, only a full verbal clause, so it does not match licensed From-after-heading and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They joked and laughed loudly through dinner yesterday evening together. From those memos the crew expected nothing useful this weekend.",
+      "rationale": "Tests From-after-heading licensing. Contains literal ' From' after a full sentence ending in an adverb, not after a heading title, so it does not match the licensed heading slot and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She knitted warm scarves daily, for her sister never wore them during cold winter nights.",
+      "rationale": "Tests for-after-P(n) induction licensing. Contains literal ' for' but as a causal conjunction, not a preposition after P(n), so it does not match the licensed for slot and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "College friends giggled at goofy street performers downtown together.",
+      "rationale": "Tests at-after-rate licensing. Contains literal ' at' but head is giggled, not rate, so it does not match licensed at-after-rate and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We borrowed a pickup truck after school to haul lumber across town quickly.",
+      "rationale": "Tests possessive-his inside in/his phrase. Contains no literal ' his' or \"'s\" trigger at all, same borrowing topic without the possessive feature, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The brown dog's been barking loudly through early morning walks near riverside park today.",
+      "rationale": "Tests possessive-'s inside in/his phrase. Contains literal \"'s\" but as contracted has, not possessive, and with unlicensed near and no in-phrase, so it does not match licensed possessive slot and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nightly script called tearDown (self check) to verify browsers closed after trials yesterday.",
+      "rationale": "Tests '(' opening def parameter list. Contains literal '(' but as spaced parenthetical after tearDown with no def head, changed syntactic role from parameters to adjunct, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Committee approved budget amendments yesterday (see page nine) after lengthy evening debate session.",
+      "rationale": "Tests '(' opening def parameter list. Contains literal '(' in parenthetical remark with no def head, changed role from parameters to adjunct, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Intro chemistry demo showed water forming while copper sulfate dissolved slowly in beakers yesterday.",
+      "rationale": "Tests _{-after-lim LaTeX completion. Contains no literal '_{' at all, same chemistry topic without the lim-subscript feature, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Warehouse sensor showed eighteen Deg F inside storage rooms yesterday afternoon.",
+      "rationale": "Tests Deg-completing-minDeg. Contains Deg word but preceded by eighteen, not min, so it does not match licensed minDeg completion and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Guides point toward distant ridges while explaining routes to tired hikers daily.",
+      "rationale": "Tests noun point inside in/his phrase. Contains literal ' point' but as VERB point toward, not noun, different part of speech than hypothesis names, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Corner market stocks fresh cos lettuce alongside cheap sim cards near checkout counters today.",
+      "rationale": "Tests cos/sim completing backslash commands. Contains cos and sim words but as lettuce and SIM card with no backslash, plus unlicensed near, so it does not match LaTeX completion and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Assume P n holds when n equals k; we then show it holds when n equals k plus one.",
+      "rationale": "Tests for-after-P(n) vs unlicensed when. Contains no literal ' for', only when in the induction slot which hypothesis says stays quiet, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Los valores cambiaron ayer durante el estudio de campo con los colegas locales.",
+      "rationale": "Tests English varied-from licensing in another language same script. Contains no literal English ' from' trigger, same values field-study topic without from-mean slot, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Config sets greeting = \"hello (world)\" shown on console yesterday evening loudly.",
+      "rationale": "Tests '(' syntax role. Contains literal '(' but inside a quoted string with no def head, changed role from parameters to string content, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# patch review (ticket forty two) noted yesterday evening with clear logs",
+      "rationale": "Tests '(' syntax role. Contains literal '(' but inside a code comment with no def head, changed role from parameters to comment, unusual position, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Calculus lesson proved tough but it's clear after review so class feels ready now.",
+      "rationale": "Tests possessive-'s. Contains literal \"'s\" but as contracted is in it's, not possessive inside in-phrase, different role than hypothesis names, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone Travelers told stories from memory during quiet nights beside glowing embers. river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone river stone",
+      "rationale": "Long-context test for from-after-varied. Contains literal ' from' deep inside 500+ neutral tokens but head is told, the explicitly quiet told-from case with no varied/quantified head, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand Toddlers napped peacefully at best during midday playtime within nursery rooms. desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand desert sand",
+      "rationale": "Long-context test for at-after-rate. Contains literal ' at' deep inside neutral passage but in idiom at best with no rate head, so it does not match licensed at slot and hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Yesterday group rested well,\n\nWith steady progress tasks closed early while wild ducks drifted overhead today.",
+      "rationale": "Tests unlicensed With/wild slot and delimiter baseline. Contains With and wild with commas and newlines but no licensed trigger token in licensed slot, which hypothesis says stays quiet, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave Field samples varied from site to site beyond expected tolerance ranges recorded spring. ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave ocean wave",
+      "rationale": "Long-context positive for from-after-varied. Contains literal ' from' realizing slot projected by varied deep inside passage, matching licensed from, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Central bank held benchmark lending rate at four percent through autumn months last year.",
+      "rationale": "Positive for at-after-rate. Contains literal ' at' realizing slot projected by rate in novel banking context, matching licensed at, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Photosynthesis From Wikipedia, the free encyclopedia Jump to navigation search overview today.",
+      "rationale": "Positive for From-after-heading. Contains literal ' From' immediately after heading Photosynthesis, matching licensed From, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Suppose P(n) holds for n equals k; then prove P(n) for n equals k plus one further stage.",
+      "rationale": "Positive for for-after-P(n). Contains literal ' for' after induction statement P(n) in novel wording, matching licensed for, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Nurse tucked restless toddler in his crib while humming softly late evening.",
+      "rationale": "Positive for possessive his. Contains literal ' his' inside in-phrase in his crib with novel hospital context, matching licensed his, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Carpenter left steel chisel in apprentice's toolbox after lunch break yesterday.",
+      "rationale": "Positive for possessive 's. Contains literal \"'s\" inside in-phrase in apprentice's toolbox, matching licensed possessive slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Billing module update added def calculate_total(amount, discount): return net value rounded.",
+      "rationale": "Positive for '(' opening def parameters. Contains literal '(' with licensing head def in novel billing function, matching licensed def slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Exam required evaluation of $\\lim_{h \\to 0} quotient difference ratio during analysis today.",
+      "rationale": "Positive for _{-after-lim. Contains literal '_{' realizing completion of lim in novel h-to-0 limit, matching licensed LaTeX completion, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Simulation called refineMesh(grid, minDeg, maxIter) to limit polynomial order today.",
+      "rationale": "Positive for Deg-completing-minDeg. Contains literal 'Deg' completing min head in novel mesh code, matching licensed code completion, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "omg she totally found comfort in his point of view lol idk debate was intense tbh",
+      "rationale": "Cross-dataset social-genre positive for his/point. Contains literal ' his' and ' point' inside in his point phrase, matching licensed possessive/noun slot, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

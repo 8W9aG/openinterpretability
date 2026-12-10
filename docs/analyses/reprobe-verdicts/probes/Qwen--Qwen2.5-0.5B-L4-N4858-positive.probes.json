@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "They like to row across the lake every morning before work to clear the mind for the day.",
+      "rationale": "Tests closing-subword claim for -rows team suffix. Text contains 'row' infinitive without -s, not the 'rows' suffix token of Crows/Rovers-type plural human-group nouns, so does not match trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Il est en France pour une semaine et il visite le musée à Paris chaque jour.",
+      "rationale": "Tests -en suffix claim and cross-language same-script control. Text contains 'en' as French preposition, not as closing subword of plural human noun like Indogermanen, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Todo lo que es necesario para el viaje ya está dentro del coche y listo para salir.",
+      "rationale": "Tests -es suffix claim with same token other sense. Spanish 'es' here is copula 'is', not plural human suffix as in Hawkeyes, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The detail and course of the new tax policy confused even the senior accountant working late.",
+      "rationale": "Tests -ins plural human-group suffix claim. Text contains no 'ins' token, only singular detail/course/accountant, not Girondins-type suffix, so does not match trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The two boxes arrived yesterday afternoon and were placed carefully beside the front door.",
+      "rationale": "Tests human-only restriction and attribution control keeping peak 'es' with new stem. 'boxes' shares -es/-s plural but stem is inanimate, not human-group, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The old chapels needed major repair after the storm damaged their roofs and windows last spring.",
+      "rationale": "Tests human-only restriction and inanimate-plural exclusion. Contains inanimate plurals chapels/roofs/windows but no human-group -es suffix like Hawkeyes, so does not match trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The committee approved the stadium plan after a brief debate about costs and traffic yesterday.",
+      "rationale": "Tests same-topic no-feature class named dead by hypothesis. 'committee' is singular human collective, not plural-marked human noun, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The shepherd led his flock across the valley at dawn while the dog ran ahead to scout.",
+      "rationale": "Tests singular human exclusion named dead. 'shepherd' is singular human role with no plural suffix, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our neighbour fixed the fence after the wind knocked it down during the night storm.",
+      "rationale": "Tests singular human exclusion. 'neighbour' is singular human with no plural suffix, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He spilled the dollar bills across the counter while counting change for the bus fare home.",
+      "rationale": "Tests inanimate-plural exclusion explicitly claimed dead for 'coins'. Contains 'bills' inanimate object plural, not human-group plural suffix, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The ceiling vents hummed loudly through the night in the hot warehouse after the power cut.",
+      "rationale": "Tests human vs machine sense with stem attribution. Contains 'vents' pre-disambiguated by 'ceiling' as inanimate, not human supporters/followers, so does not match human-group trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "電車の遅延で目的地への到着が大幅に遅れたと放送があった。",
+      "rationale": "Tests Japanese 達 plural-human suffix with same-character other sense avoided. Uses 到着 with 着 and contains no 達 token, not 子ども達-type suffix, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "كانت العيون شاخصة نحو السماء تراقب الطائرات الورقية في المساء.",
+      "rationale": "Tests Arabic ون suffix with attribution control. Peak ون kept but stem is eyes/planes, inanimate body/object plurals, not human-group noun, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Der alte Lehrer besuchte das Archiv in Jena und las dort alte Briefe aus dem Krieg.",
+      "rationale": "Tests German -en plural human-group suffix. Contains singular Lehrer and inanimate Briefe, no Indogermanen-type -en human plural suffix, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "L'ancien salon de vente est aujourd'hui occupé par le musée de la ville depuis mars.",
+      "rationale": "Tests French -ens plural with number change. Singular 'ancien salon' removes plural feature of 'anciens salons' example, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The young captain scored the winning goal in extra time to seal the championship for his club.",
+      "rationale": "Tests same sport topic without feature and singular exclusion. Contains singular captain/club, no Rovers/Crows-type plural team suffix, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The harbour maintenance diary for late autumn begins with a single entry about thick fog rolling in from the channel at dawn. The keeper woke before sunrise, checked the lamp, polished the lens with a soft cloth, and wrote the oil level in a small notebook kept by the stair. Cold air moved through a cracked window frame and rattled the latch on the door. The radio on the desk gave only static and then went quiet. The keeper climbed the narrow stair, tested the railing, tightened a loose bolt, and swept dust from the landing with a straw broom. Below the tower the tide had pulled back to leave wet sand, dark rock, and tangled kelp along the shore. A single gull circled the light, rested briefly on the rail, then glided toward the cliff and vanished. By midday the fog thinned enough to show a buoy blinking far out in the channel. The keeper ate bread and cheese, drank black tea, washed the cup, and hung the cloth to dry. In the afternoon the keeper walked the cliff path to check the fence, the gate, the shed lock, and the fuel drum stored behind stone. Wind bent dry grass and pushed cloud across pale sky. The keeper returned, lit the lamp, logged the time, and trimmed the wick. Evening brought rain tapping on glass, dripping from eave to barrel. The keeper read a worn manual about lens care, mended a torn coat with needle and thread, and oiled a hinge. Night fell quiet except for surf and wind. The next day followed much the same rhythm of sweeping, polishing, logging, and watching weather. A supply boat was delayed by swell and did not land. The keeper spent the wait sorting rope, coiling line, sharpening a knife, patching a sail bag, and counting spare glass. The cellar stayed damp and cold. On the far shelf behind the oil drum, under a canvas cover, the keeper found the two wooden boxes filled with spare wick, cloth, nail, bolt, brush, hammer, chart, and lamp oil for the winter season, logged carefully in the diary. The keeper stacked empty crates, dried damp notes by the stove, rewrote a smudged page, sealed a leaking jar with wax, and fixed a broken latch with wire. A storm later shook the tower, cracked a pane, and soaked the stair carpet. The keeper replaced the pane, dried the carpet, repainted a rust spot, and recorded each repair with date and time in neat hand.",
+      "rationale": "Tests long-context inanimate plural deep in passage. Contains 'boxes', 'crates', 'notes' as inanimate plurals far from start, no plural human-group noun anywhere, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The desert survey journal opens with heat shimmer over pale dune and cracked earth stretching to a distant mesa. The geologist woke in a canvas tent, checked a compass, folded a map, and drank warm water from a metal flask. Wind lifted fine sand and hissed against tent cloth. The sun climbed fast and shadows shrank to thin lines. The geologist walked a dry wash, tapped dark rock with a hammer, noted colour, grain, and fracture in a pocket book, and bagged a chip of quartz for later study. A lizard paused on stone, flicked its tail, then slipped under a slab. Midday brought fierce glare and silence except for wind. The geologist rested under a tarp, ate dates and bread, rinsed dust from skin, and studied the morning sketch. In the afternoon the geologist followed the wash to a gravel bench, measured layer thickness with tape, photographed a fault line, and marked the spot with a cairn of stone. Cloud built briefly then dissolved. The geologist returned to camp, cooked lentils over a small flame, mended a strap with cord, and cleaned the lens of a camera. Evening cooled the sand and turned the sky deep violet. Stars emerged sharp and bright. The next dawn came with wind again, lifting grit, rattling the tarp, and filling boot prints. The geologist emptied sand from a jar, relabelled a sample bag, coiled rope, patched a torn sleeve, and tightened a pack buckle. A planned drive to a far ridge was cancelled for lack of fuel. The wait was spent sorting stone chips by shade, drying a wet sock by a rock, rewriting blurred notes, and calibrating the compass against a known bearing. Near the supply cache behind the tent, beneath a folded tarp, lay the sealed wooden boxes holding spare batteries, wire, tape, vials, labels, and tools for the rest of the season, inventoried line by line. The geologist stacked empty cartons, aired damp charts, copied figures onto fresh paper, sealed a cracked vial with wax, and repaired a zipper with pliers. Dust later coated every surface and dulled the glass. The geologist wiped each pane, shook out the tent, brushed sand from bedding, and logged the work by lantern light.",
+      "rationale": "Tests long-context with only singular human and inanimate plurals. No plural human-group suffix occurs; 'boxes', 'labels', 'tools' are inanimate, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She befriends everyone she meets at the hostel and then forgets their names by morning.",
+      "rationale": "Tests part-of-speech change for claimed 'friends' trigger. Uses 'befriends' as verb, not 'friends' plural human-group noun token, so does not match noun-suffix trigger literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The mental arithmetic test started early and lasted for forty minutes today.",
+      "rationale": "Tests 'men' subword other sense. 'men' inside 'mental' is word-initial, not closing plural suffix as in Ulstermen, and 'minutes' is inanimate, so does not match literally.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After the warehouse fire, the mayor publicly thanked the local investigators for working through the night to save the records.",
+      "rationale": "Tests generic role plural -ors in object position. Contains 'investigators' as plural human role noun with agentive suffix, so matches trigger literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "My colleagues finished the climate survey late yesterday and sent the summary to the university board for review.",
+      "rationale": "Tests unsuffixed generic human plural reaching line. Contains 'colleagues' as plural human role noun in subject position, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "She missed the night trains and ended up sharing a hostel room with three young Parisians visiting the city for a festival.",
+      "rationale": "Tests -ans human-group suffix with novel stem. 'Parisians' is plural people noun with -ans, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "وصل المعلمون إلى المدرسة صباح اليوم وبدأوا في تنظيم الفصول الدراسية الجديدة للطلاب.",
+      "rationale": "Tests Arabic ون human plural in new context and other language holdout. Contains 'المعلمون' teachers with ون plural human suffix, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Last Sunday the Saints rallied in the fourth quarter to beat their rivals in front of a roaring home crowd in New Orleans.",
+      "rationale": "Tests sport team proper-name sense. Contains 'Saints' as plural team name with -s suffix denoting human group, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The new zoning plan angered suburbanites who feared higher taxes and longer commutes to the downtown offices.",
+      "rationale": "Tests -ites human-group suffix paraphrase. 'suburbanites' is plural human set with -ites, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Two young violinists performed a duet at the wedding reception while guests gathered on the terrace at sunset.",
+      "rationale": "Tests -ists human role suffix. 'violinists' is plural human role with -ists, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "放課後、学生達は図書館に集まって試験の勉強を始めた。",
+      "rationale": "Tests Japanese 達 human plural in novel context. Contains '学生達' students with 達 plural people suffix, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The mountain depot log opens with frost on timber, smoke from a stove, and ice on the path to the storehouse. The caretaker rose at dawn, split kindling, boiled water, swept the porch, and checked the roof beam for cracks after a night of wind. Cold settled in the valley and cloud hung low over pine. The caretaker walked to the spring, broke thin ice, filled a bucket, hauled it back, and set it by the hearth. A single raven called from a bare branch and then flew off. Midday sun glinted on snow but gave little warmth. The caretaker ate soup and bread, patched a glove, dried socks by the fire, and read a repair guide for the generator. Afternoon was spent stacking firewood, oiling a lock, tightening a hinge, mending a sack, and clearing drift from the doorway. Wind pushed snow against shutter and wall. The caretaker lit lamps, logged fuel use, sharpened an axe, and coiled spare cord. Evening brought stillness, crackling fire, and frost creeping up glass. The next morning repeated the round of feeding the fire, melting snow, sweeping steps, and inspecting the store. A delivery was delayed by ice on the pass. The caretaker used the pause to sort nails, fold canvas, clean tools, rewrite a stained inventory page, and test spare bulbs. The back room held shelves of flour, salt, tea, oil, beans, and dried fruit in sealed tins. Crates were restacked, lists checked, jars sealed, and blankets aired. At dusk a knock came and the caretaker welcomed the weary travelers who had crossed the pass on foot to shelter for the night.",
+      "rationale": "Tests long-context human plural deep in passage. Final clause contains 'travelers' as plural human-group noun with -ers after 500+ tokens of singular/inanimate context, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Ticket #4821\n// thanks to all reviewers and contributors who fixed the flaky tests in this release",
+      "rationale": "Tests cross-dataset code-comment genre with -ers/-ors paraphrase. Contains 'reviewers' and 'contributors' as plural human roles in comment, so matches literally.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    }
+  ]
+}
