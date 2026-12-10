@@ -57,9 +57,24 @@ def _rows(paper: str, name: str = "results.jsonl") -> list[dict]:
     Args:
         paper: Folder name of the paper under ``papers/``.
         name: Filename of the JSONL results file to read.
+
+    Raises:
+        ValueError: A line is not valid JSON. The message gives the file, the line number,
+            the length of the line and its last characters, because a short read once gave
+            a line that is not in the file (#11334).
     """
-    with (PAPERS / paper / name).open(encoding="utf-8") as lines:
-        return [json.loads(line) for line in lines]
+    path = PAPERS / paper / name
+    rows = []
+    with path.open(encoding="utf-8") as lines:
+        for number, line in enumerate(lines, start=1):
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as error:
+                raise ValueError(
+                    f"{path}:{number}: not valid JSON ({error.msg} at character {error.pos}); "
+                    f"the line has {len(line)} characters and ends {line[-40:]!r}"
+                ) from error
+    return rows
 
 
 def _other_models(paper: str) -> dict[str, list[dict]]:
