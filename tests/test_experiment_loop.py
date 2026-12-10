@@ -342,14 +342,15 @@ def test_a_draft_pr_is_marked_ready_and_left_for_auto_merge(monkeypatch, capsys)
     calls = []
 
     def sh(args, check=True, timeout=None):
-        calls.append(args[:3])
+        calls.append(args)
         if args[:3] == ["gh", "pr", "view"]:
             return json.dumps({"state": "OPEN", "isDraft": True, "files": []})
         return "ADMIN" if args[:3] == ["gh", "repo", "view"] else ""
 
     monkeypatch.setattr(el, "sh", sh)
     assert el.land(URL) is False
-    assert ["gh", "pr", "ready"] in calls and ["gh", "pr", "merge"] not in calls
+    assert ["gh", "pr", "ready", URL] in calls
+    assert not [args for args in calls if args[:3] == ["gh", "pr", "merge"]]
     assert "left for auto-merge" in capsys.readouterr().out
 
 
