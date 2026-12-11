@@ -79,6 +79,7 @@ openinterpretability/circuit_sisters.py::unit_set  needs a model runner; tests/t
 openinterpretability/harness/n2g.py::example_pattern  needs a model runner; tests/test_n2g.py runs it on a toy unit
 openinterpretability/harness/n2g.py::build_graph  needs a model runner; tests/test_n2g.py runs it on a toy unit
 openinterpretability/harness/probe_steering.py::causal_tests  runs a model's forward passes
+openinterpretability/harness/probe_gradients.py::outcome_gradients  runs a model's forward and backward passes
 openinterpretability/harness/probe_steering.py::readout_scores  runs a model's forward passes
 openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model

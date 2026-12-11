@@ -229,3 +229,9 @@ def _echo_summary(report, out: Path) -> None:
             f" (KL {d.termination_kl:.3f}), raise {d.raise_shift:+.2f},"
             f" lower {d.lower_shift:+.2f}"
         )
+        if d.small is not None and d.predicted is not None:  # the directions that aren't random
+            click.echo(
+                f"    cos to gradient {d.cosine_to_gradient:+.2f}; first order: raise"
+                f" {d.predicted.raise_shift:+.2f}, lower {d.predicted.lower_shift:+.2f};"
+                f" small step: raise {d.small.raise_shift:+.2f}, lower {d.small.lower_shift:+.2f}"
+            )

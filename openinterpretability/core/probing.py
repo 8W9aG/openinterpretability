@@ -114,13 +114,31 @@ class SparsePoint(StrictModel):
     includes_neuron: bool = Field(description="The audited neuron is among the k.")
 
 
-SteeredDirection = Literal["mass_mean", "logistic", "pole", "random", "random_cov"]
+SteeredDirection = Literal[
+    "mass_mean",
+    "logistic",
+    "pole",
+    "gradient",
+    "gradient_readout",
+    "gradient_reversed",
+    "gradient_half",
+    "random",
+    "random_cov",
+]
 
 RANDOM_DIRECTIONS = 10
 """How many random directions of each kind ``probe-compare --intervene`` steers by default.
 
 The two kinds are the control: uniform on the sphere, and drawn from the covariance of the
 clean activations at the layer (#9231).
+"""
+
+SMALL_STEP_SHARE = 0.1
+"""The small steering size, as a share of the main size (#10008).
+
+At the main size, the norm of the class-mean difference, an edit can be too large for a
+first-order prediction to hold. Each direction that is not random is also raised and
+lowered at this share of that size.
 """
 
 
@@ -135,6 +153,38 @@ class NextTokenShift(StrictModel):
     negative: float = Field(description="Mean change, in nats, on the negative tokens.")
 
 
+class FirstOrder(StrictModel):
+    """The first-order prediction of the raise and lower edits at the main size (#10008).
+
+    Each value is ``s·⟨u, g⟩``: the steering size, times the inner product of the unit
+    direction with the gradient of the measure. The gradients are taken on the training
+    tokens. The measures that they predict are on the held-out tokens. At the small size,
+    the prediction is this value times ``SMALL_STEP_SHARE``.
+    """
+
+    raise_shift: float = Field(
+        description="Predicted raise shift: the negatives' readout gradient, as a share of "
+        "the clean held-out gap."
+    )
+    lower_shift: float = Field(
+        description="Predicted lower shift: the positives' readout gradient, as a share of "
+        "the clean held-out gap."
+    )
+    raise_next: NextTokenShift = Field(description="Predicted next-token change when raised.")
+    lower_next: NextTokenShift = Field(description="Predicted next-token change when lowered.")
+
+
+class SmallStep(StrictModel):
+    """The raise and lower edits of one direction at the small size (``CausalTests.small_size``)."""
+
+    raise_shift: float = Field(description="As DirectionEffect.raise_shift, at the small size.")
+    lower_shift: float = Field(description="As DirectionEffect.lower_shift, at the small size.")
+    raise_kl: float = Field(ge=0.0)
+    lower_kl: float = Field(ge=0.0)
+    raise_next: NextTokenShift | None = Field(default=None)
+    lower_next: NextTokenShift | None = Field(default=None)
+
+
 class DirectionEffect(StrictModel):
     """What one residual-stream direction at the pole's layer does to the downstream readout.
 
@@ -145,7 +195,12 @@ class DirectionEffect(StrictModel):
 
     direction: SteeredDirection = Field(
         description="mass_mean and logistic: the residual probes fitted at the layer; "
-        "pole: the pole's signed output weights; random: a random unit direction, the control; "
+        "pole: the pole's signed output weights; gradient: the gradient of the next token's "
+        "log-probability on the positive training tokens, the best local edit (#10008); "
+        "gradient_readout: the gradient of the last block's readout, its two class means "
+        "weighted equally; gradient_reversed: minus gradient, a control; gradient_half: the "
+        "gradient on the even training documents minus that on the odd ones, a control; "
+        "random: a random unit direction, the control; "
         "random_cov: a random direction drawn from the clean activations' covariance at the "
         "layer, the stronger control."
     )
@@ -175,6 +230,18 @@ class DirectionEffect(StrictModel):
     )
     raise_next: NextTokenShift | None = Field(default=None)
     lower_next: NextTokenShift | None = Field(default=None)
+    cosine_to_gradient: float | None = Field(
+        default=None, ge=-1.0, le=1.0, description="None in reports written before #10008."
+    )
+    cosine_to_gradient_readout: float | None = Field(default=None, ge=-1.0, le=1.0)
+    predicted: FirstOrder | None = Field(
+        default=None, description="The first-order prediction of the edits; None before #10008."
+    )
+    small: SmallStep | None = Field(
+        default=None,
+        description="The edits at the small size; None for the random directions and "
+        "before #10008.",
+    )
 
 
 class CausalTests(StrictModel):
@@ -191,6 +258,11 @@ class CausalTests(StrictModel):
         gt=0.0,
         description="The norm added or subtracted for every direction: the norm of the "
         "clean class-mean difference at the pole's layer.",
+    )
+    small_size: float | None = Field(
+        default=None,
+        gt=0.0,
+        description="The small steering size: SMALL_STEP_SHARE times size. None before #10008.",
     )
     directions: list[DirectionEffect]
 
