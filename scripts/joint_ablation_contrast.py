@@ -316,7 +316,6 @@ def run() -> None:
     """Measure each sampled record that has no row yet, and append its row."""
     from openinterpretability.cli import _load_runner
 
-    torch.set_grad_enabled(False)
     done = {r["record"] for r in _read(ROWS)}
     todo = [s for s in _read(SAMPLE) if s["record"] not in done]
     runners: dict[str, object] = {}
