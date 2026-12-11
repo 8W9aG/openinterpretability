@@ -209,7 +209,7 @@ One answer can take several attempts. Each attempt is its own record, and its pr
   - Partners are ranked by the 95% Wilson lower bound of the lift, so a few chance coincidences don't count.
   - Each partner also records Spearman's ρ of the two pole strengths, on a fixed-seed reservoir sample with ties averaged. For reference, it also records Pearson's r with the signed activation.
   - The reviewer ablates the pole with up to 3 partners (lift lower bound ≥ 2 on ≥ 5 co-active tokens, or |ρ| ≥ 0.2). It reports the KL for the pole alone, the partners alone and all together.
-  - The *redundancy ratio* is (KL together − KL partners) / KL alone. It exceeds 1 when partners mask the pole's effect, and is near 0 when the pole's effect overlaps with theirs.
+  - The *redundancy ratio* is (KL together − KL partners) / KL alone. It is not a test of an interaction. A KL grows about with the square of a small logit change. So two changes that only add move the ratio too. It goes above 1 when they point the same way, and below 1 when they point opposite ways. On 32 of 60 sampled records with a ratio far from 1, the four-point contrast in logits was under 10% of the pole's effect ([`joint-ablation-contrast.md`](analyses/joint-ablation-contrast.md), #9978). So a ratio above 1 doesn't show that the partners mask the pole.
 
   This is reported, not gated.
 - **Multi-dimensional features.** Engels et al. (2024) found days of the week, months and years on circles in GPT-2's layer 7. They found them in clusters of sparse autoencoder features. Each scan of a neuron pole asks the same question of the pole and its top 5 partner poles (`openinterpretability/harness/manifold.py`). Using one neuron and its partners is this registry's step.
@@ -453,6 +453,6 @@ Qwen2.5-0.5B, layer 11, neuron 4255, positive pole, selected at random (`wiki/ex
   - token identity explains 24% of activation variance and position about 0%.
   - the mean strength on " including" is 0.37, below the 0.43 "active" threshold, so the token alone does not make the neuron fire and context matters.
   - no layer-11 neuron correlates above |r| = 0.10, yet co-activation tells a different story. Ten neuron poles co-fire on 40–52 of its ~180 active tokens, a lift of at least 10–13 at the 95% lower bound. Global correlation hid them because the coupling exists only when the neuron fires.
-  - Ablating the top three partners moves the output about 14× more than ablating N4255 alone. With the partners removed, N4255 adds almost nothing (redundancy ratio 0.02). Its effect overlaps a shared pathway rather than being masked.
+  - Ablating the top three partners moves the output about 14× more than ablating N4255 alone. With the partners removed, N4255 adds almost nothing (redundancy ratio 0.02). The ratio alone can't say whether the two effects interact or only add (#9978).
   - Its logit-lens tokens ("oor", " Fälle", ".ordinal") were noise. The Jacobian lens shares none of them and is just as flat (kurtosis 3.0). This supports the retrospective claim rather than revealing a hidden prediction role.
 - **Next submission should:** narrow the claim to the token *including* (and *e.g.*) after a category noun, and get an independent reviewer.
