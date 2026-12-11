@@ -2178,8 +2178,33 @@
   },
   "JointAblation": {
    "additionalProperties": false,
-   "description": "Next-token KL when ablating the pole, its correlated partners, or both.\n\n``redundancy_ratio`` = (kl_joint \u2212 kl_partners) / kl_single: how much more the pole\nmatters once its correlated partners are gone (> 1 suggests redundancy).",
+   "description": "Next-token KL when ablating the pole, its correlated partners, or both.\n\n``redundancy_ratio`` = (kl_joint \u2212 kl_partners) / kl_single. It tells how much more the\npole matters once its correlated partners are gone. It does not show an interaction.\nTwo logit changes that only add give a ratio above 1 when they point the same way.\nThey give a ratio below 1 when they point opposite ways\n(``docs/analyses/joint-ablation-contrast.md``).\n\n``interaction`` separates the two (#12330). It is \u03a3\u2016T\u2016 / \u03a3\u2016a\u2016 over every token, with\nT = Y(both) \u2212 Y(pole) \u2212 Y(partners) + Y(clean) and a = Y(pole) \u2212 Y(clean). Y is the\nlog-probabilities, centred over the vocabulary. T is zero when the two effects only\nadd. ``additive_ratio`` = 1 + 2\u00b7a\u1d40Fb / a\u1d40Fa, with b = Y(partners) \u2212 Y(clean) and F the\nFisher matrix of the clean softmax. It is the ratio that two effects that only add\ngive, to second order. Both are ``None`` with no partners, when the pole has no\neffect, and in records from before #12330.",
    "properties": {
+    "additive_ratio": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Additive Ratio"
+    },
+    "interaction": {
+     "anyOf": [
+      {
+       "minimum": 0.0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Interaction"
+    },
     "kl_joint": {
      "minimum": 0.0,
      "title": "Kl Joint",

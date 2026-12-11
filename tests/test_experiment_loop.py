@@ -238,6 +238,14 @@ def test_reset_keeps_a_branch_that_another_worktree_has(repo):
     assert "experiment/taken" in left and "experiment/old" not in left
 
 
+def test_reset_forgets_the_evidence_branches(repo, monkeypatch):
+    # A slot runs for hours: each draw must see the blobs pushed since the last (#12273).
+    forgot = []
+    monkeypatch.setattr(el, "forget_branches", lambda: forgot.append(True))
+    el.reset()
+    assert forgot == [True]
+
+
 def test_merge_blockers():
     record = "wiki/experiments/m/L1/N2-positive/1.json"
     view = {"files": [{"path": record}]}

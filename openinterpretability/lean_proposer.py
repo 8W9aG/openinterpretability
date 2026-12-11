@@ -19,6 +19,7 @@ from openinterpretability import ask_direct
 
 if TYPE_CHECKING:
     from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.providers import Provider
 
 FIRST, SECOND = (30, 45), (22, 36)  # the fewest and the most texts of each batch
@@ -47,6 +48,15 @@ text: name what fires, including weak and surprising classes, and name what stay
 general rule first, and don't list single words unless the unit is a word list. Put 20 to 30
 measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
 built from measured texts."""
+DISAGREE = """Jev read your claim on mined near misses and your self_checks, and the unit was
+measured on each (#12292):
+{report}
+
+Where the unit fires and the claim says inactive, the claim is too narrow, and the reviewer's hard
+negatives will fail specificity: widen the claim to cover the text, or name its exception class.
+Where the unit is quiet and the claim says active, narrow the claim to what fires. Jev can misread
+a claim: if yours predicts what the unit did, make its wording plainer. Reply with the revised
+final object in the response schema."""
 
 
 def texts_of(text: str, limits: tuple[int, int]) -> list[str]:
@@ -177,12 +187,115 @@ def refiner(evidence_file: Path) -> Callable[[HypothesisDraft], tuple[str, int]]
     return refine
 
 
+def _disagreements(evidence: ScanEvidence, claim: HypothesisDraft) -> str | None:
+    """List where ``claim`` and the unit of ``evidence`` disagree, with Jev (#9221, #12292).
+
+    Args:
+        evidence: The scan's evidence, for a detector claim.
+        claim: The draft.
+
+    Returns:
+        The report of :func:`.measure_disagreements.format_disagreements`, or None when it
+        lists no disagreement or Jev fails. The check only advises.
+    """
+    import click
+
+    from openinterpretability import experiment_loop as el
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.core.exceptions import AgentError
+    from openinterpretability.core.schemas import ReviewPolicy
+    from openinterpretability.measure_disagreements import (
+        disagreements_report,
+        format_disagreements,
+    )
+
+    runner = _load_runner(evidence.identifier.model_name, "cpu", "float32")  # the measurer's
+    try:
+        report = disagreements_report(runner, evidence, claim, ReviewPolicy())
+    except (AgentError, click.ClickException) as exc:
+        el.say(f"the disagreements check was skipped: {exc}")
+        return None
+    if not report["too_narrow_total"] and not report["too_broad_total"]:
+        return None
+    return format_disagreements(report)
+
+
+def _checker(evidence_file: Path) -> Callable[[HypothesisDraft], str | None]:
+    """A function that lists where a draft's claim and the unit disagree (#12292).
+
+    Args:
+        evidence_file: The scan's evidence.
+
+    Returns:
+        :func:`_disagreements` on the scan, or a function that gives None when there is no
+        TypeSafe key or the claim is inverse: the check reads detector claims only.
+    """
+    from functools import partial
+
+    from openinterpretability.agents import jev
+    from openinterpretability.core.exceptions import AgentError
+    from openinterpretability.core.schemas import ScanEvidence
+
+    try:
+        jev.api_key()
+    except AgentError:
+        return lambda _claim: None
+    evidence = ScanEvidence.model_validate_json(evidence_file.read_text())
+    if evidence.claim == "inverse":
+        return lambda _claim: None
+    return partial(_disagreements, evidence)
+
+
+def _first_claim(
+    ask: Callable[[str, Callable[[str], object]], object],
+    task: str,
+    prompt: Path,
+    measure: Callable[[str], tuple[float, str] | None] | None,
+    refine: Callable[[HypothesisDraft], tuple[str, int]] | None,
+    check: Callable[[HypothesisDraft], str | None] | None,
+) -> HypothesisDraft:
+    """Write the first claim in one conversation, with measured texts between its steps.
+
+    Args:
+        ask: Sends one user message and returns its checked answer.
+        task: The prompt's task.
+        prompt: ``ev.prompt.md``, next to the scan's evidence.
+        measure: Measures a text, or None for :func:`measurer`.
+        refine: Measures a draft, or None for :func:`refiner`.
+        check: Lists a draft's disagreements, or None for :func:`_checker`.
+
+    Returns:
+        The claim, after one revision for the disagreements and the refine rounds.
+    """
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
+    from openinterpretability.core.schemas import ReviewPolicy
+
+    draft = HypothesisDraft.model_validate_json
+    evidence = prompt.with_name(EVIDENCE)
+    line = ReviewPolicy().activation_threshold
+    measure = measure or measurer(evidence)
+    first = ask(f"{task}\n\n{READ.format(line=line)}", lambda t: texts_of(t, FIRST))
+    second = ask(BREAK.format(table=table(first, measure, line)), lambda t: texts_of(t, SECOND))
+    claim = ask(WRITE.format(table=table(second, measure, line)), draft)
+    if report := (check or _checker(evidence))(claim):  # the reviewer's hard negatives, first
+        claim = ask(DISAGREE.format(report=report), draft)
+    refine = refine or refiner(evidence)
+    for _ in range(REFINE_ROUNDS):  # unmeasured pairs failed the counterfactual gate (#10244)
+        feedback, failures = refine(claim)
+        if not failures:
+            break
+        claim = ask(feedback, draft)
+    return claim
+
+
 def propose(
     provider: Provider,
     prompt: Path,
     send: Callable[[Provider, dict], dict] | None = None,
     measure: Callable[[str], tuple[float, str] | None] | None = None,
     refine: Callable[[HypothesisDraft], tuple[str, int]] | None = None,
+    check: Callable[[HypothesisDraft], str | None] | None = None,
 ) -> Path:
     """Have ``provider`` answer a proposer prompt, and write the hypothesis and its usage.
 
@@ -196,46 +309,35 @@ def propose(
         refine: Measures a draft (:func:`refiner`), by default on the scan's model. While it
             finds a failure, the claim is asked for again with the measurement, for up to
             ``REFINE_ROUNDS`` more calls.
+        check: Lists where a draft's claim and the unit disagree (:func:`_checker`), by default
+            on the scan's model. When it lists any, the claim is asked for again once with the
+            list, before the refine rounds.
 
     Returns:
         The hypothesis file.
     """
     from openinterpretability.agents.proposer import HypothesisDraft
-    from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
-    from openinterpretability.core.schemas import ReviewPolicy
 
     system, task, path = ask_direct.split_prompt(prompt.read_text())
     messages: list[dict] = []
     requests: list = []
 
-    def ask(text: str, check):
+    def ask(text: str, read):
         """Send one step of the conversation, and return its checked answer.
 
         Args:
             text: The user's message.
-            check: Reads the answer's JSON text.
+            read: Reads the answer's JSON text.
         """
         messages.append({"role": "user", "content": f"{text}\n\n{ask_direct.ONLY_JSON}"})
-        found, used = ask_direct.valid(provider, system, messages, check, send)
+        found, used = ask_direct.valid(provider, system, messages, read, send)
         requests.extend(used)
         return found
 
-    draft = HypothesisDraft.model_validate_json
     if prompt.name == FIRST_PROMPT:
-        line = ReviewPolicy().activation_threshold
-        measure = measure or measurer(prompt.with_name(EVIDENCE))
-        first = ask(f"{task}\n\n{READ.format(line=line)}", lambda t: texts_of(t, FIRST))
-        rows = table(first, measure, line)
-        second = ask(BREAK.format(table=rows), lambda t: texts_of(t, SECOND))
-        claim = ask(WRITE.format(table=table(second, measure, line)), draft)
-        refine = refine or refiner(prompt.with_name(EVIDENCE))
-        for _ in range(REFINE_ROUNDS):  # unmeasured pairs failed the counterfactual gate (#10244)
-            feedback, failures = refine(claim)
-            if not failures:
-                break
-            claim = ask(feedback, draft)
+        claim = _first_claim(ask, task, prompt, measure, refine, check)
     else:  # a mock review's revision: the prompt holds the draft and the measured probes
-        claim = ask(task, draft)
+        claim = ask(task, HypothesisDraft.model_validate_json)
     path.write_text(claim.model_dump_json(indent=2) + "\n")
     ask_direct.write_usage(provider, path, requests, [])
     return path

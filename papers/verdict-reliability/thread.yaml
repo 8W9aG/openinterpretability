@@ -1,0 +1,25 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    How reliable is one adversarial review of a neuron explanation? We redid each part of
+    the review, one at a time, and counted how often pass turns into fail or back. {link}
+  media: [ladder]
+- section: How much does the scan move a verdict?
+  text: >-
+    Another sample of the same corpus changes 1 of 40 verdicts. Another web corpus changes
+    7 of 40, and source code 11 of 40. On code, 11 of 20 passing explanations fail, because
+    their neurons fire less strongly there.
+- section: How much do new test prompts move a verdict?
+  text: >-
+    With the explanation fixed, new test prompts from the same model change 17.8% of
+    verdicts. Which prompts a review happens to write moves balanced accuracy about twice as
+    much as which model writes them. 30 test prompts in place of 20 cut the flips to 10.0%.
+- section: How much does a new reading move a verdict?
+  text: >-
+    Two new explanations of 16 neurons, one from each of two corpora, differ in 5 verdicts.
+    That is about as often as later reviews by another model differ, 31.1% of 299 pairs.
+- section: Conclusion
+  text: >-
+    One verdict is a noisy reading, and most of the noise is in the review, not in the
+    scan. A share of passing neurons is a share on one corpus. {link}

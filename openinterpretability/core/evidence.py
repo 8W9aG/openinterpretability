@@ -161,6 +161,21 @@ _BRANCHES: dict[str, Any] = {}  # cached branch fetch flag, ref list, and missed
 BRANCHES_ENV = "OPENINTERPRETABILITY_EVIDENCE_BRANCHES"  # "0" turns the fallback off (tests)
 
 
+def forget_branches() -> None:
+    """Drop the cached evidence branches and misses, so the next miss fetches them again.
+
+    A loop slot runs its steps in one process for hours. Without this, it never sees a
+    blob that another machine pushed after the slot's first fetch (#12273).
+
+    Examples:
+        >>> _BRANCHES["fetched"] = True
+        >>> forget_branches()
+        >>> _BRANCHES
+        {}
+    """
+    _BRANCHES.clear()
+
+
 def _from_branches(sha: str, root: Path | None) -> bytes | None:
     """The blob from the remote's evidence branches, or ``None`` (#4530).
 

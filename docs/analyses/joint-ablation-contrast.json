@@ -1,0 +1,134 @@
+{
+  "EleutherAI--pythia-70m": {
+    "records": 30,
+    "far_from_one": 20,
+    "far_with_t_near_zero": 10,
+    "resolved": 22,
+    "median_interaction": 0.0696,
+    "median_floor": 0.0157,
+    "median_additive_error": 0.088,
+    "additive_within_0_1": 16,
+    "by_stratum": {
+      "high": {
+        "records": 10,
+        "median_interaction": 0.1311,
+        "median_cosine": 0.0914,
+        "median_additive_ratio": 1.7578,
+        "median_stored_ratio": 1.992
+      },
+      "low": {
+        "records": 10,
+        "median_interaction": 0.0801,
+        "median_cosine": -0.0235,
+        "median_additive_ratio": 0.1525,
+        "median_stored_ratio": -0.3087
+      },
+      "near_one": {
+        "records": 10,
+        "median_interaction": 0.0561,
+        "median_cosine": 0.0047,
+        "median_additive_ratio": 0.9919,
+        "median_stored_ratio": 1.0341
+      }
+    }
+  },
+  "openai-community--gpt2": {
+    "records": 30,
+    "far_from_one": 20,
+    "far_with_t_near_zero": 10,
+    "resolved": 30,
+    "median_interaction": 0.0483,
+    "median_floor": 0.0006,
+    "median_additive_error": 0.0451,
+    "additive_within_0_1": 18,
+    "by_stratum": {
+      "high": {
+        "records": 10,
+        "median_interaction": 0.0401,
+        "median_cosine": 0.0574,
+        "median_additive_ratio": 1.7291,
+        "median_stored_ratio": 1.6617
+      },
+      "low": {
+        "records": 10,
+        "median_interaction": 0.1988,
+        "median_cosine": -0.0701,
+        "median_additive_ratio": 0.0318,
+        "median_stored_ratio": -0.1038
+      },
+      "near_one": {
+        "records": 10,
+        "median_interaction": 0.03,
+        "median_cosine": 0.0028,
+        "median_additive_ratio": 1.0095,
+        "median_stored_ratio": 1.015
+      }
+    }
+  },
+  "Qwen--Qwen2.5-0.5B": {
+    "records": 30,
+    "far_from_one": 20,
+    "far_with_t_near_zero": 12,
+    "resolved": 30,
+    "median_interaction": 0.0509,
+    "median_floor": 0.0006,
+    "median_additive_error": 0.0799,
+    "additive_within_0_1": 19,
+    "by_stratum": {
+      "high": {
+        "records": 10,
+        "median_interaction": 0.0487,
+        "median_cosine": 0.1366,
+        "median_additive_ratio": 1.4434,
+        "median_stored_ratio": 1.7576
+      },
+      "low": {
+        "records": 10,
+        "median_interaction": 0.0989,
+        "median_cosine": -0.0229,
+        "median_additive_ratio": 0.3276,
+        "median_stored_ratio": 0.2626
+      },
+      "near_one": {
+        "records": 10,
+        "median_interaction": 0.0182,
+        "median_cosine": -0.0108,
+        "median_additive_ratio": 0.9855,
+        "median_stored_ratio": 0.9938
+      }
+    }
+  },
+  "all": {
+    "records": 90,
+    "far_from_one": 60,
+    "far_with_t_near_zero": 32,
+    "resolved": 82,
+    "median_interaction": 0.0556,
+    "median_floor": 0.001,
+    "median_additive_error": 0.0743,
+    "additive_within_0_1": 53,
+    "by_stratum": {
+      "high": {
+        "records": 30,
+        "median_interaction": 0.0654,
+        "median_cosine": 0.1122,
+        "median_additive_ratio": 1.6709,
+        "median_stored_ratio": 1.8527
+      },
+      "low": {
+        "records": 30,
+        "median_interaction": 0.1122,
+        "median_cosine": -0.0352,
+        "median_additive_ratio": 0.2565,
+        "median_stored_ratio": 0.1396
+      },
+      "near_one": {
+        "records": 30,
+        "median_interaction": 0.0342,
+        "median_cosine": -0.0031,
+        "median_additive_ratio": 0.998,
+        "median_stored_ratio": 1.015
+      }
+    }
+  }
+}

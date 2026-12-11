@@ -11,8 +11,9 @@ name: GitHub Wiki
 # the rest. The guard trusts the commits by the identity below, so keep its email in step
 # with EXPORT_EMAIL in github_wiki_guard.py.
 #
-# A push to main publishes at once. A merge by the auto-merge bot starts no push run
-# (#3989), so the schedule publishes those. Each wiki commit names the main commit that it
+# A push to main publishes at once. A bot merge is a push when auto-merge.yml turned
+# auto-merge on with LEDGER_TOKEN (#12286). A merge with the workflow token starts no push
+# run (#3989), so the schedule publishes those. Each wiki commit names the main commit that it
 # exports. A scheduled run skips the export when the wiki already names main's head.
 #
 # The workflow token pushes to the wiki: it needs `contents: write`. A run with nothing new

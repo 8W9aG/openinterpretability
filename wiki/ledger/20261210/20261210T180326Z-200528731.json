@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-10T18:03:26Z","seed":200528731,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L6/N1571-negative","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 6 --neuron 1571 --pole negative --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.2"}

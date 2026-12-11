@@ -1,0 +1,1 @@
+- The paper *Native neurons against learned dictionaries* measures its GPT-2 arms again under protocol 0.11, from their stored test prompts (`scripts/native_vs_learned_reevaluate.py`, `docs/analyses/transcoder-baseline-reevaluated.jsonl`). Live transcoder latents pass 36 of 40 and positive neuron poles 21 of 40, so the comparison holds. Part of #3769.

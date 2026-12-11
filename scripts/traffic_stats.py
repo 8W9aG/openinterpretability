@@ -101,6 +101,53 @@ def tested_sites(rows: list[dict]) -> list[dict]:
     return out
 
 
+def _bootstrap(x: list[float], y: list[float], rng: random.Random) -> list[float | None]:
+    """The bootstrap 95% interval of Spearman's ρ over :data:`BOOTSTRAPS` draws of the sites.
+
+    Returns ``[None, None]`` when no draw gives a ρ.
+
+    Args:
+        x: One variable.
+        y: The other, in the same order.
+        rng: The random source. The draws use it, so it is in a new state at the return.
+    """
+    boots = []
+    for _ in range(BOOTSTRAPS):
+        pick = [rng.randrange(len(x)) for _ in x]
+        r = spearman([x[i] for i in pick], [y[i] for i in pick])
+        if r is not None:
+            boots.append(r)
+    boots.sort()
+    if not boots:
+        return [None, None]
+    return [boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots)) - 1]]
+
+
+def _rounded(value: float | None) -> float | None:
+    """``value`` to 4 places, with 0 and None unchanged.
+
+    Args:
+        value: A ρ or an end of an interval.
+    """
+    return value and round(value, 4)
+
+
+def interval(sites: list[dict], predictor: str, measure: str) -> dict:
+    """ρ of one predictor with one measure and its bootstrap interval, with no shuffle test.
+
+    The values are those of :func:`correlation`, which draws the same sites first. The
+    figures use this function, because the shuffles take most of the time (#11991).
+
+    Args:
+        sites: From :func:`tested_sites`.
+        predictor: One of :data:`PREDICTORS`.
+        measure: One of :data:`MEASURES`.
+    """
+    x, y = [s[predictor] for s in sites], [s[measure] for s in sites]
+    return {"rho": _rounded(spearman(x, y)),
+            "ci95": [_rounded(end) for end in _bootstrap(x, y, random.Random(SEED))]}  # fmt: skip
+
+
 def correlation(sites: list[dict], predictor: str, measure: str) -> dict:
     """ρ of one predictor with one measure, its bootstrap interval and its shuffle p-value.
 
@@ -112,24 +159,15 @@ def correlation(sites: list[dict], predictor: str, measure: str) -> dict:
     x, y = [s[predictor] for s in sites], [s[measure] for s in sites]
     rho = spearman(x, y)
     rng = random.Random(SEED)
-    boots = []
-    for _ in range(BOOTSTRAPS):
-        pick = [rng.randrange(len(x)) for _ in x]
-        r = spearman([x[i] for i in pick], [y[i] for i in pick])
-        if r is not None:
-            boots.append(r)
-    boots.sort()
+    low, high = _bootstrap(x, y, rng)
     at_least = 0
     for _ in range(SHUFFLES):
         shuffled = x[:]
         rng.shuffle(shuffled)
         r = spearman(shuffled, y)
         at_least += rho is not None and r is not None and abs(r) >= abs(rho)
-    low, high = (boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots)) - 1]) if boots \
-        else (None, None)  # fmt: skip
     return {"table": "correlation", "predictor": predictor, "measure": measure,
-            "sites": len(sites), "rho": rho and round(rho, 4),
-            "ci95": [low and round(low, 4), high and round(high, 4)],
+            "sites": len(sites), "rho": _rounded(rho), "ci95": [_rounded(low), _rounded(high)],
             "shuffle_p": p_value(rho, at_least)}  # fmt: skip
 
 
@@ -159,6 +197,33 @@ def difference(sites: list[dict], other: str, measure: str) -> dict:
                      round(diffs[int(0.975 * len(diffs)) - 1], 4)]}  # fmt: skip
 
 
+def _layers(sites: list[dict]) -> dict[tuple, list[int]]:
+    """The indices of the sites in each kind and layer, by ``(kind, layer)``.
+
+    Args:
+        sites: From :func:`tested_sites`.
+    """
+    groups: dict[tuple, list[int]] = {}
+    for i, s in enumerate(sites):
+        groups.setdefault((s["kind"], s["layer"]), []).append(i)
+    return groups
+
+
+def _local(groups: dict[tuple, list[int]], values: list[float]) -> list[float]:
+    """Each value's rank within its group, as a share of the group, from 0 to 1.
+
+    Args:
+        groups: From :func:`_layers`.
+        values: One value for each site, in the order of the sites.
+    """
+    out = [0.5] * len(values)
+    for members in groups.values():
+        r = ranks([values[i] for i in members])
+        for i, rank in zip(members, r, strict=True):
+            out[i] = (rank - 1) / (len(members) - 1) if len(members) > 1 else 0.5
+    return out
+
+
 def within_layer(sites: list[dict], predictor: str, measure: str) -> dict:
     """ρ after ranking each variable within its kind and layer, so that depth gets no credit.
 
@@ -169,26 +234,10 @@ def within_layer(sites: list[dict], predictor: str, measure: str) -> dict:
         predictor: One of :data:`PREDICTORS`.
         measure: One of :data:`MEASURES`.
     """
-    groups: dict[tuple, list[int]] = {}
-    for i, s in enumerate(sites):
-        groups.setdefault((s["kind"], s["layer"]), []).append(i)
-
-    def local(values: list[float]) -> list[float]:
-        """Each value's rank within its group, as a share of the group, from 0 to 1.
-
-        Args:
-            values: One value for each site, in the order of ``sites``.
-        """
-        out = [0.5] * len(values)
-        for members in groups.values():
-            r = ranks([values[i] for i in members])
-            for i, rank in zip(members, r, strict=True):
-                out[i] = (rank - 1) / (len(members) - 1) if len(members) > 1 else 0.5
-        return out
-
+    groups = _layers(sites)
     x = [s[predictor] for s in sites]
-    y = local([s[measure] for s in sites])
-    rho = spearman(local(x), y)
+    y = _local(groups, [s[measure] for s in sites])
+    rho = spearman(_local(groups, x), y)
     rng, at_least = random.Random(SEED), 0
     for _ in range(SHUFFLES):
         shuffled = x[:]
@@ -197,11 +246,26 @@ def within_layer(sites: list[dict], predictor: str, measure: str) -> dict:
             rng.shuffle(values)
             for i, v in zip(members, values, strict=True):
                 shuffled[i] = v
-        r = spearman(local(shuffled), y)
+        r = spearman(_local(groups, shuffled), y)
         at_least += rho is not None and r is not None and abs(r) >= abs(rho)
     return {"table": "within_layer", "predictor": predictor, "measure": measure,
-            "sites": len(sites), "rho": rho and round(rho, 4),
+            "sites": len(sites), "rho": _rounded(rho),
             "shuffle_p": p_value(rho, at_least)}  # fmt: skip
+
+
+def within_layer_rho(sites: list[dict], predictor: str, measure: str) -> float | None:
+    """The ρ of :func:`within_layer`, with no shuffle test. None when either side is flat.
+
+    The figures use this function, because the shuffles take most of the time (#11991).
+
+    Args:
+        sites: From :func:`tested_sites`.
+        predictor: One of :data:`PREDICTORS`.
+        measure: One of :data:`MEASURES`.
+    """
+    groups = _layers(sites)
+    local = [_local(groups, [s[name] for s in sites]) for name in (predictor, measure)]
+    return _rounded(spearman(*local))
 
 
 def known_cases(rows: list[dict], activity: list[dict]) -> dict:

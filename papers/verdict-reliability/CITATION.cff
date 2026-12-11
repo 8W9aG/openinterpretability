@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use this paper, please cite it as below.
+type: article
+title: How reliable is one adversarial review of a neuron explanation?
+authors:
+- given-names: Will
+  family-names: Sackfield
+- name: Open Interpretability
+date-released: '2026-12-10'
+version: preprint
+url: https://open-interpretability.com/research/verdict-reliability/index.html
+repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0

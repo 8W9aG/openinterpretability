@@ -2,7 +2,7 @@
 
 Do a model's own neurons explain it as well as a learned dictionary does? We compare them under one review protocol, one pair of agents and one audit per unit. On GPT-2 small, a transcoder latent that fires passes the review 93% of the time, against 50% for a positive neuron pole. A third of the drawn latents never fire, and counting those, the shares are 61% against 50%. The agents read prompts of the same size in both arms, so the effort per audit was equal. Per layer, the comparison turns over. A GPT-2 layer has 24,576 latents and 3,072 positive poles. Auditing every live latent once would take about five times the audits, and would give about ten times the passing units. On Qwen2.5-0.5B, the native basis beats a random rotation of itself, 18 of 30 against 1 of 30. A decomposition of GPT-2's weights finds no basis better than the neurons. So the neurons are a privileged basis, and a learned dictionary splits them into narrower, easier units.
 
-**Status:** Preprint. Work left: #3769 (one model, layer coverage and protocol 0.9).
+**Status:** Preprint. Work left: #3769 (one model and layer coverage).
 
 ## Introduction
 
@@ -55,6 +55,7 @@ We compare two independent arms with the two-sided Fisher exact test on their $2
 - **Positive poles only.** GPT-2's negative poles cannot pass this protocol, because most of them are default-on: they sit above the threshold on most tokens.
 - **Scan.** Every scan read the same 200,000-token sample of the corpus, in 128-token windows with a stride of 64, because the transcoders fit no longer context.
 - **Review.** Protocol 0.7, the same in both arms. Claude Opus 5.5 wrote the explanations, Claude Sonnet 5.5 the test prompts, and Claude Haiku 5.5 judged. Before each review, we compared the test prompts' labels with the submitted explanation, the threshold and GPT-2's token splits. A label that contradicted the explanation went back to the model that wrote it.
+- **Review under today's protocol.** The protocol is now at version 0.11. We measured each audit's stored test prompts again under it, with no new test prompts and no agent. The Reproduce appendix gives the command.
 - **Effort.** Each record keeps the size of every agent's prompt in its provenance (`costs.llm_calls`). `scripts/native_vs_learned.py` takes the median of each arm.
 
 **Setup of the basis tests.**
@@ -84,18 +85,28 @@ The first question is how often one audit of a random unit ends with a pass, in 
 
 The comparison above is among units that fire. 21 of the 61 latent draws never fired on the scan, and no neuron draw was dead. Over the scanned layers, the drawn latents' scans put the dictionary's dead share at 29% on average. When each dead draw counts as a failure, the latents pass the review 37 of 61 times, a share of 0.61 (0.48–0.72). That is still above the poles' 0.50, but the gap is no longer significant ($p = 0.31$). So the advantage per unit belongs to the latents that fire, and about a third of the drawn latents do not fire on 200,000 tokens.
 
+The verdicts hold under today's protocol, 0.11 (Table 2). Its stricter confound baseline adds test-prompt length: "active if the test prompt has at least $n$ tokens", with the best $n$. Under it, live latents pass 36 of 40 times and positive poles 21 of 40 times, a gap that stays significant (Fisher $p = 3.9 \times 10^{-4}$). With the dead draws counted, it is 36 of 61 against 21 of 40 ($p = 0.54$). Two verdicts changed, one in each direction. Test-prompt length explains the test prompts of latent L6/F502 as well as its explanation does, at a balanced accuracy of 0.90, so the latent now fails. Pole L3/N47+ ties the baseline of token identity, at 0.91, and a tie has passed since protocol 0.8.
+
+| Arm | Model | Passed under 0.7 | Passed under 0.11 | Share under 0.11 (95% CI) |
+| --- | --- | --- | --- | --- |
+| Transcoder latents that fire | GPT-2 small | 37 of 40 | 36 of 40 | 0.90 (0.77–0.96) |
+| Transcoder latents, dead draws counted | GPT-2 small | 37 of 61 | 36 of 61 | 0.59 (0.47–0.70) |
+| Positive neuron poles | GPT-2 small | 20 of 40 | 21 of 40 | 0.53 (0.38–0.67) |
+
+**Table 2.** The GPT-2 arms of Table 1, with their stored test prompts measured again under protocol 0.11.
+
 A passing pole is about as sharp as a passing latent. The mean balanced accuracy is 0.90 for the poles and 0.95 for the latents. Most poles that failed still scored between 0.75 and 0.86. The two arms differ in how they fail. Most latents got narrow lexical or syntactic explanations, such as a detector of one token, and none failed on specificity. Of the 20 poles that failed, 13 failed on specificity. Their explanations described a family, and the second model found members of the family outside it. Six more failed because the explanation stated a floor that every prompt clears, so the second model could write no hard negative. The appendix *How each arm failed* gives each failure. The gap is thus in how often a neuron has one narrow meaning, not in how well a good explanation fits.
 
 ## Was the effort per audit equal?
 
-A higher share per unit means little if one arm received more effort. The second question is whether the agents had the same input in both arms. Their token counts were not recorded, but each record keeps the size of every prompt. We use the median prompt size per arm as the measure of effort (Table 2).
+A higher share per unit means little if one arm received more effort. The second question is whether the agents had the same input in both arms. Their token counts were not recorded, but each record keeps the size of every prompt. We use the median prompt size per arm as the measure of effort (Table 3).
 
 | Arm | Explanation writer's prompt (median characters) | Test writer's prompt | Audits |
 | --- | --- | --- | --- |
 | Transcoder latents | 17,417 | 8,239 | 40 |
 | Positive neuron poles | 17,877 | 9,392 | 40 |
 
-**Table 2.** The median size of each agent's prompt, in characters, by arm. Each unit had exactly one audit, by the same two models.
+**Table 3.** The median size of each agent's prompt, in characters, by arm. Each unit had exactly one audit, by the same two models.
 
 The explanation writer's prompts differ by about 3% between the arms, and the test writer's by 14%. In both cases the poles' prompts are the larger, and no unit had a follow-up audit. The higher share of the latents does not come from more effort per audit.
 
@@ -107,7 +118,7 @@ $$
 A = N f, \qquad V = A s
 $$
 
-For the latents, $f = 0.66$ and $s = 0.93$. For the poles, $f = 1.00$ and $s = 0.50$. Table 3 gives the result, and Figure 2 draws it.
+For the latents, $f = 0.66$ and $s = 0.93$. For the poles, $f = 1.00$ and $s = 0.50$. Table 4 gives the result, and Figure 2 draws it.
 
 ![To audit a whole GPT-2 layer, latents need five times the audits and give ten times the passing units](media/layer.svg)
 
@@ -120,7 +131,7 @@ For the latents, $f = 0.66$ and $s = 0.93$. For the poles, $f = 1.00$ and $s = 0
 | Audits to cover every live unit once | 16,115 | 3,072 |
 | passing units to expect | 14,907 | 1,536 |
 
-**Table 3.** The cost and the yield of one GPT-2 small layer in each basis. The shares that fire and that pass the review come from the draws of Table 1. A dead draw is assumed to cost only a scan.
+**Table 4.** The cost and the yield of one GPT-2 small layer in each basis. The shares that fire and that pass the review come from the draws of Table 1. A dead draw is assumed to cost only a scan.
 
 At the measured rates, the latents of one layer need 16,115 audits, against 3,072 for its positive poles. They would give about 14,907 passing latents, against 1,536 passing poles. A dictionary thus costs about five times the audits, and gives about ten times the passing units. This is our extrapolation, not a measurement, and it assumes that the shares hold in every layer.
 
@@ -130,7 +141,7 @@ The two bases give different things for that cost. A dictionary splits a layer i
 
 The first three experiments ask which basis is easier to explain, not whether the neurons are a special basis at all. If they were not, a random rotation of a layer would explain as well as its neurons. The fourth question tests this in two ways: with a random rotation of the neurons, and with a decomposition of the weights that may find any basis.
 
-**The rotation null.** On Qwen2.5-0.5B, 18 of 30 native positive poles pass the review, a share of 0.60 (0.42–0.75). In a random rotation of the same layers, 1 of 30 units does (Table 1, Figure 1). Table 4 pairs each native unit with its rotated counterpart. In 17 pairs only the native unit passed the review, and in no pair did only the rotated unit. The sign test on those 17 discordant pairs gives $p = 1.5 \times 10^{-5}$.
+**The rotation null.** On Qwen2.5-0.5B, 18 of 30 native positive poles pass the review, a share of 0.60 (0.42–0.75). In a random rotation of the same layers, 1 of 30 units does (Table 1, Figure 1). Table 5 pairs each native unit with its rotated counterpart. In 17 pairs only the native unit passed the review, and in no pair did only the rotated unit. The sign test on those 17 discordant pairs gives $p = 1.5 \times 10^{-5}$.
 
 | Native unit | Rotated unit | Pairs |
 | --- | --- | --- |
@@ -139,7 +150,7 @@ The first three experiments ask which basis is easier to explain, not whether th
 | failed | passed | 0 |
 | failed | failed | 12 |
 
-**Table 4.** The 30 pairs of the rotation null on Qwen2.5-0.5B, by the verdicts of the native positive pole and of the unit at the same index in a random rotation of its layer. The same agents audited both units, without knowing which arm each was in.
+**Table 5.** The 30 pairs of the rotation null on Qwen2.5-0.5B, by the verdicts of the native positive pole and of the unit at the same index in a random rotation of its layer. The same agents audited both units, without knowing which arm each was in.
 
 Density does not explain the gap. In both arms, about half of all tokens have a positive value, and no unit in either arm was dead or default-on. The rotated units fail on specificity instead: 29 of 30 fail that gate, with a median specificity of 0.50. Their explanations cover the strongest examples, and the positive test prompts fire, with a median sensitivity of 1.00. The hard negatives fire as well. A rotated unit mixes thousands of native neurons, so its strongest examples have no common theme. Any account of them is either too broad or too narrow. The one rotated unit that passed the review has a broad explanation, of the kind that a mixture can satisfy.
 
@@ -166,7 +177,7 @@ This paper does not show how much of the model a set of passing units explains. 
 ## Limitations
 
 - **One dictionary on one model.** The per-unit comparison is GPT-2 small's transcoders against its positive poles. The rotation null is on Qwen2.5-0.5B. The two findings therefore come from different models.
-- **Protocol 0.7.** Our protocol has moved to version 0.9 since these audits. Its confound baseline now includes test-prompt length, and a second review could move both arms.
+- **Protocol 0.7.** The GPT-2 audits were judged under protocol 0.7. Under 0.11, their stored test prompts give the same comparison (Table 2). New test prompts, written by a reviewer with today's prompt, could still move both arms. The rotation null's test prompts were not kept, so it was not measured again.
 - **Negative poles left out.** GPT-2's negative poles cannot pass this protocol, because most of them are default-on. Counting them would lower the native share.
 - **One agent pair.** Verdict rates move with the agents. Both arms had the same pair, so the comparison holds within that pair. The rotation null's native share of 60% is also well above our 31% for random Qwen draws, which suggests an effect of the agents.
 - **Effort by prompt size only.** The agents ran outside the harness. Their token counts and costs were not recorded, only the size of each prompt.
@@ -176,7 +187,7 @@ This paper does not show how much of the model a set of passing units explains. 
 
 ## Conclusion
 
-A model's own neurons do not explain it as well as a learned dictionary does, per unit. On GPT-2 small, 37 of 40 live transcoder latents pass the review, against 20 of 40 positive neuron poles, at equal effort per audit. The neurons are nonetheless a privileged basis. A random rotation of them passes the review once in 30, and a decomposition of the weights finds no better basis. A dictionary splits the neurons into narrower units, which gives about ten times the passing units per layer for about five times the audits, but those units explain a reconstruction. Three further studies would sharpen this answer. A transcoder or sparse-autoencoder baseline on Qwen2.5-0.5B, with the dictionary `sackfield/qwen2.5-0.5b-transcoders`, would put the per-unit comparison and the rotation null on one model. A measure of how much of a layer a set of passing units explains, for neurons and latents alike, would compare what each basis covers. Both arms should also be reviewed again under protocol 0.9.
+A model's own neurons do not explain it as well as a learned dictionary does, per unit. On GPT-2 small, 37 of 40 live transcoder latents pass the review, against 20 of 40 positive neuron poles, at equal effort per audit. The neurons are nonetheless a privileged basis. A random rotation of them passes the review once in 30, and a decomposition of the weights finds no better basis. A dictionary splits the neurons into narrower units, which gives about ten times the passing units per layer for about five times the audits, but those units explain a reconstruction. The comparison holds under protocol 0.11, at 36 of 40 against 21 of 40. Two further studies would sharpen this answer. A transcoder or sparse-autoencoder baseline on Qwen2.5-0.5B, with the dictionary `sackfield/qwen2.5-0.5b-transcoders`, would put the per-unit comparison and the rotation null on one model. A measure of how much of a layer a set of passing units explains, for neurons and latents alike, would compare what each basis covers.
 
 ## References
 
@@ -197,6 +208,7 @@ A model's own neurons do not explain it as well as a learned dictionary does, pe
 
 The audits are records under `wiki/experiments/`. The draws, with their seeds, are listed in `docs/analyses/transcoder-baseline.jsonl` and `docs/analyses/null-calibration-basis.jsonl`. Then:
 
+    uv run python scripts/native_vs_learned_reevaluate.py --out docs/analyses/transcoder-baseline-reevaluated.jsonl
     uv run python scripts/native_vs_learned.py --out papers/native-vs-learned/results.jsonl
     uv run python scripts/paper_figures.py
 
@@ -208,4 +220,4 @@ These details come from [the baseline write-up](../../docs/analyses/transcoder-b
 
 **Latents.** 37 of the 40 latents got narrow lexical or syntactic explanations that passed every gate. Many are detectors of a single token, and others are one word in one sense or one syntactic slot. Three latents failed, and none of them on specificity. L0/F3001 failed sensitivity, because it fires on 2 of 200,000 tokens. L0/F15387, a detector of GPU, failed counterfactual reproduction, because 3 of its 8 pairs missed their expected change. L9/F6460 failed the gate for a claim that the unit anticipates the next token, since its explanation said that it fires on the token before a likely money noun.
 
-**Positive poles.** 20 of the 40 poles failed, in three ways. 13 failed specificity: 3 to 6 of the 10–11 hard negatives of each fired. These are broad or polysemantic poles, such as poles for words of orientation, runs of capital letters, negators or text in Germanic languages. Six failed because the explanation stated a floor that every prompt clears, so every probe was predicted to fire and the review had no hard negatives. All six are in layers 1–2: L1/N2522+, L1/N3040+, L1/N874+, L2/N1712+, L2/N993+ and L2/N2331+. These early-layer poles sit above the activation line at the first token of any text. One pole, L3/N47+, detects keywords that declare code, and it did not beat the baseline of token identity. Every pole that failed in the full run passed all of its counterfactuals, and all but three passed every holdout. So each explanation described something real about its pole. The explanations failed because they were too broad, not because they were wrong.
+**Positive poles.** 20 of the 40 poles failed, in three ways. 13 failed specificity: 3 to 6 of the 10–11 hard negatives of each fired. These are broad or polysemantic poles, such as poles for words of orientation, runs of capital letters, negators or text in Germanic languages. Six failed because the explanation stated a floor that every prompt clears, so every probe was predicted to fire and the review had no hard negatives. All six are in layers 1–2: L1/N2522+, L1/N3040+, L1/N874+, L2/N1712+, L2/N993+ and L2/N2331+. These early-layer poles sit above the activation line at the first token of any text. One pole, L3/N47+, detects keywords that declare code, and it did not beat the baseline of token identity. It tied that baseline, and passes under protocol 0.11. Every pole that failed in the full run passed all of its counterfactuals, and all but three passed every holdout. So each explanation described something real about its pole. The explanations failed because they were too broad, not because they were wrong.

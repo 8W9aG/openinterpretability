@@ -138,7 +138,7 @@
         "note": ""
       },
       {
-        "title": "Have muse review: its own Claude Code session answers ex/k/review.prompt.md",
+        "title": "Have muse review: `ask` answers ex/k/review.prompt.md, with plain API calls or a Claude Code session",
         "commands": [
           "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.prompt.md"
         ],
@@ -189,7 +189,7 @@
         "note": ""
       },
       {
-        "title": "Have muse review: its own Claude Code session answers ex/k/review.prompt.md, while one `explanation-judge` answers ex/k/score.detection.prompt.md and a second answers ex/k/score.fuzzing.prompt.md (if written)",
+        "title": "Have muse review: `ask` answers ex/k/review.prompt.md, with plain API calls or a Claude Code session, while one `explanation-judge` answers ex/k/score.detection.prompt.md and a second answers ex/k/score.fuzzing.prompt.md (if written)",
         "commands": [
           "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.prompt.md",
           "uv run open-interpretability usage <first judge agent ID> --answer ex/k/score.detection.json",

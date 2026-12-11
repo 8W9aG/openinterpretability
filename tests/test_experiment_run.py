@@ -55,7 +55,8 @@ def test_a_proposer_without_a_provider_is_still_a_subagent():
 def test_the_proposer_ask_step_says_which_model_to_record():
     step = draw_steps._ask("neuron-proposer", "x/ev.prompt.md", "muse")
     assert step.title == (
-        "Have muse answer as `neuron-proposer`: its own Claude Code session answers x/ev.prompt.md"
+        "Have muse answer as `neuron-proposer`: `ask` answers x/ev.prompt.md, with plain API "
+        "calls or a Claude Code session"
     )
     assert step.commands == [
         "uv run open-interpretability ask --provider muse --agent neuron-proposer x/ev.prompt.md"
