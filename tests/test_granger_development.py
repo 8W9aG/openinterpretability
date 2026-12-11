@@ -256,3 +256,24 @@ def test_drop_checkpoint_deletes_only_new_revisions_of_the_model(monkeypatch):
     gd._drop_checkpoint("step2000", keep={"step2000"})  # cached before the run: kept
     gd._drop_checkpoint("step9000", keep=set())  # not in the cache: nothing to delete
     assert deleted == [("a",)]
+
+
+def test_order_p_is_small_when_every_link_points_up_and_one_with_no_order():
+    layer = [0] * 10 + [1] * 10
+    up = [(a, b) for a in range(10) for b in range(10, 20)][:40]
+    assert gd.order_p(layer, up, draws=200) < 0.05
+    balanced = up + [(b, a) for a, b in up]
+    assert gd.order_p(layer, balanced, draws=50) == 1.0  # excess 0, every draw reaches it
+    assert gd.order_p(layer, [], draws=5) == 1.0
+    assert gd.order_p(layer, up, draws=20) == gd.order_p(layer, up, draws=20)  # seeded
+
+
+def test_structure_rows_use_the_links_that_key_names():
+    tested = {"slugs": ["m/L0/N1-positive", "m/L1/N2-positive"],
+              "found": np.array([[False, True], [False, False]]),
+              "kept": np.array([[False, False], [True, False]])}  # fmt: skip
+    (found,) = gd.structure_rows(tested, {}, draws=10)
+    (kept,) = gd.structure_rows(tested, {}, draws=10, key="kept")
+    assert found["links_from"] == "found" and found["links"] == {"up": 1, "down": 0, "same": 0}
+    assert kept["links_from"] == "kept" and kept["links"] == {"up": 0, "down": 1, "same": 0}
+    assert 0 < found["order_p"] <= 1

@@ -364,6 +364,31 @@ def permutation_p(linked: np.ndarray, unlinked: np.ndarray, draws: int, seed: in
     return (hits + 1) / (draws + 1)
 
 
+def order_p(layer: list[int], links: list[tuple[int, int]], draws: int, seed: int = SEED) -> float:
+    """A two-sided permutation p-value for the excess of links up the layers over links down.
+
+    The statistic is the number of links whose cause is in a lower layer than its effect, less
+    the number whose cause is in a higher layer. Each draw gives the poles' layers to the poles
+    in a new order and keeps the links, so a pole with many links stays one pole.
+
+    Args:
+        layer: Layer of each pole.
+        links: ``(cause, effect)`` index pairs.
+        draws: Number of permutations.
+        seed: Seed of the random generator.
+    """
+    rng = np.random.default_rng(seed)
+    order = np.array(layer)
+    cause, effect = (np.array([pair[k] for pair in links], dtype=int) for k in (0, 1))
+
+    def excess(labels):
+        return int(np.sign(labels[effect] - labels[cause]).sum())
+
+    observed = abs(excess(order))
+    hits = sum(abs(excess(rng.permutation(order))) >= observed for _ in range(draws))
+    return (hits + 1) / (draws + 1)
+
+
 # ── Pole names and wiring ──────────────────────────────────────────────────────────────────
 
 
@@ -621,10 +646,10 @@ def analyse_series(
             "counts": counts,
         })  # fmt: skip
     return rows, {"slugs": slugs, "pvalues": pvalues, "found": found, "lags": lags,
-                  "by_both": by_both}  # fmt: skip
+                  "by_both": by_both, "kept": bh(by_both)}  # fmt: skip
 
 
-def structure_rows(tested: dict, cos: dict, draws: int) -> list[dict]:
+def structure_rows(tested: dict, cos: dict, draws: int, key: str = "found") -> list[dict]:
     """The layer order and the wiring of the links, against all the pairs.
 
     ``by_layer[i][j]`` is ``[pairs, links]`` for the causes in layer i and the effects in
@@ -633,9 +658,11 @@ def structure_rows(tested: dict, cos: dict, draws: int) -> list[dict]:
     Args:
         tested: The dict that :func:`analyse_series` returns.
         cos: Direct-path cosines from :func:`wiring`, by index into ``tested["slugs"]``.
-        draws: Permutations for the wiring test.
+        draws: Permutations for the order test and the wiring test.
+        key: ``"found"`` for the links of the plain test, or ``"kept"`` for the links that
+            the test conditioned on the loss and on the other poles finds.
     """
-    slugs, found = tested["slugs"], tested["found"]
+    slugs, found = tested["slugs"], tested[key]
     layer = [pole_parts(s)[0] for s in slugs]
     m = len(slugs)
     cells = [(a, b) for a in range(m) for b in range(m) if a != b]
@@ -651,7 +678,8 @@ def structure_rows(tested: dict, cos: dict, draws: int) -> list[dict]:
     for a, b in cells:
         by_layer[layer[a]][layer[b]][0] += 1
         by_layer[layer[a]][layer[b]][1] += int(found[a, b])
-    row = {"table": "structure", "all": share(cells), "links": share(links),
+    row = {"table": "structure", "links_from": key, "all": share(cells),
+           "links": share(links), "order_p": round(order_p(layer, links, draws), 4),
            "by_layer": by_layer, "wired_pairs": len(cos),
            "wired_links": int(linked.size)}  # fmt: skip
     if linked.size and unlinked.size:
@@ -717,7 +745,8 @@ def analyse(series, out, draws, no_wiring):  # pragma: no cover
         w_in = {i: l.mlp.dense_h_to_4h.weight.detach().numpy() for i, l in enumerate(layers)}
         w_out = {i: l.mlp.dense_4h_to_h.weight.detach().numpy() for i, l in enumerate(layers)}
         cos = wiring(main["slugs"], w_in, w_out)
-        rows += [{"series": "top", **r} for r in structure_rows(main, cos, draws * 50)]
+        for key in ("found", "kept"):
+            rows += [{"series": "top", **r} for r in structure_rows(main, cos, draws * 50, key)]
     rows += [{"series": "top", **r} for r in link_rows(main, cos)]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
