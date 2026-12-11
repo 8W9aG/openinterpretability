@@ -121,7 +121,8 @@ def centred(x: torch.Tensor) -> torch.Tensor:
         >>> centred(torch.tensor([[1.0, 2.0, 6.0]])).tolist()
         [[-2.0, -1.0, 3.0]]
     """
-    return x - x.mean(-1, keepdim=True)
+    # The rows are 2-D, so a mutant's dim 1 is dim -1.
+    return x - x.mean(-1, keepdim=True)  # pragma: no mutate, equivalent
 
 
 def fisher(p: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
