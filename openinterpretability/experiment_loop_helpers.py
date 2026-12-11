@@ -152,14 +152,14 @@ def _loop_failed(loop, exc: Exception, log: Path) -> int | None:
     )
 
     if needs_newer_code(exc):  # every draw would fail the same way, so stop now (#12374)
-        print(f"RESULT: none {STALE_CODE} ({log})")
+        print(f"RESULT: none {STALE_CODE} ({log})", flush=True)
         return 1
     if experiment_loop.is_rate_limit(exc):
         return _back_off(loop, experiment_loop.BACKOFF_MINUTES, "rate limited", log)
     if is_network_error(exc):  # an outage is no failed experiment (#11895)
         return _back_off(loop, NETWORK_BACKOFF_MINUTES, "no network", log)
     loop.failures += 1
-    print(f"RESULT: none {exc} ({log})")
+    print(f"RESULT: none {exc} ({log})", flush=True)
     return 1 if loop.failures >= loop.max_failures else None
 
 

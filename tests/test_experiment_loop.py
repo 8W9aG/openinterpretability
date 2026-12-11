@@ -914,6 +914,17 @@ def test_a_session_that_ran_nothing_gives_its_attempt_back(tmp_path):
     assert returned == ["m/L0/N1-positive"]  # #6066
 
 
+def test_a_stopping_or_failed_loop_flushes_its_result_line(tmp_path, monkeypatch):
+    flushes = []
+    out = SimpleNamespace(write=lambda text: None, flush=lambda: flushes.append(True))
+    monkeypatch.setattr("sys.stdout", out)
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: None)
+    loop._failed(_stale_record_error(), tmp_path / "z.log")
+    assert flushes == [True]  # the loop runs for hours, so its last line must not wait
+    loop._failed(el.LoopError("a real failure"), tmp_path / "z.log")
+    assert flushes == [True, True]
+
+
 def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
     from pydantic import BaseModel, ConfigDict
 
