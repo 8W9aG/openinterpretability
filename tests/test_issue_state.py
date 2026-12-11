@@ -215,7 +215,8 @@ def _claims(monkeypatch, won=True, eligible=True):
 
     monkeypatch.setattr(issue_state, "claim", claim)
     monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: [])
-    monkeypatch.setattr(issue_state, "take_over", lambda *a: (False, "Claim by agent-other"))
+    monkeypatch.setattr(issue_state, "take_over", lambda *a, **k: (False, "Claim by agent-other"))
+    monkeypatch.setattr(issue_state, "pr_activity", lambda repo, n, login: [])
     monkeypatch.setattr(issue_state, "eligibility", lambda n: (eligible, "why"))
     monkeypatch.setattr(issue_state, "agent_id", lambda cwd=None: "agent-me")
     monkeypatch.setattr(issue_state, "set_state", lambda n, s: states.append((n, s)) or s)
@@ -329,11 +330,13 @@ def test_claiming_a_lapsed_issue_takes_it_over_and_links_the_last_update(
     thread = thread if posted else []
     taken = []
     monkeypatch.setattr(issue_state, "issue_comments", lambda repo, n: thread)
+    monkeypatch.setattr(issue_state, "pr_activity", lambda repo, n, login: [f"T{n}"])
     monkeypatch.setattr(
-        issue_state, "take_over", lambda *a: taken.append(a) or (True, "claim/issue-7")
+        issue_state, "take_over", lambda *a, **k: taken.append((a, k)) or (True, "claim/issue-7")
     )
     assert issue_state.claim_issue("7") == 0 and states == [("7", "In Progress")]
-    assert taken == [("7", "issue-7", thread, issue_state.MAINTAINER)]
+    # The pull requests that name the issue count as progress too (#12477).
+    assert taken == [(("7", "issue-7", thread, issue_state.MAINTAINER), {"activity": ["T7"]})]
     out = capsys.readouterr().out
     assert ("last progress update: https://x/2\n" in out) is posted
     assert ("last progress update: none was posted\n" in out) is not posted

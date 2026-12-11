@@ -65,7 +65,13 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from claim_expiry import LAPSE_HOURS, issue_comments, take_over, updates  # noqa: E402
+from claim_expiry import (  # noqa: E402
+    LAPSE_HOURS,
+    issue_comments,
+    pr_activity,
+    take_over,
+    updates,
+)
 from claims import (  # noqa: E402
     CLAIMED,
     agent_id,
@@ -342,7 +348,8 @@ def block(number: str, blocker: str) -> str:
 def claim_issue(number: str, reply: str | None = None) -> int:
     """Claim issue ``number``, or the resume after ``reply``, and set it In Progress.
 
-    When another claim holds the issue but has lapsed, this takes it over (#9630).
+    When another claim holds the issue but has lapsed, this takes it over (#9630). A recent pull
+    request that names the issue keeps the claim from lapsing (#12477).
 
     Args:
         number: The issue's number.
@@ -358,7 +365,8 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     won, detail = claim(key)
     if not won:
         comments = issue_comments(REPO, number)
-        won, detail = take_over(number, key, comments, MAINTAINER)
+        activity = pr_activity(REPO, number, MAINTAINER)
+        won, detail = take_over(number, key, comments, MAINTAINER, activity=activity)
         if won:
             last = [c["url"] for c in updates(comments, MAINTAINER)[-1:]]
             print(f"#{number}: the earlier claim lapsed. Continue from its last progress update:",
