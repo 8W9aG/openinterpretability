@@ -60,8 +60,16 @@ class CausalMetrics(StrictModel):
         description=(
             "True if the outputs of later MLPs were frozen, which blocks their erasure"
             " response. Later attention layers and the final norm's scale can still"
-            " compensate (the Hydra effect)."
+            " compensate (the Hydra effect), unless ``direct_effect`` is true."
         )
+    )
+    direct_effect: bool = Field(
+        default=False,
+        description=(
+            "True if the outputs of later attention layers and MLPs and the final norm's"
+            " scale were held at their unpatched values. Then the scores rank direct"
+            " effects (McGrath et al., 2023; Rushing & Nanda, 2024)."
+        ),
     )
     target: CausalTarget | None = None
     target_tokens: list[str] = Field(

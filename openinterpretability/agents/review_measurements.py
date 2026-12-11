@@ -157,6 +157,7 @@ def causal_readouts(submission, runner, probes, policy: ReviewPolicy, scale: flo
         submission,
         runner,
         freeze_downstream=policy.freeze_downstream,
+        direct_effect=policy.direct_effect,
         null_neurons=policy.causal_null_neurons,
         min_change=policy.delta_abs_tolerance * scale,
     )

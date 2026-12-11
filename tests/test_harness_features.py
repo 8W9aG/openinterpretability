@@ -118,3 +118,21 @@ def test_scan_latent_forwards_window_tokens_and_min_count(runner, spec):
     high = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=100)
     assert low.confounds.min_count == 1 and high.confounds.min_count == 100
     assert len(low.confounds.trigger_tokens) > len(high.confounds.trigger_tokens)
+
+
+def test_a_latent_patchs_direct_effect_goes_only_through_the_residual_stream(runner, spec):
+    from openinterpretability.harness.patcher import metric_change, token_logit_metric
+    from tests.test_harness_downstream import direct_logits
+
+    dictionary, (source, target), token = load_spec(spec, 1), ("abcab", "abxyz"), 3
+    a = {t: dictionary.encode(_site_input(runner, t))[-1] for t in (source, target)}
+    f = int((a[source] - a[target]).abs().argmax())
+    d_resid = (a[source][f] - a[target][f]) * dictionary.w_dec[f]
+    expected = float(direct_logits(runner, d_resid.detach(), target)[token])
+    effect = metric_change(token_logit_metric(token))
+    options = {"effect": effect, "positions": "last"}
+    direct = patch_features(runner, dictionary, SITE, source, target, 1, [f], **options,
+                            direct_effect=True)  # fmt: skip
+    assert direct == pytest.approx([expected], abs=1e-5)
+    free = patch_features(runner, dictionary, SITE, source, target, 1, [f], **options)
+    assert free != pytest.approx([expected], abs=1e-5)  # the norm's scale reacts
