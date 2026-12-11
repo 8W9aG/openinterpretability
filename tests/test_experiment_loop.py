@@ -881,6 +881,73 @@ def test_a_network_error_is_found_in_an_implicit_cause():
     assert is_network_error(chained)
 
 
+def _stale_record_error():
+    from pydantic import BaseModel, ConfigDict
+
+    class AuditRecord(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    try:
+        try:
+            AuditRecord(joint_ablation_interaction=0.1)
+        except ValueError:
+            raise el.LoopError("the draw failed")  # noqa: B904 - chained implicitly
+    except el.LoopError as exc:
+        return exc
+
+
+def test_records_that_need_newer_code_stop_the_loop_at_once(tmp_path, capsys):
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: pytest.fail("waited"))
+    assert loop._failed(_stale_record_error(), tmp_path / "z.log") == 1  # #12374
+    assert loop.failures == 0
+    out = capsys.readouterr().out
+    assert f"RESULT: none {helpers.STALE_CODE} ({tmp_path / 'z.log'})" in out
+
+
+def test_a_session_that_ran_nothing_gives_its_attempt_back(tmp_path):
+    returned = []
+    plan_next = SimpleNamespace(unstart=returned.append)
+    loop = el.Loop(el.Options("p", "r"), tmp_path, plan_next=plan_next, sleep=lambda s: None)
+    exc = el.LoopError("no answer")
+    exc.nothing_ran = "m/L0/N1-positive"
+    loop._failed(exc, tmp_path / "z.log")
+    assert returned == ["m/L0/N1-positive"]  # #6066
+
+
+def test_a_stopping_or_failed_loop_flushes_its_result_line(tmp_path, monkeypatch):
+    flushes = []
+    out = SimpleNamespace(write=lambda text: None, flush=lambda: flushes.append(True))
+    monkeypatch.setattr("sys.stdout", out)
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: None)
+    loop._failed(_stale_record_error(), tmp_path / "z.log")
+    assert flushes == [True]  # the loop runs for hours, so its last line must not wait
+    loop._failed(el.LoopError("a real failure"), tmp_path / "z.log")
+    assert flushes == [True, True]
+
+
+def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
+    from pydantic import BaseModel, ConfigDict
+
+    from openinterpretability.rate_limits import needs_newer_code
+
+    class AuditRecord(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        x: int = 0
+
+    class HypothesisDraft(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    def error(model, **values):
+        try:
+            model(**values)
+        except ValueError as exc:
+            return exc
+
+    assert needs_newer_code(_stale_record_error())
+    assert not needs_newer_code(error(AuditRecord, x="not a number"))  # a bad value
+    assert not needs_newer_code(error(HypothesisDraft, extra=1))  # an agent's bad answer
+
+
 def test_draw_passes_its_lock_to_the_planner():
     seen = {}
 
