@@ -371,3 +371,16 @@ def test_a_failed_check_only_advises(tmp_path, monkeypatch, error):
 def test_no_key_or_an_inverse_claim_skips_the_check(tmp_path, monkeypatch, options):
     check, seen, said = _checker(tmp_path, monkeypatch, **options)
     assert check(CLAIM) is None and seen == [] and said == []
+
+
+def test_an_answer_with_too_many_self_checks_keeps_the_first_ones(tmp_path):
+    from openinterpretability.core.self_check import MAX_SELF_CHECKS
+
+    path, answer = _prompt(tmp_path, "ev.revise-1.prompt.md")
+    claim = json.loads(CLAIM.model_dump_json())
+    claim["self_checks"] = [{"text": f"t{i}", "predicted_active": False} for i in range(31)]
+    model = Model(json.dumps(claim))
+    lp.propose(DEEPSEEK, path, model, lambda text: pytest.fail("measured"))
+    kept = json.loads(answer.read_text())["self_checks"]
+    assert [c["text"] for c in kept] == [f"t{i}" for i in range(MAX_SELF_CHECKS)]  # #12783
+    assert len(model.bodies) == 1  # no answer was refused
