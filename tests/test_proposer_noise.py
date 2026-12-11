@@ -297,6 +297,16 @@ def test_report_writes_every_measured_unit(tmp_path, monkeypatch):
     assert '"rows"' not in result.output  # the rows go to the file only
 
 
+@pytest.mark.parametrize("rows", [[], [{"unit": "a", "pooled": [0.5]}, {"unit": "b"}]])
+def test_dump_report_puts_each_row_on_one_line(rows):
+    result = {"units": len(rows), "ci95": [0.1, 0.2], "rows": rows}
+    text = pn.dump_report(result)
+    assert json.loads(text) == result
+    assert text.endswith("}\n")
+    for row in rows:
+        assert f"    {json.dumps(row)}" in [line.rstrip(",") for line in text.splitlines()]
+
+
 def test_measure_pools_the_probes_and_reviews_each_proposal(tmp_path, monkeypatch):
     import null_calibration
 

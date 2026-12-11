@@ -89,6 +89,8 @@ sample_command  # unused function (scripts/codebook_probes.py, click command)
 parse_prompt_command  # unused function (scripts/codebook_probes.py, click command)
 label_prompt_command  # unused function (scripts/codebook_probes.py, click command)
 judge_prompts  # unused function (scripts/injection_recovery.py, click command)
+sample_cmd  # unused function (scripts/proposer_noise.py, click command)
+prepare_review  # unused function (scripts/proposer_noise.py, click command)
 
 # Pydantic validators: the decorator registers them.
 _._not_fixed  # unused method (openinterpretability/core/errata.py:55)

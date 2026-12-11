@@ -126,7 +126,7 @@ def sample_cmd(wiki_dir, run):
     """Draw the units, and write each proposer's evidence and prompt in uNN/pK/.
 
     One audit writes p1's evidence and prompt. The other proposers get a copy of that
-    evidence, and the same prompt with their own folder in its paths, so the three see
+    evidence, and the same prompt with their own folder in its paths. So the three see
     identical evidence.
 
     Args:
@@ -272,6 +272,58 @@ def scores(probes: list[dict]) -> dict:
     return out
 
 
+def pooled_probes(runner, sub, sets) -> list[dict]:
+    """Measure every probe of a unit's reviews on its pole, with each probe's labels.
+
+    The proposals share one scan, so the first submission's scale and floor serve all of
+    them. A probe that can't be measured is left out.
+
+    Args:
+        runner: The loaded model of the unit.
+        sub: The first submission of the unit.
+        sets: The probes of each review, in proposal order.
+    """
+    from openinterpretability.agents.review_measurements import (
+        measure_probes,
+        settle_first_token_floor,
+    )
+    from openinterpretability.agents.reviewer import DEFAULT_POLICY
+
+    _, unit_obj, scale = settle_first_token_floor(sub, runner, DEFAULT_POLICY)
+    threshold = DEFAULT_POLICY.activation_threshold * scale
+    probes = []
+    for source, probe_set in enumerate(sets):
+        results, _, _ = measure_probes(runner, unit_obj, probe_set, scale, threshold)
+        for probe, res in zip(probe_set, results, strict=True):
+            if res.measured:
+                probes.append({
+                    "source": source, "text": probe.text,
+                    "expected_active": probe.expected_active,
+                    "rival_expected_active": list(probe.rival_expected_active),
+                    "active": res.activation >= threshold,
+                })  # fmt: skip
+    return probes
+
+
+def load_unit(folders: list[Path]) -> tuple[list, list]:
+    """The submission and the review probes of each proposal of a unit.
+
+    Args:
+        folders: The unit's proposal folders, in order.
+    """
+    from openinterpretability.agents.reviewer import ProbeSet
+    from openinterpretability.core.schemas import NeuronAuditSubmission
+
+    subs = [
+        NeuronAuditSubmission.model_validate_json((f / "submission.json").read_text())
+        for f in folders
+    ]
+    sets = [
+        ProbeSet.model_validate_json((f / "review.probes.json").read_text()).probes for f in folders
+    ]
+    return subs, sets
+
+
 @cli.command()
 @click.option("--agent-model", required=True, help="The reviewers, as they reported.")
 def measure(agent_model):
@@ -282,13 +334,7 @@ def measure(agent_model):
     """
     from null_calibration import review_probes
 
-    from openinterpretability.agents.review_measurements import (
-        measure_probes,
-        settle_first_token_floor,
-    )
-    from openinterpretability.agents.reviewer import DEFAULT_POLICY, ProbeSet
     from openinterpretability.cli import _load_runner
-    from openinterpretability.core.schemas import NeuronAuditSubmission
 
     runners: dict[str, object] = {}  # one loaded model each, shared by its units
     for unit in sorted(WORK.glob("u*")):
@@ -297,34 +343,14 @@ def measure(agent_model):
             (f / "review.probes.json").exists() for f in folders
         ):
             continue
-        subs = [
-            NeuronAuditSubmission.model_validate_json((f / "submission.json").read_text())
-            for f in folders
-        ]
-        sets = [
-            ProbeSet.model_validate_json((f / "review.probes.json").read_text()).probes
-            for f in folders
-        ]
+        subs, sets = load_unit(folders)
         model = subs[0].identifier.model_name
         if model not in runners:
             runners[model] = _load_runner(model, "auto", "float32")
-        runner = runners[model]
-        # The proposals share one scan, so the first one's scale and floor serve all three.
-        _, unit_obj, scale = settle_first_token_floor(subs[0], runner, DEFAULT_POLICY)
-        threshold = DEFAULT_POLICY.activation_threshold * scale
-        probes = []
-        for source, probe_set in enumerate(sets):
-            results, _, _ = measure_probes(runner, unit_obj, probe_set, scale, threshold)
-            for probe, res in zip(probe_set, results, strict=True):
-                if res.measured:
-                    probes.append({
-                        "source": source, "text": probe.text,
-                        "expected_active": probe.expected_active,
-                        "rival_expected_active": list(probe.rival_expected_active),
-                        "active": res.activation >= threshold,
-                    })  # fmt: skip
+        probes = pooled_probes(runners[model], subs[0], sets)
         reviews = [
-            review_probes(sub, runner, s, agent_model) for sub, s in zip(subs, sets, strict=True)
+            review_probes(sub, runners[model], s, agent_model)
+            for sub, s in zip(subs, sets, strict=True)
         ]
         result = {
             "unit": str(subs[0].identifier),
@@ -360,6 +386,11 @@ def chi2_interval(sd: float, df: int) -> list[float]:
     """
 
     def quantile(z: float) -> float:
+        """The chi-square quantile with ``df`` degrees of freedom at normal quantile ``z``.
+
+        Args:
+            z: The standard normal quantile.
+        """
         return df * (1 - 2 / (9 * df) + z * math.sqrt(2 / (9 * df))) ** 3
 
     return [sd * math.sqrt(df / quantile(1.96)), sd * math.sqrt(df / quantile(-1.96))]
@@ -415,6 +446,19 @@ def summary(rows: list[dict]) -> dict:
     }  # fmt: skip
 
 
+def dump_report(result: dict) -> str:
+    """The report as JSON, with the summary indented and one line for each unit's row.
+
+    One line per row keeps the file short enough for the repository's line limit.
+
+    Args:
+        result: The summary, with its ``rows``.
+    """
+    head = json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=2)
+    rows = ",\n".join(f"    {json.dumps(row)}" for row in result["rows"])
+    return f'{head[:-2]},\n  "rows": [\n{rows}\n  ]\n}}\n'
+
+
 @cli.command()
 @click.option("--out", default=REPORT, type=click.Path(dir_okay=False, path_type=Path))
 def report(out):
@@ -425,7 +469,7 @@ def report(out):
     """
     rows = [json.loads(p.read_text()) for p in sorted(WORK.glob("u*/result.json"))]
     result = summary(rows)
-    out.write_text(json.dumps(result, indent=2) + "\n")
+    out.write_text(dump_report(result))
     click.echo(json.dumps({k: v for k, v in result.items() if k != "rows"}, indent=2))
 
 
