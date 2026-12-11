@@ -232,3 +232,27 @@ def test_structure_rows_leave_out_the_wiring_test_when_a_group_is_empty():
     assert row["wired_links"] == 0 and "cos_p" not in row
     assert gd.link_rows({**tested, "pvalues": np.ones((2, 2)), "lags": np.ones((2, 2)),
                          "by_both": np.ones((2, 2))}, {}) == []  # fmt: skip
+
+
+def test_drop_checkpoint_deletes_only_new_revisions_of_the_model(monkeypatch):
+    import types
+
+    import huggingface_hub
+
+    deleted = []
+
+    def rev(ref, commit):
+        return types.SimpleNamespace(refs={ref}, commit_hash=commit)
+
+    cache = types.SimpleNamespace(
+        repos=[types.SimpleNamespace(repo_id=gd.MODEL, revisions=[rev("step1000", "a"),
+                                                                  rev("step2000", "b")]),
+               types.SimpleNamespace(repo_id="other", revisions=[rev("step1000", "c")])],
+        delete_revisions=lambda *h: types.SimpleNamespace(execute=lambda: deleted.append(h)),
+    )  # fmt: skip
+    monkeypatch.setattr(huggingface_hub, "scan_cache_dir", lambda: cache)
+    gd._drop_checkpoint("step1000", keep={"step2000"})
+    assert deleted == [("a",)]
+    gd._drop_checkpoint("step2000", keep={"step2000"})  # cached before the run: kept
+    gd._drop_checkpoint("step9000", keep=set())  # not in the cache: nothing to delete
+    assert deleted == [("a",)]
