@@ -106,6 +106,8 @@ def test_intervene_projects_steers_and_reads_the_last_block(setup):
     assert by_name["gradient_reversed"].cosine_to_gradient == pytest.approx(-1.0)
     # The gradient raises the positives' next token, to first order and at the small size.
     assert grad.predicted.raise_next.positive > 0 and grad.small.raise_next.positive > 0
+    assert grad.small.lower_next.positive < 0 < grad.small.raise_next.positive
+    assert grad.predicted.lower_next.positive < 0 < grad.predicted.raise_next.positive
     # The pole's layer is the last, so the readout is linear in the edit: first order is exact.
     for d in by_name.values():
         assert d.small.raise_shift == pytest.approx(

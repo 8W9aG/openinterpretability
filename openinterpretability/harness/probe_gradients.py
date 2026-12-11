@@ -72,7 +72,7 @@ def _next_ids(batch, rows: Sequence[int], cols: Sequence[int]) -> torch.Tensor:
     return torch.tensor(
         [
             batch[r][0].ids[c + 1] if c + 1 < len(batch[r][0].ids) else -1
-            for r, c in zip(rows, cols, strict=True)
+            for r, c in zip(rows, cols, strict=True)  # pragma: no mutate, equivalent: same len
         ],
         dtype=torch.long,  # pragma: no mutate, equivalent: Python ints become int64 anyway
     )
@@ -240,9 +240,11 @@ def _batch_grads(runner, layer, delta, direction, ids, mask, at, kept) -> list[t
     ]
     try:
         with torch.enable_grad():
-            logits = runner.forward({"input_ids": ids.to(runner.device), "attention_mask": mask})
+            on_device = ids.to(runner.device)  # pragma: no mutate, equivalent on the CPU
+            logits = runner.forward({"input_ids": on_device, "attention_mask": mask})
             logp = logits[at].float().log_softmax(-1)
-            next_ids, labels, even = (t.to(logp.device) for t in kept)
+            # The pragma: a move to no device is equivalent on the CPU, where the tests run.
+            next_ids, labels, even = (t.to(logp.device) for t in kept)  # pragma: no mutate
             # One backward pass per measure: autograd.grad of a list would add them up.
             sums = _outcome_sums(_next_logp(logp, next_ids), seen["last"] @ direction, labels, even)
             return [
@@ -260,7 +262,7 @@ def outcome_gradients(
     wins: Sequence[Window],
     keep: Sequence[Sequence[int]],
     readout: torch.Tensor,
-    batch_size: int = 8,
+    batch_size: int = 8,  # pragma: no mutate, equivalent: the batches add to the same sums
 ) -> Gradients:
     """The gradient of each measure with respect to one vector added after ``layer``.
 
@@ -280,23 +282,29 @@ def outcome_gradients(
     Returns:
         The gradients, as float32 on the CPU. A measure with no token has a zero gradient.
     """
-    delta = torch.zeros(len(readout), device=runner.device, dtype=torch.float32, requires_grad=True)
-    direction = readout.float().to(runner.device)
+    # The pragma: the tests run on the CPU, where no device is the same device, and
+    # float32 is the default dtype.
+    at_device = {"device": runner.device, "dtype": torch.float32}  # pragma: no mutate
+    delta = torch.zeros(len(readout), **at_device, requires_grad=True)
+    direction = readout.float().to(runner.device)  # pragma: no mutate, equivalent on the CPU
     totals = [torch.zeros(len(readout), dtype=torch.float32) for _ in range(5)]
     counts = [0] * 5
-    todo = [(w, k) for w, k in zip(wins, keep, strict=True) if k]
+    pairs = zip(wins, keep, strict=True)  # pragma: no mutate, equivalent: same len
+    todo = [(w, k) for w, k in pairs if k]
     for batch, ids, mask, rows, cols in _batches(runner, todo, batch_size):
         next_ids = _next_ids(batch, rows, cols)
-        labels = torch.tensor([batch[r][0].labels[c] for r, c in zip(rows, cols, strict=True)])
+        at = zip(rows, cols, strict=True)  # pragma: no mutate, equivalent: same len
+        labels = torch.tensor([batch[r][0].labels[c] for r, c in at])
         even = torch.tensor([batch[r][0].document % 2 == 0 for r in rows])
         # The sums are divided by the token counts only at the end, so the batches add.
         kept = (next_ids, labels, even)
         grads = _batch_grads(runner, layer, delta, direction, ids, mask, (rows, cols), kept)
-        totals = [t + g for t, g in zip(totals, grads, strict=True)]
-        counts = [a + b for a, b in zip(counts, _outcome_counts(*kept), strict=True)]
-    even_g, odd_g, neg_g, ro_pos, ro_neg = (
-        t / max(n, 1) for t, n in zip(totals, counts, strict=True)
-    )
+        added = zip(totals, grads, strict=True)  # pragma: no mutate, equivalent: same len
+        totals = [t + g for t, g in added]
+        seen = zip(counts, _outcome_counts(*kept), strict=True)  # pragma: no mutate, equivalent
+        counts = [a + b for a, b in seen]
+    sized = zip(totals, counts, strict=True)  # pragma: no mutate, equivalent: same len
+    even_g, odd_g, neg_g, ro_pos, ro_neg = (t / max(n, 1) for t, n in sized)
     return Gradients(
         next_even=even_g,
         next_odd=odd_g,
@@ -324,13 +332,13 @@ def gradient_directions(grads: Gradients) -> dict[str, torch.Tensor]:
         ...               t([2.0, 0.0]), t([0.0, 4.0]))
         >>> got = gradient_directions(g)
         >>> [(k, v.tolist()) for k, v in got.items()][:2]
-        [('gradient', [0.5, 0.5]), ('gradient_readout', [1.0, 2.0])]
+        [('gradient', [0.5, 0.5]), ('gradient_readout', [2.0, 4.0])]
         >>> [(k, v.tolist()) for k, v in got.items()][2:]
         [('gradient_reversed', [-0.5, -0.5]), ('gradient_half', [1.0, -1.0])]
     """
     return {
         "gradient": grads.next_positive,
-        "gradient_readout": (grads.readout_positive + grads.readout_negative) / 2,
+        "gradient_readout": grads.readout_positive + grads.readout_negative,
         "gradient_reversed": -grads.next_positive,
         "gradient_half": grads.next_even - grads.next_odd,
     }

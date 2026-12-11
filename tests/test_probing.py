@@ -417,3 +417,51 @@ def test_outcome_gradients_split_the_positives_by_document(toy_model):
     # The odd document: 2 (positions 0 and 3). Position 5 ends its window.
     mixed = (5 * both.next_even + 2 * both.next_odd) / 7
     assert torch.allclose(both.next_positive, mixed, atol=1e-6)
+
+
+def test_batches_pad_and_mask_each_window():
+    """A short window gets pad ids and a mask of 0 after its own tokens, 1 on them."""
+    from types import SimpleNamespace
+
+    from openinterpretability.harness.probe_gradients import _batches
+
+    runner = SimpleNamespace(tokenizer=SimpleNamespace(pad_token_id=9))
+    wins = [Window([1, 2, 3], [False] * 3, 0), Window([4], [True], 1)]
+    ((batch, ids, mask, rows, cols),) = _batches(runner, [(wins[0], [0, 2]), (wins[1], [0])], 4)
+    assert ids.tolist() == [[1, 2, 3], [4, 9, 9]]
+    assert mask.tolist() == [[1, 1, 1], [1, 0, 0]]
+    assert (rows, cols) == ([0, 0, 1], [0, 2, 0]) and batch[1][0] is wins[1]
+    runner.tokenizer.pad_token_id = None  # no pad token: pad with id 0
+    assert next(_batches(runner, [(wins[1], [0]), (wins[0], [0])], 4))[1][0].tolist() == [4, 0, 0]
+
+
+def test_outcome_sums_and_counts_split_by_class_and_document():
+    from openinterpretability.harness.probe_gradients import _outcome_counts, _outcome_sums
+
+    t, nan = torch.tensor, float("nan")
+    labels = t([True, True, True, False, False, False])
+    even = t([True, False, True, True, False, True])
+    next_ids = t([5, 0, -1, 7, -1, -1])  # 0 is a token id too
+    logp = t([-1.0, -2.0, nan, -4.0, nan, nan])
+    scores = t([1.0, 2.0, 4.0, 8.0, 16.0, 32.0])
+    assert [float(s) for s in _outcome_sums(logp, scores, labels, even)] == [
+        -1.0, -2.0, -4.0, 7.0, 56.0,
+    ]  # fmt: skip
+    assert _outcome_counts(next_ids, labels, even) == [1, 1, 1, 3, 3]
+
+
+def test_outcome_gradients_are_means_over_the_tokens(toy_model):
+    """At the last block the readout is linear in the edit: each token's gradient is the readout."""
+    from openinterpretability.harness.probe_gradients import outcome_gradients
+
+    runner = NeuronHookRunner(toy_model, OffsetTokenizer())
+    readout = torch.arange(8.0)
+    one = outcome_gradients(runner, N_LAYERS - 1, GRAD_WINS[:1], [[0]], readout)
+    assert torch.allclose(one.readout_negative, readout)  # one token: its own gradient
+    assert torch.allclose(one.readout_positive, torch.zeros(8))  # no positive: zero
+    lone = outcome_gradients(runner, N_LAYERS - 1, GRAD_WINS[:1], [[1]], readout)
+    assert torch.allclose(lone.next_positive, lone.next_even)  # one positive, of document 0
+    assert lone.next_positive.abs().sum() > 0
+    many = outcome_gradients(runner, N_LAYERS - 1, GRAD_WINS, GRAD_KEEP, readout)
+    assert torch.allclose(many.readout_positive, readout)
+    assert torch.allclose(many.readout_negative, readout)

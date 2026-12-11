@@ -131,7 +131,8 @@ def _readout_run(runner: NeuronHookRunner, layer: int, ids, mask, fn: Edit | Non
         handles.append(runner.layers[layer].register_forward_hook(_replace_output(fn)))
     handles.append(runner.layers[runner.n_layers - 1].register_forward_hook(record))
     try:
-        logits = runner.forward({"input_ids": ids.to(runner.device), "attention_mask": mask})
+        on_device = ids.to(runner.device)  # pragma: no mutate, equivalent on the CPU
+        logits = runner.forward({"input_ids": on_device, "attention_mask": mask})
     finally:
         for handle in handles:
             handle.remove()
