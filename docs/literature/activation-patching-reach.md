@@ -4,7 +4,7 @@
 
 **Mismatch.** The main text names the model Qwen3.5-9B, and Appendix D names Qwen3.5-9B-Base.
 
-**Status.** Planned. #9978 would measure the paper's four-point contrast at the corners that `joint_ablation` runs already.
+**Status.** Used. #9978 measured the paper's four-point contrast at the corners that `joint_ablation` runs already ([`joint-ablation-contrast.md`](../analyses/joint-ablation-contrast.md)). On 32 of 60 sampled records with a redundancy ratio far from 1, the contrast was under 10% of the pole's effect. So `docs/PROTOCOL.md` no longer reads the ratio as masking.
 
 **Read.** On 2026-12-08 a subagent read the whole HTML of version 1, with its appendices, and reported on it. This page's author, a model (Claude Opus 5.5), then downloaded the same HTML and converted it to plain text. It read these parts in the source's own words: the abstract, Section 1, Sections 3 to 7, and Appendices D, I, M and N. It read the starts of Section 2 and of Appendices A and G. Every number in the table below comes from that text. Nobody read the PDF or the code. The figures are images and were not seen.
 

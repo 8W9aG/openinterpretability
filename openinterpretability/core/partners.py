@@ -38,8 +38,11 @@ class CorrelatedNeuron(StrictModel):
 class JointAblation(StrictModel):
     """Next-token KL when ablating the pole, its correlated partners, or both.
 
-    ``redundancy_ratio`` = (kl_joint − kl_partners) / kl_single: how much more the pole
-    matters once its correlated partners are gone (> 1 suggests redundancy).
+    ``redundancy_ratio`` = (kl_joint − kl_partners) / kl_single. It tells how much more the
+    pole matters once its correlated partners are gone. It does not show an interaction.
+    Two logit changes that only add give a ratio above 1 when they point the same way.
+    They give a ratio below 1 when they point opposite ways
+    (``docs/analyses/joint-ablation-contrast.md``).
     """
 
     partners: list[int]
