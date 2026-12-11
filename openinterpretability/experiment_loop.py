@@ -19,6 +19,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.core.evidence import forget_branches
 from openinterpretability.core.legacy_names import cache_base
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.record_kinds import reproducible
@@ -35,6 +36,7 @@ from openinterpretability.experiment_loop_helpers import (
     mark_ready,
     priority_draw,
     proposer_of,
+    rest_unit,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
@@ -169,6 +171,7 @@ def reset() -> None:
     (#6039). It belongs to another session, or to a stale worktree that its owner prunes.
     """
     fetch_main_or_raise(LoopError, "`git fetch origin` failed")  # retried on a ref lock (#7533)
+    forget_branches()  # this draw finds the blobs pushed since the last one (#12273)
     sh(["git", "checkout", "--quiet", "--force", "--detach", "origin/main"])
     sh(["git", "clean", "-fdq"])
     _prune_experiment_branches(sh)
@@ -359,6 +362,7 @@ def iteration(options: Options, plan_next, claims) -> Result:
         note = f"Abandoned by `open-interpretability loop`: {exc}"
         sh(["gh", "pr", "close", url, "--comment", note], check=False)
         delete_branch()
+        rest_unit(claim_key(slug), exc)  # the next draws take other units (#12273)
         raise
     if more:
         status = more_turns(options, plan.choice.kind, slug, status, url)
