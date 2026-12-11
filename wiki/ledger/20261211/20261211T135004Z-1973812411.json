@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-11T13:50:04Z","seed":1973812411,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L5/N89-positive","record":null,"audit":"--model EleutherAI/pythia-70m --layer 5 --neuron 89 --pole positive --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.2"}
