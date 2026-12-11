@@ -6,13 +6,26 @@ import pytest
 from click.testing import CliRunner
 
 from openinterpretability.cli import cli
-from openinterpretability.core.probing import RANDOM_DIRECTIONS, ProbeComparison
+from openinterpretability.core.probing import (
+    RANDOM_DIRECTIONS,
+    SMALL_STEP_SHARE,
+    ProbeComparison,
+)
 from openinterpretability.core.schemas import AuditRecord, ExperimentProvenance, NeuronIdentifier
 from openinterpretability.harness.hooks import NeuronHookRunner
 from tests.conftest import N_LAYERS
 from tests.test_probing import OffsetTokenizer
 
 TEXTS = ["abcabcxyz" * 4, "zyxcba" * 5, "aaabbbccc" * 3, "xxyyzz" * 6] * 3
+NAMED = (
+    "mass_mean",
+    "logistic",
+    "pole",
+    "gradient",
+    "gradient_readout",
+    "gradient_reversed",
+    "gradient_half",
+)  # the directions that aren't random, in the order the report gives them
 
 
 def _labels(path, letter="a"):
@@ -78,12 +91,31 @@ def test_intervene_projects_steers_and_reads_the_last_block(setup):
     assert causal is not None and causal.readout_layer == N_LAYERS - 1
     names = [(d.direction, d.seed) for d in causal.directions]
     assert names == [
-        ("mass_mean", None),
-        ("logistic", None),
-        ("pole", None),
+        *[(k, None) for k in NAMED],
         *[("random", s) for s in range(RANDOM_DIRECTIONS)],
         *[("random_cov", s) for s in range(RANDOM_DIRECTIONS)],
     ]
+    assert causal.small_size == pytest.approx(SMALL_STEP_SHARE * causal.size)
+    by_name = {d.direction: d for d in causal.directions if d.seed is None}
+    for d in causal.directions:
+        assert d.predicted is not None and d.cosine_to_gradient is not None
+        assert (d.small is None) == (d.seed is not None)  # only the named ones take a small step
+    grad = by_name["gradient"]
+    assert grad.cosine_to_gradient == pytest.approx(1.0)
+    assert by_name["gradient_readout"].cosine_to_gradient_readout == pytest.approx(1.0)
+    assert by_name["gradient_reversed"].cosine_to_gradient == pytest.approx(-1.0)
+    # The gradient raises the positives' next token, to first order and at the small size.
+    assert grad.predicted.raise_next.positive > 0 and grad.small.raise_next.positive > 0
+    # The pole's layer is the last, so the readout is linear in the edit: first order is exact.
+    for d in by_name.values():
+        assert d.small.raise_shift == pytest.approx(
+            SMALL_STEP_SHARE * d.predicted.raise_shift, rel=1e-4
+        )
+        assert d.small.lower_shift == pytest.approx(
+            SMALL_STEP_SHARE * d.predicted.lower_shift, rel=1e-4
+        )
+        assert d.raise_shift == pytest.approx(d.predicted.raise_shift, abs=1e-4)
+    assert "    cos to gradient +1.00; first order: raise" in result.output
     mm = causal.directions[0]
     assert mm.termination_next is not None and mm.raise_next is not None
     assert mm.lower_next is not None
@@ -103,13 +135,13 @@ def test_random_directions_sets_how_many_controls_are_steered(setup):
     result = _run(record, train, out, "--intervene", "--random-directions", "1")
     assert result.exit_code == 0, result.output
     causal = ProbeComparison.model_validate_json(out.read_text()).causal
-    assert [(d.direction, d.seed) for d in causal.directions][3:] == [
+    assert [(d.direction, d.seed) for d in causal.directions][len(NAMED) :] == [
         ("random", 0),
         ("random_cov", 0),
     ]
     assert _run(record, train, out, "--intervene", "--random-directions", "0").exit_code == 0
     causal = ProbeComparison.model_validate_json(out.read_text()).causal
-    assert [d.direction for d in causal.directions] == ["mass_mean", "logistic", "pole"]
+    assert [d.direction for d in causal.directions] == list(NAMED)
 
 
 @pytest.mark.parametrize("pole", ["positive", "negative"])
