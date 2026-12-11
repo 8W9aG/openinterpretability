@@ -2,7 +2,7 @@
 
 A weight-only check reads a neuron from its weights, with no forward pass. Such a check can test a rule that depends only on the current token. It can't test a rule that depends on the other tokens of the text. We labelled the explanation of each of the 826 neuron poles in four models whose explanations stand after an adversarial review as a token-set rule, a context rule or a token set gated by context. Only 147 are token-set rules: 17.8%, with a 95% interval of 15.3% to 20.6%. That share is the ceiling for any weight-only check of these explanations. If a check could also test the token part of the 242 gated rules, the ceiling rises to 47.1%. Token-set rules sit mostly in the first third of each model. There they are 54% of Pythia-70m's and GPT-2's poles, and 24% of Qwen2.5-0.5B's. In the middle third they are 0% to 9%. A second rater agreed on 86% of a seeded fifth of the poles (Cohen's kappa 0.77, and 0.88 on token-set against the rest). The labels also agree with behaviour. The share of a pole's activation variance that a mean per token explains separates token-set poles from the rest with an AUROC of 0.91.
 
-**Status:** Preprint. Work left: #5871 (a weight-only check on the token-set poles).
+**Status:** Published 2026-12-11. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -101,6 +101,8 @@ A weight-only check of these explanations can test at most about one in six. Tho
 
 The ceiling is on what the explanations claim, not on what the neurons do. A neuron whose activity a token mean mostly explains, but whose explanation adds a context, counts as context here. A weight-only check could still predict much of such a neuron's activity. It could not check the explanation as written.
 
+The labels predict where a weight-only check works. We ran ROTATE's vocabulary channels on the labelled poles of GPT-2 and Pythia-70m (#5871, [`rotate-channels.md`](../../docs/analyses/rotate-channels.md)). On the input side, a token-set pole's top channel names a token of its explanation for 34% of the 98 poles, against 3% for a random neuron in the same layer. For context poles the rate is 3.5%, against 1.4%. A blind judge agrees in direction. But the plain vocabulary projection of the same weights names a token for 48% of the token-set poles. So the labels mark the slice that a weight reading can check, and on that slice the simplest weight reading does best.
+
 ## Limitations
 
 - **The labels read the explanation, not the neuron.** An explanation that adds a context condition to a token-set neuron makes it context here. So the ceiling is a ceiling on what our explanations claim.
@@ -110,7 +112,7 @@ The ceiling is on what the explanations claim, not on what the neurons do. A neu
 
 ## Conclusion
 
-Only 17.8% of our passing explanations are token-set rules, which a reading of the weights alone could test. They sit mostly in the first third of each model. The next step is to run a weight-only check on these 147 poles (#5871).
+Only 17.8% of our passing explanations are token-set rules, which a reading of the weights alone could test. They sit mostly in the first third of each model. A weight-only check on them, ROTATE's channels, finds their tokens on the input side far more often than chance, and finds almost nothing for context rules. The plain vocabulary projection finds them more often still.
 
 ## References
 

@@ -7,7 +7,11 @@ authors:
   family-names: Sackfield
 - name: Open Interpretability
 date-released: '2026-11-25'
-version: preprint
+version: '1.0'
 url: https://open-interpretability.com/research/token-set-ceiling/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
 license: CC-BY-4.0
+identifiers:
+- type: other
+  value: sha256:ab587a479cb48643699d0a571f7faacdde8879ada71aa43e3d5a7d11db2e2f3a
+  description: SHA-256 of the published text above its addenda, and of its results files
