@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-11T12:42:10Z","seed":1192424694,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L11/N2039-positive","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --random --seed 1791596737","pole_forced":false,"until_verified":true,"max_turns":3,"harness_version":"0.7.2"}
