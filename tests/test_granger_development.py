@@ -50,6 +50,8 @@ def test_rss_is_zero_for_an_exact_fit_and_batches():
     assert gd.rss(design, 2 + 3 * np.arange(5.0)) == pytest.approx(0, abs=1e-18)
     batch = np.stack([design, design])
     assert gd.rss(batch, np.array([0.0, 1, 0, 1, 0])).shape == (2,)
+    twice = np.concatenate([design, design[:, 1:]], axis=1)  # a repeated column
+    assert gd.rss(twice, 2 + 3 * np.arange(5.0)) == pytest.approx(0, abs=1e-12)
 
 
 def _planted(n=200, seed=0):
@@ -108,7 +110,7 @@ def test_adf_rejects_a_unit_root_for_noise_and_not_for_a_walk():
 
 
 def test_adf_critical_is_mackinnons_five_percent_value():
-    assert gd.adf_critical(100) == pytest.approx(-2.86154 - 0.028903 - 0.0004234)
+    assert gd.adf_critical(100) == pytest.approx(-2.86154 - 0.028903 - 0.0004234 - 0.00004004)
     assert gd.adf_critical(10**9) == pytest.approx(-2.86154, abs=1e-6)
 
 
@@ -214,6 +216,8 @@ def test_analyse_series_finds_the_planted_link_and_drops_a_constant_pole():
     (structure,) = gd.structure_rows(tested, cos, draws=50)
     assert structure["all"] == {"up": 3, "down": 3, "same": 0}
     assert structure["links"]["up"] >= 1 and structure["wired_pairs"] == 3
+    assert structure["by_layer"][0][2] == [1, 1]  # L0 → L2 is one pair, and a link
+    assert sum(cell[0] for line in structure["by_layer"] for cell in line) == 6
     links = gd.link_rows(tested, cos)
     first = links[0]
     assert (first["cause"], first["effect"], first["cos"]) == (slugs[0], slugs[1], 0.5)

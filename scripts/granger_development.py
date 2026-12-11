@@ -138,7 +138,10 @@ def rss(design: np.ndarray, y: np.ndarray) -> np.ndarray:
         y: Target (n,), the same for each matrix in a batch.
     """
     gram = np.swapaxes(design, -1, -2) @ design
-    beta = np.linalg.solve(gram, (np.swapaxes(design, -1, -2) @ y)[..., None])
+    try:
+        beta = np.linalg.solve(gram, (np.swapaxes(design, -1, -2) @ y)[..., None])
+    except np.linalg.LinAlgError:  # collinear columns: the least-norm fit has the same RSS
+        beta = np.linalg.pinv(design) @ y[..., None]
     resid = y - (design @ beta)[..., 0]
     return (resid**2).sum(axis=-1)
 
@@ -268,12 +271,12 @@ def adf_stat(x: np.ndarray) -> float:
 def adf_critical(n: int) -> float:
     """The 5% critical value of the ADF test with a constant, for a series of length ``n``.
 
-    MacKinnon's (2010) response surface: β∞ + β1/n + β2/n².
+    MacKinnon's (2010) response surface, Table 2 (τc, N = 1, 5%): β∞ + β1/n + β2/n² + β3/n³.
 
     Args:
         n: Length of the series.
     """
-    return -2.86154 - 2.8903 / n - 4.234 / n**2
+    return -2.86154 - 2.8903 / n - 4.234 / n**2 - 40.040 / n**3
 
 
 def circular_shift(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -624,6 +627,9 @@ def analyse_series(
 def structure_rows(tested: dict, cos: dict, draws: int) -> list[dict]:
     """The layer order and the wiring of the links, against all the pairs.
 
+    ``by_layer[i][j]`` is ``[pairs, links]`` for the causes in layer i and the effects in
+    layer j.
+
     Args:
         tested: The dict that :func:`analyse_series` returns.
         cos: Direct-path cosines from :func:`wiring`, by index into ``tested["slugs"]``.
@@ -640,8 +646,14 @@ def structure_rows(tested: dict, cos: dict, draws: int) -> list[dict]:
     links = [(a, b) for a, b in cells if found[a, b]]
     linked = np.array([abs(c) for (a, b), c in cos.items() if found[a, b]])
     unlinked = np.array([abs(c) for (a, b), c in cos.items() if not found[a, b]])
+    depth = max(layer) + 1
+    by_layer = [[[0, 0] for _ in range(depth)] for _ in range(depth)]  # [cause][effect]
+    for a, b in cells:
+        by_layer[layer[a]][layer[b]][0] += 1
+        by_layer[layer[a]][layer[b]][1] += int(found[a, b])
     row = {"table": "structure", "all": share(cells), "links": share(links),
-           "wired_pairs": len(cos), "wired_links": int(linked.size)}  # fmt: skip
+           "by_layer": by_layer, "wired_pairs": len(cos),
+           "wired_links": int(linked.size)}  # fmt: skip
     if linked.size and unlinked.size:
         row |= {"cos_linked": round(float(linked.mean()), 4),
                 "cos_unlinked": round(float(unlinked.mean()), 4),
