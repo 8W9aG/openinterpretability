@@ -275,14 +275,52 @@ def mark_ready(url: str | None = None, sh=None, sleep=None) -> None:
     sh(["gh", "pr", "ready", *target])
 
 
+def transient(exc: BaseException) -> bool:
+    """Whether ``exc`` is a rate limit or a network error, which a later try can get past.
+
+    Args:
+        exc: The error that ended the draw.
+
+    Returns:
+        True for a rate limit or a network error, else False.
+
+    Examples:
+        >>> transient(OSError("Connection reset by peer")), transient(ValueError("bad"))
+        (True, False)
+    """
+    from openinterpretability.rate_limits import is_network_error, is_rate_limit
+
+    return is_rate_limit(exc) or is_network_error(exc)
+
+
+def rest_unit(key: str, exc: BaseException) -> None:
+    """Lock the unit ``key`` after its draw failed with ``exc``, unless the failure is transient.
+
+    A failure that is not transient comes back on the next draw of the unit. Before, that
+    draw came at once, from this slot or another one. Five slots each used up their 50
+    failures in minutes on three units (#12273). The lock lasts
+    :data:`~openinterpretability.planner_claims.LOCK_HOURS`, so draws go to other units.
+
+    Args:
+        key: The unit's claim key.
+        exc: The error that ended the draw.
+
+    Examples:
+        >>> rest_unit("k", OSError("Connection refused"))  # transient: nothing is locked
+    """
+    if not transient(exc):
+        from openinterpretability.planner_claims import take_lock
+
+        take_lock(key)
+
+
 @contextmanager
 def lock_released_on_failure(choice, key: str):
-    """Release the draw's lock on ``key`` if the block fails before the claim (#11895).
+    """Release the draw's lock on ``key`` if the block fails transiently before the claim.
 
-    A draw locks its priority unit until its pull request claims it. Before, a draw that
-    failed before the claim kept the lock for
-    :data:`~openinterpretability.planner_claims.LOCK_HOURS`. In that time, no other draw
-    could take the unit.
+    A draw locks its priority unit until its pull request claims it. A network error or a
+    rate limit releases the lock, so another draw can take the unit (#11895). Any other
+    failure keeps the unit locked (:func:`rest_unit`), because it comes back (#12273).
 
     Args:
         choice: The draw's candidate. Only a ``locked`` one holds a lock.
@@ -298,8 +336,10 @@ def lock_released_on_failure(choice, key: str):
     """
     try:
         yield
-    except BaseException:
-        if getattr(choice, "locked", False):
+    except BaseException as exc:
+        if not transient(exc):
+            rest_unit(key, exc)
+        elif getattr(choice, "locked", False):
             from openinterpretability.planner_claims import release_lock
 
             release_lock(key)
