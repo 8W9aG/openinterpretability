@@ -65,3 +65,39 @@ def is_network_error(exc: BaseException) -> bool:
             return True
         seen = seen.__cause__ or seen.__context__
     return False
+
+
+def needs_newer_code(exc: BaseException) -> bool:
+    """True if ``exc``, or an exception it was raised from, says main's records need newer code.
+
+    A PR that adds a field to experiment records makes older code refuse the new records:
+    pydantic reports ``extra_forbidden`` for ``AuditRecord``. Every draw then fails (#12374).
+
+    Args:
+        exc: The failure of one draw.
+
+    Returns:
+        Whether an ``AuditRecord`` validation error with an unknown field is in the chain.
+
+    Examples:
+        >>> from pydantic import BaseModel, ConfigDict
+        >>> class AuditRecord(BaseModel):
+        ...     model_config = ConfigDict(extra="forbid")
+        >>> try:
+        ...     AuditRecord(new_field=1)
+        ... except ValueError as error:
+        ...     needs_newer_code(error), needs_newer_code(ValueError("bad"))
+        (True, False)
+    """
+    from pydantic import ValidationError
+
+    seen: BaseException | None = exc
+    while seen is not None:
+        if (
+            isinstance(seen, ValidationError)
+            and seen.title == "AuditRecord"
+            and any(error["type"] == "extra_forbidden" for error in seen.errors())
+        ):
+            return True
+        seen = seen.__cause__ or seen.__context__
+    return False

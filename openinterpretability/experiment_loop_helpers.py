@@ -130,6 +130,9 @@ def _loop_one(loop) -> int | None:
     return None
 
 
+STALE_CODE = "main's records need newer code: start the loop again from a fresh main"
+
+
 def _loop_failed(loop, exc: Exception, log: Path) -> int | None:
     """Back off on a rate limit, count any other failure, and say when to stop.
 
@@ -142,14 +145,21 @@ def _loop_failed(loop, exc: Exception, log: Path) -> int | None:
 
     if (slug := getattr(exc, "nothing_ran", None)) and hasattr(loop.plan_next, "unstart"):
         loop.plan_next.unstart(slug)  # a session that ran nothing uses no attempt (#6066)
-    from openinterpretability.rate_limits import NETWORK_BACKOFF_MINUTES, is_network_error
+    from openinterpretability.rate_limits import (
+        NETWORK_BACKOFF_MINUTES,
+        is_network_error,
+        needs_newer_code,
+    )
 
+    if needs_newer_code(exc):  # every draw would fail the same way, so stop now (#12374)
+        print(f"RESULT: none {STALE_CODE} ({log})")
+        return 1
     if experiment_loop.is_rate_limit(exc):
         return _back_off(loop, experiment_loop.BACKOFF_MINUTES, "rate limited", log)
     if is_network_error(exc):  # an outage is no failed experiment (#11895)
         return _back_off(loop, NETWORK_BACKOFF_MINUTES, "no network", log)
     loop.failures += 1
-    print(f"RESULT: none {exc} ({log})", flush=True)
+    print(f"RESULT: none {exc} ({log})")
     return 1 if loop.failures >= loop.max_failures else None
 
 
