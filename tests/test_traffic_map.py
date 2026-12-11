@@ -152,3 +152,31 @@ def test_difference_of_a_better_predictor_is_positive():
         [{**s, "loss_fisher": s["traffic"]} for s in sites], "loss_fisher", "flips"
     )
     assert same["difference"] == 0 and same["ci95"] == [0, 0]
+
+
+def _noisy_sites():
+    """Sites in 3 layers with a noisy, imperfect predictor, so every value is in (-1, 1)."""
+    return [{"kind": "mlp", "layer": layer, "traffic": float((i * 7 + layer) % 5),
+             "flips": layer * 10 + i} for layer in range(3) for i in range(5)]  # fmt: skip
+
+
+def test_interval_gives_the_rho_and_interval_of_correlation_with_no_shuffles():
+    sites = _noisy_sites()
+    full = ts.correlation(sites, "traffic", "flips")
+    assert ts.interval(sites, "traffic", "flips") == {"rho": full["rho"], "ci95": full["ci95"]}
+    assert -1 < full["ci95"][0] < full["ci95"][1] < 1
+
+
+def test_interval_of_a_constant_predictor_has_no_rho_and_no_interval():
+    sites = [{"traffic": 1.0, "flips": i} for i in range(6)]
+    assert ts.interval(sites, "traffic", "flips") == {"rho": None, "ci95": [None, None]}
+    assert ts.correlation(sites, "traffic", "flips")["ci95"] == [None, None]
+
+
+def test_within_layer_rho_is_the_rho_of_within_layer():
+    sites = _noisy_sites()
+    got = ts.within_layer_rho(sites, "traffic", "flips")
+    assert got == ts.within_layer(sites, "traffic", "flips")["rho"]
+    assert got is not None and -1 < got < 1
+    flat = [{**s, "traffic": float(s["layer"])} for s in sites]
+    assert ts.within_layer_rho(flat, "traffic", "flips") is None
