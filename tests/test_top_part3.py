@@ -119,15 +119,21 @@ def test_cli_probing_options_split_summary_and_command(tmp_path, monkeypatch):
     rep.thin = False
     effect = SimpleNamespace(
         direction="pole", seed=None, termination_gap=0.5, termination_kl=0.0123,
-        raise_shift=0.25, lower_shift=-0.125,
+        raise_shift=0.25, lower_shift=-0.125, cosine_to_gradient=0.375,
+        predicted=SimpleNamespace(raise_shift=0.5, lower_shift=-0.25),
+        small=SimpleNamespace(raise_shift=0.0625, lower_shift=-0.03125),
     )  # fmt: skip
-    control = SimpleNamespace(**{**vars(effect), "direction": "random", "seed": 2})
-    rep.causal = SimpleNamespace(directions=[effect, control])
+    control = SimpleNamespace(**{**vars(effect), "direction": "random", "seed": 2, "small": None})
+    old = SimpleNamespace(**{**vars(effect), "direction": "logistic", "predicted": None})
+    rep.causal = SimpleNamespace(directions=[effect, control, old])
     echoed.clear()
     cli_probing._echo_summary(rep, out_p)
     assert echoed[1:] == [
         "  pole: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12",
+        "    cos to gradient +0.38; first order: raise +0.50, lower -0.25;"
+        " small step: raise +0.06, lower -0.03",
         "  random 2: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12",
+        "  logistic: termination gap +0.50 (KL 0.012), raise +0.25, lower -0.12",
     ]
 
     # Full CLI command: invalid kind / missing max_activation / ValueError / happy paths.

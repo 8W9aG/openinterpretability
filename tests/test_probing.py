@@ -278,7 +278,7 @@ def test_residual_tests_draw_the_covariance_control_from_the_training_tokens(mon
 
 
 def test_next_logp_reads_token_zero_and_marks_no_next_token():
-    from openinterpretability.harness.probe_steering import _next_logp
+    from openinterpretability.harness.probe_gradients import _next_logp
 
     logp = torch.tensor([[-1.0, -2.0], [-3.0, -4.0], [-5.0, -6.0]])
     got = _next_logp(logp, torch.tensor([0, 1, -1]))
@@ -368,7 +368,8 @@ def _means(got, labels):
 @pytest.mark.parametrize("tupled", [False, True])
 def test_outcome_gradients_match_finite_differences(toy_model, tupled):
     """Each gradient predicts the change of its measure under a small step on every token."""
-    from openinterpretability.harness.probe_steering import outcome_gradients, readout_scores
+    from openinterpretability.harness.probe_gradients import outcome_gradients
+    from openinterpretability.harness.probe_steering import readout_scores
 
     torch.set_default_dtype(torch.float64)
     try:
@@ -402,7 +403,7 @@ def test_outcome_gradients_match_finite_differences(toy_model, tupled):
 
 def test_outcome_gradients_split_the_positives_by_document(toy_model):
     """The even and odd documents' gradients are the means over their own positives."""
-    from openinterpretability.harness.probe_steering import outcome_gradients
+    from openinterpretability.harness.probe_gradients import outcome_gradients
 
     runner = NeuronHookRunner(toy_model, OffsetTokenizer())
     readout = torch.ones(8)
@@ -412,7 +413,7 @@ def test_outcome_gradients_split_the_positives_by_document(toy_model):
     assert torch.allclose(both.next_even, even.next_positive, atol=1e-6)
     assert torch.allclose(both.next_odd, odd.next_positive, atol=1e-6)
     assert torch.allclose(odd.next_even, torch.zeros(8))  # no even document: zero, not NaN
-    # Positives with a next token: 3 in the even documents (window 0: 1, 3, 4; window 2: 2, 3),
-    # so 5; 2 in the odd one (positions 0 and 3; position 5 ends the window).
+    # Positives with a next token. Even documents: 5 (window 0: 1, 3, 4; window 2: 2, 3).
+    # The odd document: 2 (positions 0 and 3). Position 5 ends its window.
     mixed = (5 * both.next_even + 2 * both.next_odd) / 7
     assert torch.allclose(both.next_positive, mixed, atol=1e-6)
