@@ -132,3 +132,61 @@ def test_take_over_claims_an_issue_whose_claim_was_dropped(agents):
     assert claim_expiry.take_over("7", "issue-7", [], ME, cwd=a) == (True, "claim/issue-7")
     # An empty lease needs the branch not to exist.
     assert not claims.claim("issue-7", cwd=b, replace="")[0]
+
+
+def _pr(state="MERGED", body="Part of #7.", login=ME, **extra):
+    return {"author": {"login": login}, "body": body, "isCrossRepository": False,
+            "state": state, "mergedAt": "2026-12-08T10:00:00Z",
+            "updatedAt": "2026-12-08T11:00:00Z"} | extra  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("pull", "times"),
+    [
+        (_pr(), ["2026-12-08T10:00:00Z"]),  # a merged PR counts when it merged
+        (_pr("OPEN"), ["2026-12-08T11:00:00Z"]),  # an open PR counts when it changed
+        (_pr("CLOSED"), []),  # closed with no merge
+        (_pr(body="Closes #7"), ["2026-12-08T10:00:00Z"]),
+        (_pr(body="fixes #7 and more"), ["2026-12-08T10:00:00Z"]),
+        (_pr(body="Resolves #7"), ["2026-12-08T10:00:00Z"]),
+        (_pr(body="Part of #70."), []),
+        (_pr(body="See #7."), []),
+        (_pr(body=None), []),
+        (_pr(login="stranger"), []),
+        (_pr() | {"author": None}, []),
+        (_pr(isCrossRepository=True), []),
+        (_pr(mergedAt=None), []),
+    ],
+)
+def test_pr_times_keeps_the_maintainers_prs_that_name_the_issue(pull, times):  # #12477
+    assert claim_expiry.pr_times([pull], 7, ME) == times
+
+
+def test_pr_activity_reads_the_newest_prs_that_name_the_issue(monkeypatch):  # #12477
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps([_pr(), _pr(login="x")]), "")
+
+    monkeypatch.setattr(claim_expiry.subprocess, "run", run)
+    assert claim_expiry.pr_activity("o/r", 7, ME) == ["2026-12-08T10:00:00Z"]
+    assert calls == [["gh", "pr", "list", "--repo", "o/r", "--state", "all", "--search",
+                      "7 in:body sort:updated-desc", "--limit", "30", "--json",
+                      "author,body,isCrossRepository,state,mergedAt,updatedAt"]]  # fmt: skip
+
+
+def test_a_recent_pr_renews_the_claim_like_an_update():  # #12477
+    merged = ["2026-12-08T10:00:00Z"]  # 22 hours after the claim
+    assert claim_expiry.lapsed(CLAIM, [], ME, START + 30 * HOUR)
+    assert not claim_expiry.lapsed(CLAIM, [], ME, START + 46 * HOUR - SECOND, activity=merged)
+    assert claim_expiry.lapsed(CLAIM, [], ME, START + 46 * HOUR, activity=merged)
+
+
+def test_take_over_waits_while_prs_for_the_issue_land(agents):  # #12477
+    (a, b, _), clock = agents
+    assert claims.claim("issue-7", cwd=a)[0]
+    clock["now"] = START + 30 * HOUR
+    recent = ["2026-12-08T17:00:00Z"]  # 29 hours after the claim
+    assert not claim_expiry.take_over("7", "issue-7", [], ME, cwd=b, activity=recent)[0]
+    assert claim_expiry.take_over("7", "issue-7", [], ME, cwd=b) == (True, "claim/issue-7")

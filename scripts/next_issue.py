@@ -51,7 +51,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
-from claim_expiry import LAPSE_HOURS, issue_comments, lapsed  # noqa: E402
+from claim_expiry import LAPSE_HOURS, issue_comments, lapsed, pr_activity  # noqa: E402
 from claims import issue_claims, newest_claim, own_claims  # noqa: E402
 from issue_blockers import unblocked  # noqa: E402
 from issue_resume import open_pr_mentions, own_stalled, stalled, view_issue  # noqa: E402
@@ -169,8 +169,20 @@ def comments_of(number: str) -> list[dict]:
     return issue_comments(issue_state.REPO, number)
 
 
+def prs_of(number: str) -> list[str]:
+    """The times at which the maintainer's pull requests for the issue made progress.
+
+    Args:
+        number: GitHub issue number as a string.
+    """
+    return pr_activity(issue_state.REPO, number, issue_state.MAINTAINER)
+
+
 def lapsed_claims(states: dict) -> list[int]:
     """The In Progress issues whose claim has lapsed, oldest number first (#9630).
+
+    A claim lapses when neither an update from its agent nor a pull request that names the
+    issue came in the last ``LAPSE_HOURS`` (``claim_expiry``, #12477).
 
     Args:
         states: Linear state and priority metadata keyed by issue number string.
@@ -178,12 +190,18 @@ def lapsed_claims(states: dict) -> list[int]:
     Returns:
         The issue numbers.
     """
-    return sorted(
-        number
-        for number, held in issue_claims().items()
-        if states.get(str(number), {}).get("state") == "In Progress"
-        and lapsed(newest_claim(held), comments_of(str(number)), issue_state.MAINTAINER)
-    )
+    out = []
+    for number, held in issue_claims().items():
+        if states.get(str(number), {}).get("state") != "In Progress":
+            continue
+        message, comments = newest_claim(held), comments_of(str(number))
+        # A recent pull request for the issue also renews the claim (#12477). Ask GitHub for
+        # them only when the comments alone say that the claim lapsed.
+        if lapsed(message, comments, issue_state.MAINTAINER) and lapsed(
+            message, comments, issue_state.MAINTAINER, activity=prs_of(str(number))
+        ):
+            out.append(number)
+    return sorted(out)
 
 
 def answered(states: dict) -> list[dict]:
