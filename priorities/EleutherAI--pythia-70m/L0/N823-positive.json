@@ -1,11 +1,11 @@
 {
   "model": "EleutherAI/pythia-70m",
-  "slug": "EleutherAI--pythia-70m/L4/N1188-positive",
-  "layer": 4,
-  "index": 1188,
+  "slug": "EleutherAI--pythia-70m/L0/N823-positive",
+  "layer": 0,
+  "index": 823,
   "pole": "positive",
-  "rank": 210,
-  "gain": 0.027472911768086306,
+  "rank": 130,
+  "gain": 0.0832926189571026,
   "issue": 7005,
   "note": "explain-family joint plan of 302 prompts"
 }
