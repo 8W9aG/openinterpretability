@@ -68,5 +68,13 @@ class JointAblation(StrictModel):
 
     @property
     def nearly_additive(self) -> bool:
-        """Whether the interaction is known and under :data:`INTERACTION_NEAR_ZERO`."""
+        """Whether the interaction is known and under :data:`INTERACTION_NEAR_ZERO`.
+
+        Examples:
+            >>> kls = {"partners": [1], "kl_single": 0.1, "kl_partners": 0.1, "kl_joint": 0.3}
+            >>> JointAblation(**kls, interaction=0.05).nearly_additive
+            True
+            >>> JointAblation(**kls).nearly_additive  # a record from before #12330
+            False
+        """
         return self.interaction is not None and self.interaction < INTERACTION_NEAR_ZERO

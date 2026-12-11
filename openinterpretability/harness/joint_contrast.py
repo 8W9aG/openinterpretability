@@ -44,6 +44,15 @@ class Contrast:
             name: The corner: ``"single"``, ``"partners"`` or ``"joint"``.
             ablated: The corner's log-probabilities, positions × vocabulary.
             clean: The same prompt's clean log-probabilities.
+
+        Examples:
+            >>> import torch
+            >>> clean = torch.log_softmax(torch.tensor([[0.0, 1.0, 2.0]]), -1)
+            >>> c = Contrast()
+            >>> for name in Contrast.CORNERS:  # three corners equal to the clean run
+            ...     c.add(name, clean, clean)
+            >>> c.t_norm, c.pole_norm
+            (0.0, 0.0)
         """
         self._rows[name] = ablated
         if len(self._rows) < len(self.CORNERS):
@@ -63,6 +72,15 @@ class Contrast:
 
         Args:
             other: A contrast whose prompts are all added.
+
+        Examples:
+            >>> one = Contrast()
+            >>> one.t_norm, one.pole_norm = 1.0, 4.0
+            >>> both = Contrast()
+            >>> both.merge(one)
+            >>> both.merge(one)
+            >>> both.shares()
+            (0.25, None)
         """
         self.t_norm += other.t_norm
         self.pole_norm += other.pole_norm
@@ -74,6 +92,14 @@ class Contrast:
 
         Returns:
             ``(interaction, additive_ratio)``. Each is ``None`` when its divisor is zero.
+
+        Examples:
+            >>> c = Contrast()
+            >>> c.shares()
+            (None, None)
+            >>> c.t_norm, c.pole_norm, c.fisher_ab, c.fisher_aa = 1.0, 10.0, 1.0, 2.0
+            >>> c.shares()
+            (0.1, 2.0)
         """
         interaction = self.t_norm / self.pole_norm if self.pole_norm > 0 else None
         additive = 1 + 2 * self.fisher_ab / self.fisher_aa if self.fisher_aa > 0 else None
@@ -88,6 +114,11 @@ def centred(x: torch.Tensor) -> torch.Tensor:
 
     Returns:
         ``x`` with a zero mean over its last dimension.
+
+    Examples:
+        >>> import torch
+        >>> centred(torch.tensor([[1.0, 2.0, 6.0]])).tolist()
+        [[-2.0, -1.0, 3.0]]
     """
     return x - x.mean(-1, keepdim=True)
 
@@ -102,5 +133,13 @@ def fisher(p: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
 
     Returns:
         aᵀF b, one value per position.
+
+    Examples:
+        >>> import torch
+        >>> p = torch.tensor([[0.5, 0.5]])
+        >>> fisher(p, torch.tensor([[1.0, -1.0]]), torch.tensor([[1.0, -1.0]])).tolist()
+        [1.0]
+        >>> fisher(p, torch.tensor([[3.0, 3.0]]), torch.tensor([[1.0, -1.0]])).tolist()
+        [0.0]
     """
     return (p * a * b).sum(-1) - (p * a).sum(-1) * (p * b).sum(-1)
