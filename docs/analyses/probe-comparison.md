@@ -196,6 +196,109 @@ The raise edit's next-token changes are in `probe-comparison.jsonl`. They are no
 
 **Subtracting the mass-mean direction changes what the model writes.** On the Qwen year and thousands rows it lowers the positives' next token by 3.12–4.90 nats, against 0.25–0.36 on the negatives. A random direction lowers the positives by 0.04–0.20 (isotropic) or 0.06–0.38 (covariance-matched). The logistic direction and the pole's write lower the positives by 0.09–0.53 nats on Qwen. They lower the negatives by 0.16–0.56, so most of that is not specific to the concept. The one clear exception is the logistic direction on L17/N1420+ (−0.53 on the positives, −0.22 on the negatives). On GPT-2, the pole's write lowers the positives by 1.31 nats. That is a little above the isotropic range (0.17–1.24), and inside the covariance-matched one (0.42–2.29). This agrees with the readout. GPT-2 L0/N1923+ is the one pole whose write beats an isotropic direction. A covariance-matched direction of the same size matches it.
 
+## Gradient direction
+
+The directions above are statistics of the activations. None of them comes from the effect of an edit. *Bridging the Gap Between Predictiveness and Steerability on Verifiable Tasks* (`docs/literature/predictiveness-steerability-gap.md`) uses the gradient of the outcome as the best local direction (#10008). So `probe-compare --intervene` also steers four directions that come from gradients:
+
+- *Gradient*: the gradient of the mean log-probability of the text's next token on the positive training tokens. The gradient is with respect to one vector that the edit adds after the pole's layer, at every position. Each batch needs one forward pass and one backward pass for each measure.
+- *Readout gradient*: the gradient of the readout's gap, the positives' mean readout plus the negatives' mean readout. It is the best local direction for the raise and lower shifts.
+- *Reversed gradient*: the gradient with its sign changed.
+- *Half difference*: the gradient on the even training documents minus the gradient on the odd ones. The paper found that directions of this kind did far more damage than isotropic random directions of the same norm.
+
+**The first-order prediction.** For each direction *u* and size *s*, the change that a measure gets to first order is *s*⟨*u*, *g*⟩, with *g* the measure's gradient. The raise shift uses the negatives' readout gradient and the lower shift the positives', each divided by the clean gap. The next-token changes use the next-token gradients of each class. The full size is the norm of the class-mean difference, as above. So the prediction is also checked at a *small size*, 0.1 of the full size (`SMALL_STEP_SHARE`). At that size every direction has a KL of at most 0.013 nats.
+
+Each cell is the first-order prediction / the measured change. The raise and lower shifts are shares of the readout's clean gap. The random directions are not in the table: their cosine to the gradient is −0.10 to 0.08 on every row (`probe-comparison.jsonl`).
+
+| Pole | Direction | cos to gradient | cos to readout gradient | Raise, small size | Raise, full size | Lower, small size | Lower, full size |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ (feminine) | mass-mean | 0.05 | 0.29 | 0.039 / 0.044 | 0.39 / 0.69 | 0.040 / 0.040 | 0.40 / 0.46 |
+|  | logistic | 0.08 | 0.08 | 0.009 / 0.013 | 0.09 / 0.22 | 0.013 / 0.012 | 0.13 / 0.11 |
+|  | pole write | −0.05 | 0.08 | 0.012 / 0.014 | 0.12 / 0.20 | 0.009 / 0.006 | 0.09 / −0.02 |
+|  | gradient | 1.00 | 0.06 | 0.005 / 0.006 | 0.05 / 0.14 | 0.011 / 0.009 | 0.11 / 0.20 |
+|  | readout gradient | 0.06 | 1.00 | 0.117 / 0.137 | 1.17 / 1.49 | 0.150 / 0.155 | 1.50 / 2.09 |
+|  | reversed gradient | −1.00 | −0.06 | −0.005 / −0.005 | −0.05 / −0.08 | −0.011 / −0.010 | −0.11 / −0.14 |
+|  | half difference | −0.10 | −0.06 | −0.010 / −0.013 | −0.10 / −0.08 | −0.006 / −0.011 | −0.06 / −0.10 |
+| Qwen L13/N3326− (year) | mass-mean | 0.14 | 0.21 | 0.008 / 0.007 | 0.08 / 0.19 | 0.047 / 0.049 | 0.47 / 0.93 |
+|  | logistic | 0.02 | 0.04 | 0.001 / 0.000 | 0.01 / −0.01 | 0.011 / 0.009 | 0.11 / 0.19 |
+|  | pole write | 0.15 | 0.00 | −0.004 / −0.003 | −0.04 / −0.11 | 0.004 / 0.010 | 0.04 / 0.32 |
+|  | gradient | 1.00 | 0.10 | −0.001 / −0.002 | −0.01 / −0.06 | 0.027 / 0.026 | 0.27 / 0.47 |
+|  | readout gradient | 0.10 | 1.00 | 0.071 / 0.062 | 0.71 / 0.84 | 0.191 / 0.193 | 1.91 / 1.18 |
+|  | reversed gradient | −1.00 | −0.10 | 0.001 / 0.001 | 0.01 / −0.02 | −0.027 / −0.021 | −0.27 / −0.01 |
+|  | half difference | 0.08 | −0.01 | −0.005 / −0.007 | −0.05 / −0.12 | 0.002 / −0.009 | 0.02 / 0.13 |
+| Qwen L4/N3208+ (year) | mass-mean | 0.16 | 0.25 | 0.003 / 0.002 | 0.03 / 0.29 | 0.027 / 0.027 | 0.27 / 0.82 |
+|  | logistic | 0.06 | 0.07 | 0.001 / 0.001 | 0.01 / 0.03 | 0.008 / 0.010 | 0.08 / 0.18 |
+|  | pole write | −0.01 | −0.06 | −0.001 / 0.000 | −0.01 / 0.01 | −0.006 / −0.006 | −0.06 / 0.06 |
+|  | gradient | 1.00 | −0.04 | −0.004 / −0.002 | −0.04 / 0.00 | −0.001 / 0.003 | −0.01 / 0.05 |
+|  | readout gradient | −0.04 | 1.00 | 0.029 / 0.028 | 0.29 / 0.70 | 0.090 / 0.083 | 0.90 / 0.90 |
+|  | reversed gradient | −1.00 | 0.04 | 0.004 / 0.003 | 0.04 / 0.12 | 0.001 / 0.000 | 0.01 / 0.02 |
+|  | half difference | 0.10 | 0.00 | −0.001 / 0.000 | −0.01 / −0.01 | 0.001 / −0.002 | 0.01 / 0.22 |
+| Qwen L17/N1420+ (thousands) | mass-mean | 0.15 | 0.24 | 0.026 / 0.024 | 0.26 / 0.39 | 0.103 / 0.082 | 1.03 / 0.97 |
+|  | logistic | 0.16 | 0.11 | 0.008 / 0.007 | 0.08 / 0.08 | 0.054 / 0.045 | 0.54 / 0.46 |
+|  | pole write | 0.01 | −0.01 | 0.003 / 0.002 | 0.03 / 0.02 | −0.010 / −0.008 | −0.10 / 0.03 |
+|  | gradient | 1.00 | 0.30 | 0.005 / 0.003 | 0.05 / 0.21 | 0.160 / 0.122 | 1.60 / 0.58 |
+|  | readout gradient | 0.30 | 1.00 | 0.116 / 0.110 | 1.16 / 1.81 | 0.430 / 0.325 | 4.30 / 1.49 |
+|  | reversed gradient | −1.00 | −0.30 | −0.005 / −0.003 | −0.05 / −0.05 | −0.160 / −0.121 | −1.60 / −0.30 |
+|  | half difference | 0.00 | −0.02 | −0.009 / −0.009 | −0.09 / −0.10 | −0.004 / −0.004 | −0.04 / 0.05 |
+| GPT-2 L0/N1923+ (street) | mass-mean | −0.06 | 0.27 | 0.015 / 0.021 | 0.15 / 2.05 | 0.098 / 0.085 | 0.98 / 1.11 |
+|  | logistic | −0.03 | 0.25 | 0.017 / 0.019 | 0.17 / 1.47 | 0.088 / 0.075 | 0.88 / 0.87 |
+|  | pole write | −0.02 | 0.09 | 0.003 / 0.006 | 0.03 / 0.38 | 0.035 / 0.025 | 0.35 / 0.48 |
+|  | gradient | 1.00 | 0.04 | 0.008 / 0.012 | 0.08 / 0.37 | 0.008 / 0.015 | 0.08 / 0.14 |
+|  | readout gradient | 0.04 | 1.00 | 0.130 / 0.120 | 1.30 / 2.20 | 0.293 / 0.220 | 2.93 / 1.35 |
+|  | reversed gradient | −1.00 | −0.04 | −0.008 / −0.010 | −0.08 / 0.36 | −0.008 / −0.009 | −0.08 / 0.21 |
+|  | half difference | −0.38 | 0.19 | 0.020 / 0.019 | 0.20 / 0.40 | 0.059 / 0.049 | 0.59 / 1.07 |
+
+The positives' next token, in nats, as the first-order prediction / the measured change:
+
+| Pole | Direction | Raise, small size | Lower, small size | Raise, full size | Lower, full size |
+| --- | --- | --- | --- | --- | --- |
+| Qwen L6/N4837+ (feminine) | mass-mean | 0.005 / 0.001 | −0.005 / −0.006 | 0.05 / −0.31 | −0.05 / −0.46 |
+|  | logistic | 0.009 / 0.001 | −0.009 / −0.006 | 0.09 / −0.22 | −0.09 / −0.32 |
+|  | pole write | −0.005 / −0.003 | 0.005 / −0.006 | −0.05 / −0.60 | 0.05 / −0.24 |
+|  | gradient | 0.107 / −0.004 | −0.107 / −0.005 | 1.07 / −0.50 | −1.07 / −0.76 |
+|  | readout gradient | 0.006 / −0.007 | −0.006 / −0.009 | 0.06 / −0.70 | −0.06 / −1.94 |
+|  | reversed gradient | −0.107 / −0.005 | 0.107 / −0.004 | −1.07 / −0.76 | 1.07 / −0.50 |
+|  | half difference | −0.010 / −0.006 | 0.010 / −0.004 | −0.10 / −0.54 | 0.10 / −0.69 |
+| Qwen L13/N3326− (year) | mass-mean | 0.006 / 0.003 | −0.006 / −0.008 | 0.06 / −0.19 | −0.06 / −3.12 |
+|  | logistic | 0.001 / 0.002 | −0.001 / −0.005 | 0.01 / −0.13 | −0.01 / −0.16 |
+|  | pole write | 0.007 / −0.016 | −0.007 / −0.022 | 0.07 / −1.04 | −0.07 / −0.41 |
+|  | gradient | 0.044 / 0.001 | −0.044 / −0.020 | 0.44 / −0.74 | −0.44 / −0.73 |
+|  | readout gradient | 0.004 / 0.001 | −0.004 / −0.016 | 0.04 / −0.33 | −0.04 / −1.93 |
+|  | reversed gradient | −0.044 / −0.020 | 0.044 / 0.001 | −0.44 / −0.73 | 0.44 / −0.74 |
+|  | half difference | 0.003 / −0.010 | −0.003 / −0.015 | 0.03 / −0.92 | −0.03 / −0.64 |
+| Qwen L4/N3208+ (year) | mass-mean | 0.007 / 0.003 | −0.007 / −0.008 | 0.07 / −0.27 | −0.07 / −3.21 |
+|  | logistic | 0.003 / 0.003 | −0.003 / −0.006 | 0.03 / −0.08 | −0.03 / −0.23 |
+|  | pole write | 0.000 / −0.003 | 0.000 / −0.003 | 0.00 / −0.21 | 0.00 / −0.30 |
+|  | gradient | 0.045 / 0.005 | −0.045 / −0.020 | 0.45 / −0.37 | −0.45 / −0.64 |
+|  | readout gradient | −0.002 / 0.007 | 0.002 / −0.018 | −0.02 / −0.39 | 0.02 / −1.65 |
+|  | reversed gradient | −0.045 / −0.020 | 0.045 / 0.005 | −0.45 / −0.64 | 0.45 / −0.37 |
+|  | half difference | 0.005 / −0.002 | −0.005 / −0.008 | 0.05 / −0.36 | −0.05 / −0.61 |
+| Qwen L17/N1420+ (thousands) | mass-mean | 0.020 / 0.010 | −0.020 / −0.018 | 0.20 / −0.23 | −0.20 / −4.90 |
+|  | logistic | 0.022 / 0.015 | −0.022 / −0.019 | 0.22 / −0.04 | −0.22 / −0.53 |
+|  | pole write | 0.001 / −0.001 | −0.001 / −0.001 | 0.01 / −0.14 | −0.01 / −0.09 |
+|  | gradient | 0.133 / 0.073 | −0.133 / −0.133 | 1.33 / −1.65 | −1.33 / −3.23 |
+|  | readout gradient | 0.040 / 0.014 | −0.040 / −0.043 | 0.40 / −1.64 | −0.40 / −2.58 |
+|  | reversed gradient | −0.133 / −0.133 | 0.133 / 0.073 | −1.33 / −3.23 | 1.33 / −1.65 |
+|  | half difference | 0.000 / 0.010 | 0.000 / −0.027 | 0.00 / −1.51 | 0.00 / −1.04 |
+| GPT-2 L0/N1923+ (street) | mass-mean | −0.015 / −0.027 | 0.015 / 0.006 | −0.15 / −4.81 | 0.15 / −1.56 |
+|  | logistic | −0.010 / −0.023 | 0.010 / −0.006 | −0.10 / −3.08 | 0.10 / −1.29 |
+|  | pole write | −0.006 / 0.017 | 0.006 / −0.026 | −0.06 / −1.16 | 0.06 / −1.31 |
+|  | gradient | 0.276 / −0.041 | −0.276 / 0.024 | 2.76 / −2.36 | −2.76 / −2.08 |
+|  | readout gradient | 0.011 / −0.093 | −0.011 / 0.032 | 0.11 / −4.00 | −0.11 / −4.46 |
+|  | reversed gradient | −0.276 / 0.024 | 0.276 / −0.041 | −2.76 / −2.08 | 2.76 / −2.36 |
+|  | half difference | −0.105 / −0.028 | 0.105 / −0.011 | −1.05 / −2.91 | 1.05 / −5.67 |
+
+**Neither the mass-mean direction nor the pole's write is close to the gradient.** The mass-mean direction's cosine to the next-token gradient is −0.06 to 0.16 on the five rows. The pole's write's is −0.05 to 0.15. Their cosines to the readout gradient are 0.21 to 0.29 for the mass-mean direction, and −0.06 to 0.09 for the pole's write. The two gradients are also far apart: their cosine is −0.04 to 0.30. The mass-mean direction separates the classes, and is not the direction of steepest change of either measure.
+
+**For the readout, the first-order prediction gives the sign.** At the small size, the prediction and the measured shift have the same sign in 67 of 70 cases. Each of the three exceptions is a lower shift with a prediction below 0.002 of the gap. They are the L13 half difference and the L4 gradient and half difference. At the small size, the size of the shift is also close to the prediction. To raise, the readout gradient gives 0.028–0.137 measured against 0.029–0.130 predicted. At the full size, the sign agrees in 60 of 70 cases, and the size is often far from the prediction. On GPT-2 the mass-mean direction raises the readout by 2.05, against 0.15 predicted. So the full size is outside the range where the readout is linear in the edit, on GPT-2 most of all.
+
+**The readout gradient moves the readout most, as it should.** At the full size it raises the readout by 0.70–2.20, and lowers it by 0.90–2.09. The mass-mean direction raises it by 0.19–2.05 and lowers it by 0.46–1.11. The readout gradient costs more KL (0.61–3.85 nats against 0.28–5.86). It also terminates less: projected out, it leaves 0.36–0.77 of the gap, where the mass-mean direction leaves 0.08–0.72.
+
+**For the next token, the first-order prediction does not hold on the held-out source.** At the small size, the prediction gives the sign of the positives' change in 48 of 70 cases. Where it predicts a rise, the next token rises in only 18 of 35 cases. Where it predicts a drop, it drops in 30 of 35, but at the full size almost every edit lowers it. On the gradient itself, the prediction to raise is 0.044–0.276 nats at the small size. The measured change is −0.041 to 0.073. Only L17/N1420+ comes near. There, the raise is 0.133 predicted and 0.073 measured, and the lower is −0.133 predicted and −0.133 measured. At the full size, every edit lowers the positives' next token. That includes the gradient, which lowers it by 0.37–2.36 nats when added and by 0.64–3.23 when subtracted.
+
+On the training tokens, the gradient gives the right prediction. We took 30 of GPT-2's Pile training windows. A step of size 2.8 along their own gradient raised the positives' next token by 0.244 nats. The prediction was 0.276. At sizes 0.01 to 0.5 the measured change was within 1.5% of the prediction. So the next-token gradient of the Pile tokens does not carry to FineWeb-Edu. A concept's next token differs between the two sources more than the concept's readout does.
+
+**The controls.** The reversed gradient changes the sign of every first-order prediction. At the small size, the measured readout shift changes sign with it in 9 of 10 cases. The exception is the lower shift on L4/N3208+, where both shifts are below 0.003. At the full size, the sign does not change on GPT-2: the gradient and the reversed gradient both raise the readout (0.37 and 0.36). That is a second sign that the full size is outside the linear range there. The half difference has a cosine of −0.38 to 0.10 to the gradient. Its readout shifts are −0.12 to 1.07 at the full size, at a KL of 0.41–4.11. On Qwen its KL (0.41–0.89) is about that of the gradient (0.45–1.69). On average it is 2.5 times the KL of an isotropic direction (0.15–0.28). This agrees with the paper: a direction that comes from noise in a gradient does more damage than a random one of the same norm.
+
 ## Caveats
 
 - **The labels approximate the concepts.** The `thousands` rule marks every digit and comma of the numeral. L17/N1420+ claims only the non-final digits after a separator and stays silent on a group's last digit. The `year` rule marks any number from 1500 to 2029, some of which are counts. A pole that matches its explanation exactly can still lose BA to a rule that is broader than the explanation. Both effects lower the pole's score, not the probes'. Rank is less affected by this than BA, because every neuron is measured against the same labels.
@@ -203,8 +306,8 @@ The raise edit's next-token changes are in `probe-comparison.jsonl`. They are no
 - **One random-init seed.** The floor comes from one draw of fresh weights (seed 0), with no interval. It is far below the trained arm on every Qwen row, so a second draw is unlikely to change the reading. It does not give the floor's spread.
 - **One seed, one rule per concept, five records.** The intervals cover the held-out sample only. They do not cover another training seed, another rule or another corpus. The numbers support the qualitative reading above, not small differences between rows.
 - **A percentile bootstrap fails at 0 and 1.** When every resample gives the same value, as recall 1.00 on the thin GPT-2 row, the interval has no width. Read such an interval with the count of positives beside it.
-- **Correlational, except *Steering and projection*.** A probe finds information that is linearly present, whether or not the model uses it. *Steering and projection* tests the directions causally, against a linear readout at the last block and against the text's own next token. The next token is a broad measure: it counts every way that an edit changes the next token, not only through the concept. The other causal counterpart is issue #3229 (a DAS direction compared with the pole by interchange intervention).
-- **One size for every direction.** The steering size is the norm of the class-mean difference, the same for every direction. Raise and lower shifts above 1 (GPT-2) mean that this size overshoots on that row. At this size the covariance-matched control often does more damage (KL) than the direction it is compared with. A control matched on damage, not on size, would compare the pole's write at equal KL. The covariance is that of the training tokens, with their mix of positives and negatives, so it holds a little of the concept. The control's cosine to the mass-mean direction is −0.34 to 0.30.
+- **Correlational, except *Steering and projection* and *Gradient direction*.** A probe finds information that is linearly present, whether or not the model uses it. *Steering and projection* tests the directions causally, against a linear readout at the last block and against the text's own next token. The next token is a broad measure: it counts every way that an edit changes the next token, not only through the concept. The other causal counterpart is issue #3229 (a DAS direction compared with the pole by interchange intervention).
+- **One size for every direction.** The steering size is the norm of the class-mean difference, the same for every direction. Raise and lower shifts above 1 (GPT-2) mean that this size overshoots on that row. The small size (*Gradient direction*) is 0.1 of it, for the named directions only. At this size the covariance-matched control often does more damage (KL) than the direction it is compared with. A control matched on damage, not on size, would compare the pole's write at equal KL. The covariance is that of the training tokens, with their mix of positives and negatives, so it holds a little of the concept. The control's cosine to the mass-mean direction is −0.34 to 0.30.
 
 ## Reproduce
 
@@ -228,4 +331,4 @@ uv run open-interpretability probe-compare --record wiki/experiments/Qwen--Qwen2
 uv run python scripts/probe_comparison.py report $E/*.report.json --out docs/analyses/probe-comparison.jsonl
 ```
 
-The records used are Qwen L17/N1420+ `20261023T061522Z`, L4/N3208+ `20261029T043016Z`, L13/N3326− `20261027T001745Z`, L6/N4837+ `20261028T140732Z` and GPT-2 L0/N1923+ `20261027T201500Z`. Each run takes a few minutes on Apple's GPU, or about 12 minutes with `--intervene`. With `--intervene`, a run also steers 10 isotropic and 10 covariance-matched random directions (`--random-directions`), and takes 20–35 minutes on an RTX 4070 Ti.
+The records used are Qwen L17/N1420+ `20261023T061522Z`, L4/N3208+ `20261029T043016Z`, L13/N3326− `20261027T001745Z`, L6/N4837+ `20261028T140732Z` and GPT-2 L0/N1923+ `20261027T201500Z`. Each run takes a few minutes on Apple's GPU, or about 12 minutes with `--intervene`. With `--intervene`, a run also steers 10 isotropic and 10 covariance-matched random directions (`--random-directions`), and takes 20–35 minutes on an RTX 4070 Ti. The gradient directions and the small size (#10008) make it 40–50 minutes on a busy machine with that GPU.
