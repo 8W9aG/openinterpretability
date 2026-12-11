@@ -73,6 +73,8 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
     assert "THE SCAN" in asked[0] and "reaches 0.25 of\nthe recorded maximum" in asked[0]
     assert "- 0.25 ACTIVE peak ' x' | one 0\n- 0.10 quiet peak ' y' | one 1\n" in asked[1]
     assert "| two 29\n\nNow write the final object" in asked[2]
+    assert "Make 8 of the 20 long: 40 to 70 words" in asked[1]  # like hard negatives
+    assert "If long\nplain prose crossed the line" in asked[2]
     assert all(a.endswith(f"\n\n{ad.ONLY_JSON}") for a in asked)
     roles = [m["role"] for m in model.bodies[2]["messages"]]
     assert roles == ["user", "assistant", "user", "assistant", "user"]

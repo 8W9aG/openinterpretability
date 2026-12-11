@@ -37,16 +37,18 @@ BREAK = """Measured (strength as a share of the maximum, and the token where it 
 {table}
 
 Compare the readings with these numbers. Reply with {{"reading": your best reading now, in one or
-two sentences that let a stranger label any text, "texts": [30 new short texts]}}. Make 20 that
-the reading says are quiet but that could break it, and 10 that it says are active in contexts
-you have not tried."""
+two sentences that let a stranger label any text, "texts": [30 new texts]}}. Make 20 that the
+reading says are quiet but that could break it, and 10 that it says are active in contexts you have
+not tried. Make 8 of the 20 long: 40 to 70 words of plain running prose, as a reviewer's hard
+negatives often are. One weak token anywhere makes a long text ACTIVE."""
 WRITE = """Measured:
 {table}
 
 Now write the final object in the response schema. The explanation must predict every measured
-text: name what fires, including weak and surprising classes, and name what stays quiet. State a
-general rule first, and don't list single words unless the unit is a word list. Put 20 to 30
-measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
+text: name what fires, including weak and surprising classes, and name what stays quiet. If long
+plain prose crossed the line, say which tokens fire weakly there, so the rule labels long texts.
+State a general rule first, and don't list single words unless the unit is a word list. Put 20 to
+30 measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
 built from measured texts."""
 DISAGREE = """Jev read your claim on mined near misses and your self_checks, and the unit was
 measured on each (#12292):
