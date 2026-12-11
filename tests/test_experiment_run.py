@@ -507,6 +507,8 @@ def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
 def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
     monkeypatch.setattr("openinterpretability.planner.plan_next", lambda *a, **k: _plan())
+    # Read no claims from GitHub: CI's gh has no token, and a failed read stops a draw (#12446).
+    monkeypatch.setattr("openinterpretability.planner_claims.unit_claims", lambda: [])
     monkeypatch.setattr(
         "openinterpretability.cli_registry.record_draw_entry",
         lambda *a, **k: "wiki/ledger/x.json",

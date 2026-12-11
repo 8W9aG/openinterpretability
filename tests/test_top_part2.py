@@ -1249,13 +1249,14 @@ def test_planner_claims_open_pr_claims_all_paths(monkeypatch):
     assert pc.open_pr_claims() == []
     assert seen_which == ["gh"]
 
-    # SubprocessError and OSError -> []
+    # SubprocessError and OSError, two times -> ConnectionError (#12446)
     monkeypatch.setattr(pc.shutil, "which", lambda name: "/usr/bin/gh")
     for exc in (pc.subprocess.SubprocessError("boom"), OSError("no")):
         monkeypatch.setattr(
             pc.subprocess, "run", lambda *a, _e=exc, **kw: (_ for _ in ()).throw(_e)
         )
-        assert pc.open_pr_claims() == []
+        with pytest.raises(ConnectionError):
+            pc.open_pr_claims()
 
     # Exact argv/kwargs, same-repo PR, default-missing isCrossRepository, and valid/invalid fork.
     seen_run = []
