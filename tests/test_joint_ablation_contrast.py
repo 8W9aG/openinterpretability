@@ -111,6 +111,9 @@ def test_measure_on_the_toy_model_matches_the_stored_kls(toy_runner):
     assert row["prompts"] == 3 and row["partners"] == [0, 5]
     assert row["floor"] < 1e-3
     assert math.isfinite(row["interaction"]) and math.isfinite(row["additive_ratio"])
+    # The review records the same contrast from its own corners, with no extra pass (#12330).
+    assert ja.interaction == pytest.approx(row["interaction"], rel=1e-3, abs=1e-6)
+    assert ja.additive_ratio == pytest.approx(row["additive_ratio"], rel=1e-3, abs=1e-6)
 
 
 def _write(wiki: Path, model: str, name: str, ratio) -> None:

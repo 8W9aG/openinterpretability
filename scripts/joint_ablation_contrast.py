@@ -37,7 +37,10 @@ from pathlib import Path
 import click
 import torch
 
+from openinterpretability.core.partners import INTERACTION_NEAR_ZERO
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
+from openinterpretability.harness.joint_contrast import centred as centre
+from openinterpretability.harness.joint_contrast import fisher
 
 SAMPLE = Path("docs/analyses/joint-ablation-contrast-sample.jsonl")
 ROWS = Path("docs/analyses/joint-ablation-contrast.jsonl")
@@ -52,7 +55,7 @@ STRATA = {
 }
 PER_STRATUM = 10
 FAR_FROM_ONE = 0.5  # |ratio − 1| above this is "far from 1"
-NEAR_ZERO = 0.1  # an interaction below this share of the pole's effect is "near zero"
+NEAR_ZERO = INTERACTION_NEAR_ZERO  # an interaction below this share is "near zero"
 RESOLVED = 3.0  # an interaction at or below this many floors is unresolved
 
 
@@ -157,15 +160,6 @@ CORNERS = ("clean", "single", "partners", "joint")
 VARIANTS = (None, *CORNERS[1:])  # ``_variant_log_probs`` names the clean run None
 
 
-def centre(logits: torch.Tensor) -> torch.Tensor:
-    """``logits`` less their mean over the vocabulary, which has no effect on the output.
-
-    Args:
-        logits: Positions × vocabulary.
-    """
-    return logits - logits.mean(-1, keepdim=True)
-
-
 def contrast(y: dict[str, torch.Tensor]) -> torch.Tensor:
     """T = Y(both) − Y(pole) − Y(partners) + Y(clean), per position.
 
@@ -173,17 +167,6 @@ def contrast(y: dict[str, torch.Tensor]) -> torch.Tensor:
         y: Centred logits per corner, positions × vocabulary.
     """
     return y["joint"] - y["single"] - y["partners"] + y["clean"]
-
-
-def fisher(p: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
-    """aᵀF b per position, with F = diag(p) − ppᵀ the Fisher matrix of the softmax.
-
-    Args:
-        p: Clean probabilities, positions × vocabulary.
-        a: One logit change, positions × vocabulary.
-        b: Another logit change, positions × vocabulary.
-    """
-    return (p * a * b).sum(-1) - (p * a).sum(-1) * (p * b).sum(-1)
 
 
 def measure(runner, record: dict) -> dict:

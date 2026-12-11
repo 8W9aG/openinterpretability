@@ -257,7 +257,7 @@ Share of |attribution| by distance from the peak, over converged examples; mean 
 {% endif %}
 {% if verdict.joint_ablation %}
 {% set ja = verdict.joint_ablation %}
-- **Joint ablation** with {% for p in ja.partners %}N{{ p }}{{ ", " if not loop.last }}{% endfor %}: KL alone {{ "%.2e" | format(ja.kl_single) }}, partners {{ "%.2e" | format(ja.kl_partners) }}, together {{ "%.2e" | format(ja.kl_joint) }}; redundancy ratio {{ ja.redundancy_ratio | num(2) }}.
+- **Joint ablation** with {% for p in ja.partners %}N{{ p }}{{ ", " if not loop.last }}{% endfor %}: KL alone {{ "%.2e" | format(ja.kl_single) }}, partners {{ "%.2e" | format(ja.kl_partners) }}, together {{ "%.2e" | format(ja.kl_joint) }}; redundancy ratio {{ ja.redundancy_ratio | num(2) }}{% if ja.interaction is not none %}; interaction {{ ja.interaction | num(2) }} of the pole's effect, additive ratio {{ ja.additive_ratio | num(2) }}{% endif %}.
 {% endif %}
 
 ## Next steps

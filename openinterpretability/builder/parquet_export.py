@@ -48,6 +48,7 @@ from openinterpretability.builder.parquet_schema import (
     COUNTERFACTUAL_TYPE,  # noqa: F401  (re-exported)
     DICTIONARY_COLUMNS,
     HEAD_COLUMNS,
+    JOINT_COLUMNS,
     LENS_COLUMNS,
     OV_COLUMNS,
     PARTNER_COLUMNS,
@@ -191,9 +192,7 @@ def experiment_row(exp: Experiment, corpus_sources: Sources = None, *, with_json
         **_columns(sub.confounds, CONFOUND_COLUMNS),
         **_match_columns(sub.confounds),
         **_columns(top, PARTNER_COLUMNS),
-        "redundancy_ratio": verdict.joint_ablation.redundancy_ratio
-        if verdict.joint_ablation
-        else None,
+        **_columns(verdict.joint_ablation, JOINT_COLUMNS),
         **_columns(sub.vocabulary_lens, LENS_COLUMNS),
         **_columns(attribution, ATTRIBUTION_COLUMNS),
         "detection_score": _balanced(scores.detection if scores else None),

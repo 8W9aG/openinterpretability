@@ -56,7 +56,7 @@ By stratum, over all three models (medians):
 
 - **The reading of the ratio.** A ratio above 1 doesn't show that the partners mask the pole, and a ratio near 0 doesn't show that the pole's effect overlaps theirs. Either can come from two effects that only add. `docs/PROTOCOL.md` §4 and the `JointAblation` docstring in `core/partners.py` say this now. The decision rule doesn't change: the ratio was reported, not gated.
 - **#3535** uses the ratio as its causal target, so it inherits this problem.
-- **A recorded field** for the contrast is a follow-up issue. The corners run already, so it needs no extra forward pass.
+- **A recorded field.** Since #12330, each review records the interaction and the additive ratio (`JointAblation.interaction`, `additive_ratio`) from the corners that it runs already, with no extra forward pass. The wiki page and the Parquet table (`joint_interaction`, `joint_additive_ratio`) show them next to the ratio.
 
 ## Limits
 

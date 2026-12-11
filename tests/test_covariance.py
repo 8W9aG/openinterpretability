@@ -1,3 +1,5 @@
+import math
+
 import pytest
 import torch
 import torch.nn.functional as F
@@ -252,6 +254,81 @@ def test_joint_ablation(toy_runner):
     assert result.kl_joint > 0  # ablating several neurons moves the output
     none = joint_ablation(toy_runner, TEXTS[:3], 1, 2, "positive", partners=[])
     assert none.kl_partners == 0.0 and D_MLP > 2
+
+
+def test_joint_ablation_records_the_contrast_only_with_partners_and_a_pole_effect(
+    toy_runner, monkeypatch
+):
+    from openinterpretability.harness import covariance
+
+    result = joint_ablation(toy_runner, TEXTS[:3], 1, 2, "positive", partners=[0, 5])
+    assert result.interaction is not None and result.interaction > 0
+    assert result.additive_ratio is not None
+    none = joint_ablation(toy_runner, TEXTS[:3], 1, 2, "positive", partners=[])
+    assert none.interaction is None and none.additive_ratio is None
+    contrast = covariance.Contrast()
+    contrast.t_norm, contrast.pole_norm, contrast.fisher_ab, contrast.fisher_aa = 1, 2, 3, 4
+    kls = {"single": 1e-12, "partners": 0.5, "joint": 0.5}
+    monkeypatch.setattr(covariance, "_kl_means", lambda *a: (kls, contrast))
+    silent = joint_ablation(toy_runner, TEXTS[:1], 1, 2, "positive", partners=[0])
+    assert silent.redundancy_ratio is None  # no pole effect, so nothing to share
+    assert silent.interaction is None and silent.additive_ratio is None
+    kls["single"] = 0.25
+    shared = joint_ablation(toy_runner, TEXTS[:1], 1, 2, "positive", partners=[0])
+    assert (shared.interaction, shared.additive_ratio) == (0.5, 2.5)
+
+
+def _corner_rows(clean, a, b, extra):
+    """Log-probabilities of the clean run and the three corners, from logit changes."""
+    raw = {"single": clean + a, "partners": clean + b, "joint": clean + a + b + extra}
+    return F.log_softmax(clean, -1), {k: F.log_softmax(v, -1) for k, v in raw.items()}
+
+
+@pytest.mark.parametrize(
+    "order", [("single", "partners", "joint"), ("joint", "single", "partners")]
+)
+def test_contrast_sums_match_the_formulas_across_blocks(order):
+    from openinterpretability.harness.joint_contrast import _KL_BLOCK, Contrast, centred, fisher
+
+    torch.manual_seed(3)
+    positions = _KL_BLOCK + 6  # two blocks
+    clean, a, b, extra = 0.3 * torch.randn(4, positions, 20)
+    clean_lp, rows = _corner_rows(clean, a, b, extra)
+    contrast = Contrast()
+    for name in order:
+        contrast.add(name, rows[name], clean_lp)
+    da, db, dj = (centred(rows[n] - clean_lp) for n in ("single", "partners", "joint"))
+    p = clean_lp.exp()
+    assert contrast.t_norm == pytest.approx(float((dj - da - db).norm(dim=-1).sum()), rel=1e-5)
+    assert contrast.pole_norm == pytest.approx(float(da.norm(dim=-1).sum()), rel=1e-5)
+    assert contrast.fisher_ab == pytest.approx(float(fisher(p, da, db).sum()), rel=1e-4)
+    assert contrast.fisher_aa == pytest.approx(float(fisher(p, da, da).sum()), rel=1e-4)
+    assert contrast._rows == {}  # the corners are dropped once added
+    twice = Contrast()
+    twice.merge(contrast)
+    twice.merge(contrast)
+    assert twice.t_norm == pytest.approx(2 * contrast.t_norm)
+    assert twice.pole_norm == pytest.approx(2 * contrast.pole_norm)
+    assert twice.fisher_ab == pytest.approx(2 * contrast.fisher_ab)
+    assert twice.fisher_aa == pytest.approx(2 * contrast.fisher_aa)
+    assert twice.shares() == pytest.approx(contrast.shares())
+
+
+def test_contrast_of_effects_that_only_add_is_zero_and_keeps_partial_corners():
+    from openinterpretability.harness.joint_contrast import Contrast
+
+    torch.manual_seed(4)
+    clean, a, b = 0.3 * torch.randn(3, 5, 12)
+    clean_lp, rows = _corner_rows(clean, a, b, torch.zeros(5, 12))
+    contrast = Contrast()
+    contrast.add("single", rows["single"], clean_lp)
+    contrast.add("partners", rows["partners"], clean_lp)
+    assert contrast.shares() == (None, None)  # nothing added until the third corner
+    assert set(contrast._rows) == {"single", "partners"}
+    contrast.add("joint", rows["joint"], clean_lp)
+    interaction, additive = contrast.shares()
+    assert interaction == pytest.approx(0.0, abs=1e-5)  # log-softmax is a shift per position
+    assert additive is not None and math.isfinite(additive)
 
 
 def test_joint_ablation_one_prompt_at_a_time_matches_a_padded_batch(toy_runner):

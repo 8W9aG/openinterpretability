@@ -102,6 +102,8 @@ REGISTRY_SCHEMA = pa.schema(
         ("top_partner_lift", pa.float64()),
         ("top_partner_spearman", pa.float64()),
         ("redundancy_ratio", pa.float64()),
+        ("joint_interaction", pa.float64()),
+        ("joint_additive_ratio", pa.float64()),
         ("jacobian_promoted", pa.list_(pa.string())),
         ("logit_promoted", pa.list_(pa.string())),
         ("jacobian_promoted_z", pa.list_(pa.float64())),
@@ -142,6 +144,13 @@ PARTNER_COLUMNS = {
     "top_partner_pole": "pole",
     "top_partner_lift": "coactivation_lift_lower",
     "top_partner_spearman": "spearman",
+}
+# The joint ablation's measures (``JointAblation``). The interaction and the additive
+# ratio read the redundancy ratio (#12330); records from before #12330 hold None.
+JOINT_COLUMNS = {
+    "redundancy_ratio": "redundancy_ratio",
+    "joint_interaction": "interaction",
+    "joint_additive_ratio": "additive_ratio",
 }
 LENS_COLUMNS = {
     "jacobian_promoted": "jacobian_promoted",
