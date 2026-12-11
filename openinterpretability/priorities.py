@@ -318,13 +318,15 @@ def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
     return replace(best, rationale=f"{why}: {best.rationale}")
 
 
-def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[PriorityUnit]:
-    """The poles and heads that a joint plan picked, in the plan's order.
+def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: int = 0,
+              skip=frozenset()) -> list[PriorityUnit]:  # fmt: skip
+    """The poles and heads that a joint plan picked, in the plan's order, then ``reserve`` more.
 
     The plan gives a gain to each target that it picked. The targets after them, with no gain,
-    are reserves, and are left out. Superpositions are left out too: ``next`` draws neither them
-    nor circuits from a unit's state. Each unit's rank is its place in the plan; :func:`write`
-    sets the final ranks.
+    are reserves. The first ``reserve`` of them that are not in ``skip`` come after the plan's
+    units (#12288). Then the loops have units to draw while the next plan runs. Superpositions are
+    left out: ``next`` draws neither them nor circuits from a unit's state. Each unit's rank is
+    its place in the list; :func:`write` sets the final ranks.
 
     Args:
         chosen: The plan's targets, in its order (``prepare_family(...).chosen``,
@@ -332,9 +334,11 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
         model: The model.
         issue: The issue that the units serve, or None.
         note: Where the units come from.
+        reserve: How many reserves to add after the plan's units.
+        skip: The slugs of reserves to leave out, such as finished units.
 
     Returns:
-        One unit for each pole and head target.
+        One unit for each pole and head target that the plan picked, then the reserves.
 
     >>> from types import SimpleNamespace as T
     >>> [u.slug for u in from_plan([T(slug="a--b/L4/H7", gain=0.2),
@@ -344,16 +348,24 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
     """
     from openinterpretability.builder.explanation_pages import UNIT_PAGE
 
-    out = []
+    out: list[PriorityUnit] = []
+    reserves: list[PriorityUnit] = []
     for t in chosen:
         found = UNIT_PAGE.match(t.slug)
-        if found is None or t.gain is None:  # a superposition, or a reserve that the plan left
+        if found is None:  # a superposition
+            continue
+        if t.gain is None:  # a reserve that the plan left
+            if len(reserves) < reserve and t.slug not in skip:
+                pole = found["pole"] or "head"
+                reserves.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),
+                                             index=int(found["unit"][1:]), pole=pole, rank=0,
+                                             issue=issue, note=f"{note}, reserve"))  # fmt: skip
             continue
         pole = found["pole"] or "head"
         out.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),
                                 index=int(found["unit"][1:]), pole=pole, rank=len(out),
                                 gain=t.gain, issue=issue, note=note))  # fmt: skip
-    return out
+    return out + [r.model_copy(update={"rank": len(out) + i}) for i, r in enumerate(reserves)]
 
 
 def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None):
