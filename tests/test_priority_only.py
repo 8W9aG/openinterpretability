@@ -11,6 +11,8 @@ from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_loop_helpers as helpers
 from openinterpretability.cli import cli
 
+REAL_REST_UNIT = helpers.rest_unit  # saved before the autouse fixture stubs it
+
 
 def _plans(*locked):
     plans = iter([SimpleNamespace(choice=SimpleNamespace(locked=v)) for v in locked])
@@ -129,12 +131,13 @@ def test_a_stopped_wait_finishes_the_loop_instead_of_failing(monkeypatch, drawn,
     stop = tmp_path / "stop"
     stop.touch()
     monkeypatch.setenv("OPENINTERPRETABILITY_STOP_FILE", str(stop))
-    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say, stopped: None)
+    monkeypatch.setattr(el, "priority_draw", lambda once, sleep, say, stopped: stopped() and None)
     with pytest.raises(el.Finished, match="exists"):
         el.iteration(el.Options("p", "r", priority_only=True), None, lambda: [])
 
 
-def test_a_draw_that_fails_before_its_claim_releases_its_lock(monkeypatch, drawn):
+def _fail_draw(monkeypatch, error):
+    """Run an iteration whose draw fails with ``error`` before its claim; return the releases."""
     from openinterpretability import experiment_run, planner_claims
 
     released = []
@@ -144,21 +147,57 @@ def test_a_draw_that_fails_before_its_claim_releases_its_lock(monkeypatch, drawn
     monkeypatch.setattr(planner_claims, "release_lock", released.append)
 
     def fail(options, plan):
-        raise el.LoopError("push")
+        raise error
 
     monkeypatch.setattr(experiment_run, "draw_work", fail)
-    with pytest.raises(el.LoopError, match="push"):
+    with pytest.raises(type(error)):
         el.iteration(el.Options("p", "r", priority_only=True), None, lambda: [])
-    assert released == [el.claim_key("m/L0/N1-positive")]
+    return released
 
 
-def test_the_lock_stays_after_a_claim_and_without_a_lock(monkeypatch):
+def test_a_draw_that_fails_on_the_network_before_its_claim_releases_its_lock(
+    monkeypatch, drawn, _no_unit_rest
+):
+    error = el.LoopError("push")
+    error.__cause__ = OSError("Could not resolve host: github.com")
+    assert _fail_draw(monkeypatch, error) == [el.claim_key("m/L0/N1-positive")]
+    assert _no_unit_rest == []
+
+
+def test_a_draw_that_fails_otherwise_before_its_claim_keeps_its_unit_locked(
+    monkeypatch, drawn, _no_unit_rest
+):
+    error = el.LoopError("branch exists")
+    assert _fail_draw(monkeypatch, error) == []
+    assert _no_unit_rest == [(el.claim_key("m/L0/N1-positive"), error)]  # #12273
+
+
+def test_the_lock_stays_after_a_claim(monkeypatch, _no_unit_rest):
     from openinterpretability import planner_claims
 
     released = []
     monkeypatch.setattr(planner_claims, "release_lock", released.append)
     with helpers.lock_released_on_failure(SimpleNamespace(locked=True), "k"):
         pass
-    with pytest.raises(ValueError), helpers.lock_released_on_failure(SimpleNamespace(), "k"):
-        raise ValueError
-    assert released == []
+    assert released == [] and _no_unit_rest == []
+
+
+def test_a_transient_failure_without_a_lock_neither_releases_nor_rests(monkeypatch, _no_unit_rest):
+    from openinterpretability import planner_claims
+
+    released = []
+    monkeypatch.setattr(planner_claims, "release_lock", released.append)
+    with pytest.raises(OSError), helpers.lock_released_on_failure(SimpleNamespace(), "k"):
+        raise OSError("Connection refused")
+    assert released == [] and _no_unit_rest == []
+
+
+def test_rest_unit_locks_only_after_a_lasting_failure(monkeypatch):
+    from openinterpretability import planner_claims
+
+    taken = []
+    monkeypatch.setattr(planner_claims, "take_lock", taken.append)
+    REAL_REST_UNIT("a", ValueError("evidence blob x is not in y"))
+    REAL_REST_UNIT("b", OSError("Connection timed out"))
+    REAL_REST_UNIT("c", RuntimeError("429 Too Many Requests"))
+    assert taken == ["a"]
