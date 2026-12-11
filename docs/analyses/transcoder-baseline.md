@@ -53,6 +53,15 @@ Of the 18 that failed in the full run, every one passed all its counterfactuals,
 
 **Balanced accuracy.** Mean balanced accuracy is 0.95 for latents and 0.90 for positive poles. A verified pole is about as sharp as a verified latent. The poles' lower mean comes from the failures, most of which still score 0.75–0.86.
 
+## Under protocol 0.11
+
+Each record's stored probes were measured again under protocol 0.11, with no new probes and no LLM call (#3769). `scripts/native_vs_learned_reevaluate.py` writes one row per unit to `transcoder-baseline-reevaluated.jsonl`. Live latents pass 36 of 40, and positive poles pass 21 of 40 (Fisher p = 3.9e-4). With the dead draws counted, latents pass 36 of 61 (p = 0.54). Two verdicts changed:
+
+- **L6/F502**, VERIFIED to NEEDS_REVISION. Since protocol 0.9, the confound baseline includes probe length. "Active if the probe has at least 13 tokens" explains its probes as well as its explanation does, at a balanced accuracy of 0.90.
+- **L3/N47+**, NEEDS_REVISION to VERIFIED. Its explanation ties the baseline of token identity, at 0.91. Since protocol 0.8, a tie passes.
+
+The six floor cases still fail.
+
 ## Label corrections
 
 Each fix went to the reviewer that wrote the probe, before the review ran. In the full run, corrections fell into four kinds:
