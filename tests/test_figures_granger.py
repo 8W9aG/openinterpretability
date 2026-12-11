@@ -12,6 +12,9 @@ B = "EleutherAI--pythia-70m/L2/N9-negative"
 TABLE = [[[0, 0], [10, 2], [10, 0]],
          [[10, 1], [0, 0], [10, 0]],
          [[10, 0], [10, 0], [20, 4]]]  # fmt: skip
+KEPT = [[[0, 0], [10, 1], [10, 0]],
+        [[10, 0], [0, 0], [10, 0]],
+        [[10, 0], [10, 0], [20, 0]]]  # fmt: skip
 
 
 def _rows() -> list[dict]:
@@ -19,7 +22,10 @@ def _rows() -> list[dict]:
     return [
         {"table": "setup"},
         {"series": "mean", "table": "structure", "by_layer": [[[1, 1]]]},
-        {"series": "top", "table": "structure", "by_layer": TABLE},
+        {"series": "top", "table": "structure", "links_from": "found", "by_layer": TABLE,
+         "order_p": 0.0123},
+        {"series": "top", "table": "structure", "links_from": "kept", "by_layer": KEPT,
+         "order_p": 0.5},
         {"series": "top", "table": "null", "kind": "shift", "draws": 4, "observed": 7,
          "max": 3, "p_value": 0.2, "counts": [0, 1, 3, 3]},
         {"series": "top", "table": "null", "kind": "shuffle", "draws": 4, "observed": 7,
@@ -83,7 +89,8 @@ def test_span_pads_a_tenth_and_a_flat_series_by_one():
 
 def test_main_keeps_the_top_series_and_rows_with_no_series():
     rows = _rows()
-    assert [r["by_layer"] for r in fg._main(rows, "structure")] == [TABLE]
+    assert [r["by_layer"] for r in fg._main(rows, "structure")] == [TABLE, KEPT]
+    assert fg._structure(rows, "kept")["by_layer"] == KEPT
     assert fg._main(rows, "setup") == [{"table": "setup"}]
 
 
@@ -92,8 +99,9 @@ def test_layers_shades_each_cell_by_its_rate():
     assert "Links point up the layers at 2.0 times" in svg
     assert 'fill-opacity="1.00"' in svg  # the highest rate, 4 of 20
     assert 'fill-opacity="0.54"' in svg  # 2 of 10: half the highest rate
-    assert svg.count('class="fc1"') == 3  # the cells with a link
-    assert "7 links in all" in svg
+    assert svg.count('class="fc1"') == 3 + 1  # the cells with a link, in the two tables
+    assert "All links (7)" in svg and "Conditioned links (1)" in svg
+    assert "p = 0.0123" in svg and "p = 0.5000" in svg
 
 
 def test_nulls_draw_each_draw_and_the_observed_count():

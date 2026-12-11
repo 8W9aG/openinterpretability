@@ -25,6 +25,7 @@ Benjamini–Hochberg.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import sys
@@ -44,6 +45,7 @@ MAX_LAG = 4  # the largest lag order that BIC can choose
 FDR = 0.05  # Benjamini–Hochberg's false discovery rate
 NULL_DRAWS = 100  # draws for each null, on the main series only (19 s per draw at 693 poles)
 SEED = 4588
+PERMUTATIONS = 5000  # for the layer-order test and the wiring test
 SHIFT_MARGIN = 10  # a circular shift moves the series by at least this many checkpoints
 SERIES = ("top", "mean")  # the two scalars per pole and step; "top" is the main one
 
@@ -292,34 +294,85 @@ def circular_shift(x: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     return np.roll(x, int(rng.integers(SHIFT_MARGIN, x.size - SHIFT_MARGIN + 1)))
 
 
-def null_counts(series: np.ndarray, kind: str, draws: int, seed: int = SEED) -> list[int]:
-    """The number of BH discoveries in each draw of a null.
+def null_draw(series: np.ndarray, kind: str, draw: int, seed: int = SEED) -> int:
+    """The number of BH discoveries in one draw of a null.
 
-    In each draw, every cause is replaced by a circular shift of itself (``kind="shift"``) or
-    by a random permutation of its values (``kind="shuffle"``). The effects stay as they are.
+    Every cause is replaced by a circular shift of itself (``kind="shift"``) or by a random
+    permutation of its values (``kind="shuffle"``). The effects stay as they are. Each draw
+    has its own generator, seeded by ``(seed, draw)``, so that a draw gives the same count in
+    any order and in any process.
+
+    Args:
+        series: Stationary series, shape (m, n).
+        kind: ``"shift"`` or ``"shuffle"``.
+        draw: Index of the draw.
+        seed: Seed of the random generators.
+    """
+    rng = np.random.default_rng([seed, draw])
+    m = series.shape[0]
+    if kind == "shift":
+        fake = np.stack([circular_shift(row, rng) for row in series])
+    else:
+        fake = np.stack([rng.permutation(row) for row in series])
+    pvalues = np.full((m, m), np.nan)
+    for b in range(m):
+        others = np.array([a for a in range(m) if a != b])
+        pvalues[others, b], _ = granger(fake[others], series[b])
+    return int(bh(pvalues).sum())
+
+
+def null_counts(
+    series: np.ndarray,
+    kind: str,
+    draws: int,
+    seed: int = SEED,
+    cache: Path | None = None,
+    jobs: int = 1,
+) -> list[int]:
+    """The number of BH discoveries in each draw of a null, in the order of the draws.
+
+    With ``cache``, each finished draw is appended to that JSONL file as it ends, and the
+    draws that the file already holds for this kind, seed and series are not run again. A
+    crash then loses only the draws that were running. A hash of ``series`` names the series
+    in the file, so that draws from other data are never used.
 
     Args:
         series: Stationary series, shape (m, n).
         kind: ``"shift"`` or ``"shuffle"``.
         draws: Number of draws.
-        seed: Seed of the random generator.
+        seed: Seed of the random generators.
+        cache: JSONL file of finished draws, or None for no cache.
+        jobs: Number of processes that run the draws.
     """
     if kind not in ("shift", "shuffle"):
         raise ValueError(f"unknown null {kind!r}: use 'shift' or 'shuffle'")
-    rng = np.random.default_rng(seed)
-    m = series.shape[0]
-    counts = []
-    for _ in range(draws):
-        if kind == "shift":
-            fake = np.stack([circular_shift(row, rng) for row in series])
-        else:
-            fake = np.stack([rng.permutation(row) for row in series])
-        pvalues = np.full((m, m), np.nan)
-        for b in range(m):
-            others = np.array([a for a in range(m) if a != b])
-            pvalues[others, b], _ = granger(fake[others], series[b])
-        counts.append(int(bh(pvalues).sum()))
-    return counts
+    data = hashlib.sha256(np.ascontiguousarray(series, dtype=np.float64).tobytes()).hexdigest()
+    done = {}
+    if cache is not None and cache.exists():
+        for line in cache.read_text().splitlines():
+            row = json.loads(line)
+            if (row["kind"], row["seed"], row["data"]) == (kind, seed, data[:16]):
+                done[row["draw"]] = row["count"]
+
+    def keep(draw, count):
+        done[draw] = count
+        if cache is not None:
+            with cache.open("a") as f:
+                f.write(json.dumps({"kind": kind, "seed": seed, "data": data[:16],
+                                    "draw": draw, "count": count}) + "\n")  # fmt: skip
+
+    todo = [d for d in range(draws) if d not in done]
+    if jobs > 1 and len(todo) > 1:  # pragma: no cover - worker processes hide coverage
+        from concurrent.futures import ProcessPoolExecutor, as_completed
+
+        with ProcessPoolExecutor(jobs) as pool:
+            futures = {pool.submit(null_draw, series, kind, d, seed): d for d in todo}
+            for future in as_completed(futures):
+                keep(futures[future], future.result())
+    else:
+        for d in todo:
+            keep(d, null_draw(series, kind, d, seed))
+    return [done[d] for d in range(draws)]
 
 
 def zscore(x: np.ndarray) -> np.ndarray:
@@ -571,18 +624,21 @@ def measure(wiki_dir, corpus, windows, window_tokens, device, steps, out):  # pr
         click.echo(f"step {step}: loss {rows[-1]['loss']:.4f}")
 
 
-def load_series(path: Path, kind: str = "top") -> tuple[list[str], list[int], np.ndarray, np.ndarray]:
+def load_series(
+    path: Path, kind: str = "top", start: int = 0
+) -> tuple[list[str], list[int], np.ndarray, np.ndarray]:
     """The poles, steps, series and loss in a ``measure`` file.
 
     Args:
         path: The file that ``measure`` wrote.
         kind: Which series, one of :data:`SERIES`.
+        start: The first step to keep. The steps before it are left out.
 
     Returns:
         The slugs, the steps, the series (poles × steps) and the loss at each step.
     """
     rows = [json.loads(line) for line in path.read_text().splitlines()]
-    steps = sorted({r["step"] for r in rows if r["table"] == "loss"})
+    steps = sorted({r["step"] for r in rows if r["table"] == "loss" and r["step"] >= start})
     slugs = [r["slug"] for r in rows if r["table"] == "top"]
     value = {(r["slug"], r["step"]): r[kind] for r in rows if r["table"] == "pole"}
     loss = {r["step"]: r["loss"] for r in rows if r["table"] == "loss"}
@@ -591,7 +647,12 @@ def load_series(path: Path, kind: str = "top") -> tuple[list[str], list[int], np
 
 
 def analyse_series(
-    slugs: list[str], series: np.ndarray, loss: np.ndarray, draws: int
+    slugs: list[str],
+    series: np.ndarray,
+    loss: np.ndarray,
+    draws: int,
+    cache: Path | None = None,
+    jobs: int = 1,
 ) -> tuple[list[dict], dict]:
     """The Granger rows for one kind of series, and the tested arrays for later use.
 
@@ -600,6 +661,8 @@ def analyse_series(
         series: Levels, poles × steps.
         loss: Loss at each step.
         draws: Draws for each null; 0 for none.
+        cache: JSONL file of finished null draws; see :func:`null_counts`.
+        jobs: Number of processes that run the null draws.
 
     Returns:
         The summary rows, and a dict with the kept slugs, the p-values and the discoveries.
@@ -637,7 +700,7 @@ def analyse_series(
          "kept_given_both": int((bh(by_both) & found).sum())},
     ]  # fmt: skip
     for kind in ("shift", "shuffle") if draws else ():
-        counts = null_counts(diff, kind, draws)
+        counts = null_counts(diff, kind, draws, cache=cache, jobs=jobs)
         rows.append({
             "table": "null", "kind": kind, "draws": draws, "observed": int(found.sum()),
             "mean": round(float(np.mean(counts)), 3), "p95": float(np.percentile(counts, 95)),
@@ -716,7 +779,12 @@ def link_rows(tested: dict, cos: dict) -> list[dict]:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--draws", default=NULL_DRAWS, show_default=True, help="Draws for each null.")
 @click.option("--no-wiring", is_flag=True, help="Skip the wiring, which loads the model.")
-def analyse(series, out, draws, no_wiring):  # pragma: no cover
+@click.option("--from-step", default=0, show_default=True,
+              help="Leave out the steps before this one, such as the steps before the loss settles.")
+@click.option("--permutations", default=PERMUTATIONS, show_default=True,
+              help="Permutations for the layer-order test and the wiring test.")
+@click.option("--jobs", default=1, show_default=True, help="Processes for the null draws.")
+def analyse(series, out, draws, no_wiring, from_step, permutations, jobs):  # pragma: no cover
     """Write the Granger tests, the nulls and the structure of the links to ``--out``.
 
     Args:
@@ -724,16 +792,24 @@ def analyse(series, out, draws, no_wiring):  # pragma: no cover
         out: JSONL file path to write the result rows to.
         draws: Draws for each null.
         no_wiring: Skip the comparison with the wiring.
+        from_step: First step to keep.
+        permutations: Permutations for the layer-order test and the wiring test.
+        jobs: Processes for the null draws. The finished draws go to ``<out>.draws.jsonl``,
+            so that a run that stops can start again where it stopped.
     """
+    cache = out.with_suffix(".draws.jsonl")
     rows = []
     tested = {}
     for kind in SERIES:
-        slugs, steps, values, loss = load_series(series, kind)
-        got, tested[kind] = analyse_series(slugs, values, loss, draws if kind == "top" else 0)
+        slugs, steps, values, loss = load_series(series, kind, from_step)
+        got, tested[kind] = analyse_series(
+            slugs, values, loss, draws if kind == "top" else 0, cache, jobs
+        )
         rows += [{"series": kind, **r} for r in got]
         click.echo(f"{kind}: {got[1]['links']} links of {got[1]['pairs']} pairs")
     rows.insert(0, {"table": "setup", "steps": [steps[0], steps[-1], len(steps)],
-                    "draws": draws, "seed": SEED, "top": TOP})  # fmt: skip
+                    "draws": draws, "permutations": permutations, "seed": SEED,
+                    "top": TOP})  # fmt: skip
     rows += [{"table": "series", "step": t, "loss": float(x)} for t, x in zip(steps, loss)]
     main = tested["top"]
     cos = {}
@@ -746,7 +822,7 @@ def analyse(series, out, draws, no_wiring):  # pragma: no cover
         w_out = {i: l.mlp.dense_4h_to_h.weight.detach().numpy() for i, l in enumerate(layers)}
         cos = wiring(main["slugs"], w_in, w_out)
         for key in ("found", "kept"):
-            rows += [{"series": "top", **r} for r in structure_rows(main, cos, draws * 50, key)]
+            rows += [{"series": "top", **r} for r in structure_rows(main, cos, permutations, key)]
     rows += [{"series": "top", **r} for r in link_rows(main, cos)]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))

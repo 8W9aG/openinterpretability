@@ -6,7 +6,7 @@ from figure_svg import Figure, Panel, number
 CYCLE = "12s"
 HOLD_FROM = 85  # percent of the cycle after which the moving marks rest on the last step
 FRAME_EVERY = 4  # draw every fourth checkpoint as a frame, so the CSS stays small
-CELL = 52  # side of one cell of the layer table, in pixels
+CELL = 46  # side of one cell of the layer table, in pixels
 
 
 def _main(rows: list[dict], table: str) -> list[dict]:
@@ -73,38 +73,35 @@ def short(slug: str) -> str:
     return f"layer {layer[1:]}, neuron {neuron[1:]}, {sign} pole"
 
 
-def layers(rows: list[dict]) -> Figure:
-    """The link rate for each cause layer and effect layer, as a shaded table.
+def _structure(rows: list[dict], key: str) -> dict:
+    """The structure row of the main series for one set of links.
 
     Args:
         rows: Result rows of the paper.
+        key: ``"found"`` for the plain test's links, ``"kept"`` for the conditioned test's.
     """
-    structure = _main(rows, "structure")[0]
-    table = structure["by_layer"]
+    return next(r for r in _main(rows, "structure") if r.get("links_from", "found") == key)
+
+
+def _table(fig: Figure, left: float, top_y: float, table: list, head: str) -> None:
+    """One shaded table of links by cause layer (row) and effect layer (column).
+
+    Each cell gives its links, and its shade gives its rate, scaled to the table's highest.
+
+    Args:
+        fig: Figure to draw on.
+        left: Pixel of the table's left side.
+        top_y: Pixel of the table's top.
+        table: ``[pairs, links]`` by cause layer, then effect layer.
+        head: The table's name, above it.
+    """
     share = rates(table)
-    links = sum(c[1] for row in table for c in row)
-    up = _order_rate(table, lambda i, j: i < j)
-    down = _order_rate(table, lambda i, j: i > j)
-    same = _order_rate(table, lambda i, j: i == j)
     top = max(v for row in share for v in row if v is not None) or 1.0
-    fig = Figure(
-        [_layer_title(up, down)],
-        [
-            "The Granger links among the ordered pairs of Pythia-70m poles, by the layer of the",
-            f"cause (row) and the layer of the effect (column). {links:,} links in all.",
-            f"Links per 10,000 pairs: up the layers {_per(up)}, in one layer {_per(same)},",
-            f"down the layers {_per(down)}. Each cell gives its links; its shade gives its rate.",
-        ],
-        f"A six by six table of links by cause layer and effect layer. Per 10,000 pairs, pairs "
-        f"whose cause is in a lower layer give {_per(up)} links, pairs in one layer {_per(same)} "
-        f"and pairs whose cause is in a higher layer {_per(down)}.",
-    )  # fmt: skip
-    left, top_y = 230, fig.body_top + 40
-    fig.text(left + CELL * len(table) / 2, top_y - 22, "layer of the effect", "head", "middle")
-    fig.text(left - 34, top_y + CELL * len(table) / 2, "layer of the cause", "head", "end")
+    fig.text(left, top_y - 30, head, "head")
+    fig.text(left + CELL * len(table) / 2, top_y - 14, "layer of the effect", "small", "middle")
     for i, row in enumerate(share):
-        fig.text(left - 10, top_y + CELL * i + CELL / 2 + 4, str(i), "small", "end")
-        fig.text(left + CELL * i + CELL / 2, top_y - 6, str(i), "small", "middle")
+        fig.text(left - 8, top_y + CELL * i + CELL / 2 + 4, str(i), "small", "end")
+        fig.text(left + CELL * i + CELL / 2, top_y - 3, str(i), "small", "middle")
         for j, value in enumerate(row):
             x, y = left + CELL * j, top_y + CELL * i
             fig.bar(x + 1, y + 1, CELL - 2, CELL - 2, "fwash")
@@ -115,9 +112,47 @@ def layers(rows: list[dict]) -> Figure:
                 )  # fmt: skip
             label = "" if value is None else f"{table[i][j][1]:,}"
             fig.text(x + CELL / 2, y + CELL / 2 + 4, label, "ink" if value else "small", "middle")
-    fig.text(left + CELL * len(table) + 14, top_y + 12, "links in", "small")
-    fig.text(left + CELL * len(table) + 14, top_y + 28, "each cell", "small")
-    fig.bottom = top_y + CELL * len(table) + 4
+    fig.text(left - 26, top_y + CELL * len(table) / 2, "cause", "small", "end")
+
+
+def layers(rows: list[dict]) -> Figure:
+    """The links of the plain test and of the conditioned test, by cause layer and effect layer.
+
+    Args:
+        rows: Result rows of the paper.
+    """
+    found, kept = (_structure(rows, key) for key in ("found", "kept"))
+    rate = {}
+    for name, row in (("found", found), ("kept", kept)):
+        table = row["by_layer"]
+        rate[name] = {
+            "up": _order_rate(table, lambda i, j: i < j),
+            "down": _order_rate(table, lambda i, j: i > j),
+            "same": _order_rate(table, lambda i, j: i == j),
+            "links": sum(c[1] for line in table for c in line),
+        }  # fmt: skip
+    f, k = rate["found"], rate["kept"]
+    fig = Figure(
+        [_layer_title(f["up"], f["down"])],
+        [
+            "Granger links among the ordered pairs of Pythia-70m poles, by the layer of the cause",
+            "(row) and of the effect (column). Each cell gives its links, and its shade its rate.",
+            f"Left: all {f['links']:,} links. Per 10,000 pairs: {_per(f['up'])} up the layers, "
+            f"{_per(f['same'])} in one layer,",
+            f"{_per(f['down'])} down (layer-order p = {number(found['order_p'], 4)}). Right: the "
+            f"{k['links']:,} links that remain when the test",
+            "also conditions on the loss and on the mean of the other poles "
+            f"(p = {number(kept['order_p'], 4)}).",
+        ],
+        f"Two six by six tables of links by cause layer and effect layer. Of all {f['links']:,} "
+        f"links, per 10,000 pairs, {_per(f['up'])} point up the layers, {_per(f['same'])} stay "
+        f"in one layer and {_per(f['down'])} point down. {k['links']:,} links remain under the "
+        f"conditioned test.",
+    )  # fmt: skip
+    top_y = fig.body_top + 44
+    _table(fig, 70, top_y, found["by_layer"], f"All links ({f['links']:,})")
+    _table(fig, 70 + CELL * 6 + 90, top_y, kept["by_layer"], f"Conditioned links ({k['links']:,})")
+    fig.bottom = top_y + CELL * 6 + 4
     return fig
 
 

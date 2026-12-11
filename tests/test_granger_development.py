@@ -134,6 +134,30 @@ def test_null_counts_finds_few_links_once_the_alignment_is_broken():
         gd.null_counts(series, "flip", draws=1)
 
 
+def test_null_counts_resume_from_the_cache_and_skip_draws_of_other_data(tmp_path):
+    a, b, c = _planted(n=60)
+    series = np.stack([a, b, c])
+    cache = tmp_path / "draws.jsonl"
+    plain = gd.null_counts(series, "shift", draws=4)
+    assert plain == [gd.null_draw(series, "shift", d) for d in range(4)]
+    assert gd.null_counts(series, "shift", draws=4, cache=cache) == plain
+    lines = cache.read_text().splitlines()
+    assert len(lines) == 4
+    # A crash after two draws: the run starts again and adds only the two missing draws.
+    cache.write_text("\n".join(lines[:2]) + "\n")
+    assert gd.null_counts(series, "shift", draws=4, cache=cache) == plain
+    assert len(cache.read_text().splitlines()) == 4
+    # A false count in the cache is used, which shows that the draw is not run again.
+    rows = [json.loads(line) for line in cache.read_text().splitlines()]
+    rows[0]["count"] = 99
+    cache.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert gd.null_counts(series, "shift", draws=4, cache=cache)[rows[0]["draw"]] == 99
+    # Other data, another kind and another seed do not use those draws.
+    assert 99 not in gd.null_counts(series * 2.0, "shift", draws=4, cache=cache)
+    assert 99 not in gd.null_counts(series, "shuffle", draws=4, cache=cache)
+    assert 99 not in gd.null_counts(series, "shift", draws=4, seed=1, cache=cache)
+
+
 def test_zscore_and_mean_of_others():
     x = np.array([[1.0, 2, 3], [2.0, 4, 6], [3.0, 2, 1]])
     z = gd.zscore(x)
@@ -189,6 +213,9 @@ def test_done_steps_and_load_series(tmp_path):
     slugs, steps, series, loss = gd.load_series(path, "mean")
     assert slugs == ["m/L0/N1-positive", "m/L1/N2-positive"] and steps == [1000, 2000, 3000]
     assert series.tolist() == [[0.5, 1.0, 1.5], [2.0, 2.5, 3.0]] and loss.tolist() == [3, 2.5, 2]
+    _, late, series, loss = gd.load_series(path, "mean", start=2000)
+    assert late == [2000, 3000] and series.tolist() == [[1.0, 1.5], [2.5, 3.0]]
+    assert loss.tolist() == [2.5, 2]
 
 
 def test_analyse_series_finds_the_planted_link_and_drops_a_constant_pole():
