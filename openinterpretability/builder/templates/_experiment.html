@@ -436,24 +436,7 @@
         {% call read_more() %}<p>Ranked by the 95% lower bound of co-activation lift: how much more often a pole fires when this one does, with chance coincidences discounted. ρ ranks the values, so heavy tails don't sway it.</p>{% endcall %}
       </div>
       {% endif %}
-      {% if ja %}
-      <div>
-        <h4 class="mb-2 text-sm font-medium">Joint ablation</h4>
-        <dl class="grid grid-cols-2 gap-1 text-sm">
-          <dt class="text-slate-500">Partners</dt><dd class="font-mono text-xs">{% for p in ja.partners %}N{{ p }}{{ ', ' if not loop.last }}{% endfor %}</dd>
-          <dt class="text-slate-500">KL pole alone</dt><dd class="font-mono text-xs">{{ "%.2e" | format(ja.kl_single) }}</dd>
-          <dt class="text-slate-500">KL partners</dt><dd class="font-mono text-xs">{{ "%.2e" | format(ja.kl_partners) }}</dd>
-          <dt class="text-slate-500">KL together</dt><dd class="font-mono text-xs">{{ "%.2e" | format(ja.kl_joint) }}</dd>
-          <dt class="text-slate-500" title="(KL together − KL partners) / KL pole alone">Redundancy ratio</dt><dd class="font-mono text-xs">{{ ja.redundancy_ratio | num(2) }}</dd>
-        </dl>
-        <p class="mt-2 text-xs text-slate-500">
-          {% if ja.redundancy_ratio is none %}The pole alone has no measurable effect.
-          {% elif ja.redundancy_ratio > 1.5 %}The pole matters more once its partners are removed: likely redundancy.
-          {% elif ja.redundancy_ratio < 0.5 %}With the partners already removed, also removing this pole adds little: its effect overlaps with theirs (a shared pathway).
-          {% else %}The partners don't change the pole's effect much.{% endif %}
-        </p>
-      </div>
-      {% endif %}
+      {% include "_joint_ablation.html" %}
     </div>
   </div>{% endcall %}
   {% endif %}

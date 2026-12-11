@@ -340,7 +340,7 @@ def test_experiment_row_and_standing_columns_populate_every_optional_section(rec
             confound_baseline="token",
             confound_baseline_accuracy=0.55,
         ),
-        joint_ablation=NS(redundancy_ratio=0.35),
+        joint_ablation=NS(redundancy_ratio=0.35, interaction=0.07, additive_ratio=1.6),
         explanation_scores=NS(
             detection=NS(balanced_accuracy=0.88),
             fuzzing=NS(balanced_accuracy=0.77),
@@ -401,6 +401,7 @@ def test_experiment_row_and_standing_columns_populate_every_optional_section(rec
         row["top_partner_spearman"],
     ) == (42, "negative", 2.5, 0.8)
     assert row["redundancy_ratio"] == 0.35
+    assert (row["joint_interaction"], row["joint_additive_ratio"]) == (0.07, 1.6)
     assert (
         row["jacobian_promoted"],
         row["logit_promoted"],

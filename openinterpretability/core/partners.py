@@ -35,6 +35,11 @@ class CorrelatedNeuron(StrictModel):
     top_tokens: list[str] = Field(default_factory=list, max_length=5)
 
 
+# An interaction under this share of the pole's own effect is near zero. Then the two
+# effects nearly add. docs/analyses/joint-ablation-contrast.md fixed it before its run.
+INTERACTION_NEAR_ZERO = 0.1
+
+
 class JointAblation(StrictModel):
     """Next-token KL when ablating the pole, its correlated partners, or both.
 
@@ -43,6 +48,14 @@ class JointAblation(StrictModel):
     Two logit changes that only add give a ratio above 1 when they point the same way.
     They give a ratio below 1 when they point opposite ways
     (``docs/analyses/joint-ablation-contrast.md``).
+
+    ``interaction`` separates the two (#12330). It is Σ‖T‖ / Σ‖a‖ over every token, with
+    T = Y(both) − Y(pole) − Y(partners) + Y(clean) and a = Y(pole) − Y(clean). Y is the
+    log-probabilities, centred over the vocabulary. T is zero when the two effects only
+    add. ``additive_ratio`` = 1 + 2·aᵀFb / aᵀFa, with b = Y(partners) − Y(clean) and F the
+    Fisher matrix of the clean softmax. It is the ratio that two effects that only add
+    give, to second order. Both are ``None`` with no partners, when the pole has no
+    effect, and in records from before #12330.
     """
 
     partners: list[int]
@@ -50,3 +63,18 @@ class JointAblation(StrictModel):
     kl_partners: float = Field(ge=0.0)
     kl_joint: float = Field(ge=0.0)
     redundancy_ratio: float | None = None
+    interaction: float | None = Field(default=None, ge=0.0)
+    additive_ratio: float | None = None
+
+    @property
+    def nearly_additive(self) -> bool:
+        """Whether the interaction is known and under :data:`INTERACTION_NEAR_ZERO`.
+
+        Examples:
+            >>> kls = {"partners": [1], "kl_single": 0.1, "kl_partners": 0.1, "kl_joint": 0.3}
+            >>> JointAblation(**kls, interaction=0.05).nearly_additive
+            True
+            >>> JointAblation(**kls).nearly_additive  # a record from before #12330
+            False
+        """
+        return self.interaction is not None and self.interaction < INTERACTION_NEAR_ZERO

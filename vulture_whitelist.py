@@ -101,6 +101,7 @@ _._prompts_differ  # unused method (openinterpretability/core/schemas.py:107)
 _._one_text_per_multiple  # unused method (openinterpretability/core/steering.py:41)
 
 # Read only by Jinja templates, which vulture can't see.
+_.nearly_additive  # unused property (openinterpretability/core/partners.py:69)
 _.role_rows  # unused property (openinterpretability/builder/agents.py:102)
 _.other_spellings  # unused property (openinterpretability/builder/agents.py:112)
 CHART_TEXT_PX  # every chart's text size, read by the chart macro in _macros.html (#5660)
@@ -116,6 +117,8 @@ _.overshoot  # unused property (openinterpretability/core/explanation_records.py
 has_page  # Pending.has_page, read by pending_table in _macros.html (#6659)
 
 # Dataclass and Pydantic fields, read from JSON, by templates or by keyword; and settings that libraries read.
+redundancy_ratio  # unused variable (openinterpretability/core/partners.py:65)
+additive_ratio  # unused variable (openinterpretability/core/partners.py:67)
 coverage_caution  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 coverage_detail  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
 heads_kept  # unused variable (openinterpretability/core/explanation_records.py: read by explanation.html, #4777)
