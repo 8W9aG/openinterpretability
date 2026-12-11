@@ -25,6 +25,12 @@
     "social-holding.png"
    ]
   },
+  "late": {
+   "sha256": "916c1d17ce81382f788dfd35201817be166ae7dccc71f8cbf8e98bcac4dcf996",
+   "files": [
+    "social-late.png"
+   ]
+  },
   "savings": {
    "sha256": "9f408c53a7dc3bf589fa8732df6b2f857afa2510a2c1edef678ba7fa60402bff",
    "files": [

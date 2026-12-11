@@ -22,6 +22,12 @@
     intermediate checkpoint. A second, independent set of test prompts repeats 11 of the 16
     failures of the 8 explanations that it passes at the final step, so most are not noise.
   media: [savings]
+- section: Do the late changes come in jumps?
+  text: >-
+    Read every 8,000 steps from step 64,000, the poles drift steadily, with no jumps. But
+    14 of the 60 explanations that hold at steps 64,000, 128,000 and 143,000 fail between
+    them, 26 of their 32 failures by one test prompt.
+  media: [late]
 - section: Do the layers lose plasticity?
   text: >-
     Over whole layers, the deeper layers lose effective rank after the loss settles: layer 5
