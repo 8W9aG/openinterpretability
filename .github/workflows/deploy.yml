@@ -9,10 +9,12 @@ name: Deploy
 # and through labinacan.config, which names its command. With no R2 bucket set
 # (vars.R2_BUCKET), the job builds the site and stops: it syncs and posts nothing.
 #
-# A push deploys at once. A merge by the auto-merge bot uses the workflow token, which
-# starts no workflow, so it gets no push run (issue #3989). The schedule catches those:
-# every 30 minutes it deploys if main moved since the last successful deploy, and else
-# skips. GitHub runs schedules on a best-effort basis, so a tick can be late.
+# A push deploys at once. auto-merge.yml turns auto-merge on with LEDGER_TOKEN, so a bot
+# merge is a push by the maintainer and deploys at once too (#12286). When that token is
+# missing or refused, the workflow token turns auto-merge on, and its merge starts no
+# workflow (#3989). The schedule catches those: every 30 minutes it deploys if main moved
+# since the last successful deploy, and else skips. GitHub runs schedules on a best-effort
+# basis, and it can skip them for hours, so they are only the fallback.
 #
 # A published GitHub release deploys at once too (#5196). The release PR merges by the
 # bot, so it gets no push run, and the schedule left the site stale for up to an hour

@@ -14,6 +14,12 @@ name: Auto-merge
 # left for a human, and auto-merge is turned off if an earlier push had turned it on.
 # This file holds no value of a project (#6992).
 #
+# GitHub merges as the account that turned auto-merge on. A merge by the workflow token
+# starts no workflow, so it gets no push run of the deploy (#3989, #12286). So this file
+# turns auto-merge on with the LEDGER_TOKEN secret, a token of the maintainer, when it is
+# set. If it is not set, or GitHub refuses it, the workflow token turns auto-merge on, and
+# the schedules in deploy.yml and github-wiki.yml publish the merge later.
+#
 # pull_request_target runs this file from main with a write token, also for fork PRs, so
 # it must never check out or run the PR's code: it reads the PR's file list through the
 # API and nothing else. Same rule as land-experiment's step 6.
@@ -91,20 +97,40 @@ jobs:
           echo "So auto-merge stays off."
           exit 1
       - name: Auto-merge if the maintainer opened it, or it only adds files the rule accepts
+        env:
+          # Only enable_auto uses this token. The rule's Python runs without it.
+          LEDGER_TOKEN: ${{ secrets.LEDGER_TOKEN }}
         run: |
           set -euo pipefail
+          # Turns auto-merge on, first with LEDGER_TOKEN, so that the merge starts push
+          # workflows. If that token is empty or GitHub refuses it, the workflow token does it.
+          enable_auto() {
+            if [ -n "${LEDGER_TOKEN:-}" ] && GH_TOKEN="$LEDGER_TOKEN" gh pr merge "$PR" \
+                --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"; then
+              echo "Auto-merge turned on with LEDGER_TOKEN: the merge starts push workflows." \
+                >> "$GITHUB_STEP_SUMMARY"
+              return 0
+            fi
+            if [ -n "${LEDGER_TOKEN:-}" ]; then
+              warning="GitHub refused LEDGER_TOKEN for auto-merge. The workflow token turns it on,"
+              echo "::warning::$warning so the merge starts no push workflow (#12286)."
+            fi
+            gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"
+            echo "Auto-merge turned on with the workflow token: the merge starts no push run." \
+              >> "$GITHUB_STEP_SUMMARY"
+          }
           # A fork's branch can be pushed by someone else, so only this repo's branches count.
           # The PR's author never changes, so the account that pushed must be the maintainer.
           if [ "$AUTHOR" = "$MAINTAINER" ] && [ "$SENDER" = "$MAINTAINER" ] \
             && [ "$HEAD_REPO" = "$REPO" ]; then
-            gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"
+            enable_auto
             echo "Auto-merge on: opened by $MAINTAINER." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           # Dependabot's updates, when Dependabot also pushed the head.
           if [ "$AUTHOR" = "$DEPENDABOT" ] && [ "$SENDER" = "$DEPENDABOT" ] \
             && [ "$HEAD_REPO" = "$REPO" ]; then
-            gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"
+            enable_auto
             echo "Auto-merge on: a Dependabot update." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -126,7 +152,7 @@ jobs:
             echo "the project has no auto_merge_rule" >> outside.txt
           fi
           if [ -s files.txt ] && [ ! -s changed.txt ] && [ ! -s outside.txt ] \
-            && ! python3 - files.txt > outside.txt <<'PY'
+            && ! env -u LEDGER_TOKEN python3 - files.txt > outside.txt <<'PY'
           import importlib.util
           import os
           import sys
@@ -142,7 +168,7 @@ jobs:
           PY
           then
             # --match-head-commit: never auto-merge a commit whose files weren't listed.
-            gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"
+            enable_auto
             echo "Auto-merge on: it only adds files the rule accepts." >> "$GITHUB_STEP_SUMMARY"
           else
             if [ "$(gh pr view "$PR" --repo "$REPO" --json autoMergeRequest \
