@@ -26,6 +26,9 @@ CLAIM = HypothesisDraft(explanation="fires on b", activating_tokens=["b"],
                         mechanism="retrospective", counterfactuals=[PAIR] * 3)  # fmt: skip
 
 
+REAL_JEV_CHECKER = lp.jev_checker  # saved before the autouse fixture stubs it
+
+
 def _texts(tag: str, n: int) -> str:
     return json.dumps({"readings": ["r"], "texts": [f"{tag}{i}" for i in range(n)]})
 
@@ -279,3 +282,97 @@ def test_a_draft_is_measured_on_the_scans_unit(tmp_path, monkeypatch):
     assert calls == [(("runner", evidence.identifier, ["e"], CLAIM),
                       {"head_profile": "h", "dictionary_profile": "d", "first_token_floor": False,
                        "superposition_profile": "s"})]  # fmt: skip
+
+
+def test_a_jev_report_asks_for_the_claim_once_more_before_the_refine_rounds(tmp_path):
+    path, answer = _prompt(tmp_path)
+    revised = CLAIM.model_copy(update={"explanation": "fires on b and c"})
+    model = Model(_texts("a", 30), _texts("b", 22), CLAIM.model_dump_json(),
+                  revised.model_dump_json())  # fmt: skip
+    checked, refined = [], []
+
+    def jev_check(claim):
+        checked.append(claim)
+        return "Unit fires, claim says inactive (too narrow, costs specificity): 1"
+
+    lp.propose(DEEPSEEK, path, model, lambda text: None,
+               lambda c: refined.append(c) or ("", 0), jev_check)  # fmt: skip
+    assert checked == [CLAIM] and refined == [revised]  # #12292
+    asked = model.bodies[3]["messages"][-1]["content"]
+    assert asked.startswith("Jev, a reader model, read your explanation")
+    assert "Unit fires, claim says inactive (too narrow, costs specificity): 1" in asked
+    assert answer.read_text() == revised.model_dump_json(indent=2) + "\n"
+    assert ExternalUsage.model_validate_json(usage_path(answer).read_text()).requests == 4
+
+
+def test_no_jev_report_asks_nothing_more(tmp_path):
+    path, _ = _prompt(tmp_path)
+    model = Model(_texts("a", 30), _texts("b", 22), CLAIM.model_dump_json())
+    lp.propose(DEEPSEEK, path, model, lambda text: None, lambda c: ("", 0), lambda c: None)
+    assert len(model.bodies) == 3
+
+
+def test_the_jev_checker_finds_nothing_without_a_key(tmp_path, monkeypatch):
+    from openinterpretability.agents import jev
+    from openinterpretability.core.exceptions import AgentError
+
+    def no_key():
+        raise AgentError("no key")
+
+    monkeypatch.setattr(jev, "api_key", no_key)
+    assert REAL_JEV_CHECKER(tmp_path / "missing.json")(CLAIM) is None  # never read
+
+
+def _checker(tmp_path, monkeypatch, report):
+    import click
+
+    from openinterpretability import cli, measure_disagreements
+    from openinterpretability.agents import jev
+    from openinterpretability.core.schemas import ScanEvidence
+
+    monkeypatch.setattr(jev, "api_key", lambda: "k")
+    monkeypatch.setattr(ScanEvidence, "model_validate_json",
+                        classmethod(lambda cls, text: SimpleNamespace(
+                            identifier=SimpleNamespace(model_name="m"))))  # fmt: skip
+    loads, seen = [], []
+    monkeypatch.setattr(cli, "_load_runner", lambda *a: loads.append(a) or "runner")
+
+    def disagreements(runner, evidence, claim, policy):
+        seen.append((runner, evidence.identifier.model_name, claim))
+        if report is None:
+            raise click.ClickException("--disagreements reads detector claims only.")
+        return report
+
+    monkeypatch.setattr(measure_disagreements, "disagreements_report", disagreements)
+    report_text = lambda r: f"REPORT {r['too_narrow_total']}"  # noqa: E731
+    monkeypatch.setattr(measure_disagreements, "format_disagreements", report_text)
+    evidence = tmp_path / "ev.json"
+    evidence.write_text("{}")
+    check = REAL_JEV_CHECKER(evidence)
+    return check(CLAIM), loads, seen
+
+
+@pytest.mark.parametrize(
+    ("report", "expected"),
+    [
+        ({"too_narrow_total": 2, "too_broad_total": 0}, "REPORT 2"),
+        ({"too_narrow_total": 0, "too_broad_total": 1}, "REPORT 0"),
+        ({"too_narrow_total": 0, "too_broad_total": 0}, None),
+        (None, None),  # an inverse claim: the check only advises
+    ],
+)
+def test_the_jev_checker_reports_only_disagreements(tmp_path, monkeypatch, report, expected):
+    found, loads, seen = _checker(tmp_path, monkeypatch, report)
+    assert found == expected
+    assert loads == [("m", "cpu", "float32")] and seen == [("runner", "m", CLAIM)]
+
+
+def test_the_default_jev_check_reads_the_evidence_next_to_the_prompt(tmp_path, monkeypatch):
+    path, _ = _prompt(tmp_path)
+    read = []
+    monkeypatch.setattr(
+        lp, "jev_checker", lambda evidence: read.append(evidence) or (lambda c: None)
+    )
+    model = Model(_texts("a", 30), _texts("b", 22), CLAIM.model_dump_json())
+    lp.propose(DEEPSEEK, path, model, lambda text: None, lambda c: ("", 0))
+    assert read == [tmp_path / lp.EVIDENCE]

@@ -47,6 +47,18 @@ text: name what fires, including weak and surprising classes, and name what stay
 general rule first, and don't list single words unless the unit is a word list. Put 20 to 30
 measured texts in self_checks, labelled by your explanation. Give 5 to 8 counterfactual pairs
 built from measured texts."""
+JEV = """Jev, a reader model, read your explanation and said what it predicts for each text below.
+The unit was then measured on each text. The texts come from the corpus, not from you, and the
+reviewer will write texts like them.
+
+{report}
+
+Revise the object so that the explanation predicts what the unit did:
+- Unit fires, claim says inactive: widen the explanation to cover the text, or name its class as
+  active. Never leave the text out.
+- Unit quiet, claim says active: narrow the explanation to what fires.
+Change the counterfactuals and self_checks to agree with the new explanation. Jev can misread an
+explanation. If yours already predicts what the unit did, make its wording plainer."""
 
 
 def texts_of(text: str, limits: tuple[int, int]) -> list[str]:
@@ -177,12 +189,94 @@ def refiner(evidence_file: Path) -> Callable[[HypothesisDraft], tuple[str, int]]
     return refine
 
 
+def jev_checker(evidence_file: Path) -> Callable[[HypothesisDraft], str | None]:
+    """A function that lists the mined texts where Jev's reading of a draft is wrong (#12292).
+
+    It runs the check of ``measure --disagreements`` (#9221). The unit is measured on near misses
+    from the corpus and on the draft's ``self_checks``, and Jev reads the explanation on each.
+
+    Args:
+        evidence_file: The scan's evidence.
+
+    Returns:
+        A function from a draft to the report of
+        :func:`.measure_disagreements.format_disagreements`. It gives None when nothing
+        disagrees, with no TypeSafe key, or when the check fails, because the check only advises.
+    """
+    import click
+
+    from openinterpretability.agents import jev
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.core.exceptions import AgentError
+    from openinterpretability.core.schemas import ReviewPolicy, ScanEvidence
+    from openinterpretability.measure_disagreements import (
+        disagreements_report,
+        format_disagreements,
+    )
+
+    try:
+        jev.api_key()
+    except AgentError:
+        return lambda _claim: None
+    evidence = ScanEvidence.model_validate_json(evidence_file.read_text())
+    runner = _load_runner(evidence.identifier.model_name, "cpu", "float32")
+
+    def check(claim: HypothesisDraft) -> str | None:
+        """Report where Jev's reading of ``claim`` and the unit disagree.
+
+        Args:
+            claim: The draft.
+
+        Returns:
+            The report, or None when there is nothing to revise.
+        """
+        try:
+            report = disagreements_report(runner, evidence, claim, ReviewPolicy())
+        except (AgentError, click.ClickException):  # an inverse claim, or Jev failed
+            return None
+        if not (report["too_narrow_total"] or report["too_broad_total"]):
+            return None
+        return format_disagreements(report)
+
+    return check
+
+
+def _improve(claim, ask, evidence: Path, refine=None, jev_check=None):
+    """Revise a first claim with Jev's report, then in the measured refine rounds.
+
+    Args:
+        claim: The first claim.
+        ask: Sends one message of the conversation and returns its checked answer.
+        evidence: The scan's evidence.
+        refine: Measures a draft (:func:`refiner`), or None for the scan's model.
+        jev_check: Reports Jev's disagreements (:func:`jev_checker`), or None for Jev's.
+
+    Returns:
+        The last claim.
+    """
+    from openinterpretability.agents.proposer import HypothesisDraft
+    from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
+
+    draft = HypothesisDraft.model_validate_json
+    jev_check = jev_check or jev_checker(evidence)
+    if report := jev_check(claim):  # the hard negatives a reviewer would find (#12292)
+        claim = ask(JEV.format(report=report), draft)
+    refine = refine or refiner(evidence)
+    for _ in range(REFINE_ROUNDS):  # unmeasured pairs failed the counterfactual gate (#10244)
+        feedback, failures = refine(claim)
+        if not failures:
+            break
+        claim = ask(feedback, draft)
+    return claim
+
+
 def propose(
     provider: Provider,
     prompt: Path,
     send: Callable[[Provider, dict], dict] | None = None,
     measure: Callable[[str], tuple[float, str] | None] | None = None,
     refine: Callable[[HypothesisDraft], tuple[str, int]] | None = None,
+    jev_check: Callable[[HypothesisDraft], str | None] | None = None,
 ) -> Path:
     """Have ``provider`` answer a proposer prompt, and write the hypothesis and its usage.
 
@@ -196,12 +290,13 @@ def propose(
         refine: Measures a draft (:func:`refiner`), by default on the scan's model. While it
             finds a failure, the claim is asked for again with the measurement, for up to
             ``REFINE_ROUNDS`` more calls.
+        jev_check: Lists the mined texts where Jev reads the claim wrongly (:func:`jev_checker`).
+            When it lists any, the claim is asked for once more, before the refine rounds.
 
     Returns:
         The hypothesis file.
     """
     from openinterpretability.agents.proposer import HypothesisDraft
-    from openinterpretability.agents.proposer_refine import REFINE_ROUNDS
     from openinterpretability.core.schemas import ReviewPolicy
 
     system, task, path = ask_direct.split_prompt(prompt.read_text())
@@ -228,12 +323,7 @@ def propose(
         rows = table(first, measure, line)
         second = ask(BREAK.format(table=rows), lambda t: texts_of(t, SECOND))
         claim = ask(WRITE.format(table=table(second, measure, line)), draft)
-        refine = refine or refiner(prompt.with_name(EVIDENCE))
-        for _ in range(REFINE_ROUNDS):  # unmeasured pairs failed the counterfactual gate (#10244)
-            feedback, failures = refine(claim)
-            if not failures:
-                break
-            claim = ask(feedback, draft)
+        claim = _improve(claim, ask, prompt.with_name(EVIDENCE), refine, jev_check)
     else:  # a mock review's revision: the prompt holds the draft and the measured probes
         claim = ask(task, draft)
     path.write_text(claim.model_dump_json(indent=2) + "\n")

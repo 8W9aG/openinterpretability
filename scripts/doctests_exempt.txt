@@ -114,3 +114,4 @@ openinterpretability/near_misses.py::window_vectors  needs the sentence encoder,
 openinterpretability/near_misses.py::mine  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
 openinterpretability/near_misses.py::scanned_texts  reads a corpus file and needs a tokenizer; tests/test_near_misses.py runs it on a temporary corpus
 openinterpretability/near_misses.py::with_near_misses  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
+openinterpretability/lean_proposer.py::jev_checker  loads the model and reads the TypeSafe key from .env; tests/test_lean_proposer.py runs it with both replaced

@@ -309,6 +309,18 @@ def _no_head_wait(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_jev_check(monkeypatch):
+    """Give the direct proposer a Jev check that finds nothing (#12292).
+
+    The real check loads the model and calls Jev with the TypeSafe key from ``.env``. The
+    tests of ``jev_checker`` call the function that they saved before this fixture ran.
+    """
+    monkeypatch.setattr(
+        "openinterpretability.lean_proposer.jev_checker", lambda path: lambda c: None
+    )
+
+
+@pytest.fixture(autouse=True)
 def _no_unit_rest(monkeypatch):
     """Record a failed unit's lock instead of pushing it to origin (#12273).
 

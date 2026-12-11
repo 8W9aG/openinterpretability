@@ -78,7 +78,7 @@ def test_the_notes_tell_the_driver_what_to_record():
         "uv run open-interpretability ask --provider muse --agent neuron-reviewer "
         "ex/review.prompt.md"
     )
-    assert both.title.startswith("Have muse review: its own Claude Code session answers ex/")
+    assert both.title.startswith("Have muse review ex/")
     assert _parallel_review_and_judges("ex", "muse").note == (
         "Run `ask` in the background and start both judges in the same turn. "
         "Record the model that `ask` prints as the reviewer."

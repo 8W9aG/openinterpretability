@@ -271,7 +271,10 @@ def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> 
 
 
 def _ask(agent: str, prompt: str, provider: str) -> Step:
-    """``agent`` answers ``prompt`` in its own Claude Code session under ``provider`` (#9215).
+    """``agent`` answers ``prompt`` under ``provider``, with API calls or in a session (#9215).
+
+    The loop's runner makes plain API calls (#9948, #10093), or with
+    ``--ask-session-proposer`` runs a Claude Code session for the proposer (#12292).
 
     Args:
         agent: The agent in ``.claude/agents/``.
@@ -283,7 +286,7 @@ def _ask(agent: str, prompt: str, provider: str) -> Step:
     """
     command = f"uv run open-interpretability ask --provider {provider} --agent {agent} {prompt}"
     return Step(
-        f"Have {provider} answer as `{agent}`: its own Claude Code session answers {prompt}",
+        f"Have {provider} answer {prompt} as `{agent}`",
         [command],
         "It prints `model: external/<id>`. Record that model as the proposer.",
     )
