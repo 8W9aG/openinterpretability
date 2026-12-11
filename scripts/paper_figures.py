@@ -19,6 +19,7 @@ import figures_default_on
 import figures_default_on_decoding
 import figures_depth
 import figures_development
+import figures_development_late
 import figures_dormant
 import figures_fisher_keep
 import figures_instruct_difference
@@ -119,6 +120,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             **figures_development.build(_rows("neuron-development")),
             "dormant.svg": figures_dormant.figure(
                 _rows("neuron-development", "results.dormant.jsonl")
+            ),
+            "late.svg": figures_development_late.figure(
+                _rows("neuron-development", "results.late.jsonl")
             ),
         },
         "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
