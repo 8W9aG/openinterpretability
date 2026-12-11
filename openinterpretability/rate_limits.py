@@ -8,7 +8,10 @@ from __future__ import annotations
 BACKOFF_MINUTES = (1, 5, 15)  # waits after a provider's rate or usage limit; then stop
 _LIMIT_WORDS = ("rate limit", "ratelimit", "usage limit", "429", "overloaded", "quota")
 NETWORK_BACKOFF_MINUTES = (1, 5, 15, 30, 60)  # waits while GitHub can't be reached; then stop
+GITHUB_UNAVAILABLE = "github is unavailable"
+"""The words of an error that a failed GitHub API call raises, such as an HTTP 504 (#12446)."""
 _NETWORK_WORDS = (
+    GITHUB_UNAVAILABLE,
     "could not read from remote repository",
     "and the repository exists",  # the last line of git's message, which a LoopError keeps
     "could not resolve host",
