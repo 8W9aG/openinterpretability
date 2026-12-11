@@ -84,6 +84,8 @@ openinterpretability/harness/probe_steering.py::residual_tests  runs a model's f
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
 openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
+openinterpretability/harness/steering_fluency.py::continuation_fluency  needs a model runner; tests/test_harness_steering.py runs it on the toy model
+openinterpretability/harness/steering_fluency.py::steering_fluency  needs a model runner; tests/test_harness_steering.py runs it through steering_samples on the toy model
 openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config

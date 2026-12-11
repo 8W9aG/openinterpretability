@@ -188,3 +188,74 @@ def test_control_rendered_on_both_pages(tmp_path, record):
     assert "matched random neuron (N7) clamped to the same value (seed 0)" in html
     assert ">0.125<" in html and ">0.062<" in html and ">0.250<" in html
     assert "Control ×4" in html and " ctl four" in html
+
+
+def fluency_samples(fluency):
+    return SteeringSamples.model_validate(control_samples().model_dump() | {"fluency": fluency})
+
+
+def test_one_fluency_per_multiple_and_none_is_positive():
+    from openinterpretability.core.steering import SteeringFluency
+
+    ok = {"baseline": -1.0, "ablated": None, "clamped": [-2.0, None], "control": [0.0, -3.0]}
+    assert fluency_samples(ok).fluency == SteeringFluency(**ok)
+    assert SteeringFluency(**ok).prompted is None
+    assert control_samples().fluency is None and control_samples().prompting_template is None
+    with pytest.raises(ValueError, match="1 clamped fluencies for 2 multiples"):
+        fluency_samples(ok | {"clamped": [-2.0]})
+    with pytest.raises(ValueError, match="3 control fluencies for 2 multiples"):
+        fluency_samples(ok | {"control": [-1.0, -1.0, -1.0]})
+    for field, value in [
+        ("baseline", 0.5),
+        ("ablated", 0.1),
+        ("clamped", [-1.0, 0.1]),
+        ("control", [0.1, -1.0]),
+        ("prompted", 0.1),
+    ]:
+        with pytest.raises(ValueError, match="a mean log-probability is never positive"):
+            SteeringFluency(**(ok | {field: value}))
+
+
+def test_fluency_and_prompted_rendered_on_both_pages(tmp_path, record):
+    from openinterpretability.builder.compiler import compile_site
+    from openinterpretability.builder.wiki import write_experiment_page
+    from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE
+
+    fluency = {
+        "baseline": -1.25,
+        "ablated": None,
+        "clamped": [-2.5, -6.75],
+        "control": [-1.5, -3.0],
+        "prompted": -1.75,
+    }
+    steering = control_samples().model_dump()
+    steering["samples"][0]["prompted"] = " on topic"
+    steering |= {"fluency": fluency, "prompting_template": PROMPTING_TEMPLATE}
+    steering = SteeringSamples.model_validate(steering)
+    sub = record.submission.model_copy(update={"steering": steering})
+    rec = record.model_copy(update={"submission": sub})
+    md = write_experiment_page(rec, tmp_path / "wiki").read_text()
+    assert "| ↳ prompted | |  on topic | | |" in md
+    assert (
+        "averaged over the prompts, in nats (higher is more fluent): baseline -1.25, ablated —; "
+        "×1 clamped -2.50, control -1.50; ×4 clamped -6.75, control -3.00; prompted -1.75."
+    ) in md
+    assert "`Write text that does this: {effect}⏎⏎{prompt}`" in md
+    plain = control_samples().model_copy(update={"fluency": steering.fluency})
+    plain = plain.model_copy(
+        update={"fluency": plain.fluency.model_copy(update={"prompted": None})}
+    )
+    sub2 = record.submission.model_copy(update={"steering": plain})
+    md2 = write_experiment_page(
+        record.model_copy(update={"submission": sub2}), tmp_path / "plain"
+    ).read_text()
+    assert "control -3.00." in md2 and "prompted" not in md2.lower().split("### steering")[1]
+    old_md = write_experiment_page(record, tmp_path / "old").read_text()
+    assert "**Fluency.**" not in old_md
+
+    compile_site([rec], tmp_path / "site")
+    (page,) = (tmp_path / "site" / "models").rglob("N117.html")
+    html = unit_pages(page)
+    assert "baseline -1.25, ablated —, prompted -1.75</caption>" in html
+    assert ">-2.50<" in html and ">-6.75<" in html and ">-3.00<" in html
+    assert "Prompted</div>" in html and " on topic" in html

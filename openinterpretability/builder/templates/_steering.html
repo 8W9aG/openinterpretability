@@ -28,6 +28,15 @@
       <tr><td class="pr-3 text-slate-500">Control</td>{% for kl in ctl.control_kl %}<td class="pr-3 text-right font-mono">{{ kl | num(3) }}</td>{% endfor %}</tr>
     </table>
     {% endif %}
+    {% if st.fluency %}
+    {% set fl = st.fluency %}
+    <table class="mt-3 text-xs">
+      <caption class="text-left text-slate-500" title="Each continuation's mean log-probability per token under the unsteered model, given the neutral prompt alone, averaged over the prompts">Fluency (nats per token, higher is more fluent): baseline {{ fl.baseline | num(2) }}, ablated {{ fl.ablated | num(2) }}{% if st.prompting_template %}, prompted {{ fl.prompted | num(2) }}{% endif %}</caption>
+      <tr><th class="pr-3 text-left font-medium"></th>{% for m in st.multiples %}<th class="pr-3 text-right font-medium">×{{ "%g" | format(m) }}</th>{% endfor %}</tr>
+      <tr><td class="pr-3 {{ clamp_class }}">Clamped</td>{% for v in fl.clamped %}<td class="pr-3 text-right font-mono">{{ v | num(2) }}</td>{% endfor %}</tr>
+      <tr><td class="pr-3 text-slate-500">Control</td>{% for v in fl.control %}<td class="pr-3 text-right font-mono">{{ v | num(2) }}</td>{% endfor %}</tr>
+    </table>
+    {% endif %}
     <div class="mt-3"></div>
     <div class="space-y-4">
       {% for s in st.samples %}
@@ -45,6 +54,9 @@
           {% for m in st.multiples %}
           {{ panel("Control ×" ~ ("%g" | format(m)), s.control[loop.index0], "A matched random control clamped to " ~ ("%.2f" | format(m * st.clamp_unit)) ~ " at every token", "text-slate-500", s.baseline) }}
           {% endfor %}
+          {% endif %}
+          {% if s.prompted is not none %}
+          {{ panel("Prompted", s.prompted, "No intervention, after a prefix that asks for the claimed output effect", "text-slate-500", s.baseline) }}
           {% endif %}
         </div>
       </figure>

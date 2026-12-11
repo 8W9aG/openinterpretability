@@ -20,6 +20,9 @@ neuron pole it is a random other neuron in the same layer. For a latent it is a 
 direction with the norm of the latent's decoder row. The next-token KL of the unit's
 clamp and of the control's clamp is recorded at each multiple. So a reader can tell the
 unit's drift from what any clamp of that size does.
+
+With an output effect, a prompting baseline asks for the effect in a prefix. Every text
+gets a fluency score (:mod:`~openinterpretability.harness.steering_fluency`, #5070).
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ import torch
 
 from openinterpretability.core.steering import SteeringControl, SteeringSample, SteeringSamples
 from openinterpretability.harness.hooks import NeuronHookRunner, isolate_pole
+from openinterpretability.harness.steering_fluency import PROMPTING_TEMPLATE, steering_fluency
 from openinterpretability.harness.units import FeatureUnit, NeuronUnit, Unit
 
 PROMPTS = (
@@ -251,13 +255,13 @@ def next_token_kls(
 
 
 @torch.no_grad()
-def _continue(
+def _generate(
     runner: NeuronHookRunner,
     rows: Sequence[list[int]],
     interventions: Mapping[str, Mapping[int, Any]],
     max_new_tokens: int,
-) -> list[str]:
-    """Return greedy continuations of every row of token ids, each cut at end-of-text.
+) -> list[list[int]]:
+    """Return the greedy continuation of every row of token ids, each cut at end-of-text.
 
     A model with ``generate`` decodes with its cache. One without (a test double) runs
     the whole sequence again at each step.
@@ -267,6 +271,10 @@ def _continue(
         rows: Token ID lists for every prompt-intervention row in the batch.
         interventions: Keyword arguments forwarded to :meth:`NeuronHookRunner.hooks`.
         max_new_tokens: Maximum number of continuation tokens generated per row.
+
+    Returns:
+        The new token ids of each row, in the order of ``rows``, without the end-of-text
+        token and what follows it.
     """
     tok = runner.tokenizer
     eos = getattr(tok, "eos_token_id", None)
@@ -292,12 +300,30 @@ def _continue(
                 nxt = runner.forward({"input_ids": seq, "attention_mask": mask})[:, -1].argmax(-1)
                 seq = torch.cat([seq, nxt[:, None]], dim=1)
                 mask = torch.cat([mask, torch.ones_like(mask[:, :1])], dim=1)
-    texts = []
+    out = []
     for row in seq[:, width:].tolist():
         if eos in row:
             row = row[: row.index(eos)]
-        texts.append(tok.decode(row))
-    return texts
+        out.append(row)
+    return out
+
+
+def _continue(
+    runner: NeuronHookRunner,
+    rows: Sequence[list[int]],
+    interventions: Mapping[str, Mapping[int, Any]],
+    max_new_tokens: int,
+) -> list[str]:
+    """Return the text of :func:`_generate`'s continuation of every row.
+
+    Args:
+        runner: Model runner executing greedy decoding under ``interventions``.
+        rows: Token ID lists for every prompt-intervention row in the batch.
+        interventions: Keyword arguments forwarded to :meth:`NeuronHookRunner.hooks`.
+        max_new_tokens: Maximum number of continuation tokens generated per row.
+    """
+    generated = _generate(runner, rows, interventions, max_new_tokens)
+    return [runner.tokenizer.decode(row) for row in generated]
 
 
 def _matched_control(
@@ -307,7 +333,7 @@ def _matched_control(
     values: Sequence[float],
     max_new_tokens: int,
     seed: int,
-) -> tuple[SteeringControl, list[str]]:
+) -> tuple[SteeringControl, list[list[int]]]:
     """Continue every prompt with the matched control clamped, and measure both KLs.
 
     Args:
@@ -319,8 +345,8 @@ def _matched_control(
         seed: The seed of the control neuron or direction.
 
     Returns:
-        The control with the unit's and the control's KLs, and the control's texts: each
-        prompt's continuation at each strength, prompt by prompt.
+        The control with the unit's and the control's KLs, and the control's continuations
+        as token ids: each prompt's continuation at each strength, prompt by prompt.
     """
 
     def unit_iv(clamp: torch.Tensor) -> dict[str, Mapping[int, Any]] | None:
@@ -343,14 +369,72 @@ def _matched_control(
     # The control's rows: each prompt clamped at each strength.
     hooks, neuron = control_interventions(runner, unit, torch.tensor(values * len(encoded)), seed)
     rows = [ids for ids in encoded for _ in values]
-    texts = _continue(runner, rows, hooks, max_new_tokens)
+    generated = _generate(runner, rows, hooks, max_new_tokens)
     control = SteeringControl(
         seed=seed,
         control_neuron=neuron,
         unit_kl=next_token_kls(runner, encoded, values, unit_iv),
         control_kl=next_token_kls(runner, encoded, values, control_iv),
     )
-    return control, texts
+    return control, generated
+
+
+def _prompting_baseline(
+    runner: NeuronHookRunner,
+    prompts: Sequence[str],
+    output_effect: str | None,
+    max_new_tokens: int,
+) -> tuple[str | None, list[list[int]]]:
+    """Continue each prompt with no intervention, after a prefix that asks for the effect.
+
+    Args:
+        runner: Model runner holding the model and tokenizer.
+        prompts: The neutral prompts.
+        output_effect: The hypothesis's output effect. Blank or ``None`` means no baseline.
+        max_new_tokens: Maximum number of continuation tokens generated per row.
+
+    Returns:
+        The template and each prompt's token ids, or ``None`` and ``[]`` with no effect.
+    """
+    effect = (output_effect or "").strip()
+    if not effect:
+        return None, []
+    texts = [PROMPTING_TEMPLATE.format(effect=effect, prompt=p) for p in prompts]
+    rows = [runner.tokenizer.encode(text, add_special_tokens=True) for text in texts]
+    return PROMPTING_TEMPLATE, _generate(runner, rows, {}, max_new_tokens)
+
+
+def _samples(
+    tok: Any,
+    prompts: Sequence[str],
+    own: Sequence[list[int]],
+    control: Sequence[list[int]],
+    prompted: Sequence[list[int]],
+) -> list[SteeringSample]:
+    """Decode each prompt's continuations into one sample.
+
+    Args:
+        tok: The tokenizer that decodes the token ids.
+        prompts: The neutral prompts.
+        own: The unit's continuations, prompt by prompt: baseline, ablated, clamped.
+        control: The control's continuations, prompt by prompt, one row per multiple.
+        prompted: The prompting baseline's continuations, one per prompt, or none.
+    """
+    per_prompt, k = len(own) // len(prompts), len(control) // len(prompts)
+    samples = []
+    for i, prompt in enumerate(prompts):
+        baseline, ablated, *clamped = map(tok.decode, own[i * per_prompt : (i + 1) * per_prompt])
+        samples.append(
+            SteeringSample(
+                prompt=prompt,
+                baseline=baseline,
+                ablated=ablated,
+                clamped=clamped,
+                control=[tok.decode(r) for r in control[i * k : (i + 1) * k]],
+                prompted=tok.decode(prompted[i]) if prompted else None,
+            )
+        )
+    return samples
 
 
 def steering_samples(
@@ -358,6 +442,7 @@ def steering_samples(
     unit: Unit,
     max_activation: float,
     *,
+    output_effect: str | None = None,
     prompts: Sequence[str] = PROMPTS,
     multiples: Sequence[float] = MULTIPLES,
     max_new_tokens: int = MAX_NEW_TOKENS,
@@ -367,12 +452,17 @@ def steering_samples(
 
     The clamp is at each multiple of ``max_activation``. The control is the matched random
     control of :func:`control_interventions`. The next-token KL of the unit's clamp and of
-    the control's clamp is recorded at each multiple.
+    the control's clamp is recorded at each multiple. With an ``output_effect``, each
+    prompt is also continued after :data:`PROMPTING_TEMPLATE`, with no intervention. Each
+    continuation gets a fluency score, given the neutral prompt alone
+    (:func:`~openinterpretability.harness.steering_fluency.steering_fluency`).
 
     Args:
         runner: Model runner holding the model and tokenizer.
         unit: Auditable neuron or feature unit to steer.
         max_activation: Unit's peak activation scale multiplied by ``multiples``.
+        output_effect: The hypothesis's output effect, for the prompting baseline.
+            ``None``, empty or blank text means no prompting baseline.
         prompts: Neutral prompt strings continued under every intervention.
         multiples: Scale factors applied to ``max_activation`` for clamped rows.
         max_new_tokens: Maximum number of continuation tokens generated per row.
@@ -388,30 +478,21 @@ def steering_samples(
     interventions = steering_interventions(runner, unit, ablate, clamp)
     if interventions is None:
         raise ValueError(f"{type(unit).__name__} has no clamped-high setting to steer with")
-    encoded = [runner.tokenizer.encode(p, add_special_tokens=True) for p in prompts]
+    tok = runner.tokenizer
+    encoded = [tok.encode(p, add_special_tokens=True) for p in prompts]
     rows = [ids for ids in encoded for _ in range(per_prompt)]
-    texts = _continue(runner, rows, interventions, max_new_tokens)
+    generated = _generate(runner, rows, interventions, max_new_tokens)
     values = [max_activation * m for m in multiples]
-    control, control_texts = _matched_control(
+    control, control_ids = _matched_control(
         runner, unit, encoded, values, max_new_tokens, control_seed
     )
-    k = len(values)
-    samples = []
-    for i, prompt in enumerate(prompts):
-        baseline, ablated, *clamped = texts[i * per_prompt : (i + 1) * per_prompt]
-        samples.append(
-            SteeringSample(
-                prompt=prompt,
-                baseline=baseline,
-                ablated=ablated,
-                clamped=clamped,
-                control=control_texts[i * k : (i + 1) * k],
-            )
-        )
+    template, prompted_ids = _prompting_baseline(runner, prompts, output_effect, max_new_tokens)
     return SteeringSamples(
         clamp_unit=max_activation,
         multiples=[float(m) for m in multiples],
         max_new_tokens=max_new_tokens,
-        samples=samples,
+        samples=_samples(tok, prompts, generated, control_ids, prompted_ids),
         control=control,
+        prompting_template=template,
+        fluency=steering_fluency(runner, encoded, generated, control_ids, prompted_ids),
     )
