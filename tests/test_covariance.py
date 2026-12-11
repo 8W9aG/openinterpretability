@@ -314,6 +314,22 @@ def test_contrast_sums_match_the_formulas_across_blocks(order):
     assert twice.shares() == pytest.approx(contrast.shares())
 
 
+def test_contrast_shares_a_small_pole_effect_and_refuses_unequal_corners():
+    from openinterpretability.harness.joint_contrast import Contrast
+
+    small = Contrast()
+    small.t_norm, small.pole_norm = 0.1, 0.5  # a pole effect under 1 still divides
+    assert small.shares() == (pytest.approx(0.2), None)
+    from openinterpretability.harness.joint_contrast import _KL_BLOCK
+
+    clean, corner = torch.zeros(_KL_BLOCK + 1, 4), torch.zeros(_KL_BLOCK, 4)
+    short = Contrast()
+    short.add("single", corner, clean)
+    short.add("partners", corner, clean)
+    with pytest.raises(ValueError, match="zip"):  # corners one block short of the clean run
+        short.add("joint", corner, clean)
+
+
 def test_contrast_of_effects_that_only_add_is_zero_and_keeps_partial_corners():
     from openinterpretability.harness.joint_contrast import Contrast
 

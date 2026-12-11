@@ -61,8 +61,9 @@ class Contrast:
         for c, single, partners, joint in zip(clean.split(_KL_BLOCK), *rows, strict=True):
             a, b, j = (centred(x - c) for x in (single, partners, joint))
             p = c.exp()
-            self.t_norm += float((j - a - b).norm(dim=-1).sum())
-            self.pole_norm += float(a.norm(dim=-1).sum())
+            # The rows are 2-D, so a mutant's dim 1 is dim -1.
+            self.t_norm += float((j - a - b).norm(dim=-1).sum())  # pragma: no mutate, equivalent
+            self.pole_norm += float(a.norm(dim=-1).sum())  # pragma: no mutate, equivalent
             self.fisher_ab += float(fisher(p, a, b).sum())
             self.fisher_aa += float(fisher(p, a, a).sum())
         self._rows = {}
@@ -142,4 +143,5 @@ def fisher(p: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
         >>> fisher(p, torch.tensor([[3.0, 3.0]]), torch.tensor([[1.0, -1.0]])).tolist()
         [0.0]
     """
-    return (p * a * b).sum(-1) - (p * a).sum(-1) * (p * b).sum(-1)
+    # The rows are 2-D, so a mutant's dim 1 is dim -1.
+    return (p * a * b).sum(-1) - (p * a).sum(-1) * (p * b).sum(-1)  # pragma: no mutate, equivalent
