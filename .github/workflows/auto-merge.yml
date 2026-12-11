@@ -102,21 +102,42 @@ jobs:
           LEDGER_TOKEN: ${{ secrets.LEDGER_TOKEN }}
         run: |
           set -euo pipefail
-          # Turns auto-merge on, first with LEDGER_TOKEN, so that the merge starts push
-          # workflows. If that token is empty or GitHub refuses it, the workflow token does it.
+          # Turns auto-merge on with the token in $1. GitHub refuses auto-merge when the PR
+          # can merge now: "is in clean status", or "is in unstable status" (the required
+          # checks passed and another check did not). Then this merges the PR directly with the
+          # same token (#12382). GitHub gives these two statuses only when the required checks
+          # passed, and --match-head-commit refuses a head that changed after this event.
+          # Sets MERGED to "Auto-merge turned on" or "Merged now". Returns 1 if both fail.
+          merge_with() {
+            local err
+            if err=$(GH_TOKEN="$1" gh pr merge "$PR" --repo "$REPO" --auto --squash \
+                --match-head-commit "$HEAD_SHA" 2>&1 >/dev/null); then
+              MERGED="Auto-merge turned on"
+              return 0
+            fi
+            echo "$err" >&2
+            if ! grep -qE 'is in (clean|unstable) status' <<< "$err"; then
+              return 1
+            fi
+            echo "The PR can merge now, so it merges directly, not with auto-merge." >&2
+            GH_TOKEN="$1" gh pr merge "$PR" --repo "$REPO" --squash \
+              --match-head-commit "$HEAD_SHA" || return 1
+            MERGED="Merged now"
+          }
+          # Merges with LEDGER_TOKEN first, so that the merge starts push workflows. If that
+          # token is empty or GitHub refuses it, the workflow token does it.
           enable_auto() {
-            if [ -n "${LEDGER_TOKEN:-}" ] && GH_TOKEN="$LEDGER_TOKEN" gh pr merge "$PR" \
-                --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"; then
-              echo "Auto-merge turned on with LEDGER_TOKEN: the merge starts push workflows." \
+            if [ -n "${LEDGER_TOKEN:-}" ] && merge_with "$LEDGER_TOKEN"; then
+              echo "$MERGED with LEDGER_TOKEN: the merge starts push workflows." \
                 >> "$GITHUB_STEP_SUMMARY"
               return 0
             fi
             if [ -n "${LEDGER_TOKEN:-}" ]; then
-              warning="GitHub refused LEDGER_TOKEN for auto-merge. The workflow token turns it on,"
+              warning="GitHub refused LEDGER_TOKEN for the merge. The workflow token merges,"
               echo "::warning::$warning so the merge starts no push workflow (#12286)."
             fi
-            gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD_SHA"
-            echo "Auto-merge turned on with the workflow token: the merge starts no push run." \
+            merge_with "$GH_TOKEN" || return 1
+            echo "$MERGED with the workflow token: the merge starts no push run." \
               >> "$GITHUB_STEP_SUMMARY"
           }
           # A fork's branch can be pushed by someone else, so only this repo's branches count.
