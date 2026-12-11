@@ -181,7 +181,7 @@ def _reviewer_only(out, provider: str | None) -> Step:
 
 
 def _ask_reviewer(out, provider: str) -> Step:
-    """A reviewer in its own Claude Code session under ``provider`` (#8425).
+    """A reviewer under ``provider``, with plain API calls or a session (#8425, #12292).
 
     Args:
         out: Exchange directory containing the reviewer prompt.
@@ -193,7 +193,8 @@ def _ask_reviewer(out, provider: str) -> Step:
     ask = (f"uv run open-interpretability ask --provider {provider} --agent neuron-reviewer "
            f"{out}/review.prompt.md")  # fmt: skip
     return Step(
-        f"Have {provider} review: its own Claude Code session answers {out}/review.prompt.md",
+        f"Have {provider} review: `ask` answers {out}/review.prompt.md, with plain API calls or "
+        "a Claude Code session",
         [ask],
         f"It prints `model: external/<id>`. Record that model as the reviewer. {_NOT_LOCAL}",
     )
