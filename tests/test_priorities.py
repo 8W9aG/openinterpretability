@@ -107,6 +107,41 @@ def test_from_plan_keeps_planned_poles_and_heads_in_order():
     ]
 
 
+def test_from_plan_adds_the_first_unskipped_reserves_after_the_plan():
+    chosen = [
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N1-positive", gain=None),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L3/S0123456789ab", gain=None),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N2-negative", gain=None),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H8", gain=None),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N3-positive", gain=None),
+    ]
+    skip = {"EleutherAI--pythia-70m/L5/N1-positive"}
+    out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=2, skip=skip)
+    assert [(u.slug, u.layer, u.index, u.pole, u.rank, u.gain, u.issue, u.note) for u in out] == [
+        ("EleutherAI--pythia-70m/L4/H7", 4, 7, "head", 0, 0.2, 7005, "n"),
+        ("EleutherAI--pythia-70m/L5/N2-negative", 5, 2, "negative", 1, None, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L4/H8", 4, 8, "head", 2, None, 7005, "n, reserve"),
+    ]  # #12288
+
+
+def test_write_priorities_skips_finished_reserves(tmp_path, monkeypatch):
+    from openinterpretability import cli_explain_family, planner
+
+    done, free = f"{SLUG}/L1/N3-positive", f"{SLUG}/L1/N4-positive"
+    monkeypatch.setattr(planner, "load_states", lambda wiki: {done: "VERIFIED"})
+    monkeypatch.setattr(planner, "stopped", lambda wiki: [])
+    monkeypatch.setattr(priorities, "finished", lambda slug, states, stops: slug in states)
+    chosen = [
+        SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1),
+        SimpleNamespace(slug=done, gain=None),
+        SimpleNamespace(slug=free, gain=None),
+    ]
+    cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki", reserve=5)
+    units = priorities.load(tmp_path / "priorities")
+    assert [(u.slug, u.rank) for u in units] == [(f"{SLUG}/L1/N2-negative", 10), (free, 20)]
+
+
 def test_priority_choice_order_and_skips(record):
     states = {}
     explore = priorities.priority_choice([_unit(rank=10, issue=7005)], states, set(), set(), [],
@@ -276,7 +311,7 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
     prompts.write_text("A b\n")
     runner = CliRunner()
     seen = []
-    monkeypatch.setattr(cli_explain_family, "_plan_and_run", lambda *a: seen.append(a[-1]))
+    monkeypatch.setattr(cli_explain_family, "_plan_and_run", lambda *a: seen.append(a[-2:]))
     monkeypatch.setattr(cli_explain_family, "_record_each", lambda *a: seen.append("record"))
     for extra in (["--run"], ["--record"]):
         out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
@@ -286,7 +321,13 @@ def test_explain_family_writes_priorities_only_without_run(tmp_path, monkeypatch
     out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
                               "--write-priorities", "7005"])  # fmt: skip
     assert out.exit_code == 0, out.output
-    assert seen == [7005]
+    assert seen == [(7005, 0)]
+    out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts),
+                              "--write-priorities", "7005", "--reserve", "30"])  # fmt: skip
+    assert out.exit_code == 0, out.output
+    assert seen == [(7005, 0), (7005, 30)]  # #12288
+    out = runner.invoke(cli, ["explain-family", "--prompts", str(prompts), "--reserve", "30"])
+    assert out.exit_code == 2 and "--reserve needs --write-priorities" in out.output
 
     chosen = [SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1)]
     cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki")
