@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-11T22:24:07Z","seed":1086141111,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L3/N2040-positive","record":null,"audit":"--model EleutherAI/pythia-70m --layer 3 --neuron 2040 --pole positive --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.2"}
