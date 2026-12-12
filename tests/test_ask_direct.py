@@ -116,6 +116,7 @@ def test_a_token_check_sends_the_reviewers_answer_and_keeps_its_usage(prompt):
     ad.answer(MUSE, path, send)
     text = send.bodies[0]["messages"][0]["content"]
     assert f"\n\n# Your current answer\n\n{_probes('old')}\n\n{ad.ONLY_JSON}" in text
+    assert text.startswith("# Response schema\n")  # the task comes first, then the answer
     after = ExternalUsage.model_validate_json(usage_path(answer).read_text())
     assert (after.requests, after.input_tokens, after.forbidden_reads) == (2, 17, ["w"])
     assert "output_config" not in send.bodies[0]  # no check_effort: the provider's default
