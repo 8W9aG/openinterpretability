@@ -13,6 +13,7 @@ from pathlib import Path
 import figures_concept_space
 import figures_conformal
 import figures_copy_first_unit
+import figures_copy_heads
 import figures_count_tiles
 import figures_coverage_planner
 import figures_default_on
@@ -112,6 +113,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "shared-concept-space": figures_concept_space.build(_rows("shared-concept-space")),
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r]
+        ),
+        "copy-head-attention": figures_copy_heads.build(
+            [r for r in _rows("copy-head-attention") if "prompt" in r]
         ),
         "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),

@@ -13,10 +13,11 @@ reads the six wrong prompts and the three controls of ``papers/copy-first-unit/`
 2. ``parts``: an exact split of the head's attention score to the unit. The score's margin
    is the score to the unit minus the mean score to the other positions past the first.
    With each layer norm's scale frozen at its value, the key and the query are linear in
-   the residual stream. So the margin splits over the parts that write the residual stream
-   at the unit (the key side, with the query fixed) or at the answer position (the query
-   side, with the key fixed). The parts are the token embedding, each earlier head, each
-   earlier attention bias and each earlier MLP (:func:`writers`).
+   the residual stream. So the margin splits over the parts that write the residual stream.
+   On the key side the parts are at the unit, and the query is fixed. On the query side the
+   parts are at the answer position, and the key is fixed. The parts are the token
+   embedding, each earlier head, each earlier attention bias and each earlier MLP
+   (:func:`writers`).
 3. ``ablation``: the attention to the unit when the :data:`TOP` largest writers of one side
    are mean-ablated, at that side's position only. The means come from corpus windows. The
    control mean-ablates :data:`DRAWS` random sets of as many writers of the same layers.
@@ -133,16 +134,17 @@ def ablatable(layer: int, n_heads: int) -> list[str]:
         layer: The layer of the head whose input is split.
         n_heads: Heads per layer.
     """
-    return [f"L{la}/{p}" for la in range(layer) for p in (*(f"H{h}" for h in range(n_heads)), "MLP")]
+    parts = (*(f"H{h}" for h in range(n_heads)), "MLP")
+    return [f"L{la}/{p}" for la in range(layer) for p in parts]
 
 
 class Capture:
     """The parts of the residual stream of pythia-70m (GPT-NeoX, parallel residual) on a text.
 
-    After :meth:`run`, ``inputs[L]`` is layer L's input ``[tokens, d]``, ``z[L]`` its heads'
-    outputs before the output projection, and ``mlp[L]`` its MLP's output. ``ablate`` maps a
-    writer's name (``L3/H2`` or ``L1/MLP``) to ``(position, mean)``: the writer's output at
-    that position is replaced by the mean while the model runs.
+    After :meth:`run`, ``inputs[L]`` is layer L's input ``[tokens, d]``. ``z[L]`` holds its
+    heads' outputs before the output projection, and ``mlp[L]`` holds its MLP's output.
+    ``ablate`` maps a writer's name (``L3/H2`` or ``L1/MLP``) to ``(position, mean)``. While
+    the model runs, the writer's output at that position is replaced by the mean.
 
     Args:
         model: The Hugging Face GPT-NeoX model.
@@ -155,7 +157,7 @@ class Capture:
         self.d_head = model.config.hidden_size // self.n_heads
 
     @torch.no_grad()
-    def run(self, ids: torch.Tensor, ablate: dict | None = None):
+    def run(self, ids: torch.Tensor, ablate: dict | None = None):  # long-function: three hooks
         """Run the model on ``ids`` ``[1, tokens]`` and keep the parts; return the outputs.
 
         Args:
@@ -167,13 +169,39 @@ class Capture:
         handles = []
 
         def keep_input(layer):
+            """A pre-hook that keeps the residual stream that ``layer`` reads.
+
+            Args:
+                layer: The layer's index.
+            """
+
             def hook(_m, args):
+                """Keep the block's input.
+
+                Args:
+                    _m: The block.
+                    args: The block's positional inputs.
+                """
                 self.inputs[layer] = args[0][0].detach()
 
             return hook
 
+        # z is the heads' output before the output projection, so one head's slice can be
+        # replaced by its mean without touching the other heads.
         def keep_z(layer):
+            """A pre-hook on ``layer``'s output projection that ablates heads and keeps z.
+
+            Args:
+                layer: The layer's index.
+            """
+
             def hook(_m, args):
+                """Replace the ablated heads' slices of z, then keep z.
+
+                Args:
+                    _m: The output projection.
+                    args: Its positional inputs; the first is z.
+                """
                 z = args[0]
                 for name, (pos, mean) in ablate.items():
                     la, part = name.split("/")
@@ -187,7 +215,20 @@ class Capture:
             return hook
 
         def keep_mlp(layer):
+            """A forward hook on ``layer``'s MLP that ablates it and keeps its output.
+
+            Args:
+                layer: The layer's index.
+            """
+
             def hook(_m, _args, out):
+                """Replace the MLP's output at the ablated position, then keep it.
+
+                Args:
+                    _m: The MLP.
+                    _args: Its positional inputs.
+                    out: Its output.
+                """
                 key = f"L{layer}/MLP"
                 if key in ablate:
                     pos, mean = ablate[key]
@@ -198,6 +239,7 @@ class Capture:
 
             return hook
 
+        # The hooks are removed after the run, so that a later run starts clean.
         for la, block in enumerate(self.layers):
             handles.append(block.register_forward_pre_hook(keep_input(la)))
             handles.append(block.attention.dense.register_forward_pre_hook(keep_z(la)))
@@ -308,8 +350,9 @@ def attention_to(out, layer: int, head: int, unit: int) -> float:
 
 
 def sources(out, writers: list[str], pos: int, words: list[str]) -> dict[str, list]:
-    """For each head among ``writers``, the word it attends to most from ``pos``, and the
-    weight. MLPs are left out.
+    """For each head among ``writers``, the word it attends to most from ``pos``.
+
+    Each entry gives the word and the weight. MLPs are left out.
 
     Args:
         out: The model's output, with attentions.
@@ -328,8 +371,9 @@ def sources(out, writers: list[str], pos: int, words: list[str]) -> dict[str, li
 
 @torch.no_grad()
 def means(cap: Capture, tokenizer, texts: list[str]) -> dict[str, torch.Tensor]:
-    """Each head's output before the output projection, and each MLP's output, averaged
-    over the positions past the first of ``texts``.
+    """Each head's and each MLP's output, averaged over the positions past the first.
+
+    A head's output is taken before the output projection. The positions come from ``texts``.
 
     Args:
         cap: A capture of the model.
