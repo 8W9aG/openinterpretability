@@ -1,0 +1,29 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Do a model's neurons form in an order? We measured 693 explained neurons of Pythia-70m
+    at 143 training checkpoints and ran a Granger test on every ordered pair. {link}
+- section: Are there more links than chance gives?
+  text: >-
+    Over 479,556 ordered pairs, the test finds 5,966 links at a false discovery rate of 5%.
+    Two nulls that break the alignment in time give at most 22.
+  media: [nulls]
+- section: Are there more links than chance gives?
+  text: >-
+    The strongest link: layer 4, neuron 732's past change predicts layer 5, neuron 121's
+    change. The cause peaks at step 4,000, the effect at step 6,000.
+  media: [pair]
+- section: Do the links follow the layers?
+  text: >-
+    Links point up the layers at 1.5 times the rate that they point down (p = 0.0004). Layer
+    0's neurons are the main causes, and layer 5's the main effects.
+  media: [layers]
+- section: Do the links come from common drivers?
+  text: >-
+    But only 158 of the links (2.6%) survive when the test conditions on the loss and on the
+    mean change of the other neurons. The 180 that remain show no layer order (p = 0.20).
+- section: Does the order hold after the loss settles?
+  text: >-
+    From step 16,000, after the loss settles, the test finds 6 links, and none after the
+    conditioning. The neurons keep changing, but the test finds no order. {link}

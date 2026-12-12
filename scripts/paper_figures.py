@@ -22,6 +22,7 @@ import figures_development
 import figures_development_late
 import figures_dormant
 import figures_fisher_keep
+import figures_granger
 import figures_instruct_difference
 import figures_lora_units
 import figures_native_clean
@@ -126,6 +127,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             ),
         },
         "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
+        "granger-development": figures_granger.build(
+            _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
+        ),
         "explanations-across-models": figures_transfer.build(_rows("explanations-across-models")),
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
