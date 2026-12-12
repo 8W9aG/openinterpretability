@@ -427,6 +427,7 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 | Page | Status | Why |
 | --- | --- | --- |
 | [Investigating causal relations by econometric models and cross-spectral methods](granger-causality.md) (Granger, 1969) | used | Defines causality between two series by prediction, the basis of `papers/granger-development/`. Its warning that a missing third series makes spurious causality is the reason for that paper's conditioned tests. Its caveat that coarse sampling can make one-way causality look two-way isn't in the paper yet (#12824). |
+| [Controlling the false discovery rate](benjamini-hochberg-fdr.md) (Benjamini and Hochberg, 1995) | used | The step-up procedure that keeps the links of `papers/granger-development/`, and `granger_stats.bh` matches it. Its proof needs independent tests, which the pairs of poles aren't (#12864). |
 
 ## Writing papers
 
