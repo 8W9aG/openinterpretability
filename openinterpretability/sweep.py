@@ -311,7 +311,9 @@ def windows(runner: Any, texts: list[str], tokens: int, width: int) -> list[list
         >>> [len(w) for w in windows(runner, ["x" * 15], 100, 8)]
         [8]
     """
-    ids = [i for t in texts for i in runner.tokenizer.encode(t)][:tokens]
+    from openinterpretability.explain_helpers import first_tokens
+
+    ids = first_tokens(runner.tokenizer, texts, tokens)
     return [ids[i : i + width] for i in range(0, len(ids) - width + 1, width)]
 
 
