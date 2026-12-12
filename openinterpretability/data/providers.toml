@@ -68,6 +68,7 @@ base_url = "https://api.meta.ai"
 model = "muse-spark-1.3-contributor"
 key_env = "MUSE_API_KEY"
 key_keychain = "openinterpretability-muse"
+check_effort = "medium"  # low stopped fixing labels; medium cost about 60% less than the default (#12843)
 env = { ENABLE_TOOL_SEARCH = "false" }
 
 [gemini]

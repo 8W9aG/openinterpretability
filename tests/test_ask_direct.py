@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import http.client
 import io
 import json
@@ -306,3 +307,30 @@ def test_a_resumed_run_makes_plain_calls(monkeypatch, tmp_path):
     er.resume_run(tmp_path)
     (run,) = runs
     assert run.direct is direct_answer and run.resume
+
+
+def test_only_a_token_check_asks_for_the_providers_check_effort(prompt):
+    path, answer = prompt
+    medium = dataclasses.replace(MUSE, check_effort="medium")
+    bodies = []
+
+    def send(provider, body):
+        bodies.append(body)
+        return _reply(_probes("new"))
+
+    ad.answer(medium, path, send)  # the review: no answer file yet
+    ad.answer(medium, path, send)  # the token check rewrites the answer (#12843)
+    ad.answer(MUSE, path, send)  # a profile with no check effort
+    assert [b.get("output_config") for b in bodies] == [None, {"effort": "medium"}, None]
+    assert all("Break this." in b["messages"][0]["content"] for b in bodies)  # the task stays
+
+
+def test_muse_checks_probes_at_medium_effort():
+    assert providers.load("muse").check_effort == "medium"  # low stopped fixing labels
+
+
+def test_a_call_with_no_effort_leaves_the_providers_default():
+    bodies = []
+    ad.valid(MUSE, "s", [{"role": "user", "content": "u"}], json.loads,
+             lambda _, body: bodies.append(body) or _reply("{}"))  # fmt: skip
+    assert "output_config" not in bodies[0]
