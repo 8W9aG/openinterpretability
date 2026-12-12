@@ -28,7 +28,7 @@ TERMINAL = ("VERIFIED", "STOPPED")
 # Draws that study a unit with an audit; other kinds (explanation, circuit) take one turn.
 UNIT_KINDS = ("explore", "opposite_pole", "revise", "new_hypothesis", "rescan", "sister",
               "superposition", "independent_review", "replicate", "resolve", "challenge",
-              "reevaluate")  # fmt: skip
+              "reevaluate", "confirm")  # fmt: skip
 SUPERSEDING = ("revise", "new_hypothesis", "rescan")  # a follow-up that writes a new hypothesis
 SALT = 4485  # mixes the seed, so the mode doesn't follow the planner's own first draw
 

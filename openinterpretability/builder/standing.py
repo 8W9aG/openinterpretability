@@ -5,7 +5,9 @@ self-reviews, and a majority of those readings decides. Only VERIFIED against RE
 disagreement: NEEDS_REVISION never contests a VERIFIED claim (issue #4900). An even split
 between VERIFIED and REJECTED readings goes to the side with the higher detection score.
 When the scores are close, the unit is CONTESTED (#3212). A newer REJECTED hypothesis after a
-VERIFIED one is settled by the scores the same way (#4654). An erratum
+VERIFIED one is settled by the scores the same way (#4654). From protocol 0.12, a hypothesis
+needs a confirmation review: two probe sets that pass, and more that pass than fail. One
+passing set alone leaves it UNCONFIRMED (#10730). An erratum
 can set experiments aside (:mod:`openinterpretability.core.errata`). Also the
 registry-wide reviewer agreement those readings give. Derived, never stored.
 """
@@ -17,6 +19,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from openinterpretability.core.agent_names import same_agent
+from openinterpretability.core.schemas import CONFIRMATION_PROTOCOL, UNCONFIRMED
 
 if TYPE_CHECKING:
     from openinterpretability.builder.tree import Experiment, ModelNode
@@ -30,6 +33,7 @@ ROLES = {
     "contested_hypothesis": "earlier VERIFIED hypothesis, contested by a newer one",
     "standing_hypothesis": "VERIFIED hypothesis that a newer, failed one doesn't overturn",
     "failed_rival": "newer hypothesis that failed, and doesn't overturn the VERIFIED one",
+    "unconfirmed_rival": "newer hypothesis that waits for its confirmation review",
     "set_aside": "set aside by an erratum",
 }
 
@@ -38,7 +42,7 @@ ROLES = {
 class Standing:
     """What a pole's experiments say now. Derived, never stored (``pole_standing``)."""
 
-    status: str  # VERIFIED, NEEDS_REVISION, REJECTED or CONTESTED
+    status: str  # VERIFIED, UNCONFIRMED, NEEDS_REVISION, REJECTED or CONTESTED
     readings: list[Experiment]  # the experiments it rests on: those that agree first, newest first
     # The lead of an earlier VERIFIED hypothesis that a newer, failed one contests (#4654),
     # or that keeps the standing against it (#4900). None when no newer hypothesis failed.
@@ -79,8 +83,11 @@ class Standing:
 
     @property
     def agreeing(self) -> list[Experiment]:
-        """The readings whose verdict is on the side of the standing: VERIFIED or not."""
-        verified = self.status == "VERIFIED"
+        """The readings whose verdict is on the side of the standing: VERIFIED or not.
+
+        An UNCONFIRMED standing rests on its one VERIFIED reading.
+        """
+        verified = self.status in ("VERIFIED", UNCONFIRMED)
         return [e for e in self.readings if (e.record.verdict.status == "VERIFIED") == verified]
 
     @property
@@ -192,6 +199,64 @@ def _majority(readings: list[Experiment]) -> Standing:
     return Standing(status, verified + rest if status == "VERIFIED" else readings)
 
 
+def _version(record) -> tuple[int, ...]:
+    """The protocol version that ``record`` was judged under, as numbers; (0,) when unknown.
+
+    Args:
+        record: The audit record whose verdict policy to read.
+    """
+    policy = record.verdict.policy
+    return tuple(map(int, policy.protocol_version.split("."))) if policy else (0,)
+
+
+def _needs_confirmation(readings: list[Experiment], newest: list[Experiment]) -> bool:
+    """True when a probe set in ``readings`` was first measured under the confirmation rule.
+
+    A probe set first measured under an earlier protocol keeps that protocol's rule. This
+    holds after ``reevaluate`` too. The maintainer chose to keep those verdicts (#10730).
+
+    Args:
+        readings: The counted probe-set readings for one claim.
+        newest: All kept experiments for the pole, where each probe set's first experiment is.
+    """
+    first = {e.id: e for e in newest}
+    since = tuple(map(int, CONFIRMATION_PROTOCOL.split(".")))
+    return any(_version(first.get(e.probe_set, e).record) >= since for e in readings)
+
+
+def _confirmed(standing: Standing) -> Standing:
+    """``standing``, under the confirmation rule of protocol 0.12 (#10730).
+
+    VERIFIED needs at least two VERIFIED probe sets, and more VERIFIED readings than all
+    others. So a failed confirmation stops it, NEEDS_REVISION included. One VERIFIED reading
+    alone is UNCONFIRMED. Otherwise the newest reading that is not VERIFIED gives the status.
+
+    Args:
+        standing: The standing that :func:`_majority` gives for one claim.
+    """
+    if not standing.verified:
+        return standing
+    verified = [e for e in standing.readings if e.record.verdict.status == "VERIFIED"]
+    others = [e for e in standing.readings if e not in verified]
+    if len(verified) >= 2 and len(verified) > len(others):
+        return standing
+    if not others:
+        return Standing(UNCONFIRMED, standing.readings)
+    others = _newest_first(others)
+    return Standing(others[0].record.verdict.status, others + verified)
+
+
+def _decide(readings: list[Experiment], newest: list[Experiment]) -> Standing:
+    """Step 4 of :func:`pole_standing`: the majority, then the confirmation rule if it applies.
+
+    Args:
+        readings: The counted probe-set readings for one claim, ordered newest first.
+        newest: All kept experiments for the pole, ordered newest first.
+    """
+    standing = _majority(readings)
+    return _confirmed(standing) if _needs_confirmation(readings, newest) else standing
+
+
 def _claim_readings(newest: list[Experiment], claim: str) -> tuple[list, list]:
     """Return ``(latest, counted)`` for one claim: steps 2 and 3 of :func:`pole_standing`.
 
@@ -219,7 +284,7 @@ def _verified_prior(newest: list[Experiment], earlier: list[Experiment]) -> list
     """
     for first in _newest_first(earlier):
         _, counted = _claim_readings(newest, first.claim)
-        if _majority(counted).verified:
+        if _decide(counted, newest).verified:
             return counted
     return None
 
@@ -258,8 +323,9 @@ def _against_prior(standing: Standing, prior: list[Experiment], newest: list) ->
     for e in prior:
         e.role = role
     if status == "VERIFIED":  # it rests on the earlier hypothesis's readings (#4900)
+        rival = "unconfirmed_rival" if standing.status == UNCONFIRMED else "failed_rival"
         for e in standing.readings:  # the newer claim's counted readings, all "current"
-            e.role = "failed_rival"
+            e.role = rival
         return Standing("VERIFIED", prior, prior=prior[0])
     return Standing("CONTESTED", standing.readings, prior=prior[0])
 
@@ -274,7 +340,8 @@ def pole_standing(experiments: Sequence[Experiment]) -> Standing:
     4. The readings left decide (:func:`_majority`). NEEDS_REVISION never counts against
        VERIFIED. Between VERIFIED and REJECTED readings, the majority decides. An even
        split goes to :func:`by_score`, and is CONTESTED when the scores are close (#3212,
-       #4900).
+       #4900). A claim with a probe set first measured under protocol 0.12 or later then
+       needs a confirmation review (:func:`_confirmed`, #10730).
     5. Suppose step 4 gives a status other than VERIFIED, and an earlier hypothesis was
        VERIFIED by steps 2–4. Then a failed rival does not simply overturn it (#4654,
        #4900). A newer NEEDS_REVISION never contests it: the earlier hypothesis keeps the
@@ -310,7 +377,7 @@ def pole_standing(experiments: Sequence[Experiment]) -> Standing:
             e.role = "outweighed"
         else:
             e.role = "remeasured"
-    standing = _majority(readings)
+    standing = _decide(readings, newest)
     earlier = [e for claim, e in introduced.items() if claim != current]
     prior = None if standing.verified else _verified_prior(newest, earlier)
     if prior:

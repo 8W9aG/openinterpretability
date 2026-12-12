@@ -196,7 +196,8 @@ def test_a_model_status_grid(tmp_path, record, records):
     grid = status_grid(model)
     assert grid["block"] == 38 and len(grid["rows"]) == 24  # 4,864 neurons in 128 cells
     assert dict(grid["legend"]) == {
-        "VERIFIED": 1, "CONTESTED": 0, "NEEDS_REVISION": 0, "REJECTED": 2, "STOPPED": 0,
+        "VERIFIED": 1, "UNCONFIRMED": 0, "CONTESTED": 0, "NEEDS_REVISION": 0, "REJECTED": 2,
+        "STOPPED": 0,
     }  # fmt: skip
     assert grid["unexplored"] == 116_736 - 3
     n9, n117 = grid["cells"]

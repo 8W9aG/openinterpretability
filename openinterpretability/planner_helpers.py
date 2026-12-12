@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from openinterpretability.core.schemas import (
     PROTOCOL_VERSION,
+    UNCONFIRMED,
     AuditRecord,
     ReviewPolicy,
     scan_active_share,
@@ -127,8 +128,12 @@ def _commands(state: NeuronState) -> _Commands:
     return _Commands(path, target, review, revise)
 
 
+# Why an UNCONFIRMED unit draws a ``confirm`` follow-up (issue #10730).
+CONFIRM_WHY = "one probe set passed; a confirmation review decides VERIFIED (#10730)"
+
+
 def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
-    """Follow-ups on the record's own verdict: re-evaluate, review, revise or replicate.
+    """Follow-ups on the record's own verdict: re-evaluate, review, revise, confirm or replicate.
 
     An exhausted unit (``NeuronState.exhausted``) gets no follow-up that writes a new
     hypothesis, ``revise`` or ``new_hypothesis`` (#8947). Its other follow-ups stay. A
@@ -165,6 +170,8 @@ def _review_kinds(state: NeuronState, c: _Commands) -> list[Kind]:
     elif verdict.status == "REJECTED":
         why = "rejected; the null result stands, so try another idea"
         new = ("new_hypothesis", why, resubmit, None)
+    elif state.status == UNCONFIRMED:
+        kinds.append(("confirm", CONFIRM_WHY, [c.review], None))
     elif len(state.reviewers) < 2:
         kinds.append(("replicate", "verified by only one reviewer model", [c.review], None))
     elif not state.independent_reviews:

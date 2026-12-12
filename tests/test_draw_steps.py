@@ -124,7 +124,7 @@ def test_review_steps_with_api_models(tmp_path, record):
     plan = next(
         p
         for p in (plan_next(wiki, seed=s, epsilon=0.0, now=NOW) for s in range(50))
-        if p.choice.kind == "replicate"
+        if p.choice.kind == "confirm"  # one probe set passed under 0.12 (#10730)
     )
     text = _text(plan, reviewer="openai/gpt-test")
     assert f"open-interpretability verify --audit-file {plan.choice.record}" in text
@@ -144,7 +144,7 @@ def test_a_review_reads_the_records_corpus_even_with_a_fresh_one(tmp_path, recor
     plan = next(
         p
         for p in (plan_next(wiki, seed=s, epsilon=0.0, now=NOW) for s in range(50))
-        if p.choice.kind == "replicate"
+        if p.choice.kind == "confirm"  # one probe set passed under 0.12 (#10730)
     )
     text = _text(plan, corpus="c.jsonl", fresh_corpus=True)
     assert (

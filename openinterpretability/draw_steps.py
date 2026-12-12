@@ -55,7 +55,7 @@ SCAN_KINDS = (
 NEW_UNIT_KINDS = ("explore", "opposite_pole", "superposition", "explanation", "circuit")
 SUPERSEDING_KINDS = ("revise", "new_hypothesis", "rescan")
 REUSE_KINDS = ("revise", "new_hypothesis")  # same unit and corpus; a rescan changes the corpus
-REVIEW_KINDS = ("independent_review", "replicate", "resolve", "challenge")
+REVIEW_KINDS = ("independent_review", "replicate", "resolve", "challenge", "confirm")
 
 
 def random_neuron(model: str, seed: int, dims: tuple[int, int], pole: str | None = None) -> str:
@@ -213,6 +213,7 @@ VERBS = {
     "replicate": "Replicate",
     "resolve": "Resolve",
     "challenge": "Challenge",
+    "confirm": "Confirmation review of",
     "opposite_pole": "Explore",
     "sister": "Sister study of",
     "superposition": "Explore",
