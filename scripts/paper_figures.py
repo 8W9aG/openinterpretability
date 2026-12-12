@@ -35,6 +35,7 @@ import figures_rome_keep
 import figures_rome_sequence
 import figures_route_keep
 import figures_sequential_tuning
+import figures_size_specificity
 import figures_spd_input
 import figures_syntax
 import figures_template_tuning
@@ -146,6 +147,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
         "rome-sequence": figures_rome_sequence.build(_rows("rome-sequence")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
+        "size-specificity": figures_size_specificity.build(_rows("size-specificity")),
         "spd-input-projections": figures_spd_input.build(_rows("spd-input-projections")),
         "syntax-positive-controls": figures_syntax.build(
             _rows("syntax-positive-controls"),

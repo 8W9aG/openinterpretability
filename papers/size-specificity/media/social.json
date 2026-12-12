@@ -1,0 +1,29 @@
+{
+ "source": "media/ladder.svg",
+ "sha256": "1bb47f3e3e88f6ae351bda4c10537ad4c3c9c70b8130591aab22d38250502138",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "bands": {
+   "sha256": "9945d060751117ecee583d2f92007174315f8567c185d60b00322a05fc88ac76",
+   "files": [
+    "social-bands.png"
+   ]
+  },
+  "ladder": {
+   "sha256": "1bb47f3e3e88f6ae351bda4c10537ad4c3c9c70b8130591aab22d38250502138",
+   "files": [
+    "social-ladder.mp4",
+    "social-ladder.png"
+   ]
+  },
+  "measures": {
+   "sha256": "443fb74f1255f07b7a2fa61f38960717fa7483322368986870cdafd1ed9bfde4",
+   "files": [
+    "social-measures.png"
+   ]
+  }
+ }
+}
