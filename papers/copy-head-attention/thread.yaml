@@ -1,0 +1,28 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Pythia-70m answers "A week has seven days and a year has twelve" with " days". Three
+    attention heads carry the copied unit. But why do they attend to it? We split each head's
+    attention score exactly into its query side and its key side. {link}
+- section: What at the answer position makes the heads look back?
+  text: >-
+    The query needs a count word at the answer position. With an adjective there, the median
+    attention to the unit falls to 0.06, 0.00 and 0.00. Another count word keeps it at 0.29,
+    0.91 and 1.00.
+  media: [swaps]
+- section: Which parts of the residual stream write the query and the key?
+  text: >-
+    The key comes from earlier heads, 82% to 106% of the margin, among them a previous-token
+    head, L2/H1, that reads the count word before the unit. The query comes from MLPs, 53% to
+    77%.
+  media: [parts]
+- section: Do the largest writers cause the attention?
+  text: >-
+    Mean-ablating the query's three largest writers takes the mean attention from 0.32 to 0.08,
+    0.72 to 0.29 and 0.99 to 0.22. Each is below 20 random sets of three writers.
+  media: [ablation]
+- section: Conclusion
+  text: >-
+    The copy is an induction-like match on a class of words, a count word, not on one token.
+    Nothing in the query reads the second subject, which is why the copied unit wins. {link}
