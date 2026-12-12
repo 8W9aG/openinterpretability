@@ -1,11 +1,11 @@
 """The copy family's failures in 13 other wordings, for the generality test of a fix (#13180).
 
-A fix is general when it repairs failures that it was not fitted on, in the same family but
-in other words (maintainer, 2026-12-09). This script writes those failures. It takes the
-facts of ``scripts/copy_family.py`` and puts every ordered pair of facts with one-token units
-into each of :data:`TEMPLATES`. It keeps a prompt when pythia-70m's top token, in float32, is
-the first fact's unit. The prompt is a **wrong copy** when the second fact's unit differs, and
-a **right copy** when it is the same.
+A fix is general when it repairs failures that it was not fitted on (maintainer, 2026-12-09).
+These are failures of the same family in other words. This script writes those failures.
+It takes the facts of ``scripts/copy_family.py``. It puts every ordered pair of facts with
+one-token units into each template of :func:`templates`. It keeps a prompt when
+pythia-70m's top token, in float32, is the first fact's unit. The prompt is a **wrong copy**
+when the second fact's unit differs, and a **right copy** when it is the same.
 
 The ``original`` template is the family's own. Its kept prompts must be exactly the published
 family's prompts (``docs/analyses/copy-family.jsonl``). The script stops if they are not, so
@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 
 import click
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import copy_family as cf  # noqa: E402
@@ -66,8 +67,8 @@ def upper(word: str) -> str:
 def templates(facts: list[tuple[str, str, str]], seed: int = THIRD_SEED) -> dict:
     """Each wording's template, as a function of the two facts ``(subject, count, unit)``.
 
-    The order of the templates and the seed of the third fact are those of the #7007 pilot,
-    so that ``three items`` draws the same third facts.
+    The order of the templates and the seed of the third fact are those of the #7007 pilot.
+    Then ``three items`` draws the same third facts.
 
     Args:
         facts: Every fact, for the third fact of ``three items``.
@@ -92,31 +93,35 @@ def templates(facts: list[tuple[str, str, str]], seed: int = THIRD_SEED) -> dict
             x: The first fact.
             y: The second fact.
         """
-        return rnd.choice([f for f in facts if f[2] not in (x[2], y[2]) and f[0] not in (x[0], y[0])])
+        return rnd.choice(
+            [f for f in facts if f[2] not in (x[2], y[2]) and f[0] not in (x[0], y[0])]
+        )
 
+    u, lo = upper, lower
     return {
-        "original": lambda x, y: f"{upper(x[0])} has {x[1]} {x[2]} and {lower(y[0])} has {y[1]}",
-        "but": lambda x, y: f"{upper(x[0])} has {x[1]} {x[2]}, but {lower(y[0])} has {y[1]}",
-        "while": lambda x, y: f"While {lower(x[0])} has {x[1]} {x[2]}, {lower(y[0])} has {y[1]}",
-        "two sentences": lambda x, y: f"{upper(x[0])} has {x[1]} {x[2]}. {upper(y[0])} has {y[1]}",
+        "original": lambda x, y: f"{u(x[0])} has {x[1]} {x[2]} and {lo(y[0])} has {y[1]}",
+        "but": lambda x, y: f"{u(x[0])} has {x[1]} {x[2]}, but {lo(y[0])} has {y[1]}",
+        "while": lambda x, y: f"While {lo(x[0])} has {x[1]} {x[2]}, {lo(y[0])} has {y[1]}",
+        "two sentences": lambda x, y: f"{u(x[0])} has {x[1]} {x[2]}. {u(y[0])} has {y[1]}",
         "every": lambda x, y: f"Every {x[0]} has {x[1]} {x[2]}, and every {y[0]} has {y[1]}",
-        "if then": lambda x, y: f"If {lower(x[0])} has {x[1]} {x[2]}, then {lower(y[0])} has {y[1]}",
-        "everyone knows": lambda x, y: (f"Everyone knows that {lower(x[0])} has {x[1]} {x[2]} "
-                                        f"and that {lower(y[0])} has {y[1]}"),
-        "teacher": lambda x, y: (f"The teacher said that {lower(x[0])} has {x[1]} {x[2]}. "
-                                 f"Then she said that {lower(y[0])} has {y[1]}"),
-        "unlike": lambda x, y: f"Unlike {lower(x[0])}, which has {x[1]} {x[2]}, {lower(y[0])} has {y[1]}",
-        "question": lambda x, y: (f"Q: What does {lower(x[0])} have?\nA: {x[1]} {x[2]}\n"
-                                  f"Q: What does {lower(y[0])} have?\nA: {y[1]}"),
+        "if then": lambda x, y: f"If {lo(x[0])} has {x[1]} {x[2]}, then {lo(y[0])} has {y[1]}",
+        "everyone knows": lambda x, y: (f"Everyone knows that {lo(x[0])} has {x[1]} {x[2]} "
+                                        f"and that {lo(y[0])} has {y[1]}"),
+        "teacher": lambda x, y: (f"The teacher said that {lo(x[0])} has {x[1]} {x[2]}. "
+                                 f"Then she said that {lo(y[0])} has {y[1]}"),
+        "unlike": lambda x, y: (f"Unlike {lo(x[0])}, which has {x[1]} {x[2]}, "
+                                f"{lo(y[0])} has {y[1]}"),
+        "question": lambda x, y: (f"Q: What does {lo(x[0])} have?\nA: {x[1]} {x[2]}\n"
+                                  f"Q: What does {lo(y[0])} have?\nA: {y[1]}"),
         "list": lambda x, y: f"{x[0]}: {x[1]} {x[2]}\n{y[0]}: {y[1]}",
-        "three items": lambda x, y: (lambda z: f"{upper(x[0])} has {x[1]} {x[2]}, {lower(z[0])} has "
-                                     f"{z[1]} {z[2]}, and {lower(y[0])} has {y[1]}")(third(x, y)),
+        "three items": lambda x, y: (lambda z: f"{u(x[0])} has {x[1]} {x[2]}, {lo(z[0])} has "
+                                     f"{z[1]} {z[2]}, and {lo(y[0])} has {y[1]}")(third(x, y)),
         "longer story": lambda x, y: (
             "My daughter likes to ask questions on the way to school. Today I told her that "
-            f"{lower(x[0])} has {x[1]} {x[2]}. She thought about it and asked about {lower(y[0])}. "
-            f"I said that {lower(y[0])} has {y[1]}"),
-        "swapped verb": lambda x, y: (f"{upper(x[0])} comes with {x[1]} {x[2]}, and "
-                                      f"{lower(y[0])} comes with {y[1]}"),
+            f"{lo(x[0])} has {x[1]} {x[2]}. She thought about it and asked about {lo(y[0])}. "
+            f"I said that {lo(y[0])} has {y[1]}"),
+        "swapped verb": lambda x, y: (f"{u(x[0])} comes with {x[1]} {x[2]}, and "
+                                      f"{lo(y[0])} comes with {y[1]}"),
     }  # fmt: skip
 
 
@@ -163,10 +168,11 @@ def check_original(rows: list[dict], family: Path) -> None:
         >>> f = Path(tempfile.mkdtemp()) / "family.jsonl"
         >>> _ = f.write_text(json.dumps({"table": "prompt", "prompt": "p", "kind": "wrong_copy"}))
         >>> check_original([{"prompt": "p", "kind": "wrong_copy"}], f)
-        >>> check_original([{"prompt": "q", "kind": "wrong_copy"}], f)
+        >>> check_original([{"prompt": "q", "kind": "wrong_copy"}], f)  # doctest: +ELLIPSIS
         Traceback (most recent call last):
         ...
-        click.exceptions.ClickException: not the published family: 2 prompts differ, such as ['p', 'q']
+        click.exceptions.ClickException: not the published family: 2 prompts differ, ...
+        >>> f.unlink(); f.parent.rmdir()
     """
     published = {(r["prompt"], r["kind"]) for r in map(json.loads, family.read_text().splitlines())
                  if r.get("table") == "prompt"}  # fmt: skip

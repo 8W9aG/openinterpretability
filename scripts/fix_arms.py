@@ -35,8 +35,8 @@ from pathlib import Path
 import click
 import torch
 
-from openinterpretability.fix.arms import Run, fits
 from openinterpretability.fix.family import FAMILY, MODEL, SEED, Layout, read_family
+from openinterpretability.fix.harness import Run, fits
 from openinterpretability.fix.removal import base_row
 
 

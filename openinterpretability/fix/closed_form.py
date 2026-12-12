@@ -24,6 +24,9 @@ def keys_at(model, tokenizer, prompts: list[str], layer: int) -> torch.Tensor:
         tokenizer: Its tokenizer.
         prompts: The prompts.
         layer: The layer.
+
+    Returns:
+        The keys, one column for each prompt.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -47,6 +50,9 @@ def second_moment(model, batches: list[torch.Tensor], layer: int) -> torch.Tenso
         model: The model.
         batches: Corpus windows, as batches of ids.
         layer: The layer.
+
+    Returns:
+        The second moment, ``[hidden, hidden]``.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -88,6 +94,9 @@ def target_deltas(model, tokenizer, items: list[Item], layer: int,
         items: The train prompts.
         layer: The layer.
         steps: Adam steps of the fit.
+
+    Returns:
+        The change of the layer's output that each prompt needs, one column for each prompt.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -129,6 +138,9 @@ def target_deltas(model, tokenizer, items: list[Item], layer: int,
 def null_projector(keys: torch.Tensor, tol: float = NULL_TOL) -> torch.Tensor:
     """The projector onto the directions that ``keys`` (``[hidden, m]``) hardly use.
 
+    Returns:
+        The projector onto the space that the retain keys do not span.
+
     Examples:
         >>> k = torch.tensor([[1.0], [0.0]])
         >>> null_projector(k)
@@ -159,6 +171,9 @@ def closed_form(keys: torch.Tensor, residuals: torch.Tensor, moment: torch.Tenso
         projector: P, or None for MEMIT's form.
         weight: w, the weight of C. None reads :data:`MOMENT` at the call.
 
+    Returns:
+        The change of the output weight, ``[out, in]``.
+
     Examples:
         >>> k = torch.eye(2)[:, :1]
         >>> r = torch.tensor([[2.0]])
@@ -185,6 +200,9 @@ def low_rank(delta: torch.Tensor, rank: int | None) -> tuple[torch.Tensor, torch
         delta: The change, ``[out, in]``.
         rank: The rank, or None for every direction above rounding: the edit as solved.
 
+    Returns:
+        The A and B factors, with ΔW = B @ A.
+
     Examples:
         >>> d = torch.tensor([[3.0, 0.0], [0.0, 1.0]])
         >>> a, b = low_rank(d, 1)
@@ -208,6 +226,9 @@ def fit_closed_form(runner, family: Family, layout: Layout, batches: list[torch.
         batches: Corpus windows, for the second moment.
         rank: The rank of the change, or None for the edit as solved.
         variant: ``memit``, or ``alphaedit`` to keep the retain prompts' keys unchanged.
+
+    Returns:
+        The fit, with one low-rank op.
     """
     model, tokenizer = runner.model, runner.tokenizer
     layer = layout.fact_layers[len(layout.fact_layers) // 2]

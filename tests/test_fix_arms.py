@@ -13,6 +13,7 @@ from openinterpretability import explain as ex
 from openinterpretability.fix import arms as fa
 from openinterpretability.fix import closed_form as fc
 from openinterpretability.fix import family as ff
+from openinterpretability.fix import harness as fh
 from openinterpretability.fix import removal as fr
 from openinterpretability.interference import keep
 from openinterpretability.patches.graph import Graph
@@ -204,8 +205,8 @@ def test_a_draft_reads_back_and_starts_as_the_identity(runner, family, tmp_path)
 
 def test_a_run_writes_each_fit_with_its_report(runner, family, tmp_path, corpus, monkeypatch):
     monkeypatch.setattr(cli_interference, "_load_runner", lambda *a, **k: runner)
-    run = fa.Run(runner, MODEL, family, tmp_path / "run", corpus, 64, tmp_path / "wiki", "cpu")
-    rows = list(fa.fits(run, "BEF", LAYOUT, _batches(), lambdas=(0.0,), ranks=(1,), steps=3))
+    run = fh.Run(runner, MODEL, family, tmp_path / "run", corpus, 64, tmp_path / "wiki", "cpu")
+    rows = list(fh.fits(run, "BEF", LAYOUT, _batches(), lambdas=(0.0,), ranks=(1,), steps=3))
     assert [r["arm"] for r in rows] == ["B", "E", "F", "F", "F", "F"]
     assert [r["rank"] for r in rows[2:]] == [1, "full", 1, "full"]
     b, e, f = rows[0], rows[1], rows[2]
@@ -218,16 +219,14 @@ def test_a_run_writes_each_fit_with_its_report(runner, family, tmp_path, corpus,
 
 def test_without_a_report_or_retain_prompts_a_fit_still_writes_its_row(runner, family, tmp_path):
     family.retain = []  # AlphaEdit then has no keys to keep, and solves as MEMIT does
-    run = fa.Run(runner, MODEL, family, tmp_path / "run", tmp_path / "c.jsonl", 64,
+    run = fh.Run(runner, MODEL, family, tmp_path / "run", tmp_path / "c.jsonl", 64,
                  tmp_path / "wiki", "cpu", with_report=False)  # fmt: skip
     fit = fc.fit_closed_form(runner, family, LAYOUT, _batches(), rank=None, variant="alphaedit")
     memit = fc.fit_closed_form(runner, family, LAYOUT, _batches(), rank=None, variant="memit")
     assert torch.allclose(fit.ops[0][2] @ fit.ops[0][1], memit.ops[0][2] @ memit.ops[0][1])
-    row = fa.record(run, fit)
+    row = fh.record(run, fit)
     assert "interference" not in row and row["retain"]["n"] == 0
     assert not (tmp_path / "run" / "reports").exists()
-
-
 
 
 def test_cloze_counts_the_prompts_whose_copied_unit_outranks_the_right_one(runner, family):
@@ -277,9 +276,9 @@ def test_the_placebo_swaps_each_train_unit_for_another_unit_word(family):
 
 
 def test_each_fit_row_has_both_removal_tests_and_p_is_b_on_the_placebo(runner, family, tmp_path):
-    run = fa.Run(runner, MODEL, family, tmp_path / "run", tmp_path / "c.jsonl", 64,
+    run = fh.Run(runner, MODEL, family, tmp_path / "run", tmp_path / "c.jsonl", 64,
                  tmp_path / "wiki", "cpu", with_report=False)  # fmt: skip
-    rows = list(fa.fits(run, "BPE", LAYOUT, _batches(), lambdas=(0.0,), ranks=(1,), steps=3))
+    rows = list(fh.fits(run, "BPE", LAYOUT, _batches(), lambdas=(0.0,), ranks=(1,), steps=3))
     assert [r["arm"] for r in rows] == ["B", "P", "E"]
     b, p, e = rows
     assert p["targets"] == b["targets"] and Path(p["draft"]).name == "P-l0.0-r1.json"

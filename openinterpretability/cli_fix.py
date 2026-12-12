@@ -72,26 +72,46 @@ def echo_summary(summary: dict) -> None:
 @fix_group.command(name="plan")
 @click.option("--family", default=Path("docs/analyses/copy-family.jsonl"), show_default=True,
               type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
-@click.option("--wordings", default=Path("docs/analyses/copy-family-wordings.jsonl"),
-              show_default=True, type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--wordings",
+    default=Path("docs/analyses/copy-family-wordings.jsonl"),
+    show_default=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+)
 @click.option("--out", type=click.Path(file_okay=False, path_type=Path), required=True)
 @click.option("--model", "model_name", default="EleutherAI/pythia-70m", show_default=True)
 @click.option("--device", default="cpu", show_default=True)
 @click.option("--corpus", default=Path("corpus.jsonl"), show_default=True,
               type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
-@click.option("--tokens", default=20_000, show_default=True,
-              help="Corpus tokens of the text change and of F's second moment.")
+@click.option(
+    "--tokens",
+    default=20_000,
+    show_default=True,
+    help="Corpus tokens of the text change and of F's second moment.",
+)
 @click.option("--steps", default=200, show_default=True, help="Steps of each trained fit.")
 @click.option("--ranks", default="1,4", show_default=True)
 @click.option("--rungs", default=None, help="Only these rungs, such as 'B,mlp-early'.")
-@click.option("--report/--no-report", default=True, show_default=True,
-              help="Run the interference report (#5230) on the knee's fold-0 draft.")
+@click.option(
+    "--replicates",
+    default=3,
+    show_default=True,
+    help="Training replicates of each trained fit. Each moves its random streams.",
+)
+@click.option(
+    "--report/--no-report",
+    default=True,
+    show_default=True,
+    help="Run the interference report (#5230) on the knee's fold-0 draft.",
+)
 @wiki_dir_option()
 def plan_command(family, wordings, out, model_name, device, corpus, tokens, steps, ranks, rungs,
-                 report, wiki_dir) -> None:  # pragma: no cover  # fmt: skip
+                 replicates, report, wiki_dir) -> None:  # pragma: no cover  # fmt: skip
     """Fit the ladder of fix techniques on a family, and choose the knee of the frontier.
 
     Each fit is one line of ``OUT/fits.jsonl``, and a second run continues from that file.
+    The fits are deterministic. The command turns on PyTorch's deterministic algorithms.
+    Without them, the same fit on CUDA gives a different result in each run.
     The plan's points go to ``OUT/plan.jsonl``, and the frontier and knee to
     ``OUT/summary.json``.
 
@@ -106,18 +126,72 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
         steps: Steps of each trained fit.
         ranks: The ranks, comma-separated.
         rungs: Only these rungs, comma-separated, or None for all.
+        replicates: Training replicates of each trained fit.
         report: Run the interference report on the knee.
         wiki_dir: The registry that the report reads.
     """
+    from openinterpretability.fix import plan as fp
+
+    ctx, ladder = plan_context(family, wordings, out, model_name, device, corpus, tokens, steps,
+                               rungs)  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    fits_file = out / "fits.jsonl"
+    old = (
+        [json.loads(line) for line in fits_file.read_text().splitlines()]
+        if fits_file.exists()
+        else []
+    )
+    done = {(r["rung"], r["rank"], r["fold"], r["mu"], r.get("replicate", 0)): r for r in old}
+    rank_list = tuple(int(r) for r in ranks.split(","))
+    with open(fits_file, "a", encoding="utf-8") as f:
+        fit = lambda *a: fp.fit_one(ctx, *a)  # noqa: E731
+        for row in fp.run_ladder(ladder, rank_list, fit, done, replicates=replicates):
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+            click.echo(f"FIT {row['rung']} r{row['rank']} f{row['fold']} s{row['replicate']} "
+                       f"mu{row['mu']:g} | generality {row['generality']:.3f} | "
+                       f"held-out {row['heldout']:.3f} | "
+                       f"right kept {row['heldout_right_kept']:.3f} | "
+                       f"text change {row['interference']:.4f}")  # fmt: skip
+    summary = finish_plan(out, list(done.values()), report, model_name, corpus, tokens, wiki_dir,
+                          device)  # fmt: skip
+    echo_summary(summary)
+    click.echo(f"knee draft: {summary['knee_draft']}")
+
+
+def plan_context(family: Path, wordings: Path, out: Path, model_name: str, device: str,
+                 corpus: Path, tokens: int, steps: int,
+                 rungs: str | None):  # pragma: no cover  # fmt: skip
+    """Load the model with deterministic kernels, and build the plan's context and ladder.
+
+    Args:
+        family: The family file.
+        wordings: The wordings file.
+        out: The plan's folder.
+        model_name: The base model.
+        device: The model's device.
+        corpus: The corpus.
+        tokens: Corpus tokens of the text change and of F.
+        steps: Steps of each trained fit.
+        rungs: Only these rungs, comma-separated, or None for all.
+
+    Returns:
+        The context, and the ladder.
+    """
+    import os
+
     import torch
 
     from openinterpretability.cli import _load_runner
     from openinterpretability.fix import plan as fp
-    from openinterpretability.fix.arms import report as interference_report
     from openinterpretability.fix.family import SEED, Layout
+    from openinterpretability.fix.wordings import read_wordings, train_windows
     from openinterpretability.interference.keep import sample_windows
     from openinterpretability.patches.graph import Graph
 
+    # cuBLAS reads this before its first call. Without it, the same fit differs between runs.
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    torch.use_deterministic_algorithms(True)
     torch.manual_seed(SEED)
     runner = _load_runner(model_name, device, "float32")
     for p in runner.model.parameters():
@@ -125,28 +199,37 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
     graph, layout = Graph(runner.model), Layout()
     ladder = fp.ladder(layout, len(graph.layers), graph.heads)
     if rungs:
-        wanted = set(rungs.split(","))
-        ladder = [r for r in ladder if r.name in wanted]
+        ladder = [r for r in ladder if r.name in set(rungs.split(","))]
     windows = sample_windows(runner.tokenizer, tokens, corpus)
     dev = next(runner.model.parameters()).device
-    ctx = fp.Context(runner, model_name, fp.read_wordings(family, wordings), layout,
-                     torch.cat(windows).to(dev), fp.train_windows(runner.tokenizer, corpus, dev),
-                     [b[i : i + fp.F_BATCH] for b in windows for i in range(0, len(b), fp.F_BATCH)],
-                     out, steps)  # fmt: skip
-    out.mkdir(parents=True, exist_ok=True)
-    fits_file = out / "fits.jsonl"
-    old = [json.loads(line) for line in fits_file.read_text().splitlines()] if fits_file.exists() else []
-    done = {(r["rung"], r["rank"], r["fold"], r["mu"]): r for r in old}
-    rank_list = tuple(int(r) for r in ranks.split(","))
-    with open(fits_file, "a", encoding="utf-8") as f:
-        for row in fp.run_ladder(ladder, rank_list, lambda *a: fp.fit_one(ctx, *a), done):
-            f.write(json.dumps(row) + "\n")
-            f.flush()
-            click.echo(f"FIT {row['rung']} r{row['rank']} f{row['fold']} mu{row['mu']:g} | "
-                       f"generality {row['generality']:.3f} | held-out {row['heldout']:.3f} | "
-                       f"right kept {row['heldout_right_kept']:.3f} | "
-                       f"text change {row['interference']:.4f}")  # fmt: skip
-    rows = fp.plan_rows(list(done.values()))
+    small = [b[i : i + fp.F_BATCH] for b in windows for i in range(0, len(b), fp.F_BATCH)]
+    ctx = fp.Context(runner, model_name, read_wordings(family, wordings), layout,
+                     torch.cat(windows).to(dev), train_windows(runner.tokenizer, corpus, dev),
+                     small, out, steps)  # fmt: skip
+    return ctx, ladder
+
+
+def finish_plan(out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
+                tokens: int, wiki_dir: Path, device: str) -> dict:  # pragma: no cover  # fmt: skip
+    """Write the plan's points and summary, and run the interference report on the knee.
+
+    Args:
+        out: The plan's folder.
+        fits: Every fit row.
+        report: Run the interference report on the knee's draft.
+        model_name: The base model.
+        corpus: The corpus of the report.
+        tokens: Corpus tokens of the report.
+        wiki_dir: The registry that the report reads.
+        device: The model's device.
+
+    Returns:
+        The summary.
+    """
+    from openinterpretability.fix import plan as fp
+    from openinterpretability.fix.harness import report as interference_report
+
+    rows = fp.plan_rows(fits)
     (out / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     summary = choose(rows)
     summary["knee_draft"] = fp.knee_draft(rows, summary["knee"])
@@ -156,5 +239,4 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
             model_name, draft, out / "reports" / f"{draft.stem}.jsonl", corpus, tokens, wiki_dir,
             device)  # fmt: skip
     (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
-    echo_summary(summary)
-    click.echo(f"knee draft: {summary['knee_draft']}")
+    return summary

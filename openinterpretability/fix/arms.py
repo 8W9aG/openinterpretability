@@ -9,38 +9,30 @@ Each arm makes the base model give the right unit on a family's train prompts.
 - **E** puts a few-shot prefix before each prompt. It changes no weight.
 - **F** solves a closed-form edit at B's middle layer (``closed_form.py``).
 - **P** is a placebo: arm B trained on random unit words (``removal.py``).
+- **K** adds a new layer (``layer.py``).
 
-A fit can be **gentle** (:class:`Gentle`, #5220): it adds μ × KL(base ‖ fixed) on corpus
-windows to the loss, and it reads a sample of the retain prompts at each step.
-``scripts/fix_arms.py`` runs the arms from the command line. ``plan.py`` runs them as a ladder.
+A fit can be **gentle** (:class:`Gentle`, #5220). It adds μ × KL(base ‖ fixed) on corpus
+windows to the loss. It also reads a sample of the retain prompts at each step.
+``harness.py`` runs the arms from the command line, and ``plan.py`` runs them as a ladder.
 """
 
 from __future__ import annotations
 
-import json
 import random
 from contextlib import contextmanager
 from dataclasses import dataclass
-from pathlib import Path
 
 import torch
 
-from openinterpretability.fix.closed_form import fit_closed_form
 from openinterpretability.fix.family import (
     SEED,
-    SHOTS,
     Family,
     Fit,
     Item,
     Layout,
-    checked,
-    draft,
-    evaluate,
-    few_shot,
     last_logits,
     token,
 )
-from openinterpretability.fix.removal import cloze_old_first, placebo, removal_tests
 
 LAMBDAS = (0.0, 0.1, 1.0, 10.0)  # the weights of the retain KL term (#5220 §3)
 RANKS = (1, 4)  # the ranks of each trained change
@@ -49,6 +41,7 @@ STEPS, BATCH, LR = 200, 16, 1e-2  # optimiser steps, prompts per step, learning 
 INIT = 0.01  # the scale of the random start of each A factor. Each B factor starts at zero.
 CHUNK = 128  # prompts in each forward pass of the retain set's base logits
 RETAIN_SEED, WINDOW_SEED = 2, 1  # the draws of a gentle fit's retain prompts and corpus windows
+CHECK_EVERY = 5  # steps between the checks of a fit that stops early
 
 
 @dataclass(frozen=True)
@@ -113,6 +106,9 @@ def shape(graph, site: Site) -> tuple[int, int]:
     Args:
         graph: The model's canonical graph.
         site: The weight.
+
+    Returns:
+        ``(out, in)``.
     """
     out, inp = graph.weight(site.target).shape
     return int(out), int(inp)
@@ -127,6 +123,9 @@ def site_params(graph, site: Site, rank: int) -> int:
         graph: The model's canonical graph.
         site: The weight.
         rank: The rank of the change.
+
+    Returns:
+        The count of trained parameters.
     """
     out, inp = shape(graph, site)
     width = inp // graph.heads if site.head is not None else inp
@@ -148,6 +147,9 @@ def sites(arm: str, graph, layout: Layout, rank: int = 1, seed: int = SEED) -> l
 
     Raises:
         ValueError: ``arm`` is not a trained arm.
+
+    Returns:
+        The sites, in a fixed order.
     """
     if arm == "A":
         return [Site(f"blocks.{layer}.attn.W_O", head) for layer, head in layout.copy_heads]
@@ -172,6 +174,9 @@ def head_mask(graph, site: Site) -> torch.Tensor:
     Args:
         graph: The model's canonical graph.
         site: The weight. With a head, only that head's slice of ``hook_z`` is open.
+
+    Returns:
+        The mask, 1 on the open columns and 0 on the others.
     """
     _, inp = shape(graph, site)
     mask = torch.ones(1, inp)
@@ -206,7 +211,11 @@ class Adapters:
             self.factors.append((a, b, head_mask(graph, site)))
 
     def parameters(self) -> list[torch.Tensor]:
-        """The trained tensors."""
+        """The trained tensors.
+
+        Returns:
+            Each change's A and B factors, in site order.
+        """
         return [t for a, b, _ in self.factors for t in (a, b)]
 
     def delta(self, i: int) -> tuple[torch.Tensor, torch.Tensor]:
@@ -214,13 +223,20 @@ class Adapters:
 
         Args:
             i: The change's index in :attr:`sites`.
+
+        Returns:
+            ``(A, B)``, detached from the graph.
         """
         a, b, mask = self.factors[i]
         return (a * mask.to(a.device)).detach(), b.detach()
 
     @contextmanager
     def paused(self):
-        """Take the hooks out for the block, so that the model is the base model in it."""
+        """Take the hooks out for the block, so that the model is the base model in it.
+
+        Yields:
+            The adapters, unhooked until the block ends.
+        """
         self.__exit__()
         try:
             yield self
@@ -262,6 +278,9 @@ class Adapters:
 
         Args:
             device: The model's device.
+
+        Returns:
+            The adapters.
         """
         self.factors = [(a.detach().to(device).requires_grad_(),
                          b.detach().to(device).requires_grad_(),
@@ -281,6 +300,9 @@ def fit_loss(model, tokenizer, items: list[Item], retain: tuple | None, lam: flo
             positions, or None when λ is 0.
         lam: The weight of the KL term.
         beta: The weight of the unlikelihood term.
+
+    Returns:
+        The loss, a scalar tensor.
     """
     logp = torch.log_softmax(last_logits(model, tokenizer, [i.prompt for i in items]), -1)
     rows = torch.arange(len(items), device=logp.device)
@@ -295,21 +317,26 @@ def fit_loss(model, tokenizer, items: list[Item], retain: tuple | None, lam: flo
     return loss
 
 
-def train(runner, adapters: Adapters, family: Family, lam: float, steps: int = STEPS,
-          seed: int = SEED, gentle: Gentle | None = None) -> list[float]:  # fmt: skip
+def train(runner, adapters, family: Family, lam: float, steps: int = STEPS,
+          seed: int = SEED, gentle: Gentle | None = None, replicate: int = 0, lr: float = LR,
+          stop: float | None = None) -> list[float]:  # fmt: skip
     """Fit ``adapters`` with Adam, and return the loss at each step.
 
     Args:
         runner: The base model's runner.
-        adapters: The changes to fit.
+        adapters: The changes to fit: :class:`Adapters`, or a new layer of ``layer.py``.
         family: The family. Its train prompts are fitted, and its retain prompts are kept.
         lam: The weight of the retain KL term.
         steps: The optimiser steps.
         seed: The seed of the batches.
         gentle: The settings of a gentle fit, or None for a plain fit.
+        replicate: The training replicate. Each one moves every random stream by its number.
+        lr: The learning rate.
+        stop: Stop when this share of the train prompts answers right, checked every
+            :data:`CHECK_EVERY` steps, or None to run every step.
 
     Returns:
-        The loss at each step.
+        The loss at each step. Its length is the number of steps taken.
     """
     model, tokenizer = runner.model, runner.tokenizer
     retain = None
@@ -317,12 +344,13 @@ def train(runner, adapters: Adapters, family: Family, lam: float, steps: int = S
         prompts = [i.prompt for i in family.retain]
         with torch.no_grad():
             retain = (prompts, torch.log_softmax(chunked_logits(model, tokenizer, prompts), -1))
-    opt = torch.optim.Adam(adapters.parameters(), lr=LR)
-    rng, losses = random.Random(seed), []
+    opt = torch.optim.Adam(adapters.parameters(), lr=lr)
+    rng, losses = random.Random(seed + replicate), []
     # A gentle fit draws its retain prompts and windows from streams of their own.
-    pick, window_rng = random.Random(RETAIN_SEED), random.Random(WINDOW_SEED)
+    pick = random.Random(RETAIN_SEED + replicate)
+    window_rng = random.Random(WINDOW_SEED + replicate)
     with adapters:
-        for _ in range(steps):
+        for step in range(steps):
             batch = rng.sample(family.train, min(BATCH, len(family.train)))
             step_retain = retain
             if gentle and retain is not None:
@@ -339,12 +367,35 @@ def train(runner, adapters: Adapters, family: Family, lam: float, steps: int = S
             loss.backward()
             opt.step()
             losses.append(float(loss.detach()))
+            if stop is not None and (step + 1) % CHECK_EVERY == 0 and right_share(
+                model, tokenizer, family.train) >= stop:  # fmt: skip
+                break
     return losses
+
+
+@torch.no_grad()
+def right_share(model, tokenizer, items: list[Item]) -> float:
+    """The share of ``items`` whose top token is the right unit.
+
+    Args:
+        model: The model, with any change hooked in.
+        tokenizer: Its tokenizer.
+        items: The prompts.
+
+    Returns:
+        The share, or 0.0 for no items.
+    """
+    from openinterpretability.fix.family import top_tokens
+
+    if not items:
+        return 0.0
+    got = top_tokens(model, tokenizer, [i.prompt for i in items])
+    return sum(t == token(tokenizer, i.right) for t, i in zip(got, items, strict=True)) / len(items)
 
 
 def fit_trained(runner, arm: str, family: Family, layout: Layout, lam: float, rank: int,
                 steps: int = STEPS, gentle: Gentle | None = None,
-                chosen: list[Site] | None = None) -> Fit:  # fmt: skip
+                chosen: list[Site] | None = None, replicate: int = 0) -> Fit:  # fmt: skip
     """Fit arm ``arm`` (A to D) at one λ and rank.
 
     Args:
@@ -357,6 +408,7 @@ def fit_trained(runner, arm: str, family: Family, layout: Layout, lam: float, ra
         steps: The optimiser steps.
         gentle: The settings of a gentle fit, or None for a plain fit.
         chosen: The sites to change, in place of the arm's own.
+        replicate: The training replicate (:func:`train`).
 
     Returns:
         The fit, with its factors and losses.
@@ -366,130 +418,7 @@ def fit_trained(runner, arm: str, family: Family, layout: Layout, lam: float, ra
     graph = Graph(runner.model)
     device = next(runner.model.parameters()).device
     where = chosen if chosen is not None else sites(arm, graph, layout, rank)
-    adapters = Adapters(graph, where, rank).to(device)
-    losses = train(runner, adapters, family, lam, steps, gentle=gentle)
+    adapters = Adapters(graph, where, rank, SEED + replicate).to(device)
+    losses = train(runner, adapters, family, lam, steps, gentle=gentle, replicate=replicate)
     ops = [(s.target, *adapters.delta(i)) for i, s in enumerate(adapters.sites)]
     return Fit(arm, {"lambda": lam, "rank": rank}, ops, losses)
-
-
-def report(model_name: str, path: Path, out: Path, corpus: Path, tokens: int, wiki_dir: Path,
-           device: str) -> dict:  # fmt: skip
-    """Run ``open-interpretability interference --patch`` on the draft, and return its summary.
-
-    Args:
-        model_name: The base model.
-        path: The draft file.
-        out: Where the report's rows go.
-        corpus: The corpus of the report's sample.
-        tokens: Corpus tokens in the sample.
-        wiki_dir: The registry that the report reads.
-        device: The model's device.
-    """
-    from openinterpretability.cli import cli
-
-    evidence = out.with_suffix(".summary.json")
-    cli.main(["interference", "--model", model_name, "--patch", str(path), "--out", str(out),
-              "--evidence-out", str(evidence), "--corpus", str(corpus), "--tokens", str(tokens),
-              "--wiki-dir", str(wiki_dir), "--device", device],
-             standalone_mode=False)  # fmt: skip
-    return json.loads(evidence.read_text(encoding="utf-8"))
-
-
-@dataclass
-class Run:
-    """What every fit of one run shares."""
-
-    runner: object
-    model_name: str
-    family: Family
-    out: Path
-    corpus: Path
-    tokens: int
-    wiki_dir: Path
-    device: str
-    with_report: bool = True
-
-
-def record(run: Run, fit: Fit) -> dict:
-    """Write ``fit``'s draft, check it, measure it and report its interference.
-
-    Args:
-        run: The run.
-        fit: The fit.
-
-    Returns:
-        The fit's row of ``fits.jsonl``.
-    """
-    from openinterpretability.patches.apply import applied
-
-    model = run.runner.model
-    revision = getattr(model.config, "_commit_hash", None) or "main"
-    path = run.out / "drafts" / f"{fit.name}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    body = draft(fit, f"{run.model_name}@{revision}", run.family)
-    path.write_text(json.dumps(body, indent=1) + "\n",
-                    encoding="utf-8")  # fmt: skip
-    _, ops = checked(path, model)
-    with applied(model, ops):
-        found = evaluate(model, run.runner.tokenizer, run.family)
-    targets = [t for t, _, _ in fit.ops]
-    removal = removal_tests(model, run.runner.tokenizer, run.family, ops, targets)
-    row = {"table": "fit", "arm": fit.arm, **fit.settings, "draft": str(path),
-           "params": sum(a.numel() + b.numel() for _, a, b in fit.ops),
-           "targets": targets, **found, "removal": removal,
-           "loss": [round(fit.losses[0], 4), round(fit.losses[-1], 4)] if fit.losses
-           else None}  # fmt: skip
-    if run.with_report:
-        reports = run.out / "reports" / f"{fit.name}.jsonl"
-        reports.parent.mkdir(parents=True, exist_ok=True)
-        row["interference"] = report(run.model_name, path, reports, run.corpus, run.tokens,
-                                     run.wiki_dir, run.device)  # fmt: skip
-    return row
-
-
-def prompt_row(run: Run, shots: int = SHOTS) -> dict:
-    """Arm E's row: the learning measures with a few-shot prefix. It has no patch.
-
-    Args:
-        run: The run.
-        shots: The examples in the prefix.
-    """
-    prefix = few_shot(run.family, shots)
-    model, tokenizer = run.runner.model, run.runner.tokenizer
-    found = evaluate(model, tokenizer, run.family, prefix)
-    # E changes no weight, so it has no direction to remove: only the cloze test applies.
-    cloze = cloze_old_first(model, tokenizer, run.family.heldout, prefix)
-    return {"table": "fit", "arm": "E", "shots": shots, "prefix": prefix, "draft": None,
-            "params": 0, **found, "removal": {"cloze_old_first": cloze}}  # fmt: skip
-
-
-def fits(run: Run, arms: str, layout: Layout, batches: list[torch.Tensor],
-         lambdas=LAMBDAS, ranks=RANKS, steps: int = STEPS):  # fmt: skip
-    """Each fit of ``arms``, as a row, in order: A–D and P over λ and rank, E, then F.
-
-    F's ranks are ``ranks`` and the edit as solved, which is not cut to a low rank.
-
-    Args:
-        run: The run.
-        arms: The arms to fit, such as ``ABCDEF``.
-        layout: Where the arms act.
-        batches: Corpus windows, for arm F's second moment.
-        lambdas: The λ sweep.
-        ranks: The rank sweep.
-        steps: The optimiser steps of each trained fit.
-    """
-    for arm in (a for a in arms if a in "ABCDP"):
-        # P is B's sites and recipe, fitted on the placebo's units.
-        trained, family = ("B", placebo(run.family)) if arm == "P" else (arm, run.family)
-        for lam in lambdas:
-            for rank in ranks:
-                fit = fit_trained(run.runner, trained, family, layout, lam, rank, steps)
-                fit.arm = arm
-                yield record(run, fit)
-    if "E" in arms:
-        yield prompt_row(run)
-    if "F" in arms:
-        for variant in ("memit", "alphaedit"):
-            for rank in (*ranks, None):
-                fit = fit_closed_form(run.runner, run.family, layout, batches, rank, variant)
-                yield record(run, fit)
