@@ -47,6 +47,7 @@ from openinterpretability.core.paths import (  # noqa: F401 - the pyproject path
     DEFAULT_WIKI_DIR,
     PACKAGED_PYPROJECT,
 )
+from openinterpretability.core.schemas import UNCONFIRMED
 from openinterpretability.planner_claims import ForkClaim, claimed, open_pr_claims  # noqa: F401 - re-exported
 from openinterpretability.planner_helpers import (
     _audit_options as _audit_options,
@@ -92,6 +93,7 @@ from openinterpretability.planner_states import NeuronState, dead, load_states, 
 # Probability of an explore draw (a random new unit) instead of a follow-up.
 DEFAULT_EPSILON = 0.7
 BASE_WEIGHTS = {
+    "confirm": 3.5,  # UNCONFIRMED: one more passing probe set makes it VERIFIED (#10730)
     "reevaluate": 3.0,  # verdict predates the current protocol; cheap, no LLM calls
     "independent_review": 2.5,  # proposer reviewed its own hypothesis
     "revise": 2.0,  # NEEDS_REVISION: failed gates say exactly what to fix
@@ -111,6 +113,7 @@ SKILLS = {
     "rescan": ["native-neuron-audit", "neuron-family-triage"],
     "replicate": ["interpretability-illusions-review"],
     "resolve": ["interpretability-illusions-review"],
+    "confirm": ["interpretability-illusions-review"],
     "opposite_pole": ["native-neuron-audit", "vocab-projection-lookahead"],
     "new_hypothesis": ["native-neuron-audit", "neuron-steering-tests"],
     "challenge": ["interpretability-illusions-review", "neuron-steering-tests"],
@@ -310,6 +313,24 @@ class Plan:
         return json.dumps(asdict(self), indent=2)
 
 
+def _coverage(pool, states: dict[str, NeuronState], claims, wiki_dir: Path) -> dict:
+    """Each model's coverage (:func:`model_coverage`) from the units' states.
+
+    A pole whose standing is UNCONFIRMED counts as covered, not verified (#10730).
+
+    Args:
+        pool: The configured models.
+        states: Each studied unit's state, by slug.
+        claims: Texts and claim keys of open PRs and branches that count as covered.
+        wiki_dir: The registry, which holds the dead and stopped poles.
+    """
+    records = (s.record for s in states.values())
+    unconfirmed = {slug for slug, s in states.items() if s.status == UNCONFIRMED}
+    return model_coverage(
+        pool, records, claims, dead(wiki_dir), stopped(wiki_dir), unconfirmed=unconfirmed
+    )
+
+
 def plan_next(
     wiki_dir: Path = DEFAULT_WIKI_DIR,
     *,
@@ -362,8 +383,7 @@ def plan_next(
         [*(c for s in states.values() for c in candidates_for(s, slugs, claims, now)), *extra],
         key=lambda c: -c.weight,
     )
-    records = (s.record for s in states.values())
-    coverage = model_coverage(pool, records, claims, dead(wiki_dir), stopped(wiki_dir))
+    coverage = _coverage(pool, states, claims, wiki_dir)
     target = coverage_target(pyproject)
     explore = explore_weights(coverage, target, others_share(pyproject))
     focus = focus_model(coverage.values(), target)

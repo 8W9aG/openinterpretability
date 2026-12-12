@@ -17,6 +17,9 @@ fh = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(fh)
 
 RECORD = "wiki/experiments/openai-community--gpt2/L6/N76-positive/20261102T015533Z.json"
+# RECORD without the fields that these tests don't read. It is a fixture, because mutation
+# testing doesn't copy wiki/experiments (mutation_skip).
+FIXTURE = ROOT / "tests" / "fixtures" / "gpt2-L6-N76-record.json"
 
 
 def _invoke(*args):
@@ -26,7 +29,10 @@ def _invoke(*args):
 
 
 def _work(tmp_path, monkeypatch, n=1):
-    monkeypatch.chdir(ROOT)
+    record = tmp_path / RECORD  # the scripts read the record at its path in the wiki
+    record.parent.mkdir(parents=True)
+    record.write_bytes(FIXTURE.read_bytes())
+    monkeypatch.chdir(tmp_path)
     work = tmp_path / "work"
     work.mkdir()
     (work / "units.json").write_text(json.dumps({f"u{i:02d}": RECORD for i in range(n)}))
@@ -135,7 +141,7 @@ def _probes(d: Path, review: Path):
     from openinterpretability.agents.reviewer import ProbeSet, probes_from_verdict
     from openinterpretability.core.schemas import AuditRecord
 
-    record = AuditRecord.model_validate_json((ROOT / RECORD).read_bytes())
+    record = AuditRecord.model_validate_json(FIXTURE.read_bytes())
     d.mkdir(parents=True, exist_ok=True)
     (d / "submission.json").write_text(record.model_dump_json())
     review.mkdir(parents=True, exist_ok=True)
@@ -173,16 +179,14 @@ def test_measure_writes_each_result_once_with_one_runner_per_model(tmp_path, mon
     assert json.loads((work / "u01" / "pile" / "result.json").read_text()) == {}
 
 
-def test_submission_reads_a_bare_submission_and_a_record():
+def test_submission_reads_a_bare_submission_and_a_record(tmp_path):
     from openinterpretability.core.schemas import AuditRecord, NeuronAuditSubmission
 
-    record = AuditRecord.model_validate_json((ROOT / RECORD).read_bytes())
+    record = AuditRecord.model_validate_json(FIXTURE.read_bytes())
     for data in (record.model_dump_json(), record.submission.model_dump_json()):
-        path = ROOT / "build" / "test-free-hypothesis-submission.json"
-        path.parent.mkdir(exist_ok=True)
+        path = tmp_path / "submission.json"
         path.write_text(data)
         sub = fh._submission(NeuronAuditSubmission, path)
-        path.unlink()
         assert sub.identifier == record.submission.identifier
 
 

@@ -29,6 +29,9 @@ def _no_cached_configs(monkeypatch):
     monkeypatch.setattr(planner_models, "model_dims", lambda model, download=True: None)
 
 
+OLD = "0.11"  # a protocol before the confirmation review (#10730)
+
+
 def _unit(layer=2, index=7, pole="positive", rank=10, model=MODEL, **kw) -> PriorityUnit:
     end = f"H{index}" if pole == "head" else f"N{index}-{pole}"
     slug = f"{SLUG if model == MODEL else model.replace('/', '--')}/L{layer}/{end}"
@@ -36,11 +39,13 @@ def _unit(layer=2, index=7, pole="positive", rank=10, model=MODEL, **kw) -> Prio
                         **kw)  # fmt: skip
 
 
-def _record(record, *, status, layer, idx, pole="positive"):
+def _record(record, *, status, layer, idx, pole="positive", version=None):
+    """``version`` "0.11" makes a VERIFIED record pass one probe set, before #10730."""
     ident = record.submission.identifier.model_copy(
         update={"layer": layer, "neuron_idx": idx, "pole": pole}
     )
-    verdict = record.verdict.model_copy(update={"status": status, "policy": ReviewPolicy()})
+    policy = ReviewPolicy(protocol_version=version) if version else ReviewPolicy()
+    verdict = record.verdict.model_copy(update={"status": status, "policy": policy})
     return AuditRecord(
         submission=record.submission.model_copy(update={"identifier": ident}), verdict=verdict
     )
@@ -67,7 +72,9 @@ def test_paths_load_and_write_keep_other_units(tmp_path):
 def test_finished_and_prune(tmp_path, record, monkeypatch):
     wiki = tmp_path / "wiki"
     for status, idx in (("VERIFIED", 1), ("NEEDS_REVISION", 2)):
-        write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+        write_experiment_page(_record(record, status=status, layer=2, idx=idx, version=OLD), wiki)
+    # N5 passed one probe set under 0.12: it waits for its confirmation review (#10730).
+    write_experiment_page(_record(record, status="VERIFIED", layer=2, idx=5), wiki)
     for day in range(EXHAUST_AFTER):  # N4 is exhausted (#8947)
         made = _record(record, status="NEEDS_REVISION", layer=2, idx=4)
         stamp = made.verdict.timestamp + timedelta(days=day)
@@ -75,7 +82,7 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
             update={"timestamp": stamp})}), wiki)  # fmt: skip
     root = tmp_path / "priorities"
     assert priorities.prune(root, wiki) == []  # no list, nothing to read
-    units = [_unit(index=1), _unit(index=2), _unit(index=3), _unit(index=4)]
+    units = [_unit(index=1), _unit(index=2), _unit(index=3), _unit(index=4), _unit(index=5)]
     priorities.write(root, units)
     state = SimpleNamespace(standing=("NEEDS_REVISION", None), experiments=1, exhausted=None)
     assert priorities.finished(units[1].slug, {units[1].slug: state}, []) is None
@@ -90,7 +97,7 @@ def test_finished_and_prune(tmp_path, record, monkeypatch):
         (priorities.priority_path(root, units[2].slug), "stopped (dead or default-on)"),
         (priorities.priority_path(root, units[3].slug), EXHAUSTED),
     ]
-    assert [u.slug for u in priorities.load(root)] == [units[1].slug]
+    assert [u.slug for u in priorities.load(root)] == [units[1].slug, units[4].slug]
 
 
 def test_from_plan_keeps_planned_poles_and_heads_in_order():
@@ -169,16 +176,20 @@ def test_priority_choice_order_and_skips(record):
     assert priorities.priority_choice([b], {}, set(), set(), [b.slug], NOW, {}) is None
 
 
-def test_plan_next_draws_the_priority_unit_first(tmp_path, record):
+def test_plan_next_draws_the_priority_unit_first(tmp_path, record, monkeypatch):
+    from openinterpretability import planner
+
+    monkeypatch.setattr(planner, "focus_model", lambda coverage, target: "m/focus")
     wiki = tmp_path / "wiki"
-    for status, idx in (("NEEDS_REVISION", 1), ("VERIFIED", 2)):
-        write_experiment_page(_record(record, status=status, layer=2, idx=idx), wiki)
+    write_experiment_page(_record(record, status="NEEDS_REVISION", layer=2, idx=1), wiki)
+    write_experiment_page(_record(record, status="VERIFIED", layer=2, idx=2, version=OLD), wiki)
     plain = plan_next(wiki, seed=1, epsilon=1.0, now=NOW)
     assert plain.explored  # no list: the draw is as before
     root = tmp_path / "priorities"
     priorities.write(root, [_unit(index=2), _unit(index=1)])
     plan = plan_next(wiki, seed=1, epsilon=1.0, now=NOW)
-    assert not plan.explored and plan.candidates
+    assert plan.explored is False and plan.candidates
+    assert plan.focus == "m/focus"  # the plan keeps the model that explore draws favour
     assert (plan.choice.kind, plan.choice.slug) == ("revise", f"{SLUG}/L2/N1-positive")
     assert plan.choice.rationale.startswith("priority rank 20: ")
     # Once that unit is claimed, the draw goes back to the planner.

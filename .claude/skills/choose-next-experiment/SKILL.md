@@ -79,6 +79,7 @@ Record the model IDs the subagents report, not the ones you expect. For an `inde
 | `revise` | NEEDS_REVISION | New submission that fixes the failed gates (narrow the claim, longer context, recalibrated Δ), then `verify`. |
 | `rescan` | The latest experiment was scanned on the 552-token built-in sample (`provenance.corpus` = `builtin:sample_corpus`), from before `audit` defaulted to `corpus.jsonl`. Offered instead of every other kind but `opposite_pole` | A new audit on `corpus.jsonl` that supersedes the record, then `verify`. Its max activation, and so every "active" line, means little, and re-evaluating or re-reviewing it would reuse that scan. Read the history, but write the hypothesis from the new scan. |
 | `new_hypothesis` | REJECTED | The rejection stands. Propose a *different* idea, e.g. a different feature, the other mechanism, or a long-context rescan. |
+| `confirm` | The unit is UNCONFIRMED: one probe set of its hypothesis passed under protocol 0.12 or later. The confirmation review is still to come (`docs/PROTOCOL.md` §4, *Confirmation review*) | One more review of the same submission with a new probe set: `open-interpretability verify --audit-file <record>`. The hypothesis is VERIFIED only when this set passes too. |
 | `replicate` | VERIFIED by only one reviewer model, or every review so far was a self-review | Independent review with a new probe set from a different model. |
 | `resolve` | The unit is CONTESTED: its reviews of the current hypothesis split evenly between VERIFIED and not | An independent review with a new probe set from a model that hasn't reviewed it. A majority of reviews decides the standing, so one more breaks the tie (`docs/PROTOCOL.md` §3 step 9). |
 | `challenge` | VERIFIED, replicated, and independently reviewed at least once | Look for counterexamples: cross-dataset holdouts, long-context probes, steering (`neuron-steering-tests`). |
@@ -90,7 +91,7 @@ Record the model IDs the subagents report, not the ones you expect. For an `inde
 
 ## How the planner decides
 
-- **Base weights** (`BASE_WEIGHTS` in `openinterpretability/planner.py`) reflect expected information per unit of effort: `sister` 10.0 > `reevaluate` 3.0 > `independent_review` 2.5 > `resolve` 2.2 > `revise` = `rescan` 2.0 > `replicate` 1.2 > `opposite_pole` 1.0 > `new_hypothesis` 0.8 > `challenge` 0.6.
+- **Base weights** (`BASE_WEIGHTS` in `openinterpretability/planner.py`) reflect expected information per unit of effort: `sister` 10.0 > `confirm` 3.5 > `reevaluate` 3.0 > `independent_review` 2.5 > `resolve` 2.2 > `revise` = `rescan` 2.0 > `replicate` 1.2 > `opposite_pole` 1.0 > `new_hypothesis` 0.8 > `challenge` 0.6.
 - **Repeat decay:** a weight is multiplied by `1/√(experiments on this neuron)`. Revisiting a neuron gets less likely, never impossible.
 - **Cooldown:** ×0.2 if the neuron was studied in the last 6 h, ×0.5 within 24 h, so a wave of agents spreads out.
 - **Claims:** ×0.05 if an open PR's title or branch contains the neuron's key. This is not zero, so abandoned claims can't block a neuron forever.

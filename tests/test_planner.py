@@ -58,6 +58,12 @@ def _record(record, *, status, gates=None, policy=True, idx=117, pole="positive"
     )
 
 
+def _passed_one_probe_set(rec):
+    """``rec`` judged under protocol 0.11: VERIFIED on one probe set, with no confirmation."""
+    policy = ReviewPolicy(protocol_version="0.11")
+    return rec.model_copy(update={"verdict": rec.verdict.model_copy(update={"policy": policy})})
+
+
 def _registry(tmp_path, *records):
     wiki = tmp_path / "wiki"
     for rec in records:
@@ -94,7 +100,8 @@ def test_candidates_follow_verdicts(tmp_path, record):
     kinds = _kinds(plan)
     assert {("revise", "N1-positive"), ("independent_review", "N1-positive")} <= kinds
     assert ("new_hypothesis", "N2-positive") in kinds  # a rejection is still followed up
-    assert ("replicate", "N3-positive") in kinds
+    assert ("confirm", "N3-positive") in kinds  # one probe set passed under 0.12 (#10730)
+    assert ("replicate", "N3-positive") not in kinds
     assert ("reevaluate", "N4-positive") in kinds
     assert ("opposite_pole", "N3-negative") in kinds
     revise = next(c for c in plan.candidates if c.kind == "revise")
@@ -203,7 +210,7 @@ def test_records_on_a_corpus_are_not_rescanned(tmp_path, record):
     rec = _scanned_on(_record(record, status="VERIFIED", idx=8, gates={}), "corpus.jsonl")
     assert not rec.scanned_on_builtin_sample
     plan = plan_next(_registry(tmp_path, rec), seed=1, epsilon=0.0, now=NOW)
-    assert ("replicate", "N8-positive") in _kinds(plan)
+    assert ("confirm", "N8-positive") in _kinds(plan)
     assert not any(c.kind == "rescan" for c in plan.candidates)
 
 
@@ -237,7 +244,7 @@ def test_opposite_pole_skipped_when_a_scan_stopped_on_it(tmp_path, record, chose
     stop = UnauditableDraw(identifier=ident, outcome="dead", timestamp=NOW, provenance=provenance)
     write_stop_page(stop, wiki) if chosen else write_draw(stop, wiki)
     assert not any(c.kind == "opposite_pole" for c in plan_next(wiki, seed=1, now=NOW).candidates)
-    assert any(c.kind == "replicate" for c in plan_next(wiki, seed=1, now=NOW).candidates)
+    assert any(c.kind == "confirm" for c in plan_next(wiki, seed=1, now=NOW).candidates)
 
 
 def test_decay_never_reaches_zero(tmp_path, record):
@@ -315,7 +322,7 @@ def test_latest_experiment_drives_follow_ups(tmp_path, record):
     wiki = _registry(tmp_path, newer, older)
     plan = plan_next(wiki, seed=1, epsilon=0.0, now=NOW)
     kinds = {kind for kind, _ in _kinds(plan)}
-    assert "revise" not in kinds and "replicate" in kinds
+    assert "revise" not in kinds and "confirm" in kinds
     assert all("2 experiments so far" in c.rationale for c in plan.candidates)
 
 
@@ -343,7 +350,7 @@ def test_self_review_draws_a_re_review_although_the_gate_passes(tmp_path, record
 
 def test_replicate_until_another_model_reviews(tmp_path, record):
     """Two reviewer models that each reviewed their own hypothesis are not a replication."""
-    rec = _record(record, status="VERIFIED", idx=1, gates={})
+    rec = _passed_one_probe_set(_record(record, status="VERIFIED", idx=1, gates={}))
     proposer = rec.submission.submitting_agent_model
     other = rec.model_copy(
         update={
@@ -422,15 +429,23 @@ def test_smallest_model_below_target_is_the_focus(tmp_path, record, monkeypatch)
 
     # Every neuron studied, 15 of 20 verified: still below the target.
     statuses = ["VERIFIED"] * 15 + ["REJECTED"] * 5
-    recs = [_on(record, "small/m", i, st) for i, st in enumerate(statuses)]
+    recs = [_passed_one_probe_set(_on(record, "small/m", i, st)) for i, st in enumerate(statuses)]
     plan = plan_next(_registry(tmp_path / "a", *recs), seed=1, epsilon=1.0, now=NOW)
     assert plan.coverage["small/m"].covered == 20 and plan.coverage["small/m"].verified == 15
     assert plan.focus == "small/m"
 
-    recs = [_on(record, "small/m", i, "VERIFIED") for i in range(16)]  # 16 of 20: the target
+    recs = [_passed_one_probe_set(_on(record, "small/m", i, "VERIFIED")) for i in range(16)]
     plan = plan_next(_registry(tmp_path / "b", *recs), seed=1, epsilon=1.0, now=NOW)
-    assert plan.coverage["small/m"].verified_share == pytest.approx(0.8)
+    assert plan.coverage["small/m"].verified_share == pytest.approx(0.8)  # 16 of 20: the target
     assert plan.focus == "mid/m" and plan.explore_models["mid/m"] == pytest.approx(0.8)
+
+    # Under 0.12 one passing probe set is UNCONFIRMED: covered, not verified (#10730).
+    (tmp_path / "c").mkdir()
+    (tmp_path / "c" / "pyproject.toml").write_text((tmp_path / "b" / "pyproject.toml").read_text())
+    recs = [_on(record, "small/m", i, "VERIFIED") for i in range(16)]
+    plan = plan_next(_registry(tmp_path / "c", *recs), seed=1, epsilon=1.0, now=NOW)
+    assert plan.coverage["small/m"].covered == 16 and plan.coverage["small/m"].verified == 0
+    assert plan.focus == "small/m"
 
 
 def test_open_claims_count_as_coverage(tmp_path):
@@ -625,7 +640,7 @@ def test_an_even_split_draws_a_resolving_review(tmp_path, record):
 
 def test_a_failed_rival_of_a_verified_hypothesis_draws_a_revision(tmp_path, record):
     """VERIFIED, then a new hypothesis REJECTED: CONTESTED, so `revise`, not `resolve` (#4654)."""
-    rec = _record(record, status="VERIFIED", idx=1, gates={})
+    rec = _passed_one_probe_set(_record(record, status="VERIFIED", idx=1, gates={}))
     sub = rec.submission.model_copy(update={"natural_language_explanation": "A rival."})
     verdict = rec.verdict.model_copy(
         update={"status": "REJECTED", "timestamp": rec.verdict.timestamp + timedelta(hours=2)}
@@ -693,7 +708,9 @@ def test_each_follow_up_says_why_it_was_drawn_and_how_to_run_it(tmp_path, record
         ("revise", "N1-positive"): "failed gates: sensitivity, specificity",
         ("revise", "N2-positive"): "failed gates: unknown",
         ("new_hypothesis", "N3-positive"): "rejected; the null result stands, so try another idea",
-        ("replicate", "N4-positive"): "verified by only one reviewer model",
+        ("confirm", "N4-positive"): (
+            "one probe set passed; a confirmation review decides VERIFIED (#10730)"
+        ),
         ("reevaluate", "N5-positive"): "verdict predates the current protocol",
         ("independent_review", "N6-positive"): "the proposer reviewed its own hypothesis",
         ("opposite_pole", "N4-negative"): "the negative pole is unstudied",
@@ -705,9 +722,10 @@ def test_each_follow_up_says_why_it_was_drawn_and_how_to_run_it(tmp_path, record
         assert (c.skills, c.layer, c.model) == (planner.SKILLS[kind], 3, "Qwen/Qwen2.5-0.5B")
     for kind, unit in (("revise", "N1-positive"), ("new_hypothesis", "N3-positive")):
         assert _candidate(plan, kind, unit).commands[-1] == VERIFY_NEW
-    replicate = _candidate(plan, "replicate", "N4-positive")
-    assert replicate.commands == [
-        f"open-interpretability verify --audit-file {replicate.record} --corpus <scan corpus> "
+    confirm = _candidate(plan, "confirm", "N4-positive")
+    assert confirm.weight == BASE_WEIGHTS["confirm"]
+    assert confirm.commands == [
+        f"open-interpretability verify --audit-file {confirm.record} --corpus <scan corpus> "
         "--agent-model <model other than openai/gpt-test>"
     ]
     reevaluate = _candidate(plan, "reevaluate", "N5-positive")
@@ -727,7 +745,7 @@ def test_a_rescan_says_why_and_verifies_the_new_submission(tmp_path, record):
 
 
 def test_contested_and_replicated_follow_ups_say_why(tmp_path, record):
-    rec = _record(record, status="VERIFIED", idx=1, gates={})
+    rec = _passed_one_probe_set(_record(record, status="VERIFIED", idx=1, gates={}))
     proposer = rec.submission.submitting_agent_model
     split = [
         _probes_of_its_own(_reviewed_by(rec, "x/a"), "a", "VERIFIED"),
