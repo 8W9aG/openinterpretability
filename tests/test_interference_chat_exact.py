@@ -49,18 +49,45 @@ def test_chat_strength_reads_only_the_user_turns_own_tokens():
     assert keep.chat_strength(runner, unit, "") is None  # no token overlaps
 
 
+class TurnsChat(FakeTokenizer):
+    """A chat template that writes each message's content between role tags."""
+
+    def apply_chat_template(self, turns, *, tokenize, add_generation_prompt):
+        return "".join(f"<{t['role'][0]}>{t['content']}" for t in turns) + "</u>"
+
+
+def test_chat_strength_puts_the_context_first_and_reads_the_last_user_turn():
+    runner = SimpleNamespace(tokenizer=TurnsChat())
+    context = keep.CONTEXTS["turns"]
+    rendered = TurnsChat().apply_chat_template(
+        [*context, {"role": "user", "content": "ab"}], tokenize=False, add_generation_prompt=False
+    )
+    start = rendered.rindex("ab")
+    assert rendered.startswith("<u>What is the capital") and start == len(rendered) - 6
+    unit = Unit([float(i) for i in range(len(rendered))])
+    assert keep.chat_strength(runner, unit, "ab", context=context) == start + 1.0
+    # One-turn has no context, so the user's text starts at 3.
+    assert keep.chat_strength(runner, Unit([float(i) for i in range(9)]), "ab") == 4.0
+
+
+def test_the_variants_differ_only_in_what_comes_before_the_probe():
+    assert keep.CONTEXTS["one-turn"] == ()
+    assert [m["role"] for m in keep.CONTEXTS["system"]] == ["system"]
+    assert [m["role"] for m in keep.CONTEXTS["turns"]] == ["user", "assistant"] * 2
+
+
 def test_chat_probes_pass_the_template_and_keep_each_probes_fields(monkeypatch):
     seen = []
 
-    def strength(runner, unit, text, template):
-        seen.append(template)
+    def strength(runner, unit, text, template, context):
+        seen.append((template, context))
         return {"on": 0.12345678, "off": None}[text]
 
     monkeypatch.setattr(keep, "chat_strength", strength)
     probes = [AdversarialProbe(text="on", expected_active=True, rationale="why"),
               AdversarialProbe(text="off", expected_active=False, rationale="no")]  # fmt: skip
-    results, _, _ = keep.chat_probes("runner", "unit", probes, 1.0, 0.1, template="T")
-    assert seen == ["T", "T"]
+    results, _, _ = keep.chat_probes("runner", "unit", probes, 1.0, 0.1, template="T", context="C")
+    assert seen == [("T", "C"), ("T", "C")]
     on, off = results
     assert (on.expected_active, on.activation, on.measured, on.detail) == (True, 0.123457, True,
                                                                            "why")  # fmt: skip
@@ -96,14 +123,14 @@ def test_readings_pass_the_runner_policy_scale_and_template_on(monkeypatch, chat
     monkeypatch.setattr(keep, "chat_probes", probes)
     monkeypatch.setattr(reviewer, "review_metrics", metrics)
     record = _record()
-    extra = {"chat": True, "template": "T"} if chat else {}
+    extra = {"chat": True, "template": "T", "context": "C"} if chat else {}
     out = keep.readings("runner", record, **extra)
     policy = record.verdict.policy
     assert calls["settle"] == ("sub", "runner", policy) and calls["independent"] is True
     runner, unit, (probe,), scale, threshold, *rest = calls["probes"]
     assert (runner, unit, scale, threshold) == ("runner", "unit", 2.0,
                                                 policy.activation_threshold * 2.0)  # fmt: skip
-    assert rest == (["T"] if chat else []) and probe.rationale == ""
+    assert rest == (["T", "C"] if chat else []) and probe.rationale == ""
     assert out["passes"] is False and out["failed"] == [keep.GATES[0]]
 
 
