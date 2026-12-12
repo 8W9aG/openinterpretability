@@ -26,6 +26,35 @@ def test_the_active_share_uses_the_line_under_the_largest_value(monkeypatch):
     assert edo.active_share([10.0, 3.0, 2.0, 0.0]) == pytest.approx(0.25)  # line 5.0
 
 
+def test_column_shares_match_the_active_share_of_each_column():
+    torch = pytest.importorskip("torch")
+    gen = torch.Generator().manual_seed(0)
+    raw = torch.randn(4000, 64, generator=gen) * torch.rand(64, generator=gen) * 3
+    strength = torch.cat([raw.clamp(min=0), (raw + 2).clamp(min=0), torch.zeros(4000, 1)], dim=1)
+    got = edo.column_shares(strength)
+    want = [edo.active_share(strength[:, k].tolist()) for k in range(strength.shape[1])]
+    assert got == pytest.approx(want, abs=1 / 4000)
+    assert edo.column_shares(torch.zeros(0, 3)) == [0.0, 0.0, 0.0]
+
+
+def test_column_shares_of_a_column_with_one_value_match_the_active_share():
+    torch = pytest.importorskip("torch")
+    values = [2.0] * 8
+    assert edo.column_shares(torch.tensor([values]).T) == [edo.active_share(values)] == [1.0]
+
+
+def test_column_shares_count_a_value_on_the_first_counted_edge():
+    torch = pytest.importorskip("torch")
+    values = [float(v) for v in range(31)]  # each value sits on a bin edge
+    got = edo.column_shares(torch.tensor([values]).T)
+    assert got == pytest.approx([edo.active_share(values)])
+
+
+def test_pole_shares_are_zero_when_the_sample_has_no_full_window(toy_runner):
+    units = [(0, 0, "positive"), (0, 1, "negative")]
+    assert edo.pole_shares(toy_runner, TEXTS, units, 5) == {u: 0.0 for u in units}
+
+
 def test_pole_shares_read_each_pole_on_the_unit_means_windows(toy_runner, monkeypatch):
     monkeypatch.setattr(ex, "WINDOW", 4)
     monkeypatch.setattr(edo, "BATCH", 2)  # several passes

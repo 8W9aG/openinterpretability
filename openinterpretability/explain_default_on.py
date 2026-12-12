@@ -19,6 +19,7 @@ from collections.abc import Sequence
 import click
 
 BATCH = 32  # windows in each forward pass of the measure
+BINS = 30  # the bins of harness.hook_helpers.activation_histogram
 SHOWN = 10  # poles that the plan log names; most negative poles are default-on
 
 
@@ -50,11 +51,46 @@ def active_share(values: Sequence[float]) -> float:
     return activation_histogram(values).share_at_least(line)
 
 
+def column_shares(strength) -> list[float]:
+    """Each column's :func:`active_share`, for all the columns at once.
+
+    The share counts the values in the bins whose lower edge is at or above the line. It
+    uses the 30 bins of ``activation_histogram``, as ``Histogram.share_at_least`` does.
+
+    Args:
+        strength: A ``(tokens, poles)`` tensor of pole strengths, never negative.
+
+    Returns:
+        Each column's share, from 0 to 1.
+
+    Examples:
+        >>> import torch
+        >>> column_shares(torch.tensor([[10.0, 0.0], [3.0, 0.0], [2.0, 0.0], [0.0, 0.0]]))
+        [0.5, 0.0]
+    """
+    import torch
+
+    from openinterpretability.core.schemas import ReviewPolicy
+
+    if strength.shape[0] == 0:
+        return [0.0] * strength.shape[1]
+    low, high = strength.min(0).values, strength.max(0).values
+    width = (high - low) / BINS
+    # The first bin whose lower edge is at or above the line. The line is at most the
+    # largest value, so this bin exists.
+    first = torch.ceil((ReviewPolicy().activation_threshold * high - low) / width)
+    share = (strength >= low + first * width).float().mean(0)
+    # A column of one value has no width, and all of it is at or above the line.
+    share = torch.where(width > 0, share, torch.ones_like(share))
+    return torch.where(high > 0, share, torch.zeros_like(share)).tolist()
+
+
 def pole_shares(runner, texts: Sequence[str], units: Sequence, tokens: int) -> dict:
     """Each neuron pole's active share on the first ``tokens`` tokens of ``texts``.
 
     The sample is the one of ``explain.unit_means``: windows of ``explain.WINDOW`` tokens,
-    each without its first token. Each pass captures only the layers of ``units``.
+    each without its first token. Each pass captures only the layers of ``units``, and the
+    shares of each layer's poles come from one tensor (:func:`column_shares`).
 
     Args:
         runner: The model's hook runner.
@@ -78,19 +114,32 @@ def pole_shares(runner, texts: Sequence[str], units: Sequence, tokens: int) -> d
 
     from openinterpretability.explain import WINDOW
     from openinterpretability.harness.hook_helpers import pole_strength
+    from openinterpretability.sweep import windows as sample_windows
 
-    layers = sorted({layer for layer, _, _ in units})
-    from openinterpretability.explain_helpers import first_tokens
-
-    ids = first_tokens(runner.tokenizer, texts, tokens)
-    windows = [ids[i : i + WINDOW] for i in range(0, len(ids) - WINDOW + 1, WINDOW)]
-    values: dict = {unit: [] for unit in units}
+    # Group the poles by layer: one tensor per layer gives all its shares at once.
+    by_layer: dict = {}
+    for unit in units:
+        by_layer.setdefault(unit[0], []).append(unit)
+    windows = sample_windows(runner, list(texts), tokens, WINDOW)
+    if not windows:  # too few tokens for one window: no pole is active
+        return {unit: 0.0 for unit in units}
+    parts: dict = {layer: [] for layer in by_layer}
     for start in range(0, len(windows), BATCH):
-        acts = runner.layer_activations(torch.tensor(windows[start : start + BATCH]), layers)
-        for layer, neuron, pole in units:
-            column = acts[layer][:, 1:, neuron].float().flatten()
-            values[(layer, neuron, pole)].extend(pole_strength(column, pole).tolist())
-    return {unit: active_share(v) for unit, v in values.items()}
+        acts = runner.layer_activations(
+            torch.tensor(windows[start : start + BATCH]), sorted(by_layer)
+        )
+        for layer, poles in by_layer.items():
+            columns = acts[layer][:, 1:, [neuron for _, neuron, _ in poles]].float()
+            parts[layer].append(columns.reshape(-1, len(poles)))
+    out: dict = {}
+    for layer, poles in by_layer.items():
+        acts = torch.cat(parts[layer])
+        strength = torch.stack(
+            [pole_strength(acts[:, k], pole) for k, (_, _, pole) in enumerate(poles)], dim=1
+        )
+        shares = column_shares(strength)
+        out.update({pole: shares[k] for k, pole in enumerate(poles)})
+    return out
 
 
 def default_on_poles(plans, states: dict, model: str, measure) -> dict:
