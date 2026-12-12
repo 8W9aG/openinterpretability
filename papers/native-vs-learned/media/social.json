@@ -6,6 +6,12 @@
   "social.png"
  ],
  "figures": {
+  "coverage": {
+   "sha256": "2d70ae73d85c8c14f75d6032ac68af4d67674404ad0cd1616e8131240a374030",
+   "files": [
+    "social-coverage.png"
+   ]
+  },
   "layer": {
    "sha256": "ed6e7c7d95472355cb186959ef32a9f4e236ff8d79935a06f0e176340ff2023a",
    "files": [
