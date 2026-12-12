@@ -75,14 +75,23 @@ class _Context:
         self.strength, self.root = strength, root
         self.gates = Gates(gates, self.load)
         self.handles: list = []
+        self.blobs: dict[str, torch.Tensor] = {}
 
     def load(self, value) -> torch.Tensor:
         """Load a tensor parameter from ``root`` or convert an inline value.
 
+        Each blob is read and checked one time for each applied chain. A hook that runs on
+        each forward pass then uses the tensor in memory (#13180).
+
         Args:
             value: Tensor ref dict, nested list of numbers, or scalar number.
         """
-        return tensors.load(value, self.root)
+        if not tensors.is_tensor_ref(value):
+            return tensors.load(value, self.root)
+        sha = value[tensors.KEY]
+        if sha not in self.blobs:
+            self.blobs[sha] = tensors.load(value, self.root)
+        return self.blobs[sha]
 
     def factor(self, op: Op, ref: str, like: torch.Tensor) -> torch.Tensor:
         """``strength`` times the op's own ``scale``, times its gate, shaped to ``like``.

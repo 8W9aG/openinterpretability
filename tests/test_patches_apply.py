@@ -392,3 +392,21 @@ def test_a_modules_bias_defaults_to_zero(neox):
     finally:
         handle.remove()
     assert torch.allclose(_run_ops(neox, op), expected, atol=1e-5)
+
+
+def test_an_added_layer_reads_each_blob_once_for_each_chain(neox, monkeypatch):
+    from openinterpretability.patches import tensors
+
+    stored = {k: put_tensor(torch.randn(*s)) for k, s in
+              {"W1": (8, D), "b1": (8,), "W2": (D, 8), "b2": (D,)}.items()}  # fmt: skip
+    op = Op(op_id="l", type="add_layer", targets=["blocks.1.hook_resid_post"], params=stored)
+    reads, real = [], tensors.load
+    monkeypatch.setattr(tensors, "load", lambda v, root=None: reads.append(v) or real(v, root))
+    with applied(neox, _raw(op)):
+        first = logits(neox, IDS)
+        assert torch.allclose(logits(neox, IDS), first)
+    blobs = [v for v in reads if tensors.is_tensor_ref(v)]
+    assert sorted(v[tensors.KEY] for v in blobs) == sorted(v[tensors.KEY] for v in stored.values())
+    with applied(neox, _raw(op)):
+        logits(neox, IDS)
+    assert len([v for v in reads if tensors.is_tensor_ref(v)]) == 8  # a new chain reads again

@@ -9,6 +9,7 @@ for its tensors as it does for its evidence. A small list of numbers may stay in
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Any
 
@@ -52,7 +53,10 @@ def put_tensor(tensor: torch.Tensor, root: Path | None = None) -> dict[str, str]
     path = _path(sha, root)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        # A reader sees the old file or the whole new one, never a part (#13180).
+        part = path.with_name(f"{path.name}.{os.getpid()}.part")
+        part.write_bytes(data)
+        os.replace(part, path)
     return {KEY: sha}
 
 

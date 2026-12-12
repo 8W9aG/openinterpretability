@@ -27,3 +27,10 @@ def test_refs_in_finds_every_reference_in_a_parameter_tree():
     tree = {"vector": a, "list": [1, {"inner": b}, [a]], "scale": 0.5, "name": "x"}
     assert refs_in(tree) == ["a" * 64, "b" * 64, "a" * 64]
     assert refs_in(a) == ["a" * 64] and refs_in(2.0) == []
+
+
+def test_a_blob_is_written_whole_and_leaves_no_part_file(tmp_path):
+    ref = put_tensor(torch.arange(4.0), tmp_path)
+    path = _path(ref[KEY], tmp_path)
+    assert [p.name for p in path.parent.iterdir()] == [path.name]
+    assert torch.equal(load(ref, tmp_path), torch.arange(4.0))
