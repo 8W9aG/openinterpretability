@@ -122,6 +122,22 @@ def test_leave_out_names_a_record_without_a_histogram(tmp_path, monkeypatch, cap
     )
 
 
+def test_leave_out_names_only_the_first_poles_when_there_are_many(monkeypatch, capsys):
+    many = {f"L0/N{i}-": 0.6 for i in range(edo.SHOWN + 2)}
+    monkeypatch.setattr(edo, "default_on_poles", lambda *a: many)
+    edo.leave_out_default_on(_founds(), "r", ["t"], 10, {}, "m")
+    out = capsys.readouterr().out
+    assert out.startswith(f"Left out {edo.SHOWN + 2} default-on poles from the joint plan: L0/N0- ")
+    assert f"L0/N{edo.SHOWN - 1}- (60%), and 2 more.\n" in out and f"L0/N{edo.SHOWN}-" not in out
+
+
+def test_leave_out_names_every_pole_up_to_the_limit(monkeypatch, capsys):
+    exact = {f"L0/N{i}-": 0.6 for i in range(edo.SHOWN)}
+    monkeypatch.setattr(edo, "default_on_poles", lambda *a: exact)
+    edo.leave_out_default_on(_founds(), "r", ["t"], 10, {}, "m")
+    assert capsys.readouterr().out.endswith(f"L0/N{edo.SHOWN - 1}- (60%).\n")
+
+
 def test_the_family_command_plans_without_the_default_on_poles(toy_runner, tmp_path, monkeypatch):
     from openinterpretability.cli import cli
 

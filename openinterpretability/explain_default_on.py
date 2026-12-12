@@ -19,6 +19,7 @@ from collections.abc import Sequence
 import click
 
 BATCH = 32  # windows in each forward pass of the measure
+SHOWN = 10  # poles that the plan log names; most negative poles are default-on
 
 
 def active_share(values: Sequence[float]) -> float:
@@ -79,7 +80,9 @@ def pole_shares(runner, texts: Sequence[str], units: Sequence, tokens: int) -> d
     from openinterpretability.harness.hook_helpers import pole_strength
 
     layers = sorted({layer for layer, _, _ in units})
-    ids = [i for t in texts for i in runner.tokenizer.encode(t)][:tokens]
+    from openinterpretability.explain_helpers import first_tokens
+
+    ids = first_tokens(runner.tokenizer, texts, tokens)
     windows = [ids[i : i + WINDOW] for i in range(0, len(ids) - WINDOW + 1, WINDOW)]
     values: dict = {unit: [] for unit in units}
     for start in range(0, len(windows), BATCH):
@@ -188,7 +191,8 @@ def leave_out_default_on(founds, runner, texts, tokens: int, states: dict, model
         drop(planned, left_out)
     each = ", ".join(
         f"{target} ({'its record' if share is None else f'{share:.0%}'})"
-        for target, share in left_out.items()
+        for target, share in list(left_out.items())[:SHOWN]
     )
-    click.echo(f"Left out {len(left_out)} default-on poles from the joint plan: {each}.")
+    more = f", and {len(left_out) - SHOWN} more" if len(left_out) > SHOWN else ""
+    click.echo(f"Left out {len(left_out)} default-on poles from the joint plan: {each}{more}.")
     return left_out
