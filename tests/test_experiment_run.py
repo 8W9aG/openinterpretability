@@ -11,6 +11,7 @@ from click.testing import CliRunner
 from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_run as er
+from openinterpretability.agents import token_check
 from openinterpretability.agents.token_check import prompt_path
 from openinterpretability.ask_run_state import RUN_STATE
 from openinterpretability.cli import cli
@@ -148,18 +149,33 @@ def _check_step(probes: Path) -> Step:
     ])  # fmt: skip
 
 
-@pytest.mark.parametrize("rewrite, rounds", [(0, 1), (1, 2), (2, 3), (5, 3)])
-def test_the_token_check_repeats_while_the_reviewer_changes_its_probes(
-    tmp_path, monkeypatch, rewrite, rounds
-):
+@pytest.mark.parametrize("rewrite", [0, 1, 5])
+def test_the_token_check_runs_once(tmp_path, monkeypatch, rewrite):
+    """One round, and no "check them again" when no round follows (#12827)."""
     said = []
     monkeypatch.setattr(el, "say", said.append)
     probes = tmp_path / "review.probes.json"
     probes.write_text("{}")
     fake = Fake(rewrite=rewrite, probes=probes)
     _runner(fake).run(_check_step(probes))
-    assert len(fake.ran) == 2 * rounds == 2 * min(rewrite + 1, er.TOKEN_CHECK_ROUNDS)
-    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, 3)
+    assert token_check.TOKEN_CHECK_ROUNDS == 1
+    assert fake.ran == _check_step(probes).commands
+    assert said == []
+
+
+@pytest.mark.parametrize("rewrite, rounds", [(0, 1), (1, 2), (2, 3), (5, 3)])
+def test_more_rounds_repeat_the_check_while_the_reviewer_changes_its_probes(
+    tmp_path, monkeypatch, rewrite, rounds
+):
+    monkeypatch.setattr(token_check, "TOKEN_CHECK_ROUNDS", 3)
+    said = []
+    monkeypatch.setattr(el, "say", said.append)
+    probes = tmp_path / "review.probes.json"
+    probes.write_text("{}")
+    fake = Fake(rewrite=rewrite, probes=probes)
+    _runner(fake).run(_check_step(probes))
+    assert len(fake.ran) == 2 * rounds
+    assert said == ["the reviewer changed its probes: check them again"] * (rounds - 1)
 
 
 def test_a_skipped_token_check_asks_no_reviewer(tmp_path, monkeypatch):

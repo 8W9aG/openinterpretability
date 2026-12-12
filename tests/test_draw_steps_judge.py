@@ -125,7 +125,24 @@ def test_every_review_path_shows_the_reviewer_its_tokens():
                     if s.title.startswith("Show the reviewer"))  # fmt: skip
         assert check in step.commands[0] and step.commands[1].endswith(ask)
         assert step.note.startswith("A new muse session answers ex/k/review.check.prompt.md; ")
-        assert "SendMessage" not in step.note and "(at most 3 rounds)." in step.note
+        assert "SendMessage" not in step.note and "Run the check once:" in step.note
+
+
+def test_the_token_check_note_follows_its_rounds(monkeypatch):
+    """One round says to check once; more rounds say to check again, with the count."""
+    from openinterpretability.agents import token_check
+    from openinterpretability.draw_review import _token_check
+
+    once = _token_check("sub.json", "ex/k").note
+    assert "Run the check once: don't check the rewritten probes again (#12827). " in once
+    assert "run the check again" not in once
+    monkeypatch.setattr(token_check, "TOKEN_CHECK_ROUNDS", 3)
+    more = _token_check("sub.json", "ex/k").note
+    assert (
+        "If it changed any probe, run the check again, so new probes are checked too, "
+        "until it changes none (at most 3 rounds). If the command prints"
+    ) in more
+    assert "Run the check once" not in more
 
 
 def test_each_review_path_prints_exactly_its_steps():

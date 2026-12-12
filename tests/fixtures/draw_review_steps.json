@@ -33,7 +33,7 @@
         "commands": [
           "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json"
         ],
-        "note": "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
+        "note": "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). Run the check once: don't check the rewritten probes again (#12827). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
       },
       {
         "title": "Score",
@@ -106,7 +106,7 @@
         "commands": [
           "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json"
         ],
-        "note": "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
+        "note": "Send the same reviewer ex/k/review.check.prompt.md with SendMessage; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). Run the check once: don't check the rewritten probes again (#12827). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
       },
       {
         "title": "Score the explanation with typesafe/jev-latest",
@@ -150,7 +150,7 @@
           "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json",
           "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.check.prompt.md"
         ],
-        "note": "A new muse session answers ex/k/review.check.prompt.md; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
+        "note": "A new muse session answers ex/k/review.check.prompt.md; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). Run the check once: don't check the rewritten probes again (#12827). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
       },
       {
         "title": "Score the explanation with typesafe/jev-latest",
@@ -203,7 +203,7 @@
           "uv run open-interpretability review --audit-file sub.json --check-probes ex/k/review.probes.json",
           "uv run open-interpretability ask --provider muse --agent neuron-reviewer ex/k/review.check.prompt.md"
         ],
-        "note": "A new muse session answers ex/k/review.check.prompt.md; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). If it changed any probe, run the check again, so new probes are checked too, until it changes none (at most 3 rounds). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
+        "note": "A new muse session answers ex/k/review.check.prompt.md; it rewrites the probes. Don't skip it: reviewers label by words, and a wrong guess about a token split fails correct hypotheses (issue #3592). Run the check once: don't check the rewritten probes again (#12827). If the command prints 'Token check skipped', nothing needs a check: send the reviewer nothing and go on (#9225)."
       },
       {
         "title": "Score",

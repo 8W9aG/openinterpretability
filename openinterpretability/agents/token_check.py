@@ -39,6 +39,9 @@ FLAG_LINE = "   a second reading of the hypothesis alone predicts {label}: check
 PROMPT_SUFFIX = ".check.prompt.md"  # the check prompt, next to ``<name>.probes.json``
 # The line that `review --check-probes` prints when it writes no check prompt (#9225).
 SKIPPED = "Token check skipped"
+# The token check's rounds at most. One round cuts the reviewer's tokens by about 3/4.
+# The cost: a probe that the reviewer rewrites in the check is not checked again (#12827).
+TOKEN_CHECK_ROUNDS = 1
 
 
 def prompt_path(probes_file: Path) -> Path:

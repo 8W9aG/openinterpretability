@@ -260,10 +260,16 @@ def _token_check(audit_file, out, provider: str | None = None) -> Step:
         f"uv run open-interpretability review --audit-file {audit_file} "
         f"--check-probes {out}/review.probes.json"
     )
+    rounds = token_check.TOKEN_CHECK_ROUNDS
+    again = (
+        "Run the check once: don't check the rewritten probes again (#12827). "
+        if rounds == 1
+        else "If it changed any probe, run the check again, so new probes are checked "
+        f"too, until it changes none (at most {rounds} rounds). "
+    )
     why = (
         "Don't skip it: reviewers label by words, and a wrong guess about a token split "
-        "fails correct hypotheses (issue #3592). If it changed any probe, run the check "
-        "again, so new probes are checked too, until it changes none (at most 3 rounds). "
+        f"fails correct hypotheses (issue #3592). {again}"
         f"If the command prints '{token_check.SKIPPED}', nothing needs a check: send the "
         "reviewer nothing and go on (#9225)."
     )
