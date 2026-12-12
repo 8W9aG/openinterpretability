@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-11T21:52:30Z","seed":2075771144,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L0/N1356-positive","record":null,"audit":"--model EleutherAI/pythia-70m --layer 0 --neuron 1356 --pole positive --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.2"}
