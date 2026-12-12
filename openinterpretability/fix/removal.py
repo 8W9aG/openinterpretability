@@ -59,6 +59,10 @@ def cloze_old_first(model, tokenizer, items: list[Item], prefix: str = "") -> fl
 
     Returns:
         The share, rounded to 4 places, or None with no items.
+
+    Examples:
+        >>> cloze_old_first(None, None, []) is None
+        True
     """
     if not items:
         return None

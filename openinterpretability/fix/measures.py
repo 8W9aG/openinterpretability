@@ -58,6 +58,10 @@ def share_right(model, tokenizer, rows: list[dict], prefix: str = "") -> float:
 
     Returns:
         The share, or 0.0 for no rows.
+
+    Examples:
+        >>> share_right(None, None, [])
+        0.0
     """
     from openinterpretability.fix.family import top_tokens
 

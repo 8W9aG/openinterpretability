@@ -73,12 +73,22 @@ class Rung:
 
     @property
     def trains(self) -> bool:
-        """True for a rung that trains, so that it has replicates and the gate."""
+        """True for a rung that trains, so that it has replicates and the gate.
+
+        Examples:
+            >>> [Rung(n, k).trains for n, k in [("B", "trained"), ("K", "layer"), ("F", "closed")]]
+            [True, True, False]
+        """
         return self.kind in ("trained", "layer")
 
     @property
     def control(self) -> bool:
-        """True for a rung that tests the method. A control is never chosen."""
+        """True for a rung that tests the method. A control is never chosen.
+
+        Examples:
+            >>> Rung("P", "trained").control, Rung("B", "trained").control
+            (True, False)
+        """
         return self.name in CONTROLS
 
 

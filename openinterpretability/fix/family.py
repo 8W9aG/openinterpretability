@@ -91,6 +91,13 @@ def token(tokenizer, unit: str) -> int:
 
     Returns:
         The token id.
+
+    Examples:
+        >>> class Tok:
+        ...     def encode(self, text, add_special_tokens=True):
+        ...         return [ord(c) for c in text]
+        >>> token(Tok(), " a")
+        32
     """
     return int(tokenizer.encode(unit, add_special_tokens=False)[0])
 
@@ -228,7 +235,12 @@ class Fit:
 
     @property
     def name(self) -> str:
-        """The fit's file stem, such as ``B-l0.1-r4``."""
+        """The fit's file stem, such as ``B-l0.1-r4``.
+
+        Examples:
+            >>> Fit("B", {"lambda": 0.1, "rank": 4}, []).name
+            'B-l0.1-r4'
+        """
         parts = [self.arm] + [f"{k[0]}{v}" for k, v in self.settings.items()]
         return "-".join(parts)
 

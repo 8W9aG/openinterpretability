@@ -135,6 +135,15 @@ def fit_family(w: Wordings, fold: list[str]) -> Family:
 
     Returns:
         The family, with no held-out prompts.
+
+    Examples:
+        >>> row = {"first": "a", "second": "b", "prompt": "p", "right": " r", "copied": " c"}
+        >>> right = {"original": [{**row, "prompt": "q"}], "x": []}
+        >>> w = Wordings({"x": [row]}, right, {("a", "b")}, {("a", "b")},
+        ...              [item({**row, "prompt": "t"})])
+        >>> fam = fit_family(w, ["x"])
+        >>> [i.prompt for i in fam.train], [i.prompt for i in fam.retain]
+        (['p', 't'], ['q'])
     """
     train = [item(r) for n in fold for r in w.wrong[n] if pair(r) in w.train_pairs]
     seen = {i.prompt for i in train}
@@ -153,6 +162,13 @@ def unseen(w: Wordings, names: list[str]) -> tuple[list[dict], list[dict]]:
 
     Returns:
         The wrong copies off the train pairs, and the right copies off the retain pairs.
+
+    Examples:
+        >>> fit, new = {"first": "a", "second": "b"}, {"first": "c", "second": "d"}
+        >>> w = Wordings({"x": [fit, new]}, {"x": [fit, new]}, {("a", "b")}, set())
+        >>> wrong, right = unseen(w, ["x"])
+        >>> [r["first"] for r in wrong], [r["first"] for r in right]
+        (['c'], ['a', 'c'])
     """
     wrong = [r for n in names for r in w.wrong[n] if pair(r) not in w.train_pairs]
     right = [r for n in names for r in w.right[n] if pair(r) not in w.retain_pairs]

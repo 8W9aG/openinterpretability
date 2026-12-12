@@ -413,3 +413,119 @@ def test_closed_form_chunks_give_the_same_keys_and_one_change_per_prompt(runner,
     assert deltas.shape == (32, 5)
     first = fc.chunk_deltas(runner.model, runner.tokenizer, items[:2], 0, steps=2)
     assert torch.allclose(deltas[:, :2], first)
+
+
+def test_steps_order_ranks_and_replicates():
+    rungs = [
+        fp.Rung("E", "prefix"),
+        fp.Rung("F", "closed"),
+        fp.Rung("B", "trained"),
+        fp.Rung("layer", "layer", placements=(0, 1)),
+    ]
+    got = [(r.name, k, f, n) for r, k, f, n in fp.steps(rungs, (1, 4), 2, 2)]
+    assert got[:2] == [("E", None, 0, 0), ("E", None, 1, 0)]
+    assert [k for name, k, f, n in got if name == "F" and f == 0] == [1, 4, None]
+    assert len([g for g in got if g[0] == "B"]) == 2 * 2 * 2
+    assert [k for name, k, f, n in got if name == "layer" and f == 0 and n == 0] == [0, 1]
+
+
+def test_read_family_splits_by_kind_and_split(tmp_path):
+    rows = [
+        {"table": "metadata"},
+        {
+            "table": "prompt",
+            "prompt": "t",
+            "right": "a",
+            "copied": "b",
+            "kind": "wrong_copy",
+            "split": "train",
+        },
+        {
+            "table": "prompt",
+            "prompt": "h",
+            "right": "a",
+            "copied": "b",
+            "kind": "wrong_copy",
+            "split": "heldout",
+        },
+        {
+            "table": "prompt",
+            "prompt": "r",
+            "right": "c",
+            "copied": "c",
+            "kind": "right_copy",
+            "split": "retain",
+        },
+        {
+            "table": "prompt",
+            "prompt": "s",
+            "right": "c",
+            "copied": "c",
+            "kind": "right_copy",
+            "split": "heldout",
+        },
+    ]
+    f = tmp_path / "family.jsonl"
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    fam = ff.read_family(f)
+    assert fam.train == [ff.Item("t", "a", "b")] and fam.heldout == [ff.Item("h", "a", "b")]
+    assert fam.retain == [ff.Item("r", "c", "c")]
+    assert fam.right_heldout == [ff.Item("s", "c", "c")]
+
+
+@pytest.fixture
+def deterministic_off(monkeypatch):
+    """``fix plan`` turns on deterministic kernels for the process. Turn them off after."""
+    monkeypatch.delenv("CUBLAS_WORKSPACE_CONFIG", raising=False)
+    yield
+    torch.use_deterministic_algorithms(False)
+
+
+def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deterministic_off):
+    from click.testing import CliRunner
+
+    import openinterpretability.cli as cli_module
+    from openinterpretability.cli import cli
+
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text(
+        "".join(json.dumps({"text": "the cat sat on a mat " * 6}) + "\n" for _ in range(4))
+    )
+    monkeypatch.setattr(cli_module, "_load_runner", lambda *a: runner)
+    monkeypatch.setattr(fw, "TRAIN_WINDOW", 8)
+    out = tmp_path / "plan"
+    args = [
+        "fix",
+        "plan",
+        "--family",
+        str(files[0]),
+        "--wordings",
+        str(files[1]),
+        "--out",
+        str(out),
+        "--corpus",
+        str(corpus),
+        "--tokens",
+        "64",
+        "--steps",
+        "2",
+        "--ranks",
+        "1",
+        "--rungs",
+        "E,mlp-early,layer",
+        "--replicates",
+        "1",
+        "--no-report",
+    ]
+    result = CliRunner().invoke(cli, args)
+    assert result.exit_code == 0, result.output
+    assert torch.are_deterministic_algorithms_enabled()
+    fits = [json.loads(line) for line in (out / "fits.jsonl").read_text().splitlines()]
+    assert {f["rung"] for f in fits} == {"E", "mlp-early", "layer"}
+    assert {f["rank"] for f in fits if f["rung"] == "layer"} == {0, 1}
+    summary = json.loads((out / "summary.json").read_text())
+    assert summary["knee"] in summary["frontier"] and "knee_draft" in summary
+    assert (out / "plan.jsonl").exists() and "knee:" in result.output
+    again = CliRunner().invoke(cli, args)
+    assert again.exit_code == 0 and "FIT" not in again.output
+    assert len((out / "fits.jsonl").read_text().splitlines()) == len(fits)

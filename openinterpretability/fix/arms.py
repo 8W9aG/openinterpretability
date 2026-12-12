@@ -109,6 +109,12 @@ def shape(graph, site: Site) -> tuple[int, int]:
 
     Returns:
         ``(out, in)``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> g = SimpleNamespace(weight=lambda t: torch.zeros(4, 6), heads=2)
+        >>> shape(g, Site("w"))
+        (4, 6)
     """
     out, inp = graph.weight(site.target).shape
     return int(out), int(inp)
@@ -126,6 +132,12 @@ def site_params(graph, site: Site, rank: int) -> int:
 
     Returns:
         The count of trained parameters.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> g = SimpleNamespace(weight=lambda t: torch.zeros(4, 6), heads=2)
+        >>> site_params(g, Site("w"), 2), site_params(g, Site("w", head=1), 2)
+        (20, 14)
     """
     out, inp = shape(graph, site)
     width = inp // graph.heads if site.head is not None else inp
@@ -177,6 +189,12 @@ def head_mask(graph, site: Site) -> torch.Tensor:
 
     Returns:
         The mask, 1 on the open columns and 0 on the others.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> g = SimpleNamespace(weight=lambda t: torch.zeros(4, 6), heads=3)
+        >>> head_mask(g, Site("w", head=1)).tolist(), head_mask(g, Site("w")).sum().item()
+        ([[0.0, 0.0, 1.0, 1.0, 0.0, 0.0]], 6.0)
     """
     _, inp = shape(graph, site)
     mask = torch.ones(1, inp)
