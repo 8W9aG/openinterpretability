@@ -1,4 +1,4 @@
-# Audit protocol (v0.11)
+# Audit protocol (v0.12)
 
 This document defines what one Open Interpretability experiment is, who does what, and how a verdict is decided. The code implements it: the decision rule is `openinterpretability.agents.reviewer.evaluate_submission`, and its parameters are `openinterpretability.core.schemas.ReviewPolicy`. Every verdict stores the policy it was computed under, so any record can be re-checked with `open-interpretability reevaluate`.
 
@@ -106,10 +106,12 @@ select ─▶ scan ─▶ hypothesize ─▶ submit (frozen) ─▶ probe ─▶
       - With a smaller gap, or no score, the status is **CONTESTED**. The unit is not counted as verified, and one more independent review settles it.
       - The score is the judge's detection balanced accuracy on held-out windows that neither agent chose. A record with none uses its probe balanced accuracy.
       - The maintainer chose the score and the margin on 2026-11-18. Until then, NEEDS_REVISION counted against VERIFIED, and an even split was CONTESTED whatever the scores (#3212).
+      - *Confirmation (since protocol 0.12).* When a probe set of the hypothesis was first measured under protocol 0.12 or later, the confirmation rule of §4 applies to these readings. VERIFIED then needs at least two VERIFIED readings, and more VERIFIED readings than all others, NEEDS_REVISION included. One VERIFIED reading alone gives **UNCONFIRMED**: the unit waits for its confirmation review, and it is not counted as verified. In any other case the newest reading that is not VERIFIED gives the status. A hypothesis whose probe sets were all first measured earlier keeps the rules above, also after `reevaluate` re-measures them (#10730).
    5. *A verified claim is not overturned by a failed rival.* An earlier hypothesis counts as VERIFIED when steps 2–4 give VERIFIED on its own experiments. Suppose a newer hypothesis fails after such a one.
       - A newer **NEEDS_REVISION** never contests it. The earlier hypothesis keeps the standing, and its readings are the ones the status rests on.
       - A newer **REJECTED** reading, on any newer hypothesis, is settled by the score, as in step 4. The earlier one wins if it scores at least 0.05 higher, and the status is VERIFIED. The newer one wins if it scores at least 0.05 higher, and the newest hypothesis's own status stands. Otherwise the status is **CONTESTED**.
       - A newer hypothesis that reaches VERIFIED settles it.
+      - A newer hypothesis that is **UNCONFIRMED** doesn't overturn it either. The earlier hypothesis keeps the standing until the newer one passes its confirmation review (#10730).
       - Before 2026-11-18, a newer hypothesis that failed replaced a VERIFIED one, and the unit fell to REJECTED (#4654). Then, until #4900, any failed rival made it CONTESTED, NEEDS_REVISION included.
 
    Unit pages show which reviews the status rests on. They mark every other experiment as re-measured, outweighed, an earlier hypothesis or set aside by an erratum (§5). An earlier VERIFIED hypothesis that a newer one contests has a mark of its own. So do one that keeps its standing, and the failed rival that doesn't overturn it. The home page lists contested units and reports **reviewer agreement**. It takes the hypotheses reviewed with more than one probe set, self-reviews included, each set read by its newest experiment. It reports how many got the same verdict, VERIFIED or not, from every review, and the agreement rate over pairs of reviews. `registry.parquet` has `unit_status` and `counts_toward_status`.
@@ -154,6 +156,16 @@ A verdict is **VERIFIED** only if every gate passes:
 | `not_default_on` | active share < 0.50 | The unit is not default-on (§1), so a hard negative can stay inactive at all. It passes when the submission has no histogram. |
 
 If the probe set is adequate (both count gates pass) and balanced accuracy is below **0.60**, the verdict is **REJECTED**. The hypothesis then predicts the neuron barely better than chance. Every other outcome is **NEEDS_REVISION**, and the failed gates are listed in `verdict.notes`.
+
+### Confirmation review
+
+Since protocol 0.12, one probe set alone can't make a hypothesis VERIFIED (issue #10730). In #10661 a new probe set from the same reviewer and prompt kept the verdict for 21 of 40 VERIFIED records (52%, 95% CI 37%–67%, `docs/analyses/reprobe-verdicts.md`). The maintainer chose the rule on 2026-12-12:
+
+- The first review is as before: one probe set, and the gates above give that record's verdict.
+- A hypothesis whose first probe set passes gets a **confirmation review**. This is one more review of the same submission, with a new probe set from the reviewer. The hypothesis is VERIFIED only when the confirmation passes every gate too. Until then its unit's standing is UNCONFIRMED (§3 step 9). `open-interpretability next` draws the confirmation as the `confirm` follow-up.
+- A confirmation that fails, REJECTED or NEEDS_REVISION, stops the VERIFIED standing. Further reviews count as in §3 step 9: VERIFIED needs more passing probe sets than failing ones.
+- Each record's verdict still reads only its own probe set. The rule joins the probe sets of one hypothesis in its unit's standing, which every verified count reads.
+- A hypothesis whose probe sets were all first measured under an earlier protocol keeps its verdict. It reads as "passed one probe set". It gets the new rule when an agent next reviews it with a new probe set. The existing VERIFIED records are not re-reviewed in bulk.
 
 ### Inverse claims
 
@@ -407,6 +419,7 @@ Any change to the decision rule or its defaults bumps `PROTOCOL_VERSION` in `cor
 | 0.9 | The confound baseline adds probe length: "active if the probe has at least n tokens", for every n (issue #3525). For a unit with a first-token floor, the first token isn't counted. A unit that responds to position passes probes that differ only in length. On a randomly initialised GPT-2 two such units were VERIFIED (`docs/analyses/untrained-null.md`). The rule would have failed 45 of the 380 VERIFIED records of protocol 0.8 (`docs/analyses/protocol-mix.md`). In most of them the holdouts were much longer than the hard negatives. So the reviewer is now asked for hard negatives and holdouts of similar length. `review --check-probes` and `review --probes` warn when the two groups' median token lengths differ by more than 1.5× (`LENGTH_RATIO_WARN`). The warning is advice, not a gate. |
 | 0.10 | A head's strength is measured above a floor: `max(0, \|W_O (z − z̄)\| − floor)`, where the floor is the median of the norm over the scan's counted tokens (`head_profile.strength_floor`, issue #4523). The norm never goes near zero, so under 0.9 the active line, 0.25 × max, marked almost every token active. On Pythia-70m L0/H1, all 4,000 held-out windows and all 20 hard negatives were active. Of the 12 Pythia-70m heads studied under 0.9, one was VERIFIED. The line now falls at floor + 0.25 × (max − floor). Mean ablation is unchanged. A record whose profile has no floor keeps the plain norm, so its verdict stands. Neuron poles, features and superpositions are unchanged. |
 | 0.11 | The reviewer prompt says that a probe is scored by its peak over all of its tokens (issue #9044). So a hard negative must contain no token that the hypothesis calls active, anywhere in its text. In #3565 the reviewer of u16 ("any token inside double quotation marks") put a quoted phrase in four hard negatives. It labelled them inactive because of the tokens after the quote. The quoted words reached 0.45–0.69 of the unit's scale. So an explanation that the blind judge rated *match* failed specificity (`docs/analyses/injection-recovery.md`). The decision rule and its defaults are unchanged. The maintainer counted the reviewer prompt as part of the protocol, so the version changes. Records under 0.10 keep their verdicts. |
+| 0.12 | A hypothesis needs a confirmation review: a second probe set that also passes every gate (*Confirmation review* in §4, issue #10730). One passing probe set gives the standing UNCONFIRMED. In #10661 a new probe set kept 21 of 40 VERIFIED verdicts. The per-record gates and their defaults are unchanged. Some hypotheses have probe sets first measured only under an earlier protocol. Each keeps its verdict ("passed one probe set") until it gets a new probe set. |
 
 ### The circuit rule
 
