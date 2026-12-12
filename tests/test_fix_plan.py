@@ -399,3 +399,17 @@ def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
         assert row["steps"] in (1, 2)
     if name == "F":
         assert row["steps"] is None and row["interference"] >= 0
+
+
+def test_closed_form_chunks_give_the_same_keys_and_one_change_per_prompt(runner, monkeypatch):
+    from openinterpretability.fix import closed_form as fc
+
+    prompts = ["ab has", "cd has", "efg has", "h has", "ij has"]
+    whole = fc.keys_at(runner.model, runner.tokenizer, prompts, 0)
+    monkeypatch.setattr(fc, "PROMPT_CHUNK", 2)
+    assert torch.allclose(fc.keys_at(runner.model, runner.tokenizer, prompts, 0), whole, atol=1e-6)
+    items = [ff.Item(p, "y", "x") for p in prompts]
+    deltas = fc.target_deltas(runner.model, runner.tokenizer, items, 0, steps=2)
+    assert deltas.shape == (32, 5)
+    first = fc.chunk_deltas(runner.model, runner.tokenizer, items[:2], 0, steps=2)
+    assert torch.allclose(deltas[:, :2], first)
