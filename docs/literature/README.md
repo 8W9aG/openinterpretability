@@ -422,6 +422,12 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 | --- | --- | --- |
 | [Coverage-based rarefaction and extrapolation](coverage-based-rarefaction.md) (Chao and Jost, 2012) | used | Sample coverage, 1 − f₁/n, and the Chao1 estimator of undetected kinds, with its extrapolation limit. `papers/unseen-neuron-types/` takes both from it, and we checked each claim against the text |
 
+## Time series and multiple testing
+
+| Page | Status | Why |
+| --- | --- | --- |
+| [Investigating causal relations by econometric models and cross-spectral methods](granger-causality.md) (Granger, 1969) | used | Defines causality between two series by prediction, the basis of `papers/granger-development/`. Its warning that a missing third series makes spurious causality is the reason for that paper's conditioned tests. Its caveat that coarse sampling can make one-way causality look two-way isn't in the paper yet (#12824). |
+
 ## Writing papers
 
 | Page | Status | Why |
