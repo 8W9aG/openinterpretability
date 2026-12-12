@@ -262,8 +262,8 @@ def _token_check(audit_file, out, provider: str | None = None) -> Step:
     )
     why = (
         "Don't skip it: reviewers label by words, and a wrong guess about a token split "
-        "fails correct hypotheses (issue #3592). If it changed any probe, run the check "
-        "again, so new probes are checked too, until it changes none (at most 3 rounds). "
+        "fails correct hypotheses (issue #3592). Run it once: each round costs about as "
+        "much as the review itself (#12827). "
         f"If the command prints '{token_check.SKIPPED}', nothing needs a check: send the "
         "reviewer nothing and go on (#9225)."
     )

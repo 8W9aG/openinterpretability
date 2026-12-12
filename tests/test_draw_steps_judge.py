@@ -125,7 +125,7 @@ def test_every_review_path_shows_the_reviewer_its_tokens():
                     if s.title.startswith("Show the reviewer"))  # fmt: skip
         assert check in step.commands[0] and step.commands[1].endswith(ask)
         assert step.note.startswith("A new muse session answers ex/k/review.check.prompt.md; ")
-        assert "SendMessage" not in step.note and "(at most 3 rounds)." in step.note
+        assert "SendMessage" not in step.note and "Run it once" in step.note
 
 
 def test_each_review_path_prints_exactly_its_steps():

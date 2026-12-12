@@ -148,18 +148,24 @@ def _check_step(probes: Path) -> Step:
     ])  # fmt: skip
 
 
-@pytest.mark.parametrize("rewrite, rounds", [(0, 1), (1, 2), (2, 3), (5, 3)])
+@pytest.mark.parametrize("cap, rewrite, rounds", [(3, 0, 1), (3, 1, 2), (3, 2, 3), (3, 5, 3),
+                                                   (1, 0, 1), (1, 5, 1)])  # fmt: skip
 def test_the_token_check_repeats_while_the_reviewer_changes_its_probes(
-    tmp_path, monkeypatch, rewrite, rounds
+    tmp_path, monkeypatch, cap, rewrite, rounds
 ):
     said = []
     monkeypatch.setattr(el, "say", said.append)
+    monkeypatch.setattr(er, "TOKEN_CHECK_ROUNDS", cap)
     probes = tmp_path / "review.probes.json"
     probes.write_text("{}")
     fake = Fake(rewrite=rewrite, probes=probes)
     _runner(fake).run(_check_step(probes))
     assert len(fake.ran) == 2 * rounds == 2 * min(rewrite + 1, er.TOKEN_CHECK_ROUNDS)
-    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, 3)
+    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, cap - 1)
+
+
+def test_the_loop_checks_the_probes_once():
+    assert er.TOKEN_CHECK_ROUNDS == 1  # each round costs about a review
 
 
 def test_a_skipped_token_check_asks_no_reviewer(tmp_path, monkeypatch):

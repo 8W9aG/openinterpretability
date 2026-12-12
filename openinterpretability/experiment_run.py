@@ -27,7 +27,7 @@ from openinterpretability.ask_run_state import load_run, save_run
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.lean_proposer import direct_answer
 
-TOKEN_CHECK_ROUNDS = 3  # the token check's rounds at most (choose-next-experiment, step 7)
+TOKEN_CHECK_ROUNDS = 1  # the token check's rounds at most: each costs about a review (#12827)
 MODEL_LINE = "model: "  # the line that `ask` prints
 # The placeholder that the model of each asked agent fills in.
 PLACEHOLDERS = {"neuron-proposer": ASKED_PROPOSER, "neuron-reviewer": ASKED_REVIEWER}
@@ -154,13 +154,7 @@ class Runner:
         """
         if step.title.startswith(ask_mock_review.TITLE):
             self.mock = ask_mock_review.review_draft(
-                step,
-                self.command,
-                self.sh,
-                self._session,
-                el.say,
-                self.resume,
-                self.mock_reviewer,
+                step, self.command, self.sh, self._session, el.say, self.resume, self.mock_reviewer
             )
             return
         probes = _checked_probes(step)
@@ -168,7 +162,9 @@ class Runner:
             for command in step.commands:
                 self.run_command(command)
             return
-        for _ in range(TOKEN_CHECK_ROUNDS):
+        for again in range(TOKEN_CHECK_ROUNDS):
+            if again:
+                el.say("the reviewer changed its probes: check them again")
             before = _digest(probes)
             for command in step.commands:
                 self.run_command(command)
@@ -178,7 +174,6 @@ class Runner:
                     return
             if _digest(probes) == before:
                 return
-            el.say("the reviewer changed its probes: check them again")
 
     def run_command(self, command: str) -> None:
         """Fill in the known models, then run ``command``, or skip a ``usage`` command.
