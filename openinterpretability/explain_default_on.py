@@ -202,8 +202,10 @@ def drop(planned, left_out: dict) -> None:
         >>> p.blocked_units[0]["reason"]
         'default-on: the scan would stop on it'
     """
-    for e in [e for e in planned.experiments if e.target in left_out]:
-        planned.experiments.remove(e)
+    gone = [e for e in planned.experiments if e.target in left_out]
+    # One pass: a plan has thousands of candidates, and list.remove would scan for each.
+    planned.experiments = [e for e in planned.experiments if e.target not in left_out]
+    for e in gone:
         planned.planned_share -= e.share
         planned.blocked += e.share
         why = "default-on: the scan would stop on it"
