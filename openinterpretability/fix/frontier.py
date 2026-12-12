@@ -208,9 +208,10 @@ def read_rows(path: Path) -> list[dict]:
 
     Examples:
         >>> import tempfile
-        >>> f = Path(tempfile.mkdtemp()) / "plan.jsonl"
-        >>> _ = f.write_text('{"table": "metadata"}\\n{"setting": "a"}\\n')
-        >>> read_rows(f)
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     f = Path(d) / "plan.jsonl"
+        ...     _ = f.write_text('{"table": "metadata"}\\n{"setting": "a"}\\n')
+        ...     read_rows(f)
         [{'setting': 'a'}]
     """
     rows = [json.loads(line) for line in path.read_bytes().splitlines() if line]
