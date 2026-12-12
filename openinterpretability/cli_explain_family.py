@@ -284,7 +284,7 @@ def _plan_and_run(
     means = unit_means(runner, model_name, texts, mean_tokens)
     asks = [Ask(model_name, p, None, position, 20, 8, target, 10) for p in prompts]
     # Fast family analysis skips per-prompt passes that prepare_family discards (#7005).
-    founds, scorers = analyse_family(runner, means, asks, wiki_dir, stages)
+    founds, scorers = analyse_family(runner, means, asks, wiki_dir, stages, (texts, mean_tokens))
     for ask, found in zip(asks, founds, strict=True):
         click.echo(f"{(found.coverage.get('coverage') or 0.0):.1%}  {ask.prompt}")
     stages.next("Planning the family's experiments jointly")
