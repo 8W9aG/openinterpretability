@@ -23,6 +23,20 @@ SAMPLE_TOKENS = 20_000
 WINDOW = 512
 BATCH = 4
 GATES = ("specificity", "sensitivity")
+# The messages before the probe's user turn, for each template variant (#4105). "one-turn"
+# has none, so the template's default system prompt, if any, comes first. "system" puts a
+# system prompt of this project's own in place of the default. "turns" puts two earlier
+# user and assistant exchanges before the probe, after the default system prompt.
+CONTEXTS: dict[str, tuple[dict[str, str], ...]] = {
+    "one-turn": (),
+    "system": ({"role": "system", "content": "You are a careful assistant. Answer briefly."},),
+    "turns": (
+        {"role": "user", "content": "What is the capital of France?"},
+        {"role": "assistant", "content": "The capital of France is Paris."},
+        {"role": "user", "content": "Name one primary colour."},
+        {"role": "assistant", "content": "Red is a primary colour."},
+    ),
+}
 
 
 def verified_records(wiki_dir: Path, model: str) -> list:
@@ -141,26 +155,28 @@ def sample_stats(base, instruct, batches, records) -> dict[str, dict]:
     return out
 
 
-def chat_strength(runner, unit, text: str, template=None) -> float | None:
+def chat_strength(runner, unit, text: str, template=None, context=()) -> float | None:
     """The unit's peak over ``text``'s tokens, with ``text`` as a user turn of the template.
 
     ``template`` is the tokenizer whose chat template renders the turn, by default the
     runner's own. A base model and its instruct model can then read one rendered text,
-    since their templates' default system prompts differ (#5126). ``None`` when no token
-    overlaps the text.
+    since their templates' default system prompts differ (#5126). ``context`` holds the
+    messages that come before the user turn, as in :data:`CONTEXTS`. ``None`` when no
+    token overlaps the text.
 
     Args:
         runner: The model runner that computes token strengths.
         unit: The neuron pole unit whose peak strength is read.
         text: The probe text placed inside the user turn.
         template: Optional tokenizer whose chat template renders ``text``.
+        context: The messages before the user turn, each a ``role`` and ``content`` dict.
     """
     tokenizer = runner.tokenizer
-    turn = [{"role": "user", "content": text}]
+    turn = [*context, {"role": "user", "content": text}]
     chat = (template or tokenizer).apply_chat_template(
         turn, tokenize=False, add_generation_prompt=False
     )
-    start = chat.rindex(text)  # the user turn, after any system turn
+    start = chat.rindex(text)  # the last user turn, after any system turn or earlier turn
     offsets = tokenizer(chat, return_offsets_mapping=True)["offset_mapping"]
     strengths = unit.strengths(runner, chat)[0]
     held = [
@@ -171,10 +187,12 @@ def chat_strength(runner, unit, text: str, template=None) -> float | None:
     return max(held) if held else None
 
 
-def chat_probes(runner, unit, probes, scale: float, threshold: float, template=None):
+def chat_probes(runner, unit, probes, scale: float, threshold: float, template=None,
+                context=()):  # fmt: skip
     """:func:`measure_probes`'s results, with each probe read by :func:`chat_strength`.
 
-    ``template`` renders the chat turn, as in :func:`chat_strength`.
+    ``template`` renders the chat turn, and ``context`` comes before it, as in
+    :func:`chat_strength`.
 
     Args:
         runner: The model runner that scores each probe.
@@ -183,12 +201,13 @@ def chat_probes(runner, unit, probes, scale: float, threshold: float, template=N
         scale: Positive activation scale that must be above zero for a probe to fire.
         threshold: Minimum strength for a probe to count as active.
         template: Optional tokenizer whose chat template renders each probe.
+        context: The messages before each probe's user turn.
     """
     from openinterpretability.core.schemas import AdversarialTestResult
 
     results = []
     for probe in probes:
-        strength = chat_strength(runner, unit, probe.text, template)
+        strength = chat_strength(runner, unit, probe.text, template, context)
         active = strength is not None and scale > 0 and strength >= threshold
         results.append(
             AdversarialTestResult(
@@ -203,11 +222,11 @@ def chat_probes(runner, unit, probes, scale: float, threshold: float, template=N
 
 
 def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
-             template=None) -> dict:  # fmt: skip
+             template=None, context=()) -> dict:  # fmt: skip
     """The record's probes measured on ``runner``: rates, and the two gates.
 
     With ``chat``, each probe is read inside the chat template (:func:`chat_strength`),
-    rendered by ``template`` when it is given.
+    rendered by ``template`` when it is given, after the messages in ``context``.
 
     Args:
         runner: The model runner to measure the record's probes on.
@@ -215,6 +234,7 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
         scale_factor: Multiplier applied to the settled scale, usually the pole max ratio.
         chat: Whether to wrap each probe in a chat user turn before scoring.
         template: Optional tokenizer whose chat template renders probes when ``chat`` is true.
+        context: The messages before each probe's user turn when ``chat`` is true.
     """
     from openinterpretability.agents.review_measurements import (
         measure_probes,
@@ -233,7 +253,7 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
     scale *= scale_factor
     threshold = policy.activation_threshold * scale
     if chat:
-        results, _, _ = chat_probes(runner, unit, probes, scale, threshold, template)
+        results, _, _ = chat_probes(runner, unit, probes, scale, threshold, template, context)
     else:
         results, _, _ = measure_probes(runner, unit, probes, scale, threshold)
     metrics = review_metrics(results, policy, independent=True)
