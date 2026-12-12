@@ -27,6 +27,12 @@ def test_a_request_gets_the_system_message_first_and_the_profiles_effort():
     }
 
 
+def test_a_requests_own_effort_replaces_the_profiles():
+    body = BODY | {"output_config": {"effort": "medium"}}
+    assert ask_chat.request(GROQ, body)["reasoning_effort"] == "medium"
+    assert "output_config" not in ask_chat.request(GROQ, body)
+
+
 def test_a_response_keeps_cached_input_apart():
     usage = {"prompt_tokens": 10, "completion_tokens": 4,
              "prompt_tokens_details": {"cached_tokens": 3}}  # fmt: skip

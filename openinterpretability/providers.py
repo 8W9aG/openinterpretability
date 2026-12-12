@@ -39,6 +39,7 @@ class Provider:
     api: str = "anthropic"
     max_tokens: int = 0
     reasoning_effort: str = ""
+    check_effort: str = ""
     env: dict[str, str] = field(default_factory=dict)
 
     @property

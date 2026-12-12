@@ -18,6 +18,8 @@ from openinterpretability.core.costs import ExternalUsage, RequestUsage, usage_p
 from openinterpretability.lean_proposer import direct_answer
 
 MUSE = providers.Provider("muse", "muse-1[1m]", "K", base_url="https://api.test/")
+CHECK = providers.Provider("muse", "muse-1", "K", base_url="https://api.test/",
+                           check_effort="medium")  # fmt: skip
 USED = {"input_tokens": 10, "cache_read_input_tokens": 3, "cache_creation_input_tokens": 2,
         "output_tokens": 5}  # fmt: skip
 
@@ -42,12 +44,13 @@ def prompt(tmp_path):
 
 
 class Sender:
-    def __init__(self, *texts):
+    def __init__(self, *texts, provider=MUSE):
         self.replies = [t if isinstance(t, dict) else _reply(t) for t in texts]
         self.bodies: list[dict] = []
+        self.provider = provider
 
     def __call__(self, provider, body):
-        assert provider is MUSE
+        assert provider is self.provider
         self.bodies.append(body)
         return self.replies.pop(0)
 
@@ -115,6 +118,21 @@ def test_a_token_check_sends_the_reviewers_answer_and_keeps_its_usage(prompt):
     assert f"\n\n# Your current answer\n\n{_probes('old')}\n\n{ad.ONLY_JSON}" in text
     after = ExternalUsage.model_validate_json(usage_path(answer).read_text())
     assert (after.requests, after.input_tokens, after.forbidden_reads) == (2, 17, ["w"])
+    assert "output_config" not in send.bodies[0]  # no check_effort: the provider's default
+
+
+def test_only_the_token_check_asks_for_the_profiles_check_effort(prompt):
+    path, answer = prompt
+    first = Sender(_probes("old"), provider=CHECK)
+    ad.answer(CHECK, path, first)  # the review itself keeps the default effort
+    assert "output_config" not in first.bodies[0]
+    check = Sender(_probes(n=40), _probes("new"), provider=CHECK)
+    ad.answer(CHECK, path, check)  # the token check: the answer file is there now
+    assert [b["output_config"] for b in check.bodies] == [{"effort": "medium"}] * 2
+
+
+def test_the_muse_profile_answers_the_token_check_at_medium_effort():
+    assert providers.load("muse").check_effort == "medium"  # measured in #12843
 
 
 def test_an_answer_with_no_usage_file_and_a_reply_with_no_usage(prompt):

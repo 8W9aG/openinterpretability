@@ -20,7 +20,8 @@ def request(provider: Provider, body: dict) -> dict:
 
     Args:
         provider: The provider profile, for its reasoning effort.
-        body: The Messages request.
+        body: The Messages request. Its ``output_config.effort``, when set, replaces the
+            profile's reasoning effort (#12843).
 
     Returns:
         The chat request.
@@ -34,7 +35,7 @@ def request(provider: Provider, body: dict) -> dict:
     messages = [{"role": "system", "content": body["system"]}, *body["messages"]]
     chat = {"model": body["model"], "messages": messages,
             "max_completion_tokens": body["max_tokens"]}  # fmt: skip
-    effort = provider.reasoning_effort
+    effort = body.get("output_config", {}).get("effort") or provider.reasoning_effort
     return chat | ({"reasoning_effort": effort} if effort else {})
 
 

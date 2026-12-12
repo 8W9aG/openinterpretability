@@ -93,7 +93,7 @@ def split_prompt(text: str) -> tuple[str, str, Path]:
 
 
 def valid(provider: Provider, system: str, messages: list[dict], check: Callable[[str], object],
-          send: Callable[[Provider, dict], dict] | None = None):  # fmt: skip
+          send: Callable[[Provider, dict], dict] | None = None, effort: str = ""):  # fmt: skip
     """Ask ``provider`` until ``check`` accepts its answer, at most :data:`ANSWERS` times.
 
     Args:
@@ -103,6 +103,8 @@ def valid(provider: Provider, system: str, messages: list[dict], check: Callable
             any correction are added to it.
         check: Reads the answer's JSON text, and raises ``ValueError`` when it is invalid.
         send: Sends one request body and returns the response; :func:`post` by default.
+        effort: The reasoning effort to ask for, as ``output_config.effort``. "" sends none,
+            so the provider uses its default.
 
     Returns:
         ``(what check returned, the tokens of each call)``.
@@ -118,6 +120,8 @@ def valid(provider: Provider, system: str, messages: list[dict], check: Callable
     for _ in range(ANSWERS):
         body = {"model": model, "max_tokens": limit, "system": system,
                 "messages": [*messages]}  # fmt: skip
+        if effort:
+            body["output_config"] = {"effort": effort}
         reply = send(provider, body)
         requests.append(_tokens(reply))
         text = "".join(b["text"] for b in reply.get("content") or [] if b["type"] == "text")
@@ -153,12 +157,14 @@ def answer(
 
     system, task, path = split_prompt(prompt.read_text())
     earlier = ExternalUsage()  # no request yet
+    effort = ""  # the first review asks for the provider's default effort
     if path.is_file():  # a token check: the reviewer rewrites its own probes
         task += f"\n\n# Your current answer\n\n{path.read_text()}"
+        effort = provider.check_effort  # a lower effort still fixes labels (#12843)
         if usage_path(path).is_file():
             earlier = ExternalUsage.model_validate_json(usage_path(path).read_text())
     messages = [{"role": "user", "content": f"{task}\n\n{ONLY_JSON}"}]
-    probes, requests = valid(provider, system, messages, ProbeSet.model_validate_json, send)
+    probes, requests = valid(provider, system, messages, ProbeSet.model_validate_json, send, effort)
     path.write_text(probes.model_dump_json(indent=2) + "\n")
     # Keep the blocked reads of an earlier session: `review --probes` must still refuse them.
     write_usage(provider, path, [*earlier.per_request, *requests], earlier.forbidden_reads)

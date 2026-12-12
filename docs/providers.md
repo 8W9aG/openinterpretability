@@ -85,7 +85,7 @@ scripts/issue-loop.sh --harness agy
 
 - **DeepSeek.** Claude Code's tool search causes a 422 error on `tool_definition`, so the profile sets `ENABLE_TOOL_SEARCH=false`. The context limit is 1M tokens, and a session can pass it. So the profile compacts at 800,000 tokens (`CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
 - **Z.ai GLM.** The profile also compacts at 800,000 tokens, below the 1M context.
-- **Muse Spark.** The profile turns off tool search, as for DeepSeek.
+- **Muse Spark.** The profile turns off tool search, as for DeepSeek. A direct call that answers the reviewer's token check asks for medium reasoning effort (`check_effort`, sent as `output_config.effort`). On a real prompt, medium still fixed the labels for about 60% fewer output tokens than the default, and low stopped doing the check (#12843). The review itself keeps the default effort.
 - **Gemini and Grok.** They have no Anthropic-compatible API, so Claude Code talks to a local [LiteLLM](https://docs.litellm.ai/) proxy. `provider exec` starts the proxy when nothing listens on its port. It needs `litellm[proxy]` installed and a config file at the path in the profile (`~/.litellm-gemini.yaml` or `~/.litellm-grok.yaml`). The proxy reads the key from its environment variable.
 
 A Gemini proxy config:
