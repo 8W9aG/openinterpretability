@@ -7,14 +7,9 @@ keys give the same output as before. ``scripts/fix_arms.py`` writes the fit as a
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from fix_family import Family, Fit, Item, Layout, encode, token  # noqa: E402
+from openinterpretability.fix.family import Family, Fit, Item, Layout, encode, token
 
 V_STEPS, V_LR, V_NORM = 40, 0.5, 4.0  # the fit of each prompt's target value
 MOMENT = 1e4  # the weight of the corpus second moment in the solve, our setting

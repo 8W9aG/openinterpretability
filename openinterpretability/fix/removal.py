@@ -24,7 +24,8 @@ import re
 from contextlib import contextmanager
 
 import torch
-from fix_family import Family, Item, encode, last_logits, measures, token
+
+from openinterpretability.fix.family import Family, Item, encode, last_logits, measures, token
 
 PLACEBO_SEED = 7151  # the draw of the placebo's units
 _LAYER = re.compile(r"^blocks\.(\d+)\.")
@@ -157,7 +158,7 @@ def base_row(model, tokenizer, family: Family) -> dict:
         tokenizer: Its tokenizer.
         family: The family.
     """
-    from fix_family import evaluate
+    from openinterpretability.fix.family import evaluate
 
     cloze = cloze_old_first(model, tokenizer, family.heldout)
     return {"table": "base", **evaluate(model, tokenizer, family),

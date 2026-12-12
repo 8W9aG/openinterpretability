@@ -17,6 +17,7 @@ FAMILY = Path("docs/analyses/copy-family.jsonl")
 MODEL = "EleutherAI/pythia-70m"
 SHOTS = 4  # train prompts in arm E's prefix
 SEED = 7006
+TOP_BATCH = 48  # prompts in each forward pass of top_tokens (the #7007 pilot's size)
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,31 @@ def last_logits(model, tokenizer, prompts: list[str]) -> torch.Tensor:
     ids, mask, last = encode(tokenizer, prompts, device)
     logits = model(input_ids=ids, attention_mask=mask).logits.float()
     return logits[torch.arange(len(prompts), device=device), last]
+
+
+@torch.no_grad()
+def top_tokens(model, tokenizer, prompts: list[str], batch: int = TOP_BATCH) -> list[int]:
+    """The top token at each prompt's last position, in batches of ``batch`` prompts.
+
+    The batch size is that of the #7007 pilot. A batch pads on the right, and the padding
+    changes a float32 logit a little, so a different size can change a near tie.
+
+    Args:
+        model: The model, with any change hooked in.
+        tokenizer: Its tokenizer.
+        prompts: The prompts.
+        batch: Prompts in each forward pass.
+
+    Returns:
+        One token id for each prompt.
+    """
+    device = next(model.parameters()).device
+    out: list[int] = []
+    for i in range(0, len(prompts), batch):
+        ids, mask, last = encode(tokenizer, prompts[i : i + batch], device)
+        logits = model(input_ids=ids, attention_mask=mask).logits
+        out += logits[torch.arange(len(ids), device=device), last].argmax(-1).tolist()
+    return out
 
 
 @torch.no_grad()

@@ -1,26 +1,23 @@
-"""The fitting harness of arms A–F (``scripts/fix_arms.py`` and its helpers, #7006)."""
+"""The fitting harness of arms A–F (``openinterpretability/fix/``, #7006, #13180)."""
 
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import fix_arms as fa  # noqa: E402
-import fix_closed_form as fc  # noqa: E402
-import fix_family as ff  # noqa: E402
-
-from openinterpretability import cli_interference  # noqa: E402
-from openinterpretability import explain as ex  # noqa: E402
-from openinterpretability.interference import keep  # noqa: E402
-from openinterpretability.patches.graph import Graph  # noqa: E402
-from tests.conftest import VOCAB  # noqa: E402
-from tests.test_interference import _runner  # noqa: E402
+from openinterpretability import cli_interference
+from openinterpretability import explain as ex
+from openinterpretability.fix import arms as fa
+from openinterpretability.fix import closed_form as fc
+from openinterpretability.fix import family as ff
+from openinterpretability.fix import removal as fr
+from openinterpretability.interference import keep
+from openinterpretability.patches.graph import Graph
+from tests.conftest import VOCAB
+from tests.test_interference import _runner
 
 MODEL = "openai-community/gpt2"
 LAYOUT = ff.Layout(copy_heads=((1, 0),), fact_layers=(0, 1))
@@ -231,7 +228,6 @@ def test_without_a_report_or_retain_prompts_a_fit_still_writes_its_row(runner, f
     assert not (tmp_path / "run" / "reports").exists()
 
 
-import fix_removal as fr  # noqa: E402
 
 
 def test_cloze_counts_the_prompts_whose_copied_unit_outranks_the_right_one(runner, family):
