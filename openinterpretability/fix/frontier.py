@@ -9,6 +9,11 @@ The frontier is the set of settings that no other setting beats on both axes. Co
 knee rule on 2026-12-13. First, each axis is scaled by the frontier's range. Then the knee
 is the frontier point farthest from the straight line between the frontier's two ends.
 Only points above the line, on the side of more generality, count.
+
+The planner chooses with a floor, which the maintainer chose on 2026-12-13 after the first
+full plan. Its knee fixed only 37% of the failures. Of the frontier points whose generality
+reaches :data:`FLOOR`, the planner chooses the one with the least interference. When no
+point reaches the floor, it chooses the knee.
 """
 
 from __future__ import annotations
@@ -17,6 +22,8 @@ import json
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+
+FLOOR = 0.8  # the campaign's target share of fixed failures (#5220, #7005)
 
 
 @dataclass(frozen=True)
@@ -135,6 +142,25 @@ def knee(front: list[Point]) -> Point | None:
     return next(p for p in front if height(p) == best)
 
 
+def pick(front: list[Point], floor: float = FLOOR) -> Point | None:
+    """The frontier point that the planner chooses.
+
+    Args:
+        front: The frontier, sorted by interference as :func:`pareto` gives it.
+        floor: The least generality that a chosen point must have.
+
+    Returns:
+        The point with the least interference whose generality is at least ``floor``.
+        With no such point, the :func:`knee`. None when the frontier is empty.
+
+    Examples:
+        >>> front = [Point("a", 0.4, 0.001), Point("b", 0.9, 0.03), Point("c", 0.95, 0.04)]
+        >>> pick(front).name, pick(front, floor=0.92).name, pick(front, floor=0.99).name
+        ('b', 'c', 'b')
+    """
+    return next((p for p in front if p.generality >= floor), None) or knee(front)
+
+
 def points(rows: list[dict]) -> list[Point]:
     """One point for each setting of plan rows, with its measures averaged over the folds.
 
@@ -171,15 +197,16 @@ def points(rows: list[dict]) -> list[Point]:
     return out
 
 
-def choose(rows: list[dict]) -> dict:
-    """The plan's points, its frontier and its knee, as one JSON-ready summary.
+def choose(rows: list[dict], floor: float = FLOOR) -> dict:
+    """The plan's points, its frontier, its knee and its choice, as one JSON-ready summary.
 
     Args:
         rows: The plan rows, as :func:`points` reads them.
+        floor: The least generality of the chosen point, as :func:`pick` uses it.
 
     Returns:
-        ``points`` (every setting), ``frontier`` (names, lowest interference first) and
-        ``knee`` (a name, or None).
+        ``points`` (every setting), ``frontier`` (names, lowest interference first),
+        ``knee``, ``floor`` and ``chosen``. The knee and the choice are names, or None.
 
     Examples:
         >>> rows = [{"setting": "a", "generality": 0.5, "interference": 0.0},
@@ -187,14 +214,17 @@ def choose(rows: list[dict]) -> dict:
         ...         {"setting": "c", "generality": 1.0, "interference": 1.0},
         ...         {"setting": "d", "generality": 0.4, "interference": 0.5}]
         >>> s = choose(rows)
-        >>> s["frontier"], s["knee"]
-        (['a', 'b', 'c'], 'b')
+        >>> s["frontier"], s["knee"], s["chosen"]
+        (['a', 'b', 'c'], 'b', 'b')
+        >>> choose(rows, floor=0.95)["chosen"]
+        'c'
     """
     pts = points(rows)
     front = pareto(pts)
-    best = knee(front)
+    best, chosen = knee(front), pick(front, floor)
     return {"points": [p.__dict__ for p in pts], "frontier": [p.name for p in front],
-            "knee": best.name if best else None}  # fmt: skip
+            "knee": best.name if best else None, "floor": floor,
+            "chosen": chosen.name if chosen else None}  # fmt: skip
 
 
 def read_rows(path: Path) -> list[dict]:

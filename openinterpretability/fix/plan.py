@@ -25,7 +25,7 @@ gives the same facts in other words. The wordings other than ``original`` are sp
 two folds. Each fit trains on the original wording and one fold. It is scored on the other
 fold and on the original wording's held-out prompts. Its **generality** pools those unseen
 failures. Its **interference** is the token KL(base ‖ fixed) on corpus windows.
-``frontier.py`` then chooses the knee.
+``frontier.py`` then chooses the fix: the least interference above a floor of generality.
 """
 
 from __future__ import annotations
@@ -268,23 +268,23 @@ def plan_rows(fits: list[dict]) -> list[dict]:
     return out
 
 
-def knee_draft(rows: list[dict], knee: str | None) -> str | None:
-    """The draft of the knee's fit on fold 0 and replicate 0, the patch that the plan proposes.
+def chosen_draft(rows: list[dict], chosen: str | None) -> str | None:
+    """The draft of the chosen fit on fold 0 and replicate 0, the patch that the plan proposes.
 
     Args:
         rows: The plan rows, as :func:`plan_rows` gives them.
-        knee: The knee's setting, or None.
+        chosen: The chosen setting, or None.
 
     Returns:
-        The draft's path, or None when there is no knee or the knee has no patch (E).
+        The draft's path, or None when there is no choice or the choice has no patch (E).
 
     Examples:
         >>> rows = [{"setting": "B-r1-mu1", "fold": 1, "draft": "f1.json"},
         ...         {"setting": "B-r1-mu1", "fold": 0, "draft": "f0.json"}]
-        >>> knee_draft(rows, "B-r1-mu1"), knee_draft(rows, None), knee_draft(rows, "E")
+        >>> chosen_draft(rows, "B-r1-mu1"), chosen_draft(rows, None), chosen_draft(rows, "E")
         ('f0.json', None, None)
     """
-    return next((r["draft"] for r in rows if r["setting"] == knee and r["fold"] == 0
+    return next((r["draft"] for r in rows if r["setting"] == chosen and r["fold"] == 0
                  and r.get("replicate", 0) == 0), None)  # fmt: skip
 
 

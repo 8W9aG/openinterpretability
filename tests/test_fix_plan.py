@@ -242,7 +242,7 @@ def test_run_ladder_refits_only_past_the_gate_and_resumes():
     assert again == []
 
 
-def test_plan_rows_gated_points_and_knee_draft():
+def test_plan_rows_gated_points_and_chosen_draft():
     rungs = [fp.Rung("B", "trained"), fp.Rung("C", "trained"), fp.Rung("A", "trained")]
     done = {}
     list(fp.run_ladder(rungs, (1,), _fake([]), done, replicates=2))
@@ -257,16 +257,16 @@ def test_plan_rows_gated_points_and_knee_draft():
         (1, 1, 0.01),
     ]
     assert {r["control"] for r in rows if r["setting"] == "A-r1-mu1"} == {True}
-    assert fp.knee_draft(rows, "B-r1-gated") == "B0"
-    assert fp.knee_draft(rows, "nothing") is None
+    assert fp.chosen_draft(rows, "B-r1-gated") == "B0"
+    assert fp.chosen_draft(rows, "nothing") is None
 
 
-def test_knee_draft_takes_replicate_zero():
+def test_chosen_draft_takes_replicate_zero():
     rows = [
         {"setting": "s", "fold": 0, "replicate": 1, "draft": "one"},
         {"setting": "s", "fold": 0, "replicate": 0, "draft": "zero"},
     ]
-    assert fp.knee_draft(rows, "s") == "zero"
+    assert fp.chosen_draft(rows, "s") == "zero"
 
 
 def test_new_layer_starts_at_zero_and_matches_the_add_layer_op(runner, tmp_path):
@@ -524,8 +524,8 @@ def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deter
     assert {f["rung"] for f in fits} == {"E", "mlp-early", "layer"}
     assert {f["rank"] for f in fits if f["rung"] == "layer"} == {0, 1}
     summary = json.loads((out / "summary.json").read_text())
-    assert summary["knee"] in summary["frontier"] and "knee_draft" in summary
-    assert (out / "plan.jsonl").exists() and "knee:" in result.output
+    assert summary["chosen"] in summary["frontier"] and "chosen_draft" in summary
+    assert (out / "plan.jsonl").exists() and "chosen:" in result.output
     again = CliRunner().invoke(cli, args)
     assert again.exit_code == 0 and "FIT" not in again.output
     assert len((out / "fits.jsonl").read_text().splitlines()) == len(fits)
