@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from openinterpretability.patches.tensors import KEY, _path, load, put_tensor, refs_in
+from openinterpretability.patches.tensors import KEY, READS, _path, load, put_tensor, refs_in
 
 
 def test_putting_a_stored_tensor_again_keeps_the_one_blob(tmp_path):
@@ -34,3 +34,23 @@ def test_a_blob_is_written_whole_and_leaves_no_part_file(tmp_path):
     path = _path(ref[KEY], tmp_path)
     assert [p.name for p in path.parent.iterdir()] == [path.name]
     assert torch.equal(load(ref, tmp_path), torch.arange(4.0))
+
+
+def test_a_read_that_gives_wrong_bytes_is_read_again(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    ref = put_tensor(torch.arange(3.0), tmp_path)
+    real, calls = Path.read_bytes, []
+
+    def flaky(self):
+        calls.append(self)
+        return b"wrong" if len(calls) < READS else real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", flaky)
+    torch.testing.assert_close(load(ref, tmp_path), torch.arange(3.0))
+    assert len(calls) == READS
+    calls.clear()
+    monkeypatch.setattr(Path, "read_bytes", lambda self: calls.append(self) or b"wrong")
+    with pytest.raises(ValueError, match="does not match its hash"):
+        load(ref, tmp_path)
+    assert len(calls) == READS

@@ -203,6 +203,11 @@ def test_a_draft_reads_back_and_starts_as_the_identity(runner, family, tmp_path)
     assert patch.message["arm"] == "B" and patch.message["train"][0] == "ab has"
 
 
+def test_a_run_fits_only_the_arms_it_names(runner, family, tmp_path, corpus):
+    run = fh.Run(runner, MODEL, family, tmp_path / "run", corpus, 64, tmp_path / "wiki", "cpu")
+    assert list(fh.fits(run, "", LAYOUT, _batches(), lambdas=(0.0,), ranks=(1,), steps=3)) == []
+
+
 def test_a_run_writes_each_fit_with_its_report(runner, family, tmp_path, corpus, monkeypatch):
     monkeypatch.setattr(cli_interference, "_load_runner", lambda *a, **k: runner)
     run = fh.Run(runner, MODEL, family, tmp_path / "run", corpus, 64, tmp_path / "wiki", "cpu")

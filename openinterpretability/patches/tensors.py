@@ -15,6 +15,7 @@ from typing import Any
 
 import torch
 
+READS = 3  # reads of a blob before a hash mismatch is an error
 KEY = "tensor_sha256"
 
 
@@ -80,10 +81,13 @@ def load(value: Any, root: Path | None = None) -> torch.Tensor:
 
     if is_tensor_ref(value):
         sha = value[KEY]
-        data = _path(sha, root).read_bytes()
-        if hashlib.sha256(data).hexdigest() != sha:
-            raise ValueError(f"tensor blob {sha[:12]} does not match its hash")
-        return from_bytes(data)["t"].float()
+        # A read can return wrong bytes one time and the right bytes the next (#13180).
+        # Only bytes that match the hash are used.
+        for _ in range(READS):
+            data = _path(sha, root).read_bytes()
+            if hashlib.sha256(data).hexdigest() == sha:
+                return from_bytes(data)["t"].float()
+        raise ValueError(f"tensor blob {sha[:12]} does not match its hash")
     return torch.as_tensor(value, dtype=torch.float32)
 
 
