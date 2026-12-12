@@ -428,6 +428,7 @@ Part of #4782. These pages link weight edits and merged task updates to the unit
 | --- | --- | --- |
 | [Investigating causal relations by econometric models and cross-spectral methods](granger-causality.md) (Granger, 1969) | used | Defines causality between two series by prediction, the basis of `papers/granger-development/`. Its warning that a missing third series makes spurious causality is the reason for that paper's conditioned tests. Its caveat that coarse sampling can make one-way causality look two-way isn't in the paper yet (#12824). |
 | [Controlling the false discovery rate](benjamini-hochberg-fdr.md) (Benjamini and Hochberg, 1995) | used | The step-up procedure that keeps the links of `papers/granger-development/`, and `granger_stats.bh` matches it. Its proof needs independent tests, which the pairs of poles aren't (#12864). |
+| [Critical values for cointegration tests](mackinnon-cointegration-critical-values.md) (MacKinnon, 2010) | used | Response surfaces for Dickey–Fuller critical values at any sample size. `granger_stats.adf_critical` copies its τc 5% row correctly. Its T is the test regression's number of observations, not the series length that the repo uses. The counts don't change (#12880). |
 
 ## Writing papers
 
