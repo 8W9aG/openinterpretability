@@ -20,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.explain_default_on import leave_out_default_on
+
 
 def read_prompts(path: Path) -> list[str]:
     """The family's prompts: each line of ``path`` that isn't blank, without its newline.
@@ -208,12 +210,13 @@ class FamilyMeter:
                 state["measure"] = {"key": key, "shares": list(shares)}
 
 
-def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
+def analyse_family(runner, means, asks, wiki_dir: Path, stages=None, sample=None):
     """Attribute and plan each prompt for ``explain-family`` without discarded passes (#7005).
 
     Reads the registry states, labels and groups once for the whole family. Scores each
     prompt's initial coverage through :class:`~openinterpretability.explain_batched.KeptSets`,
-    and passes the same scorers to :func:`prepare_family`.
+    and passes the same scorers to :func:`prepare_family`. With ``sample``, the plans leave
+    out the default-on poles (:mod:`openinterpretability.explain_default_on`, #13006).
 
     Args:
         runner: The model's runner.
@@ -221,6 +224,8 @@ def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
         asks: Each prompt's question (``cli_explain.Ask``).
         wiki_dir: The registry.
         stages: Optional :class:`~labinacan.progress.Stages` reporter.
+        sample: Optional ``(texts, tokens)``: the corpus sample of ``means``, on which the
+            default-on poles without a record are measured. None leaves every pole in.
 
     Returns:
         ``(founds, scorers)`` in ``asks`` order.
@@ -260,6 +265,8 @@ def analyse_family(runner, means, asks, wiki_dir: Path, stages=None):
             )
         )
         scorers.append(sc)
+    if sample is not None:
+        leave_out_default_on(founds, runner, *sample, states, model)
     return founds, scorers
 
 
