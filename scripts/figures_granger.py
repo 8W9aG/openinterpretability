@@ -5,7 +5,8 @@ from figure_svg import Figure, Panel, number
 
 CYCLE = "12s"
 HOLD_FROM = 85  # percent of the cycle after which the moving marks rest on the last step
-FRAME_EVERY = 4  # draw every fourth checkpoint as a frame, so the CSS stays small
+FRAME_EVERY = 4  # after the first checkpoints, draw every fourth one, so the CSS stays small
+FRAME_ALL = 20  # draw each of the first 20 checkpoints, where the early peaks are
 CELL = 46  # side of one cell of the layer table, in pixels
 
 
@@ -177,21 +178,23 @@ def nulls(rows: list[dict]) -> Figure:
     """
     found = {r["kind"]: r for r in _main(rows, "null")}
     observed = found["shift"]["observed"]
-    high = max([observed, *found["shift"]["counts"], *found["shuffle"]["counts"]]) * 1.08 + 1
+    top = max([*found["shift"]["counts"], *found["shuffle"]["counts"]])
+    # The axis covers the draws. A real count far beyond them is marked at the right edge,
+    # because on its scale every draw would sit in one bar at zero.
+    high = (observed if observed <= top * 1.15 + 1 else top) * 1.15 + 1
     width = max(1, round(high / 40))
     peak = max(max(_bins(r["counts"], width).values()) for r in found.values())
     draws = found["shift"]["draws"]
     fig = Figure(
-        [f"The real series give {observed:,} links; no null draw gives more than "
-         f"{max(r['max'] for r in found.values()):,}"],
+        [f"The real series give {observed:,} links. No null draw gives more than {top:,}"],
         [
             f"Each bar counts the null draws ({draws} for each null) that found that many links.",
             "Shift: each pole's series turns round by a random offset, so each series keeps its",
             "own order but the poles no longer line up in time. Shuffle: each series is reordered.",
-            "The line marks the links that the real series give.",
+            "The real count is far to the right of the axis when the arrow marks it.",
         ],
         f"Two histograms of link counts under a circular-shift null and a shuffle null, "
-        f"with a line at the {observed:,} links that the real series give.",
+        f"against the {observed:,} links that the real series give.",
     )  # fmt: skip
     for k, kind in enumerate(("shift", "shuffle")):
         panel = Panel(fig, (64 + k * 350, fig.body_top + 30, 300, 200), (0, high), (0, peak))
@@ -202,8 +205,11 @@ def nulls(rows: list[dict]) -> Figure:
         for edge, n in _bins(found[kind]["counts"], width).items():
             fig.bar(panel.x(edge), panel.y(n), panel.x(width) - panel.x(0) - 1,
                     panel.y(0) - panel.y(n), "fneutral")  # fmt: skip
-        panel.vertical(observed, "curve")
-        fig.text(panel.x(observed) - 4, panel.top + 12, f"real: {observed:,}", "small", "end")
+        if observed <= high:
+            panel.vertical(observed, "curve")
+            fig.text(panel.x(observed) - 4, panel.top + 12, f"real: {observed:,}", "small", "end")
+        else:
+            fig.text(panel.x(high), panel.top + 12, f"real: {observed:,} \u2192", "small", "end")
     return fig
 
 
@@ -244,8 +250,10 @@ def pair(rows: list[dict], series_rows: list[dict]) -> Figure:
     fig = Figure(
         ["The strongest link: one pole's change predicts another's change later"],
         [
-            f"The mean peak activation of each pole on its top windows, at {len(points)} checkpoints.",
-            f"The test chose {link['lag']} lag(s) of the cause's change; p = {link['p']:.1e}.",
+            f"The mean peak activation of each pole on its top windows, "
+            f"at {len(points)} checkpoints.",
+            f"The test chose {link['lag']} lag{'s' if link['lag'] > 1 else ''} "
+            f"of the cause's change; p = {link['p']:.1e}.",
             "A ring steps through every fourth checkpoint.",
         ],
         f"Two series of peak activation over {len(points)} checkpoints, for the cause "
@@ -263,9 +271,21 @@ def pair(rows: list[dict], series_rows: list[dict]) -> Figure:
         panel.curve([p[0] for p in points], ys, f"line {cls}")
         panels.append(panel)
     panels[-1].x_title("training step")
-    _animate(fig, panels, points[::FRAME_EVERY] + ([points[-1]] if len(points) % FRAME_EVERY != 1
-                                                    else []))  # fmt: skip
+    _animate(fig, panels, frames(points))
     return fig
+
+
+def frames(points: list) -> list:
+    """Each of the first ``FRAME_ALL`` points, then every ``FRAME_EVERY``-th, then the last.
+
+    Args:
+        points: The points in step order.
+
+    Returns:
+        The points to draw as frames, in step order, with the last point once.
+    """
+    picked = points[:FRAME_ALL] + points[FRAME_ALL::FRAME_EVERY]
+    return picked if picked[-1] is points[-1] else [*picked, points[-1]]
 
 
 def _animate(fig: Figure, panels: list[Panel], frames: list[tuple[int, float, float]]) -> None:

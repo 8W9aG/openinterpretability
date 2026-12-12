@@ -106,27 +106,39 @@ def test_layers_shades_each_cell_by_its_rate():
 
 def test_nulls_draw_each_draw_and_the_observed_count():
     svg = fg.nulls(_rows()).render()
-    assert "The real series give 7 links; no null draw gives more than 3" in svg
+    assert "The real series give 7 links. No null draw gives more than 3" in svg
     assert "Shift null: p = 0.200" in svg and "Shuffle null: p = 0.200" in svg
     assert svg.count('class="fneutral"') == 3 + 2  # bins 0, 1, 3 and bins 0, 1
-    assert svg.count("real: 7") == 2
+    assert svg.count("real: 7 \u2192") == 2  # far beyond the draws, so marked at the edge
 
 
-def test_pair_steps_through_every_fourth_checkpoint_and_rests_on_the_last():
-    fig = fg.pair(_rows(), _series(10))
+def test_nulls_draw_a_line_at_a_real_count_among_the_draws():
+    rows = [r | {"observed": 2} if r.get("table") == "null" else r for r in _rows()]
+    svg = fg.nulls(rows).render()
+    assert svg.count("real: 2<") == 2 and "\u2192" not in svg
+
+
+def test_frames_take_each_early_point_then_every_fourth_and_the_last():
+    assert fg.frames(list(range(30))) == [*range(20), 20, 24, 28, 29]
+    assert fg.frames(list(range(25))) == [*range(20), 20, 24]  # the last is a fourth point
+    assert fg.frames(list(range(5))) == [0, 1, 2, 3, 4]
+
+
+def test_pair_steps_through_the_frames_and_rests_on_the_last():
+    fig = fg.pair(_rows(), _series(23))
     svg = fig.render()
-    assert "layer 0, neuron 7, positive pole" in svg and "2 lag(s)" in svg
-    # Steps 1k, 5k and 9k are every fourth; 10k is the last, so it is added.
-    for step in ("1,000", "5,000", "9,000", "10,000"):
-        assert f"step {step}" in svg
-    assert "step 2,000" not in svg
+    assert "layer 0, neuron 7, positive pole" in svg and "2 lags of" in svg
+    # Steps 1k to 20k each, then 21k, then 23k as the last.
+    for step in ("1,000", "2,000", "20,000", "21,000", "23,000"):
+        assert svg.count(f"step {step}<") == 1
+    assert "step 22,000" not in svg
     assert fig.motion.count("@keyframes ringdot") == 2
-    assert "@keyframes stepnow3" in fig.motion and "@keyframes stepnow4" not in fig.motion
+    assert "@keyframes stepnow21" in fig.motion and "@keyframes stepnow22" not in fig.motion
 
 
-def test_pair_does_not_add_the_last_step_twice():
-    svg = fg.pair(_rows(), _series(9)).render()
-    assert svg.count("step 9,000<") == 1
+def test_pair_names_one_lag_in_the_singular():
+    rows = [r | {"lag": 1} if r.get("table") == "link" else r for r in _rows()]
+    assert "chose 1 lag of" in fg.pair(rows, _series(5)).render()
 
 
 def test_build_gives_three_figures_and_one_moves():

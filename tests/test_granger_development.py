@@ -1,4 +1,4 @@
-"""``scripts/granger_development.py``: Granger tests between poles across checkpoints (#4588)."""
+"""``scripts/granger_development.py`` and ``scripts/granger_stats.py`` (#4588)."""
 
 import importlib.util
 import json
@@ -17,41 +17,43 @@ _SPEC = importlib.util.spec_from_file_location(
 gd = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(gd)
 
+import granger_stats as gs  # noqa: E402 - a script beside granger_development
+
 
 def test_betainc_matches_closed_forms_and_its_limits():
     x = np.array([0.0, 0.2, 0.5, 0.9, 1.0])
     # I_x(1, 1) = x, and I_x(2, 3) = 1 - (1-x)^3 (1 + 3x), from the binomial sum.
-    assert np.allclose(gd.betainc(1.0, 1.0, x), x)
-    assert np.allclose(gd.betainc(2.0, 3.0, x), 1 - (1 - x) ** 3 * (1 + 3 * x))
+    assert np.allclose(gs.betainc(1.0, 1.0, x), x)
+    assert np.allclose(gs.betainc(2.0, 3.0, x), 1 - (1 - x) ** 3 * (1 + 3 * x))
     # A point above (a+1)/(a+b+2) goes through the symmetry, a point below does not.
-    assert np.allclose(gd.betainc(5.0, 0.5, np.array([0.1, 0.95])),
-                       1 - gd.betainc(0.5, 5.0, np.array([0.9, 0.05])))  # fmt: skip
+    assert np.allclose(gs.betainc(5.0, 0.5, np.array([0.1, 0.95])),
+                       1 - gs.betainc(0.5, 5.0, np.array([0.9, 0.05])))  # fmt: skip
 
 
 def test_f_sf_matches_known_tails():
     # F(1, d) is the square of a t with d degrees of freedom; F(2, d2) has a closed form.
-    assert gd.f_sf(1.0, 2, 100) == pytest.approx((1 + 2 * 1.0 / 100) ** -50, rel=1e-10)
-    assert gd.f_sf(3.0, 2, 100) == pytest.approx((1 + 2 * 3.0 / 100) ** -50, rel=1e-10)
+    assert gs.f_sf(1.0, 2, 100) == pytest.approx((1 + 2 * 1.0 / 100) ** -50, rel=1e-10)
+    assert gs.f_sf(3.0, 2, 100) == pytest.approx((1 + 2 * 3.0 / 100) ** -50, rel=1e-10)
     # The two-sided t(∞) tail at 1.96 is 0.05; F(1, 10^6) is near it.
-    assert gd.f_sf(1.96**2, 1, 10**6) == pytest.approx(0.05, abs=1e-4)
-    assert np.allclose(gd.f_sf(np.array([0.0, -1.0, np.nan]), 2, 50), 1.0)
+    assert gs.f_sf(1.96**2, 1, 10**6) == pytest.approx(0.05, abs=1e-4)
+    assert np.allclose(gs.f_sf(np.array([0.0, -1.0, np.nan]), 2, 50), 1.0)
 
 
 def test_lagged_aligns_each_lag_with_its_target():
     x = np.arange(6.0)
-    got = gd.lagged(x, 2, 3)  # targets x[3:] = 3, 4, 5
+    got = gs.lagged(x, 2, 3)  # targets x[3:] = 3, 4, 5
     assert got.tolist() == [[2, 1], [3, 2], [4, 3]]
-    batch = gd.lagged(np.stack([x, 10 * x]), 1, 2)
+    batch = gs.lagged(np.stack([x, 10 * x]), 1, 2)
     assert batch.shape == (2, 4, 1) and batch[1, 0, 0] == 10
 
 
 def test_rss_is_zero_for_an_exact_fit_and_batches():
     design = np.stack([np.ones(5), np.arange(5.0)], axis=1)
-    assert gd.rss(design, 2 + 3 * np.arange(5.0)) == pytest.approx(0, abs=1e-18)
+    assert gs.rss(design, 2 + 3 * np.arange(5.0)) == pytest.approx(0, abs=1e-18)
     batch = np.stack([design, design])
-    assert gd.rss(batch, np.array([0.0, 1, 0, 1, 0])).shape == (2,)
+    assert gs.rss(batch, np.array([0.0, 1, 0, 1, 0])).shape == (2,)
     twice = np.concatenate([design, design[:, 1:]], axis=1)  # a repeated column
-    assert gd.rss(twice, 2 + 3 * np.arange(5.0)) == pytest.approx(0, abs=1e-12)
+    assert gs.rss(twice, 2 + 3 * np.arange(5.0)) == pytest.approx(0, abs=1e-12)
 
 
 def _planted(n=200, seed=0):
@@ -64,10 +66,10 @@ def _planted(n=200, seed=0):
 
 def test_granger_finds_a_planted_link_in_one_direction_only():
     a, b, c = _planted()
-    p, lag = gd.granger(np.stack([a, c]), b)
+    p, lag = gs.granger(np.stack([a, c]), b)
     assert p[0] < 1e-10 and lag[0] == 1  # A → B
     assert p[1] > 0.01  # C does not cause B
-    back, _ = gd.granger(b[None], a)
+    back, _ = gs.granger(b[None], a)
     assert back[0] > 0.01  # B does not cause A
 
 
@@ -76,107 +78,107 @@ def test_conditioning_on_the_common_driver_removes_its_link():
     z = rng.normal(size=300)
     a = np.r_[0, z[:-1]] + 0.3 * rng.normal(size=300)  # z drives A at lag 1
     b = np.r_[0, 0, z[:-2]] + 0.3 * rng.normal(size=300)  # and B at lag 2: A seems to lead B
-    alone, _ = gd.granger(a[None], b)
-    given, _ = gd.granger(a[None], b, z[None])
+    alone, _ = gs.granger(a[None], b)
+    given, _ = gs.granger(a[None], b, z[None])
     assert alone[0] < 1e-6 and given[0] > 0.01
 
 
 def test_granger_matrix_is_indexed_cause_then_effect():
     a, b, c = _planted()
-    p, lags = gd.granger_matrix(np.stack([a, b, c]))
+    p, lags = gs.granger_matrix(np.stack([a, b, c]))
     assert np.isnan(np.diag(p)).all() and (np.diag(lags) == 0).all()
     assert p[0, 1] < 1e-10 and p[1, 0] > 0.01
     unrelated = [np.random.default_rng(10 + i).normal(size=(1, 200)) for i in range(3)]
-    p_given, _ = gd.granger_matrix(np.stack([a, b, c]), unrelated)
+    p_given, _ = gs.granger_matrix(np.stack([a, b, c]), unrelated)
     assert p_given[0, 1] < 1e-10  # an unrelated covariate keeps the link
 
 
 def test_bh_keeps_the_largest_rank_under_its_line():
     p = np.array([0.001, 0.008, 0.039, 0.041, 0.042, 0.06, 0.074, 0.205, 0.212, 0.216])
     # The lines are 0.005 i: 0.039 > 0.015 at rank 3, so only the first two pass.
-    assert gd.bh(p).tolist() == [True, True] + [False] * 8
-    square = gd.bh(np.array([[np.nan, 0.01], [0.02, np.nan]]))
+    assert gs.bh(p).tolist() == [True, True] + [False] * 8
+    square = gs.bh(np.array([[np.nan, 0.01], [0.02, np.nan]]))
     assert square.tolist() == [[False, True], [True, False]]
-    assert not gd.bh(np.array([np.nan, np.nan])).any()
-    assert not gd.bh(np.array([0.5, 0.9])).any()
+    assert not gs.bh(np.array([np.nan, np.nan])).any()
+    assert not gs.bh(np.array([0.5, 0.9])).any()
 
 
 def test_adf_rejects_a_unit_root_for_noise_and_not_for_a_walk():
     rng = np.random.default_rng(2)
     noise = rng.normal(size=300)
     walk = np.cumsum(rng.normal(size=300))
-    crit = gd.adf_critical(300)
-    assert gd.adf_stat(noise) < crit < gd.adf_stat(walk)
+    crit = gs.adf_critical(300)
+    assert gs.adf_stat(noise) < crit < gs.adf_stat(walk)
 
 
 def test_adf_critical_is_mackinnons_five_percent_value():
-    assert gd.adf_critical(100) == pytest.approx(-2.86154 - 0.028903 - 0.0004234 - 0.00004004)
-    assert gd.adf_critical(10**9) == pytest.approx(-2.86154, abs=1e-6)
+    assert gs.adf_critical(100) == pytest.approx(-2.86154 - 0.028903 - 0.0004234 - 0.00004004)
+    assert gs.adf_critical(10**9) == pytest.approx(-2.86154, abs=1e-6)
 
 
 def test_circular_shift_keeps_the_values_and_moves_them_far_enough():
     rng = np.random.default_rng(3)
     x = np.arange(40.0)
     for _ in range(50):
-        y = gd.circular_shift(x, rng)
+        y = gs.circular_shift(x, rng)
         offset = int(y.tolist().index(0.0))
         assert sorted(y) == sorted(x)
-        assert gd.SHIFT_MARGIN <= offset <= x.size - gd.SHIFT_MARGIN
+        assert gs.SHIFT_MARGIN <= offset <= x.size - gs.SHIFT_MARGIN
 
 
 def test_null_counts_finds_few_links_once_the_alignment_is_broken():
     a, b, c = _planted(n=150)
     series = np.stack([a, b, c])
     for kind in ("shift", "shuffle"):
-        counts = gd.null_counts(series, kind, draws=5)
+        counts = gs.null_counts(series, kind, draws=5)
         assert len(counts) == 5 and max(counts) <= 1
     with pytest.raises(ValueError, match="unknown null"):
-        gd.null_counts(series, "flip", draws=1)
+        gs.null_counts(series, "flip", draws=1)
 
 
 def test_null_counts_resume_from_the_cache_and_skip_draws_of_other_data(tmp_path):
     a, b, c = _planted(n=60)
     series = np.stack([a, b, c])
     cache = tmp_path / "draws.jsonl"
-    plain = gd.null_counts(series, "shift", draws=4)
-    assert plain == [gd.null_draw(series, "shift", d) for d in range(4)]
-    assert gd.null_counts(series, "shift", draws=4, cache=cache) == plain
+    plain = gs.null_counts(series, "shift", draws=4)
+    assert plain == [gs.null_draw(series, "shift", d) for d in range(4)]
+    assert gs.null_counts(series, "shift", draws=4, cache=cache) == plain
     lines = cache.read_text().splitlines()
     assert len(lines) == 4
     # A crash after two draws: the run starts again and adds only the two missing draws.
     cache.write_text("\n".join(lines[:2]) + "\n")
-    assert gd.null_counts(series, "shift", draws=4, cache=cache) == plain
+    assert gs.null_counts(series, "shift", draws=4, cache=cache) == plain
     assert len(cache.read_text().splitlines()) == 4
     # A false count in the cache is used, which shows that the draw is not run again.
     rows = [json.loads(line) for line in cache.read_text().splitlines()]
     rows[0]["count"] = 99
     cache.write_text("".join(json.dumps(r) + "\n" for r in rows))
-    assert gd.null_counts(series, "shift", draws=4, cache=cache)[rows[0]["draw"]] == 99
+    assert gs.null_counts(series, "shift", draws=4, cache=cache)[rows[0]["draw"]] == 99
     # Other data, another kind and another seed do not use those draws.
-    assert 99 not in gd.null_counts(series * 2.0, "shift", draws=4, cache=cache)
-    assert 99 not in gd.null_counts(series, "shuffle", draws=4, cache=cache)
-    assert 99 not in gd.null_counts(series, "shift", draws=4, seed=1, cache=cache)
+    assert 99 not in gs.null_counts(series * 2.0, "shift", draws=4, cache=cache)
+    assert 99 not in gs.null_counts(series, "shuffle", draws=4, cache=cache)
+    assert 99 not in gs.null_counts(series, "shift", draws=4, seed=1, cache=cache)
 
 
 def test_zscore_and_mean_of_others():
     x = np.array([[1.0, 2, 3], [2.0, 4, 6], [3.0, 2, 1]])
-    z = gd.zscore(x)
+    z = gs.zscore(x)
     assert np.allclose(z.mean(axis=1), 0) and np.allclose(z.std(axis=1), 1)
-    others = gd.mean_of_others(x)
+    others = gs.mean_of_others(x)
     assert len(others) == 3 and others[0].shape == (1, 3)
     assert np.allclose(others[0][0], (z[1] + z[2]) / 2)
 
 
 def test_permutation_p_separates_far_groups_from_the_same_group():
     rng = np.random.default_rng(4)
-    far = gd.permutation_p(rng.normal(5, 1, 30), rng.normal(0, 1, 30), draws=200)
-    same = gd.permutation_p(rng.normal(0, 1, 30), rng.normal(0, 1, 30), draws=200)
+    far = gs.permutation_p(rng.normal(5, 1, 30), rng.normal(0, 1, 30), draws=200)
+    same = gs.permutation_p(rng.normal(0, 1, 30), rng.normal(0, 1, 30), draws=200)
     assert far == pytest.approx(1 / 201) and same > 0.05
 
 
 def test_pole_parts_reads_layer_neuron_and_sign():
-    assert gd.pole_parts("EleutherAI--pythia-70m/L5/N674-positive") == (5, 674, 1)
-    assert gd.pole_parts("EleutherAI--pythia-70m/L3/N866-negative") == (3, 866, -1)
+    assert gs.pole_parts("EleutherAI--pythia-70m/L5/N674-positive") == (5, 674, 1)
+    assert gs.pole_parts("EleutherAI--pythia-70m/L3/N866-negative") == (3, 866, -1)
 
 
 def test_wiring_is_the_signed_cosine_for_pairs_in_layer_order():
@@ -184,7 +186,7 @@ def test_wiring_is_the_signed_cosine_for_pairs_in_layer_order():
     w_out = {0: eye, 1: eye}  # d_model 2, d_mlp 2: neuron i writes e_i
     w_in = {0: eye, 1: np.array([[1.0, 0.0], [1.0, 1.0]])}  # L1/N1 reads e_0 + e_1
     slugs = ["m/L0/N0-positive", "m/L0/N1-negative", "m/L1/N0-positive", "m/L1/N1-positive"]
-    cos = gd.wiring(slugs, w_in, w_out)
+    cos = gs.wiring(slugs, w_in, w_out)
     assert set(cos) == {(0, 2), (0, 3), (1, 2), (1, 3)}  # only earlier → later
     assert cos[0, 2] == pytest.approx(1.0)
     assert cos[1, 2] == pytest.approx(0.0)
@@ -288,11 +290,11 @@ def test_drop_checkpoint_deletes_only_new_revisions_of_the_model(monkeypatch):
 def test_order_p_is_small_when_every_link_points_up_and_one_with_no_order():
     layer = [0] * 10 + [1] * 10
     up = [(a, b) for a in range(10) for b in range(10, 20)][:40]
-    assert gd.order_p(layer, up, draws=200) < 0.05
+    assert gs.order_p(layer, up, draws=200) < 0.05
     balanced = up + [(b, a) for a, b in up]
-    assert gd.order_p(layer, balanced, draws=50) == 1.0  # excess 0, every draw reaches it
-    assert gd.order_p(layer, [], draws=5) == 1.0
-    assert gd.order_p(layer, up, draws=20) == gd.order_p(layer, up, draws=20)  # seeded
+    assert gs.order_p(layer, balanced, draws=50) == 1.0  # excess 0, every draw reaches it
+    assert gs.order_p(layer, [], draws=5) == 1.0
+    assert gs.order_p(layer, up, draws=20) == gs.order_p(layer, up, draws=20)  # seeded
 
 
 def test_structure_rows_use_the_links_that_key_names():
