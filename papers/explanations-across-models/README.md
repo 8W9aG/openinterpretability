@@ -1,8 +1,8 @@
 # Do explanations carry across models?
 
-When a neuron pole in one model has a passing explanation, does the same explanation describe a matched pole in another model? We test this on 209 poles of GPT-2 small, Qwen2.5-0.5B and Qwen2.5-1.5B. Each pole is audited with another model's passing explanation, unchanged, and every verdict is measured again under one protocol. A designed control pairs 30 source explanations each with their closest match and with a random pole of the same model, under the same agents. In all 30 pairs, the explanation scores a higher balanced accuracy on the closest match, by a median of 0.41 (sign test $p = 1.9 \times 10^{-9}$). It passes on 10 of 30 closest matches and on none of 30 random poles. Over all 209 poles, it passes on 31 of 113 closest matches (27%), 6 of 60 other close matches and none of 36 random poles. Most closest matches pass only in part, with a median balanced accuracy of 0.78. So matching finds poles where an explanation largely carries over, but it seldom carries over whole. Closest matches across tokenizers, GPT-2 to Qwen, pass somewhat less often than closest matches within the Qwen family.
+When a neuron pole in one model has a passing explanation, does the same explanation describe a matched pole in another model? We test this on 209 poles of GPT-2 small, Qwen2.5-0.5B and Qwen2.5-1.5B. Each pole is audited with another model's passing explanation, unchanged, and every verdict is measured again under one protocol. A designed control pairs 30 source explanations each with their closest match and with a random pole of the same model, under the same agents. In all 30 pairs, the explanation scores a higher balanced accuracy on the closest match, by a median of 0.41 (sign test $p = 1.9 \times 10^{-9}$). It passes on 10 of 30 closest matches and on none of 30 random poles. Over all 209 poles, it passes on 31 of 113 closest matches (27%), 6 of 60 other close matches and none of 36 random poles. Most closest matches pass only in part, with a median balanced accuracy of 0.78. So matching finds poles where an explanation largely carries over, but it seldom carries over whole. Closest matches across tokenizers, GPT-2 to Qwen, pass somewhat less often than closest matches within the Qwen family. For the 31 closest matches that pass, we also compare what the two poles do to the next token. When each pole is ablated in its own model, the two changes correlate with a median $r$ of 0.19, against 0.002 for random poles of the tested model. In 26 of 31 pairs, the closest match beats its control's median (sign test $p = 1.9 \times 10^{-4}$). In one pole, the shared trigger comes with the opposite effect on the next token.
 
-**Status:** Preprint. Work left: #3817 (compare what two matched poles do, not only what makes them fire).
+**Status:** Published 2026-12-13. Changes since are in the addenda at the end.
 
 ## Introduction
 
@@ -12,7 +12,7 @@ Earlier work asks whether units recur across networks, but it measures recurrenc
 
 Our set of tested explanations, which this paper draws on, is in a position to measure this. It holds explanations of single neuron poles, each tested by an adversarial review, in GPT-2 small, Qwen2.5-0.5B and Qwen2.5-1.5B. A search matches each passing pole with the poles of another model. A *transfer study* then audits a matched pole with the source pole's explanation, unchanged, under the same review. A first reading of 80 such poles found that an explanation carries in part to its closest match, but it had only 4 random poles as a control, and its studies ran under three protocols. This revision adds a designed control of 30 matched pairs and measures every study again under one protocol.
 
-This paper asks whether a passing explanation describes a matched pole in another model, and whether it does so more often than on a random pole. It also asks how much of an explanation carries when the whole of it does not, and whether a change of tokenizer matters. It is research question 4, *Do explanations carry across models?* ([research questions](../../docs/research-questions.md)).
+This paper asks whether a passing explanation describes a matched pole in another model, and whether it does so more often than on a random pole. It also asks how much of an explanation carries when the whole of it does not, and whether a change of tokenizer matters. Last, it asks whether two poles that share an explanation also do the same thing to the next token. It is research question 4, *Do explanations carry across models?* ([research questions](../../docs/research-questions.md)).
 
 The paper's contributions are these:
 
@@ -21,7 +21,8 @@ The paper's contributions are these:
 - Evidence that an explanation mostly carries in part. On a closest match, it predicts most test prompts but seldom all of them.
 - A comparison of closest matches within one tokenizer (Qwen2.5-0.5B and Qwen2.5-1.5B) and across two tokenizers (GPT-2 and Qwen2.5).
 - Evidence that a higher correlation between the two poles goes with an explanation that carries over, within each class of match as well as across them.
-- Per-study tables of the 209 tested poles and the 30 designed pairs (Appendices B and C).
+- A comparison of what the two poles of 31 passing pairs do to the next token, through the direct path and by ablation, each against random poles of the tested model.
+- Per-study tables of the 209 tested poles, the 30 designed pairs and the 31 compared pairs (Appendices B, C and D).
 
 ## Related work
 
@@ -78,7 +79,7 @@ $$
 p = \min\left(1,\, 2 \sum_{k=0}^{\min(u,\, m-u)} \binom{m}{k} 2^{-m}\right)
 $$
 
-**Setup.** The match search follows `docs/PROTOCOL.md` §4, and its rows are in the repository's analysis files. A transfer study is an ordinary audit whose hypothesis is the source record's explanation. `scripts/explanation_transfer_reevaluate.py` measures each study again, and `scripts/explanation_transfer.py` reads those rows and the control's list (`control.jsonl`), and assigns each class. The intervals and the Fisher test are in `openinterpretability/builder/learned_baseline.py`, and the sign test in `openinterpretability/baseline.py`. Appendix A gives the commands.
+**Setup.** The match search follows `docs/PROTOCOL.md` §4, and its rows are in the repository's analysis files. A transfer study is an ordinary audit whose hypothesis is the source record's explanation. `scripts/explanation_transfer_reevaluate.py` measures each study again, and `scripts/explanation_transfer.py` reads those rows and the control's list (`control.jsonl`), and assigns each class. The intervals and the Fisher test are in `openinterpretability/builder/learned_baseline.py`, and the sign test in `openinterpretability/baseline.py`. `scripts/explanation_transfer_roles.py` compares what the two poles of each passing pair do to the next token (*Do matched poles do the same thing?*). Appendix A gives the commands.
 
 **Figures.** Both figures move. Figure 1 shows each pair's closest match, then its random pole, then the line between them and each pair's gap, so that a reader sees the contrast build within each pair. Figure 2 reveals the three classes in turn, each with its median.
 
@@ -166,6 +167,36 @@ The median $r$ is 0.49 for the 37 studies that passed, and 0.37 for the other 13
 
 The trend is loose. Figure 2, right, shows the spread around it. Four closest matches with $r$ below 0.4 score above 0.9. Five studies with $r$ of 0.58 or more fail, among them a closest match with $r = 0.75$. A correlation over one corpus is thus a useful pointer, not a guarantee.
 
+## Do matched poles do the same thing?
+
+The sixth question is whether two poles that share an explanation also share a role. An explanation says on which text a pole fires. It says nothing about what the pole then does to the model's output. Two poles could fire on the same text and push the next token in different directions. We therefore compare what the two poles of each pair do to the next token, for the 31 closest matches that passed under protocol 0.12: 17 within the Qwen family and 14 across tokenizers.
+
+**Two measures.** Each measure gives a vector with one value per token, for each pole in its own model. We compare the two vectors over the tokens that both vocabularies have, matched by their decoded text: 150,208 tokens within the Qwen family and 41,950 across tokenizers.
+
+- **The direct path.** The pole's output direction, read through the unembedding, gives a score for each token. The score's sign follows the pole, so a negative pole's scores change sign. This is a logit lens that skips the final norm. We compare the two poles' scores by Spearman's rank correlation.
+- **Ablation.** We zero-ablate the pole on the pair's texts and take, for each token, the clean next-token probability minus the ablated one, averaged over every position. A positive value means that the pole supports the token. The texts are the positive test prompts of the source pole's review and of the transfer study, 11 to 20 texts per pair. Both models read the same texts. We compare the two poles' changes by Pearson's $r$.
+
+**Controls.** Each pair has its own control, drawn from the tested model with a seed fixed by the pole. For the direct path, the source pole is compared with 100 random poles of the tested model. For ablation, it is compared with 20 random poles of the tested model, ablated on the same texts. A random pole that moves the output by less than a KL divergence of $10^{-6}$ gives a vector of rounding noise, so the draw skips it and takes another, up to 40 draws. Every pair got at least 18 such poles. The pair's *percentile* is the share of its control poles that score below the closest match. Over the 31 pairs, we count the pairs whose closest match beats its control's median, and test that count with the sign test of *Method*.
+
+| Measure | Tokenizer | Pairs | Median, closest match | Median, control | Above the control's median | At or above the 95th percentile | Sign test $p$ |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Direct path (Spearman) | all | 31 | 0.046 | 0.000 | 26 | 16 | $1.9 \times 10^{-4}$ |
+| Direct path (Spearman) | the same | 17 | 0.064 | 0.000 | 15 | 11 | 0.002 |
+| Direct path (Spearman) | across | 14 | 0.033 | 0.001 | 11 | 5 | 0.06 |
+| Ablation (Pearson) | all | 31 | 0.19 | 0.002 | 26 | 20 | $1.9 \times 10^{-4}$ |
+| Ablation (Pearson) | the same | 17 | 0.16 | 0.001 | 15 | 10 | 0.002 |
+| Ablation (Pearson) | across | 14 | 0.22 | 0.006 | 11 | 10 | 0.06 |
+
+**Table 4.** What two matched poles do to the next token, for the 31 closest matches that passed, against random poles of the tested model. The control's median is the median over pairs of each pair's control median. Appendix D lists each pair.
+
+Most matched poles do the same thing (Table 4). When each pole is ablated, the two changes in the next token correlate with a median $r$ of 0.19, against 0.002 for random poles. In 26 of 31 pairs, the closest match beats its control's median, and in 20 it beats at least 95% of its control. The direct paths agree too, but weakly: the median Spearman correlation is 0.046, against 0.000 for random poles, and 26 of 31 pairs beat their control's median. Most tokens get a score near zero from both poles, so a rank correlation over the whole shared vocabulary stays small even when the two poles' top tokens agree. Across tokenizers, both measures show the same direction on fewer pairs, and with 14 pairs the sign test does not reach 0.05.
+
+The two measures can disagree, and ablation is the closer match to the explanation. GPT-2 L3/N3040+ and its closest match Qwen-0.5B L4/N3019+ fire on text about women. Their direct paths promote unrelated tokens: "maid" and "Anne" in GPT-2, fragments in Qwen. Ablation shows a shared role: in both models, the pole supports " she", " her" and " She", with $r = 0.63$. These are early poles, so their effect on the next token goes through later layers, which the direct path does not see. Where the two measures agree, the agreement is plain. Qwen-1.5B L26/N641− and Qwen-0.5B L22/N2613+ both promote " sequence" and " sequences" through the direct path, and their ablations correlate at $r = 0.79$.
+
+Five pairs fall below their control's median on ablation. Two of them share a pole, Qwen-1.5B L24/N2075+, and they show the clearest difference of role. All three poles pass one explanation: each is on inside an unclosed round bracket, up to the token before the bracket closes. Both of N2075's partners, GPT-2 L9/N340+ and Qwen-0.5B L20/N2412+, support the closing bracket, ")", and tokens such as ")." and "),". N2075's ablation correlates with its partners' at $r = -0.85$ and $-0.54$. Where one pole supports a token, the other works against it. So N2075 fires on the same text as its partners and pushes the next token the other way. Gurnee et al. (2024) describe late-layer neurons that raise the probability of a set of tokens and others that lower it, which they call prediction and suppression neurons. N2075 sits in layer 24 of 28, and its pair looks like a prediction pole matched with a suppression pole. In the other three pairs, the roles differ less clearly. GPT-2 L9/N1357+ supports " attention" and " respect", and its closest match Qwen-1.5B L26/N884+ supports " approval" and " praise": related words, but not the same tokens.
+
+So a shared explanation mostly comes with a shared role, but not always. In 26 of 31 passing pairs, the two poles move the next token the same way more than random poles do. In at least one pole, the shared trigger comes with the opposite effect.
+
 ## Discussion
 
 The results fit one picture. A mutual best match is a good target for an explanation, far better than a random pole and better than another close match. In the designed control, the closest match wins all 30 pairs. Over all studies, the median balanced accuracy is 0.78 on closest matches, and fewer than a fifth fail. On other matches, the median is 0.61, and almost half fail. Yet the whole explanation seldom passes: 31 of 113 closest matches. This suggests that a closest match and its source tend to share the core of a feature, but differ at its edges.
@@ -180,7 +211,9 @@ The results fit one picture. A mutual best match is a good target for an explana
 
 **Balanced accuracy suits these test prompt sets.** The headline medians are balanced accuracies. Oikarinen et al. (2025) show that balanced accuracy can mislead on rare concepts, where it cannot tell an exact explanation from a too generic one. Our sets of test prompts are not of that kind. Positive test prompts make up about a third of each set, where the theory of Oikarinen et al. has the score fall clearly for a too generic explanation. On these test prompt sets, balanced accuracy therefore separates explanations that carry from those that do not.
 
-**What this does not show.** Whether two poles that share an explanation represent the same feature in the same way. A transfer study tests one explanation's predictions on new test prompts. It does not compare the two poles' roles in their models.
+**A shared trigger mostly comes with a shared role.** A transfer study tests on which text a pole fires. The comparison of roles adds what the pole then does. For 26 of 31 passing pairs, the two poles move the next token the same way, more than random poles of the tested model do. So the match search and the review find poles that mostly share both a trigger and an effect. The exceptions matter as much. Qwen-1.5B L24/N2075+ fires inside an unclosed bracket, as its two partners do, but it works against the tokens that they support. An explanation of what makes a pole fire can therefore carry over whole while the pole's role reverses. A claim that two models share a unit needs both tests.
+
+**What this does not show.** Whether two poles that share an explanation represent the same feature in the same way inside their models. The comparison of roles reads only the next token, through the direct path and through zero-ablation on a few texts. It does not trace the effect through later layers, and it does not patch one model's pole into the other.
 
 ## Limitations
 
@@ -191,10 +224,13 @@ The results fit one picture. A mutual best match is a good target for an explana
 - **One review per study.** First readings of one hypothesis agree on a pass about 71% of the time ([statistics of our explanations](../../docs/analyses/registry-stats.md)), so a study's verdict is noisy. Yan et al. (2025) frame this as the stability of an explanation across probing sets. Each study here reads one test prompt set, so it gives no measure of that stability.
 - **One corpus.** The search correlates poles over one corpus of 500 documents, with one random rotation per layer. A match on that corpus may not hold on other text.
 - **Three models.** The paper leaves out 63 studies to and from Pythia-70m, whose tokenizer the comparison does not cover.
+- **The ablation control is weaker than the matched poles.** Random poles seldom fire on the pairs' texts. Ablating one moves the next token by a median KL divergence of $5 \times 10^{-6}$, against $1.6 \times 10^{-3}$ for the closest matches. The control skips poles below $10^{-6}$, but it does not match the size of the effect. So part of the ablation result may only show that a closest match has an effect on these texts at all. The direct-path control does not depend on firing, and it points the same way.
+- **Roles only for passing pairs.** The comparison of roles covers the 31 closest matches that passed. It cannot say whether a shared role goes with an explanation that carries over, because it has no failed pairs to compare.
+- **A few texts, and a simple lens.** Each pair's ablation reads 11 to 20 texts, all of them positive test prompts from the reviews. The direct path skips the final norm, and the comparison keeps only the tokens whose decoded text both vocabularies share. All of it ran once, in float32 on a CPU.
 
 ## Conclusion
 
-A passing explanation describes a matched pole in another model in part much more often than in full. In a designed control of 30 pairs, it carries better to the source's closest match than to a random pole of the same model every time. It passes on 10 of the 30 closest matches and on none of the random poles. Over 209 poles under one protocol, it passes on 27% of closest matches, 10% of other matches and none of 36 random poles. On closest matches, its median balanced accuracy is 0.78, and only 19% fail. A closest match across tokenizers is a slightly weaker target than one within the Qwen family, and a higher correlation predicts transfer within each class. So a mutual best match is a useful start for explaining a pole of a new model, but its explanation still needs a review of its own. One study would sharpen the result: a comparison of what two closest matches do, not only what makes them fire, for example by patching one model's pole and reading the other's.
+A passing explanation describes a matched pole in another model in part much more often than in full. In a designed control of 30 pairs, it carries better to the source's closest match than to a random pole of the same model every time. It passes on 10 of the 30 closest matches and on none of the random poles. Over 209 poles under one protocol, it passes on 27% of closest matches, 10% of other matches and none of 36 random poles. On closest matches, its median balanced accuracy is 0.78, and only 19% fail. A closest match across tokenizers is a slightly weaker target than one within the Qwen family, and a higher correlation predicts transfer within each class. For 26 of the 31 closest matches that pass, the two poles also move the next token the same way, more than random poles do. But one pole shares its partners' trigger and has the opposite effect. So a mutual best match is a useful start for explaining a pole of a new model, but its explanation still needs a review of its own, and a claim of a shared role needs a test of its own. Patching one model's pole into the other would test that role more directly than ablation does.
 
 ## References
 
@@ -223,9 +259,14 @@ The first command measures every transfer study again from its stored probes und
 
 The control's batches drew their sources with `random.Random(3817)` for batch 1 and `random.Random(3817N)` for batch N after it, skipping the sources of earlier batches, and drew each random pole with `audit --random --sister-of`, whose draw is seeded. Each `study` row of `results.jsonl` names its experiment, and each row of `control.jsonl` names its record and the pull request that added it, so a reader can find each record in `wiki/experiments/`. The draws that stopped are in `wiki/draws/`.
 
+The next command compares the roles of the passing pairs and writes `roles.jsonl`: one row per pair, then one summary row per measure and tokenizer group. It reads `results.jsonl`, the measured rows and `control.jsonl`, and the texts of each pair's two records. It loads one model at a time. Each pair's random poles are drawn with `random.Random("3817/<tested pole>")`, so a run gives the same controls. A run appends each pair's row as it ends, and a new run skips the pairs that the file already has. `--model` limits a run to the pairs that test a pole of one model, and `--shard K/N` to every Nth pair, so that several runs can share the work. Then one last run with no option writes the summary rows. The rows in `roles.jsonl` came from CPU runs in float32.
+
+    uv run python scripts/explanation_transfer_roles.py \
+        --out papers/explanations-across-models/roles.jsonl --device cpu
+
 ### B. All 209 tested poles
 
-Table 4 lists the 209 tested poles, from `results.jsonl`. Each row is the first study of its tested pole, and rows are sorted by class, then by balanced accuracy. A pole is named by its model, its layer and its neuron, with + for the positive pole and − for the negative one. Qwen-0.5B and Qwen-1.5B stand for Qwen2.5-0.5B and Qwen2.5-1.5B. The column $r$ is the correlation between the two poles that the match search recorded. Random poles have none.
+Table 5 lists the 209 tested poles, from `results.jsonl`. Each row is the first study of its tested pole, and rows are sorted by class, then by balanced accuracy. A pole is named by its model, its layer and its neuron, with + for the positive pole and − for the negative one. Qwen-0.5B and Qwen-1.5B stand for Qwen2.5-0.5B and Qwen2.5-1.5B. The column $r$ is the correlation between the two poles that the match search recorded. Random poles have none.
 
 | Tested pole | Class | Source pole | Tokenizer | $r$ | Outcome | Balanced accuracy |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -439,11 +480,11 @@ Table 4 lists the 209 tested poles, from `results.jsonl`. Each row is the first 
 | GPT-2 L4/N941+ | Random pole | Qwen-0.5B L8/N4149− | cross | – | failed | 0.25 |
 | GPT-2 L5/N2815+ | Random pole | Qwen-0.5B L19/N1375+ | cross | – | failed | 0.23 |
 
-**Table 4.** All 209 tested poles, each by its first study, under protocol 0.12.
+**Table 5.** All 209 tested poles, each by its first study, under protocol 0.12.
 
 ### C. The 30 designed pairs
 
-Table 5 lists the 30 pairs of the designed control, by batch. Each row is one source pole, its closest match and the random pole drawn in the same model. Poles are named as in Table 4.
+Table 6 lists the 30 pairs of the designed control, by batch. Each row is one source pole, its closest match and the random pole drawn in the same model. Poles are named as in Table 5.
 
 | Batch | Source pole | Closest match | Outcome | Balanced accuracy | Random pole | Outcome | Balanced accuracy |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -478,4 +519,44 @@ Table 5 lists the 30 pairs of the designed control, by batch. Each row is one so
 | 15 | Qwen-0.5B L15/N3882+ | Qwen-1.5B L18/N5828+ | passed | 0.81 | Qwen-1.5B L24/N4811− | failed | 0.38 |
 | 15 | GPT-2 L9/N1357+ | Qwen-0.5B L19/N404+ | failed | 0.55 | Qwen-0.5B L15/N377− | failed | 0.45 |
 
-**Table 5.** The designed control, one row per source pole.
+**Table 6.** The designed control, one row per source pole.
+
+### D. The 31 compared pairs
+
+Table 7 lists the 31 passing closest matches whose roles *Do matched poles do the same thing?* compares, from `roles.jsonl`. Rows are sorted by the ablation percentile, then by the ablation correlation. Poles are named as in Table 5. The direct path is the Spearman correlation of the two poles' scores through the unembedding, and ablation is the Pearson correlation of the two changes in next-token probability. Each percentile is the share of the pair's random poles that score below the closest match. *Controls* is the number of random poles in the ablation control.
+
+| Source pole | Closest match | Tokenizer | Direct path | Percentile | Ablation | Percentile | Controls |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen-0.5B L15/N3882+ | Qwen-1.5B L18/N5828+ | same | 0.07 | 1.00 | 0.82 | 1.00 | 20 |
+| Qwen-1.5B L26/N641− | Qwen-0.5B L22/N2613+ | same | 0.10 | 1.00 | 0.79 | 1.00 | 20 |
+| Qwen-0.5B L1/N2217− | Qwen-1.5B L2/N7146− | same | 0.00 | 0.49 | 0.63 | 1.00 | 20 |
+| GPT-2 L3/N3040+ | Qwen-0.5B L4/N3019+ | cross | 0.10 | 1.00 | 0.63 | 1.00 | 20 |
+| Qwen-1.5B L13/N7836− | Qwen-0.5B L9/N4045− | same | 0.05 | 1.00 | 0.53 | 1.00 | 20 |
+| GPT-2 L0/N504+ | Qwen-1.5B L22/N5737− | cross | 0.09 | 1.00 | 0.49 | 1.00 | 20 |
+| Qwen-1.5B L20/N6271+ | Qwen-0.5B L16/N2802+ | same | 0.09 | 0.98 | 0.47 | 1.00 | 20 |
+| Qwen-1.5B L0/N5531+ | GPT-2 L2/N1230+ | cross | 0.09 | 1.00 | 0.40 | 1.00 | 20 |
+| Qwen-0.5B L17/N4749− | Qwen-1.5B L21/N2033− | same | 0.08 | 1.00 | 0.40 | 1.00 | 20 |
+| Qwen-0.5B L5/N4458− | Qwen-1.5B L3/N5957+ | same | −0.05 | 0.07 | 0.36 | 1.00 | 20 |
+| GPT-2 L5/N11+ | Qwen-0.5B L16/N2557+ | cross | 0.03 | 0.89 | 0.34 | 1.00 | 20 |
+| GPT-2 L0/N2874+ | Qwen-0.5B L0/N848− | cross | 0.03 | 0.92 | 0.32 | 1.00 | 20 |
+| GPT-2 L7/N2392+ | Qwen-0.5B L15/N3882+ | cross | 0.03 | 0.71 | 0.31 | 1.00 | 20 |
+| Qwen-0.5B L0/N1330+ | GPT-2 L0/N1291+ | cross | 0.08 | 0.98 | 0.24 | 1.00 | 20 |
+| Qwen-1.5B L7/N587+ | Qwen-0.5B L6/N18− | same | 0.01 | 0.66 | 0.23 | 1.00 | 20 |
+| GPT-2 L5/N11+ | Qwen-1.5B L3/N1356+ | cross | 0.05 | 0.97 | 0.19 | 1.00 | 20 |
+| GPT-2 L1/N1435+ | Qwen-1.5B L1/N444− | cross | 0.01 | 0.62 | 0.14 | 1.00 | 18 |
+| GPT-2 L3/N1037+ | Qwen-0.5B L5/N3833+ | cross | −0.06 | 0.03 | 0.19 | 0.95 | 20 |
+| Qwen-0.5B L5/N151− | Qwen-1.5B L5/N5356+ | same | 0.09 | 0.99 | 0.14 | 0.95 | 20 |
+| Qwen-1.5B L2/N351− | Qwen-0.5B L4/N2829+ | same | 0.02 | 0.90 | 0.09 | 0.95 | 20 |
+| Qwen-0.5B L5/N2106− | Qwen-1.5B L4/N6041+ | same | 0.09 | 1.00 | 0.16 | 0.90 | 20 |
+| Qwen-0.5B L17/N3673+ | Qwen-1.5B L19/N1057+ | same | 0.07 | 0.99 | 0.07 | 0.90 | 20 |
+| Qwen-0.5B L0/N996− | Qwen-1.5B L1/N1414+ | same | 0.03 | 0.94 | 0.16 | 0.85 | 20 |
+| Qwen-1.5B L2/N8544+ | Qwen-0.5B L4/N859− | same | 0.06 | 1.00 | 0.07 | 0.80 | 20 |
+| Qwen-1.5B L16/N8418− | Qwen-0.5B L14/N4242+ | same | 0.09 | 1.00 | 0.09 | 0.75 | 20 |
+| GPT-2 L0/N1832+ | Qwen-0.5B L0/N3838+ | cross | 0.02 | 0.70 | 0.06 | 0.65 | 20 |
+| Qwen-0.5B L0/N3199+ | GPT-2 L0/N754+ | cross | 0.00 | 0.45 | 0.05 | 0.45 | 20 |
+| Qwen-0.5B L0/N532+ | Qwen-1.5B L0/N5531+ | same | 0.06 | 1.00 | −0.09 | 0.15 | 20 |
+| GPT-2 L9/N1357+ | Qwen-1.5B L26/N884+ | cross | 0.03 | 0.88 | −0.03 | 0.10 | 20 |
+| Qwen-1.5B L24/N2075+ | Qwen-0.5B L20/N2412+ | same | 0.02 | 0.84 | −0.54 | 0.00 | 20 |
+| GPT-2 L9/N340+ | Qwen-1.5B L24/N2075+ | cross | −0.03 | 0.09 | −0.85 | 0.00 | 20 |
+
+**Table 7.** What the two poles of each passing pair do to the next token.
