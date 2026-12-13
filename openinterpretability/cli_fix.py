@@ -1,9 +1,11 @@
 """``open-interpretability fix``: plan a fix across many techniques (#13180, #5220).
 
 ``fix plan`` runs the ladder of fix techniques on one failure family
-(``openinterpretability/fix/plan.py``). ``fix frontier`` reads the rows of a fix plan, one
-row for each setting and fold. It finds the generality–interference frontier, its knee and
-the chosen fix (``openinterpretability/fix/frontier.py``).
+(``openinterpretability/fix/plan.py``). At its end, it writes a draft fix record, as
+``fix record`` does (``openinterpretability/fix/record.py``, #13182). ``fix frontier`` reads
+the rows of a fix plan, one row for each setting and fold. It finds the
+generality–interference frontier, its knee and the chosen fix
+(``openinterpretability/fix/frontier.py``).
 """
 
 from __future__ import annotations
@@ -116,9 +118,16 @@ def echo_summary(summary: dict) -> None:
 )
 @click.option("--floor", default=FLOOR, show_default=True,
               help="The least generality of the chosen fix.")  # fmt: skip
+@click.option(
+    "--record/--no-record",
+    default=True,
+    show_default=True,
+    help="Seal the chosen patch and write a draft fix record in the registry (#13182).",
+)
 @wiki_dir_option()
 def plan_command(family, wordings, out, model_name, device, corpus, tokens, steps, ranks, rungs,
-                 replicates, report, floor, wiki_dir) -> None:  # pragma: no cover  # fmt: skip
+                 replicates, report, floor, record,
+                 wiki_dir) -> None:  # pragma: no cover  # fmt: skip
     """Fit the ladder of fix techniques on a family, and choose a fix on the frontier.
 
     Each fit is one line of ``OUT/fits.jsonl``, and a second run continues from that file.
@@ -141,7 +150,8 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
         replicates: Training replicates of each trained fit.
         report: Run the interference report on the chosen fix.
         floor: The least generality of the chosen fix.
-        wiki_dir: The registry that the report reads.
+        record: Write a draft fix record, as ``fix record`` does.
+        wiki_dir: The registry that the report reads, and that the record goes to.
     """
     from openinterpretability.fix import plan as fp
 
@@ -170,6 +180,53 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
                           device, floor)  # fmt: skip
     echo_summary(summary)
     click.echo(f"chosen draft: {summary['chosen_draft']}")
+    if record:
+        record_fix(out, family, model_name, wiki_dir)
+
+
+@fix_group.command(name="record")
+@click.argument("plan_dir", type=click.Path(exists=True, file_okay=False, path_type=Path))
+@click.option("--family", default=Path("docs/analyses/copy-family.jsonl"), show_default=True,
+              type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
+@click.option("--model", "model_name", default="EleutherAI/pythia-70m", show_default=True)
+@wiki_dir_option()
+def record_command(plan_dir: Path, family: Path, model_name: str, wiki_dir: Path) -> None:
+    """Seal the chosen patch of the plan in PLAN_DIR, and write its draft fix record.
+
+    PLAN_DIR is the folder of ``fix plan``, with ``summary.json``.
+
+    Args:
+        plan_dir: The plan's folder.
+        family: The family file that the plan used.
+        model_name: The base model.
+        wiki_dir: The registry to write to.
+    """
+    record_fix(plan_dir, family, model_name, wiki_dir)
+
+
+def record_fix(plan_dir: Path, family: Path, model_name: str, wiki_dir: Path) -> None:
+    """Write the plan's fix record, print its path, and fail cleanly on a bad plan.
+
+    Args:
+        plan_dir: The plan's folder.
+        family: The family file that the plan used.
+        model_name: The base model.
+        wiki_dir: The registry to write to.
+
+    Raises:
+        click.ClickException: The plan has no summary, or the record can't be written.
+    """
+    from pydantic import ValidationError
+
+    from openinterpretability.fix.record import write_fix
+
+    if not (plan_dir / "summary.json").is_file():
+        raise click.ClickException(f"{plan_dir} has no summary.json: run fix plan first")
+    try:
+        path = write_fix(plan_dir, family, model_name, wiki_dir)
+    except (ValueError, ValidationError, FileExistsError) as error:
+        raise click.ClickException(str(error)) from error
+    click.echo(f"fix record: {path}")
 
 
 def plan_context(family: Path, wordings: Path, out: Path, model_name: str, device: str,
