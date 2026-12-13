@@ -144,10 +144,11 @@ def combine(base: Path, new: Path, out: Path) -> Path:
 
     Examples:
         >>> import tempfile
-        >>> d = Path(tempfile.mkdtemp())
-        >>> _ = (d / "a.json").write_text('{"ops": [1], "message": {"arm": "A"}}')
-        >>> _ = (d / "b.json").write_text('{"ops": [2], "message": {"arm": "B"}}')
-        >>> json.loads(combine(d / "a.json", d / "b.json", d / "ab.json").read_text())
+        >>> with tempfile.TemporaryDirectory() as t:
+        ...     d = Path(t)
+        ...     _ = (d / "a.json").write_text('{"ops": [1], "message": {"arm": "A"}}')
+        ...     _ = (d / "b.json").write_text('{"ops": [2], "message": {"arm": "B"}}')
+        ...     json.loads(combine(d / "a.json", d / "b.json", d / "ab.json").read_text())
         {'ops': [1, 2], 'message': {'arm': 'A+B', 'stack': ['a.json', 'b.json']}}
     """
     first, second = (json.loads(p.read_text(encoding="utf-8")) for p in (base, new))
