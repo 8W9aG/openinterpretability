@@ -315,3 +315,6 @@ plan_command  # a click command of 'open-interpretability fix' (cli_fix.py, #131
 record_command  # a click command of 'open-interpretability fix' (cli_fix.py, #13182)
 export_command  # a click command of 'open-interpretability patch' (cli_patch.py, #13182)
 load_patched  # a public helper for users of a fix's patch (patches/export.py, #13182)
+_.patch_source  # used by the template fix.html (builder/fix_pages.py, #13182)
+_.chosen_point  # used by the templates fix.html and fixes.html (builder/fix_pages.py, #13182)
+_.scalars  # used by the template fix.html (builder/fix_pages.py, #13182)

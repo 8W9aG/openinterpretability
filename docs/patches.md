@@ -68,6 +68,8 @@ There are two ways to use a patch outside this project (#13182):
       logits = model(input_ids=ids).logits
   ```
 
+Each fix also has a page in the site's Fixes section (`fixes/<model>/<fix id>.html`). The page shows the problem, the plan's frontier, the interference summary and the evidence. It also gives these two commands for its chosen patch.
+
 ## History and branches
 
 - `patch log`, `patch show` and `patch diff` read the history.
