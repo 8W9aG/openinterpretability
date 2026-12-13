@@ -173,3 +173,6 @@ openinterpretability/fix/wordings.py::train_windows  reads a corpus file and nee
 openinterpretability/fix/record.py::write_fix  reads a plan folder and writes records; tests/test_fix_records.py runs it on a temporary registry
 openinterpretability/fix_checks.py::check_fixes  reads the registry's fix records; tests/test_fix_records.py runs it on a temporary registry
 openinterpretability/fix_checks.py::patch_problem  reads the patch store; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/patches/export.py::base_model  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
+openinterpretability/patches/export.py::export  loads a model and writes a model folder; tests/test_patches_export.py runs it in a temporary folder
+openinterpretability/patches/export.py::load_patched  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
