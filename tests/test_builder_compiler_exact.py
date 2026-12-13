@@ -121,6 +121,7 @@ def test_environment_and_owned_paths() -> None:
         "data",
         "pagefind",
         "schema",
+        "fixes",
     )
     assert compiler.OUTCOMES == {
         (True, False): "missed",
@@ -851,8 +852,8 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     monkeypatch.setattr(
         compiler,
         "render_reference_pages",
-        lambda r, pdir, rep, pdfs, expl, postdir, studied: log.append(
-            ("ref_pages", r, pdir, rep, pdfs, expl, postdir, studied)
+        lambda r, pdir, rep, pdfs, expl, postdir, studied, fixes: log.append(
+            ("ref_pages", r, pdir, rep, pdfs, expl, postdir, studied, fixes)
         ),
     )
     monkeypatch.setattr(
@@ -886,6 +887,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         paper_pdfs=True,
         pending=["p1"],
         explanations=["ex1"],
+        fixes=["fx1"],
         circuits={"ci": 1},
         concept_map={"cm": 1},
         archive=archive,  # type: ignore[arg-type]
@@ -967,6 +969,7 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         ["ex1"],
         tmp_path / "posts",
         {"n1.html", "s1.html"},
+        ["fx1"],
     )
     assert by_tag["feeds"] == (
         "feeds", report, [e1], {"base": 1, "extra": 2}, [{"name": "row"}])  # fmt: skip
@@ -996,5 +999,6 @@ def test_compile_site_orchestration(monkeypatch: pytest.MonkeyPatch, tmp_path: P
     assert by_tag_def["ref_pages"][2] is None
     assert by_tag_def["ref_pages"][4] is False
     assert by_tag_def["ref_pages"][6] is None
+    assert by_tag_def["ref_pages"][8] == ()
     assert [entry[1] for entry in log if entry[0] == "bg"] == [1, 1]
     assert by_tag_def["renderer"][5] == 1

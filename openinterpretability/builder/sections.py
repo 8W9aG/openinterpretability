@@ -14,6 +14,7 @@ from labinacan.site.sections import render_sections
 
 from openinterpretability import DISTRIBUTION
 from openinterpretability.builder.explanation_pages import render_explanations
+from openinterpretability.builder.fix_pages import render_fixes
 from openinterpretability.builder.taxonomy_view import taxonomy_rows
 from openinterpretability.core.licenses import DATA_TERMS
 from openinterpretability.core.schemas import ReviewPolicy
@@ -68,11 +69,13 @@ def render_reference_pages(
     explanations=(),
     posts_dir: Path | None = None,
     unit_pages: AbstractSet[str] | None = None,
+    fixes=(),
 ) -> None:
-    """Write About, Changelog, Research, its literature review, the explanations and Posts.
+    """Write About, Changelog, Research, its literature review, explanations, fixes and Posts.
 
     labinacan writes the sections that any project has (:func:`render_sections`). This
-    repo adds About, with the brand's images, and the explanations (#6628).
+    repo adds About, with the brand's images, the explanations (#6628) and the fixes
+    (#13182).
 
     Args:
         render: The site's renderer.
@@ -84,8 +87,9 @@ def render_reference_pages(
         posts_dir: The folder of the posts, or None for an empty Posts section (#4650).
         unit_pages: The unit pages that the build writes, so that an explanation or an
             answer links only those (#5727). None links every unit.
+        fixes: The :class:`~openinterpretability.builder.fix_pages.FixView` of each fix.
     """
-    views = list(explanations)
+    views, fix_views = list(explanations), list(fixes)
 
     def about(render) -> None:
         """Write About, the page for a missing path, the record schemas, and the brand files.
@@ -109,8 +113,17 @@ def render_reference_pages(
         """
         render_explanations(render, views, unit_pages)
 
-    index = {"explained": bool(views)}  # the Research index links the explanations
-    render_sections(render, report, (about, explained), papers_dir=papers_dir,
+    def fixed(render) -> None:
+        """Write the fixes' pages.
+
+        Args:
+            render: The site's renderer.
+        """
+        render_fixes(render, fix_views)
+
+    # The Research index links the explanations and the fixes when there are any.
+    index = {"explained": bool(views), "fixed": bool(fix_views)}
+    render_sections(render, report, (about, explained, fixed), papers_dir=papers_dir,
                     posts_dir=posts_dir, pdfs=pdfs, research_index=index)  # fmt: skip
     fix_readme_links(render.output_dir, report.pages, render.common["repo_url"])
 

@@ -259,6 +259,7 @@ def compile_site(
     paper_pdfs: bool = False,
     pending: Sequence = (),
     explanations: Sequence = (),  # builder/explanation_pages.load_views
+    fixes: Sequence = (),  # builder/fix_pages.load_fixes
     circuits: dict | None = None,  # builder/circuit_units.load_circuit_data
     concept_map: dict | None = None,  # builder/concept_map_view.load_maps
     archive: SlimArchive | None = None,  # the records were loaded slim by it (slim.py)
@@ -286,6 +287,7 @@ def compile_site(
         paper_pdfs: Whether to include compiled paper PDFs in the output.
         pending: Open experiment PR rows from ``builder/pending.py``.
         explanations: Prompt explanation views from ``builder/explanation_pages.load_views``.
+        fixes: Fix views from ``builder/fix_pages.load_fixes`` (#13182).
         circuits: Per-model circuit data from ``builder/circuit_units.load_circuit_data``.
         concept_map: Shared concept map data from ``builder/concept_map_view.load_maps``.
         archive: Slim archive handle when ``records`` were loaded slim (``slim.py``).
@@ -324,11 +326,17 @@ def compile_site(
     count_pageless_neurons(stats["totals"], models)  # stopped ones, and superposition members
     _render_index(render, models, agents, stats, (*draws, *stops))
     report.parquet = parquet()
-    render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir, studied)
+    render_reference_pages(render, papers_dir, report, paper_pdfs, explanations, posts_dir, studied,
+                           fixes)  # fmt: skip
     write_feeds(report, experiments, common, model_rows)  # sitemap, feed, robots and llms.txt
-    save_spans()  # keep the matches of new text for the next build
-    P_USEFUL.save()  # and the significance of new records
+    _save_caches()
     return report
+
+
+def _save_caches() -> None:
+    """Keep the matches of new text and the significance of new records for the next build."""
+    save_spans()
+    P_USEFUL.save()
 
 
 def _true_text_stats(experiments, draws, corpus_sources) -> dict:
