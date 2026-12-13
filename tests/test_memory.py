@@ -336,3 +336,9 @@ def test_plan_load_on_cuda_loads_a_small_model_whole(monkeypatch, tmp_path):
     on_cpu = memory._plan_load("fake-model", torch.float32, None, "cpu")
     assert on_cpu.stream
     assert on_cpu.need_bytes == weights + memory.WORKING_MARGIN_BYTES
+    assert on_cpu.available_bytes == have
+    assert on_cpu.reason == "it needs about 3.3 GB and 2.7 GB is free (RAM and swap)"
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 2**30)
+    short = memory._plan_load("fake-model", torch.float32, None, "cuda")
+    assert short.stream
+    assert short.reason == "it needs about 1.3 GB and 1.0 GB is free (on the GPU)"
