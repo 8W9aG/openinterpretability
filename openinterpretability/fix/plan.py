@@ -236,14 +236,15 @@ def plan_rows(fits: list[dict]) -> list[dict]:
     A trained setting gives two points. One is the gentle fit (``mu1``). The other is the
     gate's choice (``gated``): the refit in the folds where the gate failed, else the gentle
     fit. A ``gated`` point is left out when no fold was refitted, because it would be the
-    ``mu1`` point again.
+    ``mu1`` point again. A stack's row (``fix/stack.py``) has a ``base``. Its setting is
+    ``<base>+<setting>``, and it has no ``gated`` point.
 
     Args:
         fits: The fit rows, each with ``rung``, ``rank``, ``fold``, ``mu`` and the measures.
 
     Returns:
-        Rows with ``setting``, ``fold``, ``generality``, ``interference``, ``control`` and
-        ``draft``.
+        Rows with ``setting``, ``rung``, ``fold``, ``replicate``, ``generality``,
+        ``interference``, ``control`` and ``draft``. ``rung`` is that of the last arm.
 
     Examples:
         >>> f = [{"rung": "B", "kind": "trained", "rank": 1, "fold": 0, "mu": 1.0,
@@ -256,21 +257,41 @@ def plan_rows(fits: list[dict]) -> list[dict]:
     out: list[dict] = []
     groups: dict[tuple, dict[float, dict]] = {}
     for f in fits:
-        key = (f["rung"], f["kind"], f["rank"], f["fold"], f.get("replicate", 0))
+        key = (f["rung"], f["kind"], f["rank"], f["fold"], f.get("replicate", 0), f.get("base"))
         groups.setdefault(key, {})[f["mu"]] = f
     keep = ("generality", "interference", "control", "draft")
-    refitted = {(k[0], k[2]) for k, by_mu in groups.items() if REFIT_MU in by_mu}
-    for (name, kind, rank, fold, replicate), by_mu in groups.items():
+    refitted = {(k[0], k[2], k[5]) for k, by_mu in groups.items() if REFIT_MU in by_mu}
+    for (name, kind, rank, fold, replicate, base), by_mu in groups.items():
         rung = Rung(name, kind)
         first = by_mu[min(by_mu)]
-        where = {"fold": fold, "replicate": replicate}
-        out.append({"setting": setting(rung, rank, False), **where,
+        where = {"rung": name, "fold": fold, "replicate": replicate}
+        alone = setting(rung, rank, False)
+        out.append({"setting": f"{base}+{alone}" if base else alone, **where,
                     **{k: first[k] for k in keep}})  # fmt: skip
-        if rung.trains and (name, rank) in refitted:
+        if rung.trains and (name, rank, base) in refitted and not base:
             chosen = by_mu.get(REFIT_MU, first)
             out.append({"setting": setting(rung, rank, True), **where,
                         **{k: chosen[k] for k in keep}})  # fmt: skip
     return out
+
+
+def row_key(row: dict) -> tuple:
+    """The key of a fit row in a plan's ``done`` rows: a stack's key also has its base.
+
+    Args:
+        row: The fit row.
+
+    Returns:
+        ``(rung, rank, fold, mu, replicate)``, then ``base`` for a stack.
+
+    Examples:
+        >>> row_key({"rung": "H", "rank": None, "fold": 0, "mu": 1.0})
+        ('H', None, 0, 1.0, 0)
+        >>> row_key({"rung": "H", "rank": None, "fold": 0, "mu": 1.0, "base": "F-full"})
+        ('H', None, 0, 1.0, 0, 'F-full')
+    """
+    key = (row["rung"], row["rank"], row["fold"], row["mu"], row.get("replicate", 0))
+    return (*key, row["base"]) if row.get("base") else key
 
 
 def chosen_draft(rows: list[dict], chosen: str | None) -> str | None:
