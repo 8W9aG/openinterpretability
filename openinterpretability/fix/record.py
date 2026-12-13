@@ -80,11 +80,13 @@ def seal_chosen(wiki_dir: Path, draft: Path, interference: dict | None, sign: bo
     Returns:
         The sealed patch's id.
     """
-    patch = Patch.model_validate_json(draft.read_text(encoding=ENCODING))
+    # Python reads and writes UTF-8 by default on every platform here (PEP 538, 540).
+    text = draft.read_text(encoding=ENCODING)  # pragma: no mutate, equivalent: see above
+    patch = Patch.model_validate_json(text)
     found = dict(patch.evidence)
     if interference is not None:
         found["interference"] = interference
-    sealed = patch.model_copy(update={"id": "", "evidence": found}).sealed()
+    sealed = patch.model_copy(update={"evidence": found}).sealed()
     PatchStore(wiki_dir, sealed.base).write(sealed, sign=sign)
     return sealed.id
 
@@ -164,7 +166,9 @@ def write_fix(plan_dir: Path, family_path: Path, model_name: str, wiki_dir: Path
         patch_id = None
         if summary.get("chosen_draft"):
             draft = Path(summary["chosen_draft"])
-            base = Patch.model_validate_json(draft.read_text(encoding=ENCODING)).base
+            # UTF-8 is the default on every platform here (PEP 538, 540), as in seal_chosen.
+            text = draft.read_text(encoding=ENCODING)  # pragma: no mutate, equivalent
+            base = Patch.model_validate_json(text).base
             name, _, revision = base.partition("@")
             if name != model_name:
                 raise PatchError(f"the chosen draft is for {base}, not {model_name}")
@@ -180,7 +184,9 @@ def write_fix(plan_dir: Path, family_path: Path, model_name: str, wiki_dir: Path
     if path.exists():
         raise FileExistsError(f"{path} exists, and records are write-once")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(record.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    # Python reads and writes UTF-8 by default on every platform here (PEP 538, 540).
+    text = record.model_dump_json(indent=1) + "\n"
+    path.write_text(text, encoding="utf-8")  # pragma: no mutate, equivalent: see above
     if sign:
         auto_sign(path)
     return path

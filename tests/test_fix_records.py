@@ -99,10 +99,12 @@ def test_fix_record_seals_the_patch_and_writes_a_draft_record(tmp_path):
     assert result.exit_code == 0, result.output
     path = next((wiki / "fixes").rglob("*.json"))
     assert f"fix record: {path}" in result.output
+    assert path.read_text().startswith('{\n "problem": {\n  "model_name"')  # one-space indent
     record = FixRecord.model_validate_json(path.read_text())
     assert record_path(wiki, record) == path
     assert path.parent.parent.name == "EleutherAI--pythia-70m"
     assert record.status == "draft"
+    assert record.written.utcoffset() is not None
     assert record.problem.model_revision == "abc123"
     assert record.problem.example.right == " four"
     assert record.plan.chosen == record.chosen.setting == "B-r1-mu1"
@@ -147,16 +149,22 @@ def test_the_record_is_signed_when_signing_is_on(tmp_path, monkeypatch):
     path = write_fix(plan, family, MODEL, tmp_path / "wiki")
     assert signed[0].parent.parent.name == "patches"
     assert signed[1] == path
+    signed.clear()
+    write_fix(plan, family, MODEL, tmp_path / "unsigned", sign=False)
+    assert signed == []
 
 
 def test_a_record_is_never_overwritten(tmp_path, monkeypatch):
     plan, family = _plan(tmp_path)
     when = datetime(2026, 12, 3, tzinfo=UTC)
     monkeypatch.setattr("openinterpretability.fix.record.now", lambda: when)
-    write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False)
+    first = write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False)
     result = _record(plan, family, tmp_path / "wiki")
     assert result.exit_code == 1
     assert "records are write-once" in result.output
+    # A later version of the same fix goes in the same folder.
+    monkeypatch.setattr("openinterpretability.fix.record.now", lambda: when.replace(second=1))
+    assert write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False).parent == first.parent
 
 
 def test_fix_record_refuses_a_folder_with_no_summary(tmp_path):
@@ -171,6 +179,30 @@ def test_fix_record_refuses_a_draft_of_another_model(tmp_path):
     result = _record(plan, family, tmp_path / "w")
     assert result.exit_code == 1
     assert f"the chosen draft is for other/model@x, not {MODEL}" in result.output
+
+
+def test_the_revision_is_all_after_the_first_at_sign(tmp_path):
+    plan, family = _plan(tmp_path, base=f"{MODEL}@abc@1")
+    path = write_fix(plan, family, MODEL, tmp_path / "w", sign=False)
+    assert FixRecord.model_validate_json(path.read_text()).problem.model_revision == "abc@1"
+
+
+def test_check_registry_runs_the_fix_check_on_the_branch_scope(recorded, monkeypatch):
+    import openinterpretability.checks as checks
+
+    wiki, path = recorded
+    path.write_text("{}")
+    assert any("not a valid fix record" in p.message
+               for p in check_registry(wiki, legacy_audits_dir=wiki / "none").problems)  # fmt: skip
+    # On a branch, only the changed files count: here none.
+    monkeypatch.setattr(checks, "_branch_changes", lambda *a: [])
+    monkeypatch.setattr(checks, "_check_write_once", lambda *a: None)
+    monkeypatch.setattr(checks, "_check_new_signatures", lambda *a: None)
+    monkeypatch.setattr(checks, "allowed_signers_text", lambda *a: "")
+    monkeypatch.setattr(checks, "check_errata", lambda *a: None)
+    monkeypatch.setattr(checks, "check_takedowns", lambda *a: None)
+    report = check_registry(wiki, base_ref="HEAD", legacy_audits_dir=wiki / "none")
+    assert not any("fix record" in p.message for p in report.problems)
 
 
 def test_fix_record_refuses_a_family_with_no_train_failure(tmp_path):
@@ -217,7 +249,9 @@ def test_the_check_rederives_the_choice(recorded):
     _rewrite(path, **{"plan.chosen": "B-r1-mu1", "chosen.setting": "B-r1-mu1",
                       "plan.knee": "B-r1-mu1"})  # fmt: skip
     assert _problems(wiki) == ["the points give the knee 'E', not 'B-r1-mu1'"]
-    _rewrite(path, **{"plan.knee": "E", "plan.frontier": ["B-r1-mu1"]})
+    _rewrite(path, **{"plan.floor": 0.95, "plan.knee": "E"})
+    assert _problems(wiki) == ["the points give the choice 'E', not 'B-r1-mu1'"]
+    _rewrite(path, **{"plan.floor": 0.8, "plan.knee": "E", "plan.frontier": ["B-r1-mu1"]})
     assert _problems(wiki) == ["the points give the frontier ['E', 'B-r1-mu1'], not ['B-r1-mu1']"]
 
 
@@ -250,11 +284,11 @@ def test_a_fixed_record_needs_a_fixed_patch(recorded):
 def test_the_check_reports_a_bad_record_and_a_stray_file_and_skips_signatures(recorded):
     wiki, path = recorded
     path.with_name(path.name + ".sig").write_text("sig")
-    (path.parent / "notes.txt").write_text("x")
+    (path.parent / "0-notes.txt").write_text("x")  # sorts before the bad record
     bad = path.with_name("19990101T000000Z.json")
     bad.write_text("{}")
     stray = "only fix records (.json) and signatures belong in fixes/"
-    assert _problems(wiki) == ["not a valid fix record: Field required", stray]
+    assert _problems(wiki) == [stray, "not a valid fix record: Field required"]
 
 
 def test_the_check_reads_only_the_scope(recorded):
@@ -263,6 +297,10 @@ def test_the_check_reads_only_the_scope(recorded):
     report = CheckReport()
     check_fixes(wiki, report, scope=set())
     assert report.problems == []
+    later = path.with_name("29990101T000000Z.json")
+    later.write_text("{}")
+    check_fixes(wiki, report, scope={later})
+    assert [p.path for p in report.problems] == [later]
 
 
 def test_a_wiki_with_no_fixes_has_no_problems(tmp_path):
