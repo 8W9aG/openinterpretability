@@ -516,16 +516,22 @@ def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deter
         "--replicates",
         "1",
         "--no-report",
+        "--wiki-dir",
+        str(tmp_path / "wiki"),
     ]
     result = CliRunner().invoke(cli, args)
     assert result.exit_code == 0, result.output
     assert torch.are_deterministic_algorithms_enabled()
+    # The plan's end writes a draft fix record (#13182).
+    assert "fix record:" in result.output
+    assert len(list((tmp_path / "wiki" / "fixes").rglob("*.json"))) == 1
     fits = [json.loads(line) for line in (out / "fits.jsonl").read_text().splitlines()]
     assert {f["rung"] for f in fits} == {"E", "mlp-early", "layer"}
     assert {f["rank"] for f in fits if f["rung"] == "layer"} == {0, 1}
     summary = json.loads((out / "summary.json").read_text())
     assert summary["chosen"] in summary["frontier"] and "chosen_draft" in summary
     assert (out / "plan.jsonl").exists() and "chosen:" in result.output
-    again = CliRunner().invoke(cli, args)
+    again = CliRunner().invoke(cli, [*args, "--no-record"])
     assert again.exit_code == 0 and "FIT" not in again.output
+    assert "fix record:" not in again.output
     assert len((out / "fits.jsonl").read_text().splitlines()) == len(fits)

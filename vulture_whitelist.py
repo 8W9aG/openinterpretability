@@ -312,3 +312,4 @@ _.sister_href  # SisterPair and SisterCircuitView, read by templates/circuit_uni
 _.task_passes  # SisterCircuitView, read by templates/circuit_unit.html (#8561)
 frontier_command  # a click command of 'open-interpretability fix' (cli_fix.py, #13180)
 plan_command  # a click command of 'open-interpretability fix' (cli_fix.py, #13180)
+record_command  # a click command of 'open-interpretability fix' (cli_fix.py, #13182)

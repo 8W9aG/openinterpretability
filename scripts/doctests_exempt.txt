@@ -120,6 +120,10 @@ openinterpretability/cli_fix.py::frontier_command  a Click command that reads a 
 openinterpretability/cli_fix.py::plan_command  loads a model and fits the ladder; tests/test_fix_plan.py runs it end to end on a tiny model
 openinterpretability/cli_fix.py::plan_context  loads a model, a corpus and the wordings; tests/test_fix_plan.py runs it through plan_command
 openinterpretability/cli_fix.py::finish_plan  writes the plan's files and runs the knee's report; tests/test_fix_plan.py runs it through plan_command
+openinterpretability/cli_fix.py::record_command  a Click command that reads a plan folder and writes records; tests/test_fix_records.py runs it through CliRunner
+openinterpretability/cli_fix.py::record_fix  writes records from a plan folder; tests/test_fix_records.py runs it through record_command
+openinterpretability/fix/record.py::seal_chosen  reads a draft file and writes to the patch store; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix/record.py::problem_of  hashes the family file; tests/test_fix_records.py runs it on a temporary family file
 openinterpretability/fix/arms.py::chunked_logits  needs a model; tests/test_fix_plan.py runs it through fit_trained with the gentle term
 openinterpretability/fix/arms.py::corpus_kl  needs a model and its hooks; tests/test_fix_plan.py runs it through fit_trained with the gentle term
 openinterpretability/fix/arms.py::sites  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
@@ -166,3 +170,6 @@ openinterpretability/fix/removal.py::removal_tests  needs a model; tests/test_fi
 openinterpretability/fix/removal.py::base_row  needs a model; tests/test_fix_arms.py runs it on a tiny model
 openinterpretability/fix/wordings.py::read_wordings  reads the family and wordings files; tests/test_fix_plan.py runs it on temporary files
 openinterpretability/fix/wordings.py::train_windows  reads a corpus file and needs a tokenizer; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/record.py::write_fix  reads a plan folder and writes records; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix_checks.py::check_fixes  reads the registry's fix records; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix_checks.py::patch_problem  reads the patch store; tests/test_fix_records.py runs it on a temporary registry
