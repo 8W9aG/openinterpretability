@@ -193,8 +193,9 @@ def closed_form(keys: torch.Tensor, residuals: torch.Tensor, moment: torch.Tenso
                 weight: float | None = None) -> torch.Tensor:  # fmt: skip
     """MEMIT's least squares at one layer: ``ΔW = R Kᵀ (K Kᵀ + w C)⁻¹``, ``[d_model, hidden]``.
 
-    With ``projector`` P, AlphaEdit's form: ``ΔW = R Kᵀ P (P K Kᵀ P + w P C P + I)⁻¹``.
-    Then ``ΔW k = 0`` for each key k that P removes.
+    With ``projector`` P, AlphaEdit's form: ``ΔW = R Kᵀ P (P K Kᵀ P + w P C P + I)⁻¹ P``.
+    Then ``ΔW k = 0`` for each key k that P removes. The last P makes this exact, even when
+    P itself has a rounding error (#13200).
 
     Args:
         keys: K, the train keys, ``[hidden, n]``.
@@ -222,7 +223,8 @@ def closed_form(keys: torch.Tensor, residuals: torch.Tensor, moment: torch.Tenso
                                                                      dtype=k.dtype)  # fmt: skip
         left = r @ k.t() @ p
     # inner is symmetric, so left @ inner⁻¹ is the transpose of inner⁻¹ @ leftᵀ.
-    return torch.linalg.solve(inner, left.t()).t().to(keys.dtype)
+    delta = torch.linalg.solve(inner, left.t()).t()
+    return (delta if projector is None else delta @ p).to(keys.dtype)
 
 
 def low_rank(delta: torch.Tensor, rank: int | None) -> tuple[torch.Tensor, torch.Tensor]:
