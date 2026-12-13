@@ -16,7 +16,7 @@ from openinterpretability.interference.fisher import spearman
 
 CYCLE = "10s"
 LABEL_CHAR = 6.2  # the mean width of a character of a small label, in pixels
-LOG_LOW, LOG_HIGH = -4.0, 1.5  # the token KL axis, as log10, so F-alpha's 22 nats fits
+LOG_LOW, LOG_HIGH = -4.0, 1.0  # the token KL axis, as log10: 1e-4 to 10 nats (layer0 is at 1.05)
 GROUPS = (
     ("edit", "square", "fc3 ring", "closed-form edit or prompt (E, F)"),
     ("free", "circle", "fc2 ring", "site chosen without the explanation"),

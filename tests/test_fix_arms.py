@@ -171,6 +171,27 @@ def test_the_closed_form_meets_its_targets_and_alphaedit_keeps_the_retain_keys()
     assert not torch.allclose(alpha, torch.zeros_like(alpha))
 
 
+def test_a_direction_exactly_at_the_tolerance_stays_in_the_null_space():
+    # The singular values are 2 and 0.5. With tol 0.25 the threshold is 0.5, which is not
+    # above it, so only the first direction is removed.
+    p = fc.null_projector(torch.diag(torch.tensor([2.0, 0.5])), tol=0.25)
+    assert torch.equal(p, torch.diag(torch.tensor([0.0, 1.0], dtype=torch.float64)))
+
+
+def test_alphaedit_keeps_large_retain_keys_when_the_train_set_is_large():
+    # #13200: the corpus uses the retain directions most, and many train keys push on them.
+    # A float32 projector leaks about 1 here. The float64 projector leaks less than 1e-5.
+    torch.manual_seed(0)
+    basis = torch.linalg.qr(torch.randn(64, 64))[0]
+    retain = basis[:, :8] @ torch.randn(8, 40) * 30
+    keys, residuals = torch.randn(64, 500) * 20, torch.randn(16, 500) * 4
+    moment = basis[:, :8] @ basis[:, :8].t() * 1e3 + torch.eye(64) * 1e-3
+    p = fc.null_projector(retain)
+    assert p.dtype == torch.float64
+    alpha = fc.closed_form(keys, residuals, moment, p)
+    assert (alpha.double() @ retain.double()).norm(dim=0).max() < 1e-5
+
+
 @pytest.mark.parametrize("variant", ["memit", "alphaedit"])
 def test_arm_f_fits_at_the_middle_fact_layer(runner, family, variant):
     fit = fc.fit_closed_form(runner, family, LAYOUT, _batches(), rank=1, variant=variant)

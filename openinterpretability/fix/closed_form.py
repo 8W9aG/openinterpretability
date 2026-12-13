@@ -162,24 +162,30 @@ def chunk_deltas(model, tokenizer, items: list[Item], layer: int,
 
 
 def null_projector(keys: torch.Tensor, tol: float = NULL_TOL) -> torch.Tensor:
-    """The projector onto the directions that ``keys`` (``[hidden, m]``) hardly use.
+    """The projector onto the directions that ``keys`` (``[hidden, m]``) hardly use, in float64.
+
+    The SVD runs in float64. In :func:`closed_form`, the corpus penalty does not act on the
+    directions that P removes. So a leak through an inexact P goes into the edit with no
+    penalty. On CUDA, a float32 P leaked enough to move pythia-70m's text by 22 nats (#13200).
 
     Returns:
-        The projector onto the space that the retain keys do not span.
+        The projector onto the space that the retain keys do not span, as float64.
 
     Examples:
         >>> k = torch.tensor([[1.0], [0.0]])
         >>> null_projector(k)
         tensor([[0., 0.],
-                [0., 1.]])
+                [0., 1.]], dtype=torch.float64)
 
     Args:
         keys: The keys to keep unchanged, one per column.
         tol: A direction whose singular value is above ``tol`` times the largest is removed.
     """
-    u, s, _ = torch.linalg.svd(keys, full_matrices=False)
+    u, s, _ = torch.linalg.svd(keys.double(), full_matrices=False)
     used = u[:, s > tol * s.max()]
-    return torch.eye(keys.shape[0], device=keys.device) - used @ used.t()
+    projector = 0.0 - used @ used.t()  # 0 - x, not -x, so that no entry is -0
+    projector.diagonal().add_(1.0)  # I - U Uᵀ, on the keys' device, in float64
+    return projector
 
 
 def closed_form(keys: torch.Tensor, residuals: torch.Tensor, moment: torch.Tensor,

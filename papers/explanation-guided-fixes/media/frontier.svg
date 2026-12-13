@@ -47,69 +47,69 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <text x="63.0" y="139.0" class="small" text-anchor="end">1.0</text>
 <path class="grid" d="M70.0 135.0L70.0 435.0"/>
 <text x="70.0" y="450.0" class="small" text-anchor="middle">0.0001</text>
-<path class="grid" d="M188.2 135.0L188.2 435.0"/>
-<text x="188.2" y="450.0" class="small" text-anchor="middle">0.001</text>
-<path class="grid" d="M306.4 135.0L306.4 435.0"/>
-<text x="306.4" y="450.0" class="small" text-anchor="middle">0.01</text>
-<path class="grid" d="M424.5 135.0L424.5 435.0"/>
-<text x="424.5" y="450.0" class="small" text-anchor="middle">0.1</text>
-<path class="grid" d="M542.7 135.0L542.7 435.0"/>
-<text x="542.7" y="450.0" class="small" text-anchor="middle">1</text>
-<path class="grid" d="M660.9 135.0L660.9 435.0"/>
-<text x="660.9" y="450.0" class="small" text-anchor="middle">10</text>
+<path class="grid" d="M200.0 135.0L200.0 435.0"/>
+<text x="200.0" y="450.0" class="small" text-anchor="middle">0.001</text>
+<path class="grid" d="M330.0 135.0L330.0 435.0"/>
+<text x="330.0" y="450.0" class="small" text-anchor="middle">0.01</text>
+<path class="grid" d="M460.0 135.0L460.0 435.0"/>
+<text x="460.0" y="450.0" class="small" text-anchor="middle">0.1</text>
+<path class="grid" d="M590.0 135.0L590.0 435.0"/>
+<text x="590.0" y="450.0" class="small" text-anchor="middle">1</text>
+<path class="grid" d="M720.0 135.0L720.0 435.0"/>
+<text x="720.0" y="450.0" class="small" text-anchor="middle">10</text>
 <path class="dip" d="M70.0 195.0L720.0 195.0"/>
 <text x="74.0" y="190.0" class="small">floor 0.8</text>
-<path class="line sneutral front" d="M122.0 413.5L168.3 366.3L205.4 322.7L360.1 162.6L367.7 158.0"/>
-<path class="fc3 ring g0" d="M373.4 366.6L382.4 366.6L382.4 375.6L373.4 375.6Z"/>
-<path class="fc3 ring g0" d="M117.5 409.0L126.5 409.0L126.5 418.0L117.5 418.0Z"/>
-<path class="fc3 ring g0" d="M163.8 361.8L172.8 361.8L172.8 370.8L163.8 370.8Z"/>
-<path class="fc3 ring g0" d="M200.9 318.2L209.9 318.2L209.9 327.2L200.9 327.2Z"/>
-<path class="fc3 ring g0" d="M697.2 430.5L706.2 430.5L706.2 439.5L697.2 439.5Z"/>
-<path class="fc3 ring g0" d="M697.2 430.5L706.2 430.5L706.2 439.5L697.2 439.5Z"/>
-<path class="fc3 ring g0" d="M697.2 430.5L706.2 430.5L706.2 439.5L697.2 439.5Z"/>
-<circle class="fc2 ring g1" cx="360.1" cy="162.6" r="7"/>
-<circle class="fc2 ring g1" cx="415.5" cy="166.0" r="5"/>
-<circle class="fc2 ring g1" cx="491.7" cy="163.8" r="5"/>
-<circle class="fc2 ring g1" cx="375.8" cy="163.5" r="5"/>
-<circle class="fc2 ring g1" cx="407.9" cy="162.7" r="5"/>
-<circle class="fc2 ring g1" cx="518.7" cy="170.2" r="5"/>
-<circle class="fc2 ring g1" cx="367.7" cy="158.0" r="5"/>
-<circle class="fc2 ring g1" cx="365.6" cy="174.8" r="5"/>
-<circle class="fc2 ring g1" cx="484.9" cy="184.1" r="5"/>
-<circle class="fc2 ring g1" cx="422.3" cy="180.8" r="5"/>
-<circle class="fc2 ring g1" cx="375.5" cy="182.9" r="5"/>
-<circle class="fc2 ring g1" cx="408.1" cy="188.6" r="5"/>
-<circle class="fc2 ring g1" cx="460.7" cy="192.6" r="5"/>
-<circle class="fc2 ring g1" cx="545.4" cy="171.9" r="5"/>
-<circle class="fc2 ring g1" cx="511.7" cy="174.1" r="5"/>
-<circle class="fc2 ring g1" cx="505.9" cy="165.2" r="5"/>
-<circle class="fc2 ring g1" cx="482.4" cy="169.2" r="5"/>
-<circle class="fc2 ring g1" cx="495.4" cy="166.5" r="5"/>
-<circle class="fc2 ring g1" cx="480.7" cy="166.1" r="5"/>
-<circle class="fc2 ring g1" cx="461.9" cy="179.4" r="5"/>
-<circle class="fc2 ring g1" cx="448.5" cy="183.0" r="5"/>
-<circle class="fc2 ring g1" cx="443.8" cy="199.6" r="5"/>
-<circle class="fc2 ring g1" cx="418.0" cy="198.5" r="5"/>
-<circle class="fc2 ring g1" cx="423.2" cy="316.9" r="5"/>
-<circle class="fc2 ring g1" cx="387.2" cy="324.2" r="5"/>
-<path class="fc1 ring g2" d="M410.9 180.9L416.9 191.7L404.9 191.7Z"/>
-<path class="fc1 ring g2" d="M405.6 181.6L411.6 192.4L399.6 192.4Z"/>
-<path class="fc1 ring g2" d="M405.8 166.1L411.8 176.9L399.8 176.9Z"/>
-<path class="fc1 ring g2" d="M380.6 165.7L386.6 176.5L374.6 176.5Z"/>
-<path class="fc1 ring g2" d="M432.0 228.6L438.0 239.4L426.0 239.4Z"/>
-<path class="fc1 ring g2" d="M411.2 229.3L417.2 240.1L405.2 240.1Z"/>
-<path class="fc1 ring g2" d="M415.3 183.0L421.3 193.8L409.3 193.8Z"/>
-<path class="fc1 ring g2" d="M396.4 186.9L402.4 197.7L390.4 197.7Z"/>
-<circle class="open sneutral g3" cx="373.5" cy="181.9" r="5"/>
-<circle class="open sneutral g3" cx="475.3" cy="189.7" r="5"/>
-<circle class="open sneutral g3" cx="381.7" cy="180.6" r="5"/>
-<circle class="open sneutral g3" cx="422.6" cy="404.6" r="5"/>
-<circle class="open sneutral g3" cx="378.4" cy="410.3" r="5"/>
-<circle class="open sneutral g3" cx="411.5" cy="404.0" r="5"/>
-<circle class="open sneutral g3" cx="392.6" cy="412.4" r="5"/>
-<text x="354.1" y="150.6" class="small front" text-anchor="end">chosen: C-r1-mu1</text>
-<path class="grid g2" d="M382.6 178.7L440.6 215.0"/>
-<text x="442.6" y="221.0" class="small g2">best at the explanation&#x27;s sites: B-r4-gated</text>
+<path class="line sneutral front" d="M127.2 413.5L178.1 366.3L219.0 322.7L389.1 162.6L397.5 158.0"/>
+<path class="fc3 ring g0" d="M404.2 366.6L413.2 366.6L413.2 375.6L404.2 375.6Z"/>
+<path class="fc3 ring g0" d="M122.7 409.0L131.7 409.0L131.7 418.0L122.7 418.0Z"/>
+<path class="fc3 ring g0" d="M173.6 361.8L182.6 361.8L182.6 370.8L173.6 370.8Z"/>
+<path class="fc3 ring g0" d="M214.5 318.2L223.5 318.2L223.5 327.2L214.5 327.2Z"/>
+<path class="fc3 ring g0" d="M287.5 429.0L296.5 429.0L296.5 438.0L287.5 438.0Z"/>
+<path class="fc3 ring g0" d="M295.3 390.8L304.3 390.8L304.3 399.8L295.3 399.8Z"/>
+<path class="fc3 ring g0" d="M300.9 374.6L309.9 374.6L309.9 383.6L300.9 383.6Z"/>
+<circle class="fc2 ring g1" cx="389.1" cy="162.6" r="7"/>
+<circle class="fc2 ring g1" cx="450.0" cy="166.0" r="5"/>
+<circle class="fc2 ring g1" cx="533.9" cy="163.8" r="5"/>
+<circle class="fc2 ring g1" cx="406.3" cy="163.5" r="5"/>
+<circle class="fc2 ring g1" cx="441.7" cy="162.7" r="5"/>
+<circle class="fc2 ring g1" cx="563.5" cy="170.2" r="5"/>
+<circle class="fc2 ring g1" cx="397.5" cy="158.0" r="5"/>
+<circle class="fc2 ring g1" cx="395.1" cy="174.8" r="5"/>
+<circle class="fc2 ring g1" cx="526.4" cy="184.1" r="5"/>
+<circle class="fc2 ring g1" cx="457.6" cy="180.8" r="5"/>
+<circle class="fc2 ring g1" cx="406.0" cy="182.9" r="5"/>
+<circle class="fc2 ring g1" cx="441.9" cy="188.6" r="5"/>
+<circle class="fc2 ring g1" cx="499.8" cy="192.6" r="5"/>
+<circle class="fc2 ring g1" cx="593.0" cy="171.9" r="5"/>
+<circle class="fc2 ring g1" cx="555.9" cy="174.1" r="5"/>
+<circle class="fc2 ring g1" cx="549.5" cy="165.2" r="5"/>
+<circle class="fc2 ring g1" cx="523.6" cy="169.2" r="5"/>
+<circle class="fc2 ring g1" cx="537.9" cy="166.5" r="5"/>
+<circle class="fc2 ring g1" cx="521.8" cy="166.1" r="5"/>
+<circle class="fc2 ring g1" cx="501.1" cy="179.4" r="5"/>
+<circle class="fc2 ring g1" cx="486.3" cy="183.0" r="5"/>
+<circle class="fc2 ring g1" cx="481.2" cy="199.6" r="5"/>
+<circle class="fc2 ring g1" cx="452.8" cy="198.5" r="5"/>
+<circle class="fc2 ring g1" cx="458.6" cy="316.9" r="5"/>
+<circle class="fc2 ring g1" cx="419.0" cy="324.2" r="5"/>
+<path class="fc1 ring g2" d="M445.0 180.9L451.0 191.7L439.0 191.7Z"/>
+<path class="fc1 ring g2" d="M439.2 181.6L445.2 192.4L433.2 192.4Z"/>
+<path class="fc1 ring g2" d="M439.3 166.1L445.3 176.9L433.3 176.9Z"/>
+<path class="fc1 ring g2" d="M411.7 165.7L417.7 176.5L405.7 176.5Z"/>
+<path class="fc1 ring g2" d="M468.2 228.6L474.2 239.4L462.2 239.4Z"/>
+<path class="fc1 ring g2" d="M445.3 229.3L451.3 240.1L439.3 240.1Z"/>
+<path class="fc1 ring g2" d="M449.8 183.0L455.8 193.8L443.8 193.8Z"/>
+<path class="fc1 ring g2" d="M429.0 186.9L435.0 197.7L423.0 197.7Z"/>
+<circle class="open sneutral g3" cx="403.9" cy="181.9" r="5"/>
+<circle class="open sneutral g3" cx="515.8" cy="189.7" r="5"/>
+<circle class="open sneutral g3" cx="412.9" cy="180.6" r="5"/>
+<circle class="open sneutral g3" cx="457.9" cy="404.6" r="5"/>
+<circle class="open sneutral g3" cx="409.3" cy="410.3" r="5"/>
+<circle class="open sneutral g3" cx="445.6" cy="404.0" r="5"/>
+<circle class="open sneutral g3" cx="424.9" cy="412.4" r="5"/>
+<text x="383.1" y="150.6" class="small front" text-anchor="end">chosen: C-r1-mu1</text>
+<path class="grid g2" d="M413.7 178.7L471.7 215.0"/>
+<text x="473.7" y="221.0" class="small g2">best at the explanation&#x27;s sites: B-r4-gated</text>
 <text x="18.0" y="127.0" class="small">share of unseen failures fixed</text>
 <text x="395.0" y="466.0" class="small" text-anchor="middle">token KL from the base model on ordinary text (nats, log scale)</text>
 <path class="fc3 ring" d="M20.5 486.5L29.5 486.5L29.5 495.5L20.5 495.5Z"/>

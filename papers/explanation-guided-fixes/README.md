@@ -83,13 +83,13 @@ The question is whether the sites that the explanation names give a better fix t
 | layer1-mu1 | a new layer after block 1 | 0.899 | 0.857–0.927 | 0.488 |
 | E | few-shot prompt | 0.213 | 0.209–0.217 | 0.040 |
 | F-full | MEMIT at layer 4 | 0.374 | 0.365–0.384 | 0.0014 |
-| F-alpha-full | AlphaEdit at layer 4 | 0.000 | — | 22.1 |
+| F-alpha-full | AlphaEdit at layer 4 | 0.186 | 0.153–0.220 | 0.0065 |
 
 **The explanation's sites.** At the explanation's MLPs (B), the best setting fixes 0.878 of the unseen failures at a token KL of 0.043. Every MLP (C) fixes 0.908 at 0.028, and the early MLPs fix 0.923 at 0.033. Random heads with B's parameter count (D) fix 0.844 at 0.037. So a site that the explanation does not name beats B on both measures, and a random site nearly matches it. The copy heads (A) do worst of the trained sites: at rank 1 they fix 0.668, at a token KL of 0.116, four times that of C. A rank-4 change brings them to 0.820. They also keep fewer of the held-out right copies: 0.85 on average and 0.42 at worst, against 0.97 to 0.98 for B, C and D. The refit with $\mu = 3$ can raise the token KL: C at rank 4 moves from 0.084 to 0.370.
 
 **The frontier.** The frontier has five settings: MEMIT at ranks 1, 4 and full, C-r1-mu1 and mlp-early-r4-gated. No setting at the explanation's sites is on it. The knee is MEMIT at full rank, which fixes only 0.374. The floor rule chooses C-r1-mu1.
 
-**Edits that train no weights.** MEMIT changes ordinary text the least, with a token KL of 0.0014 at full rank, but it fixes at most 0.374. At rank 1 and rank 4 it fixes 0.072 and 0.229. The few-shot prompt fixes 0.213. AlphaEdit fails here: it fixes nothing and moves the token KL to 22 nats, so its projection is broken for this model (#13200). A new layer fixes up to 0.899, but at a token KL about 17 times that of C. Its generality falls with depth, from 0.88 to 0.90 after blocks 0 to 2 to 0.39 after block 5.
+**Edits that train no weights.** MEMIT changes ordinary text the least, with a token KL of 0.0014 at full rank, but it fixes at most 0.374. At rank 1 and rank 4 it fixes 0.072 and 0.229. The few-shot prompt fixes 0.213. AlphaEdit, which keeps the right copies' keys, does worse than MEMIT at every rank. At full rank it fixes 0.186 at a token KL of 0.0065, and at rank 4 it fixes 0.132 at 0.0059. Its projection removes 58 of the 2,048 key directions, and the train keys keep a median of only 12% of their norm after it. With so little of each key left, the edit needs larger weights in the directions that remain, and it changes ordinary text about four times as much as MEMIT. A new layer fixes up to 0.899, but at a token KL about 17 times that of C. Its generality falls with depth, from 0.88 to 0.90 after blocks 0 to 2 to 0.39 after block 5.
 
 **The controls.** The placebo fixes 0.075 to 0.103, near zero, and it keeps only 6% to 29% of the held-out right copies. So the low-rank sites fix the errors because they learn the right units, not because any change moves the copy.
 
