@@ -22,6 +22,7 @@ import figures_depth
 import figures_development
 import figures_development_late
 import figures_dormant
+import figures_explanation_fixes
 import figures_fisher_keep
 import figures_granger
 import figures_instruct_difference
@@ -131,6 +132,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
                 _rows("neuron-development", "results.late.jsonl")
             ),
         },
+        "explanation-guided-fixes": figures_explanation_fixes.build(
+            _rows("explanation-guided-fixes")
+        ),
         "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
         "granger-development": figures_granger.build(
             _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
