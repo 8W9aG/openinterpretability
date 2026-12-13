@@ -144,8 +144,8 @@ def export(target: Target, out: Path) -> Path:
     _save_tokenizer(target.patch.base, out)
     record = {"patch": target.patch.id, "base": target.patch.base}
     text = json.dumps(record, indent=2) + "\n"
-    # Python writes UTF-8 by default on every platform here (PEP 538, 540), so a mutant
-    # that drops ENCODING changes nothing that a test can see.
+    # Python writes UTF-8 by default on every platform here (PEP 538, 540).
+    # A mutant that drops ENCODING changes nothing that a test can see.
     (out / PATCH_FILE).write_text(text, encoding=ENCODING)  # pragma: no mutate, equivalent
     return out
 
