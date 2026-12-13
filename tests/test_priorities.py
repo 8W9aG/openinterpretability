@@ -114,22 +114,40 @@ def test_from_plan_keeps_planned_poles_and_heads_in_order():
     ]
 
 
-def test_from_plan_adds_the_first_unskipped_reserves_after_the_plan():
+def test_from_plan_adds_the_best_unskipped_reserves_after_the_plan():
+    def reserve(slug, gain):
+        return SimpleNamespace(slug=f"EleutherAI--pythia-70m/{slug}", gain=None, reserve_gain=gain)
+
     chosen = [
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N1-positive", gain=None),
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2),
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L3/S0123456789ab", gain=None),
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N2-negative", gain=None),
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H8", gain=None),
-        SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N3-positive", gain=None),
+        reserve("L5/N1-positive", 0.3),
+        SimpleNamespace(slug="EleutherAI--pythia-70m/L4/H7", gain=0.2, reserve_gain=None),
+        reserve("L3/S0123456789ab", 0.4),
+        reserve("L5/N2-negative", 0.0),
+        reserve("L5/N9-positive", -0.01),  # pushes against the answer (#12924)
+        reserve("L5/N8-positive", -1e-7),  # float noise on a gain of zero
+        reserve("L5/N7-positive", None),  # not measured
+        reserve("L4/H8", 0.05),
+        reserve("L5/N3-positive", 0.0),
     ]
     skip = {"EleutherAI--pythia-70m/L5/N1-positive"}
-    out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=2, skip=skip)
+    out = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=4, skip=skip)
     assert [(u.slug, u.layer, u.index, u.pole, u.rank, u.gain, u.issue, u.note) for u in out] == [
         ("EleutherAI--pythia-70m/L4/H7", 4, 7, "head", 0, 0.2, 7005, "n"),
-        ("EleutherAI--pythia-70m/L5/N2-negative", 5, 2, "negative", 1, None, 7005, "n, reserve"),
-        ("EleutherAI--pythia-70m/L4/H8", 4, 8, "head", 2, None, 7005, "n, reserve"),
-    ]  # #12288
+        ("EleutherAI--pythia-70m/L4/H8", 4, 8, "head", 1, 0.05, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L5/N2-negative", 5, 2, "negative", 2, 0.0, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L5/N3-positive", 5, 3, "positive", 3, 0.0, 7005, "n, reserve"),
+        ("EleutherAI--pythia-70m/L5/N8-positive", 5, 8, "positive", 4, -1e-7, 7005, "n, reserve"),
+    ]  # #12288, #12924
+    best = priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=1, skip=skip)
+    assert [u.slug for u in best] == [out[0].slug, out[1].slug]  # the best reserve, not the first
+
+
+def test_from_plan_leaves_out_a_reserve_with_a_gain_of_minus_epsilon():
+    from openinterpretability.explain_joint import EPSILON
+
+    chosen = [SimpleNamespace(slug="EleutherAI--pythia-70m/L5/N1-positive", gain=None,
+                              reserve_gain=-EPSILON)]  # fmt: skip
+    assert priorities.from_plan(chosen, "EleutherAI/pythia-70m", 7005, "n", reserve=1) == []
 
 
 def test_write_priorities_skips_finished_reserves(tmp_path, monkeypatch):
@@ -141,8 +159,8 @@ def test_write_priorities_skips_finished_reserves(tmp_path, monkeypatch):
     monkeypatch.setattr(priorities, "finished", lambda slug, states, stops: slug in states)
     chosen = [
         SimpleNamespace(slug=f"{SLUG}/L1/N2-negative", gain=0.1),
-        SimpleNamespace(slug=done, gain=None),
-        SimpleNamespace(slug=free, gain=None),
+        SimpleNamespace(slug=done, gain=None, reserve_gain=0.2),
+        SimpleNamespace(slug=free, gain=None, reserve_gain=0.1),
     ]
     cli_explain_family._write_priorities(chosen, MODEL, 7005, 3, tmp_path / "wiki", reserve=5)
     units = priorities.load(tmp_path / "priorities")

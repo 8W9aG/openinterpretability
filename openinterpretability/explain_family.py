@@ -270,7 +270,39 @@ def analyse_family(runner, means, asks, wiki_dir: Path, stages=None, sample=None
     return founds, scorers
 
 
-def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers=None):
+def _with_reserve_gains(chosen: list, scorers, plan, rest: list) -> list:
+    """``chosen``, with each reserve's joint gain on top of the plan (#12924).
+
+    Args:
+        chosen: The run's targets.
+        scorers: One coverage measure for each prompt.
+        plan: The joint plan of :func:`joint_order`.
+        rest: The unit experiments that the plan didn't pick.
+
+    Returns:
+        The targets, with ``reserve_gain`` set on each target of ``rest``.
+
+    Examples:
+        >>> from types import SimpleNamespace as N
+        >>> from openinterpretability.explain_joint import greedy
+        >>> from openinterpretability.explanation_targets import Target
+        >>> prompt = N(raw=lambda sets: [0.5 - 0.25 * ("b" in s) for s in sets])
+        >>> plan = greedy([prompt], [], 0.9)
+        >>> ts = [Target("x/L1/N1-positive", "x", 1, "", "L1/N1+"), Target("s", "x", 1, "", "S")]
+        >>> [t.reserve_gain for t in _with_reserve_gains(ts, [prompt], plan,
+        ...                                              [N(target="L1/N1+", units=["b"])])]
+        [-0.25, None]
+    """
+    from dataclasses import replace
+
+    from openinterpretability.explain_joint import rest_gains
+
+    gains = dict(zip((e.target for e in rest), rest_gains(scorers, plan, rest), strict=True))
+    return [replace(t, reserve_gain=gains[t.label]) if t.label in gains else t for t in chosen]
+
+
+def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers=None,
+                   reserves: bool = False):  # fmt: skip
     """The family's run: the joint plan's targets, and a meter of every prompt (#7819).
 
     Args:
@@ -281,6 +313,8 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
         target: The coverage that each prompt must reach.
         scorers: Optional prebuilt :class:`~openinterpretability.explain_batched.KeptSets`
             list, one per prompt, reused instead of re-running clean and ablated passes.
+        reserves: Also measure the joint gain of each unit experiment that the plan didn't
+            pick, as its target's ``reserve_gain`` (#12924). This costs one more scan.
 
     Returns:
         A :class:`~openinterpretability.explain_run.Prepared` run.
@@ -311,6 +345,8 @@ def prepare_family(founds, asks, measure, wiki_dir: Path, target: float, scorers
                f"{len(founds)} prompts to {target:.0%}.")  # fmt: skip
     model = asks[0].model
     chosen = targets([*order, *groups_of(plans)], model, founds[0].groups)
+    if reserves:
+        chosen = _with_reserve_gains(chosen, scorers, plan, order[len(plan.chosen) :])
     labels = registry_labels(wiki_dir, model)
     standby: dict = {}
     for found in founds:
