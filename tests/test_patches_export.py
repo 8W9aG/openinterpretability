@@ -107,7 +107,10 @@ def test_only_ungated_weight_ops_can_bake():
     steer = _steer()
     gated = weight_ops()[0].model_copy(update={"op_id": "g", "gate": "x"})
     check_bakeable(_ops(*weight_ops()))
-    with pytest.raises(PatchError, match=r"hold these ops: p:v, p:g\. .*load_patched"):
+    with pytest.raises(
+        PatchError,
+        match=r"hold these ops: p:v, p:g\. Only ungated weight ops export; use load_patched to run",
+    ):
         check_bakeable(_ops(weight_ops()[0], steer, gated))
 
 
@@ -161,8 +164,8 @@ def test_an_exported_patch_loads_with_from_pretrained_and_gives_the_right_answer
     )
     with applied(neox, _ops(_push_to(neox, right))):
         assert torch.allclose(logits(fixed, ids), logits(neox, ids), atol=1e-3)
-    record = json.loads((out / PATCH_FILE).read_text())
-    assert record == {"patch": target.patch.id, "base": f"{base_dir}@main"}
+    record = {"patch": target.patch.id, "base": f"{base_dir}@main"}
+    assert (out / PATCH_FILE).read_text() == json.dumps(record, indent=2) + "\n"
 
 
 def test_export_refuses_a_full_directory_and_a_hook_only_patch_before_it_loads(
@@ -201,3 +204,28 @@ def test_the_export_command_writes_the_model_or_fails_with_the_reason(tmp_path, 
     assert f"→ {tmp_path / 'out'}" in done.output and (tmp_path / "out" / PATCH_FILE).exists()
     again = CliRunner().invoke(cli, [*args, "--out", str(tmp_path / "out")])
     assert again.exit_code == 1 and "is not empty" in again.output
+
+
+def test_the_base_loads_at_its_revision_in_float32_and_so_does_its_tokenizer(tmp_path, monkeypatch):
+    calls = []
+
+    class Fake:
+        def __init__(self, name, **kwargs):
+            calls.append((name, kwargs))
+
+        @classmethod
+        def from_pretrained(cls, name, **kwargs):
+            return cls(name, **kwargs)
+
+        def eval(self):
+            return self
+
+        def save_pretrained(self, out):
+            calls.append(("saved", out))
+
+    monkeypatch.setattr("transformers.AutoModelForCausalLM", Fake)
+    monkeypatch.setattr("transformers.AutoTokenizer", Fake)
+    assert isinstance(export_module.base_model("org/m@fix@2"), Fake)
+    export_module._save_tokenizer("org/m@fix@2", tmp_path)
+    assert calls == [("org/m", {"revision": "fix@2", "dtype": torch.float32}),
+                     ("org/m", {"revision": "fix@2"}), ("saved", tmp_path)]  # fmt: skip
