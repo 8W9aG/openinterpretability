@@ -27,6 +27,7 @@ from openinterpretability.patches.graph import (
     parameter_hook,
     parse,
 )
+from openinterpretability.patches.readers import add_head, memory, on
 from openinterpretability.patches.schema import OP_TYPES, Op, PatchError
 
 FLOAT32_NOISE = 1e-4  # largest |Δ logit| that the zero-start check calls equal (#4749)
@@ -37,16 +38,6 @@ ACTS: dict[str, Callable[[torch.Tensor], torch.Tensor]] = {
 
 class ZeroStartError(AssertionError):
     """A patch at zero strength changed the base model's logits."""
-
-
-def _on(tensor: torch.Tensor, like: torch.Tensor) -> torch.Tensor:
-    """``tensor`` on the device of ``like``.
-
-    Args:
-        tensor: the tensor to move.
-        like: the tensor whose device to use.
-    """
-    return tensor.to(like.device)  # pragma: no mutate, equivalent: one device on CPU
 
 
 def _like(value, like: torch.Tensor) -> torch.Tensor:
@@ -104,7 +95,7 @@ class _Context:
         f = self.strength * float(op.params.get("scale", 1.0))
         if op.gate is None:
             return _like(f, like)
-        g = _on(self.gates.output(_resolve(op.gate, ref)), like)
+        g = on(self.gates.output(_resolve(op.gate, ref)), like)
         return f * g.reshape((*g.shape, *([1] * (like.dim() - 2))))  # a forced gate is a scalar
 
     def at(self, point: str, fn) -> None:
@@ -173,7 +164,7 @@ def _weight(ctx: _Context, ref: str, op: Op) -> None:
         Args:
             x: Float32 input tensor entering the edited layer.
         """
-        term = _on(delta, x).expand(*x.shape[:-1], -1) if bias else x @ _on(delta, x).t()
+        term = on(delta, x).expand(*x.shape[:-1], -1) if bias else x @ on(delta, x).t()
         return ctx.factor(op, ref, term) * term
 
     ctx.handles.extend(parameter_hook(ctx.graph, target, add))
@@ -218,9 +209,9 @@ def _add_neurons(ctx: _Context, ref: str, op: Op) -> None:
             out: Base MLP output tensor at ``target``.
         """
         x = seen.pop().float()
-        pre = x @ _on(w_in, x).t() + _on(b_in, x)
-        h = act(x @ _on(w_gate, x).t()) * pre if w_gate is not None else act(pre)
-        term = h @ _on(w_out, x).t()
+        pre = x @ on(w_in, x).t() + on(b_in, x)
+        h = act(x @ on(w_gate, x).t()) * pre if w_gate is not None else act(pre)
+        term = h @ on(w_out, x).t()
         return out + (ctx.factor(op, ref, term) * term).to(out.dtype)
 
     ctx.at(target, add)
@@ -245,7 +236,7 @@ def _module(ctx: _Context, spec: dict, x: torch.Tensor) -> torch.Tensor:
             w: Key in ``spec`` holding the weight matrix.
             b: Optional key in ``spec`` holding the bias vector.
         """
-        return x @ _on(ctx.load(spec[w]), x).t() + _on(ctx.load(spec.get(b, 0.0)), x)
+        return x @ on(ctx.load(spec[w]), x).t() + on(ctx.load(spec.get(b, 0.0)), x)
 
     if spec["kind"] == "linear":
         return affine(x, "W", "b")
@@ -288,7 +279,8 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
     Args:
         ctx: Shared hook context for the active patch chain.
         ref: Full ``<patch-id>:<op-id>`` ref of ``op``.
-        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, or ``prune``).
+        op: Structural operation (``add_neurons``, ``add_layer``, ``add_module``, ``add_head``
+            or ``prune``).
     """
     if op.type == "add_neurons":
         return _add_neurons(ctx, ref, op)
@@ -297,6 +289,8 @@ def _structural(ctx: _Context, ref: str, op: Op) -> None:
         return _residual(ctx, ref, op, spec)
     if op.type == "add_module":
         return _residual(ctx, ref, op, op.params["module"])
+    if op.type == "add_head":
+        return add_head(ctx, ref, op)
     return _prune(ctx, ref, op)
 
 
@@ -365,13 +359,14 @@ def _activation(ctx: _Context, ref: str, op: Op) -> None:
         Args:
             x: Activation tensor at ``target``.
         """
-        term = _on(vector, x).expand(*x.shape[:-1], -1)
+        term = on(vector, x).expand(*x.shape[:-1], -1)
         return x + (ctx.factor(op, ref, term) * term).to(x.dtype)
 
     return ctx.at(target, add)
 
 
-INSTALL = {"weight": _weight, "structural": _structural, "activation": _activation}
+INSTALL = {"weight": _weight, "structural": _structural, "activation": _activation,
+           "memory": memory}  # fmt: skip
 
 
 def _recorders(ctx: _Context, gates: dict[str, dict]) -> None:

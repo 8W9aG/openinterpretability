@@ -43,7 +43,7 @@ OP_TYPES: dict[str, OpType] = {
     "scale": OpType("weight", ("factor",)),
     # Structural changes.
     "add_neurons": OpType("structural", ("W_in", "W_out"), additive=True),
-    "add_head": OpType("structural", (), additive=True, built=False),
+    "add_head": OpType("structural", ("W_Q", "W_K", "W_V", "W_O"), additive=True),
     "add_layer": OpType("structural", ("W1", "W2"), additive=True),
     "add_module": OpType("structural", ("module",), additive=True),
     "prune": OpType("structural", ("unit", "index")),
@@ -51,7 +51,7 @@ OP_TYPES: dict[str, OpType] = {
     # Gates, which other operations name by op_id.
     "gate": OpType("gate", ("function",)),
     # Memories.
-    "table": OpType("memory", (), additive=True, built=False),
+    "table": OpType("memory", ("keys", "values", "radius"), additive=True),
     "datastore": OpType("memory", (), additive=True, built=False),
     # Compiled modules and their adapters.
     "compiled": OpType("compiled", (), additive=True, built=False),

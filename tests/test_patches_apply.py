@@ -122,8 +122,8 @@ def test_pruning_a_head_is_zeroing_its_slice_of_the_output_weights(neox):
 
 
 def test_an_operation_that_is_not_built_yet_is_refused(neox):
-    op = Op(op_id="h", type="add_head", targets=["blocks.0.attn.hook_z"], params={})
-    with pytest.raises(PatchError, match="operation type 'add_head' is in the registry"):
+    op = Op(op_id="r", type="reroute", targets=["blocks.0.attn.hook_z"], params={})
+    with pytest.raises(PatchError, match="operation type 'reroute' is in the registry"):
         _run_ops(neox, op)
 
 
@@ -410,3 +410,82 @@ def test_an_added_layer_reads_each_blob_once_for_each_chain(neox, monkeypatch):
     with applied(neox, _raw(op)):
         logits(neox, IDS)
     assert len([v for v in reads if tensors.is_tensor_ref(v)]) == 8  # a new chain reads again
+
+
+def test_a_table_adds_the_nearest_keys_value_only_within_its_radius(neox):
+    """GRACE's codebook (#13278): a position near a key gets its value, the rest are unchanged."""
+    layer = neox.gpt_neox.layers[1]
+    seen = []
+    _by_hook(neox, layer, lambda _x, out: seen.append(out.detach().clone()) or out)
+    states = seen[0][0]  # [positions, D]
+    torch.manual_seed(9)
+    keys = torch.stack([states[1] * 2.0, states[4], torch.randn(D)])  # the scale does not count
+    values = torch.randn(3, D)
+    op = Op(
+        op_id="t",
+        type="table",
+        targets=["blocks.1.hook_resid_post"],
+        params={"keys": put_tensor(keys), "values": put_tensor(values), "radius": 0.9999},
+    )
+
+    def added(_x, out):
+        out = out.clone()
+        out[0, 1] += values[0]
+        out[0, 4] += values[1]
+        return out
+
+    expected = _by_hook(neox, layer, added)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-5)
+    wide = Op(
+        op_id="t",
+        type="table",
+        targets=["blocks.1.hook_resid_post"],
+        params={"keys": put_tensor(keys), "values": put_tensor(values), "radius": 2.0},
+    )
+    assert torch.allclose(_run_ops(neox, wide), logits(neox, IDS), atol=1e-6)  # no cosine is 2
+
+
+def test_a_table_can_match_its_keys_at_another_hook_point(neox):
+    torch.manual_seed(10)
+    seen = []
+    first = neox.gpt_neox.layers[0]
+    _by_hook(neox, first, lambda _x, out: seen.append(out.detach().clone()) or out)
+    key = seen[0][0, 2]
+    value = torch.randn(D)
+    op = Op(op_id="t", type="table", targets=["blocks.1.hook_resid_post"],
+            params={"keys": put_tensor(key[None]), "values": put_tensor(value[None]),
+                    "radius": 0.9999, "input": "blocks.0.hook_resid_post"})  # fmt: skip
+
+    def added(_x, out):
+        out = out.clone()
+        out[0, 2] += value
+        return out
+
+    expected = _by_hook(neox, neox.gpt_neox.layers[1], added)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-5)
+
+
+def test_an_added_head_adds_causal_attention_over_the_normed_residual(neox):
+    """Checked against PyTorch's own causal attention (#13278)."""
+    torch.manual_seed(11)
+    w = {"W_Q": torch.randn(8, D), "W_K": torch.randn(8, D), "W_V": torch.randn(8, D),
+         "W_O": torch.randn(D, 8)}  # fmt: skip
+    op = Op(
+        op_id="h",
+        type="add_head",
+        targets=["blocks.1.hook_resid_post"],
+        params={k: put_tensor(v) for k, v in w.items()},
+    )
+    sdpa = torch.nn.functional.scaled_dot_product_attention
+
+    def added(_x, out):
+        x = torch.nn.functional.layer_norm(out, out.shape[-1:])
+        q, k, v = (x @ w[n].t() for n in ("W_Q", "W_K", "W_V"))
+        return out + sdpa(q, k, v, is_causal=True) @ w["W_O"].t()
+
+    expected = _by_hook(neox, neox.gpt_neox.layers[1], added)
+    assert torch.allclose(_run_ops(neox, op), expected, atol=1e-4)
+    zero = Op(op_id="h", type="add_head", targets=["blocks.1.hook_resid_post"],
+              params={**{k: put_tensor(w[k]) for k in ("W_Q", "W_K", "W_V")},
+                      "W_O": put_tensor(torch.zeros(D, 8))})  # fmt: skip
+    assert torch.allclose(_run_ops(neox, zero), logits(neox, IDS), atol=1e-6)
