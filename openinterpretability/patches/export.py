@@ -37,6 +37,18 @@ def check_bakeable(ops: Sequence[tuple[str, Op]]) -> None:
 
     Raises:
         PatchError: the error names each op that weights can't hold.
+
+    Examples:
+        >>> from openinterpretability.patches.schema import Op
+        >>> scale = Op(op_id="s", type="scale", targets=["blocks.0.mlp.W_in"],
+        ...            params={"factor": 2.0})
+        >>> check_bakeable([("p:s", scale)])
+        >>> clamp = Op(op_id="c", type="clamp", targets=["blocks.0.mlp.hook_post"],
+        ...            params={"index": 3, "value": 1.0})
+        >>> check_bakeable([("p:s", scale), ("p:c", clamp)])
+        Traceback (most recent call last):
+        ...
+        openinterpretability.patches.schema.PatchError: weights can't hold these ops: p:c. ...
     """
     refused = [r for r, op in ops if OP_TYPES[op.type].family != "weight" or op.gate is not None]
     if refused:
@@ -60,6 +72,19 @@ def bake(model: nn.Module, ops: Sequence[tuple[str, Op]], root: Path | None = No
 
     Raises:
         PatchError: an op is not an ungated weight op, or its target parameter does not exist.
+
+    Examples:
+        >>> import torch
+        >>> from transformers import GPT2Config, GPT2LMHeadModel
+        >>> from openinterpretability.patches.schema import Op
+        >>> _ = torch.manual_seed(0)
+        >>> model = GPT2LMHeadModel(GPT2Config(n_layer=1, n_embd=8, n_head=2, vocab_size=16))
+        >>> before = model.transformer.h[0].mlp.c_fc.weight.clone()
+        >>> op = Op(op_id="s", type="scale", targets=["blocks.0.mlp.W_in"],
+        ...         params={"factor": 2.0})
+        >>> bake(model, [("p:s", op)])
+        >>> torch.allclose(model.transformer.h[0].mlp.c_fc.weight, 2 * before)
+        True
     """
     check_bakeable(ops)
     ctx = _Context(model, {}, 1.0, root)
