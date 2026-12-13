@@ -342,3 +342,52 @@ def test_plan_load_on_cuda_loads_a_small_model_whole(monkeypatch, tmp_path):
     short = memory._plan_load("fake-model", torch.float32, None, "cuda")
     assert short.stream
     assert short.reason == "it needs about 1.3 GB and 1.0 GB is free (on the GPU)"
+
+
+def test_plan_load_passes_its_arguments_and_reads_nothing_in_normal_mode(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import transformers
+
+    calls = []
+    config = SimpleNamespace()
+
+    def fake_weights(snapshot, cfg, dtype):
+        calls.append(("weights", snapshot, cfg, dtype))
+        return 2**30
+
+    def fake_available(device=None):
+        calls.append(("available", device))
+        return 2**40
+
+    monkeypatch.setattr(
+        memory, "_snapshot", lambda name, rev: calls.append(("snapshot", name, rev)) or tmp_path
+    )
+    monkeypatch.setattr(memory, "weights_bytes", fake_weights)
+    monkeypatch.setattr(memory, "available_bytes", fake_available)
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", lambda *_a, **_k: config)
+
+    monkeypatch.setattr(memory, "requested", lambda: "normal")
+    normal = memory._plan_load("m", torch.float16, "rev", "cuda")
+    assert normal == memory.MemoryPlan(False, None, None, "--memory normal")
+    assert calls == []
+
+    monkeypatch.setattr(memory, "requested", lambda: "auto")
+    fits = memory._plan_load("m", torch.float16, "rev")  # the device defaults to the CPU
+    assert fits.reason == "the model fits"
+    assert calls == [
+        ("snapshot", "m", "rev"),
+        ("weights", tmp_path, config, torch.float16),
+        ("available", "cpu"),
+    ]
+
+
+def test_plan_load_does_not_stream_when_the_checkpoint_cannot_be_read(monkeypatch):
+    def offline(_name, _rev):
+        raise OSError("offline")
+
+    monkeypatch.setattr(memory, "requested", lambda: "auto")
+    monkeypatch.setattr(memory, "_snapshot", offline)
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 1)
+    unknown = memory._plan_load("m", torch.float32, None, "cpu")
+    assert unknown == memory.MemoryPlan(False, None, 1, "--memory auto")
