@@ -192,6 +192,20 @@ def test_alphaedit_keeps_large_retain_keys_when_the_train_set_is_large():
     assert (alpha.double() @ retain.double()).norm(dim=0).max() < 1e-5
 
 
+def test_a_rounding_error_in_the_projector_does_not_give_a_large_edit():
+    """The removed directions have only the I term, so a leak through P grew there (#13200)."""
+    torch.manual_seed(0)
+    mean = torch.zeros(8, 1)
+    mean[0] = 20.0  # MLP keys share a large mean direction
+    retain, keys = torch.randn(8, 3) + mean, torch.randn(8, 5) * 0.1 + mean
+    residuals = torch.randn(4, 5)
+    p = fc.null_projector(retain)
+    leak = torch.randn(8, 8, dtype=torch.float64) * 1e-3
+    exact = fc.closed_form(keys, residuals, torch.eye(8), p, weight=1e4)
+    leaky = fc.closed_form(keys, residuals, torch.eye(8), p + (leak + leak.t()) / 2, weight=1e4)
+    assert leaky.norm() < 2 * exact.norm()  # without the last P it is about 140 times as large
+
+
 @pytest.mark.parametrize("variant", ["memit", "alphaedit"])
 def test_arm_f_fits_at_the_middle_fact_layer(runner, family, variant):
     fit = fc.fit_closed_form(runner, family, LAYOUT, _batches(), rank=1, variant=variant)
