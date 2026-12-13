@@ -9,11 +9,13 @@ from click.testing import CliRunner
 
 from openinterpretability.cli import cli
 from openinterpretability.fix.frontier import (
+    FLOOR,
     Point,
     choose,
     dominates,
     knee,
     pareto,
+    pick,
     points,
     read_rows,
 )
@@ -159,13 +161,28 @@ def test_cli_frontier_prints_marks_and_writes_summary(tmp_path):
     assert result.exit_code == 0, result.output
     lines = result.output.splitlines()
     assert lines[0].startswith("c ") and lines[0].endswith("frontier")
-    assert lines[1].startswith("b ") and lines[1].endswith("KNEE")
+    assert lines[1].startswith("b ") and lines[1].endswith("CHOSEN")
     assert lines[2].startswith("a ") and lines[2].endswith("frontier")
     assert lines[3].startswith("d ") and lines[3].endswith("interference 0.5000")
     assert lines[4].startswith("p ") and lines[4].endswith("control")
     assert "generality 0.900  interference 0.1000" in lines[1]
-    assert lines[-1] == "knee: b"
-    assert json.loads(out.read_text())["knee"] == "b"
+    assert lines[-2:] == ["knee: b", "chosen: b (floor 0.8)"]
+    summary = json.loads(out.read_text())
+    assert (summary["knee"], summary["chosen"], summary["floor"]) == ("b", "b", 0.8)
+
+
+def test_cli_frontier_floor_moves_the_choice_off_the_knee(tmp_path):
+    """Above the knee's generality, the floor chooses the gentlest point that reaches it."""
+    rows = [{"setting": "a", "generality": 0.5, "interference": 0.0},
+            {"setting": "b", "generality": 0.9, "interference": 0.1},
+            {"setting": "c", "generality": 1.0, "interference": 1.0}]  # fmt: skip
+    plan = tmp_path / "plan.jsonl"
+    plan.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    result = CliRunner().invoke(cli, ["fix", "frontier", str(plan), "--floor", "0.95"])
+    lines = result.output.splitlines()
+    assert lines[0].startswith("c ") and lines[0].endswith("CHOSEN")
+    assert lines[1].startswith("b ") and lines[1].endswith("knee")
+    assert lines[-2:] == ["knee: b", "chosen: c (floor 0.95)"]
 
 
 def test_cli_frontier_without_out_writes_nothing(tmp_path):
@@ -173,7 +190,7 @@ def test_cli_frontier_without_out_writes_nothing(tmp_path):
     plan = tmp_path / "plan.jsonl"
     plan.write_text('{"setting": "a", "generality": 0.5, "interference": 0.0}\n')
     result = CliRunner().invoke(cli, ["fix", "frontier", str(plan)])
-    assert result.exit_code == 0 and result.output.splitlines()[-1] == "knee: a"
+    assert result.exit_code == 0 and result.output.splitlines()[-1] == "chosen: a (floor 0.8)"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["plan.jsonl"]
 
 
@@ -226,3 +243,27 @@ def test_knee_two_ends_tie_exactly_offset_interference():
     """Interference is measured from the first end too, so these ends also tie exactly."""
     front = [Point("a", 0.22, 0.029), Point("b", 0.42, 0.222)]
     assert knee(front).name == "a"
+
+
+def test_pick_takes_the_gentlest_point_at_or_above_the_floor():
+    """Of the points that reach the floor, the lowest interference wins; the floor counts."""
+    front = [Point("f", 0.37, 0.001), Point("c", 0.8, 0.028), Point("m", 0.92, 0.033)]
+    assert pick(front).name == "c"
+    assert pick(front, floor=0.81).name == "m"
+
+
+def test_pick_below_the_floor_falls_back_to_the_knee():
+    """When no point reaches the floor, the choice is the knee."""
+    front = [Point("a", 0.5, 0.0), Point("b", 0.7, 0.1), Point("c", 0.75, 1.0)]
+    assert pick(front).name == knee(front).name == "b"
+    assert pick([]) is None
+
+
+def test_choose_records_the_floor_and_the_first_plan_choice():
+    """The first full plan's frontier: the knee is F-full, the floor chooses C-r1-mu1."""
+    rows = [{"setting": n, "generality": g, "interference": i} for n, g, i in [
+        ("F-r1", 0.072, 0.0003), ("F-r4", 0.229, 0.0007), ("F-full", 0.374, 0.0014),
+        ("C-r1-mu1", 0.908, 0.0285), ("mlp-early-r4-gated", 0.923, 0.0331),
+        ("B-r4-gated", 0.878, 0.0425)]]  # fmt: skip
+    s = choose(rows)
+    assert (s["knee"], s["chosen"], s["floor"]) == ("F-full", "C-r1-mu1", FLOOR)

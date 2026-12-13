@@ -17,6 +17,7 @@ FAMILY = Path("docs/analyses/copy-family.jsonl")
 MODEL = "EleutherAI/pythia-70m"
 SHOTS = 4  # train prompts in arm E's prefix
 SEED = 7006
+TOP_BATCH = 48  # prompts in each forward pass of top_tokens (the #7007 pilot's size)
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,9 @@ def read_family(path: Path) -> Family:
     Args:
         path: The family's file.
 
+    Returns:
+        The family, with its four splits.
+
     Examples:
         >>> import tempfile
         >>> rows = [{"table": "metadata"},
@@ -59,9 +63,10 @@ def read_family(path: Path) -> Family:
         ...          "kind": "wrong_copy", "split": "train"},
         ...         {"table": "prompt", "prompt": "q", "right": " c", "copied": " c",
         ...          "kind": "right_copy", "split": "retain"}]
-        >>> f = Path(tempfile.mkdtemp()) / "family.jsonl"
-        >>> _ = f.write_text("".join(json.dumps(r) + "\\n" for r in rows))
-        >>> family = read_family(f)
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     f = Path(d) / "family.jsonl"
+        ...     _ = f.write_text("".join(json.dumps(r) + "\\n" for r in rows))
+        ...     family = read_family(f)
         >>> [i.prompt for i in family.train], [i.prompt for i in family.retain]
         (['p'], ['q'])
     """
@@ -83,6 +88,16 @@ def token(tokenizer, unit: str) -> int:
     Args:
         tokenizer: The model's tokenizer.
         unit: The unit's text, with its leading space.
+
+    Returns:
+        The token id.
+
+    Examples:
+        >>> class Tok:
+        ...     def encode(self, text, add_special_tokens=True):
+        ...         return [ord(c) for c in text]
+        >>> token(Tok(), " a")
+        32
     """
     return int(tokenizer.encode(unit, add_special_tokens=False)[0])
 
@@ -94,6 +109,9 @@ def encode(tokenizer, prompts: list[str], device) -> tuple[torch.Tensor, ...]:
         tokenizer: The model's tokenizer.
         prompts: The prompts.
         device: Where the tensors go.
+
+    Returns:
+        ``(ids, mask, last)``.
     """
     rows = [tokenizer.encode(p, add_special_tokens=False) for p in prompts]
     width = max(map(len, rows))
@@ -109,11 +127,39 @@ def last_logits(model, tokenizer, prompts: list[str]) -> torch.Tensor:
         model: The model, with any changes hooked in.
         tokenizer: Its tokenizer.
         prompts: The prompts.
+
+    Returns:
+        The logits, ``[n, vocab]``.
     """
     device = next(model.parameters()).device
     ids, mask, last = encode(tokenizer, prompts, device)
     logits = model(input_ids=ids, attention_mask=mask).logits.float()
     return logits[torch.arange(len(prompts), device=device), last]
+
+
+@torch.no_grad()
+def top_tokens(model, tokenizer, prompts: list[str], batch: int = TOP_BATCH) -> list[int]:
+    """The top token at each prompt's last position, in batches of ``batch`` prompts.
+
+    The batch size is that of the #7007 pilot. A batch pads on the right, and the padding
+    changes a float32 logit a little, so a different size can change a near tie.
+
+    Args:
+        model: The model, with any change hooked in.
+        tokenizer: Its tokenizer.
+        prompts: The prompts.
+        batch: Prompts in each forward pass.
+
+    Returns:
+        One token id for each prompt.
+    """
+    device = next(model.parameters()).device
+    out: list[int] = []
+    for i in range(0, len(prompts), batch):
+        ids, mask, last = encode(tokenizer, prompts[i : i + batch], device)
+        logits = model(input_ids=ids, attention_mask=mask).logits
+        out += logits[torch.arange(len(ids), device=device), last].argmax(-1).tolist()
+    return out
 
 
 @torch.no_grad()
@@ -125,6 +171,9 @@ def measures(model, tokenizer, items: list[Item], prefix: str = "") -> dict:
         tokenizer: Its tokenizer.
         items: The prompts.
         prefix: Text put before each prompt, for arm E.
+
+    Returns:
+        ``n``, ``top1`` and ``p_right``. ``top1`` and ``p_right`` are None for no items.
     """
     if not items:
         return {"n": 0, "top1": None, "p_right": None}
@@ -143,6 +192,9 @@ def evaluate(model, tokenizer, family: Family, prefix: str = "") -> dict:
         tokenizer: Its tokenizer.
         family: The family.
         prefix: Text put before each prompt, for arm E.
+
+    Returns:
+        The measures of each split, by the split's name.
     """
     return {name: measures(model, tokenizer, getattr(family, name), prefix)
             for name in ("train", "heldout", "retain", "right_heldout")}  # fmt: skip
@@ -155,6 +207,9 @@ def few_shot(family: Family, shots: int = SHOTS) -> str:
         family: The family.
         shots: The number of examples.
 
+    Returns:
+        The prefix.
+
     Examples:
         >>> items = [Item("A has two", " legs", " arms"), Item("B has one", " head", " eye")]
         >>> f = Family(items, [], [])
@@ -166,16 +221,26 @@ def few_shot(family: Family, shots: int = SHOTS) -> str:
 
 @dataclass
 class Fit:
-    """One fitted change: its arm, its settings and its low-rank factors per site."""
+    """One fitted change: its arm, its settings and its ops.
+
+    A ``lowrank`` fit has ``(target, A, B)`` ops, with ΔW = B @ A. A ``layer`` fit has one
+    ``(target, params)`` op, the new layer's tensors by name.
+    """
 
     arm: str
     settings: dict
-    ops: list[tuple[str, torch.Tensor, torch.Tensor]]  # (target, A, B), with ΔW = B @ A
+    ops: list[tuple]
     losses: list[float] = field(default_factory=list)
+    kind: str = "lowrank"
 
     @property
     def name(self) -> str:
-        """The fit's file stem, such as ``B-l0.1-r4``."""
+        """The fit's file stem, such as ``B-l0.1-r4``.
+
+        Examples:
+            >>> Fit("B", {"lambda": 0.1, "rank": 4}, []).name
+            'B-l0.1-r4'
+        """
         parts = [self.arm] + [f"{k[0]}{v}" for k, v in self.settings.items()]
         return "-".join(parts)
 
@@ -187,13 +252,21 @@ def draft(fit: Fit, base: str, family: Family) -> dict:
         fit: The fit.
         base: ``<model>@<revision>``.
         family: The family, whose train prompts the message lists.
+
+    Returns:
+        The draft, as JSON-ready data.
     """
     from openinterpretability.patches.schema import Op, Patch
     from openinterpretability.patches.tensors import put_tensor
 
-    ops = [Op(op_id=f"{fit.arm.lower()}{i}", type="lowrank_add", targets=[target],
-              params={"A": put_tensor(a), "B": put_tensor(b)})
-           for i, (target, a, b) in enumerate(fit.ops)]  # fmt: skip
+    if fit.kind == "layer":
+        ops = [Op(op_id=f"{fit.arm.lower()}{i}", type="add_layer", targets=[target],
+                  params={**{k: put_tensor(v) for k, v in params.items()}, "act": "gelu"})
+               for i, (target, params) in enumerate(fit.ops)]  # fmt: skip
+    else:
+        ops = [Op(op_id=f"{fit.arm.lower()}{i}", type="lowrank_add", targets=[target],
+                  params={"A": put_tensor(a), "B": put_tensor(b)})
+               for i, (target, a, b) in enumerate(fit.ops)]  # fmt: skip
     message = {"failure": "copy family (#5232)", "issue": 7006, "arm": fit.arm,
                "settings": fit.settings, "train": [i.prompt for i in family.train]}  # fmt: skip
     patch = Patch(base=base, ops=ops, message=message,
@@ -208,11 +281,11 @@ def checked(path: Path, model) -> tuple[object, list]:
         path: The draft file.
         model: The base model.
 
+    ``zero_start_check`` raises ``ZeroStartError`` when the patch changes the model at zero
+    strength.
+
     Returns:
         The sealed patch and its replayed ops.
-
-    Raises:
-        ZeroStartError: The patch changes the model at zero strength.
     """
     from openinterpretability.patches.apply import zero_start_check
     from openinterpretability.patches.history import replay

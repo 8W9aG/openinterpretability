@@ -1,7 +1,9 @@
 """``open-interpretability fix``: plan a fix across many techniques (#13180, #5220).
 
-``fix frontier`` reads the rows of a fix plan, one row for each fit. It finds the
-generality–interference frontier and its knee (``openinterpretability/fix/frontier.py``).
+``fix plan`` runs the ladder of fix techniques on one failure family
+(``openinterpretability/fix/plan.py``). ``fix frontier`` reads the rows of a fix plan, one
+row for each setting and fold. It finds the generality–interference frontier, its knee and
+the chosen fix (``openinterpretability/fix/frontier.py``).
 """
 
 from __future__ import annotations
@@ -11,8 +13,8 @@ from pathlib import Path
 
 import click
 
-from openinterpretability.cli import cli
-from openinterpretability.fix.frontier import choose, read_rows
+from openinterpretability.cli import cli, wiki_dir_option
+from openinterpretability.fix.frontier import FLOOR, choose, read_rows
 
 
 @cli.group(name="fix")
@@ -24,8 +26,10 @@ def fix_group() -> None:
 @click.argument("plan", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path),
               help="Write the summary JSON to this file.")  # fmt: skip
-def frontier_command(plan: Path, out: Path | None) -> None:
-    """Print each setting of PLAN, with its frontier and knee marks.
+@click.option("--floor", default=FLOOR, show_default=True,
+              help="The least generality of the chosen fix.")  # fmt: skip
+def frontier_command(plan: Path, out: Path | None, floor: float) -> None:
+    """Print each setting of PLAN, with its frontier, knee and choice marks.
 
     PLAN is a JSONL file. Each row is one fit, with ``setting``, ``generality``,
     ``interference`` and, for a control, ``control: true``.
@@ -33,6 +37,7 @@ def frontier_command(plan: Path, out: Path | None) -> None:
     Args:
         plan: The plan file.
         out: Where the summary JSON goes, if given.
+        floor: The least generality of the chosen fix.
 
     Raises:
         click.ClickException: PLAN has no row with a setting.
@@ -40,14 +45,213 @@ def frontier_command(plan: Path, out: Path | None) -> None:
     rows = read_rows(plan)
     if not rows:
         raise click.ClickException(f"{plan} has no row with a setting")
-    summary = choose(rows)
-    front = set(summary["frontier"])
-    by_generality = sorted(summary["points"], key=lambda p: -p["generality"])
-    for p in by_generality:
-        mark = ("KNEE" if p["name"] == summary["knee"] else "frontier" if p["name"] in front
-                else "control" if p["control"] else "")  # fmt: skip
-        click.echo(f"{p['name']:<28} generality {p['generality']:.3f}  "
-                   f"interference {p['interference']:.4f}  {mark}".rstrip())  # fmt: skip
-    click.echo(f"knee: {summary['knee']}")
+    summary = choose(rows, floor)
+    echo_summary(summary)
     if out:
         out.write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+
+
+def echo_summary(summary: dict) -> None:
+    """Print each setting of a plan summary, the most general first, with its mark.
+
+    Args:
+        summary: The summary that :func:`~openinterpretability.fix.frontier.choose` gives.
+
+    Examples:
+        >>> pts = [{"name": n, "generality": g, "interference": i, "control": False}
+        ...        for n, g, i in [("a", 0.4, 0.0), ("b", 0.9, 0.1)]]
+        >>> echo_summary({"points": pts, "frontier": ["a", "b"], "knee": "a", "floor": 0.8,
+        ...               "chosen": "b"})
+        b                            generality 0.900  interference 0.1000  CHOSEN
+        a                            generality 0.400  interference 0.0000  knee
+        knee: a
+        chosen: b (floor 0.8)
+    """
+    front = set(summary["frontier"])
+    for p in sorted(summary["points"], key=lambda p: -p["generality"]):
+        name = p["name"]
+        marks = [("CHOSEN", name == summary["chosen"]), ("knee", name == summary["knee"]),
+                 ("frontier", name in front), ("control", p["control"])]  # fmt: skip
+        mark = next((m for m, on in marks if on), "")
+        click.echo(f"{name:<28} generality {p['generality']:.3f}  "
+                   f"interference {p['interference']:.4f}  {mark}".rstrip())  # fmt: skip
+    click.echo(f"knee: {summary['knee']}")
+    click.echo(f"chosen: {summary['chosen']} (floor {summary['floor']})")
+
+
+@fix_group.command(name="plan")
+@click.option("--family", default=Path("docs/analyses/copy-family.jsonl"), show_default=True,
+              type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
+@click.option(
+    "--wordings",
+    default=Path("docs/analyses/copy-family-wordings.jsonl"),
+    show_default=True,
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+)
+@click.option("--out", type=click.Path(file_okay=False, path_type=Path), required=True)
+@click.option("--model", "model_name", default="EleutherAI/pythia-70m", show_default=True)
+@click.option("--device", default="cpu", show_default=True)
+@click.option("--corpus", default=Path("corpus.jsonl"), show_default=True,
+              type=click.Path(exists=True, dir_okay=False, path_type=Path))  # fmt: skip
+@click.option(
+    "--tokens",
+    default=20_000,
+    show_default=True,
+    help="Corpus tokens of the text change and of F's second moment.",
+)
+@click.option("--steps", default=200, show_default=True, help="Steps of each trained fit.")
+@click.option("--ranks", default="1,4", show_default=True)
+@click.option("--rungs", default=None, help="Only these rungs, such as 'B,mlp-early'.")
+@click.option(
+    "--replicates",
+    default=3,
+    show_default=True,
+    help="Training replicates of each trained fit. Each moves its random streams.",
+)
+@click.option(
+    "--report/--no-report",
+    default=True,
+    show_default=True,
+    help="Run the interference report (#5230) on the chosen fix's fold-0 draft.",
+)
+@click.option("--floor", default=FLOOR, show_default=True,
+              help="The least generality of the chosen fix.")  # fmt: skip
+@wiki_dir_option()
+def plan_command(family, wordings, out, model_name, device, corpus, tokens, steps, ranks, rungs,
+                 replicates, report, floor, wiki_dir) -> None:  # pragma: no cover  # fmt: skip
+    """Fit the ladder of fix techniques on a family, and choose a fix on the frontier.
+
+    Each fit is one line of ``OUT/fits.jsonl``, and a second run continues from that file.
+    The fits are deterministic. The command turns on PyTorch's deterministic algorithms.
+    Without them, the same fit on CUDA gives a different result in each run.
+    The plan's points go to ``OUT/plan.jsonl``. The frontier, the knee and the chosen fix go
+    to ``OUT/summary.json``.
+
+    Args:
+        family: The family file, with its train and retain splits.
+        wordings: The wordings file, with the ``original`` wording.
+        out: The plan's folder.
+        model_name: The base model.
+        device: The model's device.
+        corpus: The corpus of the text change, of the gentle term and of F.
+        tokens: Corpus tokens of the text change and of F.
+        steps: Steps of each trained fit.
+        ranks: The ranks, comma-separated.
+        rungs: Only these rungs, comma-separated, or None for all.
+        replicates: Training replicates of each trained fit.
+        report: Run the interference report on the chosen fix.
+        floor: The least generality of the chosen fix.
+        wiki_dir: The registry that the report reads.
+    """
+    from openinterpretability.fix import plan as fp
+
+    ctx, ladder = plan_context(family, wordings, out, model_name, device, corpus, tokens, steps,
+                               rungs)  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    fits_file = out / "fits.jsonl"
+    old = (
+        [json.loads(line) for line in fits_file.read_text().splitlines()]
+        if fits_file.exists()
+        else []
+    )
+    done = {(r["rung"], r["rank"], r["fold"], r["mu"], r.get("replicate", 0)): r for r in old}
+    rank_list = tuple(int(r) for r in ranks.split(","))
+    with open(fits_file, "a", encoding="utf-8") as f:
+        fit = lambda *a: fp.fit_one(ctx, *a)  # noqa: E731
+        for row in fp.run_ladder(ladder, rank_list, fit, done, replicates=replicates):
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+            click.echo(f"FIT {row['rung']} r{row['rank']} f{row['fold']} s{row['replicate']} "
+                       f"mu{row['mu']:g} | generality {row['generality']:.3f} | "
+                       f"held-out {row['heldout']:.3f} | "
+                       f"right kept {row['heldout_right_kept']:.3f} | "
+                       f"text change {row['interference']:.4f}")  # fmt: skip
+    summary = finish_plan(out, list(done.values()), report, model_name, corpus, tokens, wiki_dir,
+                          device, floor)  # fmt: skip
+    echo_summary(summary)
+    click.echo(f"chosen draft: {summary['chosen_draft']}")
+
+
+def plan_context(family: Path, wordings: Path, out: Path, model_name: str, device: str,
+                 corpus: Path, tokens: int, steps: int,
+                 rungs: str | None):  # pragma: no cover  # fmt: skip
+    """Load the model with deterministic kernels, and build the plan's context and ladder.
+
+    Args:
+        family: The family file.
+        wordings: The wordings file.
+        out: The plan's folder.
+        model_name: The base model.
+        device: The model's device.
+        corpus: The corpus.
+        tokens: Corpus tokens of the text change and of F.
+        steps: Steps of each trained fit.
+        rungs: Only these rungs, comma-separated, or None for all.
+
+    Returns:
+        The context, and the ladder.
+    """
+    import os
+
+    import torch
+
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.fix import plan as fp
+    from openinterpretability.fix.family import SEED, Layout
+    from openinterpretability.fix.wordings import read_wordings, train_windows
+    from openinterpretability.interference.keep import sample_windows
+    from openinterpretability.patches.graph import Graph
+
+    # cuBLAS reads this before its first call. Without it, the same fit differs between runs.
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    torch.use_deterministic_algorithms(True)
+    torch.manual_seed(SEED)
+    runner = _load_runner(model_name, device, "float32")
+    for p in runner.model.parameters():
+        p.requires_grad_(False)
+    graph, layout = Graph(runner.model), Layout()
+    ladder = fp.ladder(layout, len(graph.layers), graph.heads)
+    if rungs:
+        ladder = [r for r in ladder if r.name in set(rungs.split(","))]
+    windows = sample_windows(runner.tokenizer, tokens, corpus)
+    dev = next(runner.model.parameters()).device
+    small = [b[i : i + fp.F_BATCH] for b in windows for i in range(0, len(b), fp.F_BATCH)]
+    ctx = fp.Context(runner, model_name, read_wordings(family, wordings), layout,
+                     torch.cat(windows).to(dev), train_windows(runner.tokenizer, corpus, dev),
+                     small, out, steps)  # fmt: skip
+    return ctx, ladder
+
+
+def finish_plan(out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
+                tokens: int, wiki_dir: Path, device: str,
+                floor: float = FLOOR) -> dict:  # pragma: no cover  # fmt: skip
+    """Write the plan's points and summary, and run the interference report on the choice.
+
+    Args:
+        out: The plan's folder.
+        fits: Every fit row.
+        report: Run the interference report on the chosen fix's draft.
+        model_name: The base model.
+        corpus: The corpus of the report.
+        tokens: Corpus tokens of the report.
+        wiki_dir: The registry that the report reads.
+        device: The model's device.
+        floor: The least generality of the chosen fix.
+
+    Returns:
+        The summary.
+    """
+    from openinterpretability.fix import plan as fp
+    from openinterpretability.fix.harness import report as interference_report
+
+    rows = fp.plan_rows(fits)
+    (out / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    summary = choose(rows, floor)
+    summary["chosen_draft"] = fp.chosen_draft(rows, summary["chosen"])
+    if report and summary["chosen_draft"]:
+        draft = Path(summary["chosen_draft"])
+        summary["chosen_interference"] = interference_report(
+            model_name, draft, out / "reports" / f"{draft.stem}.jsonl", corpus, tokens, wiki_dir,
+            device)  # fmt: skip
+    (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+    return summary

@@ -7,17 +7,13 @@ keys give the same output as before. ``scripts/fix_arms.py`` writes the fit as a
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from fix_family import Family, Fit, Item, Layout, encode, token  # noqa: E402
+from openinterpretability.fix.family import Family, Fit, Item, Layout, encode, token
 
 V_STEPS, V_LR, V_NORM = 40, 0.5, 4.0  # the fit of each prompt's target value
 MOMENT = 1e4  # the weight of the corpus second moment in the solve, our setting
+PROMPT_CHUNK = 64  # prompts in each forward pass, so that the logits fit the GPU
 NULL_TOL = 1e-2  # a retain key direction is kept unchanged above this share of the largest
 
 
@@ -29,20 +25,27 @@ def keys_at(model, tokenizer, prompts: list[str], layer: int) -> torch.Tensor:
         tokenizer: Its tokenizer.
         prompts: The prompts.
         layer: The layer.
+
+    Returns:
+        The keys, one column for each prompt.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
     seen: list[torch.Tensor] = []
     handle = hook_point(Graph(model), f"blocks.{layer}.mlp.hook_post",
                         lambda x: seen.append(x.detach().float()) or None)  # fmt: skip
+    device = next(model.parameters()).device
+    lasts = []
     try:
-        device = next(model.parameters()).device
-        ids, mask, last = encode(tokenizer, prompts, device)
-        with torch.no_grad():
-            model(input_ids=ids, attention_mask=mask)
+        for i in range(0, len(prompts), PROMPT_CHUNK):
+            ids, mask, last = encode(tokenizer, prompts[i : i + PROMPT_CHUNK], device)
+            lasts.append(last)
+            with torch.no_grad():
+                model(input_ids=ids, attention_mask=mask)
     finally:
         handle.remove()
-    return seen[0][torch.arange(len(prompts), device=device), last].t()
+    return torch.cat([x[torch.arange(len(k), device=device), k]
+                      for x, k in zip(seen, lasts, strict=True)]).t()  # fmt: skip
 
 
 def second_moment(model, batches: list[torch.Tensor], layer: int) -> torch.Tensor:
@@ -52,6 +55,9 @@ def second_moment(model, batches: list[torch.Tensor], layer: int) -> torch.Tenso
         model: The model.
         batches: Corpus windows, as batches of ids.
         layer: The layer.
+
+    Returns:
+        The second moment, ``[hidden, hidden]``.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -82,6 +88,27 @@ def second_moment(model, batches: list[torch.Tensor], layer: int) -> torch.Tenso
 
 def target_deltas(model, tokenizer, items: list[Item], layer: int,
                   steps: int = V_STEPS) -> torch.Tensor:  # fmt: skip
+    """The change of ``layer``'s MLP output for each prompt, in chunks of :data:`PROMPT_CHUNK`.
+
+    Each prompt's change trains on its own loss term. So a chunk gives the same changes as
+    one pass over every prompt, up to Adam's small epsilon.
+
+    Args:
+        model: The model.
+        tokenizer: Its tokenizer.
+        items: The train prompts.
+        layer: The layer.
+        steps: The optimiser steps.
+
+    Returns:
+        The changes, ``[d_model, n]``.
+    """
+    return torch.cat([chunk_deltas(model, tokenizer, items[i : i + PROMPT_CHUNK], layer, steps)
+                      for i in range(0, len(items), PROMPT_CHUNK)], 1)  # fmt: skip
+
+
+def chunk_deltas(model, tokenizer, items: list[Item], layer: int,
+                 steps: int = V_STEPS) -> torch.Tensor:  # fmt: skip
     """The change of ``layer``'s MLP output that makes each prompt's right unit likely.
 
     Each change acts at the prompt's last position, and its norm is at most :data:`V_NORM`.
@@ -93,6 +120,9 @@ def target_deltas(model, tokenizer, items: list[Item], layer: int,
         items: The train prompts.
         layer: The layer.
         steps: Adam steps of the fit.
+
+    Returns:
+        The change of the layer's output that each prompt needs, one column for each prompt.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -134,6 +164,9 @@ def target_deltas(model, tokenizer, items: list[Item], layer: int,
 def null_projector(keys: torch.Tensor, tol: float = NULL_TOL) -> torch.Tensor:
     """The projector onto the directions that ``keys`` (``[hidden, m]``) hardly use.
 
+    Returns:
+        The projector onto the space that the retain keys do not span.
+
     Examples:
         >>> k = torch.tensor([[1.0], [0.0]])
         >>> null_projector(k)
@@ -164,6 +197,9 @@ def closed_form(keys: torch.Tensor, residuals: torch.Tensor, moment: torch.Tenso
         projector: P, or None for MEMIT's form.
         weight: w, the weight of C. None reads :data:`MOMENT` at the call.
 
+    Returns:
+        The change of the output weight, ``[out, in]``.
+
     Examples:
         >>> k = torch.eye(2)[:, :1]
         >>> r = torch.tensor([[2.0]])
@@ -190,6 +226,9 @@ def low_rank(delta: torch.Tensor, rank: int | None) -> tuple[torch.Tensor, torch
         delta: The change, ``[out, in]``.
         rank: The rank, or None for every direction above rounding: the edit as solved.
 
+    Returns:
+        The A and B factors, with ΔW = B @ A.
+
     Examples:
         >>> d = torch.tensor([[3.0, 0.0], [0.0, 1.0]])
         >>> a, b = low_rank(d, 1)
@@ -213,6 +252,9 @@ def fit_closed_form(runner, family: Family, layout: Layout, batches: list[torch.
         batches: Corpus windows, for the second moment.
         rank: The rank of the change, or None for the edit as solved.
         variant: ``memit``, or ``alphaedit`` to keep the retain prompts' keys unchanged.
+
+    Returns:
+        The fit, with one low-rank op.
     """
     model, tokenizer = runner.model, runner.tokenizer
     layer = layout.fact_layers[len(layout.fact_layers) // 2]

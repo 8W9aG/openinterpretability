@@ -24,7 +24,8 @@ import re
 from contextlib import contextmanager
 
 import torch
-from fix_family import Family, Item, encode, last_logits, measures, token
+
+from openinterpretability.fix.family import Family, Item, encode, last_logits, measures, token
 
 PLACEBO_SEED = 7151  # the draw of the placebo's units
 _LAYER = re.compile(r"^blocks\.(\d+)\.")
@@ -35,6 +36,9 @@ def last_layer(targets: list[str]) -> int:
 
     Args:
         targets: Parameter names such as ``blocks.3.mlp.W_out``.
+
+    Returns:
+        The block's index.
 
     Examples:
         >>> last_layer(["blocks.3.mlp.W_out", "blocks.5.mlp.W_out", "blocks.4.attn.W_O"])
@@ -55,6 +59,10 @@ def cloze_old_first(model, tokenizer, items: list[Item], prefix: str = "") -> fl
 
     Returns:
         The share, rounded to 4 places, or None with no items.
+
+    Examples:
+        >>> cloze_old_first(None, None, []) is None
+        True
     """
     if not items:
         return None
@@ -74,6 +82,9 @@ def resid_mean(model, tokenizer, prompts: list[str], layer: int) -> torch.Tensor
         tokenizer: Its tokenizer.
         prompts: The prompts. Padding positions are left out.
         layer: The block.
+
+    Returns:
+        The mean residual stream at the prompts' last positions, ``[hidden]``.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -97,6 +108,9 @@ def projected_out(model, layer: int, direction: torch.Tensor):
         model: The model.
         layer: The block.
         direction: The direction, of any norm. A zero direction changes nothing.
+
+    Yields:
+        Nothing. The model has the direction projected out in the block.
     """
     from openinterpretability.patches.graph import Graph, hook_point
 
@@ -156,8 +170,11 @@ def base_row(model, tokenizer, family: Family) -> dict:
         model: The base model.
         tokenizer: Its tokenizer.
         family: The family.
+
+    Returns:
+        The base row of ``fits.jsonl``.
     """
-    from fix_family import evaluate
+    from openinterpretability.fix.family import evaluate
 
     cloze = cloze_old_first(model, tokenizer, family.heldout)
     return {"table": "base", **evaluate(model, tokenizer, family),
@@ -177,6 +194,9 @@ def placebo(family: Family, seed: int = PLACEBO_SEED) -> Family:
 
     Raises:
         ValueError: The family has no unit to draw for some prompt.
+
+    Returns:
+        The family, with a random unit in place of each train prompt's right unit.
 
     Examples:
         >>> f = Family([Item("a", " x", " y")], [], [Item("b", " q", " q")])
