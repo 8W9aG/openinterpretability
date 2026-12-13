@@ -147,7 +147,7 @@ def test_build_draws_three_figures_with_the_chosen_fix_and_the_counts():
 
 
 def test_traffic_titles_the_rank_correlation_or_its_absence():
-    assert "Spearman ρ = 1.00" in fx.traffic(_rows()).render()
+    assert "a Spearman correlation of 1.00" in fx.traffic(_rows()).render()
     flat = [dict(r, predicted=1.0) if r["table"] == "traffic" else r for r in _rows()]
     assert "prediction against the fixes" in fx.traffic(flat).render()
 

@@ -254,8 +254,9 @@ def traffic(rows: list[dict]) -> Figure:
     top = max(r["flipped"] for r in pts)
     high_y = 20 * math.ceil(top / 20)
     fig = Figure(
-        [f"The traffic map's prediction ranks the fixes' flips with Spearman ρ = {rho:.2f}"
-         if rho is not None else "The traffic map's prediction against the fixes' flips"],
+        ["The traffic map's prediction ranks the fixes' flips",
+         f"with a Spearman correlation of {rho:.2f}"]
+        if rho is not None else ["The traffic map's prediction against the fixes' flips"],
         ["Each mark is one fix. The prediction sums each changed site's traffic times the "
          "size",
          "of the change there."],
