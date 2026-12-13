@@ -192,7 +192,10 @@ def test_gate_and_pooled_edges():
 def test_ladder_puts_the_new_layer_before_the_controls():
     rungs = fp.ladder(LAYOUT, layers=2, heads=2, n_heads=2)
     names = [r.name for r in rungs]
-    assert names.index("layer") == names.index("A") - 1
+    assert names.index("layer") == names.index("H") - 1 == names.index("I") - 2
+    assert names.index("I") == names.index("J") - 1 == names.index("A") - 2
+    assert not rungs[names.index("H")].trains and rungs[names.index("J")].trains
+    assert rungs[names.index("I")].kind == "corrector" and rungs[names.index("I")].trains
     layer = rungs[names.index("layer")]
     assert layer.kind == "layer" and layer.placements == (0, 1) and layer.trains
     assert not rungs[0].trains and not rungs[1].trains
@@ -368,7 +371,7 @@ def test_prefix_change_is_zero_for_an_empty_effect(runner):
     assert fm.share_right(runner.model, runner.tokenizer, []) == 0.0
 
 
-@pytest.mark.parametrize("name", ["E", "F", "B", "layer", "P"])
+@pytest.mark.parametrize("name", ["E", "F", "B", "layer", "H", "I", "J", "P"])
 def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
     w = fw.read_wordings(*files)
     torch.manual_seed(1)
@@ -384,7 +387,7 @@ def test_fit_one_gives_a_full_row_for_each_kind(name, runner, files, tmp_path):
         2,
     )
     rung = {r.name: r for r in fp.ladder(LAYOUT, 2, 2, n_heads=2)}[name]
-    rank = {"E": None, "F": 1, "layer": 1}.get(name, 1)
+    rank = {"E": None, "F": 1, "layer": 1, "H": None, "I": None, "J": None}.get(name, 1)
     row = fp.fit_one(ctx, rung, rank, 0, fp.MU, 0)
     assert row["rung"] == name and row["fold"] == 0 and row["replicate"] == 0
     assert row["n_heldout"] == 2 and row["n_unseen"] == 2 and row["n_fit"] == 8

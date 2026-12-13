@@ -245,8 +245,62 @@ class Fit:
         return "-".join(parts)
 
 
+def _ops(fit: Fit, i: int, entry: tuple) -> list:
+    """The patch ops of one entry of ``fit.ops``, named ``<arm><i>``, with tensors stored.
+
+    A ``lowrank`` entry gives one ``lowrank_add`` op, and a ``table`` entry one ``table`` op.
+    A ``layer`` entry gives one ``add_layer`` op. A ``circuit`` entry puts an ``add_head`` op
+    before it. A ``corrector`` entry puts a ``gate`` op before it, and the layer names the gate.
+
+    Args:
+        fit: The fit.
+        i: The entry's index.
+        entry: The entry, whose shape depends on ``fit.kind``.
+
+    Returns:
+        The entry's ops, in the order that they install.
+    """
+    from openinterpretability.patches.schema import Op
+    from openinterpretability.patches.tensors import put_tensor
+
+    def stored(params: dict) -> dict:
+        """``params`` with each tensor stored.
+
+        Args:
+            params: Tensors by name.
+        """
+        return {k: put_tensor(v) for k, v in params.items()}
+
+    name, target = f"{fit.arm.lower()}{i}", entry[0]
+    if fit.kind == "table":
+        keys, values, radius = entry[1:]
+        p = {"keys": put_tensor(keys), "values": put_tensor(values), "radius": radius}
+        return [Op(op_id=name, type="table", targets=[target], params={**p, "input": target})]
+    if fit.kind == "lowrank":
+        a, b = entry[1:]
+        return [
+            Op(op_id=name, type="lowrank_add", targets=[target], params=stored({"A": a, "B": b}))
+        ]
+    # The rest end in one add_layer op. A head or a gate must install before the layer:
+    # the layer reads the head's output, and a gate is looked up by name when the layer installs.
+    ops, gate = [], None
+    if fit.kind == "circuit":
+        ops.append(
+            Op(op_id=f"{name}_head", type="add_head", targets=[target], params=stored(entry[1]))
+        )
+    if fit.kind == "corrector":
+        gate, spec = f"{name}_gate", entry[2].op_params()
+        spec["function"]["w"] = put_tensor(spec["function"]["w"])
+        ops.append(Op(op_id=gate, type="gate", params=spec))
+    mlp = entry[-1] if fit.kind == "circuit" else entry[1]
+    layer = {**stored(mlp), "act": "gelu"}
+    return [*ops, Op(op_id=name, type="add_layer", targets=[target], gate=gate, params=layer)]
+
+
 def draft(fit: Fit, base: str, family: Family) -> dict:
-    """The fit as a draft patch: one ``lowrank_add`` op per site, with its tensors stored.
+    """The fit as a draft patch, with its tensors stored.
+
+    Each entry of ``fit.ops`` gives the ops that :func:`_ops` lists for the fit's kind.
 
     Args:
         fit: The fit.
@@ -256,17 +310,9 @@ def draft(fit: Fit, base: str, family: Family) -> dict:
     Returns:
         The draft, as JSON-ready data.
     """
-    from openinterpretability.patches.schema import Op, Patch
-    from openinterpretability.patches.tensors import put_tensor
+    from openinterpretability.patches.schema import Patch
 
-    if fit.kind == "layer":
-        ops = [Op(op_id=f"{fit.arm.lower()}{i}", type="add_layer", targets=[target],
-                  params={**{k: put_tensor(v) for k, v in params.items()}, "act": "gelu"})
-               for i, (target, params) in enumerate(fit.ops)]  # fmt: skip
-    else:
-        ops = [Op(op_id=f"{fit.arm.lower()}{i}", type="lowrank_add", targets=[target],
-                  params={"A": put_tensor(a), "B": put_tensor(b)})
-               for i, (target, a, b) in enumerate(fit.ops)]  # fmt: skip
+    ops = [op for i, entry in enumerate(fit.ops) for op in _ops(fit, i, entry)]
     message = {"failure": "copy family (#5232)", "issue": 7006, "arm": fit.arm,
                "settings": fit.settings, "train": [i.prompt for i in family.train]}  # fmt: skip
     patch = Patch(base=base, ops=ops, message=message,

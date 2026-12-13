@@ -56,7 +56,8 @@ class Rung:
 
     Attributes:
         name: The rung, such as ``B`` or ``mlp-early``.
-        kind: ``prefix`` (E), ``closed`` (F), ``trained`` or ``layer``.
+        kind: ``prefix`` (E), ``closed`` (F), ``trained``, ``layer`` (K), ``table`` (H),
+            ``corrector`` (I) or ``circuit`` (J).
         arm: The arm of ``fix/arms.py`` that fits it, or F's variant (``memit`` or
             ``alphaedit``).
         sites: The weights it changes, as ``(target, head)``, or None for the arm's own.
@@ -79,7 +80,7 @@ class Rung:
             >>> [Rung(n, k).trains for n, k in [("B", "trained"), ("K", "layer"), ("F", "closed")]]
             [True, True, False]
         """
-        return self.kind in ("trained", "layer")
+        return self.kind in ("trained", "layer", "corrector", "circuit")
 
     @property
     def control(self) -> bool:
@@ -109,7 +110,7 @@ def ladder(layout: Layout, layers: int, heads: int, seed: int = HEADS_SEED,
     Examples:
         >>> rungs = ladder(Layout(), layers=6, heads=8)
         >>> " ".join(r.name for r in rungs)
-        'E F F-alpha B C mlp-early heads-early heads-all layer A D P'
+        'E F F-alpha B C mlp-early heads-early heads-all layer H I J A D P'
         >>> [r.name for r in rungs if r.control]
         ['A', 'D', 'P']
         >>> rungs[5].sites
@@ -138,6 +139,7 @@ def ladder(layout: Layout, layers: int, heads: int, seed: int = HEADS_SEED,
             Rung("heads-early", "trained", sites=random_heads(early)),
             Rung("heads-all", "trained", sites=random_heads(range(layers))),
             Rung("layer", "layer", placements=tuple(range(layers))),
+            Rung("H", "table"), Rung("I", "corrector"), Rung("J", "circuit"),
             Rung("A", "trained", "A"), Rung("D", "trained", "D"),
             Rung("P", "trained", "B", placebo=True)]  # fmt: skip
 
@@ -189,7 +191,8 @@ def steps(rungs: list[Rung], ranks: tuple[int, ...], n_folds: int = 2,
          ('layer', 2, 0, 0), ('layer', 2, 0, 1)]
     """
     for rung in rungs:
-        rank_list = {"prefix": (None,), "closed": (*ranks, None), "layer": rung.placements}.get(
+        rank_list = {"prefix": (None,), "closed": (*ranks, None), "layer": rung.placements,
+                     "corrector": (None,), "table": (None,), "circuit": (None,)}.get(
             rung.kind, ranks)  # fmt: skip
         for rank in rank_list:
             for fold in range(n_folds):
@@ -213,13 +216,15 @@ def setting(rung: Rung, rank: int | None, gated: bool) -> str:
         ('B-r1-mu1', 'B-r4-gated')
         >>> setting(Rung("E", "prefix"), None, False), setting(Rung("F", "closed"), None, False)
         ('E', 'F-full')
-        >>> setting(Rung("layer", "layer"), 3, True)
-        'layer3-gated'
+        >>> setting(Rung("layer", "layer"), 3, True), setting(Rung("I", "corrector"), None, False)
+        ('layer3-gated', 'I-mu1')
     """
-    if rung.kind == "prefix":
+    if rung.kind in ("prefix", "table"):
         return rung.name
     if rung.kind == "layer":
         return f"{rung.name}{rank}-{'gated' if gated else 'mu1'}"
+    if rung.kind in ("corrector", "circuit"):
+        return f"{rung.name}-{'gated' if gated else 'mu1'}"
     if rung.kind == "closed":
         return f"{rung.name}-r{rank}" if rank is not None else f"{rung.name}-full"
     return f"{rung.name}-r{rank}-{'gated' if gated else 'mu1'}"
@@ -363,14 +368,24 @@ def train_rung(ctx: Context, rung: Rung, rank: int | None, fam: Family, mu: floa
         The fit.
     """
     from openinterpretability.fix.arms import Gentle, Site, fit_trained
+    from openinterpretability.fix.circuit import fit_circuit
     from openinterpretability.fix.closed_form import fit_closed_form
+    from openinterpretability.fix.gated import fit_gated
     from openinterpretability.fix.layer import fit_layer
+    from openinterpretability.fix.table import fit_table
 
     if rung.kind == "closed":
         return fit_closed_form(ctx.runner, fam, ctx.layout, ctx.batches, rank, rung.arm)
     if rung.kind == "layer":
         return fit_layer(ctx.runner, fam, rank, LAMBDA, ctx.steps, Gentle(mu, ctx.train),
                          replicate)  # fmt: skip
+    if rung.kind == "table":
+        return fit_table(ctx.runner, fam, ctx.layout, ctx.train)
+    if rung.kind == "corrector":
+        return fit_gated(ctx.runner, fam, ctx.train, LAMBDA, ctx.steps, Gentle(mu, ctx.train),
+                         replicate)  # fmt: skip
+    if rung.kind == "circuit":
+        return fit_circuit(ctx.runner, fam, LAMBDA, ctx.steps, Gentle(mu, ctx.train), replicate)
     chosen = [Site(t, h) for t, h in rung.sites] if rung.sites else None
     return fit_trained(ctx.runner, rung.arm, fam, ctx.layout, LAMBDA, rank, ctx.steps,
                        Gentle(mu, ctx.train), chosen, replicate)  # fmt: skip

@@ -111,8 +111,9 @@ class NewLayer:
         Returns:
             The new layer.
         """
+        own = (self.w1, self.b1, self.w2, self.b2)  # not parameters(): a subclass adds more
         self.w1, self.b1, self.w2, self.b2 = (t.detach().to(device).requires_grad_()
-                                              for t in self.parameters())  # fmt: skip
+                                              for t in own)  # fmt: skip
         return self
 
 
