@@ -106,6 +106,22 @@ def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_low
     assert [t.label for t in plan.standby] == ["L2/N1+", "L2/N5+"]  # each unit once
     assert plan.meter.meters == ["p1", "p2"] and plan.before == 0.2 and plan.target == 0.9
     assert kept == [("p1", [(2, 1, "positive")]), ("p2", [(2, 5, "positive")])]
+    assert [t.reserve_gain for t in plan.chosen] == [None, None]  # no reserves asked for
+    measured = []
+
+    def rest_gains(scorers, plan, rest):
+        measured.append((len(scorers), plan, [e.target for e in rest]))
+        return [-0.25]
+
+    monkeypatch.setattr("openinterpretability.explain_joint.rest_gains", rest_gains)
+    calls = iter(["p", "q"])
+    plan = explain_family.prepare_family(founds, asks, ("runner", "means"), tmp_path, 0.9,
+                                         reserves=True)  # fmt: skip
+    assert [(t.label, t.gain, t.reserve_gain) for t in plan.chosen] == [
+        ("L1/N3+", 0.2, None),
+        ("L1/N2+", 0.3, -0.25),
+    ]  # only the unpicked one (#12924)
+    assert measured == [(2, joint[1], ["L1/N2+"])]
 
 
 # The command, on the toy model.
@@ -149,6 +165,30 @@ def test_the_command_writes_the_joint_plan_to_the_priority_list(toy_runner, tmp_
     assert len(units) <= planned and None not in {u.gain for u in units}  # no reserves
     assert [u.rank for u in units] == [10 * (i + 1) for i in range(len(units))]
     assert f"Wrote {len(units)} units to {tmp_path / 'priorities'}/, ranks 10 and up." in out.output
+
+
+def test_the_command_writes_only_reserves_with_a_gain_that_is_not_negative(
+    toy_runner, tmp_path, monkeypatch
+):
+    from openinterpretability import explain_joint, priorities
+    from openinterpretability.cli import cli
+
+    seen = []
+    real = explain_joint.rest_gains
+
+    def rest_gains(scorers, plan, rest):
+        gains = real(scorers, plan, rest)
+        seen.extend(gains)
+        return gains
+
+    monkeypatch.setattr(explain_joint, "rest_gains", rest_gains)
+    args = _args(toy_runner, tmp_path, monkeypatch, "--write-priorities", "7005", "--reserve", "99")
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 0, out.output
+    reserves = [u for u in priorities.load(tmp_path / "priorities") if u.note.endswith("reserve")]
+    assert seen  # the toy plan leaves units out, and each one is measured (#12924)
+    assert [u.gain for u in reserves] == sorted((g for g in seen if g > -explain_joint.EPSILON),
+                                                reverse=True)  # fmt: skip
 
 
 @pytest.mark.parametrize("code", [0, 3])

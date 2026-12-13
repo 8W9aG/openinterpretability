@@ -288,7 +288,8 @@ def _plan_and_run(
     for ask, found in zip(asks, founds, strict=True):
         click.echo(f"{(found.coverage.get('coverage') or 0.0):.1%}  {ask.prompt}")
     stages.next("Planning the family's experiments jointly")
-    plan = prepare_family(founds, asks, (runner, means), wiki_dir, target, scorers=scorers)
+    plan = prepare_family(founds, asks, (runner, means), wiki_dir, target, scorers=scorers,
+                          reserves=bool(reserve))  # fmt: skip
     if run is None:
         click.echo("\n".join(f"  {t.label}  ({t.gain or 0.0:+.3f})" for t in plan.chosen[:20]))
         if priorities_issue is not None:

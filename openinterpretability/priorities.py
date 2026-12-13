@@ -323,8 +323,12 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: in
     """The poles and heads that a joint plan picked, in the plan's order, then ``reserve`` more.
 
     The plan gives a gain to each target that it picked. The targets after them, with no gain,
-    are reserves. The first ``reserve`` of them that are not in ``skip`` come after the plan's
-    units (#12288). Then the loops have units to draw while the next plan runs. Superpositions are
+    are reserves. A reserve's ``reserve_gain`` is its joint gain on top of the plan. Only a
+    reserve with a measured gain that is not negative is written (#12924). A unit that pushes
+    against the answer lowers the coverage when the loops verify it. The ``reserve`` reserves
+    with the best gain that are not in ``skip`` come after the plan's units (#12288). Each one
+    keeps its gain as its ``gain``.
+    Then the loops have units to draw while the next plan runs. Superpositions are
     left out: ``next`` draws neither them nor circuits from a unit's state. Each unit's rank is
     its place in the list; :func:`write` sets the final ranks.
 
@@ -347,25 +351,29 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: in
     ['a--b/L4/H7']
     """
     from openinterpretability.builder.explanation_pages import UNIT_PAGE
+    from openinterpretability.explain_joint import EPSILON
 
     out: list[PriorityUnit] = []
-    reserves: list[PriorityUnit] = []
+    reserves: list[tuple[float, PriorityUnit]] = []
     for t in chosen:
         found = UNIT_PAGE.match(t.slug)
         if found is None:  # a superposition
             continue
         if t.gain is None:  # a reserve that the plan left
-            if len(reserves) < reserve and t.slug not in skip:
+            gain = t.reserve_gain if reserve else None
+            if gain is not None and gain > -EPSILON and t.slug not in skip:
                 pole = found["pole"] or "head"
-                reserves.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),
-                                             index=int(found["unit"][1:]), pole=pole, rank=0,
-                                             issue=issue, note=f"{note}, reserve"))  # fmt: skip
+                reserves.append((gain, PriorityUnit(
+                    model=model, slug=t.slug, layer=int(found["layer"]),
+                    index=int(found["unit"][1:]), pole=pole, rank=0, gain=gain, issue=issue,
+                    note=f"{note}, reserve")))  # fmt: skip
             continue
         pole = found["pole"] or "head"
         out.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),
                                 index=int(found["unit"][1:]), pole=pole, rank=len(out),
                                 gain=t.gain, issue=issue, note=note))  # fmt: skip
-    return out + [r.model_copy(update={"rank": len(out) + i}) for i, r in enumerate(reserves)]
+    best = sorted(reserves, key=lambda r: -r[0])[:reserve]  # stable: plan order on ties
+    return out + [r.model_copy(update={"rank": len(out) + i}) for i, (_, r) in enumerate(best)]
 
 
 def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None):
