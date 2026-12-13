@@ -365,7 +365,8 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: in
                 pole = found["pole"] or "head"
                 reserves.append((gain, PriorityUnit(
                     model=model, slug=t.slug, layer=int(found["layer"]),
-                    index=int(found["unit"][1:]), pole=pole, rank=0, gain=gain, issue=issue,
+                    index=int(found["unit"][1:]), pole=pole, gain=gain, issue=issue,
+                    rank=0,  # pragma: no mutate, equivalent: the return line sets the rank
                     note=f"{note}, reserve")))  # fmt: skip
             continue
         pole = found["pole"] or "head"
