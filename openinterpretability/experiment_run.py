@@ -13,6 +13,7 @@ guesses a missing value.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import re
 import shlex
@@ -23,7 +24,14 @@ from openinterpretability import ask_mock_review
 from openinterpretability import experiment_loop as el
 from openinterpretability.agents import token_check
 from openinterpretability.ask_direct import direct_review
-from openinterpretability.ask_run_state import load_run, save_run
+from openinterpretability.ask_run_state import (
+    command_inputs,
+    command_output,
+    is_fresh,
+    load_run,
+    run_workdir,
+    save_run,
+)
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.lean_proposer import direct_answer
 
@@ -33,8 +41,6 @@ MODEL_LINE = "model: "  # the line that `ask` prints
 PLACEHOLDERS = {"neuron-proposer": ASKED_PROPOSER, "neuron-reviewer": ASKED_REVIEWER}
 # Answer file written for each prompt filename when resuming a stopped run (#9215).
 ASK_ANSWERS = {"ev.prompt.md": "ev.hypothesis.json", "review.prompt.md": "review.probes.json"}
-# Command flags whose output file proves the step finished on `--resume` (#9215).
-OUTPUT_FLAGS = ("--evidence-out", "--emit-prompt", "--out")
 ASK = "ask"
 CHECK_PROBES = "--check-probes"
 EMIT_PROMPT = "--emit-prompt"  # the `review` option that writes the reviewer's prompt
@@ -207,7 +213,12 @@ class Runner:
         if sub == [ASK]:
             self._ask(args)
             return
-        if self.resume and (out := _command_output(args)) is not None and out.is_file():
+        # Skip a resumable step only when its output is newer than this turn's inputs (#13323).
+        if (
+            self.resume
+            and (out := command_output(args)) is not None
+            and is_fresh(out, command_inputs(args))
+        ):
             el.say(f"resume: skipping finished step ({out})")
             return
         if sub == ["review"] and EMIT_PROMPT in args:
@@ -250,7 +261,11 @@ class Runner:
             el.LoopError: ``ask`` failed or printed no model.
         """
         agent = args[args.index("--agent") + 1]
-        if self.resume and (answer := _ask_answer(args)) is not None and answer.is_file():
+        if (
+            self.resume
+            and (answer := _ask_answer(args)) is not None
+            and is_fresh(answer, (Path(args[-1]),))
+        ):
             self._recover_model(agent, args)
             el.say(f"resume: keeping existing {answer}")
             return
@@ -413,21 +428,6 @@ def _digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else ""
 
 
-def _command_output(args: list[str]) -> Path | None:
-    """The output path that a command writes when resumable, or None (#9215).
-
-    Args:
-        args: Split command tokens.
-
-    Returns:
-        The path after ``--evidence-out``, ``--emit-prompt``, or ``--out``, or None.
-    """
-    for flag in OUTPUT_FLAGS:
-        if flag in args:
-            return Path(args[args.index(flag) + 1])
-    return None
-
-
 def _ask_answer(args: list[str]) -> Path | None:
     """The answer file written for an ``ask`` prompt when resumable, or None (#9215).
 
@@ -449,15 +449,18 @@ def resume_run(exchange_dir: Path, runner_obj: Runner | None = None) -> None:
         exchange_dir: The exchange directory holding ``run.json`` and prior artifacts.
         runner_obj: Optional :class:`Runner` (tests pass one with fakes).
     """
-    steps, models = load_run(exchange_dir)
+    resolved = exchange_dir.resolve()
+    steps, models = load_run(resolved)
+    workdir = run_workdir(resolved)
     run = runner_obj or Runner(
-        models=models, exchange_dir=exchange_dir, resume=True, direct=direct_answer
+        models=models, exchange_dir=resolved, resume=True, direct=direct_answer
     )
     if runner_obj is not None:
         run.models.update(models)
         run.resume = True
-        run.exchange_dir = exchange_dir
-    el.run_steps(steps, run)
+        run.exchange_dir = resolved
+    with contextlib.chdir(workdir) if workdir is not None else contextlib.nullcontext():
+        el.run_steps(steps, run)
 
 
 def step_providers(
