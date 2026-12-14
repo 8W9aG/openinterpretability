@@ -147,6 +147,41 @@ def test_pick_skips_an_issue_that_waits_on_an_answer(monkeypatch):
     assert best["number"] == 2 and others == []
 
 
+def test_an_issue_waits_until_the_day_of_its_newest_comment():  # #13327
+    wait = _comments("**Plan** (agent a)", "**Waiting until 2026-12-16** (agent a): the date")
+    day = lambda d, h=0: datetime(2026, 12, d, h, tzinfo=UTC)  # noqa: E731
+    assert next_issue.waiting(wait, day(15, 23)) and next_issue.waiting(wait, day(14))
+    assert not next_issue.waiting(wait, day(16)) and not next_issue.waiting(wait, day(17))
+    assert not next_issue.waiting([*wait, *_comments("Do it now.")], day(14))  # a reply ends it
+    assert not next_issue.waiting(_comments("**Waiting until 2026-13-01**"), day(14))
+    assert not next_issue.waiting([{"author": {"login": "x"}, "body": wait[1]["body"]}], day(14))
+    assert not next_issue.waiting([], day(14))
+
+
+@pytest.mark.parametrize(("body", "skipped"), [
+    ("**Waiting until 2999-01-01** (agent a)", True),
+    ("**Waiting until 2000-01-01** (agent a)", False),
+    ("**Question** which?", True),
+    ("**Progress** (agent a)", False),
+])  # fmt: skip
+def test_pick_skips_an_issue_that_waits_on_an_answer_or_a_later_day(monkeypatch, body, skipped):
+    monkeypatch.setattr(next_issue, "comments_of", lambda n: _comments(body) if n == "1" else [])
+    monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
+    best, others = next_issue.pick([_issue(1, "a"), _issue(2, "a")])
+    assert best["number"] == (2 if skipped else 1)
+
+
+def test_an_own_issue_that_waits_for_a_day_gives_the_next_pick(monkeypatch):  # #13327
+    wait = _comments("**Waiting until 2999-01-01** (agent a)")
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}}, comments={"6": wait})
+    result = next_issue.choose()
+    assert not result["resume"] and result["pick"]["number"] == 9
+    _own_setup(monkeypatch, {"6": {"state": "In Progress"}}, comments={"6": _comments(
+        "**Waiting until 2000-01-01** (agent a)")})  # fmt: skip
+    result = next_issue.choose()
+    assert result["resume"] == "own" and result["pick"]["number"] == 6
+
+
 def test_a_release_of_waiting_issues_falls_through_to_the_backlog(monkeypatch):
     release, backlog = [_issue(5, "pipe", "high")], [_issue(8, "site", "medium")]
     monkeypatch.setattr(next_issue, "next_milestone", lambda: "v9.9.9")
