@@ -118,25 +118,42 @@ The late units failed in two ways, so each got a second attempt on its own recor
 - **Rank 8 failed specificity.** Its proposer found that the unit is active on a text's first token alone, and most negatives start with an ordinary first token. Its earlier lookahead failure is gone.
 - **Second attempts select.** A unit got a second attempt because its first failed, and the proposer saw the failed probes. So 13 of 20 is a rate after two attempts, not a first-reading rate to set against the 30.2% of random units.
 
-## Does the explained set carry the signal together? (#6029)
+## Does the explained set carry the signal together? (#6029, #8826)
 
-The 13 VERIFIED neurons of the top 20 are explained one by one. Here we score them as one set, with the circuit's own test. The mean ablation, the 160 held-out pairs and the seed are the same as for the curve above. Run on 2026-12-03 with `scripts/sva_circuit.py --explained`. The rows are the `explained` rows of `sva-circuit.jsonl`. A rerun on the same pairs reproduced the curve's rows for the top 10 and top 20 to five decimals.
+The VERIFIED neurons of the circuit are explained one by one. Here we score them as one set, with the circuit's own test. The mean ablation, the 160 held-out pairs and the seed are the same as for the curve above. We score the set at three cuts of the audited top 100: the top 20, the top 50 and the top 100. Run on 2026-12-14 with `scripts/sva_circuit.py --explained`, after the neuron rows were refreshed on the same day. The rows are the `explained` rows of `sva-circuit.jsonl`, and each row names its cut in `audited`. A second run gave the same file, byte for byte.
 
-The explained set is ranks 1, 2, 3, 5, 10, 13, 14, 15, 16, 17, 18, 19 and 20. Six of them are in layer 0 and seven in layers 16–23. A neuron counts when any of its records is VERIFIED. Rank 13's VERIFIED pole is the negative one, and the ablation acts on the neuron, so on both poles.
+At each cut, the explained set is the neurons of that cut with a VERIFIED pole. A neuron counts when any of its records is VERIFIED. The ablation acts on the neuron, so on both poles. Ranks 6 and 13 verified on their negative poles. The sets that the explained set is compared with:
 
-| Set | Neurons | Faithfulness | Completeness |
-| --- | --- | --- | --- |
-| Explained (VERIFIED in the top 20) | 13 | 0.13 | 0.64 |
-| Top 13 by attribution | 13 | 0.08 | 0.57 |
-| Top 20 that are not VERIFIED | 7 | 0.03 | 0.75 |
-| Top 20 (from the curve) | 20 | 0.23 | 0.48 |
-| Random, matched by layer (10 seeds) | 13 | 0.00 (−0.0003 to 0.0005) | 1.00 (0.999 to 1.001) |
+- **Top by attribution:** the top neurons of the curve's ranking, as many as the explained set has.
+- **Not VERIFIED:** the neurons of the cut with no VERIFIED pole.
+- **Random, matched by layer:** 10 random sets with the same count per layer as the explained set, and none of its neurons.
 
-- **The explanations account for about a third of the signal by ablation, and an eighth on their own.** Mean-ablating the 13 explained neurons removes 36% of the metric (completeness 0.64). Kept alone, with every other neuron mean-ablated, they give 13% of it. The roughly 100 neurons that carry agreement (faithfulness 1.01 at N = 100) are mostly unexplained: the registry studied 20 of them.
-- **The explained set is real circuit, not chance.** Ten random sets with the same count per layer keep nothing (at most 0.05% of the metric) and remove nothing. Every template agrees: faithfulness per template is 0.11 (simple), 0.16 (across a prepositional phrase), 0.14 (across a relative clause) and 0.10 (within a relative clause).
-- **The explained set does as well as the top 13 by attribution.** Kept alone, it gives more of the metric (0.13 against 0.08). Ablated, it removes less (36% against 43%). The two sets share six neurons (ranks 1, 2, 3, 5, 10 and 13). So a VERIFIED explanation does not mark a weaker part of the circuit. Attribution measures each neuron alone, and the faithfulness of a set is not the sum of its neurons' attributions.
-- **The unexplained 7 carry less.** On their own they keep 3% and remove 25%. But the explained and unexplained sets are not additive. Kept together, the top 20 give 23%, more than 13% + 3%. Ablated together, they remove 52%, less than 36% + 25%. So the neurons depend on each other in the circuit, and partly stand in for each other.
-- **Limits.** One seed of pairs, as for the curve, so there is no interval over pairs. Only the random sets have a spread. The 13 are the neurons that verified after up to two attempts, so the set is not a random sample of explained neurons.
+| Cut | Set | Neurons | Faithfulness | Completeness |
+| --- | --- | --- | --- | --- |
+| Top 20 | Explained | 14 | 0.16 | 0.63 |
+| | Top 14 by attribution | 14 | 0.14 | 0.54 |
+| | Not VERIFIED | 6 | 0.02 | 0.76 |
+| | Whole cut (from the curve) | 20 | 0.23 | 0.48 |
+| | Random, matched by layer | 14 | 0.00 (−0.0005 to 0.0007) | 1.00 (0.999 to 1.001) |
+| Top 50 | Explained | 30 | 0.29 | 0.56 |
+| | Top 30 by attribution | 30 | 0.38 | 0.38 |
+| | Not VERIFIED | 20 | 0.04 | 0.69 |
+| | Whole cut (from the curve) | 50 | 0.52 | 0.32 |
+| | Random, matched by layer | 30 | 0.00 (−0.001 to 0.001) | 1.00 (0.998 to 1.002) |
+| Top 100 | Explained | 66 | 0.57 | 0.34 |
+| | Top 66 by attribution | 66 | 0.77 | 0.22 |
+| | Not VERIFIED | 34 | 0.07 | 0.66 |
+| | Whole cut (from the curve) | 100 | 1.01 | 0.14 |
+| | Random, matched by layer | 66 | 0.00 (−0.002 to 0.002) | 1.00 (0.996 to 1.006) |
+
+- **The explained share grows with the number of explained neurons.** With 14, 30 and 66 explained neurons, the set alone keeps 16%, 29% and 57% of the metric. Ablated, it removes 37%, 45% and 66%. So the 66 VERIFIED neurons of the top 100 carry more than half of the agreement signal by themselves, and two thirds of it by ablation.
+- **The explained set is real circuit, not chance.** At every cut, the 10 matched random sets keep at most 0.2% of the metric, and ablated they change it by at most 0.6%. Every template agrees. At the top 100, faithfulness per template is 0.50 (simple), 0.63 (across a prepositional phrase), 0.55 (across a relative clause) and 0.58 (within a relative clause).
+- **In the top 20, the explained set does as well as the top neurons by attribution.** It keeps more of the metric (0.16 against 0.14) and removes less (37% against 46%). The two sets share 8 of 14 neurons.
+- **At the wider cuts, the top neurons by attribution carry more.** At the top 50, the top 30 keep 38% against the explained set's 29%. At the top 100, the top 66 keep 77% against 57%, and remove 78% against 66%. The explained set shares 18 of 30 and 40 of 66 neurons with them. So the units that did not verify include some of the strongest neurons of the circuit. Kept alone, these units carry little (2%, 4% and 7%). Their effect shows only together with the rest of the circuit.
+- **The sets are not additive.** At the top 100, the explained 66 keep 57% and the other 34 keep 7%, but together they keep 101%. Ablated, they remove 66% and 34%, but together 87%. So the neurons depend on each other in the circuit, and partly stand in for each other. The same is true at the top 20 and the top 50.
+- **The explained set spreads over the layers.** In the top 100, it has 14 neurons in layer 0, 15 in layers 1–15 and 37 in layers 16–23.
+- **Changes from the run of 2026-12-03.** That run scored the top 20 only, with 13 VERIFIED neurons: faithfulness 0.13 and completeness 0.64. Rank 6 has verified since then, on its negative pole, so the top-20 set now has 14 neurons. Its rows are replaced.
+- **Limits.** One seed of pairs, as for the curve, so there is no interval over pairs. Only the random sets have a spread. The VERIFIED units are the ones that verified after up to several attempts, so the explained set is not a random sample of the circuit. A unit that was not VERIFIED can still have a correct explanation that failed a gate.
 
 ## Audits of ranks 21–100 (#6011)
 
@@ -201,6 +218,6 @@ Ranks 21–25 were the first five audited under protocol 0.10 on the shared week
 
 - Audit the circuit's top neurons with the registry's protocol, as targeted draws (#3656, done above).
 - Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011, done above).
-- Score the VERIFIED set together (#6029, done above). After #6011, raise `AUDITED` in `scripts/sva_circuit.py` to the audited ranks, and run `--refresh` and `--explained` again, to see how the share grows with more explained neurons.
+- Score the VERIFIED set together (#6029), and again over the audited top 100 (#8826), both done above.
 - Use the circuit as the ground truth for grammatical number as a labelled concept (#3224).
 - Repeat with RelP once #3582 has it.

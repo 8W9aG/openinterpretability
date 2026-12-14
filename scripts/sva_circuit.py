@@ -26,11 +26,12 @@ With ``--refresh``, it does only step 4. It reads the curve rows and the neuron 
 from ``--out``, recomputes the registry columns from the parquet and rewrites ``--out``.
 It does not load the model. Use it after new audits of the circuit's neurons (#3656).
 
-With ``--explained``, it scores the explained set (#6029): the top-20 neurons that have a
-VERIFIED pole in the neuron rows of ``--out``. It scores the set together, with the same
-held-out pairs as the curve. It compares the set with three others. The first is the
-top neurons by attribution, as many as the set has. The second is the top-20 neurons that
-are not VERIFIED. The third is random sets matched by layer. It replaces the ``explained``
+With ``--explained``, it scores the explained set (#6029) at each cut of :data:`AUDITED`
+(#8826): the top-N neurons that have a VERIFIED pole in the neuron rows of ``--out``. It
+scores the set together, with the same held-out pairs as the curve. It compares the set
+with three others. The first is the top neurons by attribution, as many as the set has.
+The second is the top-N neurons that are not VERIFIED. The third is random sets matched
+by layer. Each row names its cut in ``audited``. It replaces the ``explained``
 rows of ``--out`` and keeps the other rows. Run ``--refresh`` first, so that the neuron rows
 have the latest verdicts.
 """
@@ -48,8 +49,9 @@ import torch
 from openinterpretability.agreement import TEMPLATES, pairs
 
 SIZES = (10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
-# The circuit's top neurons that were audited as targeted draws (#3656).
-AUDITED = 20
+# The cuts of the circuit's top neurons that were audited as targeted draws: ranks 1–20
+# (#3656) and 21–100 (#6011). ``--explained`` scores the explained set at each cut (#8826).
+AUDITED = (20, 50, 100)
 # The number of random sets, matched by layer, that the explained set is compared with.
 MATCHED_SEEDS = 10
 # Words that would mark an explanation as being about grammatical number or agreement.
@@ -344,18 +346,19 @@ def build_tasks(runner, train: int, held_out: int, seed: int):
     return train_tasks, test_tasks
 
 
-def explained_sets(neurons: list[dict]) -> dict[str, list[tuple[int, int]]]:
+def explained_sets(neurons: list[dict], cut: int) -> dict[str, list[tuple[int, int]]]:
     """The sets to score from the neuron rows, as (layer, neuron) lists.
 
-    ``explained`` is the top-:data:`AUDITED` neurons with a VERIFIED pole.
+    ``explained`` is the top-``cut`` neurons with a VERIFIED pole.
     ``top`` is the same number of neurons with the largest attribution.
-    ``unexplained`` is the top-:data:`AUDITED` neurons with no VERIFIED pole.
+    ``unexplained`` is the top-``cut`` neurons with no VERIFIED pole.
 
     Args:
         neurons: The ``neuron`` rows of ``--out``, in any order.
+        cut: The number of top neurons to take, one of :data:`AUDITED`.
     """
     ranked = sorted(neurons, key=lambda r: r["rank"])
-    audited = ranked[:AUDITED]
+    audited = ranked[:cut]
     explained = [(r["layer"], r["neuron_idx"]) for r in audited if r["verified_poles"]]
     return {
         "explained": explained,
@@ -383,7 +386,7 @@ def matched_random(
 
 
 def explained_rows(runner, train_tasks, test_tasks, neurons: list[dict]) -> list[dict]:
-    """The scores of each set of :func:`explained_sets`, and of the matched random sets.
+    """Per cut of :data:`AUDITED`, the rows of :func:`cut_rows`, in the order of the cuts.
 
     Args:
         runner: The model runner.
@@ -392,27 +395,41 @@ def explained_rows(runner, train_tasks, test_tasks, neurons: list[dict]) -> list
         neurons: The ``neuron`` rows of ``--out``.
     """
     means = mean_activations(runner, train_tasks)
-    sets = explained_sets(neurons)
+    return [row for cut in AUDITED for row in cut_rows(runner, test_tasks, means, neurons, cut)]
+
+
+def cut_rows(runner, test_tasks, means, neurons: list[dict], cut: int) -> list[dict]:
+    """The scores of each set of :func:`explained_sets` at ``cut``, and of matched random sets.
+
+    Args:
+        runner: The model runner.
+        test_tasks: Per template, the held-out task, for the scores.
+        means: Per template, the mean activations for the ablation.
+        neurons: The ``neuron`` rows of ``--out``.
+        cut: The number of top neurons that the sets come from.
+    """
+    sets = explained_sets(neurons, cut)
     rows = []
     for name, chosen in sets.items():
-        row = {"table": "explained", "basis": name, "size": len(chosen),
+        row = {"table": "explained", "audited": cut, "basis": name, "size": len(chosen),
                "neurons": [list(n) for n in chosen]}  # fmt: skip
         rows.append(row | scores(runner, test_tasks, means, chosen))
-        click.echo(f"{name} ({len(chosen)}): faithfulness {rows[-1]['faithfulness']:.3f}, "
+        click.echo(f"top {cut}, {name} ({len(chosen)}): "
+                   f"faithfulness {rows[-1]['faithfulness']:.3f}, "
                    f"completeness {rows[-1]['completeness']:.3f}")  # fmt: skip
     width = {layer: runner.mlp_width(layer) for layer in range(runner.n_layers)}
     rand = [
         scores(runner, test_tasks, means, matched_random(sets["explained"], width, s))
         for s in range(MATCHED_SEEDS)
     ]
-    row = {"table": "explained", "basis": "matched_random", "size": len(sets["explained"]),
-           "seeds": MATCHED_SEEDS}  # fmt: skip
+    row = {"table": "explained", "audited": cut, "basis": "matched_random",
+           "size": len(sets["explained"]), "seeds": MATCHED_SEEDS}  # fmt: skip
     for key in ("faithfulness", "completeness"):
         values = [r[key] for r in rand]
         row |= {key: sum(values) / len(values), f"{key}_min": min(values),
                 f"{key}_max": max(values)}  # fmt: skip
     rows.append(row)
-    click.echo(f"matched random: faithfulness {row['faithfulness']:.3f} "
+    click.echo(f"top {cut}, matched random: faithfulness {row['faithfulness']:.3f} "
                f"({row['faithfulness_min']:.3f}–{row['faithfulness_max']:.3f})")  # fmt: skip
     return rows
 
