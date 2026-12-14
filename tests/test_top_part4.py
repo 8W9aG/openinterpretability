@@ -399,6 +399,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         compiler,
         concept_map_view,
         explanation_pages,
+        fix_pages,
         head_sister_view,
         model_facts,
         slim,
@@ -479,6 +480,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
     monkeypatch.setattr(draws, "load_stops", lambda w: ("stops", w))
     monkeypatch.setattr(errata, "load_errata", lambda w: ("errata", w))
     monkeypatch.setattr(explanation_pages, "load_views", lambda w, st: ("exps", w, st))
+    monkeypatch.setattr(fix_pages, "load_fixes", lambda w: ("fixes", w))
     monkeypatch.setattr(
         circuit_units,
         "load_circuit_data",
@@ -491,6 +493,7 @@ def test_cli_build_options_helpers_and_command(tmp_path, monkeypatch):
         "stops": ("stops", wdir),
         "errata": ("errata", wdir),
         "explanations": ("exps", wdir, {"s": 1}),
+        "fixes": ("fixes", wdir),
         "circuits": ("circs", wdir, circuit_sisters.DEFAULT_PATH),
         "concept_map": ("maps", concept_map.MAPS_DIR),
     }

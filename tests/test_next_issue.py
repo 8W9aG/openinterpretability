@@ -4,6 +4,7 @@ import importlib.util
 import sys
 import time
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -235,7 +236,7 @@ def test_answered_issues_carry_the_time_of_the_reply(monkeypatch):
     assert issue["answer"] == "1" and issue["reply_at"] == "20261125T080102Z"
 
 
-def _own_setup(monkeypatch, states, comments=None, mentions=""):
+def _own_setup(monkeypatch, states, comments=None, mentions="", prs=None):
     """A release with one new candidate, 9, and this agent's claims on 5 and 6 (#7221)."""
     monkeypatch.setattr(next_issue, "next_milestone", lambda: "v9.9.9")
     monkeypatch.setattr(next_issue, "linear_states", lambda: states)
@@ -243,6 +244,7 @@ def _own_setup(monkeypatch, states, comments=None, mentions=""):
     monkeypatch.setattr(next_issue, "own_claims", lambda: [5, 6])
     monkeypatch.setattr(next_issue, "open_pr_mentions", lambda repo, maintainer: mentions)
     monkeypatch.setattr(next_issue, "comments_of", lambda n: (comments or {}).get(n, []))
+    monkeypatch.setattr(next_issue, "prs_of", lambda n: (prs or {}).get(n, []))
     monkeypatch.setattr(next_issue.issue_state, "eligibility", lambda n: (True, ""))
     monkeypatch.setattr(next_issue, "answered", lambda states: [])
 
@@ -366,6 +368,30 @@ def test_a_lapsed_claim_with_an_open_pr_or_a_question_is_not_offered(monkeypatch
     assert next_issue.lapsed_claims(states) == [5, 7]
     result = next_issue.choose()
     assert not result["resume"] and result["pick"]["number"] == 9
+
+
+def test_a_recent_pr_for_the_issue_keeps_its_claim_from_lapsing(monkeypatch):  # #12477
+    states = {"5": {"state": "In Progress"}, "7": {"state": "In Progress"}}
+    asked = []
+    now = time.time()
+    iso = lambda hours_ago: datetime.fromtimestamp(now - hours_ago * 3600, UTC).isoformat()  # noqa: E731
+    _own_setup(monkeypatch, states, prs={"5": [iso(2)], "7": [iso(30)]})
+    prs_of = next_issue.prs_of
+    monkeypatch.setattr(next_issue, "prs_of", lambda n: asked.append(n) or prs_of(n))
+    ages = {5: 30, 7: 30, 8: 1}
+    monkeypatch.setattr(next_issue, "issue_claims", lambda: {
+        n: {f"issue-{n}": ("sha", _claim_message(n, "agent-x", h))}
+        for n, h in ages.items()})  # fmt: skip
+    states["8"] = {"state": "In Progress"}
+    assert next_issue.lapsed_claims(states) == [7]  # 5 had a PR 2 hours ago, 7 only 30
+    assert sorted(asked) == ["5", "7"]  # 8 still holds by its claim, so GitHub is not asked
+
+
+def test_prs_of_asks_for_the_maintainers_prs_in_the_repository(monkeypatch):  # #12477
+    calls = []
+    monkeypatch.setattr(next_issue, "pr_activity", lambda *a: calls.append(a) or ["T"])
+    assert next_issue.prs_of("7") == ["T"]
+    assert calls == [(next_issue.issue_state.REPO, "7", next_issue.issue_state.MAINTAINER)]
 
 
 def test_main_prints_a_lapsed_claim_with_its_claim_command(monkeypatch, capsys):  # #9630

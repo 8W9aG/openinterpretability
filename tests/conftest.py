@@ -299,6 +299,31 @@ def _any_review_policy(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_head_wait(monkeypatch):
+    """Mark PRs ready at once: a fake ``gh`` never shows the pushed head (#11406).
+
+    Without this, each test that lands a PR waits a minute. The tests of ``mark_ready``
+    set their own wait.
+    """
+    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.HEAD_WAIT_SECONDS", 0)
+
+
+@pytest.fixture(autouse=True)
+def _no_unit_rest(monkeypatch):
+    """Record a failed unit's lock instead of pushing it to origin (#12273).
+
+    ``rest_unit`` pushes a lock branch. A test that fails a draw must not push one. The
+    tests of ``rest_unit`` call the function that they saved before this fixture ran. A test
+    that asks for this fixture gets the list of the keys and errors that were locked.
+    """
+    rested: list[tuple[str, BaseException]] = []
+    rest = lambda key, exc: rested.append((key, exc))  # noqa: E731
+    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.rest_unit", rest)
+    monkeypatch.setattr("openinterpretability.experiment_loop.rest_unit", rest)
+    return rested
+
+
+@pytest.fixture(autouse=True)
 def _outside_claude_code(monkeypatch):
     """Run every test as outside Claude Code, which sets CLAUDECODE=1 for its shells (#5831).
 

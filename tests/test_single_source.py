@@ -24,6 +24,7 @@ from openinterpretability.core.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     PROTOCOL_VERSION,
+    UNCONFIRMED,
     ReviewPolicy,
     VerdictStatus,
 )
@@ -46,7 +47,9 @@ _SPEC.loader.exec_module(check_line_limit)
 
 
 def test_site_statuses_are_the_verdicts_plus_contested_and_stopped():
-    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {"CONTESTED", STOPPED}
+    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {
+        "CONTESTED", UNCONFIRMED, STOPPED
+    }  # fmt: skip
     assert MAP_STATUSES[-1] == STOPPED  # any verdict in a cell wins over a stopped scan
     assert tuple(STATUS_FILL) == tuple(STATUS_BADGE) == MAP_STATUSES
 

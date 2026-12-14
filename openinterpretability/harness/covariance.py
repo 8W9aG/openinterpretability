@@ -24,6 +24,7 @@ import torch.nn.functional as F
 from openinterpretability.core.schemas import CorrelatedNeuron, JointAblation, Pole
 from openinterpretability.core.stats import spearman_columns
 from openinterpretability.harness.hooks import Inputs, NeuronHookRunner, isolate_pole
+from openinterpretability.harness.joint_contrast import _KL_BLOCK, Contrast
 
 
 class CovarianceAccumulator:
@@ -335,23 +336,29 @@ def joint_ablation(
     }
     if len(partners):
         fns["partners"] = _ablation_hook(neuron_idx, pole, partner_idx, means, False, True)
-    kl = _kl_means(runner, encoded, fns, layer)
+    kl, contrast = _kl_means(runner, encoded, fns, layer)
     kl_single, kl_partners, kl_joint = kl["single"], kl.get("partners", 0.0), kl["joint"]
     ratio = (kl_joint - kl_partners) / kl_single if kl_single > 1e-9 else None
+    interaction, additive = (None, None) if ratio is None else contrast.shares()
     return JointAblation(
         partners=list(partners),
         kl_single=round(kl_single, 9),
         kl_partners=round(kl_partners, 9),
         kl_joint=round(kl_joint, 9),
         redundancy_ratio=None if ratio is None else round(ratio, 6),
+        interaction=None if interaction is None else round(interaction, 6),
+        additive_ratio=None if additive is None else round(additive, 6),
     )
 
 
 @torch.no_grad()
 def _kl_means(
     runner: NeuronHookRunner, encoded: Sequence[dict], fns: dict[str, Callable], layer: int
-) -> dict[str, float]:
+) -> tuple[dict[str, float], Contrast]:
     """Mean KL(clean ‖ ablated) per token over every prompt, for each ablation in ``fns``.
+
+    It also returns the four-point contrast of the same runs. Its sums stay zero when
+    ``fns`` doesn't hold all three corners of :class:`Contrast`.
 
     Each prompt's clean distribution is computed once and reused for every ablation. A
     streamed model runs the clean prompt and its ablations as rows of fewer passes
@@ -370,14 +377,16 @@ def _kl_means(
 
     variants: list[str | None] = [None, *fns]  # None is the clean run, so it comes first
 
-    def prompt_kls(enc: dict) -> tuple[dict[str, float], int]:
-        """One prompt's summed KL per ablation, and its token count.
+    with_contrast = set(Contrast.CORNERS) <= set(fns)
+
+    def prompt_kls(enc: dict) -> tuple[dict[str, float], int, Contrast]:
+        """One prompt's summed KL per ablation, its token count and its contrast.
 
         Args:
             enc: Single pre-encoded prompt dictionary.
         """
         rows = stream_rows(runner, enc["input_ids"].shape[1], 1, logits=True)
-        sums, clean, tokens = dict.fromkeys(fns, 0.0), None, 0
+        sums, clean, tokens, contrast = dict.fromkeys(fns, 0.0), None, 0, Contrast()
         for start in range(0, len(variants), rows):
             chunk = variants[start : start + rows]
             log_probs = _variant_log_probs(runner, enc, chunk, fns, layer)
@@ -386,13 +395,19 @@ def _kl_means(
                     clean, tokens = row, row.shape[0]
                 else:
                     sums[name] += _kl_sum(row, clean)
-        return sums, tokens
+                    if with_contrast:
+                        contrast.add(name, row, clean)
+        return sums, tokens, contrast
 
     longest = max(e["input_ids"].shape[1] for e in encoded)
     per_prompt = map_layer_major(runner, prompt_kls, encoded, tokens=longest)
-    tokens = sum(n for _, n in per_prompt)
-    totals = {name: sum(sums[name] for sums, _ in per_prompt) for name in fns}
-    return {name: max(0.0, total / max(tokens, 1)) for name, total in totals.items()}
+    tokens = sum(n for _, n, _ in per_prompt)
+    totals = {name: sum(sums[name] for sums, _, _ in per_prompt) for name in fns}
+    contrast = Contrast()
+    for _, _, one in per_prompt:
+        contrast.merge(one)
+    kls = {name: max(0.0, total / max(tokens, 1)) for name, total in totals.items()}
+    return kls, contrast
 
 
 def _variant_log_probs(runner, enc: dict, chunk, fns: dict[str, Callable], layer: int):
@@ -422,11 +437,6 @@ def _variant_log_probs(runner, enc: dict, chunk, fns: dict[str, Callable], layer
     ablates = any(name is not None for name in chunk)
     logits = runner.run_with_interventions(batch, {layer: per_row} if ablates else None)
     return list(_log_probs(logits))
-
-
-# Positions per block in the log-softmax and the KL. A block of 64 is 39 MB at
-# Qwen2.5's 151,936 tokens. Whole, each step made a copy of the prompt's logits.
-_KL_BLOCK = 64
 
 
 def _log_probs(logits: torch.Tensor) -> torch.Tensor:

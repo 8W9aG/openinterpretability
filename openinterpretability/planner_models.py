@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from openinterpretability.core.identifiers import NeuronIdentifier, model_slug
@@ -127,14 +127,15 @@ def model_coverage(
     claims: Sequence[str],
     dead: Iterable[ComponentIdentifier] = (),
     stopped: Iterable[ComponentIdentifier] = (),
+    unconfirmed: Collection[str] = (),
 ) -> dict[str, ModelCoverage]:
     """Coverage of each model in ``pool``.
 
     ``records`` are the latest record of each pole. A neuron is verified when one of
-    them is VERIFIED. A pole in ``dead`` (proven dead by the weights) also counts. A pole
-    in ``stopped`` (a scan stopped on it: dead or default-on) counts as covered. The
-    size comes from the records (``model_num_layers × model_mlp_width``), else from the
-    model's cached ``config.json``.
+    them is VERIFIED, and its pole is not in ``unconfirmed`` (#10730). A pole in ``dead``
+    (proven dead by the weights) also counts. A pole in ``stopped`` (a scan stopped on it:
+    dead or default-on) counts as covered. The size comes from the records
+    (``model_num_layers × model_mlp_width``), else from the model's cached ``config.json``.
 
     Args:
         pool: Model identifiers to compute coverage for.
@@ -142,6 +143,8 @@ def model_coverage(
         claims: Texts and claim keys of open PRs and branches that count as covered.
         dead: Identifiers of poles proven dead by their weights, counted as verified.
         stopped: Identifiers of units whose scans stopped, counted as covered.
+        unconfirmed: Slugs of poles whose standing is UNCONFIRMED: one probe set passed, and
+            the confirmation review is still to come. They count as covered, not verified.
     """
     neurons: dict[str, set[tuple[int, int]]] = {m: set() for m in pool}
     verified: dict[str, set[tuple[int, int]]] = {m: set() for m in pool}
@@ -151,7 +154,7 @@ def model_coverage(
         if ident.model_name not in neurons or not isinstance(ident, NeuronIdentifier):
             continue
         neurons[ident.model_name].add((ident.layer, ident.neuron_idx))
-        if record.verdict.status == "VERIFIED":
+        if record.verdict.status == "VERIFIED" and ident.slug not in unconfirmed:
             verified[ident.model_name].add((ident.layer, ident.neuron_idx))
         if sub.model_num_layers and sub.model_mlp_width:
             dims[ident.model_name] = (sub.model_num_layers, sub.model_mlp_width)

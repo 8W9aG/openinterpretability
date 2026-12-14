@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability import experiment_loop as el
+from openinterpretability import experiment_loop_helpers as helpers
 from openinterpretability import explanation_targets as et
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, stops_dir
 from openinterpretability.planner import Candidate, Plan
@@ -70,6 +71,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.undo()
 
     # reset, pr_url, new_files, post, delete_branch, land: exact sh() arguments.
+    monkeypatch.setattr(helpers, "HEAD_WAIT_SECONDS", 0)  # undo() dropped conftest's (#11406)
     sh_calls = []
 
     def spy_sh(args, check=True, timeout=None):

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{# The Fixes index (#13182, builder/fix_pages.py): the newest version of each fix, by model. #}
+
+{% block title %}Fixes · {{ site_title }}{% endblock %}
+
+{% block content %}
+<nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / Fixes</nav>
+<h1 class="text-2xl font-semibold">Fixes</h1>
+<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">A fix repairs one family of failures of a model with a patch. <code class="font-mono">open-interpretability fix plan</code> fits a ladder of patches. Then it measures how many unseen failures each one fixes (generality) and how much each one changes the model on ordinary text (interference), and chooses one. A fix is a draft until each unit in its footprint is studied and kept. Then it is fixed.</p>
+{% for model_name, fixes in groups.items() %}
+<h2 class="mb-2 mt-8 text-lg font-semibold"><span class="font-mono">{{ model_name }}</span></h2>
+<div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Newest</th><th class="px-3 py-2">Failure → right answer</th><th class="px-3 py-2">Chosen</th><th class="px-3 py-2 text-right">Generality</th><th class="px-3 py-2 text-right">Interference</th><th class="px-3 py-2">Status</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for f in fixes %}
+{% set ex = f.record.problem.example %}{% set c = f.chosen_point %}
+<tr class="align-top">
+  <td class="whitespace-nowrap px-3 py-2 font-mono text-xs"><time datetime="{{ f.record.written.isoformat() }}">{{ f.record.written.strftime("%Y-%m-%d") }}</time></td>
+  <td class="px-3 py-2"><a class="text-brand-700 underline underline-offset-2 dark:text-brand-400" href="{{ root }}{{ f.href }}">{{ ex.prompt | truncate(80) }} → <span class="font-mono">{{ ex.right }}</span></a></td>
+  <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{{ f.record.plan.chosen or "none" }}</td>
+  <td class="px-3 py-2 text-right font-mono tabular-nums">{{ c.generality | pct_fine if c else "—" }}</td>
+  <td class="px-3 py-2 text-right font-mono tabular-nums">{{ c.interference | num(3) if c else "—" }}</td>
+  <td class="px-3 py-2 text-xs">{{ f.record.status }}</td>
+</tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+{% endblock %}

@@ -78,7 +78,7 @@ def test_the_notes_tell_the_driver_what_to_record():
         "uv run open-interpretability ask --provider muse --agent neuron-reviewer "
         "ex/review.prompt.md"
     )
-    assert both.title.startswith("Have muse review: its own Claude Code session answers ex/")
+    assert both.title.startswith("Have muse review: `ask` answers ex/")
     assert _parallel_review_and_judges("ex", "muse").note == (
         "Run `ask` in the background and start both judges in the same turn. "
         "Record the model that `ask` prints as the reviewer."
@@ -125,7 +125,7 @@ def test_every_review_path_shows_the_reviewer_its_tokens():
                     if s.title.startswith("Show the reviewer"))  # fmt: skip
         assert check in step.commands[0] and step.commands[1].endswith(ask)
         assert step.note.startswith("A new muse session answers ex/k/review.check.prompt.md; ")
-        assert "SendMessage" not in step.note and "(at most 3 rounds)." in step.note
+        assert "SendMessage" not in step.note and "Run it once" in step.note
 
 
 def test_each_review_path_prints_exactly_its_steps():

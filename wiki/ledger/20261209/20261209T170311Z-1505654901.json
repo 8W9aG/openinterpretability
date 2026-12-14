@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-09T17:03:11Z","seed":1505654901,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L4/N116-positive","record":null,"audit":"--model EleutherAI/pythia-70m --layer 4 --neuron 116 --pole positive --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

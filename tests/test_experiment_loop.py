@@ -16,6 +16,7 @@ from click.testing import CliRunner
 
 from openinterpretability import draw_steps, runner_cache
 from openinterpretability import experiment_loop as el
+from openinterpretability import experiment_loop_helpers as helpers
 from openinterpretability.planner import Candidate, Plan
 from openinterpretability.revision import previous_attempt
 
@@ -237,6 +238,14 @@ def test_reset_keeps_a_branch_that_another_worktree_has(repo):
     assert "experiment/taken" in left and "experiment/old" not in left
 
 
+def test_reset_forgets_the_evidence_branches(repo, monkeypatch):
+    # A slot runs for hours: each draw must see the blobs pushed since the last (#12273).
+    forgot = []
+    monkeypatch.setattr(el, "forget_branches", lambda: forgot.append(True))
+    el.reset()
+    assert forgot == [True]
+
+
 def test_merge_blockers():
     record = "wiki/experiments/m/L1/N2-positive/1.json"
     view = {"files": [{"path": record}]}
@@ -341,14 +350,15 @@ def test_a_draft_pr_is_marked_ready_and_left_for_auto_merge(monkeypatch, capsys)
     calls = []
 
     def sh(args, check=True, timeout=None):
-        calls.append(args[:3])
+        calls.append(args)
         if args[:3] == ["gh", "pr", "view"]:
             return json.dumps({"state": "OPEN", "isDraft": True, "files": []})
         return "ADMIN" if args[:3] == ["gh", "repo", "view"] else ""
 
     monkeypatch.setattr(el, "sh", sh)
     assert el.land(URL) is False
-    assert ["gh", "pr", "ready"] in calls and ["gh", "pr", "merge"] not in calls
+    assert ["gh", "pr", "ready", URL] in calls
+    assert not [args for args in calls if args[:3] == ["gh", "pr", "merge"]]
     assert "left for auto-merge" in capsys.readouterr().out
 
 
@@ -802,3 +812,149 @@ def test_openinterpretability_forwards_model_commands_to_shared_worker(tmp_path,
     monkeypatch.setattr(model_worker, "forward", lambda p, a: forwarded.append((p, a)) or 0)
     el.openinterpretability(["wiki"])
     assert forwarded == [] and local[-1] == ["wiki"]
+
+
+def _ready_calls(monkeypatch, heads):
+    """Run ``mark_ready`` with a fake ``gh`` that shows ``heads`` in turn; return the calls."""
+    calls, sleeps = [], []
+    shown = iter(heads)
+
+    def sh(args, check=True, timeout=None):
+        calls.append(args)
+        if args[:3] == ["git", "rev-parse", "HEAD"]:
+            return "new"
+        return next(shown) if args[:3] == ["gh", "pr", "view"] else ""
+
+    monkeypatch.setattr(el, "sh", sh)
+    monkeypatch.setattr(helpers, "HEAD_WAIT_SECONDS", 9)
+    monkeypatch.setattr(helpers.time, "sleep", sleeps.append)
+    return calls, sleeps
+
+
+def test_mark_ready_waits_until_github_shows_the_pushed_head(monkeypatch):
+    calls, sleeps = _ready_calls(monkeypatch, ["old", "new"])
+    el.mark_ready(URL)
+    view = ["gh", "pr", "view", URL, "--json", "headRefOid", "-q", ".headRefOid"]
+    assert calls == [["git", "rev-parse", "HEAD"], view, view, ["gh", "pr", "ready", URL]]
+    assert sleeps == [helpers.HEAD_POLL_SECONDS]
+
+
+def test_mark_ready_gives_up_waiting_and_marks_the_pr_ready_anyway(monkeypatch):
+    calls, sleeps = _ready_calls(monkeypatch, ["old"] * 3)
+    el.mark_ready()
+    assert sleeps == [helpers.HEAD_POLL_SECONDS] * 3
+    assert calls[-1] == ["gh", "pr", "ready"]
+    assert calls.count(["gh", "pr", "view", "--json", "headRefOid", "-q", ".headRefOid"]) == 3
+
+
+def test_a_network_failure_waits_and_counts_no_failure(tmp_path, capsys):
+    from openinterpretability.rate_limits import NETWORK_BACKOFF_MINUTES
+
+    slept = []
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=slept.append)
+    exc = el.LoopError("`git fetch origin` failed: and the repository exists.")
+    for _ in NETWORK_BACKOFF_MINUTES:
+        assert loop._failed(exc, tmp_path / "x.log") is None
+    assert slept == [m * 60 for m in NETWORK_BACKOFF_MINUTES] and loop.failures == 0
+    assert loop._failed(exc, tmp_path / "x.log") == 1  # every wait used: the loop stops
+    out = capsys.readouterr().out
+    assert f"No network; waiting 1 min ({tmp_path / 'x.log'})" in out
+    assert f"RESULT: none no network after 5 waits ({tmp_path / 'x.log'})" in out
+
+
+def test_a_rate_limit_names_its_log(tmp_path, capsys):
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: None)
+    assert loop._failed(el.LoopError("HTTP 429"), tmp_path / "y.log") is None
+    assert f"Rate limited; waiting 1 min ({tmp_path / 'y.log'})" in capsys.readouterr().out
+
+
+def test_a_network_error_is_found_in_an_implicit_cause():
+    from openinterpretability.rate_limits import is_network_error
+
+    try:
+        try:
+            raise OSError("ssh: connect to host github.com port 22: Connection refused")
+        except OSError:
+            raise el.LoopError("`git fetch origin` failed")  # noqa: B904 - chained implicitly
+    except el.LoopError as exc:
+        chained = exc
+    assert is_network_error(chained)
+
+
+def _stale_record_error():
+    from pydantic import BaseModel, ConfigDict
+
+    class AuditRecord(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    try:
+        try:
+            AuditRecord(joint_ablation_interaction=0.1)
+        except ValueError:
+            raise el.LoopError("the draw failed")  # noqa: B904 - chained implicitly
+    except el.LoopError as exc:
+        return exc
+
+
+def test_records_that_need_newer_code_stop_the_loop_at_once(tmp_path, capsys):
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: pytest.fail("waited"))
+    assert loop._failed(_stale_record_error(), tmp_path / "z.log") == 1  # #12374
+    assert loop.failures == 0
+    out = capsys.readouterr().out
+    assert f"RESULT: none {helpers.STALE_CODE} ({tmp_path / 'z.log'})" in out
+
+
+def test_a_session_that_ran_nothing_gives_its_attempt_back(tmp_path):
+    returned = []
+    plan_next = SimpleNamespace(unstart=returned.append)
+    loop = el.Loop(el.Options("p", "r"), tmp_path, plan_next=plan_next, sleep=lambda s: None)
+    exc = el.LoopError("no answer")
+    exc.nothing_ran = "m/L0/N1-positive"
+    loop._failed(exc, tmp_path / "z.log")
+    assert returned == ["m/L0/N1-positive"]  # #6066
+
+
+def test_a_stopping_or_failed_loop_flushes_its_result_line(tmp_path, monkeypatch):
+    flushes = []
+    out = SimpleNamespace(write=lambda text: None, flush=lambda: flushes.append(True))
+    monkeypatch.setattr("sys.stdout", out)
+    loop = el.Loop(el.Options("p", "r"), tmp_path, sleep=lambda s: None)
+    loop._failed(_stale_record_error(), tmp_path / "z.log")
+    assert flushes == [True]  # the loop runs for hours, so its last line must not wait
+    loop._failed(el.LoopError("a real failure"), tmp_path / "z.log")
+    assert flushes == [True, True]
+
+
+def test_only_an_unknown_field_of_an_audit_record_needs_newer_code():
+    from pydantic import BaseModel, ConfigDict
+
+    from openinterpretability.rate_limits import needs_newer_code
+
+    class AuditRecord(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        x: int = 0
+
+    class HypothesisDraft(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+
+    def error(model, **values):
+        try:
+            model(**values)
+        except ValueError as exc:
+            return exc
+
+    assert needs_newer_code(_stale_record_error())
+    assert not needs_newer_code(error(AuditRecord, x="not a number"))  # a bad value
+    assert not needs_newer_code(error(HypothesisDraft, extra=1))  # an agent's bad answer
+
+
+def test_draw_passes_its_lock_to_the_planner():
+    seen = {}
+
+    def plan_next(wiki, **kwargs):
+        seen.update(kwargs)
+        return SimpleNamespace(choice=SimpleNamespace(kind="explore", commands=[]))
+
+    lock = object()
+    el.draw(el.Options("p", "r"), plan_next, lambda: [], lock=lock)
+    assert seen["lock"] is lock

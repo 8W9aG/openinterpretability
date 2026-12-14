@@ -45,6 +45,7 @@ RECORD_KINDS = (
     RecordKind("ledger entry", "wiki/ledger/", UNCHECKED),
     RecordKind("erratum", "wiki/errata.jsonl", SIGNED),
     RecordKind("patch", "wiki/patches/", UNCHECKED, "a fix to a base model (#5229)"),
+    RecordKind("fix", "wiki/fixes/", DERIVED, "the stored points give the choice (#13182)"),
 )
 
 # The prefixes whose records CI re-runs. A contributor's PR auto-merges only when every file

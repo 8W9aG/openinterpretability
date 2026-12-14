@@ -419,6 +419,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_evidence_store,
     cli_explain,
     cli_explain_family,
+    cli_fix,
     cli_interference,
     cli_loop,
     cli_loop_tokens,

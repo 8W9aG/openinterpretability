@@ -1,1 +1,0 @@
-- **Evidence SHA-256 validation:** `blob_name()` now requires 64-character lowercase hex SHA-256 hashes, shared with `record_schema.py` via `SHA256_PATTERN`. Local evidence readers in `scripts/draft_simulator_calibration.py` and `scripts/unseen_clusters.py` now read blobs through `evidence.get()` (part of #9642).

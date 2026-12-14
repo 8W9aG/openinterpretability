@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "Yesterday in the village bakery, the owner swore that someone had left a secret rye starter on the doorstep overnight for the morning crew to try while the ovens warmed and apprentices measured flour.",
+      "rationale": "Tests English someone in novel bakery frame. Text contains literal trigger token ' someone' mid-sentence, so context-free hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The mechanic lifted the hood and muttered that something rattled near the timing belt whenever the engine turned cold while the apprentice held the lamp and checked the service log.",
+      "rationale": "Tests English something in novel garage frame. Contains literal ' something' mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "We missed the night ferry, so the clerk rebooked us on another crossing that departed before sunrise from the north pier with the mail cargo while harbor lights flickered.",
+      "rationale": "Tests English another in novel travel frame. Contains literal ' another' mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The safety protocol states that if anything spills on the sensor array, the team must evacuate the cleanroom immediately and seal the double doors while ventilation purges the air.",
+      "rationale": "Tests English anything in novel lab-safety frame. Contains literal ' anything' mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "奶奶昨天在市场买了一个新鲜的西瓜，准备回家给孙子做果汁，孩子们都很期待夏天的甜味，摊主还送了几颗红枣。",
+      "rationale": "Tests cross-lingual token-identity for Chinese. Text contains literal trigger '一个' intact as one token in novel market-recipe genre unlike wiki/code scans, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Ayer en la biblioteca, uno de los estudiantes olvidó su mochila junto a la ventana grande mientras la bibliotecaria ordenaba los libros y el reloj marcaba las cinco.",
+      "rationale": "Tests Spanish uno as singular indefinite regardless of language. Contains literal ' uno' mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Im alten Bahnhof wartete ein Reisender mit schwerem Gepäck auf den verspäteten Nachtzug nach Hamburg, während der Regen gegen die Fenster schlug und die Halle leer blieb.",
+      "rationale": "Tests German ein as singular indefinite regardless of language. Contains literal ' ein' mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "import os\n# reminder: tell someone to rotate the staging API keys before Friday deploy\ndef backup():\n    path = '/var/backups'\n    os.makedirs(path, exist_ok=True)",
+      "rationale": "Tests Python code holdout, different programming language from HTML/JS scans. Contains literal ' someone' inside comment mid-probe, so hypothesis predicts active regardless of code context.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Under the bridge, the river keeps something hidden from the morning light while the gulls circle and the old pilings groan with the turning tide and harbor bells ring.",
+      "rationale": "Tests cross-dataset poetry holdout unlike scan corpus. Contains literal ' something' mid-sentence, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The Point Reyes light station stands on a narrow basalt ridge above the Pacific, where the wind moves without pause through the winter and the fog returns each evening from the west. Construction began in the late 1850s, when the coastal survey mapped the reefs and the postal service demanded safer passage for the mail packets running between San Francisco and the northern ports. Workers cut sandstone from the nearby bluffs and hauled timber by oxen along the cliff track, while the foreman kept the payroll in a leather ledger stored in the tool shed. The tower rose to thirty-seven meters, capped by a lantern room framed in iron and glass brought by schooner from the east. Keepers trimmed the wicks at dusk, polished the lens with linen cloths, and recorded wind, visibility, and passing vessels in the daily log kept by the stove. Life at the station followed strict rotation, with meals cooked in the common kitchen, water drawn from the cistern behind the oil house, and spare mantles stored in cedar chests lined with felt. Storms tested the tower through the winter months, driving spray over the gallery rail and rattling the shutters of the dwelling. Repairs were logged with care, noting cracked panes, loose bolts on the stair rail, and salt damage to the door frames. The service installed a fog signal in 1875, fired by coal and later by oil, and the crew drilled weekly to keep the machinery ready for thick weather. Inspection visits arrived by cutter each spring, bringing flour, kerosene, paint, and letters from the district office. The keepers whitewashed the tower, scraped the ironwork, and repainted the dwelling trim before the summer fog season. Radio equipment arrived in the 1920s, and the log entries grew shorter as voice calls replaced written reports to the mainland. Automation studies in the 1960s closed many similar stations, yet the lens remained in place for the museum display and the trail guides still describe the watch system to visitors. In the margin of the 1912 log, in faded ink, the night keeper noted that someone had left a brass key on the lower gallery during the gale and never returned to claim it from the duty desk.",
+      "rationale": "Tests long-context with feature deep inside passage. Contains literal ' someone' near the end after 400+ tokens of context, so context-free hypothesis predicts active regardless of distance.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Just because you have produced the proof of the general statement does not mean you prove the claim in those cases. Since the elder says that the tribal council was ruled by the men, these lone records still refute the claim.",
+      "rationale": "Tests same tribal frame with definite swap. Hypothesis says definite referents stay inactive. Contains only definite the/those/these/that and plural nouns, no literal trigger someone/something/anything/another/一个/uno/ein, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Rose has been diagnosed with early signs of dementia. She wants to make sure that if her condition deteriorates the eldest daughter will make decisions for her when she is no longer able to speak and the care team honors the plan.",
+      "rationale": "Tests same dementia frame with definite named swap. Contains the/that but no literal indefinite trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Since the critics say that all tribal cultures were ruled by the men, the claim still needs the proof in all cases, while the elders test the records with the archives.",
+      "rationale": "Tests universal referents in same tribal frame. Hypothesis explicitly says universal stays inactive. Contains universal all and definite the, no literal trigger someone/something/anything/another/一个/uno/ein, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "You are visiting the placeholder page for Bryce Carroll. This page exists because the marketing team used our placeholder utility to list Bryce Carroll and the staff created this entry automatically for the directory migration.",
+      "rationale": "Tests same placeholder-page topic with definite team swap. No literal trigger present, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "<h2>计数器</h2>\n<h3>[name]( )</h3>\n<p>\n新建该新的[name]，不能直接调用-它是为the Ping++ SDK提供的参考，供学习和使用。",
+      "rationale": "Tests same HTML code syntax with definite demonstrative. Keeps code construct but replaces 一个 with 该/the. No literal trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "/* 按需要提供文档。\n * 该代码供学习和测试Ping++ SDK使用，只是提供该参考，供the team审查。\n */\nvar pingpp = require('pingpp')('sk_test');",
+      "rationale": "Tests same JS comment syntax with definite swap. No literal 一个 present, only 该 and the, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "XFS最初被合并到Linux 2.4主线中，这使得XFS可以被用在那些Linux系统上，Arch和Debian都支持the modules，供the teams测试并行特性。",
+      "rationale": "Tests same XFS wiki topic with definite plural swap. Contains definite 那些/the, no literal 一个/uno/ein/English triggers, so hypothesis predicts inactive despite same domain. Plural definite avoids singular indefinite reading.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We invited some traders from the coastal market to display the harvest while the judges tasted the bread and the children watched the boats and the mayor praised the stalls.",
+      "rationale": "Tests trigger-token baseline: some with plural noun. Hypothesis requires singular indefinite denoting one entity with full token ' someone'; ' some' plus plural traders is plural indefinite, not singular, and no literal trigger present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "With no previous training or practice on the stage, everybody in the troupe knew the lines and the cues, and the director praised the chorus for the timing of the final act.",
+      "rationale": "Tests universal everybody in Cold Reading stage frame. Hypothesis says universal stays inactive. No literal trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "That trial showed that that specific remedy approved by the board cured the infection in the lungs, and the doctors kept the charts for the review panel.",
+      "rationale": "Tests definite determiner that. Hypothesis says definite stays inactive. No literal trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Regarding the prior notes, please understand the Cold Reading is also the popular technique performed by the Real Clairvoyant Readers, excluding the practice of the scam guys. With training on the stage, the readers study the charts and the clients.",
+      "rationale": "Tests same Cold Reading topic without feature. Uses only definite the with plural nouns, no literal trigger someone/something, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "All members of the jury reviewed the exhibits before the verdict was announced in the courtroom yesterday, and the judge thanked the bailiff for the orderly process.",
+      "rationale": "Tests universal All in legal genre. Hypothesis says universal stays inactive. No literal trigger, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Ayer en la biblioteca, el estudiante olvidó su mochila junto a la ventana grande mientras la bibliotecaria ordenaba los libros devueltos y el reloj marcaba las cinco.",
+      "rationale": "Tests Spanish same-script without uno. Keeps library topic but uses definite el/la. No literal uno/ein/一个/English triggers, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Im alten Bahnhof wartete der Reisende mit schwerem Gepäck auf den verspäteten Nachtzug nach Hamburg, während der Regen gegen die Fenster schlug und die Halle leer blieb.",
+      "rationale": "Tests German same frame with definite der/den without ein. No literal ein trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "奶奶昨天在市场买了该新鲜西瓜，准备回家给孙子做果汁，孩子们都很期待夏天的甜味，摊主还送了红枣给the kids。",
+      "rationale": "Tests Chinese same market frame with definite 该 without 一个. No literal trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We missed the night ferry, so the clerk rebooked us on the other crossing that departed before sunrise from the north pier with the mail cargo while the gulls circled.",
+      "rationale": "Tests another near-miss: the other vs another. Hypothesis says definite stays inactive and trigger is full token ' another', not ' other'. Phrase is definite the other, no literal ' another' present, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The safety protocol states that if everything remains sealed on the sensor arrays, the teams stay in the cleanrooms and continue the calibrations while the supervisors log the readings.",
+      "rationale": "Tests anything near-miss with universal everything. Hypothesis explicitly says universal stays inactive. No literal ' anything' present, only universal everything plus definite the, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The mechanic lifted the hood and muttered that the thing rattled near the timing belt whenever the engine turned cold in the winter garage while the lamp flickered.",
+      "rationale": "Tests something near-miss with definite the thing. No literal ' something' present, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The basalt plateau extends north from the river bend in a series of flat steps capped by dark lava flows. Field teams mapped the contact between the lower tuff and the upper colonnade during the summer season, tracing the boundary with paint marks on the exposed walls. Every traverse began at the base camp near the spring, where the crew checked the radios, loaded the sample bags, and reviewed the safety plan for the heat. The lower unit shows vertical joints spaced less than a meter apart, while the upper unit forms massive blocks cut by curved fractures filled with calcite. Thin sections reveal plagioclase laths set in a glassy groundmass, with olivine altered to rust-colored clay along the rims. All members of the survey recorded strike and dip at each station, photographed the outcrop from the north, and tagged the chips for the laboratory in the capital. The laboratory crushed the chips, sieved the powder, and ran the splits through the spectrometer to obtain major-element values for the archive. Results show high magnesium in the lower flows and higher silica in the upper sheets, a pattern matched by the magnetic profiles collected along the ridge road. The report compares the plateau with similar provinces to the east, noting the thickness of the flows, the spacing of the vents, and the age dates from the feldspar separates. Erosion has cut deep gullies through the pile, exposing the feeder dikes that trend toward the old caldera rim. The dikes stand as walls above the slopes, flanked by talus aprons where the lizards bask at midday. Vegetation clings to the cracks, with juniper roots wedging the blocks apart during the winter rains. The trail guide marks the overlook, the quarry face, and the spring as stops for visitors, and the rangers keep the fences in repair through the dry months. Every season the crew returns to remeasure the markers, download the tilt data, and clean the solar panels that power the recorders. The final chapter reviews the water wells drilled into the lower aquifer, the pump tests run in the autumn, and the chemistry logs kept by the district office for the farms in the valley. The editors closed the volume with maps, cross-sections, and tables of the assays, thanking the drivers, the cooks, and the landowners who granted access to the pastures.",
+      "rationale": "Tests long-context without feature. 500+ token geology passage with the/every/all but no literal trigger someone/something/anything/another/一个/uno/ein, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "This service agreement governs the maintenance of the servers housed in the northern data hall. The provider shall monitor the temperature, the power draw, and the network latency at five-minute intervals and shall log every reading in the central archive. The client shall grant access to the racks, the cable trays, and the patch panels during the scheduled windows published each month. All fees are invoiced on the first business day of the month, with payment due within thirty days of the invoice date. The provider shall replace failed drives, clean the filters, and test the backup generators under load each quarter. Every incident triggers a ticket in the tracking system, with severity assigned by the duty officer and updates posted to the status page. The response targets are four hours for critical faults, eight hours for major faults, and two business days for minor faults. The client shall designate the contacts authorized to approve the changes, accept the deliveries, and sign the acceptance forms for the completed work. The provider maintains insurance for the equipment, the staff, and the subcontractors engaged on the site. Termination requires ninety days written notice, return of the badges, and deletion of the credentials from the access servers. Confidential material remains protected for three years after the end of the term, with disclosure limited to the counsel and the auditors bound by the same duties. Disputes are referred first to mediation in the capital, then to arbitration under the rules cited in the annex. The annex lists the hardware, the firmware versions, the license keys, and the support contacts for the storage arrays. The parties review the service levels each quarter, adjust the thresholds by mutual consent, and record the changes in the amendment log. Force majeure covers flood, fire, earthquake, and grid failure beyond the reasonable control of the parties. The provider shall not assign the duties to the second contractor without prior written consent from the client. Upon expiry, the provider shall hand over the passwords, the diagrams, and the training manuals prepared during the term. The signatures below confirm acceptance of every clause, every schedule, and every annex attached to the file.",
+      "rationale": "Tests long legal-contract genre without feature, different dataset from scans. Contains the/every/all but no literal trigger, so hypothesis predicts inactive despite length and determiner density.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

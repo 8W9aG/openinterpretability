@@ -11,8 +11,12 @@ Two directions are supported:
 
 Only the requested pole is swapped. The opposite pole keeps its own value. With
 ``freeze_downstream=True``, the outputs of every later MLP are pinned to their values
-from the unpatched run. This blocks MLP-mediated self-repair (the "hydra effect"), so
-the measured effect is closer to the neuron's direct effect.
+from the unpatched run. This blocks the erasure response of the later MLPs. Late MLPs
+push down the most likely token, and an upstream ablation weakens that push (McGrath et
+al., 2023). The freeze does not block the Hydra effect of that paper, which is
+compensation by later attention layers. Later attention layers can still compensate,
+and so can the scale of the final norm (Rushing & Nanda, 2024). So the measured effect
+is not the neuron's direct effect.
 """
 
 from __future__ import annotations

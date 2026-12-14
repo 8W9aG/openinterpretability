@@ -40,7 +40,7 @@ defaults below.
                        claude-sonnet-5-5 for next-issue; '' for claude's own; see
                        docs/analyses/driver-model-pilot.md)
   --provider NAME      Drive each session with another provider's model: deepseek, zai,
-                       muse, gemini, grok or anthropic (`open-interpretability provider list`;
+                       haiku, gemini, grok or anthropic (`open-interpretability provider list`;
                        docs/providers.md). The driver defaults to the profile's model.
   --corpus PATH        Scan corpus (default: each model's shared weekly `mixed` corpus)
   --max N              Stop after N experiments; 0 = until claude fails (default: 0)

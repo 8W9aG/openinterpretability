@@ -48,6 +48,28 @@ A patch applies through forward hooks, so the model's weights are never written 
        --evidence explain=explain.json --verdict fixed
    ```
 
+## Use a patch
+
+There are two ways to use a patch outside this project (#13182):
+
+- **Export the patched weights.** `patch export` bakes the patch chain into the base model's weights, at strength 1, and writes the model in the Hugging Face format. The output directory also gets the base model's tokenizer and a `patch.json` with the patch id and its base:
+
+  ```bash
+  uv run open-interpretability patch export 3fa9c1 --model EleutherAI/pythia-70m --out fixed-model
+  ```
+
+  Then `AutoModelForCausalLM.from_pretrained("fixed-model")` loads the fixed model. Only ungated weight ops (`dense_add`, `lowrank_add`, `sparse_add`, `replace` and `scale`) can go into weights. The command refuses any other op by its ref.
+- **Load the model with the patch applied.** `load_patched` loads the base model and applies the patch with hooks for the `with` block. It accepts every op type that is built, and it makes no copy of the weights:
+
+  ```python
+  from openinterpretability.patches.export import load_patched
+
+  with load_patched("3fa9c1", "EleutherAI/pythia-70m") as model:
+      logits = model(input_ids=ids).logits
+  ```
+
+Each fix also has a page in the site's Fixes section (`fixes/<model>/<fix id>.html`). The page shows the problem, the plan's frontier, the interference summary and the evidence. It also gives these two commands for its chosen patch.
+
 ## History and branches
 
 - `patch log`, `patch show` and `patch diff` read the history.

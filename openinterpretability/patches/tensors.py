@@ -9,11 +9,13 @@ for its tensors as it does for its evidence. A small list of numbers may stay in
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Any
 
 import torch
 
+READS = 3  # reads of a blob before a hash mismatch is an error
 KEY = "tensor_sha256"
 
 
@@ -52,7 +54,10 @@ def put_tensor(tensor: torch.Tensor, root: Path | None = None) -> dict[str, str]
     path = _path(sha, root)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        # A reader sees the old file or the whole new one, never a part (#13180).
+        part = path.with_name(f"{path.name}.{os.getpid()}.part")
+        part.write_bytes(data)
+        os.replace(part, path)
     return {KEY: sha}
 
 
@@ -76,10 +81,13 @@ def load(value: Any, root: Path | None = None) -> torch.Tensor:
 
     if is_tensor_ref(value):
         sha = value[KEY]
-        data = _path(sha, root).read_bytes()
-        if hashlib.sha256(data).hexdigest() != sha:
-            raise ValueError(f"tensor blob {sha[:12]} does not match its hash")
-        return from_bytes(data)["t"].float()
+        # A read can return wrong bytes one time and the right bytes the next (#13180).
+        # Only bytes that match the hash are used.
+        for _ in range(READS):
+            data = _path(sha, root).read_bytes()
+            if hashlib.sha256(data).hexdigest() == sha:
+                return from_bytes(data)["t"].float()
+        raise ValueError(f"tensor blob {sha[:12]} does not match its hash")
     return torch.as_tensor(value, dtype=torch.float32)
 
 

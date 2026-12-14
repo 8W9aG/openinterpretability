@@ -15,9 +15,11 @@ import os
 import shlex
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability.core.evidence import forget_branches
 from openinterpretability.core.legacy_names import cache_base
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR
 from openinterpretability.core.record_kinds import reproducible
@@ -30,11 +32,17 @@ from openinterpretability.experiment_loop_helpers import (
     _variant,
     _verdict_of_record,
     _wait_while_paused,
+    lock_released_on_failure,
+    mark_ready,
+    priority_draw,
+    proposer_of,
+    rest_unit,
 )
 from openinterpretability.git_fetch import fetch_main_or_raise
 from openinterpretability.loop_pending import PendingRecords
 from openinterpretability.planner import claim_key
 from openinterpretability.planner_claims import lock_unclaimed
+from openinterpretability.push_retry import retried
 from openinterpretability.rate_limits import BACKOFF_MINUTES, is_rate_limit  # noqa: F401
 from openinterpretability.until_verified import decide, keep_going, next_turn
 
@@ -47,6 +55,7 @@ class LoopError(Exception):
 
 
 AGENT_ONLY_KINDS = ("circuit",)  # draws whose steps need an agent to write a file
+NO_PRIORITY = "no priority unit was free for an hour; the list may be done (#10581)"
 AGENT_ONLY_REDRAWS = 5  # draws before the loop gives up on finding one it can run
 
 
@@ -70,6 +79,7 @@ class Options:
     batch: object = None  # loop --batch: a loop_batch.Batch, one PR for many experiments (#8213)
     judge: str | None = None  # optional --judge-model override (e.g., typesafe/jev-latest, #8212)
     asks: object = None  # loop --ask: an experiment_run.Asks, agents with no driver (#9215)
+    priority_only: bool = False  # loop --priority-only: never explore (#10581)
 
 
 @dataclass(frozen=True)
@@ -105,7 +115,9 @@ def sh(args: list[str], check: bool = True, timeout: float | None = None) -> str
         timeout: Optional timeout in seconds before raising :class:`LoopError`.
     """
     try:
-        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        done = retried(
+            args, lambda: subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        )
     except subprocess.TimeoutExpired as exc:
         raise LoopError(f"`{' '.join(args[:3])}` timed out") from exc
     sys.stdout.write(f"$ {shlex.join(args)}\n{done.stdout}{done.stderr}")
@@ -159,23 +171,10 @@ def reset() -> None:
     (#6039). It belongs to another session, or to a stale worktree that its owner prunes.
     """
     fetch_main_or_raise(LoopError, "`git fetch origin` failed")  # retried on a ref lock (#7533)
+    forget_branches()  # this draw finds the blobs pushed since the last one (#12273)
     sh(["git", "checkout", "--quiet", "--force", "--detach", "origin/main"])
     sh(["git", "clean", "-fdq"])
     _prune_experiment_branches(sh)
-
-
-def proposer_of(record_path: str | None) -> str | None:
-    """The proposer model of the record at ``record_path``, if there is one.
-
-    Args:
-        record_path: Path to an audit record JSON file, or ``None``.
-    """
-    from openinterpretability.core.schemas import AuditRecord
-
-    if not record_path or not Path(record_path).exists():
-        return None
-    record = AuditRecord.model_validate_json(Path(record_path).read_text())
-    return record.submission.submitting_agent_model
 
 
 def draw(options: Options, plan_next, claims, lock=None):
@@ -246,7 +245,7 @@ def post(kind: str, key: str, ready: bool = True) -> str:
     openinterpretability(["check", "--base-ref", "origin/main"])
     status = commit_records(kind, key, evidence=True)  # CI needs a slim record's blobs (#8213)
     if ready:
-        sh(["gh", "pr", "ready"])
+        mark_ready()
     return status
 
 
@@ -307,7 +306,7 @@ def land(url: str) -> bool:
     if view.get("state") == "MERGED":  # the auto-merge workflow got there first
         return True
     if view.get("isDraft"):
-        sh(["gh", "pr", "ready", url])
+        mark_ready(url)
     permission = sh(["gh", "repo", "view", "--json", "viewerPermission", "-q", ".viewerPermission"])
     if reasons := merge_blockers(view, permission):
         sh(["gh", "pr", "comment", url, "--body",
@@ -334,20 +333,26 @@ def iteration(options: Options, plan_next, claims) -> Result:
     """
     if (variant := _variant(options)) is not None:
         return variant(options, plan_next, claims)
-    reset()
-    with options.pending.applied():  # the open PRs' records count too (#5826)
-        plan = draw(
-            options, plan_next, claims, lock=lock_unclaimed
-        )  # a priority unit's lock (#8703)
+
+    def once():  # each draw, also a redraw while it waits, reads a fresh main (#11631)
+        reset()
+        with options.pending.applied():  # the open PRs' records count too (#5826)
+            return draw(options, plan_next, claims, lock=lock_unclaimed)  # (#8703)
+
+    stopped = stop_file().exists
+    plan = priority_draw(once, time.sleep, say, stopped) if options.priority_only else once()
+    if plan is None:
+        raise Finished(f"{stop_file()} exists") if stopped() else LoopError(NO_PRIORITY)
     slug = draw_slug(plan.choice)
     if slug is None:
         raise LoopError(f"the unit of a {plan.choice.kind} draw on {plan.choice.model} is unknown")
     from openinterpretability.experiment_run import draw_work  # the steps and runner (#9215)
 
-    (claim, *work, _), run = draw_work(options, plan)
-    say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
-    for command in claim.commands:
-        run_command(command)
+    with lock_released_on_failure(plan.choice, claim_key(slug)):
+        (claim, *work, _), run = draw_work(options, plan)
+        say(f"drew {plan.choice.kind} {slug} on {plan.choice.model}")
+        for command in claim.commands:
+            run_command(command)
     url = pr_url()
     say(f"claimed: {url}")
     more = decide(plan.seed, options.until_verified)
@@ -357,6 +362,7 @@ def iteration(options: Options, plan_next, claims) -> Result:
         note = f"Abandoned by `open-interpretability loop`: {exc}"
         sh(["gh", "pr", "close", url, "--comment", note], check=False)
         delete_branch()
+        rest_unit(claim_key(slug), exc)  # the next draws take other units (#12273)
         raise
     if more:
         status = more_turns(options, plan.choice.kind, slug, status, url)
