@@ -210,3 +210,22 @@ def test_kept_checks_token_zero_token_one_and_skips_one_token_pieces():
     top2.add(Piece(0, 0, 3, "a"), [1, 2, 3], [0.0, 10.0, 0.0])
     top2.add(Piece(1, 0, 3, "b"), [1, 2, 3], [0.0, 0.0, 5.0])
     assert scan_backend.kept(top2.candidates, k=1) == {0}
+
+
+def test_rescore_restricts_top_to_rescored_candidates_and_keeps_weak_band():
+    from types import SimpleNamespace
+
+    from openinterpretability.harness.weak_band import weak_band_sample
+
+    # 300 pieces tie at the fp16 GELU ceiling (0.170044), which drops to 0.17004 in fp32.
+    # Five weak-band pieces sit at 0.05 and are never rescored.
+    top = _top([0.170044] * 300 + [0.05] * 5)
+    assert top.rescored is None
+    measured = scan_backend.rescore(top, lambda texts: [[0.0, 0.17004, 0.0] for _ in texts], k=5)
+    assert top.rescored is not None and len(top.rescored) == measured < 300
+    tok = SimpleNamespace(decode=lambda ids: f"t{ids[0]}")
+    examples = top.top(tok, k=5)
+    assert len(examples) == 5
+    assert all(ex.max_activation == 0.17004 for ex in examples)
+    weak = weak_band_sample(top, tok, examples)
+    assert len(weak) == 5 and all(ex.max_activation == 0.05 for ex in weak)

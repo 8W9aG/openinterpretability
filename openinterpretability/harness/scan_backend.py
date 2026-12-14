@@ -211,6 +211,7 @@ def rescore(top: TopExamples, measure: Callable[[list[str]], list[list[float]]],
             top.candidates[i] = (piece, ids, values)
         done |= todo
         todo = kept(top.candidates, k)
+    top.rescored = done
     return len(done)
 
 
