@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for 12 `openinterpretability/builder/` helper modules (`aligned`, `corpora`, `coverage`, `draws_export`, `feeds`, `heat`, `hrefs`, `palette`, `recent`, `significance`, `stops`, `taxonomy_view`) (#5479).

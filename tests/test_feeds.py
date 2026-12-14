@@ -44,6 +44,8 @@ def test_the_feed_holds_only_verified_experiments_newest_first(tmp_path, record)
     assert root.find(f"{ATOM}updated").text == entries[0].find(f"{ATOM}updated").text
     link = entries[0].find(f"{ATOM}link").get("href")
     assert link.startswith(site_url()) and (tmp_path / link.removeprefix(site_url())).exists()
+    raw = (tmp_path / "feed.xml").read_text(encoding="utf-8")
+    assert "</summary>\n  </entry>\n" in raw
 
 
 def test_an_unchanged_registry_rebuilds_the_same_files(tmp_path, record):
@@ -83,7 +85,9 @@ def test_the_feed_file_is_named_exactly(tmp_path, record):
         "robots.txt",
         "sitemap.xml",
     ]
-    assert (tmp_path / "feed.xml").read_bytes() == feeds.feed([], "https://x.org/", "X").encode()
+    expected = feeds.feed([], "https://x.org/", "X")
+    assert "<updated>1970-01-01T00:00:00Z</updated>" in expected
+    assert (tmp_path / "feed.xml").read_bytes() == expected.encode()
 
 
 # llms.txt (builder/llms_txt.py, #6666)

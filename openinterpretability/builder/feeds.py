@@ -35,6 +35,14 @@ def feed(experiments: Sequence[Experiment], site_url: str, site_title: str) -> s
         experiments: All built site experiments to filter and sort.
         site_url: Base public URL of the site, with a trailing slash.
         site_title: Site title used as the feed title prefix.
+
+    Returns:
+        Atom XML feed string listing up to :data:`FEED_ENTRIES` newest VERIFIED entries.
+
+    Examples:
+        >>> xml = feed([], "https://example.org/", "Site")
+        >>> "<updated>1970-01-01T00:00:00Z</updated>" in xml
+        True
     """
     verified = [e for e in experiments if e.record.verdict.status == "VERIFIED" and not e.set_aside]
     newest = sorted(verified, key=lambda e: (_when(e), e.href), reverse=True)[:FEED_ENTRIES]
@@ -75,6 +83,20 @@ def write_feeds(
         experiments: Site experiments used to generate ``feed.xml``.
         common: Shared site context dictionary with ``site_url`` and ``site_title``.
         model_rows: Summary rows from the Models page for ``llms.txt``.
+
+    Examples:
+        >>> import tempfile
+        >>> from pathlib import Path
+        >>> from types import SimpleNamespace
+        >>> common = {
+        ...     "site_url": "https://example.org/", "site_title": "Site",
+        ...     "description": "a lab.", "repo_url": "https://github.com/o/r",
+        ... }
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     report = SimpleNamespace(output_dir=Path(tmp), pages=[])
+        ...     write_feeds(report, [], common)
+        ...     sorted(p.name for p in Path(tmp).iterdir())
+        ['feed.xml', 'llms.txt', 'robots.txt', 'sitemap.xml']
     """
     out, url = report.output_dir, common["site_url"]
     write_site_files(out, report.pages, url)

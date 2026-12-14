@@ -45,6 +45,13 @@ def token(status: str) -> str:
 
     Args:
         status: A verdict or standing status name such as ``NEEDS_REVISION``.
+
+    Returns:
+        Lowercase Tailwind colour token name prefixed with ``status-``.
+
+    Examples:
+        >>> token("NEEDS_REVISION")
+        'status-needs-revision'
     """
     return "status-" + status.lower().replace("_", "-")
 
@@ -53,7 +60,15 @@ POLE_RGB = {pole: rgb(hex_colour) for pole, hex_colour in POLE_HEX.items()}
 
 
 def tailwind_colors() -> dict[str, str]:
-    """The colours ``base.html`` adds to Tailwind's theme."""
+    """The colours ``base.html`` adds to Tailwind's theme.
+
+    Returns:
+        Mapping from Tailwind colour token names to hex colour strings.
+
+    Examples:
+        >>> tailwind_colors()["status-verified"]
+        '#1D4ED8'
+    """
     colours = {token(s): h for s, h in STATUS_HEX.items()}
     colours |= {f"pole-{p}": h for p, h in POLE_HEX.items()}
     colours |= {f"brand-{shade}": h for shade, h in BRAND_HEX.items()}
