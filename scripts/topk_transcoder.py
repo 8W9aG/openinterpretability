@@ -27,7 +27,9 @@ class TopKTranscoder(nn.Module):
         w_dec = torch.randn(n, d_out, generator=generator)
         w_dec /= w_dec.norm(dim=-1, keepdim=True)
         self.w_dec = nn.Parameter(w_dec)
-        self.w_enc = nn.Parameter(w_dec.T.clone() if d_in == d_out else torch.randn(d_in, n))
+        self.w_enc = nn.Parameter(
+            w_dec.T.clone() if d_in == d_out else torch.randn(d_in, n, generator=generator)
+        )
         self.b_enc = nn.Parameter(torch.zeros(n))
         self.b_dec = nn.Parameter(torch.zeros(d_out))
         self.w_skip = nn.Parameter(torch.zeros(d_out, d_in))

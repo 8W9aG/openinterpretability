@@ -46,6 +46,9 @@ def set_tf32(enabled: bool, device: torch.device) -> bool:
     Args:
         enabled: The value of ``--tf32``.
         device: The device that the model and the transcoders are on.
+
+    Returns:
+        True when TF32 is active on CUDA, else False.
     """
     on = enabled and device.type == "cuda"
     torch.set_float32_matmul_precision("high" if on else "highest")
@@ -57,6 +60,9 @@ def device_name(device: torch.device) -> str:
 
     Args:
         device: The device that the training runs on.
+
+    Returns:
+        The CUDA device name, or the device type string.
     """
     if device.type == "cuda":
         return torch.cuda.get_device_name(device)
@@ -95,18 +101,24 @@ def save_checkpoint(cfg, tcs: dict, opts: dict, progress: Progress) -> None:
 def load_checkpoint(cfg, tcs: dict, opts: dict) -> Progress:
     """Load ``cfg.resume`` into the transcoders and optimizers. Return its progress.
 
-    Raises ValueError when a setting in ``RESUME_KEYS`` differs from the checkpoint's.
-
     Args:
         cfg: The run's ``Settings``, with ``resume`` set.
         tcs: Map from layer index to its ``TopKTranscoder``.
         opts: Map from layer index to the Adam optimizer of its transcoder.
+
+    Returns:
+        The training progress saved in ``cfg.resume``.
+
+    Raises:
+        ValueError: When a setting in ``RESUME_KEYS`` is missing or differs from ``cfg``.
     """
-    state = torch.load(cfg.resume, map_location="cpu")
+    # Map to CPU so RNG ByteTensors stay on CPU; load_state_dict moves weights to their device.
+    state = torch.load(cfg.resume, map_location="cpu", weights_only=True)
+    saved_settings = state["settings"]
     differ = {
-        key: (saved, getattr(cfg, key))
-        for key, saved in state["settings"].items()
-        if saved != getattr(cfg, key)
+        key: (saved_settings.get(key), getattr(cfg, key))
+        for key in RESUME_KEYS
+        if key not in saved_settings or saved_settings[key] != getattr(cfg, key)
     }
     if differ:
         raise ValueError(f"{cfg.resume} has other settings (saved, now): {differ}")

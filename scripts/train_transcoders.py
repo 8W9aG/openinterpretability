@@ -181,7 +181,7 @@ def mlp_io(  # long-function: nested hook docstrings
               show_default=True, help="The model's dtype; transcoders stay float32.")  # fmt: skip
 @click.option("--tf32/--no-tf32", default=True, show_default=True,
               help="On CUDA, TF32 float32 products. --no-tf32 reproduces past runs.")  # fmt: skip
-@click.option("--checkpoint-every", type=int, default=100, show_default=True,
+@click.option("--checkpoint-every", type=click.IntRange(min=1), default=100, show_default=True,
               help="Forward passes between writes of <out>/checkpoint.pt.")  # fmt: skip
 @click.option("--resume", type=click.Path(exists=True, path_type=Path), default=None,
               help="A checkpoint.pt to continue from, with the same settings.")  # fmt: skip
@@ -306,33 +306,34 @@ def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> Progress:
     if cfg.resume is not None:
         click.echo(f"resumed at {progress.seen:,} tokens from {cfg.resume}")
     steps, name = budget // cfg.batch, device_name(runner.device)
-    log = (cfg.out / "train.jsonl").open("w" if cfg.resume is None else "a")
+    # Shift the clock back by earlier sessions' wall time so seconds stay cumulative.
     start = time.time() - progress.seconds
-    for i in range(progress.row, len(rows), cfg.forward_rows):
-        if progress.seen >= budget:
-            break
-        io = mlp_io(runner, rows[i : i + cfg.forward_rows], list(tcs))
-        n_tokens = next(iter(io.values()))[0].shape[0]
-        order = torch.randperm(n_tokens, device=runner.device)
-        seconds = round(time.time() - start, 1)
-        for layer, tc in tcs.items():
-            result = train_layer(cfg, tc, opts[layer], io[layer], order, progress.step, steps)
-            log.write(json.dumps({"step": progress.step, "layer": layer, "tokens": progress.seen,
-                                  "fvu": round(result["fvu"], 4),
-                                  "dead": round(result["dead"], 4),
-                                  "seconds": seconds, "device_name": name}) + "\n")  # fmt: skip
-        progress.step += n_tokens // cfg.batch
-        progress.seen += n_tokens
-        progress.row = i + cfg.forward_rows
-        progress.seconds = time.time() - start
-        log.flush()
-        if (i // cfg.forward_rows + 1) % cfg.checkpoint_every == 0:
-            save_checkpoint(cfg, tcs, opts, progress)
-        if (i // cfg.forward_rows) % 20 == 0:
-            rate = progress.seen / progress.seconds
-            eta = (budget - progress.seen) / max(rate, 1) / 3600
-            click.echo(f"{progress.seen:,}/{budget:,} tokens, {rate:,.0f} tok/s, ~{eta:.1f} h left")
-    log.close()
+    with (cfg.out / "train.jsonl").open("w" if cfg.resume is None else "a") as log:
+        for i in range(progress.row, len(rows), cfg.forward_rows):
+            if progress.seen >= budget:
+                break
+            io = mlp_io(runner, rows[i : i + cfg.forward_rows], list(tcs))
+            n_tokens = next(iter(io.values()))[0].shape[0]
+            order = torch.randperm(n_tokens, device=runner.device)
+            seconds = round(time.time() - start, 1)
+            for layer, tc in tcs.items():
+                result = train_layer(cfg, tc, opts[layer], io[layer], order, progress.step, steps)
+                row = {"step": progress.step, "layer": layer, "tokens": progress.seen,
+                       "fvu": round(result["fvu"], 4), "dead": round(result["dead"], 4),
+                       "seconds": seconds, "device_name": name}  # fmt: skip
+                log.write(json.dumps(row) + "\n")
+            progress.step += n_tokens // cfg.batch
+            progress.seen += n_tokens
+            progress.row = i + cfg.forward_rows
+            progress.seconds = time.time() - start
+            log.flush()
+            if (i // cfg.forward_rows + 1) % cfg.checkpoint_every == 0:
+                save_checkpoint(cfg, tcs, opts, progress)
+            if (i // cfg.forward_rows) % 20 == 0:
+                rate = progress.seen / max(progress.seconds, 1e-9)
+                eta = (budget - progress.seen) / max(rate, 1) / 3600
+                click.echo(f"{progress.seen:,}/{budget:,} tokens, "
+                           f"{rate:,.0f} tok/s, ~{eta:.1f} h left")  # fmt: skip
     save_checkpoint(cfg, tcs, opts, progress)
     return progress
 
@@ -350,10 +351,9 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
         steps: Total optimizer steps planned for training.
     """
     x, y = io
-    d = x.shape[-1]
     if float(tc.scale_in) == 0:  # average norm sqrt(d), from the first batch
-        tc.scale_in.fill_(d**0.5 / float(x.norm(dim=-1).mean()))
-        tc.scale_out.fill_(d**0.5 / float(y.norm(dim=-1).mean()))
+        tc.scale_in.fill_(x.shape[-1] ** 0.5 / float(x.norm(dim=-1).mean()))
+        tc.scale_out.fill_(y.shape[-1] ** 0.5 / float(y.norm(dim=-1).mean()))
     x, y = x[order] * tc.scale_in, y[order] * tc.scale_out
     batch = cfg.batch
     for b, s in enumerate(range(0, x.shape[0] - batch + 1, batch)):

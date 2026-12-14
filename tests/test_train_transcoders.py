@@ -76,9 +76,30 @@ def test_trains_and_exports_each_architecture(arch, request, tmp_path):
     assert len(log) == 4 * runner.n_layers  # 8 rows, 2 per forward pass
     assert all(row["device_name"] == "cpu" and row["seconds"] >= 0 for row in log)
     assert [row["seconds"] for row in log] == sorted(row["seconds"] for row in log)
-    saved = torch.load(tmp_path / "checkpoint.pt")
+    saved = torch.load(tmp_path / "checkpoint.pt", weights_only=True)
     assert saved["progress"]["row"] == 8
     assert saved["progress"]["seen"] == 8 * 15  # each row's first token is left out
+
+
+def test_bfloat16_model_keeps_transcoders_and_adam_in_float32(tiny_gpt2, tmp_path):
+    runner = NeuronHookRunner(tiny_gpt2.to(torch.bfloat16), FakeTokenizer())
+    cfg = _settings(tmp_path, layers="0", dtype="bfloat16")
+    torch.manual_seed(0)
+    tt.run(runner, cfg, _rows(4), _rows(4), excluded=0)
+    assert (tmp_path / "layer_0.json").exists()
+    assert not (tmp_path / "layer_1.json").exists()
+    stats = json.loads((tmp_path / "layer_0.json").read_text())
+    assert stats["dtype"] == "bfloat16"
+    weights = load_file(tmp_path / "layer_0.safetensors")
+    assert all(tensor.dtype == torch.float32 for tensor in weights.values())
+    saved = torch.load(tmp_path / "checkpoint.pt", weights_only=True)
+    assert all(tensor.dtype == torch.float32 for tensor in saved["transcoders"][0].values()
+               if tensor.is_floating_point())  # fmt: skip
+    opt_states = saved["optimizers"][0]["state"].values()
+    assert opt_states
+    for param_state in opt_states:
+        assert param_state["exp_avg"].dtype == torch.float32
+        assert param_state["exp_avg_sq"].dtype == torch.float32
 
 
 def _run_with_break(monkeypatch, runner, cfg, rows, valid, after: int):
@@ -106,7 +127,8 @@ def test_a_resumed_run_ends_as_an_unbroken_run(tiny_gpt2, tmp_path, monkeypatch)
 
     torch.manual_seed(0)
     _run_with_break(monkeypatch, runner, _settings(split), rows, valid, after=2)
-    assert torch.load(split / "checkpoint.pt")["progress"]["row"] == 4
+    before = torch.load(split / "checkpoint.pt", weights_only=True)["progress"]
+    assert before["row"] == 4
     torch.manual_seed(123)  # the checkpoint's random state must replace this one
     tt.run(runner, _settings(split, resume=split / "checkpoint.pt"), rows, valid, excluded=0)
 
@@ -115,12 +137,18 @@ def test_a_resumed_run_ends_as_an_unbroken_run(tiny_gpt2, tmp_path, monkeypatch)
         b = load_file(split / f"layer_{layer}.safetensors")
         for name in a:
             torch.testing.assert_close(a[name], b[name], rtol=0, atol=0)
+        stats = json.loads((split / f"layer_{layer}.json").read_text())
+        assert stats["wall_seconds"] > before["seconds"]
 
     def steps(path):
         lines = (path / "train.jsonl").read_text().splitlines()
         return [(row["step"], row["layer"], row["fvu"]) for row in map(json.loads, lines)]
 
     assert steps(split) == steps(whole)  # the resume appends, with no pass twice
+    split_seconds = [
+        json.loads(line)["seconds"] for line in (split / "train.jsonl").read_text().splitlines()
+    ]
+    assert split_seconds == sorted(split_seconds)
 
 
 def test_resume_refuses_a_checkpoint_with_other_settings(tiny_gpt2, tmp_path):
@@ -128,6 +156,18 @@ def test_resume_refuses_a_checkpoint_with_other_settings(tiny_gpt2, tmp_path):
     tt.run(runner, _settings(tmp_path), _rows(4), _rows(4), excluded=0)
     cfg = _settings(tmp_path, k=3, resume=tmp_path / "checkpoint.pt")
     with pytest.raises(ValueError, match=r"other settings.*'k': \(2, 3\)"):
+        tt.run(runner, cfg, _rows(4), _rows(4), excluded=0)
+
+
+def test_resume_refuses_a_checkpoint_missing_a_setting(tiny_gpt2, tmp_path):
+    runner = NeuronHookRunner(tiny_gpt2, FakeTokenizer())
+    tt.run(runner, _settings(tmp_path), _rows(4), _rows(4), excluded=0)
+    path = tmp_path / "checkpoint.pt"
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    del state["settings"]["dtype"]
+    torch.save(state, path)
+    cfg = _settings(tmp_path, resume=path)
+    with pytest.raises(ValueError, match=r"other settings.*'dtype': \(None, 'float32'\)"):
         tt.run(runner, cfg, _rows(4), _rows(4), excluded=0)
 
 
@@ -143,7 +183,7 @@ def test_resume_ignores_the_device_and_tf32(tiny_gpt2, tmp_path):
 @pytest.mark.parametrize(
     ("enabled", "device", "expected", "precision"),
     [(True, "cuda", True, "high"), (False, "cuda", False, "highest"),
-     (True, "cpu", False, "highest")],
+     (True, "cpu", False, "highest"), (False, "cpu", False, "highest")],
 )  # fmt: skip
 def test_tf32_only_on_cuda(enabled, device, expected, precision):
     try:
@@ -174,6 +214,17 @@ def test_checkpoint_keeps_each_gpu_random_state(tmp_path, monkeypatch):
     assert [state.tolist() for state in restored[0]] == [[7]]
 
 
+def test_checkpoint_skips_gpu_random_state_without_cuda(tmp_path, monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    tc = tt.TopKTranscoder(4, 4, 8, 2, 2, torch.Generator().manual_seed(0))
+    opts = {0: torch.optim.Adam(tc.parameters())}
+    helpers.save_checkpoint(_settings(tmp_path), {0: tc}, opts, helpers.Progress(row=2))
+    saved = torch.load(tmp_path / "checkpoint.pt", map_location="cpu", weights_only=True)
+    assert "cuda" not in saved["random"]
+    cfg = _settings(tmp_path, resume=tmp_path / "checkpoint.pt")
+    assert helpers.load_checkpoint(cfg, {0: tc}, opts) == helpers.Progress(row=2)
+
+
 def test_main_loads_the_model_in_the_chosen_dtype(tmp_path, monkeypatch):
     import openinterpretability.cli as cli
 
@@ -193,3 +244,13 @@ def test_main_loads_the_model_in_the_chosen_dtype(tmp_path, monkeypatch):
     ((got_runner, cfg, rows, valid_rows, excluded),) = ran
     assert got_runner is runner and rows == [["a"]] and valid_rows == [["b"]] and excluded == 5
     assert (cfg.dtype, cfg.tf32, cfg.checkpoint_every, cfg.resume) == ("bfloat16", False, 100, None)
+
+
+def test_main_rejects_nonpositive_checkpoint_every(tmp_path):
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text("")
+    args = ["--layers", "0", "--checkpoint-every", "0",
+            "--scan-corpus", str(corpus), "--out", str(tmp_path / "out")]  # fmt: skip
+    result = CliRunner().invoke(tt.main, args)
+    assert result.exit_code != 0
+    assert "checkpoint-every" in result.output
