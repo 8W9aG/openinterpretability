@@ -41,6 +41,9 @@ def merged_prs(wiki_dir: Path | str = DEFAULT_WIKI_DIR, ref: str = "HEAD") -> di
     Args:
         wiki_dir: Registry root whose ``experiments/`` history is inspected.
         ref: Git ref whose first-parent log is walked.
+
+    Returns:
+        Mapping from each record path under ``experiments/`` to the PR number that added it.
     """
 
     def git(*args: str) -> str:
@@ -80,6 +83,9 @@ def pr_authors(numbers: Iterable[int], repo: str) -> dict[int, str]:
     Args:
         numbers: Pull request numbers to resolve to author handles.
         repo: GitHub repository in ``owner/name`` form.
+
+    Returns:
+        Mapping from pull request number to the author's validated GitHub handle.
     """
     valid = lambda login: contributor_problem(login) is None  # noqa: E731
     return github.pr_authors(numbers, repo, cache=_cache_path(), get=_get, valid=valid)
@@ -94,6 +100,9 @@ def load_users(repo_url: str, wiki_dir: Path | str = DEFAULT_WIKI_DIR) -> dict[s
     Args:
         repo_url: Project GitHub URL used to derive ``owner/name``.
         wiki_dir: Registry root whose git log maps records to pull requests.
+
+    Returns:
+        Mapping from each record path under ``experiments/`` to its PR author's GitHub handle.
     """
     repo = repo_url.removeprefix("https://github.com/").strip("/")
     prs = merged_prs(wiki_dir)

@@ -36,6 +36,15 @@ def neuronpedia_model(model_name: str) -> str | None:
 
     Args:
         model_name: The repository's model name to look up.
+
+    Returns:
+        Neuronpedia's model identifier when a preset matches ``model_name``, else None.
+
+    Examples:
+        >>> neuronpedia_model("openai-community/gpt2")
+        'gpt2-small'
+        >>> neuronpedia_model("unknown/model") is None
+        True
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
@@ -50,6 +59,16 @@ def source_of(ident) -> str | None:
 
     Args:
         ident: The unit identifier from an audit submission.
+
+    Returns:
+        Neuronpedia source name ``<layer>-<set>`` for exported unit kinds, else None.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> source_of(SimpleNamespace(kind="mlp_neuron_pole", layer=3))
+        '3-openinterpretability-neurons'
+        >>> source_of(SimpleNamespace(kind="attn_head", layer=0)) is None
+        True
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
@@ -68,6 +87,17 @@ def export_row(experiment: Experiment, repo_url: str) -> dict | None:
     Args:
         experiment: The site-tree experiment to format.
         repo_url: Base GitHub repository URL for linking to the signed record file.
+
+    Returns:
+        Neuronpedia explanation row dictionary, or None when the model or unit is not exported.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ident = SimpleNamespace(model_name="unknown", kind="mlp_neuron_pole", layer=0)
+        >>> sub = SimpleNamespace(identifier=ident)
+        >>> exp = SimpleNamespace(record=SimpleNamespace(submission=sub))
+        >>> export_row(exp, "https://github.com/org/repo") is None
+        True
     """
     record = experiment.record
     ident = record.submission.identifier
@@ -96,6 +126,21 @@ def exported(experiments: Sequence[Experiment]) -> list[Experiment]:
 
     Args:
         experiments: Site-tree experiments to filter and sort.
+
+    Returns:
+        Lead experiments of VERIFIED standings, sorted by unit slug and experiment ID.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ident = SimpleNamespace(slug="gpt2/L0/N1-positive")
+        >>> exp = SimpleNamespace(
+        ...     id="e1",
+        ...     record=SimpleNamespace(submission=SimpleNamespace(identifier=ident)),
+        ...     standing=None,
+        ... )
+        >>> exp.standing = SimpleNamespace(verified=True, lead=exp)
+        >>> [e.id for e in exported([exp])]
+        ['e1']
     """
     leads = {
         id(e): e
@@ -115,6 +160,15 @@ def export_neuronpedia(experiments: Sequence[Experiment], output_dir: Path, repo
         experiments: Site-tree experiments to select VERIFIED leads from.
         output_dir: Site root directory under which ``data/neuronpedia/`` files are written.
         repo_url: Base GitHub repository URL for each row's record link.
+
+    Returns:
+        Total number of explanation rows written across all gzipped JSONL files.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     export_neuronpedia([], Path(tmp), "https://github.com/org/repo")
+        0
     """
     by_source: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for experiment in exported(experiments):
