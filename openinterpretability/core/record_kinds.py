@@ -60,6 +60,15 @@ def reproducible(path: str) -> bool:
 
     Args:
         path: Repository-relative POSIX path to test against reproducible record prefixes.
+
+    Returns:
+        True when ``path`` matches a reproducible record prefix and suffix, except ``README.md``.
+
+    Examples:
+        >>> reproducible("wiki/experiments/m/L0/N0-positive/20261019T000000Z.json")
+        True
+        >>> reproducible("wiki/experiments/m/README.md")
+        False
     """
     if path.endswith("/README.md"):
         return False

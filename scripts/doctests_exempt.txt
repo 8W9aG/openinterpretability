@@ -198,3 +198,7 @@ openinterpretability/cli_steering_effect.py::steering_effect  a Click command th
 openinterpretability/cli_head_program.py::head_program  a Click command that loads a model; tests/test_head_program.py runs it on a tiny GPT-2
 openinterpretability/harness/head_program.py::patch_attention_pattern  needs a model runner; tests/test_head_program.py runs it on a tiny GPT-2
 openinterpretability/harness/head_program.py::evaluate_head_program  needs a model runner with eager attention; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/core/legacy_names.py::cache_base  reads $XDG_CACHE_HOME and host ~/.cache; tests/test_legacy_names.py checks every branch with monkeypatch
+openinterpretability/core/legacy_names.py::signing_key  reads host ~/.ssh; tests/test_legacy_names.py checks every branch with monkeypatch
+openinterpretability/core/cache_dirs.py::build_cache  reads $OPENINTERPRETABILITY_BUILD_CACHE and host ~/.cache; tests/test_builder_disk_memo.py checks it with monkeypatch
+openinterpretability/core/cache_dirs.py::cache_root  reads os.environ and host ~/.cache; tests/test_builder_disk_memo.py exercises it through build_cache

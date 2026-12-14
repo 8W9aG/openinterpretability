@@ -36,6 +36,13 @@ def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
     Args:
         a: First probe's word set.
         b: Second probe's word set.
+
+    Returns:
+        Intersection size divided by union size, or ``1.0`` when both sets are empty.
+
+    Examples:
+        >>> jaccard(frozenset({"a", "b"}), frozenset({"b", "c", "d"}))
+        0.25
     """
     union = a | b
     return len(a & b) / len(union) if union else 1.0
@@ -44,11 +51,16 @@ def jaccard(a: frozenset[str], b: frozenset[str]) -> float:
 def cluster_texts(texts: Sequence[str], threshold: float) -> list[int]:
     """Single-linkage clusters of texts whose word sets overlap by >= ``threshold``.
 
-    Returns a cluster label per text, numbered in order of first appearance.
-
     Args:
         texts: Probe strings to group into near-duplicate clusters.
         threshold: Minimum Jaccard word overlap required to merge two texts.
+
+    Returns:
+        Cluster label per text, numbered in order of first appearance.
+
+    Examples:
+        >>> cluster_texts(["the cat sat", "the cat sat down", "red car"], 0.6)
+        [0, 0, 1]
     """
     parent = list(range(len(texts)))
 
@@ -89,7 +101,12 @@ class EffectiveCounts:
 
     @property
     def rate(self) -> float | None:
-        """The cluster-weighted pass rate, or ``None`` when there are no probes."""
+        """The cluster-weighted pass rate, or ``None`` when there are no probes.
+
+        Examples:
+            >>> EffectiveCounts(raw=3, clusters=2, passed=1.5).rate
+            0.75
+        """
         return self.passed / self.clusters if self.clusters else None
 
 
@@ -105,6 +122,15 @@ def effective_counts(
         texts: Probe prompts to cluster by word-set overlap.
         passed: Whether each corresponding probe passed review.
         threshold: Minimum Jaccard overlap that merges two probes into one cluster.
+
+    Returns:
+        Effective probe counts with raw count, cluster count and summed cluster pass rates.
+
+    Examples:
+        >>> effective_counts(
+        ...     ["the cat sat", "the cat sat down", "red car"], [True, False, True], 0.6
+        ... )
+        EffectiveCounts(raw=3, clusters=2, passed=1.5)
     """
     labels = cluster_texts(texts, threshold)
     groups: dict[int, list[bool]] = {}
@@ -123,6 +149,13 @@ def balanced_accuracy(specificity: EffectiveCounts, sensitivity: EffectiveCounts
     Args:
         specificity: Effective probe counts for hard negatives.
         sensitivity: Effective probe counts for positive holdouts.
+
+    Returns:
+        Balanced accuracy in ``[0.0, 1.0]``, or ``0.0`` when both sides have zero clusters.
+
+    Examples:
+        >>> balanced_accuracy(EffectiveCounts(2, 2, 2.0), EffectiveCounts(2, 2, 1.0))
+        0.75
     """
     rates = [r for r in (specificity.rate, sensitivity.rate) if r is not None]
     return sum(rates) / len(rates) if rates else 0.0
@@ -147,6 +180,15 @@ def p_balanced_above(
         threshold: Balanced accuracy cutoff that the posterior mean must exceed.
         samples: Number of Monte Carlo draws from the two Beta posteriors.
         seed: Random seed for reproducible posterior sampling.
+
+    Returns:
+        Estimated posterior probability in ``[0.0, 1.0]``.
+
+    Examples:
+        >>> p_balanced_above(
+        ...     EffectiveCounts(5, 5, 5.0), EffectiveCounts(5, 5, 5.0), 0.7, samples=200, seed=0
+        ... )
+        0.96
     """
     spec = (1 + specificity.passed, 1 + specificity.clusters - specificity.passed)
     sens = (1 + sensitivity.passed, 1 + sensitivity.clusters - sensitivity.passed)
@@ -178,6 +220,13 @@ def expected_false_discoveries(p_useful: Sequence[float]) -> float:
 
     Args:
         p_useful: Posterior probabilities that each claimed discovery exceeds the cutoff.
+
+    Returns:
+        Expected count of false discoveries across ``p_useful``.
+
+    Examples:
+        >>> expected_false_discoveries([0.75, 0.5])
+        0.75
     """
     return sum(1.0 - p for p in p_useful)
 
@@ -194,6 +243,13 @@ def rank_columns(
     Args:
         x: Two-dimensional tensor of shape ``[n, c]`` to rank along dim 0.
         chunk: Maximum number of columns ranked at once to bound peak memory.
+
+    Returns:
+        Float32 tensor of shape ``[n, c]`` holding 0-based average ranks per column.
+
+    Examples:
+        >>> rank_columns(torch.tensor([[10.0, 2.0], [10.0, 1.0], [30.0, 3.0]])).tolist()
+        [[0.5, 1.0], [0.5, 0.0], [2.0, 2.0]]
     """
     n = x.shape[0]
     out = torch.empty_like(x, dtype=torch.float32)
@@ -224,6 +280,15 @@ def spearman_columns(
         others: Two-dimensional tensor of shape ``[n, c]`` whose columns are correlated
             against ``target``.
         chunk: Maximum number of columns processed at once to bound peak memory.
+
+    Returns:
+        One-dimensional tensor of length ``c`` holding Spearman's rho in ``[-1, 1]``.
+
+    Examples:
+        >>> t = torch.tensor([1.0, 2.0, 3.0])
+        >>> cols = torch.tensor([[1.0, 3.0], [2.0, 2.0], [3.0, 1.0]])
+        >>> spearman_columns(t, cols).tolist()
+        [1.0, -1.0]
     """
     # Ranks 0 to n - 1, with ties averaged, always have the mean (n - 1) / 2.
     mid = (target.shape[0] - 1) / 2
@@ -244,6 +309,13 @@ def spearman(x: torch.Tensor, y: torch.Tensor) -> float:
     Args:
         x: First one-dimensional tensor of observations.
         y: Second one-dimensional tensor of observations with the same length as ``x``.
+
+    Returns:
+        Spearman's rank correlation in ``[-1.0, 1.0]``, or ``0.0`` for fewer than three points.
+
+    Examples:
+        >>> spearman(torch.tensor([1.0, 2.0, 3.0]), torch.tensor([10.0, 20.0, 30.0]))
+        1.0
     """
     if x.numel() < 3:
         return 0.0

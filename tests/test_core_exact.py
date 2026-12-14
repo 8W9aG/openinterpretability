@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from openinterpretability.core import heavy_lock, legacy_names, pause
+from openinterpretability.core import contributors, heavy_lock, legacy_names, paths, pause
 
 
 @pytest.mark.parametrize(("value", "on"), [("1", True), ("TRUE", True), ("Yes", True),
@@ -114,3 +114,23 @@ def test_the_cache_folder_is_under_the_home_cache_by_default(tmp_path, monkeypat
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
     assert legacy_names.cache_base() == tmp_path / ".cache" / "openinterpretability"
+
+
+def test_wiki_subdirs_name_their_exact_folders():
+    assert paths.experiments_dir("wiki") == Path("wiki/experiments")
+    assert paths.draws_dir("wiki") == Path("wiki/draws")
+    assert paths.ledger_dir("wiki") == Path("wiki/ledger")
+    assert paths.stops_dir("wiki") == Path("wiki/stops")
+
+
+def test_contributor_problem_messages_are_exact():
+    assert contributors.contributor_problem("alice") is None
+    assert (
+        contributors.contributor_problem("alice@example.com")
+        == "a contributor is a public handle (e.g. a GitHub username), never an email"
+    )
+    assert (
+        contributors.contributor_problem("-bad")
+        == "a contributor is 1-39 letters, digits, '.', '_' or '-', starting with a letter "
+        "or digit"
+    )
