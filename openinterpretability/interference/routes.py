@@ -27,6 +27,15 @@ def answer_records(wiki_dir: Path, model: str) -> list:
     Args:
         wiki_dir: The registry wiki root that holds answer experiment records.
         model: The model name whose VERIFIED answer records are collected.
+
+    Returns:
+        Newest standing VERIFIED answer records for ``model``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     answer_records(Path(d), "EleutherAI/pythia-70m")
+        []
     """
     from openinterpretability.core.answer_records import ANSWERS_WIKI, load
     from openinterpretability.core.identifiers import model_slug
@@ -47,6 +56,15 @@ def explanation_records(wiki_dir: Path, model: str) -> list:
     Args:
         wiki_dir: The registry wiki root that holds explanation records.
         model: The model name whose explanation records are collected.
+
+    Returns:
+        Best explanation records for ``model`` that keep their recorded inputs.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     explanation_records(Path(d), "openai-community/gpt2")
+        []
     """
     from openinterpretability.core.explanation_records import best, load_all
 
@@ -66,6 +84,9 @@ def side_means(sides: dict, key: str, texts: list[str], tokens: int) -> dict:
         key: Base cache key prefix, usually the base model's name.
         texts: Corpus documents used to compute unit activation means.
         tokens: Number of tokens from ``texts`` to average over.
+
+    Returns:
+        Mapping from side name to that side's cached unit activation means.
     """
     from openinterpretability.explain import unit_means
 
@@ -83,6 +104,9 @@ def answer_routes(sides: dict, records: list, means: dict) -> list[dict]:
         sides: Mapping from side name to side object, including ``base`` and ``changed``.
         records: VERIFIED answer records from :func:`answer_records` to review again.
         means: Per-side unit activation means from :func:`side_means`.
+
+    Returns:
+        List of answer-route row dicts with per-side statuses, flips and counted flag.
     """
     from openinterpretability.answer_review import review
 
@@ -112,6 +136,9 @@ def explanation_routes(sides: dict, records: list, means: dict) -> list[dict]:
         sides: Mapping from side name to side object, including ``base`` and ``changed``.
         records: Explanation records from :func:`explanation_records` to measure again.
         means: Per-side unit activation means from :func:`side_means`.
+
+    Returns:
+        List of explanation-route row dicts with per-side coverages, drops and counted flag.
     """
     from openinterpretability.core.answer_records import parse_unit
     from openinterpretability.explain_coverage import prompt_coverage

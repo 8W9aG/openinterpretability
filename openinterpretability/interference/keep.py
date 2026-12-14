@@ -45,6 +45,15 @@ def verified_records(wiki_dir: Path, model: str) -> list:
     Args:
         wiki_dir: The registry wiki root that holds experiment records and errata.
         model: The model name whose VERIFIED neuron poles are collected.
+
+    Returns:
+        Standing VERIFIED audit records for all neuron poles of ``model``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     verified_records(Path(d), "openai-community/gpt2")
+        []
     """
     from openinterpretability.builder.tree import build_tree
     from openinterpretability.builder.wiki import load_archive
@@ -75,8 +84,21 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
         tokens: Target number of tokens to collect before slicing into windows.
         corpus: Path to the JSONL corpus file with one ``text`` field per line.
 
+    Returns:
+        List of token-id batch tensors, each with width :data:`WINDOW`.
+
     Raises:
         ValueError: The corpus holds less than one window.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     p = Path(d) / "corpus.jsonl"
+        ...     _ = p.write_text(json.dumps({"text": "a" * 600}), encoding="utf-8")
+        ...     batches = sample_windows(lambda s: {"input_ids": list(range(len(s)))},
+        ...                              tokens=WINDOW, corpus=p)
+        ...     [tuple(b.shape) for b in batches]
+        [(1, 512)]
     """
     ids: list[int] = []
     with open(corpus, encoding="utf-8") as f:  # pragma: no mutate, equivalent: codec case
@@ -104,6 +126,9 @@ def layer_columns(runner, batches, layer: int, neurons: list[int]) -> torch.Tens
         batches: Token-id tensors of shape ``[batch, tokens]`` from :func:`sample_windows`.
         layer: Zero-based transformer layer index to collect activations from.
         neurons: Sorted neuron indices within ``layer`` to select.
+
+    Returns:
+        Float32 CPU tensor of shape ``[tokens, len(neurons)]`` across all windows.
     """
     parts = []
     for batch in batches:
@@ -118,6 +143,15 @@ def pole_max(acts: torch.Tensor, pole: str) -> float:
     Args:
         acts: One-dimensional tensor of raw neuron activations across tokens.
         pole: Which pole to measure, ``"positive"`` or ``"negative"``.
+
+    Returns:
+        Maximum non-negative activation strength for ``pole``.
+
+    Examples:
+        >>> pole_max(torch.tensor([-3.0, 2.0]), "positive")
+        2.0
+        >>> pole_max(torch.tensor([-3.0, 2.0]), "negative")
+        3.0
     """
     return float((acts.clamp(min=0) if pole == "positive" else (-acts).clamp(min=0)).max())
 
@@ -128,6 +162,15 @@ def pearson(a: torch.Tensor, b: torch.Tensor) -> float | None:
     Args:
         a: First activation vector across sample tokens.
         b: Second activation vector across the same sample tokens.
+
+    Returns:
+        Pearson correlation rounded to four decimal places, or ``None`` when constant.
+
+    Examples:
+        >>> pearson(torch.tensor([1.0, 2.0, 3.0]), torch.tensor([2.0, 4.0, 6.0]))
+        1.0
+        >>> pearson(torch.tensor([1.0, 1.0]), torch.tensor([2.0, 3.0])) is None
+        True
     """
     a, b = a.double() - a.double().mean(), b.double() - b.double().mean()
     denom = float(a.norm() * b.norm())
@@ -142,6 +185,9 @@ def sample_stats(base, instruct, batches, records) -> dict[str, dict]:
         instruct: The compared model runner to measure scale ratio and correlation on.
         batches: Token-id batches from :func:`sample_windows`.
         records: Standing VERIFIED records whose neuron poles are measured.
+
+    Returns:
+        Mapping from unit slug to its scale ``ratio`` and ``pearson`` correlation.
     """
     by_layer: dict[int, list] = defaultdict(list)
     for r in records:
@@ -175,6 +221,9 @@ def chat_strength(runner, unit, text: str, template=None, context=()) -> float |
         text: The probe text placed inside the user turn.
         template: Optional tokenizer whose chat template renders ``text``.
         context: The messages before the user turn, each a ``role`` and ``content`` dict.
+
+    Returns:
+        Maximum strength over tokens overlapping ``text``, or ``None`` if none overlap.
     """
     tokenizer = runner.tokenizer
     turn = [*context, {"role": "user", "content": text}]
@@ -207,6 +256,9 @@ def chat_probes(runner, unit, probes, scale: float, threshold: float, template=N
         threshold: Minimum strength for a probe to count as active.
         template: Optional tokenizer whose chat template renders each probe.
         context: The messages before each probe's user turn.
+
+    Returns:
+        Three-tuple of probe results, ``None`` and ``None`` matching ``measure_probes``.
     """
     from openinterpretability.core.schemas import AdversarialTestResult
 
@@ -240,6 +292,9 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
         chat: Whether to wrap each probe in a chat user turn before scoring.
         template: Optional tokenizer whose chat template renders probes when ``chat`` is true.
         context: The messages before each probe's user turn when ``chat`` is true.
+
+    Returns:
+        Dict with specificity, sensitivity, balanced accuracy, ``passes`` and ``failed``.
     """
     from openinterpretability.agents.review_measurements import (
         measure_probes,
@@ -276,6 +331,15 @@ def wilson(k: int, n: int) -> list[float]:
     Args:
         k: Number of observed successes.
         n: Total number of trials. Zero returns ``[0.0, 1.0]``.
+
+    Returns:
+        Two-element ``[low, high]`` 95% Wilson interval rounded to four decimal places.
+
+    Examples:
+        >>> wilson(8, 10)
+        [0.4902, 0.9433]
+        >>> wilson(0, 0)
+        [0.0, 1.0]
     """
     if n == 0:
         return [0.0, 1.0]

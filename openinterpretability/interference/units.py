@@ -36,6 +36,13 @@ class Stats:
             layer: Zero-based transformer layer index for these activations.
             a: First side's neuron activations of shape ``[tokens, d_mlp]``.
             b: Second side's neuron activations of shape ``[tokens, d_mlp]``.
+
+        Examples:
+            >>> s = Stats(n=2)
+            >>> s.add(0, torch.tensor([[-1.0, 2.0], [3.0, -4.0]]),
+            ...       torch.tensor([[1.0, 2.0], [3.0, 4.0]]))
+            >>> s.sums[0]["pos"].tolist(), s.sums[0]["neg"].tolist()
+            ([3.0, 2.0], [1.0, 4.0])
         """
         a, b = a.double(), b.double()
         parts = {"a": a.sum(0), "b": b.sum(0), "aa": (a * a).sum(0), "bb": (b * b).sum(0),
@@ -50,6 +57,18 @@ class Stats:
 
         Args:
             layer: Zero-based transformer layer index to compute correlations for.
+
+        Returns:
+            One-dimensional float64 tensor of per-neuron Pearson correlations in ``layer``.
+
+        Examples:
+            >>> s = Stats(n=3)
+            >>> x = torch.tensor([[1.0, 5.0], [2.0, 5.0], [3.0, 5.0]])
+            >>> y = torch.tensor([[2.0, 1.0], [4.0, 2.0], [6.0, 3.0]])
+            >>> s.add(0, x, y)
+            >>> r = s.pearson(0)
+            >>> round(float(r[0]), 4), bool(torch.isnan(r[1]))
+            (1.0, True)
         """
         s, n = self.sums[layer], self.n
         cov = s["ab"] - s["a"] * s["b"] / n
@@ -78,6 +97,9 @@ def activation_stats(first, second, batches: list[torch.Tensor], n_layers: int) 
         second: The compared side (:mod:`.floors`) to correlate against ``first``.
         batches: Token-id tensors of shape ``[batch, tokens]`` from the corpus sample.
         n_layers: Total number of transformer layers in the model.
+
+    Returns:
+        :class:`Stats` holding per-layer activation sums and token count across ``batches``.
     """
     stats = Stats()
     for start in range(0, n_layers, LAYERS_AT_ONCE):
@@ -102,6 +124,9 @@ def output_columns(side, layer: int) -> torch.Tensor:
     Args:
         side: The model state (:mod:`.floors`) whose down projection is probed.
         layer: Zero-based transformer layer index to read.
+
+    Returns:
+        Float32 CPU tensor of shape ``[d_model, d_mlp]`` with one output column per neuron.
     """
     from openinterpretability.patches.graph import Graph
 
@@ -124,5 +149,12 @@ def column_change(base: torch.Tensor, changed: torch.Tensor) -> torch.Tensor:
     Args:
         base: Reference output columns of shape ``[d_model, d_mlp]``.
         changed: Compared output columns of shape ``[d_model, d_mlp]``.
+
+    Returns:
+        One-dimensional tensor of relative L2 norm changes per output column.
+
+    Examples:
+        >>> column_change(torch.tensor([[3.0], [4.0]]), torch.tensor([[3.0], [9.0]])).tolist()
+        [1.0]
     """
     return (changed - base).norm(dim=0) / base.norm(dim=0).clamp(min=1e-12)

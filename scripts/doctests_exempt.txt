@@ -215,3 +215,18 @@ openinterpretability/core/pause.py::origin  reads host user, PID, cwd and $OPENI
 openinterpretability/core/pause.py::start  writes the host pause file; tests/test_pause.py tests it with monkeypatch
 openinterpretability/core/pause.py::stop  removes the host pause file; tests/test_pause.py tests it with monkeypatch
 openinterpretability/core/transcripts.py::claude_dir  reads $CLAUDE_CONFIG_DIR and host ~/.claude; tests/test_core_transcripts.py checks it with monkeypatch
+openinterpretability/interference/behaviour.py::token_kl  needs a model runner; tests/test_interference_behaviour.py runs it on a toy model
+openinterpretability/interference/behaviour.py::gated_kl  needs a model runner and gated patch; tests/test_interference.py runs it on a toy model
+openinterpretability/interference/behaviour.py::answer_probabilities  needs a model runner and tokenizer; tests/test_interference_behaviour.py runs it on a toy model
+openinterpretability/interference/floors.py::Patched.entered  installs patch hooks on a model runner; tests/test_interference.py runs it on a toy model
+openinterpretability/interference/keep.py::layer_columns  needs a model runner; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/keep.py::sample_stats  needs two model runners and standing VERIFIED records; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/keep.py::chat_strength  needs a model runner and chat-template tokenizer; tests/test_interference_chat_exact.py tests it
+openinterpretability/interference/keep.py::chat_probes  needs a model runner and chat-template tokenizer; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/keep.py::readings  needs a model runner and standing VERIFIED record; tests/test_interference_keep.py runs it on a toy model
+openinterpretability/interference/routes.py::side_means  needs model runners and writes corpus means cache; tests/test_interference_routes.py runs it on a tiny GPT-2
+openinterpretability/interference/routes.py::answer_routes  needs model runners and VERIFIED answer records; tests/test_interference_routes.py runs it on a tiny GPT-2
+openinterpretability/interference/routes.py::explanation_routes  needs model runners and explanation records; tests/test_interference_exact.py tests it with fakes
+openinterpretability/interference/run.py::run  runs the full interference report over model sides; tests/test_interference_run.py runs it on a toy model
+openinterpretability/interference/units.py::activation_stats  needs two model runners; tests/test_interference.py runs it on a toy model
+openinterpretability/interference/units.py::output_columns  needs a model runner with a canonical graph; tests/test_interference.py runs it on a toy model

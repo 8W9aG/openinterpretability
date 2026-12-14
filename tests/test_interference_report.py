@@ -43,8 +43,9 @@ def test_edited_skips_refs_and_non_mlp_sites_and_reads_each_op_kind():
         op("s", "scale", ["blocks.4.mlp.W_in"], factor=2.0),
         op("v", "steer", ["blocks.5.mlp.hook_post"], vector=[0.0]),  # no neuron to name
         op("x", "sparse_add", ["blocks.6.mlp.W_out"], axis="col", index=3, values=[0.0]),
+        op("rep", "replace", ["blocks.7.mlp.W_out"], value=0.0),
     ]
-    assert report.edited(ops) == {(2, 7), (3, 4), (4, None)}
+    assert report.edited(ops) == {(2, 7), (3, 4), (4, None), (7, None)}
 
 
 def test_say_prints_timestamp_and_message_to_stderr(capsys):
@@ -104,11 +105,30 @@ def test_coverage_counts_all_poles_and_rounds_shares():
         },
     )
     ident = SimpleNamespace(layer=1, neuron_idx=2, pole="positive")
+    neg_ident = SimpleNamespace(layer=0, neuron_idx=1, pole="negative")
+    stats.sums[0]["neg"] = torch.tensor([0.0, 2.0, 0.0])
     rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
-    cov = report.coverage(stats, [rec], n_layers=2)
+    neg_rec = SimpleNamespace(submission=SimpleNamespace(identifier=neg_ident))
+    cov = report.coverage(stats, [rec, neg_rec], n_layers=2)
     assert cov == {
-        "verified_poles": 1,
+        "verified_poles": 2,
         "poles": 12,
-        "pole_share": round(1 / 12, 6),
-        "mass_share": 0.3,
+        "pole_share": round(2 / 12, 6),
+        "mass_share": round(5 / 12, 6),
     }
+    empty = Stats(n=1, sums={0: {"pos": torch.zeros(2), "neg": torch.zeros(2)}})
+    assert report.coverage(empty, [], n_layers=1)["mass_share"] == 0.0
+
+
+def test_footprint_records_exact_drift_above_floors():
+    class _StubStats:
+        def __init__(self, r):
+            self._r = torch.tensor(r, dtype=torch.float64)
+
+        def pearson(self, layer):
+            return self._r
+
+    stats = {"floor:self": _StubStats([1.0, 1.0]), "changed": _StubStats([0.25, 1.0])}
+    cols = {"floor:self": {0: torch.zeros(2)}, "changed": {0: torch.zeros(2)}}
+    (row,) = report.footprint(stats, cols, 1, set(), {(0, 0)})
+    assert row["drift"] == 0.75 and row["studied"] is True
