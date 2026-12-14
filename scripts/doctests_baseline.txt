@@ -1,12 +1,5 @@
 # Module files that still have public functions with no doctest (tests/test_doctests.py,
 # #5356). The list only shrinks: when a file has every doctest, delete its line.
-openinterpretability/agents/base.py
-openinterpretability/agents/judge.py
-openinterpretability/agents/narrator.py
-openinterpretability/agents/probe_hints.py
-openinterpretability/agents/proposer.py
-openinterpretability/agents/proposer_profiles.py
-openinterpretability/agents/review_measurements.py
 openinterpretability/agents/reviewer.py
 openinterpretability/agreement.py
 openinterpretability/answer_lens.py
@@ -110,7 +103,6 @@ openinterpretability/corpus_layouts.py
 openinterpretability/corpus_rebuild.py
 openinterpretability/coverage.py
 openinterpretability/crossref.py
-openinterpretability/data/__init__.py
 openinterpretability/draw_steps.py
 openinterpretability/embedding_space.py
 openinterpretability/errata_checks.py

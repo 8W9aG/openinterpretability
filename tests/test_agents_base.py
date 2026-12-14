@@ -78,3 +78,13 @@ def test_completion_registers_and_unhooks_response_listener(mocker):
     assert events[0][0] == "on" and events[0][1] == "completion:response"
     assert events[1][0] == "off" and events[1][1] == "completion:response"
     assert events[0][2] is events[1][2]
+
+
+def test_system_message_marks_cache_control_for_multi_slash_bedrock_model():
+    msg = Dummy("bedrock/us/anthropic.claude").system_message()
+    assert msg == {
+        "role": "system",
+        "content": [
+            {"type": "text", "text": "", "cache_control": {"type": "ephemeral"}},
+        ],
+    }
