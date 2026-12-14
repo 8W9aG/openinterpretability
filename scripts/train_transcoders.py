@@ -1,19 +1,27 @@
 """Train skip transcoders for one model's MLPs, as a learned-basis baseline.
 
-This is for a model with no public dictionary: Qwen2.5-0.5B, the registry's default
-model. Each transcoder reads its layer's MLP input (``mlp_in``). It reconstructs the
-MLP's output with a linear skip term (Paulo, Shabalin & Belrose, 2025, arXiv:2501.18823).
-It trains with a top-k activation and an AuxK loss against dead latents (Gao et al.,
-2024, arXiv:2406.04093). Then it becomes a JumpReLU with one threshold, chosen on
-held-out text so that its L0 matches k. Llama Scope converted theirs the same way. A
-JumpReLU latent's activation depends only on its own pre-activation, which the harness
-needs (``Dictionary.feature``).
+This is for a model with no public dictionary, such as Qwen2.5-0.5B, the registry's
+default model. The sizes and the MLP sites come from the model, through
+``harness/hooks.py``, so any architecture that the harness reads can train. Each
+transcoder (``topk_transcoder.py``) reads its layer's MLP input (``mlp_in``). It
+reconstructs the MLP's output with a linear skip term (Paulo, Shabalin & Belrose,
+2025, arXiv:2501.18823). It trains with a top-k activation and an AuxK loss against
+dead latents (Gao et al., 2024, arXiv:2406.04093). Then it becomes a JumpReLU with
+one threshold, chosen on held-out text so that its L0 matches k. Llama Scope converted
+theirs the same way. A JumpReLU latent's activation depends only on its own
+pre-activation, which the harness needs (``Dictionary.feature``).
 
 The data is ``NeelNanda/pile-10k`` without the scan corpus's documents, so no scanned
 text was trained on. One forward pass feeds every layer's transcoder. Each layer's
 weights go to ``<out>/layer_<layer>.safetensors`` in the layout
-``openinterpretability.harness.dictionaries`` reads, with training statistics in
-``<out>/layer_<layer>.json``.
+``openinterpretability.harness.dictionaries`` reads. Training statistics, with the
+device's name and the wall time, go to ``<out>/layer_<layer>.json``.
+
+On a GPU (#6042): ``--tf32`` (on by default) lets the transcoders' float32 products use
+TF32. Pass ``--no-tf32`` to reproduce ``qwen2.5-0.5b-transcoders``. ``--dtype bfloat16``
+loads a large model in half the memory; the transcoders and their Adam states stay in
+float32. ``<out>/checkpoint.pt`` is written every ``--checkpoint-every`` forward passes,
+and ``--resume <out>/checkpoint.pt`` continues from it (``train_transcoders_helpers.py``).
 
     uv run python scripts/train_transcoders.py --layers 2,12,21 --tokens 3000000 \\
         --out exchange/qwen-transcoders-pilot
@@ -30,7 +38,15 @@ from pathlib import Path
 
 import click
 import torch
-from torch import nn
+from topk_transcoder import TopKTranscoder
+from train_transcoders_helpers import (
+    HYPERPARAMETERS,
+    Progress,
+    device_name,
+    load_checkpoint,
+    save_checkpoint,
+    set_tf32,
+)
 
 PILE = ("NeelNanda/pile-10k", "127bfedcd5047750df5ccf3a12979a47bfa0bafa")
 PILE_FILE = "data/train-00000-of-00001-4746b8785c874cc7.parquet"
@@ -145,141 +161,6 @@ def mlp_io(  # long-function: nested hook docstrings
     return {layer: (seen[layer][0], seen[layer][1]) for layer in layers}
 
 
-class TopKTranscoder(nn.Module):
-    """Trains on inputs and outputs scaled to an average norm of sqrt(d).
-
-    Args:
-        d_in: Input dimension of each MLP activation vector.
-        d_out: Output dimension of each MLP output vector.
-        n: Number of dictionary latents in the transcoder.
-        k: Active latent count kept per token by top-k selection.
-        k_aux: Auxiliary latent count used to revive dead latents.
-        generator: Random generator for initializing decoder directions.
-    """
-
-    def __init__(self, d_in: int, d_out: int, n: int, k: int, k_aux: int, generator):
-        super().__init__()
-        w_dec = torch.randn(n, d_out, generator=generator)
-        w_dec /= w_dec.norm(dim=-1, keepdim=True)
-        self.w_dec = nn.Parameter(w_dec)
-        self.w_enc = nn.Parameter(w_dec.T.clone() if d_in == d_out else torch.randn(d_in, n))
-        self.b_enc = nn.Parameter(torch.zeros(n))
-        self.b_dec = nn.Parameter(torch.zeros(d_out))
-        self.w_skip = nn.Parameter(torch.zeros(d_out, d_in))
-        self.k, self.k_aux = k, k_aux
-        self.register_buffer("idle", torch.zeros(n, dtype=torch.long))  # tokens since it fired
-        self.register_buffer("scale_in", torch.tensor(0.0))
-        self.register_buffer("scale_out", torch.tensor(0.0))
-
-    def pre(self, x: torch.Tensor) -> torch.Tensor:
-        """The latents' pre-activations for ``x``.
-
-        Args:
-            x: Scaled MLP input tensor.
-        """
-        return x @ self.w_enc + self.b_enc
-
-    def loss(self, x: torch.Tensor, y: torch.Tensor, dead_after: int, aux_coef: float) -> dict:
-        """The top-k reconstruction loss plus the AuxK loss, and its parts.
-
-        Args:
-            x: Scaled MLP input tensor for the batch.
-            y: Scaled MLP output target tensor for the batch.
-            dead_after: Token count without firing before a latent counts as dead.
-            aux_coef: Weight on the AuxK loss term.
-        """
-        pre = self.pre(x)
-        top = pre.topk(self.k, dim=-1)
-        acts = torch.zeros_like(pre).scatter(-1, top.indices, top.values.relu())
-        linear = self.b_dec + x @ self.w_skip.T
-        recon = acts @ self.w_dec + linear
-        error = y - recon
-        mse = error.pow(2).sum(-1).mean()
-        fired = (acts > 0).any(0)
-        self.idle += x.shape[0]
-        self.idle[fired] = 0
-        dead = self.idle > dead_after
-        aux = torch.zeros((), device=x.device)
-        if dead.any():  # dead latents learn to explain what the live ones miss
-            k_aux = min(self.k_aux, int(dead.sum()))
-            masked = pre.masked_fill(~dead, -torch.inf).topk(k_aux, dim=-1)
-            # No ReLU: a dead latent's pre-activation is usually negative, and a ReLU
-            # would zero the very gradient that is meant to revive it.
-            aux_acts = torch.zeros_like(pre).scatter(-1, masked.indices, masked.values)
-            target = error.detach()
-            aux_err = (aux_acts @ self.w_dec - target).pow(2).sum(-1).mean()
-            aux = aux_err / target.pow(2).sum(-1).mean().clamp(min=1e-8)
-        variance = (y - y.mean(0)).pow(2).sum(-1).mean()
-        return {
-            "loss": mse / variance + aux_coef * aux,
-            "fvu": float((mse / variance).detach()),
-            "dead": float(dead.float().mean()),
-        }
-
-    @torch.no_grad()
-    def renorm(self) -> None:
-        """Scale each decoder row to unit norm."""
-        self.w_dec /= self.w_dec.norm(dim=-1, keepdim=True)
-
-    @torch.no_grad()
-    def threshold_for(self, x: torch.Tensor) -> float:
-        """Return the one JumpReLU threshold that keeps the k·T largest pre-activations.
-
-        The pre-activations are of these T tokens. So the converted L0 is k on average.
-
-        Args:
-            x: Scaled held-out MLP input tensor.
-        """
-        pre = self.pre(x).relu().flatten().cpu()  # hundreds of millions of values
-        keep = self.k * x.shape[0]
-        return float(pre.kthvalue(pre.numel() - keep + 1).values)
-
-    @torch.no_grad()
-    def evaluate(self, x: torch.Tensor, y: torch.Tensor, threshold: float | None) -> dict:
-        """Explained variance and L0 on ``x``, with top-k or with the JumpReLU ``threshold``.
-
-        Args:
-            x: Scaled held-out MLP input tensor.
-            y: Scaled held-out MLP output target tensor.
-            threshold: JumpReLU threshold to test, or None for top-k mode.
-        """
-        pre = self.pre(x)
-        if threshold is None:
-            top = pre.topk(self.k, dim=-1)
-            acts = torch.zeros_like(pre).scatter(-1, top.indices, top.values.relu())
-        else:
-            acts = pre * (pre > threshold)
-        recon = acts @ self.w_dec + self.b_dec + x @ self.w_skip.T
-        variance = (y - y.mean(0)).pow(2).sum(-1).sum()
-        latents = (acts > 0).float()
-        return {
-            "explained_variance": round(1 - float((y - recon).pow(2).sum() / variance), 4),
-            "mean_l0": round(float(latents.sum(-1).mean()), 2),
-            "fired_share": round(float(latents.amax(0).mean()), 4),
-        }
-
-    @torch.no_grad()
-    def export(self, threshold: float) -> dict[str, torch.Tensor]:
-        """Return the weights on the model's own scale.
-
-        x is the raw MLP input, and the output is the raw MLP output. W_skip is
-        ``[d_out, d_in]``, applied as ``x @ W_skip.T``.
-
-        Args:
-            threshold: JumpReLU firing threshold for exported latents.
-        """
-        s_in, s_out = float(self.scale_in), float(self.scale_out)
-        n = self.b_enc.shape[0]
-        return {
-            "W_enc": (self.w_enc * s_in).contiguous(),
-            "b_enc": self.b_enc.clone(),
-            "threshold": torch.full((n,), threshold),
-            "W_dec": (self.w_dec / s_out).contiguous(),
-            "b_dec": self.b_dec / s_out,
-            "W_skip": (self.w_skip * (s_in / s_out)).contiguous(),
-        }
-
-
 @click.command()
 @click.option("--model", "model_name", default="Qwen/Qwen2.5-0.5B", show_default=True)
 @click.option("--revision", default=None, help="Model commit (default: the latest).")
@@ -296,6 +177,14 @@ class TopKTranscoder(nn.Module):
 @click.option("--lr", type=float, default=2e-4, show_default=True)
 @click.option("--seed", type=int, default=0, show_default=True)
 @click.option("--device", default="auto", show_default=True)
+@click.option("--dtype", type=click.Choice(["float32", "bfloat16"]), default="float32",
+              show_default=True, help="The model's dtype; transcoders stay float32.")  # fmt: skip
+@click.option("--tf32/--no-tf32", default=True, show_default=True,
+              help="On CUDA, TF32 float32 products. --no-tf32 reproduces past runs.")  # fmt: skip
+@click.option("--checkpoint-every", type=int, default=100, show_default=True,
+              help="Forward passes between writes of <out>/checkpoint.pt.")  # fmt: skip
+@click.option("--resume", type=click.Path(exists=True, path_type=Path), default=None,
+              help="A checkpoint.pt to continue from, with the same settings.")  # fmt: skip
 @click.option("--scan-corpus", type=click.Path(exists=True, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(**options):
@@ -308,30 +197,48 @@ def main(**options):
 
     cfg = Settings(**options)
     torch.manual_seed(cfg.seed)
-    cfg.out.mkdir(parents=True, exist_ok=True)
-    runner = _load_runner(cfg.model_name, cfg.device, "float32", cfg.revision)
-    runner.model.requires_grad_(False)
-    layers = range(runner.n_layers) if cfg.layers == "all" else map(int, cfg.layers.split(","))
-    layers = list(layers)
+    runner = _load_runner(cfg.model_name, cfg.device, cfg.dtype, cfg.revision)
     train_texts, valid_texts, excluded = training_texts(cfg.scan_corpus)
     click.echo(f"{len(train_texts)} training documents; {excluded} scan documents left out")
     rows = sequences(runner.tokenizer, train_texts, cfg.seq_len, cfg.seed)
     valid_rows = sequences(runner.tokenizer, valid_texts, cfg.seq_len, cfg.seed)
+    run(runner, cfg, rows, valid_rows, excluded)
+
+
+def run(runner, cfg: Settings, rows, valid_rows, excluded: int) -> None:
+    """Train on ``rows``, then choose the thresholds and write every layer.
+
+    Args:
+        runner: Model runner that exposes the MLP hooks.
+        cfg: Training configuration settings.
+        rows: Shuffled token ID sequences for training.
+        valid_rows: Held-out token ID sequences for the thresholds and the evaluation.
+        excluded: Count of scan documents left out of the training data.
+    """
+    cfg.out.mkdir(parents=True, exist_ok=True)
+    runner.model.requires_grad_(False)
+    tf32 = set_tf32(cfg.tf32, runner.device)
+    layers = range(runner.n_layers) if cfg.layers == "all" else map(int, cfg.layers.split(","))
+    layers = list(layers)
     total = sum(len(r) - 1 for r in rows)
     budget = min(cfg.tokens or total, total)
     click.echo(f"{total:,} training tokens available; training on {budget:,}")
 
-    d = runner.model.config.hidden_size
+    # One token through the hooks gives each layer's MLP input and output widths.
+    sizes = mlp_io(runner, [rows[0][:2]], layers)
     gen = torch.Generator().manual_seed(cfg.seed)
     tcs = {
-        layer: TopKTranscoder(d, d, cfg.width, cfg.k, cfg.k_aux, gen).to(runner.device)
-        for layer in layers
+        layer: TopKTranscoder(x.shape[-1], y.shape[-1], cfg.width, cfg.k, cfg.k_aux, gen)
+        for layer, (x, y) in sizes.items()
     }
-    seen = train(runner, cfg, tcs, rows, budget)
+    tcs = {layer: tc.to(runner.device) for layer, tc in tcs.items()}
+    progress = train(runner, cfg, tcs, rows, budget)
+    run_info = {"device_name": device_name(runner.device), "wall_seconds": progress.seconds,
+                "dtype": cfg.dtype, "tf32": tf32}  # fmt: skip
     # Held-out text: choose each threshold on half of it, evaluate on the other half.
     io = mlp_io(runner, valid_rows[: 2 * cfg.forward_rows], layers)
     for layer in layers:
-        export_layer(cfg, layer, tcs[layer], io[layer], excluded, seen)
+        export_layer(cfg, layer, tcs[layer], io[layer], excluded, progress.seen, run_info)
     click.echo(f"Wrote {cfg.out}")
 
 
@@ -354,6 +261,10 @@ class Settings:
     lr: float
     seed: int
     device: str
+    dtype: str
+    tf32: bool
+    checkpoint_every: int
+    resume: Path | None
     scan_corpus: Path
     out: Path
 
@@ -377,11 +288,11 @@ def lr_at(step: int, lr: float, steps: int) -> float:
     return lr
 
 
-def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> int:
-    """Train on one pass over ``rows``, up to ``budget`` tokens.
+def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> Progress:
+    """Train on one pass over ``rows``, up to ``budget`` tokens, from ``cfg.resume`` if set.
 
-    Each forward pass feeds every layer's transcoder. Returns the number of tokens trained
-    on.
+    Each forward pass feeds every layer's transcoder. A checkpoint is written every
+    ``cfg.checkpoint_every`` passes and at the end. Returns the final progress.
 
     Args:
         runner: Model runner that feeds MLP activations.
@@ -391,28 +302,39 @@ def train(runner, cfg: Settings, tcs: dict, rows, budget: int) -> int:
         budget: Maximum number of training tokens to process.
     """
     opts = {layer: torch.optim.Adam(tc.parameters(), lr=cfg.lr) for layer, tc in tcs.items()}
-    steps = budget // cfg.batch
-    log = (cfg.out / "train.jsonl").open("w")
-    step, seen, start = 0, 0, time.time()
-    for i in range(0, len(rows), cfg.forward_rows):
-        if seen >= budget:
+    progress = Progress() if cfg.resume is None else load_checkpoint(cfg, tcs, opts)
+    if cfg.resume is not None:
+        click.echo(f"resumed at {progress.seen:,} tokens from {cfg.resume}")
+    steps, name = budget // cfg.batch, device_name(runner.device)
+    log = (cfg.out / "train.jsonl").open("w" if cfg.resume is None else "a")
+    start = time.time() - progress.seconds
+    for i in range(progress.row, len(rows), cfg.forward_rows):
+        if progress.seen >= budget:
             break
         io = mlp_io(runner, rows[i : i + cfg.forward_rows], list(tcs))
         n_tokens = next(iter(io.values()))[0].shape[0]
         order = torch.randperm(n_tokens, device=runner.device)
+        seconds = round(time.time() - start, 1)
         for layer, tc in tcs.items():
-            result = train_layer(cfg, tc, opts[layer], io[layer], order, step, steps)
-            log.write(json.dumps({"step": step, "layer": layer, "tokens": seen,
+            result = train_layer(cfg, tc, opts[layer], io[layer], order, progress.step, steps)
+            log.write(json.dumps({"step": progress.step, "layer": layer, "tokens": progress.seen,
                                   "fvu": round(result["fvu"], 4),
-                                  "dead": round(result["dead"], 4)}) + "\n")  # fmt: skip
-        step += n_tokens // cfg.batch
-        seen += n_tokens
+                                  "dead": round(result["dead"], 4),
+                                  "seconds": seconds, "device_name": name}) + "\n")  # fmt: skip
+        progress.step += n_tokens // cfg.batch
+        progress.seen += n_tokens
+        progress.row = i + cfg.forward_rows
+        progress.seconds = time.time() - start
         log.flush()
+        if (i // cfg.forward_rows + 1) % cfg.checkpoint_every == 0:
+            save_checkpoint(cfg, tcs, opts, progress)
         if (i // cfg.forward_rows) % 20 == 0:
-            rate = seen / (time.time() - start)
-            eta = (budget - seen) / max(rate, 1) / 3600
-            click.echo(f"{seen:,}/{budget:,} tokens, {rate:,.0f} tok/s, ~{eta:.1f} h left")
-    return seen
+            rate = progress.seen / progress.seconds
+            eta = (budget - progress.seen) / max(rate, 1) / 3600
+            click.echo(f"{progress.seen:,}/{budget:,} tokens, {rate:,.0f} tok/s, ~{eta:.1f} h left")
+    log.close()
+    save_checkpoint(cfg, tcs, opts, progress)
+    return progress
 
 
 def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dict:
@@ -445,7 +367,9 @@ def train_layer(cfg: Settings, tc, opt, io, order, step: int, steps: int) -> dic
     return result
 
 
-def export_layer(cfg: Settings, layer: int, tc, io, excluded: int, seen: int) -> None:
+def export_layer(  # noqa: PLR0913 (one argument per part of the statistics)
+    cfg: Settings, layer: int, tc, io, excluded: int, seen: int, run_info: dict
+) -> None:
     """Choose the JumpReLU threshold, evaluate on held-out tokens, and write the weights.
 
     Args:
@@ -455,6 +379,7 @@ def export_layer(cfg: Settings, layer: int, tc, io, excluded: int, seen: int) ->
         io: Held-out pair of raw MLP input and output tensors.
         excluded: Count of scan documents left out of training data.
         seen: Total training tokens processed before export.
+        run_info: The device's name, the training's wall time, the dtype and TF32.
     """
     from safetensors.torch import save_file
 
@@ -475,6 +400,7 @@ def export_layer(cfg: Settings, layer: int, tc, io, excluded: int, seen: int) ->
         },  # fmt: skip
         "tokens": seen,
         **{key: getattr(cfg, key) for key in HYPERPARAMETERS},
+        **run_info,
         "threshold": threshold,
         "held_out_tokens": x.shape[0] - half,
         "topk": tc.evaluate(x[half:], y[half:], None),
@@ -484,12 +410,6 @@ def export_layer(cfg: Settings, layer: int, tc, io, excluded: int, seen: int) ->
               cfg.out / f"layer_{layer}.safetensors")  # fmt: skip
     (cfg.out / f"layer_{layer}.json").write_text(json.dumps(stats, indent=2) + "\n")
     click.echo(f"L{layer}: top-k {stats['topk']}  JumpReLU {stats['jumprelu']}")
-
-
-# Recorded in each layer's statistics, in this order.
-HYPERPARAMETERS = (
-    "width", "k", "k_aux", "aux_coef", "dead_after", "lr", "batch", "seq_len", "seed",
-)  # fmt: skip
 
 
 if __name__ == "__main__":
