@@ -15,3 +15,6 @@ identifiers:
 - type: other
   value: sha256:982dc05624d0f2d90ccea4fa4972c4fa6bff6865719e16208958b6de51bdd152
   description: SHA-256 of the published text above its addenda, and of its results files
+- type: url
+  value: https://www.alphaxiv.org/abs/2612.explanations-across-models
+  description: alphaXiv AI Track
