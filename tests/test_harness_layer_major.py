@@ -1,8 +1,10 @@
 """The parts of ``harness.layer_major`` that a streamed model leaves out."""
 
 import threading
+import time
 from types import SimpleNamespace
 
+import pytest
 import torch
 from torch import nn
 
@@ -129,6 +131,111 @@ def test_scheduler_advance_load_release_and_close_invariants():
     assert scheduler.loaded == 2 and scheduler.loads == 3
     scheduler.close()
     assert l2._hf_hook.offload is True and scheduler.loaded is None
+
+
+class _Hook:
+    """A fake accelerate offload hook that records reads and frees, and can fail a read."""
+
+    def __init__(self, log: list, name: str, fail: bool = False) -> None:
+        self.offload, self.log, self.name, self.fail = True, log, name, fail
+
+    def pre_forward(self, module):
+        self.log.append(("read", self.name))
+        if self.fail:
+            raise RuntimeError(f"CUDA out of memory reading {self.name}")
+
+    def post_forward(self, module, output):
+        self.log.append(("free", self.name))
+
+
+def _streamed_layer(log: list, name: str, fail: str | None = None) -> nn.Module:
+    """A layer of two streamed linear modules ``<name>.a`` and ``<name>.b``."""
+    layer = nn.Sequential(nn.Linear(2, 2), nn.Linear(2, 2))
+    for part, module in zip("ab", layer, strict=True):
+        module._hf_hook = _Hook(log, f"{name}.{part}", fail == part)
+    return layer
+
+
+def test_a_load_that_fails_frees_what_it_read_and_leaves_no_layer_loaded():
+    log: list = []
+    scheduler = LayerScheduler([_streamed_layer(log, "0"), _streamed_layer(log, "1", fail="b")])
+    scheduler._load(0)
+    log.clear()
+    with pytest.raises(RuntimeError, match="reading 1.b"):
+        scheduler._load(1)
+    # Layer 0 is freed, then layer 1's two reads (the second fails) are freed too.
+    assert log == [("free", "0.a"), ("free", "0.b"), ("read", "1.a"), ("read", "1.b"),
+                   ("free", "1.a"), ("free", "1.b")]  # fmt: skip
+    assert scheduler.loaded is None and scheduler.loads == 1
+    assert all(m._hf_hook.offload for layer in scheduler.streamed for m in layer)
+    scheduler.close()  # nothing is loaded, so nothing is freed again
+    assert len(log) == 6
+
+
+def test_a_load_that_fails_in_finish_raises_in_the_waiting_thread():
+    # The last running thread finishes, and its finish() loads the layer that another
+    # thread waits at. That load fails: finish() must not raise, and the waiting thread
+    # must raise the error, not wait forever (#13295).
+    log: list = []
+    scheduler = LayerScheduler([_streamed_layer(log, "0", fail="a")])
+    scheduler.start()  # the thread that waits
+    scheduler.start()  # the thread that finishes
+    raised: list[BaseException] = []
+
+    def waiter():
+        try:
+            scheduler.enter(0)
+        except RuntimeError as exc:
+            raised.append(exc)
+        finally:
+            scheduler.finish()
+
+    thread = threading.Thread(target=waiter, daemon=True)
+    thread.start()
+    _bounded(lambda: _wait_for(lambda: scheduler.waiting))
+    assert scheduler.loads == 0  # the other thread still runs, so nothing loaded yet
+    scheduler.finish()  # does not raise
+    thread.join(1.0)
+    assert not thread.is_alive()
+    assert [str(e) for e in raised] == ["CUDA out of memory reading 0.a"]
+    assert scheduler.failed is raised[0]
+    assert (scheduler.running, scheduler.inside, scheduler.waiting) == (0, 0, {})
+    # A thread that comes after the failure raises it at once, with its counts put back.
+    scheduler.start()
+    with pytest.raises(RuntimeError, match="reading 0.a"):
+        scheduler.enter(0)
+    assert (scheduler.running, scheduler.inside, scheduler.waiting) == (1, 0, {})
+    assert log == [("read", "0.a"), ("free", "0.a")]  # one read only: no retry
+
+
+def _wait_for(condition) -> None:
+    """Spin until ``condition()`` is true; :func:`_bounded` stops it if it never is."""
+    while not condition():
+        time.sleep(0.001)
+
+
+def test_a_load_that_fails_makes_map_layer_major_raise_in_the_caller(monkeypatch):
+    from contextlib import nullcontext
+
+    from openinterpretability.harness import layer_major
+
+    monkeypatch.setattr(layer_major, "workers_for", lambda *args: 3)
+    monkeypatch.setattr(layer_major, "is_streamed", lambda model: True)
+    monkeypatch.setattr(layer_major, "shared_by", lambda n: nullcontext())
+    log: list = []
+    layers = [_streamed_layer(log, "0"), _streamed_layer(log, "1", fail="a")]
+    runner = SimpleNamespace(model=None, layers=layers, encode=lambda x: x)
+
+    def fn(x):
+        for layer in layers:
+            layer(torch.zeros(1, 2))
+        return x
+
+    with pytest.raises(RuntimeError, match="reading 1.a"):
+        _bounded(lambda: layer_major.map_layer_major(runner, fn, [1, 2, 3, 4, 5]))
+    assert layer_major._active is False
+    assert all(m._hf_hook.offload for layer in layers for m in layer)
+    assert log.count(("read", "1.a")) == 1  # the scheduler did not try the read again
 
 
 def test_workers_for_prompt_tokens_and_map_layer_major_boundaries(monkeypatch):

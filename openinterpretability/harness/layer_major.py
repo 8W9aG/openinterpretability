@@ -61,6 +61,7 @@ class LayerScheduler:
         self.waiting: dict[int, int] = {}  # thread id -> the layer it waits at
         self.loaded: int | None = None
         self.loads = 0  # layers read from disk, for tests and reports
+        self.failed: BaseException | None = None  # a layer load raised this (#13295)
 
     def start(self) -> None:
         """A worker thread starts."""
@@ -79,6 +80,11 @@ class LayerScheduler:
 
         Args:
             layer: Zero-based layer index that the calling thread wants to enter.
+
+        Raises:
+            self.failed: The error of a layer load that failed, in this thread or in
+                another one. The thread's counts are put back first, so that the other
+                threads go on.
         """
         me = threading.get_ident()
         with self.cond:
@@ -86,10 +92,12 @@ class LayerScheduler:
             self.waiting[me] = layer
             self._advance_if_idle()
             self.cond.notify_all()
-            while self.loaded != layer or me not in self.waiting:
+            while self.failed is None and (self.loaded != layer or me not in self.waiting):
                 self.cond.wait()
             del self.waiting[me]
             self.running += 1
+            if self.failed is not None:
+                raise self.failed
             self.inside += 1
 
     def leave(self, layer: int) -> None:  # noqa: ARG002
@@ -105,7 +113,7 @@ class LayerScheduler:
     def _advance_if_idle(self) -> None:
         """Load the next waiting layer in sweep order once no thread runs outside waits."""
         # Called with the lock held. Only when no thread can still reach the loaded layer.
-        if self.running or self.inside or not self.waiting:
+        if self.failed is not None or self.running or self.inside or not self.waiting:
             return
         targets = set(self.waiting.values())
         if self.loaded in targets:
@@ -113,19 +121,34 @@ class LayerScheduler:
         after = [
             layer for layer in targets if self.loaded is None or layer > self.loaded
         ]  # pragma: no mutate, equivalent: self.loaded is not in targets
-        self._load(min(after) if after else min(targets))
+        try:
+            self._load(min(after) if after else min(targets))
+        except BaseException as exc:
+            # Don't raise here. The caller can be finish(), and the other threads would
+            # wait for a load that never comes. enter() raises it in each thread (#13295).
+            self.failed = exc
 
     def _load(self, layer: int) -> None:
         """Bring ``layer``'s offloaded submodules into memory and hold them loaded.
+
+        If a read raises, the modules of ``layer`` that it read are released first, and
+        no layer stays loaded.
 
         Args:
             layer: Zero-based layer index to load from disk.
         """
         if self.loaded is not None:
             self._release(self.loaded)
-        for module in self.streamed[layer]:
-            module._hf_hook.pre_forward(module)  # reads the weights, as each pass did
-            module._hf_hook.offload = False  # so a pass doesn't read or free them again
+            self.loaded = None
+        read: list[nn.Module] = []
+        try:
+            for module in self.streamed[layer]:
+                read.append(module)  # before the read: a failed read can leave some weights
+                module._hf_hook.pre_forward(module)  # reads the weights, as each pass did
+                module._hf_hook.offload = False  # so a pass doesn't read or free them again
+        except BaseException:
+            self._release_modules(read)
+            raise
         self.loaded = layer
         self.loads += 1
 
@@ -135,7 +158,16 @@ class LayerScheduler:
         Args:
             layer: Zero-based layer index to offload.
         """
-        for module in self.streamed[layer]:
+        self._release_modules(self.streamed[layer])
+
+    @staticmethod
+    def _release_modules(modules: Sequence[nn.Module]) -> None:
+        """Re-enable offloading on ``modules`` and release their weights from memory.
+
+        Args:
+            modules: Streamed submodules whose weights to free.
+        """
+        for module in modules:
             module._hf_hook.offload = True
             module._hf_hook.post_forward(module, None)  # frees the weights
 
