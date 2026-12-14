@@ -17,6 +17,10 @@ Each step also gets the mean next-token loss on the same windows. The rows go to
 ``--out``; nothing is written in ``wiki/``::
 
     uv run python scripts/neuron_development.py --out papers/neuron-development/results.jsonl
+
+``--probe-set DIR`` measures a second, independent probe set in place of each record's probes
+(#5556). ``DIR`` holds one ProbeSet JSON for each pole, ``<layer>-<neuron>.probes.json``, such
+as ``L4-N216-positive.probes.json``. Only the poles with a file there are measured.
 """
 
 from __future__ import annotations
@@ -55,12 +59,19 @@ def verified_records(wiki_dir: Path) -> list[dict]:
 
     A pole whose newest record is not VERIFIED is left out, even with an older VERIFIED
     record: a later review didn't confirm it (#4881).
+
+    Args:
+        wiki_dir: Root wiki directory containing experiment records.
     """
     return [r for r in _newest(wiki_dir).values() if r["verdict"]["status"] == "VERIFIED"]
 
 
 def left_out(wiki_dir: Path) -> list[str]:
-    """The poles with a VERIFIED record whose newest record is not VERIFIED."""
+    """The poles with a VERIFIED record whose newest record is not VERIFIED.
+
+    Args:
+        wiki_dir: Root wiki directory containing experiment records.
+    """
     verified = {
         f"{p.parent.parent.name}/{p.parent.name}"
         for p in wiki_dir.glob(f"experiments/{SLUG}/L*/N*/*.json")
@@ -71,7 +82,11 @@ def left_out(wiki_dir: Path) -> list[str]:
 
 
 def _newest(wiki_dir: Path) -> dict[str, dict]:
-    """Each pole's newest record, by pole, in the order of their file names."""
+    """Each pole's newest record, by pole, in the order of their file names.
+
+    Args:
+        wiki_dir: Root wiki directory containing experiment records.
+    """
     newest: dict[str, tuple[str, dict]] = {}
     for path in sorted(wiki_dir.glob(f"experiments/{SLUG}/L*/N*/*.json")):
         pole = f"{path.parent.parent.name}/{path.parent.name}"
@@ -84,7 +99,15 @@ def _newest(wiki_dir: Path) -> dict[str, dict]:
 
 
 def probes_of(record: dict) -> list[tuple[str, bool]]:
-    """The record's probes as (text, expected active)."""
+    """The record's probes as (text, expected active).
+
+    If :func:`with_probe_set` gave the record a second probe set, this returns that set.
+
+    Args:
+        record: Loaded JSON audit record for one pole.
+    """
+    if "_probes" in record:
+        return record["_probes"]
     return [
         (t["prompt"], bool(t["expected_active"]))
         for t in record["verdict"]["adversarial_test_results"]
@@ -93,17 +116,50 @@ def probes_of(record: dict) -> list[tuple[str, bool]]:
     ]
 
 
+def with_probe_set(records: list[dict], directory: Path) -> list[dict]:
+    """The records that have a ProbeSet file in ``directory``, each with that set attached.
+
+    The set goes in the record's ``_probes`` key, which :func:`probes_of` reads. A record
+    with no file in ``directory`` is left out.
+
+    Args:
+        records: Records from :func:`verified_records`.
+        directory: Folder with one ``<layer>-<neuron>.probes.json`` for each pole.
+    """
+    out = []
+    for record in records:
+        name = record["_slug"].removeprefix(f"{SLUG}/").replace("/", "-")
+        path = directory / f"{name}.probes.json"
+        if path.is_file():
+            probes = json.loads(path.read_text(encoding="utf-8"))["probes"]
+            pairs = [(p["text"], bool(p["expected_active"])) for p in probes]
+            out.append({**record, "_probes": pairs})
+    return out
+
+
 def pass_rate(
     strengths: list[float | None], expected: list[bool], line: float, want: bool
 ) -> float:
-    """The share of the measured probes that expect ``want`` and pass at ``line``."""
+    """The share of the measured probes that expect ``want`` and pass at ``line``.
+
+    Args:
+        strengths: Peak activation measured on each probe, or ``None`` if missing.
+        expected: Expected active flag for each probe.
+        line: Activation threshold separating active from inactive probes.
+        want: Target expected class to score (``True`` or ``False``).
+    """
     got = [(s >= line) == want for s, e in zip(strengths, expected, strict=True)
            if e == want and s is not None]  # fmt: skip
     return sum(got) / len(got) if got else math.nan
 
 
 def pearson(a: list[float], b: list[float]) -> float:
-    """The Pearson correlation of two equal-length lists; NaN when one is constant."""
+    """The Pearson correlation of two equal-length lists; NaN when one is constant.
+
+    Args:
+        a: First sequence of numeric values.
+        b: Second sequence of numeric values.
+    """
     n = len(a)
     ma, mb = sum(a) / n, sum(b) / n
     cov = sum((x - ma) * (y - mb) for x, y in zip(a, b, strict=True))
@@ -112,7 +168,11 @@ def pearson(a: list[float], b: list[float]) -> float:
 
 
 def born_at(rows: list[dict]) -> int | None:
-    """The first step from which ``r_final`` stays at or above BORN and the hypothesis holds."""
+    """The first step from which ``r_final`` stays at or above BORN and the hypothesis holds.
+
+    Args:
+        rows: Per-step measurement rows for one pole, in step order.
+    """
     for i, row in enumerate(rows):
         if all(r["r_final"] >= BORN and r["holds"] for r in rows[i:]):
             return row["step"]
@@ -121,7 +181,12 @@ def born_at(rows: list[dict]) -> int | None:
 
 @torch.no_grad()
 def window_loss(runner, windows: list[str]) -> float:
-    """The mean next-token loss over ``windows``."""
+    """The mean next-token loss over ``windows``.
+
+    Args:
+        runner: Loaded model runner providing ``tokenizer`` and ``model``.
+        windows: Corpus text windows to evaluate.
+    """
     total, count = 0.0, 0
     for text in windows:
         ids = runner.tokenizer(text, return_tensors="pt").input_ids.to(runner.model.device)
@@ -134,7 +199,14 @@ def window_loss(runner, windows: list[str]) -> float:
 
 
 def measure_step(step: int, records: list[dict], texts: list[str], device: str) -> tuple:
-    """Each pole's strengths over the windows and probes at ``step``, and the step's loss."""
+    """Each pole's strengths over the windows and probes at ``step``, and the step's loss.
+
+    Args:
+        step: Training checkpoint step number to load.
+        records: Audit records for the poles to measure.
+        texts: Fixed corpus windows to score at this step.
+        device: PyTorch device string passed to the model loader.
+    """
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import AuditRecord
     from openinterpretability.harness.layer_major import map_layer_major, prompt_tokens
@@ -144,7 +216,7 @@ def measure_step(step: int, records: list[dict], texts: list[str], device: str) 
     windows = texts
     out = {}
     for record in records:
-        data = {k: v for k, v in record.items() if k != "_slug"}
+        data = {k: v for k, v in record.items() if not k.startswith("_")}
         unit = submission_unit(AuditRecord.model_validate(data).submission)
         probe_texts = [t for t, _ in probes_of(record)]
         everything = [*windows, *probe_texts]
@@ -157,7 +229,14 @@ def measure_step(step: int, records: list[dict], texts: list[str], device: str) 
 
 
 def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> list[dict]:
-    """One pole's row at each step, from its strengths over the windows and its probes."""
+    """One pole's row at each step, from its strengths over the windows and its probes.
+
+    Args:
+        record: Audit record for the pole being summarized.
+        by_step: Measured window and probe strengths keyed by step then pole slug.
+        steps: Ordered tuple of checkpoint steps included in ``by_step``.
+        n_windows: Number of leading entries in each strength list from windows.
+    """
     slug = record["_slug"]
     expected = [e for _, e in probes_of(record)]
     policy = record["verdict"]["policy"]
@@ -194,9 +273,27 @@ def measure_pole(record: dict, by_step: dict, steps: tuple, n_windows: int) -> l
 @click.option("--device", default="auto", show_default=True)
 @click.option("--step", "steps", multiple=True, type=int, help="Default: each of STEPS.")
 @click.option("--pole", "poles", multiple=True, help="Only these poles, e.g. L5/N655-positive.")
+@click.option(
+    "--probe-set",
+    type=click.Path(file_okay=False, exists=True, path_type=Path),
+    default=None,
+    help="Measure the ProbeSet files in this folder in place of the records' probes.",
+)
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, out):
-    """Measure every VERIFIED pole of Pythia-70m at each step in STEPS."""
+def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, probe_set, out):
+    """Measure every VERIFIED pole of Pythia-70m at each step in STEPS.
+
+    Args:
+        wiki_dir: Root wiki directory containing experiment records.
+        corpus: JSONL corpus file used to sample fixed text windows.
+        windows: Number of corpus windows to evaluate.
+        window_tokens: Token length of each corpus window.
+        device: PyTorch device string for model execution.
+        steps: Checkpoint step numbers to evaluate, or empty for :data:`STEPS`.
+        poles: Optional pole slugs to filter by.
+        probe_set: Folder of second probe sets, or ``None`` for the records' own probes.
+        out: JSONL file path to write the result rows to.
+    """
     from datetime import UTC, datetime
 
     from openinterpretability.cli import _load_runner
@@ -205,8 +302,11 @@ def main(wiki_dir, corpus, windows, window_tokens, device, steps, poles, out):
     records = verified_records(wiki_dir)
     if poles:
         records = [r for r in records if r["_slug"].removeprefix(f"{SLUG}/") in poles]
+    if probe_set:
+        records = with_probe_set(records, probe_set)
     selection = {"table": "selection", "date": f"{datetime.now(UTC):%Y-%m-%d}",
-                 "poles": len(records), "left_out": left_out(wiki_dir)}  # fmt: skip
+                 "poles": len(records), "left_out": left_out(wiki_dir),
+                 "probe_set": str(probe_set) if probe_set else None}  # fmt: skip
     docs = [json.loads(line)["text"] for line in corpus.read_text().splitlines()[-200:]]
     final = _load_runner(MODEL, "cpu", "float32", f"step{(sorted(steps) or STEPS)[-1]}")
     texts = cut_windows(final, docs, window_tokens)[:windows]

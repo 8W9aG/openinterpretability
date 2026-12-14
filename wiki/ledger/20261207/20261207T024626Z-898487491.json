@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-07T02:46:26Z","seed":898487491,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L26/N641-negative","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --layer 26 --neuron 641 --pole negative --selection attribution","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.1"}

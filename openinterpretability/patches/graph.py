@@ -21,6 +21,7 @@ Parameters, in ``nn.Linear`` orientation (``[out, in]``): ``blocks.<i>.mlp.W_in`
 from __future__ import annotations
 
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -55,7 +56,11 @@ class Name:
 
 
 def parse(name: str) -> Name:
-    """Split ``blocks.3.mlp.hook_post[index=5]`` into its layer, part and selector."""
+    """Split ``blocks.3.mlp.hook_post[index=5]`` into its layer, part and selector.
+
+    Args:
+        name: Canonical hook point or parameter name to parse.
+    """
     found = _NAME.match(name)
     if found is None:
         raise PatchError(f"not a canonical name: {name!r}")
@@ -65,13 +70,23 @@ def parse(name: str) -> Name:
 
 
 def _get(root: nn.Module, path: str) -> nn.Module:
+    """Walk dotted attribute and integer index steps from ``root``.
+
+    Args:
+        root: Starting PyTorch module to traverse from.
+        path: Dot-separated attribute names or integer indices.
+    """
     for part in path.split("."):
         root = root[int(part)] if part.isdigit() else getattr(root, part)  # type: ignore[index]
     return root
 
 
 class Graph:
-    """The canonical graph of one loaded Hugging Face model."""
+    """The canonical graph of one loaded Hugging Face model.
+
+    Args:
+        model: Loaded Hugging Face transformer whose ``config.model_type`` is supported.
+    """
 
     def __init__(self, model: nn.Module):
         kind = getattr(model.config, "model_type", "")
@@ -82,7 +97,12 @@ class Graph:
         self.heads = int(model.config.num_attention_heads)
 
     def block(self, layer: int | None, part: str) -> nn.Module:
-        """The module at ``part`` (a key of :data:`ARCHS`) in block ``layer``."""
+        """The module at ``part`` (a key of :data:`ARCHS`) in block ``layer``.
+
+        Args:
+            layer: Zero-based transformer block index.
+            part: Architecture path key from :data:`ARCHS` (such as ``mlp`` or ``W_out``).
+        """
         if layer is None or not 0 <= layer < len(self.layers):
             raise PatchError(f"no block {layer} in a {len(self.layers)}-layer model")
         if part not in self.paths:
@@ -90,14 +110,22 @@ class Graph:
         return _get(self.layers[layer], self.paths[part])
 
     def parameter(self, name: str) -> tuple[nn.Module, str]:
-        """The module that holds parameter ``name``, and 'weight' or 'bias'."""
+        """The module that holds parameter ``name``, and 'weight' or 'bias'.
+
+        Args:
+            name: Canonical parameter name (such as ``blocks.0.mlp.W_in``).
+        """
         n = parse(name)
         part = n.part.split(".")[-1]
         key = "W_" + part[2:] if part.startswith("b_") else part
         return self.block(n.layer, key), "bias" if part.startswith("b_") else "weight"
 
     def weight(self, name: str) -> torch.Tensor:
-        """A parameter's current value, in ``nn.Linear`` orientation, as float32."""
+        """A parameter's current value, in ``nn.Linear`` orientation, as float32.
+
+        Args:
+            name: Canonical parameter name to read from the model.
+        """
         module, which = self.parameter(name)
         value = getattr(module, which).detach().float()
         conv = type(module).__name__ == "Conv1D"  # GPT-2 stores [in, out]
@@ -105,9 +133,22 @@ class Graph:
 
 
 def on_output(module: nn.Module, fn: Hook, field: int = 0):
-    """Hook ``fn`` on the output of ``module``. Its return value replaces the field."""
+    """Hook ``fn`` on the output of ``module``. Its return value replaces the field.
+
+    Args:
+        module: PyTorch module whose forward output is hooked.
+        fn: Callback that inspects or returns a replacement tensor.
+        field: Tuple index to read and replace when ``module`` returns a tuple.
+    """
 
     def hook(_m, _args, out):
+        """Forward hook wrapper that invokes ``fn`` on ``field`` of ``out``.
+
+        Args:
+            _m: Module instance passed by PyTorch.
+            _args: Positional input tuple passed by PyTorch.
+            out: Raw output tensor or tuple returned by ``module``.
+        """
         value = out[field] if isinstance(out, tuple) else out
         new = fn(value)
         if new is None:
@@ -120,9 +161,21 @@ def on_output(module: nn.Module, fn: Hook, field: int = 0):
 
 
 def on_input(module: nn.Module, fn: Hook):
-    """Hook ``fn`` on the first input of ``module``, positional or ``hidden_states``."""
+    """Hook ``fn`` on the first input of ``module``, positional or ``hidden_states``.
+
+    Args:
+        module: PyTorch module whose forward input is hooked.
+        fn: Callback that inspects or returns a replacement input tensor.
+    """
 
     def hook(_m, args, kwargs):
+        """Forward pre-hook wrapper that invokes ``fn`` on the primary input.
+
+        Args:
+            _m: Module instance passed by PyTorch.
+            args: Positional input tuple passed to ``module``.
+            kwargs: Keyword arguments dict passed to ``module``.
+        """
         if args:
             new = fn(args[0])
             return None if new is None else ((new, *args[1:]), kwargs)
@@ -132,8 +185,52 @@ def on_input(module: nn.Module, fn: Hook):
     return module.register_forward_pre_hook(hook, with_kwargs=True)
 
 
+class PassStack:
+    """Tensors that one hook leaves for a later hook of the same forward pass.
+
+    Each thread has its own stack. A streamed model runs several passes at once, one in
+    each thread (``harness.layer_major``). All these passes run the same hooks of a patch.
+    So a later hook must take only the tensor that its own pass left (#10165).
+    """
+
+    def __init__(self) -> None:
+        self._local = threading.local()
+
+    def _items(self) -> list[torch.Tensor]:
+        """The calling thread's stack, empty at the thread's first use."""
+        if not hasattr(self._local, "items"):
+            self._local.items = []
+        return self._local.items
+
+    def push(self, x: torch.Tensor) -> None:
+        """Put ``x`` on the calling thread's stack.
+
+        Args:
+            x: The tensor that a later hook of this pass reads.
+        """
+        self._items().append(x)
+
+    def pop(self) -> torch.Tensor:
+        """Remove the tensor that the calling thread put on its stack last.
+
+        Returns:
+            The tensor that this thread pushed last.
+        """
+        return self._items().pop()
+
+    def __len__(self) -> int:
+        """The number of tensors on the calling thread's stack."""
+        return len(self._items())
+
+
 def hook_point(graph: Graph, name: str, fn: Hook):
-    """Register ``fn`` at the hook point ``name``, and return the handle."""
+    """Register ``fn`` at the hook point ``name``, and return the handle.
+
+    Args:
+        graph: Canonical model graph to attach the hook to.
+        name: Canonical hook point name (such as ``blocks.0.mlp.hook_out``).
+        fn: Callback that observes or modifies the tensor at ``name``.
+    """
     n = parse(name)
     if n.part == "hook_tokens":
         return on_input(_get(graph.model, graph.paths["embed"]), fn)
@@ -158,12 +255,24 @@ def parameter_hook(graph: Graph, name: str, fn: Callable[[torch.Tensor], torch.T
 
     ``x`` is that layer's input. A weight edit ΔW adds ``x @ ΔWᵀ``, and a bias edit adds Δb.
     So the model's own weights are never written, and removal is exact.
+
+    Args:
+        graph: Canonical model graph that holds the target parameter.
+        name: Canonical parameter name whose owning layer output is adjusted.
+        fn: Callback mapping the layer's float32 input to the additive delta.
     """
     module, _ = graph.parameter(name)
-    seen: list[torch.Tensor] = []
-    pre = module.register_forward_pre_hook(lambda _m, args: seen.append(args[0]) or None)
+    seen = PassStack()
+    pre = module.register_forward_pre_hook(lambda _m, args: seen.push(args[0]))
 
     def post(_m, _args, out):
+        """Add the delta computed from the saved layer input to ``out``.
+
+        Args:
+            _m: Module instance passed by PyTorch.
+            _args: Positional input tuple passed by PyTorch.
+            out: Layer output tensor to adjust in place of a weight edit.
+        """
         x = seen.pop()
         return out + fn(x.float()).to(out.dtype)
 

@@ -48,16 +48,20 @@ from openinterpretability.harness.scan_backend import (
     rescore_scan,
     with_ane_fallback,
 )
+from openinterpretability.harness.scan_pieces import (  # noqa: F401 - re-exported
+    BATCH_TOKENS,
+    Batch,
+    Chunk,
+    Piece,
+    TopExamples,
+    cut_pieces,
+    default_stride,
+    plan_batches,
+)
+from openinterpretability.harness.weak_band import weak_band_sample
 
 if TYPE_CHECKING:
     from openinterpretability.harness.layer_cache import LayerCache
-
-
-# Padded tokens per forward pass (pieces × the longest). Part of a cached scan's key, as
-# it sets padding. On Qwen2.5-0.5B over corpus.jsonl, the model reads 27% fewer tokens
-# (padding included) than with 8 pieces a pass. 2048 is near the fastest budget on
-# Apple's GPU.
-BATCH_TOKENS = 2048
 
 
 @dataclass
@@ -72,6 +76,7 @@ class ScanResult:
     opposite: OppositeScan | None = None  # the neuron's other pole, from the same pass
     # Protocol 0.8: first tokens are left out of examples and values (see ``settle``).
     first_token_floor: bool = False
+    weak_examples: list[ActivatingExample] = field(default_factory=list)  # weak_band_sample
 
 
 @dataclass
@@ -96,6 +101,12 @@ def first_position_share(
     This is at a text's first position, with special tokens left out. Attention there
     sees only the token itself. So this is a property of the weights, the same for every
     corpus.
+
+    Args:
+        runner: Model runner providing the tokenizer and forward passes.
+        strengths: Callable mapping encoded inputs to pole strengths, or a cached reader.
+        line: Activation threshold above which a vocabulary token counts as active.
+        batch_size: Vocabulary tokens scored in one forward pass.
     """
     from openinterpretability.harness import first_position
 
@@ -113,6 +124,12 @@ def has_first_token_floor(
 
     It has one when it is active at the first position on at least
     ``policy.max_active_share`` of the vocabulary. Its line comes from ``scale``.
+
+    Args:
+        runner: Model runner used to score vocabulary tokens at position 0.
+        strengths: Callable mapping encoded inputs to pole strengths.
+        scale: Peak activation scale used to set the active threshold line.
+        policy: Review policy supplying ``activation_threshold`` and ``max_active_share``.
     """
     if scale <= 0:
         return False
@@ -140,99 +157,39 @@ def settle(
     Then the floor is judged against the peak with first tokens, which is the scale the
     record keeps and ``reproduce`` uses. A unit with the floor then has no examples
     above 0, and the scan stops on it.
+
+    Args:
+        runner: Model runner providing the tokenizer and vocabulary floor check.
+        strengths: Callable mapping encoded inputs to pole strengths.
+        values: Counted pole strength for each scanned token.
+        first: Flag per counted token marking whether it is its piece's first token.
+        top: Candidate collector holding every scanned piece's strengths.
+        k: Maximum number of top non-overlapping examples to return.
+        labels: Optional token-label store attaching peak token labels to examples.
     """
-    best = top.top(runner.tokenizer, 1, skip_first=True)
+    best = top.top(runner.tokenizer, 1, skip_first=True)  # pragma: no mutate, equivalent: best[0]
     scale = best[0].max_activation if best else 0.0
     if scale <= 0:  # active only at first tokens: judge against the peak with them
-        best = top.top(runner.tokenizer, 1)
+        best = top.top(runner.tokenizer, 1)  # pragma: no mutate, equivalent: only best[0] is read
         scale = best[0].max_activation if best else 0.0
     floor = has_first_token_floor(runner, strengths, scale, ReviewPolicy())
     kept = [v for v, f in zip(values, first, strict=True) if not f] if floor else list(values)
     return top.top(runner.tokenizer, k, skip_first=floor, labels=labels), kept, floor
 
 
-@dataclass(frozen=True)
-class Piece:
-    """What one forward pass reads: a whole document, or tokens [start, end) of it."""
-
-    doc: int
-    start: int
-    end: int
-    text: str
-    fresh: int | None = None  # trailing tokens new to the scan; None: every token is
-
-    def overlaps(self, other: Piece) -> bool:
-        """True when the two pieces share tokens of one document."""
-        return self.doc == other.doc and self.start < other.end and other.start < self.end
-
-
-def default_stride(window_tokens: int) -> int:
-    """Half a window, so every counted token has at least half a window of context."""
-    return max(window_tokens // 2, 1)
-
-
-def cut_pieces(
-    tokenizer, texts: Sequence[str], window_tokens: int | None, stride: int | None
-) -> Iterator[Piece]:
-    """Whole documents, or each document's windows (see the module docstring)."""
-    if window_tokens is None:
-        yield from (Piece(doc, 0, 1, text) for doc, text in enumerate(texts))
-        return
-    stride = stride or default_stride(window_tokens)
-    if not 0 < stride <= window_tokens:
-        raise ValueError(f"stride must be in 1..{window_tokens}, got {stride}")
-    for doc, text in enumerate(texts):
-        ids = tokenizer.encode(text, add_special_tokens=False)
-        start = prev_end = 0
-        while start < len(ids):
-            end = min(start + window_tokens, len(ids))
-            fresh = None if start == 0 else end - prev_end
-            yield Piece(doc, start, end, tokenizer.decode(ids[start:end]), fresh)
-            if end == len(ids):
-                break
-            start, prev_end = start + stride, end
-
-
-@dataclass
-class Batch:
-    """One forward pass of pieces, with which of its tokens the scan counts."""
-
-    pieces: list[Piece]
-    encoded: dict[str, torch.Tensor]
-    ids: torch.Tensor  # [b, seq], on the CPU
-    mask: torch.Tensor  # real (non-padding) tokens
-    counted: torch.Tensor  # real tokens new to the scan
-    positions: torch.Tensor
-
-    @property
-    def first(self) -> torch.Tensor:
-        """Each piece's first real token."""
-        return self.mask & (self.mask.cumsum(1) == 1)
-
-
-def plan_batches(lengths: Sequence[int], batch_tokens: int) -> list[int]:
-    """Return how many consecutive pieces each forward pass takes.
-
-    That is as many as fit in ``batch_tokens`` once padded to the longest, and at least one.
-    """
-    sizes: list[int] = []
-    size = longest = 0
-    for n in lengths:
-        if size and max(longest, n) * (size + 1) > batch_tokens:
-            sizes.append(size)
-            size = longest = 0
-        size, longest = size + 1, max(longest, n)
-    return [*sizes, size] if size else sizes
-
-
 def batches(
     runner: NeuronHookRunner, pieces: Sequence[Piece], batch_tokens: int = BATCH_TOKENS
 ) -> Iterator[Batch]:
-    """``pieces`` in order, in forward passes of at most ``batch_tokens`` padded tokens.
+    """Yield ``pieces`` in order, in passes of at most ``batch_tokens`` padded tokens.
 
     After a GPU ran out of memory, the batches are smaller (:func:`devices.batch_scale`).
     A pass that runs long prints its progress
     (:class:`~labinacan.progress.Progress`).
+
+    Args:
+        runner: Model runner used to tokenize and encode each batch.
+        pieces: Document or window pieces to group into forward passes.
+        batch_tokens: Maximum padded token count per forward pass.
     """
     from labinacan.progress import Progress
 
@@ -258,34 +215,17 @@ def batches(
         yield Batch(batch, encoded, ids, mask, counted, positions)
 
 
-@dataclass
-class Chunk:
-    """One forward pass, flattened to its pieces' real tokens in scan order."""
-
-    pieces: list[Piece]
-    lengths: list[int]  # real tokens of each piece
-    ids: torch.Tensor  # [n]
-    positions: torch.Tensor  # [n]
-    counted: torch.Tensor  # [n] bool: tokens new to the scan
-    acts: torch.Tensor  # [n, width] the whole layer, in the model's dtype, on the CPU
-
-    @property
-    def first(self) -> torch.Tensor:
-        """``[n]`` bool: each piece's first token (pieces are padded on the right)."""
-        return self.positions == 0
-
-    def rows(self) -> Iterator[tuple[Piece, slice]]:
-        """Each piece and its rows."""
-        start = 0
-        for piece, n in zip(self.pieces, self.lengths, strict=True):
-            yield piece, slice(start, start + n)
-            start += n
-
-
 def layer_chunks(
     runner: NeuronHookRunner, pieces: Sequence[Piece], layer: int, batch_tokens: int
 ) -> Iterator[Chunk]:
-    """Run the model over ``pieces`` and yield ``layer``'s activations batch by batch."""
+    """Run the model over ``pieces`` and yield ``layer``'s activations batch by batch.
+
+    Args:
+        runner: Model runner executing forward passes.
+        pieces: Document or window pieces to pass through the model.
+        layer: Zero-based transformer layer index whose MLP activations to capture.
+        batch_tokens: Maximum padded token count per forward pass.
+    """
     for batch in batches(runner, pieces, batch_tokens):
         cache = runner.layer_activations(batch.encoded, [layer])
         yield Chunk(
@@ -308,63 +248,16 @@ def scan_chunks(
     """Yield ``layer``'s chunks, replayed from ``cache`` if it holds them.
 
     Otherwise they come from the model, and are stored in ``cache``.
+
+    Args:
+        runner: Model runner executing forward passes when ``cache`` misses.
+        pieces: Document or window pieces to scan.
+        layer: Zero-based transformer layer index to capture or replay.
+        batch_tokens: Maximum padded token count per forward pass.
+        cache: Optional layer activation cache to read from and write to.
     """
     chunks = forward_chunks(runner, pieces, layer, batch_tokens)  # on the ANE if it can
     return chunks if cache is None else cache.through(runner, layer, pieces, batch_tokens, chunks)
-
-
-class TopExamples:
-    """Collects every piece's strengths and keeps the ``k`` strongest that don't overlap."""
-
-    def __init__(self) -> None:
-        self.candidates: list[tuple[Piece, list[int], list[float]]] = []
-
-    def update(self, batch: Batch, strengths: torch.Tensor) -> None:
-        """Add a batch's pieces as candidates, with their real tokens' strengths."""
-        for row, piece in enumerate(batch.pieces):
-            mask = batch.mask[row]
-            self.add(piece, batch.ids[row][mask].tolist(), strengths[row][mask].tolist())
-
-    def update_chunk(self, chunk: Chunk, strengths: torch.Tensor) -> None:
-        """Add a chunk's pieces as candidates, with their strengths."""
-        for piece, rows in chunk.rows():
-            self.add(piece, chunk.ids[rows].tolist(), strengths[rows].tolist())
-
-    def add(self, piece: Piece, ids: list[int], values: list[float]) -> None:
-        """Add one piece as a candidate, unless it has no strengths."""
-        if values:
-            self.candidates.append((piece, ids, values))
-
-    def top(
-        self, tokenizer, k: int, skip_first: bool = False, labels: TokenLabels | None = None
-    ) -> list[ActivatingExample]:
-        """Return the ``k`` strongest pieces by their peak.
-
-        With ``skip_first``, the peak is after the first token. Each has its peak token's
-        ``labels``.
-        """
-        start = int(skip_first)
-        ranked = [(max(v[start:]), p, i, v) for p, i, v in self.candidates if len(v) > start]
-        examples: list[ActivatingExample] = []
-        chosen: list[Piece] = []
-        for peak_value, piece, row_ids, row_vals in sorted(ranked, key=lambda c: -c[0]):
-            if len(examples) == k:
-                break
-            if any(piece.overlaps(c) for c in chosen):
-                continue
-            chosen.append(piece)
-            peak = row_vals.index(peak_value, start)
-            examples.append(
-                ActivatingExample(
-                    text=piece.text,
-                    tokens=[tokenizer.decode([i]) for i in row_ids],
-                    activations=[round(v, 5) for v in row_vals],
-                    max_activation=peak_value,
-                    max_token_index=peak,
-                    peak_labels=labels.at(piece, row_ids, peak) if labels else None,
-                )
-            )
-        return examples
 
 
 def scan_neuron(
@@ -390,13 +283,30 @@ def scan_neuron(
     because the pass reads the whole activation. With ``cache``, replay the layer's stored
     activations if it holds this scan, and store them if not. Each of ``taggers`` labels
     the counted tokens, and its confound joins the profile's.
+
+    Args:
+        runner: Model runner holding the model and tokenizer.
+        texts: Corpus documents to scan.
+        layer: Zero-based transformer layer index containing the neuron.
+        neuron_idx: Zero-based MLP neuron index within ``layer``.
+        pole: Target pole (``"positive"`` or ``"negative"``) to scan.
+        k: Maximum number of top non-overlapping examples for ``pole``.
+        batch_tokens: Maximum padded token count per forward pass.
+        n_correlated: Number of co-activating partner poles to return.
+        min_count: Minimum token count required for confound statistics.
+        window_tokens: Maximum tokens per sliding window, or ``None`` for whole documents.
+        stride: Step size between window starts, or ``None`` for half a window.
+        cache: Optional layer activation cache to reuse across neuron scans.
+        opposite_k: Maximum number of top examples to record for the opposite pole.
+        taggers: Token taggers that add labels and confound entries during the pass.
     """
     if runner.tokenizer is None:
         raise ValueError("scan_neuron requires a tokenizer")
     other: Pole = "negative" if pole == "positive" else "positive"
     pieces = list(cut_pieces(runner.tokenizer, texts, window_tokens, stride))
 
-    def run():  # fresh accumulators, so a pass redone on torch starts from nothing
+    def run():
+        """Run one full pass with fresh accumulators so a torch retry starts clean."""
         labels = LabelPass(runner.tokenizer, texts, taggers)
         poles = (pole, other)
         return labels, _pole_pass(
@@ -411,6 +321,7 @@ def scan_neuron(
     read, read_other = (_reader(runner, layer, neuron_idx, p) for p in (pole, other))
     tokens = labels.tokens
     examples, values, floor = settle(runner, read, scan.values, scan.first, scan.top, k, tokens)
+    weak = weak_band_sample(scan.top, runner.tokenizer, examples, floor)
     other_examples, other_values, other_floor = settle(
         runner, read_other, scan.other_values, scan.first, scan.other_top, opposite_k, tokens
     )
@@ -425,11 +336,20 @@ def scan_neuron(
         windows=len(pieces),
         opposite=OppositeScan(other, other_examples, other_values, other_floor),
         first_token_floor=floor,
+        weak_examples=weak,
     )
 
 
 def _partners(scan, neuron_idx: int, active: float, k: int, runner) -> list:
-    """The pole's co-activating partners, with their top tokens (#3240); none if it never fired."""
+    """Return the pole's co-activating partners with their top tokens (#3240).
+
+    Args:
+        scan: Completed :class:`_PolePass` holding the partner search accumulator.
+        neuron_idx: Zero-based target neuron index excluded from partners.
+        active: Activation threshold above which the target pole counts as active.
+        k: Maximum number of partner poles to return.
+        runner: Model runner whose tokenizer decodes partner top tokens.
+    """
     if active <= 0:
         return []
     return scan.partners.partners(neuron_idx, active, k=k, decode=runner.tokenizer.decode)
@@ -449,6 +369,18 @@ class _PolePass:
 
 
 def _pole_pass(runner, pieces, layer: int, neuron_idx: int, poles, batch_tokens, cache, labels):
+    """Stream chunks over ``pieces`` and fill accumulators for both neuron poles.
+
+    Args:
+        runner: Model runner executing forward passes.
+        pieces: Document or window pieces to scan.
+        layer: Zero-based transformer layer index.
+        neuron_idx: Zero-based MLP neuron index within ``layer``.
+        poles: Pair ``(target_pole, opposite_pole)`` to measure in one pass.
+        batch_tokens: Maximum padded token count per forward pass.
+        cache: Optional layer activation cache.
+        labels: Token-label pass updated on each chunk.
+    """
     pole, other = poles
     scan = _PolePass(PartnerSearch(runner.mlp_width(layer)))
     for chunk in scan_chunks(runner, pieces, layer, batch_tokens, cache):
@@ -468,6 +400,14 @@ def _pole_pass(runner, pieces, layer: int, neuron_idx: int, poles, batch_tokens,
 
 
 def _reader(runner, layer: int, neuron_idx: int, pole: Pole) -> Strengths:
+    """Build a :class:`NeuronReader` for first-position floor checks on one pole.
+
+    Args:
+        runner: Model runner holding the model weights.
+        layer: Zero-based transformer layer index.
+        neuron_idx: Zero-based MLP neuron index within ``layer``.
+        pole: Target pole (``"positive"`` or ``"negative"``).
+    """
     from openinterpretability.harness.first_position import NeuronReader
 
     return NeuronReader(runner, layer, neuron_idx, pole)
@@ -483,10 +423,19 @@ def top_activating_examples(
     k: int = 20,
     batch_tokens: int = BATCH_TOKENS,
 ) -> tuple[list[ActivatingExample], list[float]]:
-    """Scan ``texts``; return the ``k`` strongest snippets and every token's pole strength.
+    """Scan ``texts`` and return the ``k`` strongest snippets and every token's strength.
 
     A thin wrapper over :func:`scan_neuron`, which also gathers correlated neurons and
     the confound profile.
+
+    Args:
+        runner: Model runner holding the model and tokenizer.
+        texts: Corpus documents to scan.
+        layer: Zero-based transformer layer index containing the neuron.
+        neuron_idx: Zero-based MLP neuron index within ``layer``.
+        pole: Target pole (``"positive"`` or ``"negative"``) to scan.
+        k: Maximum number of top non-overlapping examples to return.
+        batch_tokens: Maximum padded token count per forward pass.
     """
     result = scan_neuron(runner, texts, layer, neuron_idx, pole, k=k, batch_tokens=batch_tokens)
     return result.examples, result.values

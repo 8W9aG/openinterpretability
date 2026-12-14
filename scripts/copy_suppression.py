@@ -54,19 +54,33 @@ PROMPTS = (
 
 
 def layer(runner, index: int):
-    """The GPT-NeoX layer ``index``."""
+    """The GPT-NeoX layer ``index``.
+
+    Args:
+        runner: Loaded model runner for the target model.
+        index: Transformer layer index.
+    """
     return runner.model.gpt_neox.layers[index]
 
 
 def unembedding(runner) -> torch.Tensor:
-    """``[vocab, d]``: the unembedding with the final norm's gain folded in."""
+    """``[vocab, d]``: the unembedding with the final norm's gain folded in.
+
+    Args:
+        runner: Loaded model runner providing the output embeddings and final norm.
+    """
     w = runner.model.get_output_embeddings().weight.float()
     return w * runner.final_norm().weight.float()
 
 
 @torch.no_grad()
 def ov_scores(runner, tokens: list[int]) -> list[dict]:
-    """Measure 1: each head's share of tokens whose own logit is among the most negative."""
+    """Measure 1: each head's share of tokens whose own logit is among the most negative.
+
+    Args:
+        runner: Loaded model runner for the target model.
+        tokens: Sampled vocabulary token IDs to test.
+    """
     emb = runner.model.get_input_embeddings().weight.float()[tokens]
     first = layer(runner, 0)
     effective = emb + first.mlp(first.post_attention_layernorm(emb[:, None]))[:, 0].float()
@@ -93,7 +107,14 @@ def ov_scores(runner, tokens: list[int]) -> list[dict]:
 
 @torch.no_grad()
 def cspa(runner, eager, texts: list[str], means) -> dict:
-    """Measure 2: KL from the clean output under MA, CSPA and its control, and the share."""
+    """Measure 2: KL from the clean output under MA, CSPA and its control, and the share.
+
+    Args:
+        runner: Loaded model runner providing model dimensions.
+        eager: Model runner loaded with eager attention to capture weights.
+        texts: Corpus text windows to evaluate.
+        means: Corpus mean head activations from ``unit_means``.
+    """
     la, h = HEAD
     d = runner.head_dim(la)
     w_o = runner.head_output_weights(la, h).float()
@@ -132,16 +153,35 @@ def cspa(runner, eager, texts: list[str], means) -> dict:
 
 
 def _ablated(runner, enc, mean_z, add) -> torch.Tensor:
-    """Log-probabilities with the head mean-ablated, plus ``add`` on its output (or none)."""
+    """Log-probabilities with the head mean-ablated, plus ``add`` on its output (or none).
+
+    Args:
+        runner: Loaded model runner for the forward pass.
+        enc: Tokenized input batch dictionary.
+        mean_z: Mean output tensor of the target head for mean ablation.
+        add: Optional tensor to add back to the attention output, or None.
+    """
     la, h = HEAD
     d = runner.head_dim(la)
 
     def heads(z):
+        """Replace the target head slice of ``z`` with its corpus mean.
+
+        Args:
+            z: Head output tensor before the output projection.
+        """
         z = z.clone()
         z[..., 1:, h * d : (h + 1) * d] = mean_z.to(z)
         return z
 
     def plus(_module, _args, output):
+        """Add the preserved CSPA or control contribution to ``output``.
+
+        Args:
+            _module: Hooked attention output module (unused).
+            _args: Positional inputs to the hooked module (unused).
+            output: Attention output tensor for the current layer.
+        """
         output = output.clone()
         output[0, 1:] += add[1:].to(output)
         return output
@@ -157,8 +197,12 @@ def _ablated(runner, enc, mean_z, add) -> torch.Tensor:
 
 
 @torch.no_grad()
-def prompts(runner) -> list[dict]:
-    """Measure 3: the head's direct write to the copied and right units, and its scaling."""
+def prompts(runner) -> list[dict]:  # long-function: nested hook docstring
+    """Measure 3: the head's direct write to the copied and right units, and its scaling.
+
+    Args:
+        runner: Loaded model runner for the target model.
+    """
     la, h = HEAD
     d = runner.head_dim(la)
     w_o = runner.head_output_weights(la, h).float()
@@ -170,6 +214,12 @@ def prompts(runner) -> list[dict]:
         seen = {}
 
         def keep(z, seen=seen):
+            """Store the last-token slice of the target head in ``seen``.
+
+            Args:
+                z: Head output tensor before the output projection.
+                seen: Dictionary storing the captured head slice.
+            """
             seen["z"] = z[0, -1, h * d : (h + 1) * d].detach().float()
 
         final = []
@@ -196,11 +246,24 @@ def prompts(runner) -> list[dict]:
 
 
 def _answer(runner, enc, alpha: float, right: int, copied: int) -> dict:
-    """The answer with the head's output scaled by ``alpha``, past the first token."""
+    """The answer with the head's output scaled by ``alpha``, past the first token.
+
+    Args:
+        runner: Loaded model runner for the forward pass.
+        enc: Tokenized prompt dictionary.
+        alpha: Multiplier for the target head's output.
+        right: Token ID of the right answer.
+        copied: Token ID of the copied unit.
+    """
     la, h = HEAD
     d = runner.head_dim(la)
 
     def scale(z):
+        """Scale the target head slice of ``z`` past token 0 by ``alpha``.
+
+        Args:
+            z: Head output tensor before the output projection.
+        """
         z = z.clone()
         z[..., 1:, h * d : (h + 1) * d] *= alpha
         return z
@@ -217,7 +280,12 @@ def _answer(runner, enc, alpha: float, right: int, copied: int) -> dict:
 @click.option("--corpus", type=click.Path(dir_okay=False, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(corpus: Path, out: Path) -> None:
-    """Run the three measures and write their rows."""
+    """Run the three measures and write their rows.
+
+    Args:
+        corpus: Input corpus JSONL path for head means and CSPA windows.
+        out: Output JSONL path for OV, CSPA, and prompt rows.
+    """
     from openinterpretability.cli import _load_runner
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means

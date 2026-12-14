@@ -23,10 +23,29 @@ SAMPLE_TOKENS = 20_000
 WINDOW = 512
 BATCH = 4
 GATES = ("specificity", "sensitivity")
+# The messages before the probe's user turn, for each template variant (#4105). "one-turn"
+# has none, so the template's default system prompt, if any, comes first. "system" puts a
+# system prompt of this project's own in place of the default. "turns" puts two earlier
+# user and assistant exchanges before the probe, after the default system prompt.
+CONTEXTS: dict[str, tuple[dict[str, str], ...]] = {
+    "one-turn": (),
+    "system": ({"role": "system", "content": "You are a careful assistant. Answer briefly."},),
+    "turns": (
+        {"role": "user", "content": "What is the capital of France?"},
+        {"role": "assistant", "content": "The capital of France is Paris."},
+        {"role": "user", "content": "Name one primary colour."},
+        {"role": "assistant", "content": "Red is a primary colour."},
+    ),
+}
 
 
 def verified_records(wiki_dir: Path, model: str) -> list:
-    """The standing record of each neuron pole of ``model`` that stands VERIFIED."""
+    """The standing record of each neuron pole of ``model`` that stands VERIFIED.
+
+    Args:
+        wiki_dir: The registry wiki root that holds experiment records and errata.
+        model: The model name whose VERIFIED neuron poles are collected.
+    """
     from openinterpretability.builder.tree import build_tree
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
@@ -47,13 +66,20 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
                    corpus: Path | str = "corpus.jsonl") -> list[torch.Tensor]:  # fmt: skip
     """``tokens`` tokens of ``corpus`` as rows of :data:`WINDOW` tokens, in batches.
 
+    A batch holds :data:`BATCH` windows. After a GPU ran out of memory, a batch holds
+    fewer windows (:func:`devices.batch_scale`, #13246), but always at least one.
     A corpus shorter than ``tokens`` gives the whole windows that it holds (#5909).
+
+    Args:
+        tokenizer: Tokenizer that encodes each corpus document into token ids.
+        tokens: Target number of tokens to collect before slicing into windows.
+        corpus: Path to the JSONL corpus file with one ``text`` field per line.
 
     Raises:
         ValueError: The corpus holds less than one window.
     """
     ids: list[int] = []
-    with open(corpus, encoding="utf-8") as f:
+    with open(corpus, encoding="utf-8") as f:  # pragma: no mutate, equivalent: codec case
         for line in f:
             ids += tokenizer(json.loads(line)["text"])["input_ids"]
             if len(ids) >= tokens:
@@ -61,14 +87,23 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
     whole = min(len(ids), tokens) // WINDOW * WINDOW
     if not whole:
         raise ValueError(f"{corpus} holds {len(ids)} tokens, less than one window of {WINDOW}")
+    from openinterpretability.harness.devices import batch_scale
+
     rows = torch.tensor(ids[:whole]).view(-1, WINDOW)
-    return [rows[i : i + BATCH] for i in range(0, len(rows), BATCH)]
+    size = max(1, BATCH // batch_scale())
+    return [rows[i : i + size] for i in range(0, len(rows), size)]
 
 
 def layer_columns(runner, batches, layer: int, neurons: list[int]) -> torch.Tensor:
     """``[tokens, len(neurons)]``: the neurons' activations over every window.
 
     Each window's first token is left out.
+
+    Args:
+        runner: The model runner to read layer activations from.
+        batches: Token-id tensors of shape ``[batch, tokens]`` from :func:`sample_windows`.
+        layer: Zero-based transformer layer index to collect activations from.
+        neurons: Sorted neuron indices within ``layer`` to select.
     """
     parts = []
     for batch in batches:
@@ -78,19 +113,36 @@ def layer_columns(runner, batches, layer: int, neurons: list[int]) -> torch.Tens
 
 
 def pole_max(acts: torch.Tensor, pole: str) -> float:
-    """The pole's largest strength in ``acts``."""
+    """The pole's largest strength in ``acts``.
+
+    Args:
+        acts: One-dimensional tensor of raw neuron activations across tokens.
+        pole: Which pole to measure, ``"positive"`` or ``"negative"``.
+    """
     return float((acts.clamp(min=0) if pole == "positive" else (-acts).clamp(min=0)).max())
 
 
 def pearson(a: torch.Tensor, b: torch.Tensor) -> float | None:
-    """Pearson's r of two equal-length vectors, or ``None`` when one is constant."""
+    """Pearson's r of two equal-length vectors, or ``None`` when one is constant.
+
+    Args:
+        a: First activation vector across sample tokens.
+        b: Second activation vector across the same sample tokens.
+    """
     a, b = a.double() - a.double().mean(), b.double() - b.double().mean()
     denom = float(a.norm() * b.norm())
     return round(float((a * b).sum()) / denom, 4) if denom > 0 else None
 
 
 def sample_stats(base, instruct, batches, records) -> dict[str, dict]:
-    """``{slug: {"ratio", "pearson"}}`` from one pass of each model per layer."""
+    """``{slug: {"ratio", "pearson"}}`` from one pass of each model per layer.
+
+    Args:
+        base: The base model runner used as the reference side.
+        instruct: The compared model runner to measure scale ratio and correlation on.
+        batches: Token-id batches from :func:`sample_windows`.
+        records: Standing VERIFIED records whose neuron poles are measured.
+    """
     by_layer: dict[int, list] = defaultdict(list)
     for r in records:
         by_layer[r.submission.identifier.layer].append(r.submission.identifier)
@@ -108,20 +160,28 @@ def sample_stats(base, instruct, batches, records) -> dict[str, dict]:
     return out
 
 
-def chat_strength(runner, unit, text: str, template=None) -> float | None:
+def chat_strength(runner, unit, text: str, template=None, context=()) -> float | None:
     """The unit's peak over ``text``'s tokens, with ``text`` as a user turn of the template.
 
     ``template`` is the tokenizer whose chat template renders the turn, by default the
     runner's own. A base model and its instruct model can then read one rendered text,
-    since their templates' default system prompts differ (#5126). ``None`` when no token
-    overlaps the text.
+    since their templates' default system prompts differ (#5126). ``context`` holds the
+    messages that come before the user turn, as in :data:`CONTEXTS`. ``None`` when no
+    token overlaps the text.
+
+    Args:
+        runner: The model runner that computes token strengths.
+        unit: The neuron pole unit whose peak strength is read.
+        text: The probe text placed inside the user turn.
+        template: Optional tokenizer whose chat template renders ``text``.
+        context: The messages before the user turn, each a ``role`` and ``content`` dict.
     """
     tokenizer = runner.tokenizer
-    turn = [{"role": "user", "content": text}]
+    turn = [*context, {"role": "user", "content": text}]
     chat = (template or tokenizer).apply_chat_template(
         turn, tokenize=False, add_generation_prompt=False
     )
-    start = chat.rindex(text)  # the user turn, after any system turn
+    start = chat.rindex(text)  # the last user turn, after any system turn or earlier turn
     offsets = tokenizer(chat, return_offsets_mapping=True)["offset_mapping"]
     strengths = unit.strengths(runner, chat)[0]
     held = [
@@ -132,16 +192,27 @@ def chat_strength(runner, unit, text: str, template=None) -> float | None:
     return max(held) if held else None
 
 
-def chat_probes(runner, unit, probes, scale: float, threshold: float, template=None):
+def chat_probes(runner, unit, probes, scale: float, threshold: float, template=None,
+                context=()):  # fmt: skip
     """:func:`measure_probes`'s results, with each probe read by :func:`chat_strength`.
 
-    ``template`` renders the chat turn, as in :func:`chat_strength`.
+    ``template`` renders the chat turn, and ``context`` comes before it, as in
+    :func:`chat_strength`.
+
+    Args:
+        runner: The model runner that scores each probe.
+        unit: The neuron pole unit under test.
+        probes: Adversarial probes (hard negatives and positive holdouts) to evaluate.
+        scale: Positive activation scale that must be above zero for a probe to fire.
+        threshold: Minimum strength for a probe to count as active.
+        template: Optional tokenizer whose chat template renders each probe.
+        context: The messages before each probe's user turn.
     """
     from openinterpretability.core.schemas import AdversarialTestResult
 
     results = []
     for probe in probes:
-        strength = chat_strength(runner, unit, probe.text, template)
+        strength = chat_strength(runner, unit, probe.text, template, context)
         active = strength is not None and scale > 0 and strength >= threshold
         results.append(
             AdversarialTestResult(
@@ -156,11 +227,19 @@ def chat_probes(runner, unit, probes, scale: float, threshold: float, template=N
 
 
 def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
-             template=None) -> dict:  # fmt: skip
+             template=None, context=()) -> dict:  # fmt: skip
     """The record's probes measured on ``runner``: rates, and the two gates.
 
     With ``chat``, each probe is read inside the chat template (:func:`chat_strength`),
-    rendered by ``template`` when it is given.
+    rendered by ``template`` when it is given, after the messages in ``context``.
+
+    Args:
+        runner: The model runner to measure the record's probes on.
+        record: The standing VERIFIED experiment record that supplies probes and policy.
+        scale_factor: Multiplier applied to the settled scale, usually the pole max ratio.
+        chat: Whether to wrap each probe in a chat user turn before scoring.
+        template: Optional tokenizer whose chat template renders probes when ``chat`` is true.
+        context: The messages before each probe's user turn when ``chat`` is true.
     """
     from openinterpretability.agents.review_measurements import (
         measure_probes,
@@ -179,7 +258,7 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
     scale *= scale_factor
     threshold = policy.activation_threshold * scale
     if chat:
-        results, _, _ = chat_probes(runner, unit, probes, scale, threshold, template)
+        results, _, _ = chat_probes(runner, unit, probes, scale, threshold, template, context)
     else:
         results, _, _ = measure_probes(runner, unit, probes, scale, threshold)
     metrics = review_metrics(results, policy, independent=True)
@@ -192,7 +271,12 @@ def readings(runner, record, scale_factor: float = 1.0, chat: bool = False,
 
 
 def wilson(k: int, n: int) -> list[float]:
-    """The 95% Wilson interval of ``k`` successes in ``n``."""
+    """The 95% Wilson interval of ``k`` successes in ``n``.
+
+    Args:
+        k: Number of observed successes.
+        n: Total number of trials. Zero returns ``[0.0, 1.0]``.
+    """
     if n == 0:
         return [0.0, 1.0]
     z, p = 1.96, k / n

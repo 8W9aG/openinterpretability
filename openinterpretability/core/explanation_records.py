@@ -124,7 +124,11 @@ class CoverageDetail(StrictModel):
 
     @classmethod
     def of(cls, coverage: dict[str, Any]) -> CoverageDetail | None:
-        """The detail of ``explain_coverage.prompt_coverage``'s result, or None without it."""
+        """The detail of ``explain_coverage.prompt_coverage``'s result, or None without it.
+
+        Args:
+            coverage: Mapping returned by ``explain_coverage.prompt_coverage``.
+        """
         from openinterpretability.explain import PoleAttribution
 
         if "random_matched" not in coverage:
@@ -182,10 +186,19 @@ class ExplanationInputs(StrictModel):
     blocked: list[str] = Field(default_factory=list)  # every blocked unit's label
     random_seed: int = 0  # the random baseline's seed (explain_coverage.prompt_coverage)
     random_draws: int = 4  # and its number of draws
+    # Dtype of the attribution graph (explain.Graph). None in records before #9162, which ran
+    # in the runner's dtype.
+    attribution_dtype: str | None = None
 
 
 def prompt_id(model: str, position: int, prompt: str) -> str:
-    """A prompt's id: the start of the SHA-256 of the model, position and prompt."""
+    """A prompt's id: the start of the SHA-256 of the model, position and prompt.
+
+    Args:
+        model: Model name whose answer is explained.
+        position: Token position in ``prompt`` whose next token is explained.
+        prompt: Input prompt text.
+    """
     return hashlib.sha256(f"{model}\n{position}\n{prompt}".encode()).hexdigest()[:12]
 
 
@@ -225,7 +238,11 @@ class ExplanationRecord(StrictModel):
 
     @staticmethod
     def detail(coverage: dict[str, Any]) -> CoverageDetail | None:
-        """:meth:`CoverageDetail.of`, for a caller that imports only this class."""
+        """:meth:`CoverageDetail.of`, for a caller that imports only this class.
+
+        Args:
+            coverage: Mapping returned by ``explain_coverage.prompt_coverage``.
+        """
         return CoverageDetail.of(coverage)
 
     @property
@@ -262,7 +279,12 @@ class ExplanationRecord(StrictModel):
 
 
 def record_path(wiki_dir: Path, record: ExplanationRecord) -> Path:
-    """``wiki/explanations/<model slug>/<prompt id>/<UTC timestamp>.json``."""
+    """``wiki/explanations/<model slug>/<prompt id>/<UTC timestamp>.json``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds explanation records.
+        record: Explanation record whose archive path to build.
+    """
     folder = wiki_dir / EXPLANATIONS_WIKI / model_slug(record.model_name) / record.prompt_id
     return folder / f"{record.id}.json"
 
@@ -273,6 +295,9 @@ def load_all(wiki_dir: Path) -> dict[tuple[str, str], list[tuple[Path, Explanati
     A prompt is a page, and each of its records is an explanation of it (#4503). A record
     that doesn't validate is left out with a warning. So one bad file can't stop the planner or the
     site build. ``open-interpretability check`` rejects it (:func:`check_explanations`).
+
+    Args:
+        wiki_dir: Root wiki directory to load explanation records from.
     """
     import sys
 
@@ -291,7 +316,11 @@ def load_all(wiki_dir: Path) -> dict[tuple[str, str], list[tuple[Path, Explanati
 
 
 def best(records: list[ExplanationRecord]) -> ExplanationRecord | None:
-    """The explanation with the highest prompt coverage it measured; a tie goes to the newest."""
+    """The explanation with the highest prompt coverage it measured; a tie goes to the newest.
+
+    Args:
+        records: Explanation records for one prompt to rank.
+    """
     measured = [r for r in records if r.prompt_coverage is not None]
     return max(measured, key=lambda r: (r.prompt_coverage, r.written), default=None)
 
@@ -299,7 +328,14 @@ def best(records: list[ExplanationRecord]) -> ExplanationRecord | None:
 def prompt_records(
     wiki_dir: Path, model: str, prompt: str, position: int
 ) -> list[ExplanationRecord]:
-    """The explanations of one prompt of one model, oldest first."""
+    """The explanations of one prompt of one model, oldest first.
+
+    Args:
+        wiki_dir: Root wiki directory that holds explanation records.
+        model: Model name whose explanations to load.
+        prompt: Input prompt text to look up.
+        position: Token position in ``prompt`` whose answer was explained.
+    """
     found = load_all(wiki_dir).get((model_slug(model), prompt_id(model, position, prompt)), [])
     return [r for _, r in found]
 
@@ -308,6 +344,11 @@ def check_explanations(wiki_dir: Path, report: Any, scope: set[Path] | None = No
     """Add a problem to ``report`` for each explanation record that fails a check.
 
     Each record must validate, sit at its own path, and name a configured model.
+
+    Args:
+        wiki_dir: Root wiki directory to validate under ``explanations/``.
+        report: Check report collector that records failures through ``report.add``.
+        scope: Optional set of file paths to check, or None to check every file.
     """
     from pydantic import ValidationError
 

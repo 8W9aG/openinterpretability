@@ -22,17 +22,23 @@ from __future__ import annotations
 import json
 import os
 import time
-import urllib.error
 import urllib.request
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from openinterpretability import DISTRIBUTION
-from openinterpretability.core.cache_dirs import cache_root
 from openinterpretability.core.fence import fence
-from openinterpretability.core.schemas import AuditRecord, NeuronIdentifier
+from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.core.strict import StrictModel
+from openinterpretability.crossref_helpers import (  # noqa: F401
+    _cache_path,
+    _get_json,
+    _pinned,
+    _poles,
+    _side,
+    _todo,
+)
 
 DEFAULT_PATH = Path("docs/analyses/dictionary-alignment.jsonl")
 NEURONPEDIA = "https://www.neuronpedia.org"
@@ -80,7 +86,11 @@ class AlignmentRow(StrictModel):
 
 
 def load_rows(path: Path | None = DEFAULT_PATH) -> dict[str, list[AlignmentRow]]:
-    """The rows in ``path`` by pole slug; empty if it doesn't exist."""
+    """The rows in ``path`` by pole slug; empty if it doesn't exist.
+
+    Args:
+        path: JSONL file of :class:`AlignmentRow` records, or ``None`` for an empty result.
+    """
     out: dict[str, list[AlignmentRow]] = defaultdict(list)
     if path is None or not Path(path).exists():
         return out
@@ -92,7 +102,12 @@ def load_rows(path: Path | None = DEFAULT_PATH) -> dict[str, list[AlignmentRow]]
 
 
 def dictionaries_for(model_name: str, layer: int) -> list[str]:
-    """The dictionary presets that cover ``layer`` of ``model_name``, sorted by name."""
+    """The dictionary presets that cover ``layer`` of ``model_name``, sorted by name.
+
+    Args:
+        model_name: Model name to match against dictionary presets.
+        layer: Layer index that each returned dictionary covers.
+    """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
     return sorted(
@@ -100,36 +115,6 @@ def dictionaries_for(model_name: str, layer: int) -> list[str]:
         for name, spec in DICTIONARIES.items()
         if spec.model_name == model_name and layer in spec.layers
     )
-
-
-def _poles(records: Iterable[AuditRecord]) -> dict[str, tuple[NeuronIdentifier, Counter]]:
-    """Each neuron pole in ``records``, with how often each model revision pinned it."""
-    poles: dict[str, tuple[NeuronIdentifier, Counter]] = {}
-    for record in records:
-        ident = record.submission.identifier
-        if not isinstance(ident, NeuronIdentifier):
-            continue
-        prov = record.submission.provenance
-        _, revisions = poles.setdefault(ident.slug, (ident, Counter()))
-        revisions[prov.model_revision if prov else None] += 1
-    return poles
-
-
-def _todo(records: Iterable[AuditRecord], out: Path):
-    """Return ``({(model, dictionary, layer): poles}, {model: revision})`` still to do.
-
-    These are the pairs that ``out`` has no row for. A model is read at the revision that
-    its records pin most often.
-    """
-    done = {(r.slug, r.dictionary) for rows in load_rows(out).values() for r in rows}
-    todo: dict[tuple[str, str, int], list[NeuronIdentifier]] = defaultdict(list)
-    revisions: dict[str, Counter] = defaultdict(Counter)
-    for slug, (ident, seen) in _poles(records).items():
-        revisions[ident.model_name].update(seen)
-        for name in dictionaries_for(ident.model_name, ident.layer):
-            if (slug, name) not in done:
-                todo[(ident.model_name, name, ident.layer)].append(ident)
-    return todo, {m: _pinned(seen) for m, seen in revisions.items()}
 
 
 def crossref(
@@ -143,6 +128,13 @@ def crossref(
     """Append a row to ``out`` for each pole and covering dictionary without one yet.
 
     Loads each model once. Returns how many rows it wrote.
+
+    Args:
+        records: Audit records naming the neuron poles to cross-reference.
+        load_runner: Callable ``(model_name, revision) -> runner`` that loads each model.
+        out: Output JSONL path where new :class:`AlignmentRow` records append.
+        k: Number of top aligned latents to keep per side.
+        echo: Callable that logs progress and skip messages.
     """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
     from openinterpretability.harness.crossref import align_layer
@@ -179,25 +171,12 @@ def crossref(
     return wrote
 
 
-def _pinned(revisions: Counter) -> str | None:
-    """The revision most records pin; an unpinned record says nothing about which."""
-    pinned = Counter({r: n for r, n in revisions.items() if r is not None})
-    return pinned.most_common()[0][0] if pinned else None
-
-
-def _side(side) -> AlignmentSide:
-    return AlignmentSide(
-        matches=[
-            LatentMatch(feature_idx=m.feature_idx, cosine=round(m.cosine, 4), channel=m.channel)
-            for m in side.matches
-        ],
-        chance=round(side.chance, 4),
-        percentile=round(side.percentile, 4),
-    )
-
-
 def sort_rows(path: Path) -> None:
-    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff."""
+    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff.
+
+    Args:
+        path: JSONL file of alignment rows to sort by ``(slug, dictionary)``.
+    """
     rows = sorted(
         (r for rows in load_rows(path).values() for r in rows), key=lambda r: (r.slug, r.dictionary)
     )
@@ -205,12 +184,22 @@ def sort_rows(path: Path) -> None:
 
 
 def layer_of(row: AlignmentRow) -> int:
-    """The layer of the pole that ``row`` is about, read from its slug."""
+    """The layer of the pole that ``row`` is about, read from its slug.
+
+    Args:
+        row: Alignment row whose pole slug contains the layer index.
+    """
     return int(row.slug.split("/L")[1].split("/")[0])
 
 
 def neuronpedia_url(row: AlignmentRow, feature_idx: int, *, api: bool = False) -> str | None:
-    """The latent's Neuronpedia page (or API endpoint), where Neuronpedia hosts it."""
+    """The latent's Neuronpedia page (or API endpoint), where Neuronpedia hosts it.
+
+    Args:
+        row: Alignment row naming the dictionary and pole layer.
+        feature_idx: Latent index within the dictionary.
+        api: When True, return the API endpoint URL instead of the web page URL.
+    """
     return latent_url(row.dictionary, layer_of(row), feature_idx, api=api)
 
 
@@ -218,6 +207,12 @@ def latent_url(dictionary: str, layer: int, feature_idx: int, *, api: bool = Fal
     """The Neuronpedia page (or API endpoint) of a latent of a dictionary preset.
 
     ``None`` where Neuronpedia does not host that dictionary at ``layer``.
+
+    Args:
+        dictionary: Dictionary preset name in ``DICTIONARIES``.
+        layer: Layer index of the latent.
+        feature_idx: Latent index within the dictionary.
+        api: When True, return the API endpoint URL instead of the web page URL.
     """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
@@ -255,46 +250,20 @@ def user_agent() -> str:
     return f"openinterpretability/{__version__}" + (f" (+{repo})" if repo else "")
 
 
-def _cache_path(url: str) -> Path | None:
-    """Where the explanations fetched from ``url`` are kept; None if the cache is off."""
-    root = cache_root("OPENINTERPRETABILITY_NEURONPEDIA_CACHE", "neuronpedia")
-    if root is None:
-        return None
-    return root / f"{url.split('/api/feature/', 1)[1]}.json"
-
-
-def _get_json(url: str, *, timeout: float, retries: int, sleep: Callable, opener: Callable):
-    """GET ``url`` as JSON. Wait and try again when the server says it is busy (429, 5xx).
-
-    Return ``None`` if the request fails or the server stays busy.
-    """
-    # url is an https Neuronpedia endpoint from latent_url, never a file: URL.
-    request = urllib.request.Request(url, headers={"User-Agent": user_agent()})  # noqa: S310
-    for attempt in range(retries + 1):
-        try:
-            with opener(request, timeout=timeout) as response:
-                return json.load(response)
-        except urllib.error.HTTPError as err:
-            busy = err.code == 429 or err.code >= 500
-            if not busy or attempt == retries:
-                return None
-            try:
-                wait = float(err.headers.get("Retry-After"))
-            except (TypeError, ValueError):
-                wait = 2.0 * 2**attempt
-            sleep(min(wait, MAX_WAIT))
-        except (OSError, ValueError):
-            return None
-    return None
-
-
 def neuronpedia_explanations(
     row: AlignmentRow,
     feature_idx: int,
     timeout: float = 20,
     **kwargs,
 ) -> list[Explanation] | None:
-    """Return the Neuronpedia explanations of latent ``feature_idx`` aligned in ``row``."""
+    """Return the Neuronpedia explanations of latent ``feature_idx`` aligned in ``row``.
+
+    Args:
+        row: Alignment row naming the dictionary and pole layer.
+        feature_idx: Latent index within the dictionary.
+        timeout: Request timeout in seconds.
+        **kwargs: Extra keyword arguments forwarded to :func:`latent_explanations`.
+    """
     return latent_explanations(row.dictionary, layer_of(row), feature_idx, timeout, **kwargs)
 
 
@@ -313,6 +282,15 @@ def latent_explanations(
     A latent is fetched once: later calls read the cache, also when it has no
     explanations. ``None`` if Neuronpedia does not host the latent or the request fails;
     a failure is not cached.
+
+    Args:
+        dictionary: Dictionary preset name in ``DICTIONARIES``.
+        layer: Layer index of the latent.
+        feature_idx: Latent index within the dictionary.
+        timeout: Request timeout in seconds.
+        retries: Maximum number of retries on HTTP 429 or 5xx responses.
+        sleep: Callable that waits between retry attempts.
+        opener: URL opener callable that executes the request.
     """
     url = latent_url(dictionary, layer, feature_idx, api=True)
     if url is None:
@@ -344,18 +322,32 @@ def neuronpedia_description(row: AlignmentRow, feature_idx: int, **kwargs) -> Ex
     """Return the latent's first machine-written Neuronpedia explanation, else its first.
 
     ``None`` if it has none or the request fails.
+
+    Args:
+        row: Alignment row naming the dictionary and pole layer.
+        feature_idx: Latent index within the dictionary.
+        **kwargs: Extra keyword arguments forwarded to :func:`neuronpedia_explanations`.
     """
     found = neuronpedia_explanations(row, feature_idx, **kwargs) or []
     return machine_explanation(found) or next(iter(found), None)
 
 
 def machine_explanation(found: Iterable[Explanation] | None) -> Explanation | None:
-    """The first machine-written explanation of ``found``; ``None`` if there is none."""
+    """The first machine-written explanation of ``found``; ``None`` if there is none.
+
+    Args:
+        found: Explanations to search for a non-human explainer, or ``None``.
+    """
     return next((e for e in found or [] if e.explainer != "human"), None)
 
 
 def feature_slug(row: AlignmentRow, feature_idx: int) -> str:
-    """The slug the latent would have in this registry, if audited here."""
+    """The slug the latent would have in this registry, if audited here.
+
+    Args:
+        row: Alignment row naming the model slug, layer, and dictionary.
+        feature_idx: Latent index within the dictionary.
+    """
     model_slug = row.slug.split("/L")[0]
     return f"{model_slug}/L{layer_of(row)}/{row.dictionary}/F{feature_idx}"
 
@@ -373,6 +365,12 @@ def describe(
     (``registry`` maps feature slugs to it). Otherwise it is what ``fetch`` returns.
     ``source`` says where it came from. That is "this registry", or Neuronpedia and the
     model that wrote it.
+
+    Args:
+        rows: Alignment rows whose aligned latents to describe.
+        registry: Optional mapping from feature slugs to explanations audited in this registry.
+        fetch: Callable ``(row, feature_idx) -> Explanation | None`` for uncached latents.
+        min_percentile: Minimum alignment percentile required to include a side's matches.
     """
     registry = registry or {}
     out = []
@@ -403,7 +401,11 @@ def describe(
 
 
 def registry_explanations(records: Iterable[AuditRecord]) -> dict[str, str]:
-    """The newest explanation of every dictionary latent audited here, by slug."""
+    """The newest explanation of every dictionary latent audited here, by slug.
+
+    Args:
+        records: Audit records to scan for verified dictionary-feature explanations.
+    """
     newest: dict[str, AuditRecord] = {}
     for record in records:
         ident = record.submission.identifier
@@ -420,6 +422,9 @@ def format_for_reviewer(described: list[dict]) -> str:
 
     They say what published dictionaries think a latent with this pole's weights does.
     Only latents above chance are listed.
+
+    Args:
+        described: Latent description dictionaries returned by :func:`describe`.
     """
     lines = []
     for d in described:

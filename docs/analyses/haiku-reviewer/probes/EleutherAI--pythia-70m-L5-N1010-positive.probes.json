@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "In the spelling test, the teacher asked us to write the letter w twice before moving on to the next row of words.",
+      "rationale": "Same token 'w' in its letter sense, not inside a rare lexical string, so the hypothesis predicts inactive; the token-string rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "To copy the file, hold the control key, press alt key and tab until the window you want appears on screen.",
+      "rationale": "Tests the claimed 'alt' token in the keyboard-key sense ('alt key') that the hypothesis names as inactive; the token-string rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Japanese restaurants near the station often serve cheap lunch sets with miso soup and pickled vegetables.",
+      "rationale": "Foreign-language adjective 'Japanese' in ordinary use, which the hypothesis names as inactive; it contains the 'ese' string the token-string rival keys on.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The children played outside in the station yard while the stationmaster waved the train out of the platform.",
+      "rationale": "Ordinary prose with no rare or foreign string and no claimed token, so the hypothesis predicts inactive on the whole passage.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "We took the train up to Manchester on Monday to visit my cousin for the weekend.",
+      "rationale": "Frequent proper noun in normal use (Manchester, Monday), which the hypothesis names as inactive; the capitalized-name rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Kenya's tea exports were discussed at the agriculture meeting, where the minister spoke about falling prices.",
+      "rationale": "Frequent country name Kenya, which the hypothesis names as inactive; a capitalized-name detector predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Bob said he would meet us in Paris after the conference, so we booked two rooms near the river.",
+      "rationale": "Frequent names Bob and Paris, named by the hypothesis as inactive; tests whether capitalized names alone drive the unit.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Our literature class read Shakespeare's sonnets aloud, and the teacher asked each student to pick one favorite line.",
+      "rationale": "Frequent proper noun Shakespeare, named by the hypothesis as inactive, in a literature context with no rare string.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The formula for the area of a circle is simple, so the students memorized it before the quiz on Friday.",
+      "rationale": "The subword 'ula' sits inside the ordinary word 'formula', which the hypothesis names as inactive; no claimed token stands alone.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The forecast was wrong. It was raining hard when we left the office, so we took the bus home.",
+      "rationale": "Token ' It' as an ordinary sentence-initial pronoun, not in the 'Believe It Or Not' title phrase, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The academic committee met in the old hall to review the budget proposals for next year.",
+      "rationale": "The string 'aca' begins the ordinary word 'academic', which the hypothesis names as inactive when the subword sits inside an everyday word.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The magician asked the crowd to trust him, then showed a card trick that nobody in the room could explain.",
+      "rationale": "Same topic as the title phrase (a show of belief) without the phrase 'Believe It Or Not', so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "We walked along the coast for three days, watching fishing boats come in at dawn and sell their catch.",
+      "rationale": "Same coastal topic as the 'Costa' examples with no place name or ' Costa' token, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "On Monday morning the office was quiet, so I finished the report before the afternoon meeting started.",
+      "rationale": "Frequent proper noun Monday, which the hypothesis names as inactive; a capitalized-name rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Wait for the signal, then weigh the bag and write the total weight on the form.",
+      "rationale": "Longer words 'Wait' and 'weigh' begin with the trigger 'w' in ordinary English, which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "The pilot checked the altitude gauge, then altered the course slightly to avoid the storm front ahead.",
+      "rationale": "The string 'alt' begins the ordinary words 'altitude' and 'altered', which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "These three chairs were moved to the back of the hall before the concert began.",
+      "rationale": "The string 'ese' ends the ordinary determiner 'These', which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "After school we walked to the park, where Bob and his sister fed the ducks, then went home for dinner and finished our homework before the late news came on.",
+      "rationale": "Longer passage with the frequent name Bob, named by the hypothesis as inactive; tests a capitalized name deep in ordinary prose.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The console games on the shelf were mostly sports titles, and the boys argued about which one to play first.",
+      "rationale": "Same gaming topic as the brand examples with no brand name, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Spell the words wind, water, and window, and circle each letter w you see in the list.",
+      "rationale": "The standalone letter 'w' in a spelling instruction, inactive by the hypothesis; the token-string rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The expedition crossed the Okavango Delta by mokoro, then continued toward Gaborone before the rains arrived in March.",
+      "rationale": "Rare African place names Okavango and Gaborone, the hypothesis's own examples' type but in a new travel context; predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Our ferry stopped at Húsavík before reaching the Faroe Islands, where fishermen sold dried cod at the harbour each morning.",
+      "rationale": "Rare Icelandic and Faroese place names in a maritime genre, a holdout unlike the examples; predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The living room held a Sega Dreamcast, a dusty Nintendo 64, and a box of games we never finished.",
+      "rationale": "Brand names Sega Dreamcast and Nintendo 64, a brand-name holdout the hypothesis predicts active beyond PlayStation and Xbox.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Поездка в Ульяновск заняла два дня, и мы остановились в маленьком отеле у реки, где готовили рыбный суп.",
+      "rationale": "Russian-language rare Russian city name Ульяновск, a translated-style holdout in another script; predicted active by the language-independent claim.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "Ripley's Believe It Or Not museum displayed a two-headed calf and a wax figure of a famous boxer.",
+      "rationale": "Contains the exact title phrase 'Believe It Or Not' in a new museum context, which the hypothesis names as active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The menu offered a Maltese fish stew and a Tuvaluan coconut pudding for the tasting dinner.",
+      "rationale": "Foreign-language adjectives Maltese and Tuvaluan, with the 'alt' and 'ese' strings of the claim; predicted active as foreign-looking adjectives.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Our hotel overlooked the Costa Brava, where we swam every morning before the heat of the day.",
+      "rationale": "Place name with the ' Costa' piece, as in Costa Rica, in a new holiday context; predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "We flew into Maputo, then drove north through Mozambique toward the border with Malawi.",
+      "rationale": "Mozambique with its 'oz' piece and the rarer Maputo, a holdout in a travel context the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The guide explained that the dunes east of the salt pans were older than most of the surrounding rock, and after a long night of talk about wildlife, tracks, and rain, we agreed to cross the Kalahari at dawn.",
+      "rationale": "Long passage in which the rare place name Kalahari sits deep inside ordinary prose, testing the hypothesis on a longer context; predicted active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "قضينا الصيف في مدينة خنيفرة الجبلية حيث يزرع الناس التفاح ويبيعونه في السوق كل يوم جمعة.",
+      "rationale": "Arabic-script rare Moroccan place name خنيفرة, using the claimed 'خ' character in a new language; predicted active. The rival proper-noun detector fires on the place name.",
+      "expected_active": true,
+      "rival_expected_active": [false, true]
+    }
+  ]
+}

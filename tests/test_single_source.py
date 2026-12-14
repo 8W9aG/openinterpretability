@@ -12,16 +12,26 @@ from typing import get_args
 
 import pytest
 
+from openinterpretability.agents.jev import (
+    CHANGE_THRESHOLD,
+    CLAIM_THRESHOLD,
+    SIMULATION_THRESHOLD,
+)
 from openinterpretability.agents.reviewer import ProbeSet
+from openinterpretability.agents.token_check import SKIPPED
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
+from openinterpretability.core.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     PROTOCOL_VERSION,
+    UNCONFIRMED,
     ReviewPolicy,
     VerdictStatus,
 )
+from openinterpretability.core.self_check import MAX_DRAFTS, MAX_SELF_CHECKS, MIN_DRAFTS
 from openinterpretability.corpus import DEFAULT_SAMPLE_TOKENS
 from openinterpretability.harness.layer_cache import DEFAULT_GB
+from openinterpretability.mock_review import MAX_MOCK_REVIEW_ROUNDS, MOCK_REVIEWER_MODEL
 from openinterpretability.planner import BASE_WEIGHTS, DEFAULT_EPSILON, configured_windows
 from openinterpretability.reproduce import Tolerance
 
@@ -37,7 +47,9 @@ _SPEC.loader.exec_module(check_line_limit)
 
 
 def test_site_statuses_are_the_verdicts_plus_contested_and_stopped():
-    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {"CONTESTED", STOPPED}
+    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {
+        "CONTESTED", UNCONFIRMED, STOPPED
+    }  # fmt: skip
     assert MAP_STATUSES[-1] == STOPPED  # any verdict in a cell wins over a stopped scan
     assert tuple(STATUS_FILL) == tuple(STATUS_BADGE) == MAP_STATUSES
 
@@ -117,12 +129,50 @@ def _quotes() -> list[tuple[str, str]]:
         ("docs/PROTOCOL.md", f"writes {lo}–{hi} probes"),
         (".claude/agents/neuron-reviewer.md", f"writes {lo}–{hi} probes"),
         (".claude/agents/neuron-reviewer.md", f"the prompt asks for ({lo}–{hi})"),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"up to {MAX_SELF_CHECKS} `{{text, predicted_active}}` items",
+        ),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"Draft {MIN_DRAFTS}–{MAX_DRAFTS} distinct candidate hypotheses",
+        ),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"up to {MAX_RIVALS} other drafts' `explanation` strings",
+        ),
+        (
+            ".claude/agents/neuron-proposer.md",
+            f"from a mock reviewer (`model: {MOCK_REVIEWER_MODEL}`, "
+            f"at most {MAX_MOCK_REVIEW_ROUNDS} rounds",
+        ),
+        (
+            f"{skills}/choose-next-experiment/SKILL.md",
+            f"Start `neuron-reviewer` with `model: {MOCK_REVIEWER_MODEL}`",
+        ),
+        (
+            f"{skills}/choose-next-experiment/SKILL.md",
+            f"Run at most {MAX_MOCK_REVIEW_ROUNDS} mock-review rounds",
+        ),
         (f"{skills}/choose-next-experiment/SKILL.md", f"ε (default {DEFAULT_EPSILON:g})"),
+        (f"{skills}/choose-next-experiment/SKILL.md", f"`{SKIPPED}`"),
         (
             f"{skills}/explanation-simulation-scoring/SKILL.md",
             f"`{ACTIVATION_THRESHOLD:g} × max_activation`",
         ),
         (f"{skills}/native-neuron-audit/SKILL.md", f"scanned in {gpt2}-token windows"),
+        (
+            "docs/analyses/draft-simulator.md",
+            f"`SIMULATION_THRESHOLD = {SIMULATION_THRESHOLD:g}`",
+        ),
+        (
+            "docs/analyses/disagreement-ranking.md",
+            f"`CLAIM_THRESHOLD = {CLAIM_THRESHOLD:g}`",
+        ),
+        (
+            "docs/analyses/disagreement-ranking.md",
+            f"`CHANGE_THRESHOLD = {CHANGE_THRESHOLD:g}`",
+        ),
     ]
 
 

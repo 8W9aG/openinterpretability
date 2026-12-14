@@ -58,7 +58,11 @@ QUALIFY row_number() OVER (PARTITION BY slug ORDER BY reviewed_at, experiment_id
 
 
 def load_units(site_dir: Path) -> list[dict]:
-    """The first reading of every random neuron pole, oldest first, with its features."""
+    """The first reading of every random neuron pole, oldest first, with its features.
+
+    Args:
+        site_dir: Built site directory containing ``data/registry.parquet``.
+    """
     from openinterpretability.core.agent_names import canonical_agent
 
     con = duckdb.connect()
@@ -83,6 +87,9 @@ def histogram_features(histogram: dict | None) -> dict:
 
     A bin counts as active when its lower edge is at least :data:`ACTIVE_LINE` of the top
     edge. So the share is about the share of tokens at or above that line.
+
+    Args:
+        histogram: Activation histogram dictionary with edges and counts, or None.
     """
     if not histogram or not sum(histogram["counts"]):
         return {"active_share": None, "floor_share": None}
@@ -93,7 +100,12 @@ def histogram_features(histogram: dict | None) -> dict:
 
 
 def add_output_norms(rows: list[dict], device: str) -> None:
-    """Each row's ``output_norm``: the norm of its neuron's row of the down projection."""
+    """Each row's ``output_norm``: the norm of its neuron's row of the down projection.
+
+    Args:
+        rows: Unit feature dictionaries updated in place with ``output_norm``.
+        device: Torch device name for loading model weights.
+    """
     from openinterpretability.cli import _load_runner
 
     for model in sorted({r["model_name"] for r in rows}):
@@ -115,6 +127,12 @@ def design(
 
     Each numeric feature gets an indicator for a missing value. Models, poles and the
     ``extra`` categorical columns are one-hot, from the values in ``reference``.
+
+    Args:
+        rows: Unit dictionaries to encode into a feature matrix.
+        reference: Training unit dictionaries supplying scaling statistics and categories.
+        extra: Extra categorical field names to one-hot encode.
+        numeric: Numeric field names to standardize and pair with missing indicators.
     """
     columns = []
     for name in numeric:
@@ -130,12 +148,19 @@ def design(
 
 
 def fit(x: torch.Tensor, y: torch.Tensor, penalty: float) -> torch.Tensor:
-    """Weights of an L2-penalised logistic regression (the intercept is not penalised)."""
+    """Weights of an L2-penalised logistic regression (the intercept is not penalised).
+
+    Args:
+        x: Standardized feature matrix for training units.
+        y: Binary verification target tensor.
+        penalty: L2 regularization weight on non-intercept coefficients.
+    """
     x1 = torch.cat([torch.ones(len(x), 1, dtype=x.dtype), x], dim=1)
     w = torch.zeros(x1.shape[1], dtype=x.dtype, requires_grad=True)
     opt = torch.optim.LBFGS([w], max_iter=500, line_search_fn="strong_wolfe")
 
     def loss():
+        """Compute L2-regularized cross-entropy loss and its gradients for LBFGS."""
         opt.zero_grad()
         value = torch.nn.functional.binary_cross_entropy_with_logits(x1 @ w, y)
         value = value + penalty * (w[1:] ** 2).sum() / len(x)
@@ -147,12 +172,22 @@ def fit(x: torch.Tensor, y: torch.Tensor, penalty: float) -> torch.Tensor:
 
 
 def predict(w: torch.Tensor, x: torch.Tensor) -> torch.Tensor:
-    """The fitted probability of VERIFIED for each row of ``x``."""
+    """The fitted probability of VERIFIED for each row of ``x``.
+
+    Args:
+        w: Fitted logistic regression weight vector, intercept first.
+        x: Standardized feature matrix to score.
+    """
     return torch.sigmoid(torch.cat([torch.ones(len(x), 1, dtype=x.dtype), x], dim=1) @ w)
 
 
 def scores(p: torch.Tensor, y: torch.Tensor) -> dict:
-    """Mean Brier score, mean log score (natural log, lower is better) and AUC."""
+    """Mean Brier score, mean log score (natural log, lower is better) and AUC.
+
+    Args:
+        p: Predicted verification probabilities.
+        y: Binary verification ground truth labels.
+    """
     p = p.clamp(1e-6, 1 - 1e-6)
     brier = float(((p - y) ** 2).mean())
     log = float(-(y * p.log() + (1 - y) * (1 - p).log()).mean())
@@ -160,7 +195,12 @@ def scores(p: torch.Tensor, y: torch.Tensor) -> dict:
 
 
 def auc(p: torch.Tensor, y: torch.Tensor) -> float | None:
-    """The chance that a VERIFIED unit gets a higher forecast than one that isn't."""
+    """The chance that a VERIFIED unit gets a higher forecast than one that isn't.
+
+    Args:
+        p: Predicted scores for each unit.
+        y: Binary verification ground truth labels.
+    """
     pos, neg = p[y == 1], p[y == 0]
     if not len(pos) or not len(neg):
         return None
@@ -169,7 +209,14 @@ def auc(p: torch.Tensor, y: torch.Tensor) -> float | None:
 
 
 def gain_interval(p: torch.Tensor, base: float, y: torch.Tensor, seed: int = 0) -> dict:
-    """Brier and log-score gains of ``p`` over the constant ``base``, with 95% intervals."""
+    """Brier and log-score gains of ``p`` over the constant ``base``, with 95% intervals.
+
+    Args:
+        p: Predicted verification probabilities from the fitted model.
+        base: Constant base-rate probability forecast from training data.
+        y: Binary verification ground truth labels.
+        seed: Random seed for bootstrap resampling of test units.
+    """
     p = p.clamp(1e-6, 1 - 1e-6)
     b = torch.full_like(p, base)
     brier = (b - y) ** 2 - (p - y) ** 2  # per unit: positive when the model is better
@@ -195,7 +242,13 @@ def gain_interval(p: torch.Tensor, base: float, y: torch.Tensor, seed: int = 0) 
 
 
 def choose_penalty(train: list[dict], extra: tuple[str, ...], numeric=NUMERIC) -> float:
-    """The penalty with the best log score on the latest 30% of the training units."""
+    """The penalty with the best log score on the latest 30% of the training units.
+
+    Args:
+        train: Time-ordered training unit dictionaries.
+        extra: Extra categorical field names to include in the design matrix.
+        numeric: Numeric field names to include in the design matrix.
+    """
     cut = int(len(train) * TRAIN_SHARE)
     early, late = train[:cut], train[cut:]
     y_early = torch.tensor([float(r["verified"]) for r in early], dtype=torch.float64)
@@ -208,7 +261,14 @@ def choose_penalty(train: list[dict], extra: tuple[str, ...], numeric=NUMERIC) -
 
 
 def fit_and_predict(train, test, extra: tuple[str, ...] = (), numeric=NUMERIC):
-    """(weights, penalty, test forecasts) of the model chosen and fitted on ``train``."""
+    """(weights, penalty, test forecasts) of the model chosen and fitted on ``train``.
+
+    Args:
+        train: Training unit dictionaries.
+        test: Held-out test unit dictionaries.
+        extra: Extra categorical field names to include in the design matrix.
+        numeric: Numeric field names to include in the design matrix.
+    """
     penalty = choose_penalty(train, extra, numeric)
     y_train = torch.tensor([float(r["verified"]) for r in train], dtype=torch.float64)
     w = fit(design(train, train, extra, numeric), y_train, penalty)
@@ -216,7 +276,14 @@ def fit_and_predict(train, test, extra: tuple[str, ...] = (), numeric=NUMERIC):
 
 
 def evaluate(train, test, extra: tuple[str, ...] = (), label: str = "neuron features") -> dict:
-    """Fit on ``train``, and score the model and the base rate on ``test``."""
+    """Fit on ``train``, and score the model and the base rate on ``test``.
+
+    Args:
+        train: Training unit dictionaries.
+        test: Held-out test unit dictionaries.
+        extra: Extra categorical field names to include in the model.
+        label: Display name for this model specification in output rows.
+    """
     w, penalty, p = fit_and_predict(train, test, extra)
     y_train = torch.tensor([float(r["verified"]) for r in train], dtype=torch.float64)
     y_test = torch.tensor([float(r["verified"]) for r in test], dtype=torch.float64)
@@ -240,7 +307,13 @@ def evaluate(train, test, extra: tuple[str, ...] = (), label: str = "neuron feat
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--device", default="cpu", show_default=True, help="Where to read the weights.")
 def main(site_dir: Path, out: Path, device: str) -> None:
-    """Fit, score against the base rate, and write the rows."""
+    """Fit, score against the base rate, and write the rows.
+
+    Args:
+        site_dir: Built site directory containing ``data/registry.parquet``.
+        out: Output path for the JSONL results file.
+        device: Torch device name for reading model weights.
+    """
     rows = load_units(site_dir)
     add_output_norms(rows, device)
     cut = int(len(rows) * TRAIN_SHARE)

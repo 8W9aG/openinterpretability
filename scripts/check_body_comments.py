@@ -33,7 +33,11 @@ FOLDERS = (*(f"{p}/" for p in packages(ROOT)), "scripts/")  # scripts/repo_confi
 
 
 def _comments(source: str) -> set[int]:
-    """The line numbers that hold a ``#`` comment."""
+    """The line numbers that hold a ``#`` comment.
+
+    Args:
+        source: The Python source text to tokenize.
+    """
     lines = set()
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type == tokenize.COMMENT:
@@ -42,7 +46,11 @@ def _comments(source: str) -> set[int]:
 
 
 def _body(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.stmt]:
-    """The function's statements after its docstring."""
+    """The function's statements after its docstring.
+
+    Args:
+        node: The AST function definition node.
+    """
     body = node.body
     first = body[0] if body else None
     value = first.value if isinstance(first, ast.Expr) else None
@@ -51,11 +59,22 @@ def _body(node: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.stmt]:
 
 
 def offenders(path: str, source: str) -> list[str]:
-    """``path::Qualified.name`` of each long function in ``source`` with no comment in its body."""
+    """``path::Qualified.name`` of each long function in ``source`` with no comment in its body.
+
+    Args:
+        path: The file path used to prefix each reported name.
+        source: The Python source text to inspect.
+    """
     comments = _comments(source)
     found: list[str] = []
 
     def visit(node: ast.AST, prefix: str) -> None:
+        """Check functions under ``node`` and recurse into classes and functions.
+
+        Args:
+            node: The AST node whose children to inspect.
+            prefix: The qualified name prefix of ``node``, or an empty string.
+        """
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 name = f"{prefix}{child.name}"
@@ -65,6 +84,7 @@ def offenders(path: str, source: str) -> list[str]:
                     long = end - start + 1 >= MIN_LINES
                     if long and not any(start <= line <= end for line in comments):
                         found.append(f"{path}::{name}")
+                # Recurse so nested functions inherit their enclosing function's prefix.
                 visit(child, f"{name}.")
             elif isinstance(child, ast.ClassDef):
                 visit(child, f"{prefix}{child.name}.")

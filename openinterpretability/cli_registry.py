@@ -9,6 +9,14 @@ import click
 from click.core import ParameterSource
 
 from openinterpretability.cli import cli, wiki_dir_option
+from openinterpretability.cli_registry_helpers import (
+    _describe,
+    _ledger_rows,
+    _newest,
+    _print_next_turn,
+    _print_steps,
+    _refuse_while_paused,
+)
 from openinterpretability.core.paths import experiments_dir
 from openinterpretability.planner import DEFAULT_EPSILON
 
@@ -37,7 +45,15 @@ from openinterpretability.planner import DEFAULT_EPSILON
 )
 @wiki_dir_option()
 def wiki(import_dir, github_wiki, repo_url, guard_edits, wiki_dir):
-    """Rebuild the wiki indexes, importing loose records as experiments if asked."""
+    """Rebuild the wiki indexes, importing loose records as experiments if asked.
+
+    Args:
+        import_dir: Directory of loose audit JSON files to import, or ``None``.
+        github_wiki: GitHub Wiki checkout directory to export pages into, or ``None``.
+        repo_url: Repository URL for links to files on ``main``, or ``None`` for default.
+        guard_edits: Undo post-export edits in ``github_wiki`` before exporting.
+        wiki_dir: Registry wiki directory.
+    """
     if guard_edits and github_wiki is None:
         click.get_current_context().fail("--guard-edits needs --github-wiki")
     from openinterpretability.builder.compiler import load_records
@@ -64,19 +80,34 @@ def wiki(import_dir, github_wiki, repo_url, guard_edits, wiki_dir):
         )
 
 
-def registry_stats(records, set_aside: int = 0) -> str:
+def registry_stats(records, set_aside: int = 0) -> str:  # long-function: nested helper docstrings
     """Return the state of the registry.
 
     That is the experiments, units and models, the VERIFIED and self-reviewed shares, and
     the protocol versions that computed the verdicts. ``set_aside`` is how many records the
     errata left out of ``records``.
+
+    Args:
+        records: Audit records to count.
+        set_aside: Number of records that errata excluded from ``records``.
     """
     from collections import Counter
 
     def share(n: int, of: int) -> str:
+        """Format ``n`` out of ``of`` as a count and percentage.
+
+        Args:
+            n: Numerator count.
+            of: Total count.
+        """
         return f"{n}/{of} ({100 * n / of:.0f}%)" if of else "0/0"
 
     def summary(rs) -> str:
+        """Summarise experiments, units, VERIFIED share and self-reviewed share for ``rs``.
+
+        Args:
+            rs: Audit records for one group.
+        """
         units = {r.submission.identifier.slug for r in rs}
         reviewed = [r for r in rs if r.verdict is not None]
         verified = sum(r.is_verified for r in rs)
@@ -105,11 +136,6 @@ def registry_stats(records, set_aside: int = 0) -> str:
     return "\n".join(lines)
 
 
-def _newest(item) -> tuple:
-    version = item[0]
-    return (1,) if version == "< 0.2" else (0, *(-int(p) for p in version.split(".")))
-
-
 @cli.command()
 @wiki_dir_option()
 def stats(wiki_dir):
@@ -118,6 +144,9 @@ def stats(wiki_dir):
     It prints experiments, units, models, VERIFIED share, self-reviewed share and the
     protocol versions in use. It counts the records as the site does, with the errata's
     edits applied and the records that they set aside left out.
+
+    Args:
+        wiki_dir: Registry wiki directory.
     """
     from openinterpretability.builder.compiler import load_records
     from openinterpretability.core.errata import load_errata, standing_records
@@ -137,6 +166,10 @@ def show(path, full):
     gates and probes, scores and each page's Discussion. For a scan, it shows the corpus,
     peak and top examples. For a proposer's hypothesis draft, it checks the draft against
     its schema first. If the draft doesn't match, it exits 2 with the error.
+
+    Args:
+        path: Record, submission, draft, scan evidence, or unit directory path.
+        full: Show full probes, examples, and Discussion without truncation.
     """
     from openinterpretability.show import show as summarise
 
@@ -144,15 +177,6 @@ def show(path, full):
         click.echo(summarise(path, full))
     except ValueError as exc:
         raise click.BadParameter(str(exc), param_hint="PATH") from exc
-
-
-def _refuse_while_paused() -> None:
-    """Exit 75 with the reason if `open-interpretability pause` is in force."""
-    from openinterpretability.core import pause
-
-    if paused := pause.read():
-        click.echo(paused.describe(), err=True)
-        raise SystemExit(pause.EXIT_PAUSED)
 
 
 @cli.command(name="next")
@@ -226,6 +250,11 @@ def _refuse_while_paused() -> None:
     "(`open-interpretability ask`), so the reviewer differs from the driver (#8425).",
 )
 @click.option(
+    "--proposer-provider",
+    help="For --steps: a provider whose own Claude Code session proposes "
+    "(`open-interpretability ask`), for runs with no driving session (#9215).",
+)
+@click.option(
     "--until-verified/--no-until-verified", "until_verified", default=None,
     help="Force the draw to keep going on its unit until VERIFIED, or not. Default: a "
     "seeded chance (until_verified.UNTIL_VERIFIED_SHARE).",
@@ -254,6 +283,7 @@ def next_experiment(
     reviewer,
     judge,
     reviewer_provider,
+    proposer_provider,
     until_verified,
     max_turns,
     continue_slug,
@@ -261,22 +291,45 @@ def next_experiment(
     """Pick the next experiment (randomised; balances exploration and follow-ups).
 
     While `open-interpretability pause` is in force it draws nothing and exits 75.
+
+    Args:
+        wiki_dir: Registry wiki directory.
+        seed: Random seed to repeat a draw, or ``None`` for fresh randomness.
+        epsilon: Probability of exploring a random new neuron.
+        temperature: Softmax temperature over follow-up candidate weights.
+        models: Model names to explore, or empty for the configured defaults.
+        claims: Down-weight neurons that open pull requests already claim.
+        top: Number of heaviest follow-up candidates to list.
+        as_json: Print the draw plan as JSON.
+        steps: Record the draw and print exact commands for each step.
+        corpus: Fixed corpus file for a new scan under ``--steps``.
+        fresh_corpus: Build a per-draw corpus from the seed under ``--steps``.
+        proposer: LiteLLM model for ``audit`` steps, or ``None`` for the subagent.
+        reviewer: LiteLLM model for ``verify`` steps, or ``None`` for subagents.
+        judge: Judge model for ``score`` steps, ``"auto"``, or ``"none"``.
+        reviewer_provider: Provider profile for an isolated reviewer session.
+        proposer_provider: Provider profile for an isolated proposer session.
+        until_verified: Force an until-verified draw, disable it, or ``None`` for chance.
+        max_turns: Turn cap for an until-verified draw, or ``None`` for default.
+        continue_slug: Unit slug to print the next until-verified turn for.
     """
     from openinterpretability import until_verified as uv
     from openinterpretability.planner import plan_next
-    from openinterpretability.planner_claims import take_lock, unit_claims
+    from openinterpretability.planner_claims import lock_unclaimed, unit_claims
 
     _refuse_while_paused()
     max_turns = max_turns or uv.MAX_TURNS
     source = click.get_current_context().get_parameter_source("corpus")
     weekly_corpus = not fresh_corpus and source == ParameterSource.DEFAULT
+    from openinterpretability.experiment_run import step_providers
+
     if continue_slug:
-        others = _others(judge, reviewer_provider)
+        others = step_providers(judge, reviewer_provider, proposer_provider)
         _print_next_turn(continue_slug, wiki_dir, corpus, proposer, reviewer, weekly_corpus, others)
         return
     if fresh_corpus and source != ParameterSource.DEFAULT:
         raise click.UsageError("--fresh-corpus and --corpus both set the scan's corpus.")
-    lock = take_lock if claims and steps else None  # only a draw that will claim (#8703)
+    lock = lock_unclaimed if claims and steps else None  # only a draw that will claim (#8703)
     plan = plan_next(wiki_dir, seed=seed, epsilon=epsilon, temperature=temperature, models=models,
                      claims=unit_claims() if claims else (), lock=lock)  # fmt: skip
     keep = uv.decide(plan.seed, until_verified)
@@ -289,105 +342,9 @@ def next_experiment(
         click.echo(f"Until verified: yes, at most {max_turns} turns (#4485).")
     if steps:
         turns = max_turns if keep else None
-        others = _others(judge, reviewer_provider)
+        others = step_providers(judge, reviewer_provider, proposer_provider)
         _print_steps(plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns,
                      weekly_corpus=weekly_corpus, others=others)  # fmt: skip
-
-
-def _describe(plan, top: int) -> None:
-    """Print the draw: its kind, unit, reason, commands and skills, then the candidates."""
-    c = plan.choice
-    click.echo(f"Next experiment: {c.kind}" + (f" on {c.slug}" if c.slug else f" ({c.model})"))
-    click.echo(f"Why: {c.rationale}")
-    for command in c.commands:
-        click.echo(f"  $ {command}")
-    if any(
-        cmd.startswith("open-interpretability audit") and "--neuron" in cmd for cmd in c.commands
-    ):
-        _scan_cache_note(c)
-    if c.skills:
-        click.echo(f"Skills: {', '.join(c.skills)}")
-    click.echo(
-        f"(seed {plan.seed}; {len(plan.candidates)} follow-up candidates; "
-        f"{'explored' if plan.explored else 'exploited'})"
-    )
-    _list_candidates(plan, top)
-
-
-def _others(judge: str, reviewer_provider: str | None) -> dict:
-    """The judge and the reviewing provider for a draw's steps, and say which judge (#8425).
-
-    Args:
-        judge: ``--judge``: ``auto``, ``none`` or a model.
-        reviewer_provider: ``--reviewer-provider``, or None.
-
-    Returns:
-        Keyword arguments for :func:`openinterpretability.draw_steps.steps`.
-    """
-    from openinterpretability.agents.jev import resolve_judge
-
-    if reviewer_provider:
-        from openinterpretability import providers
-
-        try:
-            providers.load(reviewer_provider)
-        except ValueError as exc:
-            raise click.BadParameter(str(exc), param_hint="--reviewer-provider") from exc
-    chosen = resolve_judge(judge)
-    click.echo("Judge: " + (chosen or "the subagent judges"))
-    return {"judge": chosen, "reviewer_provider": reviewer_provider}
-
-
-def _print_steps(
-    plan, wiki_dir, corpus, proposer, reviewer, fresh_corpus, turns=None, *, weekly_corpus,
-    others: dict | None = None,
-) -> None:  # fmt: skip
-    """Record the draw in the ledger, then print its steps, whose claim commits the entry.
-
-    ``turns`` is an until-verified draw's turns, at most, or None for one turn.
-    """
-    from openinterpretability import until_verified as uv
-    from openinterpretability.draw_steps import draw_slug, render
-    from openinterpretability.draw_steps import steps as draw_steps
-
-    ledger = record_draw_entry(plan, wiki_dir, turns)
-    click.echo(f"\nDraw recorded in the ledger: {ledger}")
-    click.echo("\nSteps:")
-    click.echo(
-        render(
-            draw_steps(
-                plan,
-                corpus,
-                proposer,
-                reviewer,
-                fresh_corpus,
-                ledger,
-                weekly_corpus=weekly_corpus,
-                **(others or {}),
-            )  # fmt: skip
-        )
-    )
-    if turns:
-        click.echo("\n" + uv.rule(draw_slug(plan.choice), turns))
-
-
-def _print_next_turn(
-    slug: str, wiki_dir, corpus, proposer, reviewer, weekly_corpus: bool = False,
-    others: dict | None = None,
-) -> None:  # fmt: skip
-    """The steps of an until-verified draw's next turn on ``slug``, after its claim (#4485)."""
-    from openinterpretability import until_verified as uv
-    from openinterpretability.draw_steps import render
-    from openinterpretability.draw_steps import steps as draw_steps
-
-    plan = uv.next_turn(slug, Path(wiki_dir))
-    if plan is None:
-        raise click.ClickException(f"{slug} has no superseding follow-up: the draw ends here.")
-    c = plan.choice
-    click.echo(f"Next turn: {c.kind} on {slug}. Why: {c.rationale}\nSteps (no claim: same PR):")
-    next_steps = draw_steps(plan, corpus, proposer, reviewer, weekly_corpus=weekly_corpus,
-                            **(others or {}))  # fmt: skip
-    click.echo(render(next_steps[1:]))
 
 
 @cli.command(name="ledger")
@@ -398,6 +355,10 @@ def ledger_report(wiki_dir, as_json):
 
     The ledger (wiki/ledger/) holds every draw that `open-interpretability next --steps` made,
     before its run. A draw with no record and no stop was dropped, or is still running.
+
+    Args:
+        wiki_dir: Registry wiki directory.
+        as_json: Print the ledger summary as JSON.
     """
     import json
 
@@ -428,28 +389,14 @@ def ledger_report(wiki_dir, as_json):
         )
 
 
-def _ledger_rows(wiki_dir: Path):
-    """(slug, random seed, time, status) of every record, and of every draw or stop."""
-    from openinterpretability.core.draws import load_draws, load_stops
-    from openinterpretability.core.schemas import AuditRecord
-
-    records = []
-    for path in sorted(experiments_dir(wiki_dir).rglob("*.json")):
-        r = AuditRecord.model_validate_json(path.read_text())
-        if r.verdict is None:
-            continue
-        p = r.submission.provenance
-        seed = p.seed if p and p.selection == "random" else None
-        records.append((r.submission.identifier.slug, seed, r.verdict.timestamp, r.verdict.status))
-    stopped = [
-        (d.identifier.slug, d.provenance.seed, d.timestamp, None)
-        for d in [*load_draws(wiki_dir), *load_stops(wiki_dir)]
-    ]
-    return records, stopped
-
-
 def record_draw_entry(plan, wiki_dir, turns: int | None = None) -> str:
-    """Write the draw's ledger entry before any run (issue #3205), and return its path."""
+    """Write the draw's ledger entry before any run (issue #3205), and return its path.
+
+    Args:
+        plan: Selected draw plan.
+        wiki_dir: Registry wiki directory.
+        turns: Maximum turns for an until-verified draw, or ``None``.
+    """
     from datetime import UTC, datetime
 
     from openinterpretability.core.ledger import DrawEntry, write_entry
@@ -470,27 +417,3 @@ def record_draw_entry(plan, wiki_dir, turns: int | None = None) -> str:
         max_turns=turns,
     )
     return str(write_entry(entry, Path(wiki_dir)))
-
-
-def _scan_cache_note(c) -> None:
-    from openinterpretability.harness.layer_cache import LayerCache
-
-    cache = LayerCache.default()
-    if cache is not None and c.layer in cache.cached_layers(c.model):
-        click.echo(
-            f"Scan cache: layer {c.layer} is cached, so the audit replays its scan "
-            "(when the corpus options match) instead of running the model."
-        )
-
-
-def _list_candidates(plan, top: int) -> None:
-    """The ``top`` heaviest follow-ups by share of the weight, and the explore draws."""
-    total = sum(x.weight for x in plan.candidates)
-    for x in plan.candidates[:top]:
-        share = x.weight / total if total else 0.0
-        click.echo(f"  {share:6.1%}  {x.kind:18s} {x.slug}  — {x.rationale}")
-    if top and len(plan.explore_models) > 1:
-        click.echo("Explore draws by model (neurons covered):")
-        for model, p in sorted(plan.explore_models.items(), key=lambda kv: -kv[1]):
-            focus = "  ← smallest model below the verified target" if model == plan.focus else ""
-            click.echo(f"  {p:6.1%}  {model}  {plan.coverage[model]}{focus}")

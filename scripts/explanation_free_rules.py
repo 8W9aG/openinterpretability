@@ -26,6 +26,9 @@ def pooled(records) -> dict:
     """The rules' balanced accuracy over all records' windows, beside the judges'.
 
     The rules are ``explanation_free_baseline``, the same ones each new score records.
+
+    Args:
+        records: Sequence of ``ExplanationScores`` objects with scoring windows.
     """
     det = [w for r in records for w in r.detection_windows]
     fuz = [w for r in records for w in r.fuzzing_windows]
@@ -40,7 +43,11 @@ def pooled(records) -> dict:
 
 
 def scored_records(wiki_dir: Path = DEFAULT_WIKI_DIR) -> list:
-    """The explanation scores of every neuron-pole record that has them."""
+    """The explanation scores of every neuron-pole record that has them.
+
+    Args:
+        wiki_dir: Path to the wiki directory that holds experiment records.
+    """
     out = []
     for path in sorted(experiments_dir(wiki_dir).rglob("*.json")):
         record = AuditRecord.model_validate_json(path.read_text())

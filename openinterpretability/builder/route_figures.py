@@ -41,11 +41,23 @@ ROW = 34  # the least height per unit in a column, so neighbours' labels don't c
 
 
 def _peak(values: list[float]) -> float:
+    """Return the largest value in ``values``, or ``0.0`` when empty.
+
+    Args:
+        values: Per-token strength values for one unit.
+    """
     return max(values, default=0.0)
 
 
 def route_figure(name: str, claim, reading, original) -> Drawn:
-    """The route on one prompt; ``original`` is the original prompt's reading, for scale."""
+    """Draw the route figure on one prompt, scaled against ``original``.
+
+    Args:
+        name: Base filename stem for the animated and static SVG outputs.
+        claim: The answer claim giving the route's units, roles, and target answer.
+        reading: Measured route reading on the prompt being drawn.
+        original: Measured route reading on the original prompt, used as the size scale.
+    """
     kept = reading.top.strip() == claim.answer.strip()
     told = "the answer stays" if kept else f"the model answers {reading.top!r}"
     fig = Figure(
@@ -77,7 +89,17 @@ def route_figure(name: str, claim, reading, original) -> Drawn:
 
 
 def _edges(fig, claim, reading, layers, tokens, pos, answer) -> None:
-    """The edges, revealed a layer at a time: from the tokens, between units, to the answer."""
+    """The edges, revealed a layer at a time: from the tokens, between units, to the answer.
+
+    Args:
+        fig: The SVG figure receiving edge marks and reveal animations.
+        claim: The answer claim listing the units in the route.
+        reading: Measured route reading giving strengths, edges, and attributions.
+        layers: Sorted layer indices present in the route.
+        tokens: Anchor coordinates for each prompt token on the left.
+        pos: Map from unit name to its ``(x, y)`` center coordinate.
+        answer: Anchor coordinate for the answer label on the right.
+    """
     peak = max([abs(e["weight"]) for e in reading.edges]
                + [abs(a) for a in reading.attribution.values()] + [1e-9])  # fmt: skip
     for k, layer in enumerate(layers):
@@ -101,21 +123,47 @@ def _edges(fig, claim, reading, layers, tokens, pos, answer) -> None:
 
 
 def _short(text: str, limit: int = 48) -> str:
+    """Truncate ``text`` to ``limit`` characters, ending with an ellipsis when cut.
+
+    Args:
+        text: The prompt text to shorten for a figure title.
+        limit: Maximum character length of the returned string.
+    """
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _scale(reading, original, unit: str) -> float:
-    """The unit's peak strength here against the original prompt, at most :data:`MAX_SCALE`."""
+    """The unit's peak strength here against the original prompt, at most :data:`MAX_SCALE`.
+
+    Args:
+        reading: Measured route reading on the current prompt.
+        original: Measured route reading on the original prompt.
+        unit: Unit identifier in the route.
+    """
     there = _peak(original.strength.get(unit, [])) or 1.0
     return min(MAX_SCALE, _peak(reading.strength.get(unit, [])) / there)
 
 
 def _column_sizes(claim, layers) -> list[int]:
+    """Return the number of route units placed in each layer column.
+
+    Args:
+        claim: The answer claim listing the route units.
+        layers: Sorted layer indices forming the figure columns.
+    """
     return [sum(parse_unit(u)[0] == la for u in claim.route) for la in layers]
 
 
 def _tokens(fig, reading, original, top: float, height: float) -> list[tuple[float, float]]:
-    """Each token, with a bar for the route's total strength at it; their anchor points."""
+    """Each token, with a bar for the route's total strength at it, and its anchor point.
+
+    Args:
+        fig: The SVG figure receiving token labels and strength bars.
+        reading: Measured route reading on the current prompt.
+        original: Measured route reading on the original prompt, used to normalize bar width.
+        top: Top ``y`` coordinate of the figure body.
+        height: Available vertical span for laying out the token rows.
+    """
     totals = [sum(v[i] for v in reading.strength.values() if i < len(v))
               for i in range(len(reading.tokens))]  # fmt: skip
     # Mutants: strict=None and no strict are the same as False. The rows of unequal length
@@ -135,7 +183,17 @@ def _tokens(fig, reading, original, top: float, height: float) -> list[tuple[flo
 
 
 def _units(fig, claim, reading, original, layers, top: float, height: float) -> dict:
-    """Each unit's mark, sized by its strength here against the original; their places."""
+    """Each unit's mark, sized by its strength here against the original, and its place.
+
+    Args:
+        fig: The SVG figure receiving layer labels and unit marks.
+        claim: The answer claim listing the route units.
+        reading: Measured route reading on the current prompt.
+        original: Measured route reading on the original prompt, used to scale mark sizes.
+        layers: Sorted layer indices forming the columns.
+        top: Top ``y`` coordinate of the figure body.
+        height: Available vertical span for laying out units within each column.
+    """
     pos = {}
     for k, layer in enumerate(layers):
         column = [u for u in claim.route if parse_unit(u)[0] == layer]
@@ -158,6 +216,13 @@ def _units(fig, claim, reading, original, layers, top: float, height: float) -> 
 
 
 def _table(claim, reading, original) -> list[list[str]]:
+    """Return the accessible data table for one route figure.
+
+    Args:
+        claim: The answer claim listing route units and their roles.
+        reading: Measured route reading on the current prompt.
+        original: Measured route reading on the original prompt.
+    """
     rows = [["unit", "role", "peak strength", "on the original", "attribution"]]
     for unit in claim.route:
         rows.append([
@@ -170,7 +235,11 @@ def _table(claim, reading, original) -> list[list[str]]:
 
 
 def answer_figures(record) -> list[tuple[str, Drawn]]:
-    """``(prompt, figure)`` for every prompt with a reading, the original first."""
+    """``(prompt, figure)`` for every prompt with a reading, the original first.
+
+    Args:
+        record: The answer experiment record containing the claim and measured readings.
+    """
     readings, claim = record.verdict.measures.readings, record.claim
     original = readings.get(claim.prompt)
     if original is None:
@@ -180,7 +249,12 @@ def answer_figures(record) -> list[tuple[str, Drawn]]:
 
 
 def _ordered(readings: dict, claim) -> list:
-    """The readings' ``(prompt, reading)`` pairs, the original prompt's first."""
+    """The readings' ``(prompt, reading)`` pairs, the original prompt's first.
+
+    Args:
+        readings: Map from prompt text to its measured route reading.
+        claim: The answer claim identifying the original prompt.
+    """
     return sorted(readings.items(), key=lambda kv: kv[0] != claim.prompt)
 
 
@@ -190,6 +264,9 @@ def route3d(record) -> dict | None:
     Each unit has its layer and kind. Each prompt has its tokens, the model's answer, each
     unit's strength against the original and its strength at each token, and the edges.
     The page's script draws it with three.js. The SVG figures stay as the static form.
+
+    Args:
+        record: The answer experiment record containing the claim, probes, and readings.
     """
     readings, claim = record.verdict.measures.readings, record.claim
     original = readings.get(claim.prompt)

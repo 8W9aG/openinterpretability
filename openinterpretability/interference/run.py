@@ -15,7 +15,12 @@ from openinterpretability.interference import behaviour, keep, report, routes, u
 
 
 def _columns(side, layer: int) -> torch.Tensor:
-    """The side's output columns. A gated weight edit is read with its gates forced open."""
+    """The side's output columns. A gated weight edit is read with its gates forced open.
+
+    Args:
+        side: The model state (:mod:`.floors`) whose down projection is read.
+        layer: Zero-based transformer layer index to read.
+    """
     from openinterpretability.patches.schema import PatchError
 
     try:
@@ -25,19 +30,36 @@ def _columns(side, layer: int) -> torch.Tensor:
 
 
 def _unembedding(side) -> torch.Tensor:
-    """The side's unembedding, ``[vocab, d_model]``, as float32 on the CPU."""
+    """The side's unembedding, ``[vocab, d_model]``, as float32 on the CPU.
+
+    Args:
+        side: The model state (:mod:`.floors`) whose output embedding matrix is read.
+    """
     with side.entered() as runner:
         return runner.model.get_output_embeddings().weight.detach().float().cpu()
 
 
 def _logit_cosine(w_a: torch.Tensor, w_b: torch.Tensor, col_a, col_b) -> float:
-    """The cosine between two output columns, each read through its side's unembedding."""
+    """The cosine between two output columns, each read through its side's unembedding.
+
+    Args:
+        w_a: First side's unembedding matrix of shape ``[vocab, d_model]``.
+        w_b: Second side's unembedding matrix of shape ``[vocab, d_model]``.
+        col_a: Neuron output column of shape ``[d_model]`` on the first side.
+        col_b: Neuron output column of shape ``[d_model]`` on the second side.
+    """
     a, b = w_a @ col_a, w_b @ col_b
     return round(float(torch.nn.functional.cosine_similarity(a, b, dim=0)), 6)
 
 
 def _output_side(sides: dict, n_layers: int, records: list) -> tuple[dict, dict]:
-    """Each side's per-neuron output change by layer, and each VERIFIED pole's logit cosine."""
+    """Each side's per-neuron output change by layer, and each VERIFIED pole's logit cosine.
+
+    Args:
+        sides: Mapping from side name to side object, including ``base`` and ``changed``.
+        n_layers: Total number of transformer layers in the model.
+        records: Standing VERIFIED records whose poles get a logit cosine measurement.
+    """
     change: dict[str, dict[int, torch.Tensor]] = {k: {} for k in sides if k != "base"}
     cosine: dict[str, float] = {}
     wanted = {}
@@ -59,7 +81,15 @@ def _output_side(sides: dict, n_layers: int, records: list) -> tuple[dict, dict]
 
 
 def unit_rows(readings: dict, stats: dict, cosine: dict, change: dict, records: list) -> list:
-    """One row per VERIFIED pole: its keep readings, flips, drift and output change."""
+    """One row per VERIFIED pole: its keep readings, flips, drift and output change.
+
+    Args:
+        readings: Per-pole, per-side keep-test results from :func:`.report._keep`.
+        stats: Per-side :class:`.units.Stats` objects, keyed by non-base side name.
+        cosine: Per-pole logit cosine between base and changed output columns.
+        change: Per-side per-layer output-column change tensors from :func:`_output_side`.
+        records: Standing VERIFIED records to format into unit report rows.
+    """
     rows = []
     for record in records:
         ident = record.submission.identifier
@@ -93,7 +123,12 @@ class Inputs:
 
 
 def _routes(sides: dict, given: Inputs) -> list[dict]:
-    """The route rows: answer routes and explanations, each on every side."""
+    """The route rows: answer routes and explanations, each on every side.
+
+    Args:
+        sides: Mapping from side name to side object (:mod:`.floors`).
+        given: Report :class:`Inputs` holding the answer records, explanations and corpus texts.
+    """
     if not (given.answers or given.explanations):
         return []
     means = routes.side_means(sides, given.key, given.texts, given.means_tokens)
@@ -102,7 +137,12 @@ def _routes(sides: dict, given: Inputs) -> list[dict]:
 
 
 def run(sides: dict, given: Inputs) -> list[dict]:
-    """Every row of the report: the summary first, then units, routes, answers, footprint."""
+    """Every row of the report: the summary first, then units, routes, answers, footprint.
+
+    Args:
+        sides: Mapping from side name to side object, including ``base``, ``changed`` and floors.
+        given: Report :class:`Inputs` holding the registry records, batches, prompts and counts.
+    """
     readings = report._keep(sides, given.records, given.batches)
     others = {k: v for k, v in sides.items() if k != "base"}
     stats = {k: units.activation_stats(sides["base"], s, given.batches, given.n_layers)
@@ -148,6 +188,9 @@ def compact(rows: list[dict]) -> list[dict]:
     A change such as instruction tuning moves nearly every neuron, which would be a row
     each. Past :data:`FOOTPRINT_ROWS`, each layer gets a count of its moved neurons, and
     only the studied neurons keep a row of their own. The summary keeps the totals.
+
+    Args:
+        rows: Full report rows returned by :func:`run`.
     """
     feet = [r for r in rows if r["table"] == "footprint"]
     if len(feet) <= FOOTPRINT_ROWS:

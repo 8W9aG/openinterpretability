@@ -17,26 +17,38 @@ overlap, and fit and test windows come from different documents.
 
 from __future__ import annotations
 
-import json
-import math
-from dataclasses import dataclass
+import sys
 from pathlib import Path
 
 import click
 import torch
 
+sys.path.insert(0, str(Path(__file__).parent))
+
+from default_on_poles_helpers import (
+    WINDOW_TOKENS,
+    Split,
+    batched,
+    gelu_dip,
+    gelu_slope,
+    load_split,
+    read_mlp_inputs,
+    read_pre_activations,
+    write_row,
+)
+from default_on_poles_helpers import (
+    cut_windows as cut_windows,
+)
+from default_on_poles_helpers import (
+    split_windows as split_windows,
+)
+
 from openinterpretability.cli import _load, resolve_device
-from openinterpretability.cli_evidence import read_corpus
-from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS, sample_tokens
-from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.harness.random_init import random_init_runner
 from openinterpretability.harness.wiring import _project
 
 GPT2 = "openai-community/gpt2"
-WINDOW_TOKENS = 128
-FIT_WINDOWS = 300
-TEST_WINDOWS = 400
-BATCH_WINDOWS = 32
-SPLIT_SEED = 0
 # The share of a pole's maximum that counts as active (docs/PROTOCOL.md §1).
 ACTIVE_LINE = 0.25
 MIN_TOKEN_COUNT = 10  # occurrences in each half for a token to enter a reliability
@@ -52,107 +64,13 @@ CONTROLS = 10
 CONTROL_SEED = 0
 
 
-def gelu_dip() -> float:
-    """Return the pre-activation at GELU's minimum: the root of Φ(x) + xφ(x) on (−1, −0.5)."""
-    low, high = -1.0, -0.5
-    for _ in range(60):
-        middle = (low + high) / 2
-        if gelu_slope(torch.tensor(middle, dtype=torch.float64)) < 0:
-            low = middle
-        else:
-            high = middle
-    return (low + high) / 2
-
-
-def gelu_slope(h: torch.Tensor) -> torch.Tensor:
-    """GELU's derivative: Φ(h) + hφ(h)."""
-    phi = torch.exp(-h.square() / 2) / math.sqrt(2 * math.pi)
-    return 0.5 * (1 + torch.erf(h / math.sqrt(2))) + h * phi
-
-
-def write_row(out: Path, row: dict) -> None:
-    """Append one JSON line to ``out``, at once, so a long run shows its progress."""
-    with out.open("a") as f:
-        f.write(json.dumps(row) + "\n")
-
-
-def batched(ids: torch.Tensor, size: int = BATCH_WINDOWS):
-    """Yield ``ids`` in batches of ``size`` windows."""
-    yield from ids.split(size)
-
-
-@dataclass
-class Split:
-    """Every window of the sample, and the fit and test windows drawn from it."""
-
-    ids: torch.Tensor  # [windows, WINDOW_TOKENS]
-    docs: torch.Tensor  # [windows]
-    fit: torch.Tensor
-    test: torch.Tensor
-    test_docs: torch.Tensor
-    sample: str
-
-
-def cut_windows(tokenizer, texts) -> tuple[torch.Tensor, torch.Tensor]:
-    """Return each document's whole windows, which do not overlap, and their documents."""
-    windows, docs = [], []
-    for doc, text in enumerate(texts):
-        ids = tokenizer.encode(text, add_special_tokens=False)
-        for start in range(0, len(ids) - WINDOW_TOKENS + 1, WINDOW_TOKENS):
-            windows.append(ids[start : start + WINDOW_TOKENS])
-            docs.append(doc)
-    return torch.tensor(windows), torch.tensor(docs)
-
-
-def split_windows(docs: torch.Tensor, fit: int, test: int, seed: int):
-    """Return the indices of fit and test windows, with no document in both.
-
-    Windows of one document share its topic, so a split by window would leak.
-    """
-    order = torch.randperm(int(docs.max()) + 1, generator=torch.Generator().manual_seed(seed))
-    fit_rows: list[int] = []
-    test_rows: list[int] = []
-    for doc in order.tolist():
-        rows = torch.where(docs == doc)[0].tolist()
-        (fit_rows if len(fit_rows) < fit else test_rows).extend(rows)
-        if len(test_rows) >= test:
-            break
-    if len(test_rows) < test:
-        raise click.ClickException(f"only {len(test_rows)} test windows, wanted {test}")
-    return torch.tensor(fit_rows[:fit]), torch.tensor(test_rows[:test])
-
-
-def load_split(tokenizer, corpus: Path, max_tokens: int, sample_seed: int) -> Split:
-    """Read the corpus sample and cut its windows."""
-    texts, *_ = read_corpus(corpus)
-    texts, sample = sample_tokens(tokenizer, texts, max_tokens, sample_seed)
-    ids, docs = cut_windows(tokenizer, texts)
-    fit, test = split_windows(docs, FIT_WINDOWS, TEST_WINDOWS, SPLIT_SEED)
-    return Split(ids, docs, ids[fit], ids[test], docs[test], sample.sha256[:12])
-
-
-@torch.no_grad()
-def read_pre_activations(runner, ids: torch.Tensor, layers) -> dict[int, torch.Tensor]:
-    """Return ``{layer: [tokens, width]}``: GPT-2's ``c_fc`` output, first tokens left out."""
-    rows: dict[int, list[torch.Tensor]] = {layer: [] for layer in layers}
-    handles = []
-    for layer in layers:
-
-        def record(_module, _args, out, layer=layer):
-            rows[layer].append(out[:, 1:].reshape(-1, out.shape[-1]).float().cpu())
-
-        handles.append(runner.mlp(layer).c_fc.register_forward_hook(record))
-    try:
-        for batch in batched(ids):
-            runner.forward({"input_ids": batch.to(runner.device)})
-    finally:
-        for handle in handles:
-            handle.remove()
-    return {layer: torch.cat(parts) for layer, parts in rows.items()}
-
-
 def rest_row(h: torch.Tensor, c_fc) -> dict:
-    """One layer's resting statistics, from its pre-activations ``h``."""
+    """One layer's resting statistics, from its pre-activations ``h``.
+
+    Args:
+        h: Pre-activation tensor for non-initial tokens.
+        c_fc: Up-projection layer whose bias sets the resting offset.
+    """
     median = h.median(0).values
     strength = (-torch.nn.functional.gelu(h)).clamp(min=0)
     active = (strength >= ACTIVE_LINE * strength.max(0).values).float().mean(0)
@@ -169,17 +87,14 @@ def rest_row(h: torch.Tensor, c_fc) -> dict:
     }
 
 
-def random_init_runner(model_name: str, tokenizer, seed: int, device: str) -> NeuronHookRunner:
-    """Return the architecture of ``model_name`` with fresh weights from ``seed``."""
-    from transformers import AutoConfig, AutoModelForCausalLM
-
-    torch.manual_seed(seed)
-    model = AutoModelForCausalLM.from_config(AutoConfig.from_pretrained(model_name))
-    return NeuronHookRunner(model.to(device).eval(), tokenizer)
-
-
 def rest_rows(runner, ids: torch.Tensor, weights: str) -> list[dict]:
-    """Return a row per layer of ``runner``."""
+    """Return a row per layer of ``runner``.
+
+    Args:
+        runner: Loaded model runner.
+        ids: Windowed token IDs, ``[windows, seq]``.
+        weights: Label identifying the weight state (for example, ``"trained"``).
+    """
     layers = range(runner.n_layers)
     pre = read_pre_activations(runner, ids, layers)
     return [
@@ -188,27 +103,22 @@ def rest_rows(runner, ids: torch.Tensor, weights: str) -> list[dict]:
     ]
 
 
-@torch.no_grad()
-def read_mlp_inputs(runner, ids: torch.Tensor, layer: int) -> torch.Tensor:
-    """Return ``[tokens, d_model]``: what ``layer``'s MLP reads, first tokens left out."""
-    rows = []
-
-    def record(_module, args):
-        rows.append(args[0][:, 1:].reshape(-1, args[0].shape[-1]).cpu())
-
-    handle = runner.mlp(layer).register_forward_pre_hook(record)
-    try:
-        for batch in batched(ids):
-            runner.forward({"input_ids": batch.to(runner.device)})
-    finally:
-        handle.remove()
-    return torch.cat(rows)
-
-
 def _gains(mlp, x: torch.Tensor, noises: dict, shift: torch.Tensor) -> dict:
-    """Return the gain on token-to-token signal and on each noise, with ``shift`` added to h."""
+    """Return the gain on token-to-token signal and on each noise, with ``shift`` added to h.
+
+    Args:
+        mlp: Layer MLP module.
+        x: Clean MLP input activations.
+        noises: Mapping from noise kind to perturbation tensor.
+        shift: Pre-activation offset added to every neuron.
+    """
 
     def write(inputs: torch.Tensor) -> torch.Tensor:
+        """Project ``inputs`` through ``mlp`` with ``shift`` added to pre-activations.
+
+        Args:
+            inputs: MLP input tensor to pass through the shifted nonlinearity.
+        """
         return _project(mlp.c_proj, torch.nn.functional.gelu(mlp.c_fc(inputs) + shift))
 
     clean = write(x)
@@ -226,6 +136,11 @@ def noise_row(runner, ids: torch.Tensor, layer: int) -> dict:
     Isotropic noise goes in every direction. The other noise points towards other tokens'
     inputs, so it has the data's own shape. If a resting neuron rejects noise, the signal's
     gain over the noise's gain is higher as trained than recentred.
+
+    Args:
+        runner: Loaded model runner.
+        ids: Windowed token IDs, ``[windows, seq]``.
+        layer: Transformer layer index to measure.
     """
     mlp = runner.mlp(layer)
     x = read_mlp_inputs(runner, ids, layer)[:NOISE_TOKENS].to(runner.device)
@@ -251,6 +166,11 @@ def split_half(hits: torch.Tensor, tokens: torch.Tensor, even: torch.Tensor) -> 
     ``hits`` is ``[n, columns]`` and ``even`` marks one half. A token enters if it occurs at
     least ``MIN_TOKEN_COUNT`` times in each half. A value near 1 says the token alone
     predicts the hit.
+
+    Args:
+        hits: Boolean or float hit matrix, ``[n, columns]``.
+        tokens: Token ID for each row of ``hits``.
+        even: Boolean mask selecting the first split half.
     """
     types, index = tokens.unique(return_inverse=True)
     rates, counts = [], []
@@ -267,7 +187,13 @@ def split_half(hits: torch.Tensor, tokens: torch.Tensor, even: torch.Tensor) -> 
 
 
 def top_tokens(tokenizer, hit: torch.Tensor, tokens: torch.Tensor) -> list[dict]:
-    """Return the tokens with the highest hit rate, each with its rate and count."""
+    """Return the tokens with the highest hit rate, each with its rate and count.
+
+    Args:
+        tokenizer: Tokenizer that decodes token IDs.
+        hit: Boolean hit vector for one direction or neuron.
+        tokens: Token ID for each row of ``hit``.
+    """
     types, index = tokens.unique(return_inverse=True)
     count = torch.zeros(len(types)).index_add_(0, index, torch.ones(len(tokens)))
     total = torch.zeros(len(types)).index_add_(0, index, hit.float())
@@ -284,14 +210,24 @@ def top_tokens(tokenizer, hit: torch.Tensor, tokens: torch.Tensor) -> list[dict]
 
 
 def spearman(a: torch.Tensor, b: torch.Tensor) -> float:
-    """Return the rank correlation of two equal-length vectors (ties broken by position)."""
+    """Return the rank correlation of two equal-length vectors (ties broken by position).
+
+    Args:
+        a: First input vector.
+        b: Second input vector of equal length.
+    """
     rank = lambda v: v.argsort().argsort().float()  # noqa: E731
     return torch.corrcoef(torch.stack([rank(a), rank(b)]))[0, 1].item()
 
 
 @torch.no_grad()
 def read_surprisal(runner, ids: torch.Tensor) -> torch.Tensor:
-    """Return each token's −log p given its prefix, first tokens left out."""
+    """Return each token's −log p given its prefix, first tokens left out.
+
+    Args:
+        runner: Loaded model runner.
+        ids: Windowed token IDs, ``[windows, seq]``.
+    """
     rows = []
     for batch in batched(ids):
         batch = batch.to(runner.device)
@@ -301,7 +237,11 @@ def read_surprisal(runner, ids: torch.Tensor) -> torch.Tensor:
 
 
 def control_neurons(default_on: torch.Tensor) -> list[int]:
-    """Draw the controls at random from the layer's default-on neurons, not the studied one."""
+    """Draw the controls at random from the layer's default-on neurons, not the studied one.
+
+    Args:
+        default_on: Boolean mask of default-on neurons in the studied layer.
+    """
     pool = torch.where(default_on)[0]
     pool = pool[pool != STUDIED_NEURON]
     picks = torch.randperm(len(pool), generator=torch.Generator().manual_seed(CONTROL_SEED))
@@ -313,6 +253,10 @@ def random_direction_hits(x: torch.Tensor, share: torch.Tensor) -> torch.Tensor:
 
     Each direction draws its tail's share from ``share``, the layer's neurons, so the null
     has the neurons' sparsity. A reliability this high needs no neuron at all.
+
+    Args:
+        x: MLP input activations, ``[n, d_model]``.
+        share: Target tail shares drawn from real neurons.
     """
     generator = torch.Generator().manual_seed(0)
     directions = torch.randn(x.shape[1], RANDOM_DIRECTIONS, generator=generator)
@@ -326,7 +270,12 @@ def random_direction_hits(x: torch.Tensor, share: torch.Tensor) -> torch.Tensor:
 
 
 def band_rows(runner, split: Split) -> list[dict]:  # long-function: one table, read in order
-    """Return the below-dip rows of the studied layer: population, null and read neurons."""
+    """Return the below-dip rows of the studied layer: population, null and read neurons.
+
+    Args:
+        runner: Loaded model runner.
+        split: Corpus sample with windows and document IDs.
+    """
     layer = STUDIED_LAYER
     dip = gelu_dip()
     h = read_pre_activations(runner, split.ids, [layer])[layer]
@@ -381,7 +330,16 @@ def band_rows(runner, split: Split) -> list[dict]:  # long-function: one table, 
 
 
 def _neuron_row(runner, neuron, h, below, tokens, surprisal) -> dict:
-    """One read neuron's share below the dip, its link to surprisal, and its top tokens."""
+    """One read neuron's share below the dip, its link to surprisal, and its top tokens.
+
+    Args:
+        runner: Loaded model runner.
+        neuron: Neuron index in the studied layer.
+        h: Pre-activations of ``neuron`` over non-initial tokens.
+        below: Boolean mask of tokens below the dip and active line.
+        tokens: Token IDs aligned with ``h``.
+        surprisal: Per-token negative log-probability aligned with ``h``.
+    """
     return {
         "part": "band_neuron",
         "layer": STUDIED_LAYER,
@@ -397,7 +355,11 @@ def _neuron_row(runner, neuron, h, below, tokens, surprisal) -> dict:
 
 
 def _quantiles(values: torch.Tensor) -> dict:
-    """The 5th, 50th and 95th percentiles of ``values``."""
+    """The 5th, 50th and 95th percentiles of ``values``.
+
+    Args:
+        values: Tensor of numeric values (NaNs omitted).
+    """
     points = torch.tensor([0.05, 0.5, 0.95])
     low, median, high = values[~values.isnan()].quantile(points).tolist()
     return {"q05": low, "q50": median, "q95": high}
@@ -409,11 +371,24 @@ def main():
 
 
 def _setup(device: str, corpus: Path, max_tokens: int, sample_seed: int):
+    """Load GPT-2 and its corpus window split.
+
+    Args:
+        device: Compute device name or ``"auto"``.
+        corpus: Path to the JSONL corpus file.
+        max_tokens: Maximum tokens to sample from the corpus.
+        sample_seed: Seed for corpus token sampling.
+    """
     runner = _load(GPT2, resolve_device(device), torch.float32, None, None)
     return runner, load_split(runner.tokenizer, corpus, max_tokens, sample_seed)
 
 
 def _options(fn):
+    """Attach shared corpus, device, and output CLI options to ``fn``.
+
+    Args:
+        fn: Click command function to decorate.
+    """
     for option in (
         click.option("--corpus", type=click.Path(path_type=Path), default=Path("corpus.jsonl")),
         click.option("--max-tokens", type=int, default=DEFAULT_SAMPLE_TOKENS, show_default=True),
@@ -428,7 +403,15 @@ def _options(fn):
 @main.command()
 @_options
 def rest(corpus, max_tokens, sample_seed, device, out):
-    """Write the resting statistics, trained and at random init, and the noise gains."""
+    """Write the resting statistics, trained and at random init, and the noise gains.
+
+    Args:
+        corpus: Path to the JSONL corpus file.
+        max_tokens: Maximum tokens to sample from the corpus.
+        sample_seed: Seed for corpus token sampling.
+        device: Compute device name or ``"auto"``.
+        out: Output JSONL path to append rows to.
+    """
     runner, split = _setup(device, corpus, max_tokens, sample_seed)
     for row in rest_rows(runner, split.test, "trained"):
         write_row(out, {"model": GPT2, "sample": split.sample, **row})
@@ -445,7 +428,15 @@ def rest(corpus, max_tokens, sample_seed, device, out):
 @main.command()
 @_options
 def bands(corpus, max_tokens, sample_seed, device, out):
-    """Write the below-dip rows of the studied layer."""
+    """Write the below-dip rows of the studied layer.
+
+    Args:
+        corpus: Path to the JSONL corpus file.
+        max_tokens: Maximum tokens to sample from the corpus.
+        sample_seed: Seed for corpus token sampling.
+        device: Compute device name or ``"auto"``.
+        out: Output JSONL path to append rows to.
+    """
     runner, split = _setup(device, corpus, max_tokens, sample_seed)
     for row in band_rows(runner, split):
         write_row(out, {"model": GPT2, "sample": split.sample, **row})

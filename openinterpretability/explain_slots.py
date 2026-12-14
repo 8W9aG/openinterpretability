@@ -5,6 +5,10 @@ git and read files in the process's working directory, so threads can't share on
 slots share a run directory. Under a lock, :class:`SharedDraws` keeps two things there:
 the unit that each slot runs now, with the slot's pid, and the attempts of each unit. So
 two slots never run one unit at once, and ``--max-attempts`` counts across the slots.
+
+The slots' sessions share one model worker, which :func:`run_slots` starts and stops
+(#9224). Before it starts each slot, it waits while free memory is under
+:data:`SLOT_MIN_FREE_GIB`.
 """
 
 from __future__ import annotations
@@ -19,6 +23,11 @@ from pathlib import Path
 
 RUN_DIR_ENV = "OPENINTERPRETABILITY_EXPLAIN_RUN_DIR"  # set by the parent for its slots
 SLOT_ENV = "OPENINTERPRETABILITY_EXPLAIN_SLOT"  # the slot's number, for its progress lines
+# A slot starts only when this much memory is free: a session, its subagents and its share
+# of the worker's scans. The shared worker holds the model once (#9224).
+SLOT_MIN_FREE_GIB = 4
+DEFAULT_PARALLEL = 2  # measured default for bare --parallel (docs/analyses/parallel-batches.md)
+MEMORY_POLL_SECONDS = 15  # how often a slot that waits for memory checks again
 
 
 def alive(pid: int) -> bool:
@@ -322,6 +331,8 @@ def child_args(argv: list[str]) -> list[str]:
         ['explain', '--run', '--', 'a prompt']
         >>> child_args(["explain", "--parallel=3", "--", "--parallel"])
         ['explain', '--', '--parallel']
+        >>> child_args(["loop", "--parallel", "--ask", "deepseek"])
+        ['loop', '--ask', 'deepseek']
     """
     out, rest = [], list(argv)
     while rest:
@@ -329,53 +340,109 @@ def child_args(argv: list[str]) -> list[str]:
         if arg == "--":  # what follows is the prompt, as it is
             return [*out, arg, *rest]
         if arg == "--parallel":
-            rest.pop(0)
+            if rest and rest[0].isdigit():
+                rest.pop(0)
         elif not arg.startswith("--parallel="):
             out.append(arg)
     return out
 
 
-def run_slots(n: int, argv: list[str], popen=None, now=None) -> int:
+def wait_for_memory(free, sleep, slot: int) -> None:
+    """Wait while less than :data:`SLOT_MIN_FREE_GIB` of memory is free (#9224).
+
+    Args:
+        free: Gives the free memory in bytes, or None when it can't be read.
+        sleep: Waits :data:`MEMORY_POLL_SECONDS`.
+        slot: The slot that waits, for the message.
+
+    Examples:
+        >>> left = iter([2**30, 8 * 2**30])
+        >>> wait_for_memory(lambda: next(left), lambda s: None, 3)
+        slot 3: waits for 4 GiB of free memory (1.0 GiB free)
+        >>> wait_for_memory(lambda: None, lambda s: 1 / 0, 3)  # unknown: don't wait
+    """
+    told = False  # pragma: no mutate, equivalent: None is falsy too
+    while (left := free()) is not None and left < SLOT_MIN_FREE_GIB * 2**30:
+        if not told:
+            print(f"slot {slot}: waits for {SLOT_MIN_FREE_GIB} GiB of free memory "
+                  f"({left / 2**30:.1f} GiB free)", flush=True)  # fmt: skip
+            told = True
+        sleep(MEMORY_POLL_SECONDS)
+
+
+def run_slots(n: int, argv: list[str], popen=None, now=None, worker=None, free=None,
+              sleep=None, prefix: str = "explain-run") -> int:  # fmt: skip
     """Run the command in ``n`` slots, each its own process, and wait for them (#7389).
 
-    The run's directory is ``logs/explain-run-<time>/``. It holds the shared draws, and
-    each slot's output in ``slot-<k>.out`` and ``slot-<k>.err``.
+    The run's directory is ``logs/<prefix>-<time>/``. It holds the shared draws and each
+    slot's output in ``slot-<k>.out`` and ``slot-<k>.err``. The slots' sessions share one
+    model worker, whose log is ``worker.log`` (#9224).
 
     Args:
         n: The number of slots.
         argv: The parent's ``sys.argv``.
         popen: Starts a process (``subprocess.Popen``); a test passes its own.
         now: The time that names the run's directory; now by default.
+        worker: Runs the shared worker for a log path and yields its variables;
+            :func:`~.model_worker.shared_worker` by default.
+        free: Gives the free memory in bytes; :func:`~.harness.memory.available_bytes`.
+        sleep: Waits while memory is short; ``time.sleep`` by default.
+        prefix: Directory prefix under ``logs/`` (``explain-run`` or ``loop-run``).
 
     Returns:
         The worst exit code of the slots.
     """
     import subprocess
+    import time
     from datetime import UTC, datetime
 
     popen = popen or subprocess.Popen
+    sleep = sleep or time.sleep
+    if worker is None:
+        from openinterpretability.model_worker import shared_worker as worker
+    if free is None:
+        from openinterpretability.harness.memory import available_bytes as free
     stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
-    root = (Path("logs") / f"explain-run-{stamp}").resolve()
+    root = (Path("logs") / f"{prefix}-{stamp}").resolve()
     root.mkdir(parents=True, exist_ok=True)
-    procs = []
     try:
-        for k in range(1, n + 1):
-            env = {**os.environ, RUN_DIR_ENV: str(root), SLOT_ENV: str(k)}
-            with (
-                open(root / f"slot-{k}.out", "w") as out,
-                open(root / f"slot-{k}.err", "w") as err,
-            ):
-                procs.append(
-                    popen([argv[0], *child_args(argv[1:])], env=env, stdout=out, stderr=err)
-                )
-            print(f"slot {k}: {root}/slot-{k}.out", flush=True)
-        codes = [p.wait() for p in procs]
+        with worker(root / "worker.log") as shared:
+            procs = _start_slots(n, argv, root, shared, popen, free, sleep)
+            codes = [p.wait() for p in procs]
     finally:
         cleanup_worktrees(n)
     for k, code in enumerate(codes, start=1):
         # The parent exits next, which flushes too, so no test can see this flush.
         print(f"slot {k} exited {code}", flush=True)  # pragma: no mutate, equivalent: see above
     return max(codes)
+
+
+def _start_slots(n, argv, root, shared, popen, free, sleep) -> list:
+    """Start the ``n`` slots of :func:`run_slots`, each when memory allows.
+
+    Args:
+        n: The number of slots.
+        argv: The parent's ``sys.argv``.
+        root: The run's directory.
+        shared: The shared worker's variables.
+        popen: Starts a process.
+        free: Gives the free memory in bytes.
+        sleep: Waits while memory is short.
+
+    Returns:
+        The slots' processes, in order.
+    """
+    procs = []
+    for k in range(1, n + 1):
+        wait_for_memory(free, sleep, k)
+        env = {**os.environ, **shared, RUN_DIR_ENV: str(root), SLOT_ENV: str(k)}
+        with (
+            open(root / f"slot-{k}.out", "w") as out,
+            open(root / f"slot-{k}.err", "w") as err,
+        ):
+            procs.append(popen([argv[0], *child_args(argv[1:])], env=env, stdout=out, stderr=err))
+        print(f"slot {k}: {root}/slot-{k}.out", flush=True)
+    return procs
 
 
 def start(n: int, run, single: bool) -> None:

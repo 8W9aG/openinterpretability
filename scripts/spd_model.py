@@ -32,12 +32,22 @@ def linear_weight(module: nn.Module) -> tuple[torch.Tensor, torch.Tensor | None]
 
     GPT-2's ``Conv1D`` stores the weight that way already. ``nn.Linear`` stores its
     transpose.
+
+    Args:
+        module: Linear or Conv1D projection module.
     """
     w = module.weight.T if isinstance(module, nn.Linear) else module.weight
     return w.detach().float().clone(), None if module.bias is None else module.bias.detach().float()
 
 
 def _first_path(block: nn.Module, paths: tuple[str, ...], what: str):
+    """Return the first submodule on ``block`` matching a path in ``paths``.
+
+    Args:
+        block: Transformer block module to inspect.
+        paths: Candidate dotted attribute paths to try in order.
+        what: Human-readable module kind for the error message.
+    """
     for path in paths:
         if (found := _try_path(block, path)) is not None:
             return found
@@ -45,31 +55,60 @@ def _first_path(block: nn.Module, paths: tuple[str, ...], what: str):
 
 
 def projection(runner, layer: int, matrix: str) -> nn.Module:
-    """The projection that ``matrix`` names in ``layer``."""
+    """The projection that ``matrix`` names in ``layer``.
+
+    Args:
+        runner: Model runner holding the transformer layers.
+        layer: Zero-based layer index.
+        matrix: Projection name, ``"down"`` or ``"up"``.
+    """
     if matrix == "down":
         return runner.down_proj(layer)
     return _first_path(runner.layers[layer], UP_PATHS, "ungated MLP input projection")
 
 
 def activation(runner, layer: int):
-    """The MLP's activation function in ``layer``."""
+    """The MLP's activation function in ``layer``.
+
+    Args:
+        runner: Model runner holding the transformer layers.
+        layer: Zero-based layer index.
+    """
     return _first_path(runner.layers[layer], ACT_PATHS, "MLP activation")
 
 
 def site_label(site: tuple[int, str]) -> str:
-    """``"4"`` for layer 4's down projection, ``"4.up"`` for its input projection."""
+    """``"4"`` for layer 4's down projection, ``"4.up"`` for its input projection.
+
+    Args:
+        site: ``(layer, matrix)`` pair identifying a projection.
+    """
     layer, matrix = site
     return str(layer) if matrix == "down" else f"{layer}.{matrix}"
 
 
 def load_parts(parts: dict) -> dict:
-    """A checkpoint's parts keyed by site. Older checkpoints keyed down projections by layer."""
+    """A checkpoint's parts keyed by site. Older checkpoints keyed down projections by layer.
+
+    Args:
+        parts: Saved state dictionaries keyed by layer index or ``(layer, matrix)``.
+    """
     return {(k, "down") if isinstance(k, int) else tuple(k): v for k, v in parts.items()}
 
 
 def make_parts(runner, sites: list, components: int, d_gate: int, gate: str, seed: int,
                init: str) -> dict:  # fmt: skip
-    """A new ``LayerDecomposition`` per site, all drawn from one generator in site order."""
+    """A new ``LayerDecomposition`` per site, all drawn from one generator in site order.
+
+    Args:
+        runner: Model runner supplying each projection's target weight and bias.
+        sites: Ordered list of ``(layer, matrix)`` sites to decompose.
+        components: Number of subcomponents per site.
+        d_gate: Hidden width of each causal-importance gate MLP.
+        gate: Gate kind, ``"component"`` or ``"layer"``.
+        seed: Random seed for the shared parameter generator.
+        init: Subcomponent initialization mode (``"random"``, ``"neurons"``, or ``"split"``).
+    """
     gen, parts = torch.Generator().manual_seed(seed), {}
     for layer, matrix in sites:
         w, bias = linear_weight(projection(runner, layer, matrix))
@@ -130,6 +169,16 @@ class LayerDecomposition(nn.Module):
     With ``gate="component"`` (the SPD paper's), each subcomponent has a small GELU MLP
     that reads only its own inner activation. With ``gate="layer"``, one GELU MLP reads
     the whole centred hidden vector and gives every subcomponent's importance.
+
+    Args:
+        w: Target projection weight matrix, ``[d_in, d_out]``.
+        bias: Target projection bias vector, or ``None``.
+        c: Number of subcomponents in the decomposition.
+        d_gate: Hidden width of the causal-importance gate MLP.
+        gate: Gate kind, ``"component"`` or ``"layer"``.
+        generator: Random generator for parameter initialization.
+        init: Subcomponent initialization mode (``"random"``, ``"neurons"``, or ``"split"``).
+        neurons: Which side holds the neurons, ``"in"`` or ``"out"``.
     """
 
     def __init__(
@@ -187,7 +236,12 @@ class LayerDecomposition(nn.Module):
         return self.mean @ self.w_target + self.bias
 
     def gate_logits(self, hidden: torch.Tensor, inner: torch.Tensor) -> torch.Tensor:
-        """The importance before the hard sigmoid, ``[..., C]``, from centred activations."""
+        """The importance before the hard sigmoid, ``[..., C]``, from centred activations.
+
+        Args:
+            hidden: Centred input activations to the projection.
+            inner: Subcomponent activations ``hidden @ V``.
+        """
         x = inner if self.gate == "component" else hidden
         if float(self.gate_scale) == 0:
             norm = x[:, 1:].detach().pow(2).mean().sqrt()
@@ -203,7 +257,13 @@ class LayerDecomposition(nn.Module):
         return self.w_target - self.v @ self.u
 
     def masked(self, h: torch.Tensor, mask: torch.Tensor, delta_mask: torch.Tensor) -> torch.Tensor:
-        """The projection of ``h``, subcomponents scaled by ``mask``, delta by ``delta_mask``."""
+        """The projection of ``h``, subcomponents scaled by ``mask``, delta by ``delta_mask``.
+
+        Args:
+            h: Input activations to the projection.
+            mask: Causal importance mask per subcomponent.
+            delta_mask: Mask scaling the unrepresented residual weight delta.
+        """
         x = h - self.mean
         out = ((x @ self.v) * mask) @ self.u + self.offset()
         return out + delta_mask.unsqueeze(-1) * (x @ self.delta())
@@ -213,6 +273,11 @@ class Decomposer:
     """Every decomposed site of one model, with hooks that swap in masked projections.
 
     A site is ``(layer, matrix)``. ``cfg`` is ``train_spd.Settings``.
+
+    Args:
+        runner: Model runner holding the model and device.
+        layers: Layer indices to decompose.
+        cfg: Training settings object (``train_spd.Settings``).
     """
 
     def __init__(self, runner, layers: list[int], cfg) -> None:
@@ -232,7 +297,20 @@ class Decomposer:
                         for site in self.sites]  # fmt: skip
 
     def _hook(self, site: tuple):
+        """Build a forward hook that records inputs or swaps in masked outputs for ``site``.
+
+        Args:
+            site: ``(layer, matrix)`` pair identifying the hooked projection.
+        """
+
         def hook(_module, args, out):
+            """Record raw inputs when unmasked, or return the masked projection output.
+
+            Args:
+                _module: Hooked projection module (unused).
+                args: Forward pass positional inputs to the projection.
+                out: Original projection output tensor.
+            """
             state = self.masks[site]
             if state is None:
                 self.hidden[site] = args[0].detach().float()
@@ -242,13 +320,22 @@ class Decomposer:
         return hook
 
     def parameters(self, kind: str) -> list[nn.Parameter]:
-        """The subcomponents (``"components"``) or the gates (``"gates"``)."""
+        """The subcomponents (``"components"``) or the gates (``"gates"``).
+
+        Args:
+            kind: Parameter group to return, ``"components"`` or ``"gates"``.
+        """
         if kind == "components":
             return [p for part in self.parts.values() for p in (part.v, part.u)]
         return [p for part in self.parts.values() for p in part.gate_parameters()]
 
     def logits(self, ids: torch.Tensor, masks: dict[tuple, tuple] | None = None) -> torch.Tensor:
-        """The model's logits with ``masks`` on some sites (none: the model's own weights)."""
+        """The model's logits with ``masks`` on some sites (none: the model's own weights).
+
+        Args:
+            ids: Input token ID batch.
+            masks: Optional per-site ``(mask, delta_mask)`` pairs to apply during the pass.
+        """
         self.masks = {site: (masks or {}).get(site) for site in self.sites}
         try:
             return self.runner.model(input_ids=ids).logits.float()
@@ -257,13 +344,21 @@ class Decomposer:
 
     @torch.no_grad()
     def set_means(self, ids: torch.Tensor) -> None:
-        """Set each site's mean input from ``ids``, leaving out position 0."""
+        """Set each site's mean input from ``ids``, leaving out position 0.
+
+        Args:
+            ids: Token ID batch that sets each site's mean input.
+        """
         self.logits(ids)
         for site, part in self.parts.items():
             part.mean.copy_(self.hidden[site][:, 1:].flatten(0, 1).mean(0))
 
     def importance(self, ids: torch.Tensor):
-        """The logits, and per site the centred input, inner activations and gate logits."""
+        """The logits, and per site the centred input, inner activations and gate logits.
+
+        Args:
+            ids: Input token ID batch.
+        """
         with torch.no_grad():
             target = self.logits(ids)
         hidden, inner, logits = {}, {}, {}
@@ -280,7 +375,14 @@ class Decomposer:
 
 
 def _pair(t: torch.Tensor, keep: torch.Tensor, sign: bool, dim: int = 0) -> torch.Tensor:
-    """``t`` at ``keep`` along ``dim``, each slice followed by itself, negated if ``sign``."""
+    """``t`` at ``keep`` along ``dim``, each slice followed by itself, negated if ``sign``.
+
+    Args:
+        t: Source tensor to slice and duplicate.
+        keep: Indices along ``dim`` to export.
+        sign: Whether to negate the second copy in each pair.
+        dim: Dimension along which to select and interleave slices.
+    """
     t = t.index_select(dim, keep)
     return torch.stack([t, -t if sign else t], dim + 1).flatten(dim, dim + 1).contiguous()
 
@@ -290,6 +392,10 @@ def latent_pairs(part: LayerDecomposition, keep: torch.Tensor) -> dict[str, torc
 
     The harness reads the raw hidden activations h. The centring goes into ``b_enc``
     and, for a layer gate, into its input bias.
+
+    Args:
+        part: Layer decomposition to export.
+        keep: Indices of alive subcomponents to export.
     """
     weights = {
         "W_enc": _pair(part.v, keep, True, dim=1),  # [d_mlp, 2k]

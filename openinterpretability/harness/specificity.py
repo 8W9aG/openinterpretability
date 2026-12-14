@@ -29,6 +29,12 @@ def word_strength(runner: NeuronHookRunner, unit: Unit, carrier: str, word: str)
     """Return the unit's peak over ``word``'s tokens in ``carrier``.
 
     ``None`` when no measured token overlaps the word.
+
+    Args:
+        runner: Model runner providing tokenization and forward passes.
+        unit: Auditable unit whose per-token strengths are measured.
+        carrier: Carrier sentence template containing one ``{}`` slot for ``word``.
+        word: Target word inserted into ``carrier``.
     """
     before, after = carrier.split("{}")
     text = f"{before}{word}{after}"
@@ -48,13 +54,25 @@ def word_strength(runner: NeuronHookRunner, unit: Unit, carrier: str, word: str)
 
 
 def mean_strength(runner: NeuronHookRunner, unit: Unit, word: str) -> float | None:
-    """The mean of :func:`word_strength` over ``CARRIERS``, or ``None`` if none measures it."""
+    """Return the mean of :func:`word_strength` over ``CARRIERS``, or ``None``.
+
+    Args:
+        runner: Model runner providing tokenization and forward passes.
+        unit: Auditable unit whose per-token strengths are measured.
+        word: Target word evaluated across every sentence in :data:`CARRIERS`.
+    """
     found = [s for c in CARRIERS if (s := word_strength(runner, unit, c, word)) is not None]
     return sum(found) / len(found) if found else None
 
 
 def measure(runner: NeuronHookRunner, unit: Unit, words: Sequence[str]) -> list[WordStrength]:
-    """Each word's strength, rounded; words that no carrier measures are left out."""
+    """Measure each word's strength, omitting words that no carrier measures.
+
+    Args:
+        runner: Model runner providing tokenization and forward passes.
+        unit: Auditable unit whose per-token strengths are measured.
+        words: Candidate words to score in order.
+    """
     out = []
     for word in words:
         s = mean_strength(runner, unit, word)
@@ -64,7 +82,12 @@ def measure(runner: NeuronHookRunner, unit: Unit, words: Sequence[str]) -> list[
 
 
 def auroc(category: Sequence[float], siblings: Sequence[float]) -> float:
-    """The chance that a category value beats a sibling value, ties counting half."""
+    """Return the chance that a category value beats a sibling value, ties counting half.
+
+    Args:
+        category: Measured strengths for words inside the target synset.
+        siblings: Measured strengths for words from sibling synsets.
+    """
     wins = sum((a > b) + 0.5 * (a == b) for a in category for b in siblings)
     return wins / (len(category) * len(siblings))
 
@@ -82,9 +105,19 @@ def specificity(
 
     Words in ``exclude`` (the scan's peak words) are left out of both lists. ``None``
     when either list has fewer than ``MIN_WORDS`` measured words.
+
+    Args:
+        runner: Model runner executing carrier-sentence measurements.
+        unit: Auditable unit evaluated for WordNet specificity.
+        lex: Loaded WordNet lexicon providing holdout and sibling word lists.
+        synset: Target WordNet synset identifier.
+        source: Short label naming how ``synset`` was chosen.
+        scale: Unit's peak activation scale setting the active threshold.
+        exclude: Scan peak words removed from both category and sibling lists.
     """
     skip = {w.lower() for w in exclude}
     inside = wordnet.holdouts(lex, synset, skip, MAX_WORDS)
+    # Exclude target-category words from siblings too so polysemous lemmas stay disjoint.
     near, outside = wordnet.sibling_words(
         lex, synset, skip | {w.lower() for w in inside}, MAX_WORDS
     )

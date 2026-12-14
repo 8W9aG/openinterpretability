@@ -362,7 +362,7 @@ def test_nightly_workflow_opens_issues_and_keeps_failures_visible():
     assert "open-interpretability reproduce" in workflow and "--sample" in workflow
     assert "--time-budget" in workflow  # a night that draws slow records still finishes
     assert "fetch-depth: 0" in workflow  # signing.landing_times needs main's history
-    assert "gh issue create" in workflow and "gh issue comment" in workflow
+    assert "scripts/nightly_issue.py failed" in workflow  # opens the issue or comments (#3184)
 
 
 # -- 16-bit records (issue #2995) ----------------------------------------------
@@ -406,29 +406,32 @@ def test_a_head_gets_the_wider_head_tolerance_and_an_edit_still_fails():
     assert both.atol == max(HALF_TOLERANCE.atol, HEAD_TOLERANCE.atol)
 
 
-def test_a_pythia_neuron_gets_its_models_float32_floor_and_an_edit_still_fails():
+def test_a_neuron_gets_its_layers_float32_floor_and_an_edit_still_fails():
     # #4187: Pythia-70m L5/N389, negative pole, scale 0.16997, scanned on an Intel CPU.
+    # Its layer's floor is 1.5 × 152,323 × 2⁻²⁴ (#8595).
     from openinterpretability.core.schemas import HeadIdentifier, NeuronIdentifier
-    from openinterpretability.planner import configured_reproduce_floors
+    from openinterpretability.harness.float32_floor import FLOAT32_STEP, FLOOR_FACTOR
     from openinterpretability.reproduce import HEAD_TOLERANCE, Tolerance
 
-    floors = configured_reproduce_floors()
-    assert floors["EleutherAI/pythia-70m"] == 0.01 and "openai-community/gpt2" not in floors
+    floors = [0.0, 0.0, 0.0, 0.0, 0.0, FLOOR_FACTOR * 152_323 * FLOAT32_STEP]
     base = Tolerance()
     pythia = NeuronIdentifier(
         model_name="EleutherAI/pythia-70m", layer=5, neuron_idx=389, pole="negative"
     )
-    gpt2 = NeuronIdentifier(
-        model_name="openai-community/gpt2", layer=1, neuron_idx=2, pole="negative"
+    low = NeuronIdentifier(
+        model_name="EleutherAI/pythia-70m", layer=1, neuron_idx=2, pole="negative"
     )
-    wide = base.for_unit(pythia)
-    assert wide.floor == 0.01 and base.for_unit(gpt2) is base
+    wide = base.for_unit(pythia, floors)
+    assert wide.floor == floors[5] and base.for_unit(low, floors) is base
+    assert base.for_unit(pythia) is base  # no floors given: no floor
+    assert Tolerance(atol=0.0).for_unit(pythia, floors).atol == 0.0  # the floor adds no atol
     scale = 0.16997
     assert not base.close(0.12703, 0.125384, scale) and wide.close(0.12703, 0.125384, scale)
     assert not wide.close(scale, scale * 1.10, scale)  # 10% at a peak: an edit
     head = HeadIdentifier(model_name="EleutherAI/pythia-70m", layer=4, head_idx=4)
-    assert base.for_unit(head) == HEAD_TOLERANCE  # heads keep their own study (#3956)
-    assert base.for_dtype("bfloat16").for_unit(pythia).floor == 0.01  # each term keeps the larger
+    assert base.for_unit(head, floors) == HEAD_TOLERANCE  # heads keep their own study (#3956)
+    # Each term keeps the larger value.
+    assert base.for_dtype("bfloat16").for_unit(pythia, floors).floor == floors[5]
 
 
 def test_a_bfloat16_record_reproduces_on_float32_weights_with_a_warning(record, toy_runner):
@@ -897,3 +900,37 @@ def test_a_16_bit_flip_that_changes_the_decision_is_a_warning(record, toy_runner
     report = _half_flip(record, toy_runner, new_update={"status": other})
     assert report.ok, report.mismatches
     assert any(w.startswith(f"reproduced decision {other} with gates") for w in report.warnings)
+
+
+def test_reproduce_record_passes_on_the_floors_the_dtype_and_the_scale(
+    record, toy_runner, monkeypatch
+):
+    # What reproduce_record gives each check, with the checks themselves left out (#8595).
+    from pathlib import Path
+
+    import openinterpretability.reproduce as rp
+
+    seen = {}
+    floors = [0.0, 0.25, 0.0]
+    mine = (record.submission.identifier, toy_runner)
+    monkeypatch.setattr(rp, "unit_floors", lambda *unit: floors if unit == mine else [])
+    monkeypatch.setattr(rp, "_check_scale", lambda *a: None)
+    monkeypatch.setattr(rp, "_check_counterfactuals", lambda *a: None)
+    monkeypatch.setattr(rp, "_review_again", lambda *a: None)
+    monkeypatch.setattr(rp, "_check_scan", lambda rec, u, r, tol, *a: seen.update(scan=tol))
+
+    def verdicts(old, new, tolerance, scale, report, half=False):
+        seen.update(review=tolerance, scale=scale, half=half)
+
+    monkeypatch.setattr(rp, "_compare_verdicts", verdicts)
+    sub = record.submission.model_copy(update={"max_activation": 0.0})
+    pinned = _pinned(record.model_copy(update={"submission": sub}), "bfloat16")
+    pinned = pinned.model_copy(
+        update={"verdict": pinned.verdict.model_copy(update={"explanation_scores": None})}
+    )
+    report = rp.reproduce_record(pinned, toy_runner, path=Path("r.json"))
+    assert report.path == Path("r.json") and report.record is pinned
+    widened = rp.DEFAULT_TOLERANCE.for_unit(sub.identifier, floors)
+    assert seen["scan"] == widened and widened.floor == 0.25  # layer 1's floor
+    assert seen["review"] == widened.for_dtype("bfloat16") != widened
+    assert seen["scale"] == 0.0 and seen["half"] is True

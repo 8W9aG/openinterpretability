@@ -18,7 +18,11 @@ START, END = "<!-- taxonomy:start -->\n", "<!-- taxonomy:end -->"
 
 
 def updated(text: str) -> str:
-    """``text`` with the table between the markers replaced by the taxonomy's."""
+    """``text`` with the table between the markers replaced by the taxonomy's.
+
+    Args:
+        text: The document text holding the taxonomy markers.
+    """
     before, rest = text.split(START, 1)
     _, after = rest.split(END, 1)
     return before + START + protocol_table() + END + after

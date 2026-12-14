@@ -47,7 +47,12 @@ class RivalComparison(StrictModel):
 
 
 def balanced_accuracy(predicted: Sequence[bool], actual: Sequence[bool]) -> float | None:
-    """The mean recall over the actual classes present, or None with no probes."""
+    """The mean recall over the actual classes present, or None with no probes.
+
+    Args:
+        predicted: Whether each probe is predicted to activate the unit.
+        actual: Whether each probe actually activated the unit on the model.
+    """
     recalls = []
     for cls in (True, False):
         hits = [p == a for p, a in zip(predicted, actual, strict=True) if a == cls]
@@ -68,6 +73,12 @@ def compare(
     each rival predicts (or None if the reviewer gave no rival labels). ``actual`` holds
     whether each was active. A probe whose rival labels don't match the rivals in number
     counts for the hypothesis only.
+
+    Args:
+        hypothesis: Main natural-language explanation submitted for the unit.
+        rivals: Competing natural-language explanations scored beside ``hypothesis``.
+        predictions: Per-probe ``(hypothesis_active, rival_actives)`` boolean predictions.
+        actual: Per-probe measured active flags from running the model.
     """
     if not rivals:
         return None
@@ -91,6 +102,15 @@ def compare(
 def _reading(
     explanation: str, predicted: list[bool], actual: list[bool], hypothesis: list[bool] | None
 ) -> RivalReading:
+    """Build one scored reading and count how often it disagrees with ``hypothesis``.
+
+    Args:
+        explanation: Text of the hypothesis or rival reading being scored.
+        predicted: Predicted active flags for this reading on the probes it labels.
+        actual: Measured active flags on those same probes.
+        hypothesis: Hypothesis predictions on those probes, or ``None`` for the
+            hypothesis itself.
+    """
     score = balanced_accuracy(predicted, actual)
     differs = sum(p != h for p, h in zip(predicted, hypothesis, strict=True)) if hypothesis else 0
     return RivalReading(
@@ -102,7 +122,13 @@ def _reading(
 
 
 def rival_prompt(rivals: Sequence[str], n: int) -> str:
-    """The reviewer's note on the submission's rival readings, or "" without any."""
+    """The reviewer's note on the submission's rival readings, or "" without any.
+
+    Args:
+        rivals: Rival explanations submitted beside the main hypothesis.
+        n: Total number of probes requested from the reviewer, used to set the minimum
+            number of separating probes.
+    """
     from openinterpretability.core.fence import fence
 
     if not rivals:

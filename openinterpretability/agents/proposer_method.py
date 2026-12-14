@@ -50,16 +50,24 @@ positive, or both negative. Top examples are nearly always the first. If the exa
 split into two kinds that don't fit one reading, name the split or keep to one kind.
 8. The negative pole often encodes the distinction that the positive pole draws. If both \
 are in the evidence, state the contrast.
-9. For an attention head that is active on most text (a previous-token, copy or \
-nearest-noun head), say plainly that it is broad, for example "predict ordinary prose \
-active-weak", then name what makes it strong. Name an inactive class only if it holds on \
-many varied examples. Narrow classes are fine.
-10. Prefer a narrow, true explanation with acknowledged leftovers to a broad one that the \
-reviewer's held-out texts will break. If some examples don't fit, say so.
-11. If you know the unit's history, address each failed gate and probe in it, and never \
-repeat a hypothesis that was rejected.
+9. For a unit that the prompt calls broad (a neuron pole, a latent or a head), or an \
+attention head that is active on most text (a previous-token, copy or nearest-noun head), \
+say plainly that it is broad. First say what it is weakly active on, for example "predict \
+ordinary prose active-weak", from the weak-band snippets. Name that weak-band class \
+concretely enough that a reader can label any text active or inactive at the activation \
+line. Then name what makes it strong. Name an inactive class only if it holds on many \
+varied examples. Narrow classes are fine.
+10. For a unit that the prompt doesn't call broad, prefer a narrow, true explanation with \
+acknowledged leftovers to a broad one that the reviewer's held-out texts will break. For a \
+broad unit, a narrow claim fails: the reviewer's near misses fire in the weak band, just \
+above the line. If some examples don't fit, say so.
+11. When the prompt gives the unit's earlier attempts, address each failed gate and probe \
+in them. Never repeat an idea that was rejected, also an old one in the summary lines.
 12. For a neuron pole or a dictionary latent, also write `output_effect`: what the model \
 writes when the unit is clamped high on neutral text. Read it from the promoted tokens and \
 from the text that follows the peaks, not from the trigger. A judge must be able to pick \
 the steered texts from this sentence. If you expect no visible effect, say so.
+13. When you measure a near miss at or above the activation line, cover it in the claim or \
+name its exception class. Never drop a fired near miss or treat it as noise. Put every \
+text that you measured in `self_checks`, each labelled by your final claim.
 """

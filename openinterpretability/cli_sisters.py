@@ -11,6 +11,7 @@ import click
 
 from openinterpretability.cli import _load_runner, cli, wiki_dir_option
 from openinterpretability.head_sisters import DEFAULT_PATH as HEAD_PATH
+from openinterpretability.head_sisters import NULL_SHIFTS
 from openinterpretability.sisters import DEFAULT_PATH
 from openinterpretability.superposition_sisters import DEFAULT_PATH as SUPERPOSITION_PATH
 
@@ -107,6 +108,15 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     correlated with every pole of the first model, so a row says whether the match is
     mutual. Poles already in --out for that
     model are skipped, so a run can resume.
+
+    Args:
+        wiki_dir: The registry root holding archived audit records.
+        model_name: Match only this model's VERIFIED poles, or ``None`` for all models.
+        others: Target model names to search, or empty for the default pairs.
+        corpus: JSONL corpus file that both models read.
+        path: Destination JSONL file for matched sister rows.
+        k: Number of top-correlated poles to keep per pole and model.
+        device: Compute device (``cpu``, ``cuda``, ``mps``, or ``auto``).
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.evidence import read_corpus
@@ -119,6 +129,12 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     records = load_archive(wiki_dir)
 
     def load(name, revision):  # not cached: each stage frees its model before the next
+        """Load ``name`` at ``revision``, in float32 on --device.
+
+        Args:
+            name: The model.
+            revision: Its revision, or None for the latest.
+        """
         return _load(name, revision, device)
 
     wrote = sisters(
@@ -186,14 +202,23 @@ def _reader(name: str, revision: str | None):
     type=click.IntRange(1),
     help="Heads kept per head and model.",
 )
+@click.option(
+    "--shifts",
+    default=NULL_SHIFTS,
+    show_default=True,
+    type=click.IntRange(1),
+    help="Shifts per pair for the null of the mutual test.",
+)
 @click.option("--device", default="auto", show_default=True, help="cpu, cuda, mps or auto.")
-def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, device):  # fmt: skip
+def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, shifts, device):
     """Find each VERIFIED head's best-correlated heads in other models (#4438).
 
     A head's series is its strength, `|W_O (z - mean)|`, at the token ends that both
     models' tokenizations share. Each match is correlated back with every head of the
     first model, and a rotation of the match's layer gives a reference. Heads already in
-    --out for that model are skipped, so a run can resume.
+    --out for that model are skipped, so a run can resume. The null of the mutual test
+    shifts the other model's rows inside each text, --shifts times (#7745). A row in --out
+    without a null gets one.
 
     Args:
         wiki_dir: The registry.
@@ -202,11 +227,13 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         corpus: --corpus.
         path: --out.
         k: -k.
+        shifts: --shifts.
         device: --device.
     """
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
     from openinterpretability.evidence import read_corpus
+    from openinterpretability.head_sister_null import pair_null
     from openinterpretability.head_sisters import head_sisters, load_rows
 
     todo = _todo(wiki_dir, model_name, others)
@@ -223,13 +250,19 @@ def head_sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
 
     wrote = head_sisters(
         load_archive(wiki_dir), load, _reader, path, texts, todo, corpus=corpus_name,
-        corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
+        corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, shifts=shifts,
+        echo=click.echo,
     )  # fmt: skip
     for (source, other), n in wrote.items():
         click.echo(f"Matched {n} heads of {source} against {other} → {path}")
     if path.exists():  # sorted, so reruns that append don't churn the diff
         rows = sorted(load_rows(path), key=lambda r: (r.slug, r.other))
         path.write_text("".join(r.model_dump_json() + "\n" for r in rows))
+        for pair in pair_null(rows):
+            click.echo(
+                f"{pair.source} → {pair.other}: {pair.mutual} of {pair.heads} heads mutual, "
+                f"{pair.sisters} sisters; null {pair.expected}, p = {pair.p}"
+            )
 
 
 @cli.command("superposition-sisters")

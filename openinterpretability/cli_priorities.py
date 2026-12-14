@@ -50,7 +50,8 @@ def list_command(wiki_dir):
     """Print each unit in draw order: its draw rank, rank, attempts, unit and expected gain.
 
     The draw rank is the rank, moved back for each attempt after the first
-    (``priorities.draw_rank``). It reads the records of the list's models only.
+    (``priorities.draw_rank``). An exhausted unit, which the draw skips, says why (#8947).
+    It reads the records of the list's models only.
 
     \f
     Args:
@@ -71,14 +72,16 @@ def list_command(wiki_dir):
     for unit in draw_order(units, states):
         state = states.get(unit.slug)
         gain = "" if unit.gain is None else f"  ({unit.gain:+.3f})"
+        exhausted = state.exhausted if state is not None else None
+        note = f"  [{exhausted}]" if exhausted else ""
         click.echo(f"{draw_rank(unit, state):6d}  {unit.rank:6d}  {attempts(state):5d}  "
-                   f"{unit.slug}{gain}")  # fmt: skip
+                   f"{unit.slug}{gain}{note}")  # fmt: skip
 
 
 @priorities_group.command(name="prune")
 @wiki_dir_option()
 def prune_command(wiki_dir):
-    """Delete the file of each unit that is VERIFIED or stopped, and stage the deletion.
+    """Delete the file of each unit that is VERIFIED, stopped or exhausted, and stage it.
 
     Run it before the commit of a result, so that the pull request that finishes a unit
     also removes it from the list.

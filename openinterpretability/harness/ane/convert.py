@@ -37,6 +37,12 @@ def version() -> str | None:
 
 
 def _spec(name: str, tensor: torch.Tensor):
+    """Build a Core ML tensor input specification from an example tensor.
+
+    Args:
+        name: Core ML input name for the tensor.
+        tensor: Example tensor whose shape and numeric kind set the spec.
+    """
     import coremltools as ct
 
     dtype = np.float16 if tensor.is_floating_point() else np.int32
@@ -50,6 +56,11 @@ def compile_to(net, sample: torch.Tensor, dest: Path) -> None:
     ``[rows, seq, d_model]`` (the input ``resid``, in fp16). The other inputs are
     ``net.extra``, by name (``forward.shape_inputs``). ``dest`` is a ``.mlmodelc``
     directory that does not exist yet.
+
+    Args:
+        net: :class:`~openinterpretability.harness.ane.forward.ToLayer` chunk to export.
+        sample: Example first input tensor (token ids or residual stream) used for tracing.
+        dest: Target ``.mlmodelc`` path for the compiled Core ML bundle.
     """
     import coremltools as ct
 
@@ -65,6 +76,7 @@ def compile_to(net, sample: torch.Tensor, dest: Path) -> None:
         compute_precision=ct.precision.FLOAT16,
         minimum_deployment_target=getattr(ct.target, MIN_MACOS),
     )
+    # Compile through a temporary .mlpackage so only the final .mlmodelc lands at dest.
     work = Path(tempfile.mkdtemp(prefix="openinterpretability-coreml-"))
     try:
         package = work / "to_layer.mlpackage"
@@ -75,7 +87,11 @@ def compile_to(net, sample: torch.Tensor, dest: Path) -> None:
 
 
 def load(path: Path):
-    """The compiled model at ``path``, set to run on the CPU and the ANE."""
+    """The compiled model at ``path``, set to run on the CPU and the ANE.
+
+    Args:
+        path: Directory path of the compiled ``.mlmodelc`` bundle.
+    """
     import coremltools as ct
 
     return ct.models.CompiledMLModel(str(path), compute_units=ct.ComputeUnit.CPU_AND_NE)
@@ -94,7 +110,11 @@ _INPUTS: dict[int, collections.deque] = collections.defaultdict(
 
 
 def feed(extra: dict[str, torch.Tensor]) -> dict[str, np.ndarray]:
-    """``extra`` (``forward.shape_inputs``) as the arrays that Core ML takes."""
+    """``extra`` (``forward.shape_inputs``) as the arrays that Core ML takes.
+
+    Args:
+        extra: Named shape tensors (mask, positions, or rotary tables) to convert.
+    """
     return {
         name: t.numpy().astype(np.float16 if t.is_floating_point() else np.int32)
         for name, t in extra.items()
@@ -102,10 +122,15 @@ def feed(extra: dict[str, torch.Tensor]) -> dict[str, np.ndarray]:
 
 
 def predict(model, inputs: torch.Tensor, extra: dict[str, np.ndarray]) -> torch.Tensor:
-    """Run ``model`` on token ids or the residual stream; return its output in fp32.
+    """Run ``model`` on token ids or the residual stream and return fp32 output.
 
     ``extra`` is the model's other inputs, from :func:`feed`. The output is
     ``[rows, seq, width]``: activations, or the residual stream.
+
+    Args:
+        model: Loaded Core ML ``CompiledMLModel`` instance.
+        inputs: Token ids ``[rows, seq]`` or residual stream ``[rows, seq, d_model]``.
+        extra: Pre-converted auxiliary input arrays keyed by Core ML input name.
     """
     if inputs.is_floating_point():
         name, array = "resid", inputs.numpy().astype(np.float16)

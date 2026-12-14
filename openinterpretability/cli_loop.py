@@ -11,19 +11,17 @@ from pathlib import Path
 
 import click
 
+from openinterpretability import explain_slots
 from openinterpretability.cli import cli
-from openinterpretability.core.agent_names import EXTERNAL_PREFIX
-
-
-def _api_model(_ctx, param, value: str) -> str:
-    """Refuse ``external/<name>``: nobody is there to answer its prompt files."""
-    if value.startswith(EXTERNAL_PREFIX):
-        raise click.BadParameter(
-            f"{value} needs someone to answer prompt files; use scripts/experiment-loop.sh, "
-            "which drives Claude Code subagents, or give a LiteLLM model.",
-            param=param,
-        )
-    return value
+from openinterpretability.cli_loop_helpers import (
+    _api_model,
+    _asked_model,  # noqa: F401  (re-exported)
+    _git,
+    _models,  # noqa: F401  (re-exported)
+    _resolve_agents,
+    _resume_command,
+    _shared_draws,
+)
 
 
 @cli.command(name="loop")
@@ -51,6 +49,38 @@ def _api_model(_ctx, param, value: str) -> str:
     help="Optional judge model override (e.g., typesafe/jev-latest, #8212). Default: the reviewer.",
 )
 @click.option(
+    "--ask",
+    "ask_provider",
+    default="",
+    help="A provider whose Claude Code sessions answer as the neuron-proposer and the "
+    "neuron-reviewer (`open-interpretability ask`), with no driving session (#9215). "
+    "Not with --proposer, --reviewer, --provider or --batch. Default, with no agent option: "
+    "chosen from the API keys found (#10128).",
+)
+@click.option(
+    "--ask-reviewer",
+    default="",
+    help="With --ask: another provider for the reviewer's sessions. Default: --ask's.",
+)
+@click.option(
+    "--ask-mock-reviewer",
+    "ask_mock",
+    default="",
+    help="With --ask: another provider for the mock review of each draft. Default: --ask's.",
+)
+@click.option(
+    "--ask-session-proposer",
+    "ask_session",
+    is_flag=True,
+    help="With --ask: propose in a Claude Code session, not with plain API calls (#10093).",
+)
+@click.option(
+    "--resume",
+    "resume_dir",
+    type=click.Path(exists=True, file_okay=False, path_type=Path),
+    help="Resume a stopped --ask run from its exchange folder, skipping finished steps (#9215).",
+)
+@click.option(
     "--max",
     "max_experiments",
     default=0,
@@ -63,6 +93,12 @@ def _api_model(_ctx, param, value: str) -> str:
     show_default=True,
     type=click.FloatRange(0, 1),
     help="Exploration probability, as in `open-interpretability next`.",
+)
+@click.option(
+    "--priority-only",
+    is_flag=True,
+    help="Draw only units from the priority list. While every one is claimed, wait and draw "
+    "again; never explore (#10581).",
 )
 @click.option(
     "--corpus",
@@ -100,13 +136,25 @@ def _api_model(_ctx, param, value: str) -> str:
 @click.option("--batch-minutes", default=0.0, type=click.FloatRange(0),
               help="With --batch, also open the PR this many minutes after the batch's first "
               "experiment. Default: 0, no time limit.")  # fmt: skip
+@click.option(
+    "--parallel", default=1, show_default=True, type=click.IntRange(1), is_flag=False,
+    flag_value=explain_slots.DEFAULT_PARALLEL,
+    help="Experiments at once, sharing one model worker (default with bare --parallel: "
+    f"{explain_slots.DEFAULT_PARALLEL}; #9224). --max counts across all slots.",
+)  # fmt: skip
 def loop_command(
     proposer,
     reviewer,
     provider,
     judge_model,
+    ask_provider,
+    ask_reviewer,
+    ask_mock,
+    ask_session,
+    resume_dir,
     max_experiments,
     epsilon,
+    priority_only,
     corpus,
     worktree,
     one_heavy_job,
@@ -115,16 +163,59 @@ def loop_command(
     max_turns,
     batch_size,
     batch_minutes,
+    parallel,
 ):
     """Run experiments back to back: draw, claim, audit, review, post and land each one.
 
     Each runs in a detached worktree reset to origin/main. A model loads once for the
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
+
+    With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
+    API keys it finds. It prints the pair that it chose (docs/providers.md).
+
+    Args:
+        proposer: LiteLLM proposer model name, or empty string for provider default.
+        reviewer: LiteLLM reviewer model name, or empty string for provider default.
+        provider: Provider profile name from ``providers.toml``.
+        judge_model: Optional judge model override.
+        ask_provider: Provider name for headless ``ask`` sessions.
+        ask_reviewer: Optional separate provider name for ``ask`` reviewer sessions.
+        ask_mock: Optional separate provider name for the mock review.
+        ask_session: If ``True``, propose in a Claude Code session.
+        resume_dir: Exchange directory of a stopped ``--ask`` run to resume, or ``None``.
+        max_experiments: Maximum experiments to run, or ``0`` for no limit.
+        epsilon: Exploration probability for planner draws.
+        priority_only: If ``True``, draw only priority units (``--priority-only``).
+        corpus: Optional scan corpus file path.
+        worktree: Detached git worktree path, or ``None`` for the default sibling directory.
+        one_heavy_job: If ``True``, wait for the machine-wide heavy-job lock before loading.
+        max_failures: Consecutive failure limit before stopping the loop.
+        until_verified: Force until-verified retries on or off, or ``None`` for default chance.
+        max_turns: Maximum turns for an until-verified draw.
+        batch_size: Number of experiments to group into one PR, or ``0`` for one PR each.
+        batch_minutes: Time limit in minutes before opening a batch PR, or ``0.0``.
+        parallel: Number of parallel worker slots to run.
     """
+    import sys
+
     from openinterpretability.planner import plan_next
 
-    proposer, reviewer = _models(proposer, reviewer, provider)
+    if parallel > 1:
+        if resume_dir is not None or worktree is not None or batch_size:
+            raise click.UsageError("--parallel can't go with --resume, --worktree or --batch")
+        raise SystemExit(explain_slots.run_slots(parallel, sys.argv, prefix="loop-run"))
+    if resume_dir is not None:
+        _resume_command(resume_dir, proposer, reviewer, provider, ask_provider, ask_reviewer,
+                        batch_size, ask_mock, ask_session)  # fmt: skip
+        return
+    agents = (proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model, batch_size)
+    proposer, reviewer, asks = _resolve_agents(*agents, ask_mock, ask_session)
+    shared = explain_slots.from_env()
+    if shared is not None:
+        worktree = worktree or explain_slots.slot_worktree()
+        plan_next = _shared_draws(plan_next, shared, max_experiments)
+        max_experiments = 0
     options = (max_experiments, epsilon, corpus, worktree, one_heavy_job, max_failures)
     batch = None
     if batch_size:
@@ -133,15 +224,17 @@ def loop_command(
         batch = Batch(batch_size, batch_minutes)
     turns = {"until_verified": until_verified, "max_turns": max_turns}
     extra = {"judge": judge_model} if judge_model else {}
+    extra |= {"priority_only": True} if priority_only else {}
     raise SystemExit(
-        run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, **extra)
-    )
+        run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
+                 **extra)
+    )  # fmt: skip
 
 
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
-    local=False, sessions=None, batch=None, judge=None,
+    local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -155,6 +248,28 @@ def run_loop(
     Claude Code session (#5831). ``batch`` (:class:`~openinterpretability.loop_batch.Batch`)
     lands many experiments in one PR, and its last PR opens when the loop ends (#8213).
     ``judge`` overrides the judge model passed to ``verify`` (e.g., ``typesafe/jev-latest``).
+    ``asks`` (:class:`~openinterpretability.experiment_run.Asks`) has each agent answer in an
+    ``ask`` session, with no driving session (#9215).
+
+    Args:
+        proposer: Proposer model name.
+        reviewer: Reviewer model name.
+        plan_next: Callable that draws the next unit to audit.
+        max_experiments: Maximum experiments to run, or ``0`` for no limit.
+        epsilon: Exploration probability passed to ``plan_next``.
+        corpus: Optional scan corpus file path.
+        worktree: Worktree path, or ``None`` for the default sibling directory.
+        one_heavy_job: If ``True``, enable the machine-wide heavy-job lock.
+        max_failures: Consecutive failure limit before stopping the loop.
+        out: Optional dictionary that receives the ``Loop`` instance under ``"loop"``.
+        until_verified: If ``True``, retry each draw until verified or ``max_turns``.
+        max_turns: Maximum turns per until-verified draw.
+        local: If ``True``, run in the current checkout without worktrees or PR claims.
+        sessions: Optional ``SessionRun`` configuration for headless Claude Code sessions.
+        batch: Optional ``Batch`` accumulator to land multiple experiments per PR.
+        judge: Optional judge model name override.
+        asks: Optional ``Asks`` configuration for ``ask`` sessions.
+        priority_only: If ``True``, draw only priority units, and wait while all are claimed.
     """
     import time
 
@@ -178,7 +293,8 @@ def run_loop(
     os.chdir(worktree)
     extra = {"judge": judge} if judge else {}
     options = Options(proposer, reviewer, epsilon, corpus, until_verified, max_turns,
-                      local=local, sessions=sessions, batch=batch, **extra)  # fmt: skip
+                      local=local, sessions=sessions, batch=batch, asks=asks,
+                      priority_only=priority_only, **extra)  # fmt: skip
     claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip
@@ -191,51 +307,36 @@ def run_loop(
             batch.flush(options.pending)
 
 
-def _models(proposer: str, reviewer: str, provider: str) -> tuple[str, str]:
-    """The proposer and reviewer, filled from the provider's profile, whose key it exports."""
-    if provider:
-        from openinterpretability import providers
-
-        try:
-            profile = providers.load(provider)
-        except ValueError as error:
-            raise click.UsageError(str(error)) from None
-        if not profile.litellm_model and not (proposer and reviewer):
-            raise click.UsageError(
-                f"{provider} has no LiteLLM model; give --proposer and --reviewer"
-            )
-        proposer, reviewer = proposer or profile.litellm_model, reviewer or profile.litellm_model
-        os.environ.update(providers.litellm_env(profile))
-    if not (proposer and reviewer):
-        raise click.UsageError("give --proposer and --reviewer, or a --provider")
-    return proposer, reviewer
-
-
 def loop_worktree(worktree: Path | None = None) -> tuple[Path, Path]:
     """The main repository, and the loop's worktree beside it, made if missing.
 
     The repository is found from git's common directory, so the answer is the same from
     inside the worktree, as after ``explain --run`` (#4475).
+
+    Args:
+        worktree: Target worktree path, or ``None`` for ``<repo.parent>/<repo.name>-loop``.
     """
+    import fcntl
+
     common = Path(_git("rev-parse", "--path-format=absolute", "--git-common-dir"))
     repo = common.parent
     worktree = (worktree or repo.parent / f"{repo.name}-loop").resolve()
-    if not worktree.exists():
-        from openinterpretability.git_fetch import fetch_main_or_raise
+    # Serialise worktree creation and signing config across parallel slots (#9224).
+    common.mkdir(parents=True, exist_ok=True)
+    with open(common / "oi-worktree.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not worktree.exists():
+            from openinterpretability.git_fetch import fetch_main_or_raise
 
-        fetch_main_or_raise(click.ClickException, "git fetch failed")  # retried on a lock (#7533)
-        # -f: git may still list a worktree whose folder was deleted, and then refuses the
-        # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
-        _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
+            fetch_main_or_raise(click.ClickException, "git fetch failed")  # retried (#7533)
+            # -f: git may still list a worktree whose folder was deleted, and then refuses the
+            # path (#5965). It is a detached checkout, so -f takes no branch from elsewhere.
+            _git("worktree", "add", "-f", "--detach", str(worktree), "origin/main")
+        if (worktree / ".git").exists():
+            from openinterpretability.signing import configure_git_signing
+
+            configure_git_signing(worktree)
     return repo, worktree
-
-
-def _git(*args: str) -> str:
-    """Run git in the current directory and return its stdout."""
-    done = subprocess.run(["git", *args], capture_output=True, text=True)
-    if done.returncode != 0:
-        raise click.ClickException(f"git {args[0]} failed: {done.stderr.strip()}")
-    return done.stdout.strip()
 
 
 @cli.command(name="loop-bug")
@@ -256,6 +357,14 @@ def loop_bug_command(title, command_, error, branch, record, dry_run):
 
     It removes secrets, email addresses and home-directory paths first. See the
     land-experiment skill for when to use it (openinterpretability/loop_bugs.py, issue #3261).
+
+    Args:
+        title: One-line summary of what failed.
+        command_: Command that failed.
+        error: Readable text stream containing the error output.
+        branch: Git branch the loop ran on, or empty string.
+        record: Record or slug associated with the experiment, or empty string.
+        dry_run: If ``True``, print the report without posting to GitHub.
     """
     from openinterpretability.loop_bugs import Report, file
 

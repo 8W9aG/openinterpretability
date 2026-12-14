@@ -18,7 +18,11 @@ STOPPED = "STOPPED"  # a neuron whose scans all stopped
 
 # Status: (map and bar fill, badge). The colours are builder/palette.py's.
 def _badge(status: str) -> str:
-    """A filled badge, with text that stays readable on the fill."""
+    """A filled badge, with text that stays readable on the fill.
+
+    Args:
+        status: A verdict or standing status key from :data:`STATUS_HEX`.
+    """
     return f"bg-{token(status)} text-[{badge_text(STATUS_HEX[status])}]"
 
 

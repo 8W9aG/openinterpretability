@@ -35,6 +35,12 @@ def find_prior_art(submission, runner, *, rows: dict | None = None, fetch: Calla
     ``rows`` are crossref rows by slug (:func:`openinterpretability.crossref.load_rows`). ``fetch``
     returns a latent's explanations (default
     :func:`openinterpretability.crossref.latent_explanations`).
+
+    Args:
+        submission: Audit submission whose identifier selects the unit to look up.
+        runner: Model hook runner used for on-the-fly alignment when no crossref row exists.
+        rows: Optional preloaded crossref rows keyed by unit slug.
+        fetch: Optional callable returning Neuronpedia explanations for one latent.
     """
     from openinterpretability.crossref import latent_explanations
 
@@ -57,7 +63,16 @@ def find_prior_art(submission, runner, *, rows: dict | None = None, fetch: Calla
 
 
 def _entry(fetch, dictionary: str, layer: int, feature_idx: int, relation: str, cosine):
-    """The latent's first machine-written explanation, else its first; ``None`` if none."""
+    """The latent's first machine-written explanation, else its first; ``None`` if none.
+
+    Args:
+        fetch: Callable returning published explanations for ``(dictionary, layer, feature_idx)``.
+        dictionary: Dictionary preset name hosted on Neuronpedia.
+        layer: Layer index of the dictionary latent.
+        feature_idx: Index of the latent within the dictionary.
+        relation: Alignment relation to the audited unit (``"self"``, ``"writes"``, or ``"reads"``).
+        cosine: Cosine similarity between the pole and latent, or ``None`` for ``"self"``.
+    """
     from openinterpretability.crossref import latent_url, machine_explanation
 
     url = latent_url(dictionary, layer, feature_idx)
@@ -79,7 +94,13 @@ def _entry(fetch, dictionary: str, layer: int, feature_idx: int, relation: str, 
 
 
 def _aligned(ident, runner, rows: dict | None):
-    """Yield ``(dictionary, side, [(feature_idx, cosine)])`` for each hosted dictionary."""
+    """Yield ``(dictionary, side, [(feature_idx, cosine)])`` for each hosted dictionary.
+
+    Args:
+        ident: Neuron pole identifier to align against hosted dictionaries.
+        runner: Model hook runner used when a dictionary has no stored crossref row.
+        rows: Optional preloaded crossref rows keyed by unit slug.
+    """
     from openinterpretability.crossref import dictionaries_for, load_rows
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
@@ -95,7 +116,11 @@ def _aligned(ident, runner, rows: dict | None):
 
 
 def _sides(row) -> dict:
-    """``{side: ([(feature_idx, cosine)], chance)}`` of a stored crossref row."""
+    """``{side: ([(feature_idx, cosine)], chance)}`` of a stored crossref row.
+
+    Args:
+        row: Stored crossref row holding optional ``writes`` and ``reads`` match sets.
+    """
     out = {}
     for side in ("writes", "reads"):
         s = getattr(row, side)
@@ -105,7 +130,13 @@ def _sides(row) -> dict:
 
 
 def _align(runner, name: str, ident) -> dict:
-    """Align the pole with dictionary ``name`` now; empty if that fails."""
+    """Align the pole with dictionary ``name`` now; empty if that fails.
+
+    Args:
+        runner: Model hook runner providing the layer's MLP weights.
+        name: Dictionary preset name to load and align against.
+        ident: Neuron pole identifier to align.
+    """
     from openinterpretability.core.exceptions import ArchitectureNotSupportedError
     from openinterpretability.harness.crossref import align_layer
     from openinterpretability.harness.dictionaries import dictionary_spec
@@ -124,7 +155,11 @@ def _align(runner, name: str, ident) -> dict:
 
 
 def format_for_reviewer(prior_art: list[PriorArt] | None) -> str:
-    """The prior art as a block of the reviewer's prompt; empty if there is none."""
+    """The prior art as a block of the reviewer's prompt; empty if there is none.
+
+    Args:
+        prior_art: Prior-art entries to format and fence for the reviewer, or ``None``.
+    """
     if not prior_art:
         return ""
     lines = []

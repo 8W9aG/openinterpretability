@@ -104,6 +104,7 @@ def test_columns_verdict_columns_and_record_to_row_cover_with_and_without_verdic
         "sufficiency_score": None,
         "necessity_score": None,
         "hydra_mitigated": None,
+        "direct_effect": None,
         "causal_target": None,
         "tests_total": 0,
         "tests_passed": 0,
@@ -162,6 +163,7 @@ def test_columns_verdict_columns_and_record_to_row_cover_with_and_without_verdic
     assert row_no_json["sufficiency_score"] == 0.6
     assert row_no_json["necessity_score"] == 0.4
     assert row_no_json["hydra_mitigated"] is True
+    assert row_no_json["direct_effect"] is False
     assert row_no_json["reviewer_agent_model"] == "anthropic/claude-test"
     assert row_no_json["tests_total"] == 2
     assert row_no_json["tests_passed"] == 1
@@ -340,7 +342,7 @@ def test_experiment_row_and_standing_columns_populate_every_optional_section(rec
             confound_baseline="token",
             confound_baseline_accuracy=0.55,
         ),
-        joint_ablation=NS(redundancy_ratio=0.35),
+        joint_ablation=NS(redundancy_ratio=0.35, interaction=0.07, additive_ratio=1.6),
         explanation_scores=NS(
             detection=NS(balanced_accuracy=0.88),
             fuzzing=NS(balanced_accuracy=0.77),
@@ -401,6 +403,7 @@ def test_experiment_row_and_standing_columns_populate_every_optional_section(rec
         row["top_partner_spearman"],
     ) == (42, "negative", 2.5, 0.8)
     assert row["redundancy_ratio"] == 0.35
+    assert (row["joint_interaction"], row["joint_additive_ratio"]) == (0.07, 1.6)
     assert (
         row["jacobian_promoted"],
         row["logit_promoted"],

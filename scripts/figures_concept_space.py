@@ -14,28 +14,55 @@ REVEAL_UNTIL = 80.0  # percent of the cycle by which every pole shows; the rest 
 
 
 def _models(rows: list[dict]) -> list[str]:
+    """Return the sorted list of model names in ``rows``.
+
+    Args:
+        rows: Result rows from the concept-space run.
+    """
     return sorted({r["model"] for r in rows if r["kind"] == "model"})
 
 
 def _short(model: str) -> str:
+    """Return the short name of ``model`` after its slash.
+
+    Args:
+        model: Full model identifier, such as ``org/name``.
+    """
     return model.split("/")[-1]
 
 
-def _mark(fig: Figure, shape: str, x: float, y: float, r: float, cls: str) -> None:
+def _mark(fig: Figure, shape: str, x: float, y: float, r: float, css_class: str) -> None:
+    """Draw one point marker on ``fig``.
+
+    Args:
+        fig: Target SVG figure.
+        shape: Marker shape name (circle, square, triangle, or diamond).
+        x: Horizontal pixel coordinate of the marker centre.
+        y: Vertical pixel coordinate of the marker centre.
+        r: Marker radius in pixels.
+        css_class: CSS class string for the marker.
+    """
     if shape == "circle":
-        fig.dot(x, y, r, cls)
+        fig.dot(x, y, r, css_class)
     elif shape == "square":
-        fig.bar(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, cls)
+        fig.bar(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7, css_class)
     elif shape == "triangle":
         fig.path([(x, y - r * 1.15), (x + r * 1.1, y + r * 0.85), (x - r * 1.1, y + r * 0.85)],
-                 cls, close=True)  # fmt: skip
+                 css_class, close=True)  # fmt: skip
     else:
         fig.path([(x, y - r * 1.15), (x + r * 1.15, y), (x, y + r * 1.15), (x - r * 1.15, y)],
-                 cls, close=True)  # fmt: skip
+                 css_class, close=True)  # fmt: skip
 
 
 def _key(fig: Figure, models: list[str], y: float, x: float = 20) -> None:
-    """A row of each model's shape and name."""
+    """A row of each model's shape and name.
+
+    Args:
+        fig: Target SVG figure.
+        models: Ordered model identifiers to list.
+        y: Vertical pixel baseline for the key row.
+        x: Starting horizontal pixel position of the row.
+    """
     for i, model in enumerate(models):
         _mark(fig, SHAPES[i], x + 5, y - 4, 4.5, CLASSES[i])
         fig.text(x + 14, y, _short(model))
@@ -43,7 +70,11 @@ def _key(fig: Figure, models: list[str], y: float, x: float = 20) -> None:
 
 
 def fill(rows: list[dict]) -> Figure:
-    """The shared map, filling in as the poles were first studied."""
+    """The shared map, filling in as the poles were first studied.
+
+    Args:
+        rows: Result rows containing model entries and map point coordinates.
+    """
     models = _models(rows)
     points = sorted((r for r in rows if r["kind"] == "point"), key=lambda r: (r["first"], r["x"]))
     fig = Figure(
@@ -79,12 +110,21 @@ def fill(rows: list[dict]) -> Figure:
 
 
 def _partitions(rows: list[dict]) -> list[tuple[str, int]]:
+    """Return the partitions in ``rows``, sorted by region count.
+
+    Args:
+        rows: Result rows from the concept-space run.
+    """
     found = [(r["partition"], r["regions"]) for r in rows if r["kind"] == "partition"]
     return sorted(found, key=lambda p: p[1])
 
 
 def coverage(rows: list[dict]) -> Figure:
-    """Each model's coverage at each partition of the map."""
+    """Each model's coverage at each partition of the map.
+
+    Args:
+        rows: Result rows containing partition and per-model coverage entries.
+    """
     models, parts = _models(rows), _partitions(rows)
     fig = Figure(
         ["No model leaves a region empty until the map is cut into 60"],
@@ -114,7 +154,11 @@ def coverage(rows: list[dict]) -> Figure:
 
 
 def overlap(rows: list[dict]) -> Figure:
-    """Each pair's overlap against its shuffled null, at each partition."""
+    """Each pair's overlap against its shuffled null, at each partition.
+
+    Args:
+        rows: Result rows containing partition and pair overlap entries.
+    """
     parts = _partitions(rows)
     pairs = [(r["a"], r["b"]) for r in rows if r["kind"] == "pair" and r["partition"] == "map"]
     fig = Figure(
@@ -144,6 +188,15 @@ def overlap(rows: list[dict]) -> Figure:
 
 
 def _row(fig: Figure, panel: Panel, y: float, row: dict, label: str) -> None:
+    """Draw one control comparison row on ``panel``.
+
+    Args:
+        fig: Target SVG figure.
+        panel: Plot panel that maps overlap values to horizontal coordinates.
+        y: Vertical pixel position of the row.
+        row: Result row with ``overlap``, ``null``, and ``p`` values.
+        label: Left-side text label for the pair or model.
+    """
     fig.line(panel.x(row["overlap"]), y, panel.x(row["null"]), y, "axis")
     fig.dot(panel.x(row["null"]), y, 4, "open sneutral")
     fig.dot(panel.x(row["overlap"]), y, 4, "fc1")
@@ -152,7 +205,11 @@ def _row(fig: Figure, panel: Panel, y: float, row: dict, label: str) -> None:
 
 
 def control(rows: list[dict]) -> Figure:
-    """At the map's regions: pairs on all corpora, pairs on one corpus, one model across two."""
+    """At the map's regions: pairs on all corpora, pairs on one corpus, one model across two.
+
+    Args:
+        rows: Result rows with map-level pair, within-corpus, and across-corpus entries.
+    """
     on_map = [r for r in rows if r.get("partition") == "map"]
     groups = [
         ("Two models, every scan corpus", [r for r in on_map if r["kind"] == "pair"]),
@@ -190,6 +247,10 @@ def control(rows: list[dict]) -> Figure:
 
 
 def build(rows: list[dict]) -> dict:
-    """Each figure of the paper, by its file name."""
+    """Each figure of the paper, by its file name.
+
+    Args:
+        rows: Result rows loaded from the paper's results file.
+    """
     return {"fill.svg": fill(rows), "coverage.svg": coverage(rows), "overlap.svg": overlap(rows),
             "control.svg": control(rows)}  # fmt: skip

@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from openinterpretability.core.identifiers import NeuronIdentifier, model_slug
@@ -60,6 +60,10 @@ def model_config(model: str, download: bool = True) -> dict | None:
 
     With ``download`` False, read only the Hugging Face cache: no network. The file is in
     the cache once the model has been used. Reading it never loads weights.
+
+    Args:
+        model: The Hugging Face model identifier whose config to load.
+        download: Whether to download ``config.json`` when it is not cached locally.
     """
     from huggingface_hub import hf_hub_download, try_to_load_from_cache
 
@@ -78,6 +82,10 @@ def model_dims(model: str, download: bool = True) -> tuple[int, int] | None:
     """(layers, MLP width) from the model's ``config.json``, or None if it can't be read.
 
     ``download`` is as for :func:`model_config`.
+
+    Args:
+        model: The Hugging Face model identifier whose dimensions to read.
+        download: Whether to download ``config.json`` when it is not cached locally.
     """
     config = model_config(model, download)
     if config is None:
@@ -86,7 +94,12 @@ def model_dims(model: str, download: bool = True) -> tuple[int, int] | None:
 
 
 def model_heads(model: str, download: bool = True) -> tuple[int, int] | None:
-    """(layers, attention heads per layer) from ``config.json``, or None if it can't be read."""
+    """(layers, attention heads per layer) from ``config.json``, or None if it can't be read.
+
+    Args:
+        model: The Hugging Face model identifier whose head counts to read.
+        download: Whether to download ``config.json`` when it is not cached locally.
+    """
     config = model_config(model, download)
     if config is None:
         return None
@@ -96,7 +109,11 @@ def model_heads(model: str, download: bool = True) -> tuple[int, int] | None:
 
 
 def config_dims(config: dict) -> tuple[int, int] | None:
-    """(layers, MLP width) from a ``config.json``, or None if it does not give them."""
+    """(layers, MLP width) from a ``config.json``, or None if it does not give them.
+
+    Args:
+        config: Parsed ``config.json`` mapping for a transformer model.
+    """
     layers = config.get("num_hidden_layers") or config.get("n_layer")
     width = config.get("intermediate_size") or config.get("n_inner")
     if width is None and config.get("n_embd"):  # GPT-2: n_inner null means 4 × n_embd
@@ -110,14 +127,24 @@ def model_coverage(
     claims: Sequence[str],
     dead: Iterable[ComponentIdentifier] = (),
     stopped: Iterable[ComponentIdentifier] = (),
+    unconfirmed: Collection[str] = (),
 ) -> dict[str, ModelCoverage]:
     """Coverage of each model in ``pool``.
 
     ``records`` are the latest record of each pole. A neuron is verified when one of
-    them is VERIFIED. A pole in ``dead`` (proven dead by the weights) also counts. A pole
-    in ``stopped`` (a scan stopped on it: dead or default-on) counts as covered. The
-    size comes from the records (``model_num_layers × model_mlp_width``), else from the
-    model's cached ``config.json``.
+    them is VERIFIED, and its pole is not in ``unconfirmed`` (#10730). A pole in ``dead``
+    (proven dead by the weights) also counts. A pole in ``stopped`` (a scan stopped on it:
+    dead or default-on) counts as covered. The size comes from the records
+    (``model_num_layers × model_mlp_width``), else from the model's cached ``config.json``.
+
+    Args:
+        pool: Model identifiers to compute coverage for.
+        records: Latest archived audit records for studied poles.
+        claims: Texts and claim keys of open PRs and branches that count as covered.
+        dead: Identifiers of poles proven dead by their weights, counted as verified.
+        stopped: Identifiers of units whose scans stopped, counted as covered.
+        unconfirmed: Slugs of poles whose standing is UNCONFIRMED: one probe set passed, and
+            the confirmation review is still to come. They count as covered, not verified.
     """
     neurons: dict[str, set[tuple[int, int]]] = {m: set() for m in pool}
     verified: dict[str, set[tuple[int, int]]] = {m: set() for m in pool}
@@ -127,7 +154,7 @@ def model_coverage(
         if ident.model_name not in neurons or not isinstance(ident, NeuronIdentifier):
             continue
         neurons[ident.model_name].add((ident.layer, ident.neuron_idx))
-        if record.verdict.status == "VERIFIED":
+        if record.verdict.status == "VERIFIED" and ident.slug not in unconfirmed:
             verified[ident.model_name].add((ident.layer, ident.neuron_idx))
         if sub.model_num_layers and sub.model_mlp_width:
             dims[ident.model_name] = (sub.model_num_layers, sub.model_mlp_width)
@@ -150,7 +177,12 @@ def model_coverage(
 
 
 def focus_model(coverage: Iterable[ModelCoverage], target: float) -> str | None:
-    """The smallest model of known size whose verified share is below ``target``, if any."""
+    """The smallest model of known size whose verified share is below ``target``, if any.
+
+    Args:
+        coverage: Coverage summaries for candidate models.
+        target: Verified-neuron share threshold below which a model stays eligible.
+    """
     below = [c for c in coverage if c.total and c.verified / c.total < target]
     return min(below, key=lambda c: (c.total, c.model)).model if below else None
 
@@ -161,9 +193,19 @@ def explore_weights(
     """Explore probability per model: ``1 − others_share`` for the focus model.
 
     The other models share ``others_share``, ``∝ 1/√(1 + neurons covered)``.
+
+    Args:
+        coverage: Model coverage summaries keyed by model identifier.
+        target: Verified-neuron share threshold used to pick the focus model.
+        others_share: Probability mass shared among models other than the focus model.
     """
 
     def by_coverage(models: Sequence[str]) -> dict[str, float]:
+        """Normalised inverse-square-root weights by covered neuron count.
+
+        Args:
+            models: Model identifiers to weight and normalise.
+        """
         weights = {m: (1 + coverage[m].covered) ** -0.5 for m in models}  # 1/√(1 + covered)
         return {m: w / sum(weights.values()) for m, w in weights.items()}
 

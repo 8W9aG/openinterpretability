@@ -33,44 +33,75 @@ _hooks = threading.local()  # per thread, as the layer-major review needs
 
 
 def _linear(x: torch.Tensor, weight: torch.Tensor, bias, transposed: bool) -> torch.Tensor:
+    """Apply a linear projection using ``weight`` and an optional ``bias``.
+
+    Args:
+        x: Input activations ``[tokens, in_features]``.
+        weight: Projection matrix for one expert.
+        bias: Optional bias vector, or ``None`` when the projection has no bias.
+        transposed: Whether ``weight`` is stored as ``[in_features, out_features]``.
+    """
     weight = weight.to(x.device, x.dtype)  # a streamed slice is read to the CPU
     y = x @ weight if transposed else x @ weight.T
     return y if bias is None else y + bias.to(x.device, x.dtype)
 
 
-def experts_forward(self, hidden, top_k_index, top_k_weights) -> torch.Tensor:
+def experts_forward(experts, hidden, top_k_index, top_k_weights) -> torch.Tensor:
     """The routed experts' summed, weighted outputs ``[tokens, d_model]``.
 
     ``top_k_index`` and ``top_k_weights`` are each token's chosen experts and their
     routing weights ``[tokens, k]``. An index of ``num_experts`` or more is an
     expert-parallel placeholder, and is skipped.
+
+    Args:
+        experts: Decorated experts module providing weights, flags, and activation helpers.
+        hidden: Token hidden states ``[tokens, d_model]`` entering the experts block.
+        top_k_index: Routed expert indices ``[tokens, k]`` selected for each token.
+        top_k_weights: Routing weights ``[tokens, k]`` paired with ``top_k_index``.
     """
     out = torch.zeros_like(hidden)
-    hook = getattr(_hooks, "by_module", {}).get(id(self))
-    up = "gate_up_proj" if self.has_gate else "up_proj"
-    for e in (i for i in torch.unique(top_k_index).tolist() if i < self.num_experts):
+    hook = getattr(_hooks, "by_module", {}).get(id(experts))
+    up = "gate_up_proj" if experts.has_gate else "up_proj"
+    # Iterate only routed expert indices so streamed passes skip unrouted disk slices.
+    for e in (i for i in torch.unique(top_k_index).tolist() if i < experts.num_experts):
         tokens, slot = torch.where(top_k_index == e)
         pre = _linear(
-            hidden[tokens], expert_weight(self, up, e), _bias(self, up, e), self.is_transposed
+            hidden[tokens],
+            expert_weight(experts, up, e),
+            _bias(experts, up, e),
+            experts.is_transposed,
         )
-        act = self._apply_gate(pre) if self.has_gate else self.act_fn(pre)
+        act = experts._apply_gate(pre) if experts.has_gate else experts.act_fn(pre)
         weights = top_k_weights[tokens, slot]
         if hook is not None:
             act = hook(act, e, tokens, weights)
-        down = expert_weight(self, "down_proj", e)
-        y = _linear(act, down, _bias(self, "down_proj", e), self.is_transposed)
-        if self.has_post_expert_norm:
-            y = self.post_expert_norm(y)
+        down = expert_weight(experts, "down_proj", e)
+        y = _linear(act, down, _bias(experts, "down_proj", e), experts.is_transposed)
+        if experts.has_post_expert_norm:
+            y = experts.post_expert_norm(y)
         out.index_add_(0, tokens, (y * weights[:, None]).to(out.dtype))
     return out
 
 
 def _bias(experts: nn.Module, name: str, e: int) -> torch.Tensor | None:
+    """Return expert ``e``'s bias slice for projection ``name``, or ``None`` if absent.
+
+    Args:
+        experts: Experts module owning the stacked bias parameters.
+        name: Projection attribute name whose ``_bias`` suffix is read.
+        e: Expert index to slice.
+    """
     return expert_weight(experts, f"{name}_bias", e) if experts.has_bias else None
 
 
 def expert_weight(experts: nn.Module, name: str, e: int) -> torch.Tensor:
-    """Expert ``e``'s slice of the stacked tensor ``name``, read from disk if streamed."""
+    """Expert ``e``'s slice of the stacked tensor ``name``, read from disk if streamed.
+
+    Args:
+        experts: Experts module owning the stacked parameter.
+        name: Attribute name of the stacked weight or bias tensor.
+        e: Expert index to read.
+    """
     param = getattr(experts, name)
     if param.device.type != "meta":
         return param[e]
@@ -80,7 +111,12 @@ def expert_weight(experts: nn.Module, name: str, e: int) -> torch.Tensor:
 
 @contextmanager
 def expert_hook(experts: nn.Module, fn: ExpertHook) -> Iterator[None]:
-    """Pass every expert's hidden activation in ``experts`` through ``fn``, in this thread."""
+    """Pass every expert's hidden activation in ``experts`` through ``fn``, in this thread.
+
+    Args:
+        experts: Experts module to intercept in the current thread.
+        fn: Hook called on each routed expert's hidden activations before down projection.
+    """
     by_module = getattr(_hooks, "by_module", None)
     if by_module is None:
         by_module = _hooks.by_module = {}
@@ -96,7 +132,11 @@ def expert_hook(experts: nn.Module, fn: ExpertHook) -> Iterator[None]:
 
 
 def experts_modules(model: nn.Module) -> list[nn.Module]:
-    """The experts modules that ``use_experts_implementation`` decorated, in model order."""
+    """The experts modules that ``use_experts_implementation`` decorated, in model order.
+
+    Args:
+        model: Loaded language model to inspect.
+    """
     return [m for m in model.modules() if hasattr(m, "has_gate") and hasattr(m, "down_proj")]
 
 
@@ -105,6 +145,9 @@ def use_openinterpretability_experts(model: nn.Module) -> bool:
 
     In a streamed model each experts module's tensors then stay on disk between passes.
     Each pass reads only the routed experts' slices of them.
+
+    Args:
+        model: Loaded language model whose experts implementation is configured.
     """
     experts = experts_modules(model)
     if not experts:
@@ -119,13 +162,18 @@ def use_openinterpretability_experts(model: nn.Module) -> bool:
 
 
 def experts_implementation(model: nn.Module) -> str | None:
-    """The experts forward ``model`` runs with, or ``None`` if it has no experts."""
+    """The experts forward ``model`` runs with, or ``None`` if it has no experts.
+
+    Args:
+        model: Loaded language model to inspect.
+    """
     if not experts_modules(model):
         return None
     return getattr(model.config, "_experts_implementation", None)
 
 
 def _register() -> None:
+    """Register :func:`experts_forward` with ``transformers.integrations.moe`` once."""
     from transformers.integrations.moe import ALL_EXPERTS_FUNCTIONS, ExpertsInterface
 
     if EXPERTS_IMPLEMENTATION not in ALL_EXPERTS_FUNCTIONS:

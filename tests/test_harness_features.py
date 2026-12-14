@@ -92,3 +92,47 @@ def test_patching_every_position_needs_prompts_of_one_length(runner, spec):
     dictionary = load_spec(spec, 1)
     with pytest.raises(ValueError, match="differ in length; use positions='last'"):
         patch_features(runner, dictionary, SITE, "abc", "ab", 1, [3], effect=_no_effect)
+
+
+def test_a_latent_scan_keeps_its_weak_band_sample(runner, spec, monkeypatch):
+    from openinterpretability.harness import features
+
+    seen = []
+
+    def sample(top, tokenizer, examples, skip_first):
+        seen.append((examples, skip_first))
+        return ["weak"]
+
+    monkeypatch.setattr(features, "weak_band_sample", sample)
+    scan = scan_feature(runner, ["abcde", "hello"], _ident(), spec, k=2)
+    assert scan.weak_examples == ["weak"]
+    assert seen == [(scan.examples, scan.first_token_floor)]
+
+
+def test_scan_latent_forwards_window_tokens_and_min_count(runner, spec):
+    long_text = "abcdefghij"
+    cut = scan_feature(runner, [long_text], _ident(), spec, window_tokens=4)
+    assert cut.windows == 4
+
+    low = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=1)
+    high = scan_feature(runner, ["aa", "bb"], _ident(), spec, min_count=100)
+    assert low.confounds.min_count == 1 and high.confounds.min_count == 100
+    assert len(low.confounds.trigger_tokens) > len(high.confounds.trigger_tokens)
+
+
+def test_a_latent_patchs_direct_effect_goes_only_through_the_residual_stream(runner, spec):
+    from openinterpretability.harness.patcher import metric_change, token_logit_metric
+    from tests.test_harness_downstream import direct_logits
+
+    dictionary, (source, target), token = load_spec(spec, 1), ("abcab", "abxyz"), 3
+    a = {t: dictionary.encode(_site_input(runner, t))[-1] for t in (source, target)}
+    f = int((a[source] - a[target]).abs().argmax())
+    d_resid = (a[source][f] - a[target][f]) * dictionary.w_dec[f]
+    expected = float(direct_logits(runner, d_resid.detach(), target)[token])
+    effect = metric_change(token_logit_metric(token))
+    options = {"effect": effect, "positions": "last"}
+    direct = patch_features(runner, dictionary, SITE, source, target, 1, [f], **options,
+                            direct_effect=True)  # fmt: skip
+    assert direct == pytest.approx([expected], abs=1e-5)
+    free = patch_features(runner, dictionary, SITE, source, target, 1, [f], **options)
+    assert free != pytest.approx([expected], abs=1e-5)  # the norm's scale reacts

@@ -1,0 +1,96 @@
+{
+ "all": {
+  "units": 16,
+  "verified": 15,
+  "verified_interval": "93.8% [71.7, 98.9]",
+  "verified_match": 14,
+  "verified_match_interval": "87.5% [64.0, 96.5]"
+ },
+ "kind=lexical": {
+  "units": 5,
+  "verified": 5,
+  "verified_interval": "100.0% [56.6, 100.0]",
+  "verified_match": 5,
+  "verified_match_interval": "100.0% [56.6, 100.0]"
+ },
+ "kind=contextual": {
+  "units": 5,
+  "verified": 4,
+  "verified_interval": "80.0% [37.6, 96.4]",
+  "verified_match": 4,
+  "verified_match_interval": "80.0% [37.6, 96.4]"
+ },
+ "kind=polysemantic": {
+  "units": 2,
+  "verified": 2,
+  "verified_interval": "100.0% [34.2, 100.0]",
+  "verified_match": 1,
+  "verified_match_interval": "50.0% [9.5, 90.5]"
+ },
+ "kind=conjunctive": {
+  "units": 4,
+  "verified": 4,
+  "verified_interval": "100.0% [51.0, 100.0]",
+  "verified_match": 4,
+  "verified_match_interval": "100.0% [51.0, 100.0]"
+ },
+ "noise=clean": {
+  "units": 9,
+  "verified": 8,
+  "verified_interval": "88.9% [56.5, 98.0]",
+  "verified_match": 7,
+  "verified_match_interval": "77.8% [45.3, 93.7]"
+ },
+ "noise=noisy": {
+  "units": 7,
+  "verified": 7,
+  "verified_interval": "100.0% [64.6, 100.0]",
+  "verified_match": 7,
+  "verified_match_interval": "100.0% [64.6, 100.0]"
+ },
+ "conditions=1": {
+  "units": 10,
+  "verified": 9,
+  "verified_interval": "90.0% [59.6, 98.2]",
+  "verified_match": 9,
+  "verified_match_interval": "90.0% [59.6, 98.2]"
+ },
+ "conditions>=2 (and)": {
+  "units": 4,
+  "verified": 4,
+  "verified_interval": "100.0% [51.0, 100.0]",
+  "verified_match": 4,
+  "verified_match_interval": "100.0% [51.0, 100.0]"
+ },
+ "conditions=3": {
+  "units": 2,
+  "verified": 2,
+  "verified_interval": "100.0% [34.2, 100.0]",
+  "verified_match": 2,
+  "verified_match_interval": "100.0% [34.2, 100.0]"
+ },
+ "sparser half": {
+  "units": 8,
+  "verified": 8,
+  "verified_interval": "100.0% [67.6, 100.0]",
+  "verified_match": 8,
+  "verified_match_interval": "100.0% [67.6, 100.0]"
+ },
+ "denser half": {
+  "units": 8,
+  "verified": 7,
+  "verified_interval": "87.5% [52.9, 97.8]",
+  "verified_match": 6,
+  "verified_match_interval": "75.0% [40.9, 92.9]"
+ },
+ "p2_fisher_p_denser_more": 1.0,
+ "real_draws": {
+  "NEEDS_REVISION": 3,
+  "VERIFIED": 1
+ },
+ "ratings": {
+  "match": 15,
+  "partial": 1,
+  "miss": 0
+ }
+}

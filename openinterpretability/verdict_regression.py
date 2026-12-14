@@ -23,6 +23,9 @@ def recompute(record: AuditRecord):
     """Return the metrics and status that the current code gives the stored results.
 
     Returns ``None`` when the record has no verdict, metrics or policy to recompute from.
+
+    Args:
+        record: Audit record with stored probe results, metrics, and review policy.
     """
     verdict = record.verdict
     if verdict is None or verdict.metrics is None or verdict.policy is None:
@@ -48,6 +51,9 @@ def verdict_drift(record: AuditRecord) -> str | None:
 
     Records from an older protocol, and records without stored metrics, always return
     ``None`` (see the module docstring).
+
+    Args:
+        record: Audit record whose stored verdict we check against current rules.
     """
     verdict = record.verdict
     if verdict is None or verdict.policy is None:

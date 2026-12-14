@@ -27,12 +27,10 @@ from __future__ import annotations
 
 import importlib
 import re
-from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import cache
 from importlib.metadata import version
-from itertools import accumulate, groupby
 
 from openinterpretability.core.confounds import (
     BRACKET_DEPTH,
@@ -42,6 +40,21 @@ from openinterpretability.core.confounds import (
     SYNTAX_NODE,
 )
 from openinterpretability.harness.annotations import Span
+from openinterpretability.syntax_helpers import (
+    DEFAULT_INDENT as DEFAULT_INDENT,
+)
+from openinterpretability.syntax_helpers import (
+    _char_offsets as _char_offsets,
+)
+from openinterpretability.syntax_helpers import (
+    _encode as _encode,
+)
+from openinterpretability.syntax_helpers import (
+    _indent_unit as _indent_unit,
+)
+from openinterpretability.syntax_helpers import (
+    _runs as _runs,
+)
 
 # The github-code preset's `language` values and their grammars: (package, module function).
 # These are its most frequent programming languages. Markup and build files have no entry.
@@ -76,7 +89,6 @@ OTHER = "other"
 
 TOP_LEVEL = "top level"
 MAX_DEPTH = 8  # depths from here share a label: few tokens are deeper
-DEFAULT_INDENT = 4  # the columns of one level, in a document whose lines don't show it
 
 CLOSER = {"(": ")", "[": "]", "{": "}"}
 OPENING, CLOSING = set(CLOSER), set(CLOSER.values())
@@ -137,7 +149,11 @@ def detector() -> str:
 
 @cache
 def _parser(language: str):
-    """Return the parser of ``language``, a key of :data:`GRAMMARS`."""
+    """Return the parser of ``language``, a key of :data:`GRAMMARS`.
+
+    Args:
+        language: Programming language key in :data:`GRAMMARS`.
+    """
     import tree_sitter
 
     package, function = GRAMMARS[language]
@@ -145,24 +161,14 @@ def _parser(language: str):
     return tree_sitter.Parser(tree_sitter.Language(getattr(module, function)()))
 
 
-def _char_offsets(text: str) -> list[int]:
-    """Return the map from each UTF-8 byte offset of ``text`` to its character offset."""
-    if text.isascii():
-        return list(range(len(text) + 1))
-    widths = (1 if c < "\x80" else 2 if c < "ࠀ" else 3 if c < "\U00010000" else 4 for c in text)
-    out = []
-    for i, width in enumerate(widths):
-        out += [i] * width
-    return [*out, len(text)]
-
-
-def _encode(text: str) -> bytes:
-    """UTF-8 of ``text``. A corpus's JSON can hold a lone surrogate, so this keeps it."""
-    return text.encode(errors="surrogatepass")
-
-
 def _node_kind(node_type: str, named: bool, text: str) -> str:
-    """Return the ``syntax node`` label of a tree leaf (or of a string or comment)."""
+    """Return the ``syntax node`` label of a tree leaf (or of a string or comment).
+
+    Args:
+        node_type: Tree-sitter node type name.
+        named: Tree-sitter ``is_named`` flag for the node.
+        text: Source slice covered by the node.
+    """
     if not named:
         if text in OPENING or text in CLOSING:
             return BRACKET
@@ -180,12 +186,20 @@ def _node_kind(node_type: str, named: bool, text: str) -> str:
 
 
 def _atom(node) -> bool:
-    """Is this node a string or a comment, whose contents don't count as code?"""
+    """Check if ``node`` is a string or comment whose contents are not code.
+
+    Args:
+        node: Tree-sitter syntax node to inspect.
+    """
     return node.is_named and any(pattern.search(node.type) for _, pattern in _ATOMS)
 
 
 def _construct(node) -> str | None:
-    """Return the ``syntax construct`` label of a node, or ``None`` if it opens none."""
+    """Return the ``syntax construct`` label of a node, or ``None`` if it opens none.
+
+    Args:
+        node: Tree-sitter syntax node to classify.
+    """
     if node.is_named:
         for label, pattern in _CONSTRUCTS:
             if pattern.search(node.type):
@@ -194,7 +208,12 @@ def _construct(node) -> str | None:
 
 
 def _paint(text: str, language: str) -> tuple[list[str], list[str]]:
-    """Return each character's ``syntax node`` and ``syntax construct`` labels, from one parse."""
+    """Return each character's ``syntax node`` and ``syntax construct`` labels, from one parse.
+
+    Args:
+        text: Source code text to parse and label.
+        language: Programming language key in :data:`GRAMMARS`.
+    """
     chars = _char_offsets(text)
     nodes: list[str | None] = [None] * len(text)
     constructs = [TOP_LEVEL] * len(text)
@@ -215,7 +234,12 @@ def _paint(text: str, language: str) -> tuple[list[str], list[str]]:
 
 
 def _open_brackets(text: str, nodes: Sequence[str]) -> str:
-    """Return the closing brackets of the brackets still open at the end of ``text``."""
+    """Return the closing brackets of the brackets still open at the end of ``text``.
+
+    Args:
+        text: Source code text to scan.
+        nodes: Per-character ``syntax node`` labels for ``text``.
+    """
     stack: list[str] = []
     for i, char in enumerate(text):
         node = nodes[i]
@@ -227,7 +251,12 @@ def _open_brackets(text: str, nodes: Sequence[str]) -> str:
 
 
 def _missing_closers(text: str, nodes: Sequence[str]) -> str:
-    """Return what closes the brackets still open at the end of ``text``."""
+    """Return what closes the brackets still open at the end of ``text``.
+
+    Args:
+        text: Source code text to inspect.
+        nodes: Per-character ``syntax node`` labels for ``text``.
+    """
     # A cut also leaves a statement unfinished, and a block needs its statements to end.
     return _open_brackets(text, nodes).replace("}", ";}")
 
@@ -237,6 +266,11 @@ def _error_chars(text: str, limit: int, language: str) -> int:
 
     A node that the parser had to make up (a missing token) counts as one character more.
     A parse with no error gives 0.
+
+    Args:
+        text: Source code text to parse.
+        limit: Character offset bound for counting error spans.
+        language: Programming language key in :data:`GRAMMARS`.
     """
     root = _parser(language).parse(_encode(text)).root_node
     if not root.has_error:
@@ -260,6 +294,11 @@ def _endings(text: str, nodes: Sequence[str], language: str) -> list[str]:
     open after that start, with and without a ``;`` before each ``}``. In
     :data:`END_KEYWORD_LANGUAGES`, a block closes with ``end`` and not with a bracket. So
     there, endings also add up to ``MAX_END_KEYWORDS`` of them, before or after the brackets.
+
+    Args:
+        text: Truncated source code text.
+        nodes: Per-character ``syntax node`` labels for ``text``.
+        language: Programming language key in :data:`GRAMMARS`.
     """
     out: set[str] = set()
     for start in _STARTS:
@@ -282,6 +321,10 @@ def parse_labels(text: str, language: str) -> tuple[list[str], list[str]]:
     ``text``. The ending is the one of :func:`_endings` that leaves the fewest characters
     of ``text`` in error nodes, and the shortest of those. If no ending lowers that count,
     the ending closes the open brackets as the first parse reads them.
+
+    Args:
+        text: Source code text to label.
+        language: Programming language key in :data:`GRAMMARS`.
     """
     nodes, constructs = _paint(text, language)
     errors = _error_chars(text, len(text), language)
@@ -299,11 +342,20 @@ def parse_labels(text: str, language: str) -> tuple[list[str], list[str]]:
 
 
 def _gap_kind(char: str) -> str:
-    """Return the ``syntax node`` label of a character that no tree leaf covers."""
+    """Return the ``syntax node`` label of a character that no tree leaf covers.
+
+    Args:
+        char: Single character not covered by a tree leaf.
+    """
     return WHITESPACE if char.isspace() else OTHER
 
 
 def _depth_label(depth: int) -> str:
+    """Format ``depth`` as a label capped at ``MAX_DEPTH``.
+
+    Args:
+        depth: Integer nesting or indentation depth.
+    """
     return f"{MAX_DEPTH}+" if depth >= MAX_DEPTH else str(depth)
 
 
@@ -312,6 +364,11 @@ def bracket_depths(text: str, nodes: Sequence[str], kinds: str = "([{") -> list[
 
     ``nodes`` holds the characters' ``syntax node`` labels. So a bracket in a string or
     a comment doesn't count. A closing bracket with no opening bracket leaves the depth at 0.
+
+    Args:
+        text: Source code text to scan.
+        nodes: Per-character ``syntax node`` labels for ``text``.
+        kinds: Opening bracket characters to track.
     """
     openers, closers = set(kinds), {CLOSER[k] for k in kinds}
     out, depth = [], 0
@@ -325,21 +382,12 @@ def bracket_depths(text: str, nodes: Sequence[str], kinds: str = "([{") -> list[
     return out
 
 
-def _indent_unit(widths: Sequence[int]) -> int:
-    """Return the columns of one level: the most frequent step between indented lines.
-
-    Lines' first indents can mislead. A `` * `` comment line has one space, and is not a
-    level. So this takes the step that the lines repeat most. ``DEFAULT_INDENT`` if there
-    is no step.
-    """
-    steps = Counter(
-        widths[i + 1] - widths[i] for i in range(len(widths) - 1) if widths[i + 1] > widths[i]
-    )
-    return steps.most_common()[0][0] if steps else DEFAULT_INDENT
-
-
 def indent_depths(text: str) -> list[str]:
-    """Return each character's ``indent depth`` label, from its line's leading whitespace."""
+    """Return each character's ``indent depth`` label, from its line's leading whitespace.
+
+    Args:
+        text: Source code text to label by indentation.
+    """
     lines = text.splitlines(keepends=True)
     tabbed = [len(line) - len(line.lstrip(" \t")) for line in lines]
     blank = [not line.strip() for line in lines]
@@ -355,13 +403,6 @@ def indent_depths(text: str) -> list[str]:
     return out
 
 
-def _runs(labels: Sequence[str]) -> list[Span]:
-    """Join neighbouring characters of one label into spans."""
-    lengths = [(label, len(list(run))) for label, run in groupby(labels)]
-    ends = list(accumulate(n for _, n in lengths))
-    return [Span(ends[i] - n, ends[i], label) for i, (label, n) in enumerate(lengths)]
-
-
 @dataclass(frozen=True)
 class SyntaxTagger:
     """Label a document's characters with ``read``, for documents that have a grammar."""
@@ -370,7 +411,12 @@ class SyntaxTagger:
     read: Callable[[int, str], list[Span]]
 
     def spans(self, doc: int, text: str) -> list[Span]:
-        """The document's spans in this label set. A document without a grammar has none."""
+        """The document's spans in this label set. A document without a grammar has none.
+
+        Args:
+            doc: Document index in the corpus.
+            text: Document source text to label.
+        """
         return self.read(doc, text)
 
 
@@ -379,21 +425,43 @@ def syntax_taggers(languages: Sequence[str | None]) -> list[SyntaxTagger]:
 
     The taggers share one parse of each document. ``languages`` holds one value per
     document, or ``None``. A document with a language outside :data:`GRAMMARS` has no spans.
+
+    Args:
+        languages: Sequence holding each document's language, or ``None``.
     """
 
     @cache
     def parsed(doc: int, text: str) -> tuple[list[str], list[str]] | None:
+        """Parse and label ``text`` for ``doc`` if supported.
+
+        Args:
+            doc: Document index into ``languages``.
+            text: Document source text to parse.
+        """
         language = languages[doc]
         return parse_labels(text, language) if language in GRAMMARS else None
 
     def tagger(name: str, labels: Callable[[str, list[str], list[str]], Sequence[str]]):
+        """Build a :class:`SyntaxTagger` for one label set.
+
+        Args:
+            name: Label set name for the tagger.
+            labels: Callable mapping text and parse labels to character labels.
+        """
+
         def read(doc: int, text: str) -> list[Span]:
+            """Return spans for ``doc`` and ``text``.
+
+            Args:
+                doc: Document index into ``languages``.
+                text: Document source text to label.
+            """
             found = parsed(doc, text)
             return [] if found is None else _runs(labels(text, *found))
 
         return SyntaxTagger(name, read)
 
-    return [
+    return [  # All five taggers share one cached parse per document.
         tagger(SYNTAX_NODE, lambda _, nodes, __: nodes),
         tagger(BRACKET_DEPTH, lambda text, nodes, _: bracket_depths(text, nodes)),
         tagger(ROUND_DEPTH, lambda text, nodes, _: bracket_depths(text, nodes, "(")),

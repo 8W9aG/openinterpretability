@@ -17,6 +17,7 @@ Thank you for helping. This file is the short map. The detail is in the pages it
 - A PR that the maintainer opens from a branch of this repository also merges automatically when CI passes.
 - A PR that changes anything else waits for a maintainer.
 - Run `make check` before you push. If you change code, also run `make lint test`, and `make vale` for comments and docstrings.
+- Sign commits with your SSH signing key so GitHub marks them "Verified" ([Signing commits and tags](docs/development.md#signing-commits-and-tags)).
 - A change to the decision rule bumps `PROTOCOL_VERSION` ([docs/PROTOCOL.md](docs/PROTOCOL.md) §6). Mark the TODO item **(protocol)** and say so in the PR.
 - For a change that a user or contributor will notice, add a changelog fragment in [changelog.d/](changelog.d/README.md). Don't edit `CHANGELOG.md` itself: each release gathers the fragments into it.
 - The [PR template](.github/pull_request_template.md) has the checklist for an experiment.

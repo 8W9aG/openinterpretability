@@ -10,6 +10,7 @@ date-released: '2026-11-06'
 version: '1.0'
 url: https://open-interpretability.com/research/syntax-positive-controls/index.html
 repository-code: https://github.com/8W9aG/openinterpretability
+license: CC-BY-4.0
 identifiers:
 - type: other
   value: sha256:db419259d6a729ce5995b7f704297d0eab744473056228ed866a2cd4e4fd8898

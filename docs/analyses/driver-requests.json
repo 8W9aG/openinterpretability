@@ -1,0 +1,212 @@
+{
+  "transcripts": 13,
+  "calls": 403,
+  "failed": 21,
+  "retries": 0,
+  "tokens": 23632616,
+  "commands": [
+    {
+      "key": "uv run open-interpretability measure",
+      "calls": 82,
+      "failed": 7,
+      "retries": 0
+    },
+    {
+      "key": "uv run pytest tests/test_head_audit.py::test_review_check_probes_shows_tokens_and_repeats",
+      "calls": 3,
+      "failed": 3,
+      "retries": 0
+    },
+    {
+      "key": "Read",
+      "calls": 62,
+      "failed": 2,
+      "retries": 0
+    },
+    {
+      "key": "Grep",
+      "calls": 23,
+      "failed": 1,
+      "retries": 0
+    },
+    {
+      "key": "Write",
+      "calls": 36,
+      "failed": 1,
+      "retries": 0
+    },
+    {
+      "key": "gh pr edit 9671",
+      "calls": 2,
+      "failed": 1,
+      "retries": 0
+    },
+    {
+      "key": "ls /private/var/folders/3k/b7x93h7s47ddr3wssm2h1gh80000gn/T/pytest-of-sackfield/pytest-193863/test_review_check_probes_shows0",
+      "calls": 1,
+      "failed": 1,
+      "retries": 0
+    },
+    {
+      "key": "make lint test",
+      "calls": 1,
+      "failed": 1,
+      "retries": 0
+    },
+    {
+      "key": "make test",
+      "calls": 1,
+      "failed": 1,
+      "retries": 0
+    },
+    {
+      "key": "sleep 60",
+      "calls": 1,
+      "failed": 1,
+      "retries": 0
+    }
+  ],
+  "files": [
+    {
+      "path": "exchange/*/review.check.prompt.md",
+      "transcripts": 4,
+      "reads": 10,
+      "chars": 165008
+    },
+    {
+      "path": "exchange/*/ev.prompt.md",
+      "transcripts": 4,
+      "reads": 4,
+      "chars": 134087
+    },
+    {
+      "path": "exchange/*/mock/round-1.prompt.md",
+      "transcripts": 3,
+      "reads": 3,
+      "chars": 51202
+    },
+    {
+      "path": "exchange/*/review.prompt.md",
+      "transcripts": 3,
+      "reads": 3,
+      "chars": 50874
+    },
+    {
+      "path": "exchange/*/review.probes.json",
+      "transcripts": 3,
+      "reads": 8,
+      "chars": 14705
+    },
+    {
+      "path": "exchange/*/mock/round-2.prompt.md",
+      "transcripts": 1,
+      "reads": 1,
+      "chars": 16593
+    },
+    {
+      "path": "exchange/*/ev.hypothesis.json",
+      "transcripts": 1,
+      "reads": 2,
+      "chars": 11907
+    },
+    {
+      "path": "logs/pytest-tmp/test_review_check_probes_shows0/review.check.prompt.md",
+      "transcripts": 1,
+      "reads": 1,
+      "chars": 11437
+    },
+    {
+      "path": "tests/test_head_audit.py",
+      "transcripts": 1,
+      "reads": 3,
+      "chars": 7439
+    },
+    {
+      "path": "wiki/experiments/Qwen--Qwen2.5-0.5B/L15/N3455-positive/20261207T154711Z.md",
+      "transcripts": 1,
+      "reads": 1,
+      "chars": 5314
+    }
+  ],
+  "tools": [
+    {
+      "tool": "Bash",
+      "calls": 243,
+      "tokens": 12171973,
+      "seconds": 1391.2
+    },
+    {
+      "tool": "Read",
+      "calls": 62,
+      "tokens": 3369015,
+      "seconds": 14.7
+    },
+    {
+      "tool": "Write",
+      "calls": 36,
+      "tokens": 2325748,
+      "seconds": 6.2
+    },
+    {
+      "tool": "Grep",
+      "calls": 23,
+      "tokens": 1383209,
+      "seconds": 6.0
+    },
+    {
+      "tool": "SendMessage",
+      "calls": 20,
+      "tokens": 591034,
+      "seconds": 0.2
+    },
+    {
+      "tool": "Agent",
+      "calls": 10,
+      "tokens": 468654,
+      "seconds": 617.2
+    },
+    {
+      "tool": "Glob",
+      "calls": 5,
+      "tokens": 201671,
+      "seconds": 1.6
+    },
+    {
+      "tool": "Edit",
+      "calls": 2,
+      "tokens": 105052,
+      "seconds": 0.0
+    },
+    {
+      "tool": "TaskStop",
+      "calls": 1,
+      "tokens": 36626,
+      "seconds": 0.0
+    },
+    {
+      "tool": "Monitor",
+      "calls": 1,
+      "tokens": 35853,
+      "seconds": 0.0
+    }
+  ],
+  "draws": [
+    {
+      "draw": "explore",
+      "transcripts": 8,
+      "calls": 283,
+      "failed": 13,
+      "retries": 0,
+      "tokens": 15323566
+    },
+    {
+      "draw": "revise",
+      "transcripts": 5,
+      "calls": 120,
+      "failed": 8,
+      "retries": 0,
+      "tokens": 8309050
+    }
+  ],
+  "strays": []
+}

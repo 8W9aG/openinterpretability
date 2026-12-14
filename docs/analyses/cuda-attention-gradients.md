@@ -2,7 +2,7 @@
 
 Run on 2026-12-03 for #8777, with `scripts/attention_grad_check.py`. #8774 found that SDPA's fused CUDA kernels give wrong gradients for pythia-70m, and 0.6.6 fixed it: gradient passes now use SDPA's math kernel on CUDA. This page finds out which other models have the problem, and which stored records have numbers from the wrong gradients.
 
-**Result.** The problem is in pythia-70m only. Its fused-kernel gradients differ from the math kernel's by 32% to 124% at every layer below the last. GPT-2's and the two Qwen models' differ by at most 0.06%, which is float32 rounding. 405 stored pythia-70m experiment records have fields made from the wrong gradients, but no verdict uses those fields. No stored explanation record of pythia-70m came from CUDA. #8790 decides what to do with the 405 records.
+**Result.** The problem is in pythia-70m only. Its fused-kernel gradients differ from the math kernel's by 32% to 124% at every layer below the last. GPT-2's and the two Qwen models' differ by at most 0.06%, which is float32 rounding. 405 stored pythia-70m experiment records have fields made from the wrong gradients, but no verdict uses those fields. No stored explanation record of pythia-70m came from CUDA. #8790 measured both fields of the 405 records again on the CPU and wrote the new values into the records (*The records rewritten*).
 
 ## Method
 
@@ -52,8 +52,23 @@ The four explanation records made on CUDA before 0.6.6 are two GPT-2 and two Qwe
 
 8 of the 10 records change by more than float32 rounding can explain. In each, the ablation agreement moves by more than 0.05 or the mean distance by more than 10%. Or the converged examples or the top token change. The two layer-0 neurons show the error clearly. Their attributions agree with single-token ablation almost exactly on the CPU (ρ ≈ 1.0), but only at ρ ≈ 0.6 in the stored records. The CPU and CUDA forward passes also differ by float32 rounding. So a small change, such as L1/N1013's, doesn't prove the kernel error by itself.
 
+### The records rewritten
+
+The maintainer chose to fix the records in place (#8790). `scripts/attention_grad_check.py rewrite` measured each listed field again on an Apple M1 Max CPU, at each record's model revision and dtype, as the audit measures it:
+
+- `input_attribution`: integrated gradients at the first five top examples, with the record's first-token floor.
+- `wiring`: activation wiring over the counterfactuals' base prompts and the probes that the claim predicted active, at the policy's activation threshold times `max_activation`.
+
+Only these two fields changed in each record. The script signed the 343 signed records again. `open-interpretability check` allowed this one exception to write-once while the rewrite merged (#9102). It no longer allows it, so each of these records is write-once again (#9127).
+
+| Field | Records | Changed beyond rounding | Agreement moved > 0.05 | Mean distance moved > 10% | Converged examples changed | Top token changed |
+| --- | --- | --- | --- | --- | --- | --- |
+| `input_attribution` | 269 | 201 | 146 | 108 | 94 | 70 |
+
+`wiring` hardly changed. In all 326 records, the strongest upstream and downstream neuron stayed the same. Upstream weights moved by 1.6% at most. The upstream reading takes the gradient at the unit's own layer input. In pythia-70m, attention and the MLP read the same residual stream in parallel, so that gradient does not go back through attention. The downstream readings use no gradient.
+
 ## Limits
 
 - Two batches of short texts, and one loss. The fused kernels choose by shape, so other lengths could use another kernel. The two Qwen models' and GPT-2's gaps are small with and without a mask.
 - One GPU and one torch version. A different GPU or torch version can choose other kernels.
-- The recomputation covers `input_attribution` only, in 10 of 269 records. `wiring` uses the same kind of gradient through the same attention layers.
+- The first recomputation covered `input_attribution` only, in 10 of 269 records. The rewrite (#8790) covers both fields in all 405 records. It shows that `wiring` takes no gradient through attention, so the kernel error hardly touched it.

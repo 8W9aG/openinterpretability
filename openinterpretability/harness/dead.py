@@ -61,18 +61,35 @@ class DeadProof:
 
 
 def _activation(runner: NeuronHookRunner) -> str | None:
+    """Return the model's configured MLP activation name, or ``None``.
+
+    Args:
+        runner: Hook runner holding the target model and its configuration.
+    """
     config = getattr(runner.model, "config", None)
     name = getattr(config, "activation_function", None) or getattr(config, "hidden_act", None)
     return name if isinstance(name, str) else None
 
 
 def _is_rms(norm: nn.Module) -> bool:
-    """An RMSNorm that scales by ``weight`` (Gemma's scales by ``1 + weight``: not this)."""
+    """Return whether ``norm`` is an RMSNorm that scales by ``weight``.
+
+    Gemma's RMSNorm scales by ``1 + weight``, so this function returns False for it.
+
+    Args:
+        norm: Normalization module before the MLP.
+    """
     name = type(norm).__name__
     return name.endswith("RMSNorm") and not name.startswith("Gemma")
 
 
 def _reads(runner: NeuronHookRunner, layer: int) -> dict[str, nn.Module]:
+    """Return the MLP input projection modules for ``layer``, keyed by role.
+
+    Args:
+        runner: Hook runner holding the transformer blocks.
+        layer: Zero-based transformer layer index.
+    """
     block = runner.layers[layer]
     for paths in MLP_READ_PATHS:
         modules = {c: _try_path(block, p) for c, p in paths.items()}
@@ -82,7 +99,13 @@ def _reads(runner: NeuronHookRunner, layer: int) -> dict[str, nn.Module]:
 
 
 def _range(norm: nn.Module, proj: nn.Module, neuron: int) -> tuple[float, float] | None:
-    """``(c, R)``: the pre-activation lies in ``(c − R, c + R)`` for every input."""
+    """Return ``(c, R)`` such that pre-activation lies in ``(c − R, c + R)``.
+
+    Args:
+        norm: Normalization module before the MLP.
+        proj: Input projection module that feeds the MLP activation.
+        neuron: Zero-based neuron index inside ``proj``.
+    """
     w = _matrix(proj)[neuron].double().cpu()
     with loaded(proj), loaded(norm):  # streamed: the weights are real only inside this block
         bias = getattr(proj, "bias", None)
@@ -100,7 +123,12 @@ def _range(norm: nn.Module, proj: nn.Module, neuron: int) -> tuple[float, float]
 
 
 def prove_dead(runner: NeuronHookRunner, ident: NeuronIdentifier) -> DeadProof:
-    """Check whether no input can make ``ident``'s pole fire."""
+    """Check whether no input can make ``ident``'s pole fire.
+
+    Args:
+        runner: Hook runner holding the target model.
+        ident: Neuron pole identifier specifying the layer, neuron, and pole.
+    """
     act, reads = _activation(runner), _reads(runner, ident.layer)
     norm = runner.mlp_norm(ident.layer)
     if set(reads) == {"in"}:
@@ -112,6 +140,7 @@ def prove_dead(runner: NeuronHookRunner, ident: NeuronIdentifier) -> DeadProof:
         if span is None:
             return DeadProof(False, None, f"no bound for the norm {type(norm).__name__}")
         c, r = span
+        # Add MARGIN * (|c| + r) so float64 rounding cannot falsely prove a borderline pole dead.
         bound = (c + r if ident.pole == "positive" else r - c) + MARGIN * (abs(c) + r)
         return DeadProof(bound <= 0, bound, f"pre-activation in ({c - r:.4g}, {c + r:.4g})")
     if set(reads) == {"gate", "up"}:
@@ -130,11 +159,15 @@ FLOOR_TOLERANCE = 0.01
 
 
 def negative_pole_ceiling(runner: NeuronHookRunner, layer: int) -> float | None:
-    """The largest strength that a negative pole of ``layer`` can have, or None.
+    """Return the largest strength that a negative pole of ``layer`` can have, or ``None``.
 
     In an ungated MLP the negative pole is ``−f(h)``, so it can't exceed ``−min f``.
     For GELU that is about 0.170, and for ReLU it is 0. A gated MLP multiplies two
     reads, so its poles have no such ceiling (#4581).
+
+    Args:
+        runner: Hook runner holding the target model.
+        layer: Zero-based transformer layer index.
     """
     from transformers.activations import ACT2FN
 

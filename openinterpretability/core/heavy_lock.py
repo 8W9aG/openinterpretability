@@ -78,6 +78,11 @@ def _acquire() -> TextIO:
 
 
 def _release(handle: TextIO) -> None:
+    """Clear the held marker and close the lock file so the OS releases it.
+
+    Args:
+        handle: Open lock file handle returned by :func:`_acquire`.
+    """
     os.environ.pop(HELD_ENV, None)
     handle.close()  # closing the file releases the flock
 
@@ -108,7 +113,11 @@ def heavy_job() -> Iterator[None]:
 
 
 def main(argv: list[str]) -> int:
-    """Run ``argv`` as a command under the lock, and return its exit code."""
+    """Run ``argv`` as a command under the lock, and return its exit code.
+
+    Args:
+        argv: Command and arguments to run while holding the heavy lock.
+    """
     if not argv:
         print(
             "usage: python -m openinterpretability.core.heavy_lock <command> [args …]",

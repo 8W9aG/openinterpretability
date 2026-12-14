@@ -32,7 +32,11 @@ EXPORT_DIR = Path("data") / "neuronpedia" / "v1"
 
 
 def neuronpedia_model(model_name: str) -> str | None:
-    """Neuronpedia's id for ``model_name``, from its dictionary presets; ``None`` if unknown."""
+    """Neuronpedia's id for ``model_name`` from its dictionary presets, or ``None`` if unknown.
+
+    Args:
+        model_name: The repository's model name to look up.
+    """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
     for spec in DICTIONARIES.values():
@@ -42,7 +46,11 @@ def neuronpedia_model(model_name: str) -> str | None:
 
 
 def source_of(ident) -> str | None:
-    """The Neuronpedia source (``<layer>-<set>``) for ``ident``; ``None`` if not exported."""
+    """The Neuronpedia source (``<layer>-<set>``) for ``ident``, or ``None`` if not exported.
+
+    Args:
+        ident: The unit identifier from an audit submission.
+    """
     from openinterpretability.harness.dictionaries import DICTIONARIES
 
     if ident.kind == "dictionary_feature":
@@ -55,7 +63,12 @@ def source_of(ident) -> str | None:
 
 
 def export_row(experiment: Experiment, repo_url: str) -> dict | None:
-    """The experiment as one Neuronpedia explanation row; ``None`` if it is not exported."""
+    """The experiment as one Neuronpedia explanation row, or ``None`` if it is not exported.
+
+    Args:
+        experiment: The site-tree experiment to format.
+        repo_url: Base GitHub repository URL for linking to the signed record file.
+    """
     record = experiment.record
     ident = record.submission.identifier
     model, source = neuronpedia_model(ident.model_name), source_of(ident)
@@ -79,7 +92,11 @@ def export_row(experiment: Experiment, repo_url: str) -> dict | None:
 
 
 def exported(experiments: Sequence[Experiment]) -> list[Experiment]:
-    """The lead experiment of each VERIFIED standing, in a fixed order."""
+    """The lead experiment of each VERIFIED standing, in a fixed order.
+
+    Args:
+        experiments: Site-tree experiments to filter and sort.
+    """
     leads = {
         id(e): e
         for e in experiments
@@ -89,10 +106,15 @@ def exported(experiments: Sequence[Experiment]) -> list[Experiment]:
 
 
 def export_neuronpedia(experiments: Sequence[Experiment], output_dir: Path, repo_url: str) -> int:
-    """Write the export under ``output_dir``; return how many rows it holds.
+    """Write the Neuronpedia export under ``output_dir`` and return how many rows it holds.
 
     The files are byte-for-byte the same for the same records: the gzip header has no
     time, and rows are sorted.
+
+    Args:
+        experiments: Site-tree experiments to select VERIFIED leads from.
+        output_dir: Site root directory under which ``data/neuronpedia/`` files are written.
+        repo_url: Base GitHub repository URL for each row's record link.
     """
     by_source: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for experiment in exported(experiments):

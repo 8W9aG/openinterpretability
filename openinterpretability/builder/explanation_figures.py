@@ -52,6 +52,13 @@ class Drawn:
 
 
 def _figure(title: str, subtitle: str, alt: str) -> Figure:
+    """Create a styled SVG figure with shared hatch definitions and CSS rules.
+
+    Args:
+        title: Main heading displayed at the top of the figure.
+        subtitle: Explanatory line displayed below ``title``.
+        alt: Accessible text description of the figure.
+    """
     fig = Figure([title], [subtitle], alt)
     fig.marks.append(DEFS)
     fig.motion = EXTRA
@@ -59,6 +66,14 @@ def _figure(title: str, subtitle: str, alt: str) -> Figure:
 
 
 def _finish(name: str, fig: Figure, table: list[list[str]], moves: bool = False) -> Drawn:
+    """Render ``fig`` to SVG, plus a static copy when ``moves`` is true.
+
+    Args:
+        name: Short file stem used for ``fig-<name>.svg``.
+        fig: Populated figure object ready to render.
+        table: Accessible data table with the header row first.
+        moves: Whether to also render a non-animated static frame.
+    """
     title = fig.alt.split(".")[0]
     svg = fig.render()
     static = None
@@ -68,12 +83,21 @@ def _finish(name: str, fig: Figure, table: list[list[str]], moves: bool = False)
     return Drawn(name, title, svg, fig.alt, table, static)
 
 
-def _marker(fig: Figure, x: float, y: float, status: str, cls: str = "fc1") -> None:
+def _marker(fig: Figure, x: float, y: float, status: str, css_class: str = "fc1") -> None:
+    """Draw the status marker shape at ``(x, y)`` so colour is not needed.
+
+    Args:
+        fig: Target figure receiving the marker mark.
+        x: Horizontal centre of the marker, in pixels.
+        y: Vertical centre of the marker, in pixels.
+        status: Verdict status string that selects the marker shape.
+        css_class: CSS fill class for filled marker shapes.
+    """
     shape = MARKERS.get(status)
     if shape == "circle":
-        fig.dot(x, y, 5, cls)
+        fig.dot(x, y, 5, css_class)
     elif shape == "triangle":
-        fig.path([(x, y - 6), (x + 5.5, y + 4), (x - 5.5, y + 4)], cls, close=True)
+        fig.path([(x, y - 6), (x + 5.5, y + 4), (x - 5.5, y + 4)], css_class, close=True)
     elif shape == "square":
         fig.marks.append(
             f'<rect class="outline" x="{x - 4:.1f}" y="{y - 4:.1f}" width="8" height="8"/>'
@@ -83,7 +107,12 @@ def _marker(fig: Figure, x: float, y: float, status: str, cls: str = "fc1") -> N
 
 
 def figures(data, answer: str = "answer") -> list[Drawn]:
-    """Every figure that ``data`` (``ExplanationFigures``) can draw, in page order."""
+    """Every figure that ``data`` (``ExplanationFigures``) can draw, in page order.
+
+    Args:
+        data: Explanation figure data carrying tokens, units, edges, and scores.
+        answer: Target answer token text displayed in the attribution graph.
+    """
     out = [
         graph(data, answer),
         waterfall(data),
@@ -97,7 +126,13 @@ def figures(data, answer: str = "answer") -> list[Drawn]:
 
 
 def with_run(data, run, answer: str = "answer") -> list[Drawn]:
-    """:func:`figures`, with the coverage figure showing the run's shares when there was one."""
+    """:func:`figures`, with the coverage figure showing the run's shares when there was one.
+
+    Args:
+        data: Explanation figure data for the prompt.
+        run: Optional explanation run record providing per-draw explained shares.
+        answer: Target answer token text displayed in the attribution graph.
+    """
     out = figures(data, answer)
     if run is not None and run.shares:
         out[2] = coverage(data, run.shares)
@@ -105,7 +140,12 @@ def with_run(data, run, answer: str = "answer") -> list[Drawn]:
 
 
 def graph(data, answer: str = "answer") -> Drawn:
-    """Figure 1: the tokens, the top units by layer and the edges, built layer by layer."""
+    """Figure 1: the tokens, the top units by layer and the edges, built layer by layer.
+
+    Args:
+        data: Explanation figure data carrying tokens, units, and traced edges.
+        answer: Target answer token text drawn on the right edge.
+    """
     fig = _figure(
         "How the answer is built, layer by layer",
         "Top units by layer. Edge width is weight; a dashed edge pushes the answer down.",
@@ -121,6 +161,7 @@ def graph(data, answer: str = "answer") -> Drawn:
     for k, la in enumerate(layers):
         cls = f"layer{k}"
         fig.motion += reveal(cls, 80 * k / len(layers), CYCLE)
+        # Cap edges at 40 so dense graphs stay legible in the static SVG.
         for e in data.edges[:40]:
             a, b = pos.get(e["source"]), pos.get(e["target"])
             if a and b and layer_of[e["target"]] == la:
@@ -144,7 +185,12 @@ def graph(data, answer: str = "answer") -> Drawn:
 
 
 def _places(data, top: float):
-    """The layers, each unit's (x, y) in its layer's column, and the body's top and height."""
+    """The layers, each unit's (x, y) in its layer's column, and the body's top and height.
+
+    Args:
+        data: Explanation figure data containing the top units and their layers.
+        top: Starting y-coordinate of the graph body, in pixels.
+    """
     layers = sorted({u.layer for u in data.units})
     height = max(220, 26 * max(sum(u.layer == la for u in data.units) for la in layers))
     left, right = 120, WIDTH - 110
@@ -157,17 +203,30 @@ def _places(data, top: float):
     return layers, pos, top, height
 
 
-def _node(fig: Figure, at: tuple[float, float], unit, cls: str, above: bool) -> None:
-    """A unit's marker and short label. Neighbouring columns alternate, so labels don't collide."""
+def _node(fig: Figure, at: tuple[float, float], unit, css_class: str, above: bool) -> None:
+    """A unit's marker and short label. Neighbouring columns alternate, so labels don't collide.
+
+    Args:
+        fig: Target figure receiving the node group.
+        at: ``(x, y)`` position of the unit marker, in pixels.
+        unit: Top unit object carrying ``status`` and ``label``.
+        css_class: Layer animation CSS class applied to the node group.
+        above: Whether to place the text label above the marker instead of below.
+    """
     x, y = at
-    fig.marks.append(f'<g class="{cls}">')
+    fig.marks.append(f'<g class="{css_class}">')
     _marker(fig, x, y, unit.status)
     fig.text(x, y - 9 if above else y + 17, unit.label.split("/")[1], "small", "middle")
     fig.marks.append("</g>")
 
 
 def _key(fig: Figure, y: float) -> None:
-    """The markers' key: each status's own shape, then its name."""
+    """The markers' key: each status's own shape, then its name.
+
+    Args:
+        fig: Target figure receiving the legend marks.
+        y: Baseline y-coordinate of the legend row, in pixels.
+    """
     x = 20.0
     for status, name in (
         ("VERIFIED", "VERIFIED"),
@@ -180,17 +239,30 @@ def _key(fig: Figure, y: float) -> None:
         x += 30 + 6.2 * len(name)
 
 
-def _edge(fig: Figure, a, b, weight: float, cls: str) -> None:
+def _edge(fig: Figure, a, b, weight: float, css_class: str) -> None:
+    """Draw a straight attribution edge from ``a`` to ``b``.
+
+    Args:
+        fig: Target figure receiving the SVG path.
+        a: Start ``(x, y)`` coordinates of the edge, in pixels.
+        b: End ``(x, y)`` coordinates of the edge, in pixels.
+        weight: Signed normalized weight that sets stroke width and dash style.
+        css_class: Layer animation CSS class applied to the edge path.
+    """
     width = 0.6 + 4 * min(1.0, abs(weight))
     style = "edge dashed" if weight < 0 else "edge"
     fig.marks.append(
-        f'<path class="{style} {cls}" stroke-width="{width:.1f}" '
+        f'<path class="{style} {css_class}" stroke-width="{width:.1f}" '
         f'd="M{a[0]:.1f} {a[1]:.1f}L{b[0]:.1f} {b[1]:.1f}"/>'
     )
 
 
 def waterfall(data) -> Drawn:
-    """Figure 2: the logit built up from the units' mean, unit by unit in rank order."""
+    """Figure 2: the logit built up from the units' mean, unit by unit in rank order.
+
+    Args:
+        data: Explanation figure data carrying ``logit``, ``net``, and ranked ``units``.
+    """
     rest = data.net - sum(u.attribution for u in data.units)
     start = data.logit - data.net
     rows = [(u.label, u.attribution, _kind(u)) for u in data.units] + [("the rest", rest, "rest")]
@@ -228,14 +300,25 @@ def waterfall(data) -> Drawn:
 
 
 def _kind(u) -> str:
+    """Return the waterfall fill category for unit ``u``.
+
+    Args:
+        u: Top unit object with ``explained`` and ``blocked`` flags.
+    """
     return "explained" if u.explained else "blocked" if u.blocked else "unstudied"
 
 
 def coverage(data, shares) -> Drawn | None:
-    """Figure 3: the explained units' coverage against random units; with a run, its shares."""
+    """Figure 3: the explained units' coverage against random units, plus run shares.
+
+    Args:
+        data: Explanation figure data with ``coverage`` and ``random_draws``.
+        shares: Optional per-draw explained shares from a run, or ``None``.
+    """
     if data.coverage is None:
         return None
     values = [data.coverage, *data.random_draws]
+    # Keep zero and a positive floor in range so the axis never collapses.
     low, high = min(values + [0.0]), max(values + [0.01])
     fig = _figure(
         "What the explained units bring back, against random ones",
@@ -271,6 +354,13 @@ def coverage(data, shares) -> Drawn | None:
 
 
 def _shares(fig: Figure, shares: list[float], table: list[list[str]]) -> None:
+    """Append a second panel showing the explained share before each draw of a run.
+
+    Args:
+        fig: Coverage figure to extend below its current bottom edge.
+        shares: Explained-share values measured before each draw in the run.
+        table: Accessible data table updated in place with draw rows.
+    """
     top = fig.bottom + 60
     panel = Panel(
         fig, (60, top, WIDTH - 100, 120), (0, max(1, len(shares) - 1)), (0, max(shares + [0.01]))
@@ -289,7 +379,11 @@ def _shares(fig: Figure, shares: list[float], table: list[list[str]]) -> None:
 
 
 def reading(data) -> Drawn | None:
-    """Figure 4: each top unit's strength at each token, with the value in each cell."""
+    """Figure 4: each top unit's strength at each token, with the value in each cell.
+
+    Args:
+        data: Explanation figure data carrying ``tokens`` and ``reading`` strengths.
+    """
     if not data.reading:
         return None
     labels, tokens = list(data.reading), data.tokens
@@ -300,6 +394,7 @@ def reading(data) -> Drawn | None:
         "prompt, as a shaded cell with the value written in it.",
     )
     left, top = 130, fig.body_top + 26
+    # Cap cell width at 80 px so short prompts do not stretch cells across the figure.
     cell = min(80.0, (WIDTH - left - 30) / len(tokens))
     for j, tok in enumerate(tokens):
         fig.text(left + cell * (j + 0.5), top - 8, repr(tok)[1:-1][:10], "small", "middle")
@@ -317,7 +412,16 @@ def reading(data) -> Drawn | None:
 
 
 def _cell(fig: Figure, x: float, y: float, width: float, value: float, peak: float) -> None:
-    """One shaded cell with its value in it; light text on a dark cell."""
+    """One shaded cell with its value in it; light text on a dark cell.
+
+    Args:
+        fig: Target figure receiving the cell rectangle and value text.
+        x: Left x-coordinate of the cell, in pixels.
+        y: Top y-coordinate of the cell, in pixels.
+        width: Cell width, in pixels.
+        value: Unit strength at this token.
+        peak: Unit's peak strength across the prompt, used to normalize shading.
+    """
     box = [(x, y), (x + width, y), (x + width, y + 20), (x, y + 20)]
     fig.shaded(box, "fc1 cell", 0.08 + 0.8 * value / peak)
     text = "oncell" if value / peak > 0.55 else "small"
@@ -325,7 +429,11 @@ def _cell(fig: Figure, x: float, y: float, width: float, value: float, peak: flo
 
 
 def ablation(data) -> Drawn | None:
-    """Figure 5: the answer's top tokens, before and after the explained units are ablated."""
+    """Figure 5: the answer's top tokens, before and after the explained units are ablated.
+
+    Args:
+        data: Explanation figure data carrying before-and-after token probabilities.
+    """
     if not data.ablation:
         return None
     fig = _figure(
@@ -356,7 +464,11 @@ def ablation(data) -> Drawn | None:
 
 
 def groups(data) -> Drawn:
-    """Figure 6: the superpositions, circuits and hubs, each with the top units it holds."""
+    """Figure 6: the superpositions, circuits and hubs, each with the top units it holds.
+
+    Args:
+        data: Explanation figure data carrying group metadata and member unit labels.
+    """
     fig = _figure(
         "The groups that hold the top units",
         "A superposition, circuit or hub, and its members among the top units.",

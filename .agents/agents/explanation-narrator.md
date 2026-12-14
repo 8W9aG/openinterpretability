@@ -3,7 +3,7 @@
 name: explanation-narrator
 description: "Narrator for one `open-interpretability explain --level long|paragraph` run with an `external/<name>` narrator model. Give it the path of the narrator prompt (exchange/Narrator.prompt.md). It reads the evidence in the prompt only, and writes the long form and the one-paragraph summary as JSON to the path the prompt names. Use instead of an API-key narrator when explaining answers from Claude Code."
 model: pro
-tools: [view_file, write_to_file]
+tools: [read_file, write_file]
 subagent: true
 mainAgent: false
 commandExecutionPolicy: sandbox

@@ -24,6 +24,11 @@ COLUMNS = ("doc", "window_start", "index", "token_id", "token", "strength", "con
 
 
 def _tsv(value) -> str:
+    """Escape backslashes, tabs and line breaks in ``value`` for one TSV field.
+
+    Args:
+        value: Field value to format as text.
+    """
     text = str(value)
     for raw, escaped in (("\\", "\\\\"), ("\t", "\\t"), ("\n", "\\n"), ("\r", "\\r")):
         text = text.replace(raw, escaped)
@@ -84,6 +89,26 @@ def activations(
     An audit of any neuron in the layer, with the same corpus options, stores that scan.
     Each token counts once, as in the audit's histogram. Use this rather than writing
     a scan loop: for example every occurrence of a token with --token ' the' --top 0.
+
+    Args:
+        model_name: Hugging Face model identifier.
+        layer: Zero-based MLP layer index.
+        neuron: Zero-based neuron index in ``layer``.
+        pole: Activation pole to inspect (``positive`` or ``negative``).
+        corpus: Corpus file path, or ``None`` for the built-in corpus.
+        max_tokens: Token budget for sampling the corpus, or ``0`` for all.
+        sample_seed: Random seed for corpus token sampling.
+        window_tokens: Window size for splitting long documents, or ``None``.
+        stride: Window step size when ``window_tokens`` is set.
+        top: Maximum strongest tokens to print, or ``0`` for all matches.
+        tokens: Exact token strings to filter for, or empty for all.
+        min_strength: Minimum pole strength threshold, or ``None``.
+        context: Number of left-context tokens to decode per row.
+        fmt: Output format (``tsv`` or ``jsonl``).
+        out: Output file path, or ``None`` for standard output.
+        use_scan_cache: Read from and write to the layer scan cache.
+        device: Compute device name.
+        dtype: Torch dtype string for model weights.
     """
     from openinterpretability.cli import _load_runner
     from openinterpretability.harness.scan import cut_pieces
@@ -125,6 +150,16 @@ class _Strengths:
 
 
 def _neuron_strengths(runner, pieces, layer: int, neuron: int, pole, cache) -> _Strengths:
+    """Scan ``pieces`` at ``layer`` and collect pole strengths for ``neuron``.
+
+    Args:
+        runner: Loaded model runner.
+        pieces: Tokenized corpus pieces to scan.
+        layer: Zero-based MLP layer index.
+        neuron: Zero-based neuron index in ``layer``.
+        pole: Activation pole to extract (``positive`` or ``negative``).
+        cache: Open layer scan cache, or ``None``.
+    """
     import torch
 
     from openinterpretability.harness.hooks import pole_strength
@@ -147,7 +182,15 @@ def _neuron_strengths(runner, pieces, layer: int, neuron: int, pole, cache) -> _
 
 
 def _select(scan: _Strengths, tokenizer, min_strength, tokens, top: int) -> torch.Tensor:
-    """The rows to print, after reporting the scan's size, peak and active count."""
+    """The rows to print, after reporting the scan's size, peak and active count.
+
+    Args:
+        scan: Collected per-token strengths across the scanned pieces.
+        tokenizer: Tokenizer that decodes token IDs when filtering ``tokens``.
+        min_strength: Minimum pole strength threshold, or ``None``.
+        tokens: Exact token strings to keep, or empty for all.
+        top: Maximum rows to return, or ``0`` for all matching rows.
+    """
     import torch
 
     ids_t, values = scan.ids, scan.values
@@ -172,6 +215,17 @@ def _select(scan: _Strengths, tokenizer, min_strength, tokens, top: int) -> torc
 
 
 def _format(scan: _Strengths, pieces, row: int, tokenizer, context, windowed, fmt) -> str:
+    """Format one scanned token row as TSV or JSONL.
+
+    Args:
+        scan: Collected per-token strengths across the scanned pieces.
+        pieces: Tokenized corpus pieces indexed by ``scan.piece_of``.
+        row: Row index into ``scan`` to format.
+        tokenizer: Tokenizer that decodes the token and its left context.
+        context: Maximum left-context tokens to decode.
+        windowed: Include the piece's window start offset instead of ``0``.
+        fmt: Output format (``tsv`` or ``jsonl``).
+    """
     ids_t, index = scan.ids, scan.index
     piece = pieces[scan.piece_of[row]]
     first = row - index[row]
@@ -199,6 +253,9 @@ def scan_cache(clear):
     Location: $OPENINTERPRETABILITY_SCAN_CACHE (\"off\" disables it), else
     $XDG_CACHE_HOME/openinterpretability/scans or ~/.cache/openinterpretability/scans.
     Size cap: $OPENINTERPRETABILITY_SCAN_CACHE_GB (default 40); least recently used go first.
+
+    Args:
+        clear: Delete every cached layer scan instead of listing them.
     """
     from openinterpretability.harness.layer_cache import LayerCache
 

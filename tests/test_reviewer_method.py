@@ -27,5 +27,12 @@ def test_the_method_keeps_the_checklist_rules():
     # One phrase from each part of the skill's checklist, so a careless edit can't drop one.
     rules = ("other senses", "Paraphrase holdouts", "first-token floor", "Long-context")
     rules += ("Jaccard", "trivial baselines", "Label by the hypothesis", "broad hypothesis")
+    rules += ("two-concept",)
     for rule in rules:
         assert rule in REVIEWER_METHOD
+
+
+def test_the_method_says_a_probe_is_scored_by_its_peak_over_the_whole_text():
+    # Protocol 0.11 (#9044): a hard negative with an active region anywhere is active.
+    assert "peak over all of its tokens" in REVIEWER_METHOD
+    assert "anywhere in its text" in REVIEWER_METHOD

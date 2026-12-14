@@ -14,6 +14,7 @@ drawn in proportion to an attribution-patching estimate, so they must not count 
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 import click
@@ -47,7 +48,11 @@ top_k_option = click.option(
 
 
 def open_scan_cache(enabled: bool):
-    """The default layer-scan cache, or ``None`` when ``enabled`` is false."""
+    """The default layer-scan cache, or ``None`` when ``enabled`` is false.
+
+    Args:
+        enabled: Whether to open and return the default layer-scan cache.
+    """
     from openinterpretability.harness.layer_cache import LayerCache
 
     return LayerCache.default() if enabled else None
@@ -64,12 +69,22 @@ selection_option = click.option(
 
 
 def selection(random_pick: bool, chosen: str | None) -> str:
-    """The ``provenance.selection`` of a scan."""
+    """The ``provenance.selection`` of a scan.
+
+    Args:
+        random_pick: Whether the unit was drawn at random with ``--random``.
+        chosen: Explicit ``--selection`` value for a non-random unit, or ``None``.
+    """
     return "random" if random_pick else chosen or "manual"
 
 
 def read_superposition(path: Path, unit: str):
-    """(unit, model, layer, profile) from a superposition's definition file."""
+    """(unit, model, layer, profile) from a superposition's definition file.
+
+    Args:
+        path: JSON file defining the superposition's model, layer, and profile.
+        unit: Value passed to ``--unit``; must stay at its default ``"neuron"``.
+    """
     from pydantic import ValidationError
 
     from openinterpretability.core.profiles import SuperpositionProfile
@@ -85,7 +100,16 @@ def read_superposition(path: Path, unit: str):
 
 
 def resolve_unit(unit, neuron, pole, head, feature, dictionary) -> str:
-    """The unit ``--unit`` names, or the one the other options imply."""
+    """The unit ``--unit`` names, or the one the other options imply.
+
+    Args:
+        unit: Explicit ``--unit`` choice, or ``None`` to infer it from the other options.
+        neuron: Neuron index from ``--neuron``, or ``None``.
+        pole: Pole side from ``--pole``, or ``None``.
+        head: Attention head index from ``--head``, or ``None``.
+        feature: Dictionary feature index from ``--feature``, or ``None``.
+        dictionary: Dictionary name from ``--dictionary``, or ``None``.
+    """
     if unit is None:
         unit = "head" if head is not None else "neuron"
         unit = "feature" if feature is not None or dictionary is not None else unit
@@ -106,7 +130,69 @@ inverse_option = click.option(
 )
 
 
-def check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, agent_model):
+def mock_review_options(command):
+    """Attach ``--mock-probes`` and ``--mock-reviewer-model`` options to ``command`` (#9212).
+
+    Args:
+        command: Click command function to decorate.
+
+    Returns:
+        The decorated Click command function.
+    """
+    from openinterpretability.cli import recorded_model_option
+
+    command = click.option(
+        "--mock-reviewer-model",
+        default=None,
+        callback=recorded_model_option,
+        help="Model of the mock reviewer that wrote --mock-probes (for example "
+        "external/claude-haiku-5-5). Recorded in provenance.costs.",
+    )(command)
+    path_type = click.Path(
+        exists=True, dir_okay=False, path_type=Path
+    )  # pragma: no mutate, equivalent: click treats dir_okay=None and False alike
+    return click.option(
+        "--mock-probes",
+        "mock_probes",
+        multiple=True,
+        type=path_type,
+        help="Mock-reviewer ProbeSet JSON from a pre-submission check (repeat per round). "
+        "Records usage only; never copied into the submission or shown to the real reviewer.",
+    )(command)
+
+
+def check_mock_review(
+    mock_probes: Sequence[Path],
+    mock_reviewer_model: str | None,
+    evidence_file: Path | None,
+) -> None:
+    """Reject invalid combinations of ``--mock-probes`` and ``--mock-reviewer-model`` (#9212).
+
+    Args:
+        mock_probes: Mock-reviewer probe files, or empty.
+        mock_reviewer_model: Recorded model name of the mock reviewer, or ``None``.
+        evidence_file: The ``--evidence`` file, or ``None``.
+
+    Raises:
+        click.UsageError: When only one mock-review option is set, or ``--evidence`` is absent.
+    """
+    if bool(mock_probes) != bool(mock_reviewer_model):
+        raise click.UsageError("--mock-probes and --mock-reviewer-model go together.")
+    if mock_probes and evidence_file is None:
+        raise click.UsageError(
+            "--mock-probes and --mock-reviewer-model need --evidence and --hypothesis."
+        )
+
+
+def check_steps(
+    evidence_file,
+    hypothesis_file,
+    evidence_out,
+    superseded_file,
+    agent_model,
+    mock_probes: Sequence[Path] = (),
+    mock_reviewer_model: str | None = None,
+):
     """Refuse options that don't go together, or apart, across the one- and two-step audits.
 
     Args:
@@ -115,6 +201,8 @@ def check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, a
         evidence_out: The ``--evidence-out`` file, or None.
         superseded_file: The ``--supersedes`` record, or None.
         agent_model: The ``--agent-model``, or None.
+        mock_probes: Optional mock-reviewer probe files from pre-submission rounds.
+        mock_reviewer_model: Optional recorded model name of the mock reviewer.
 
     Raises:
         click.UsageError: Two options that go together are apart, or two that don't are together.
@@ -131,6 +219,7 @@ def check_steps(evidence_file, hypothesis_file, evidence_out, superseded_file, a
         raise click.UsageError(
             "--agent-model is required with --hypothesis: name the model that wrote it."
         )
+    check_mock_review(mock_probes, mock_reviewer_model, evidence_file)
 
 
 def check_scan(evidence_file, model_name, stride, window_tokens) -> None:

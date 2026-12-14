@@ -380,3 +380,23 @@ def test_agreement_adds_up_over_claims(records):  # noqa: F811
         "claims": 2, "unanimous": 2, "pairs": 6, "pair_agreement": 1.0,
         "cross_model_pairs": 6, "cross_model_agreement": 1.0,
     }  # fmt: skip
+
+
+def test_a_pole_is_exhausted_by_its_last_three_counted_experiments(record):
+    """``Standing.exhausted`` reads the counted experiments oldest first (#8947)."""
+    from openinterpretability.planner_states import EXHAUST_AFTER, exhaustion
+
+    def pole(*statuses, aside=()):
+        recs = [experiment(record, idx=5, status=s, counts=(4, 6, 1, 4), hours=h)
+                for h, s in enumerate(statuses)]  # fmt: skip
+        errata = [erratum(records=[record_ref(recs[i])]) for i in aside]
+        (model,) = build_tree(recs, errata)
+        return model.layers[0].units[0].standings["positive"]
+
+    failed = ["NEEDS_REVISION", "REJECTED", "REJECTED"][:EXHAUST_AFTER]
+    assert pole("VERIFIED", *failed).exhausted == exhaustion(failed)
+    assert pole(*failed, "VERIFIED").exhausted is None  # the newest is VERIFIED
+    assert pole(*failed[1:]).exhausted is None  # one too few
+    # A set-aside experiment doesn't count, whatever its verdict.
+    assert pole(*failed, "VERIFIED", aside=[EXHAUST_AFTER]).exhausted == exhaustion(failed)
+    assert pole(*failed, aside=[0]).exhausted is None

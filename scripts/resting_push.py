@@ -22,6 +22,11 @@ class PushRecorder:
     recorder keeps its cosine with the gradient on b_out, which is Σδ over tokens, and the
     correlation over neurons between ā and the output's push. The movement
     is x̄·ΔW + Δb for one optimizer step, with x̄ the mean of the batch's MLP input.
+
+    Args:
+        model: A GPT-2 model whose transformer blocks provide the MLPs.
+        mlps: Explicit MLP modules to track when ``model`` is not GPT-2.
+        bins: Bin edges of ``h`` for splitting the spread term, or None.
     """
 
     def __init__(self, model, mlps: list[nn.Module] | None = None, bins=None) -> None:
@@ -42,13 +47,26 @@ class PushRecorder:
         self._reset()
 
     def _input_hook(self, i: int):
+        """Return a pre-hook that saves the batch mean MLP input for layer ``i``.
+
+        Args:
+            i: The MLP layer index.
+        """
+
         def hook(_module, args):
+            """Store the mean input across batch and sequence tokens.
+
+            Args:
+                _module: The hooked MLP module.
+                args: The positional forward inputs to the MLP.
+            """
             x = args[0].detach()
             self.inputs[i] = x.reshape(-1, x.shape[-1]).mean(0)
 
         return hook
 
     def _reset(self) -> None:
+        """Clear the current window accumulators and step count."""
         zeros = [torch.zeros_like(m.c_fc.bias, dtype=torch.float32) for m in self.mlps]
         self.window = {
             key: [z.clone() for z in zeros]
@@ -164,7 +182,12 @@ class PushRecorder:
         return layers
 
     def _push_row(self, i: int, w: dict) -> dict:
-        """Return one layer's push, its steadiness and how far it moved the rest."""
+        """Return one layer's push, its steadiness and how far it moved the rest.
+
+        Args:
+            i: The MLP layer index.
+            w: The CPU tensor accumulators for layer ``i``.
+        """
         n = self.steps
         mean = w["push"] / n
         rms = (w["push_sq"] / n).sqrt()
@@ -190,7 +213,12 @@ class PushRecorder:
         }
 
     def _source_row(self, i: int, w: dict) -> dict:
-        """Return one layer's terms of the push: the output's push, slope, spread and offset."""
+        """Return one layer's terms of the push: the output's push, slope, spread and offset.
+
+        Args:
+            i: The MLP layer index.
+            w: The CPU tensor accumulators for layer ``i``.
+        """
         n = self.steps
         return {
             "median_output_push": (w["output_push"] / n).median().item(),
@@ -207,7 +235,11 @@ class PushRecorder:
         }
 
     def _bins_row(self, i: int) -> dict:
-        """The spread term by bin of h: medians over neurons, and shares of neurons below 0."""
+        """The spread term by bin of h: medians over neurons, and shares of neurons below 0.
+
+        Args:
+            i: The MLP layer index.
+        """
         if self.bins is None or self.spread_bins[i] is None:
             return {}
         split = self.spread_bins[i].cpu() / self.steps

@@ -187,10 +187,10 @@ def test_proposer_and_reviewer_answer_files(flow, monkeypatch):
     costs = record.submission.provenance.costs
     stages = [s.stage for s in costs.stages]
     judged = ["judge", "judge"] if task.fuzzing else ["judge"]
-    assert stages == ["scan", "lenses", "input_attribution", "manifold", "proposer",
-                      "counterfactuals", "patchscope", "steering", "wiring", "heldout_windows",
-                      *judged, "remeasure", "scrubbing", "reviewer", "probe_measurement", "gates",
-                      "causal_metrics", "wiring"]  # fmt: skip
+    assert stages == ["scan", "lenses", "input_attribution", "manifold", "near_misses",
+                      "proposer", "counterfactuals", "patchscope", "steering", "wiring",
+                      "heldout_windows", *judged, "remeasure", "scrubbing", "reviewer",
+                      "probe_measurement", "gates", "causal_metrics", "wiring"]  # fmt: skip
     assert [c.agent for c in costs.llm_calls] == ["proposer", *judged, "reviewer"]
     assert all(c.external and c.prompt_chars for c in costs.llm_calls)
     assert scores.costs is None  # moved into the provenance
@@ -360,7 +360,10 @@ def test_audit_reuses_the_scan_of_an_unchanged_unit(flow, record, toy_runner, mo
     again = ScanEvidence.model_validate_json((flow.path / "again.json").read_text())
     # The same evidence and provenance, without the earlier experiment's costs.
     assert before.provenance.costs.stages
-    assert not again.provenance.costs.stages and not again.provenance.costs.llm_calls
+    # Only the near misses, which a record does not keep, are mined again (#9208).
+    assert [s.stage for s in again.provenance.costs.stages] == ["near_misses"]
+    assert not again.provenance.costs.llm_calls
+    assert again.near_misses == before.near_misses is not None
     assert again.provenance.model_copy(update={"costs": None}) == before.provenance.model_copy(
         update={"costs": None}
     )
@@ -536,8 +539,13 @@ def test_a_stop_on_a_chosen_unit_is_skipped_without_a_wiki(flow):
     assert not (flow.path / "wiki" / "stops").exists()
 
 
-def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record):
+def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record, monkeypatch):
     from openinterpretability.builder.wiki import archive_record
+
+    def no_repeat_check(*args, **kwargs):
+        raise AssertionError("a sister study's explanation is the sister's, by design (#8912)")
+
+    monkeypatch.setattr("openinterpretability.repeat_check.find_repeat", no_repeat_check)
 
     source = archive_record(record, flow.path / "wiki")  # Qwen, VERIFIED
     scan = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--corpus", "corpus.txt",
@@ -562,3 +570,63 @@ def test_a_sister_study_tests_the_verified_explanation_unchanged(flow, record):
     bad = archive_record(rejected, flow.path / "bad")
     result = CliRunner().invoke(cli, [str(a) for a in scan[:-1]] + [str(bad)])
     assert result.exit_code != 0 and "not a VERIFIED experiment" in result.output
+
+
+def test_the_written_prompt_states_the_line_and_the_active_share(flow):
+    from openinterpretability.core.schemas import ReviewPolicy
+
+    args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "ev.json"]
+    run(*args, "--corpus", "corpus.txt")
+    evidence = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
+    scale = max(e.max_activation for e in evidence.top_examples)
+    line = ReviewPolicy().activation_threshold
+    share = evidence.activation_histogram.share_at_least(line * scale)
+    prompt = (flow.path / "ev.prompt.md").read_text()
+    assert f"at least {line:g} × this unit's max ({line * scale:.4g} of {scale:.4g})" in prompt
+    assert f"The unit is at or above the line on {share:.1%} of the scan's tokens." in prompt
+    assert "Weak-band snippets" in prompt
+
+
+def test_the_evidence_holds_the_scans_weak_band_sample_and_the_prompt_shows_it(flow, monkeypatch):
+    from openinterpretability.core.schemas import ActivatingExample
+    from openinterpretability.harness import scan
+
+    sample = ActivatingExample(text="dog", tokens=["d", "og"], activations=[0.0, 0.1],
+                               max_activation=0.1, max_token_index=1)  # fmt: skip
+    seen = []
+
+    def weak_band_sample(top, tokenizer, examples, skip_first):
+        seen.append((top, examples, skip_first))
+        return [sample]
+
+    monkeypatch.setattr(scan, "weak_band_sample", weak_band_sample)
+    args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "ev.json"]
+    run(*args, "--corpus", "corpus.txt")
+    evidence = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
+    assert evidence.weak_band_examples == [sample]
+    ((_, examples, skip_first),) = seen
+    assert examples == evidence.top_examples
+    assert skip_first is bool(evidence.first_token_floor)
+    prompt = (flow.path / "ev.prompt.md").read_text()
+    assert "Weak-band sample (windows whose peak is from" in prompt
+    assert "d[[og]]" in prompt
+
+
+def test_the_evidence_holds_the_near_misses_and_the_prompt_shows_them(flow, monkeypatch):
+    from openinterpretability import near_misses
+    from openinterpretability.core.examples import NearMiss, NearMisses
+    from openinterpretability.core.schemas import ActivatingExample
+
+    example = ActivatingExample(text="dog", tokens=["d", "og"], activations=[0.0, 0.1],
+                                max_activation=0.1, max_token_index=1)  # fmt: skip
+    found = NearMisses(weak=[NearMiss(example=example, similarity=0.5)])
+    seen = []
+    monkeypatch.setattr(near_misses, "mine", lambda *args: seen.append(args) or found)
+    args = ["audit", "--model", "toy", "--layer", 1, "--neuron", 2, "--evidence-out", "ev.json"]
+    run(*args, "--corpus", "corpus.txt")
+    evidence = ScanEvidence.model_validate_json((flow.path / "ev.json").read_text())
+    assert evidence.near_misses == found
+    ((_, _, examples, texts),) = seen
+    assert examples == evidence.top_examples and texts == TEXTS
+    prompt = (flow.path / "ev.prompt.md").read_text()
+    assert "Near and weakly active" in prompt and "d[[og]]" in prompt

@@ -1,0 +1,145 @@
+{
+ "units": 600,
+ "probes": 14933,
+ "failed": 3960,
+ "claim": {
+  "n": 14933,
+  "positive": 5035,
+  "auroc": 0.9014,
+  "cutoff": 0.65,
+  "fold_cutoffs": [
+   0.65,
+   0.65,
+   0.65,
+   0.65,
+   0.65
+  ],
+  "held_out_balanced_accuracy": 0.8274
+ },
+ "claim_threshold": 0.65,
+ "lists": [
+  {
+   "list": "too_narrow",
+   "top": 1,
+   "units": 481,
+   "listed": 481,
+   "precision": 0.8524,
+   "random": 0.394,
+   "gain": 0.4584,
+   "gain_interval": [
+    0.4276,
+    0.4898
+   ]
+  },
+  {
+   "list": "too_narrow",
+   "top": 3,
+   "units": 481,
+   "listed": 1160,
+   "precision": 0.8164,
+   "random": 0.4235,
+   "gain": 0.3929,
+   "gain_interval": [
+    0.3683,
+    0.4182
+   ]
+  },
+  {
+   "list": "too_narrow",
+   "top": 5,
+   "units": 481,
+   "listed": 1573,
+   "precision": 0.8112,
+   "random": 0.4456,
+   "gain": 0.3656,
+   "gain_interval": [
+    0.3429,
+    0.3892
+   ]
+  },
+  {
+   "list": "too_narrow",
+   "top": 8,
+   "units": 481,
+   "listed": 1906,
+   "precision": 0.8111,
+   "random": 0.4672,
+   "gain": 0.3439,
+   "gain_interval": [
+    0.3222,
+    0.3664
+   ]
+  },
+  {
+   "list": "too_broad",
+   "top": 1,
+   "units": 493,
+   "listed": 493,
+   "precision": 0.6004,
+   "random": 0.1561,
+   "gain": 0.4443,
+   "gain_interval": [
+    0.4051,
+    0.4849
+   ]
+  },
+  {
+   "list": "too_broad",
+   "top": 3,
+   "units": 493,
+   "listed": 1161,
+   "precision": 0.5581,
+   "random": 0.1703,
+   "gain": 0.3878,
+   "gain_interval": [
+    0.3584,
+    0.4177
+   ]
+  },
+  {
+   "list": "too_broad",
+   "top": 5,
+   "units": 493,
+   "listed": 1562,
+   "precision": 0.5397,
+   "random": 0.1821,
+   "gain": 0.3575,
+   "gain_interval": [
+    0.3318,
+    0.385
+   ]
+  },
+  {
+   "list": "too_broad",
+   "top": 8,
+   "units": 493,
+   "listed": 1851,
+   "precision": 0.5057,
+   "random": 0.1893,
+   "gain": 0.3164,
+   "gain_interval": [
+    0.2913,
+    0.3433
+   ]
+  }
+ ],
+ "recall": {
+  "too_narrow": 0.5803,
+  "too_broad": 0.7222
+ },
+ "change": {
+  "n": 4370,
+  "positive": 3116,
+  "auroc": 0.8497,
+  "cutoff": 0.25,
+  "fold_cutoffs": [
+   0.25,
+   0.25,
+   0.25,
+   0.2,
+   0.2
+  ],
+  "held_out_balanced_accuracy": 0.774
+ },
+ "change_threshold": 0.25
+}

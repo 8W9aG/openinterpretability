@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import sys
 import time
-import types
 from pathlib import Path
 
 import click
@@ -25,188 +24,57 @@ sys.path.insert(0, str(Path(__file__).parent))
 from default_on_poles import (
     GPT2,
     load_split,
-    random_init_runner,
     read_mlp_inputs,
     write_row,
 )
-from resting_conditions import (
-    BATCH,
-    CONDITIONS,
-    N_HEAD,
-    PYTHIA_ROTARY_BASE,
-    PYTHIA_ROTARY_SHARE,
-    SGD_MOMENTUM,
-    TRAIN_WINDOW,
-    Condition,
-)
-from resting_modules import (
-    Activation,
-    centre_norms,
-    keeper,
-    offset_stats,
-    parallel_forward,
-    rotary_hook,
-    warmup,
-)
+from resting_conditions import BATCH, CONDITIONS
+from resting_modules import Activation, warmup
 from resting_push import PushRecorder
+from train_resting_helpers import (
+    PILE_GLOB,
+    _layer_stats,
+    accumulate,
+    build_model,
+    checkpoint_path,
+    evaluate,
+    make_optimizer,
+    sample_batch,
+    training_tokens,
+)
 
 from openinterpretability.cli import _load, resolve_device
-from openinterpretability.cli_evidence import read_corpus
 from openinterpretability.corpus import DEFAULT_SAMPLE_SEED, DEFAULT_SAMPLE_TOKENS
+from openinterpretability.harness.random_init import random_init_runner
 
-PILE_GLOB = "datasets--NeelNanda--pile-10k/snapshots/*/data/*.parquet"
+__all__ = [
+    "BATCH",
+    "CONDITIONS",
+    "EVAL_WINDOWS",
+    "GRADIENT_CLIP",
+    "PILE_GLOB",
+    "PUSH_BINS",
+    "TOKENIZER",
+    "Activation",
+    "PushRecorder",
+    "_layer_stats",
+    "accumulate",
+    "build_model",
+    "checkpoint_path",
+    "cli",
+    "evaluate",
+    "gpt2",
+    "make_optimizer",
+    "sample_batch",
+    "train",
+    "train_command",
+    "training_tokens",
+    "warmup",
+]
+
 TOKENIZER = "openai-community/gpt2"
 GRADIENT_CLIP = 1.0
 EVAL_WINDOWS = 128
 PUSH_BINS = (-1.5, -0.75, -0.25, 0.25, 0.75, 1.5)  # edges of h for --spread-bins
-
-
-def build_model(condition: Condition, vocab_size: int, seed: int):
-    """Return a small GPT-2 with the condition's dropout, width and activation."""
-    from transformers import GPT2Config, GPT2LMHeadModel
-
-    torch.manual_seed(seed)
-    config = GPT2Config(
-        vocab_size=vocab_size,
-        n_positions=condition.window,
-        n_layer=condition.n_layer,
-        n_embd=condition.n_embd,
-        n_head=N_HEAD,
-        n_inner=condition.n_embd * condition.mlp_ratio,
-        resid_pdrop=condition.dropout,
-        embd_pdrop=condition.dropout,
-        attn_pdrop=condition.dropout,
-    )
-    model = GPT2LMHeadModel(config)
-    learned_width = config.n_inner if condition.learned_rest else None
-    for block in model.transformer.h:
-        block.mlp.act = Activation(
-            condition.activation,
-            condition.fixed_rest,
-            learned_width,
-            condition.leaky_slope,
-            condition.output_shift,
-            condition.centre_output,
-        )
-        if condition.parallel:
-            block.forward = types.MethodType(parallel_forward, block)
-        if condition.positions == "rotary":
-            dims = int(condition.n_embd // N_HEAD * PYTHIA_ROTARY_SHARE)
-            block.attn.c_attn.register_forward_hook(rotary_hook(N_HEAD, dims, PYTHIA_ROTARY_BASE))
-    if condition.positions == "rotary":  # no learned position vectors: zero and frozen
-        nn.init.zeros_(model.transformer.wpe.weight)
-        model.transformer.wpe.weight.requires_grad_(False)
-    centre_norms(model, condition.centre_norms)
-    return model
-
-
-def training_tokens(tokenizer, corpus: Path, cache: Path) -> torch.Tensor:
-    """Return pile-10k's tokens as one vector, without the corpus sample's documents."""
-    if cache.exists():
-        return torch.load(cache)
-    import glob
-    import os
-
-    import pyarrow.parquet as pq
-
-    hub = os.path.expanduser("~/.cache/huggingface/hub")
-    path = glob.glob(f"{hub}/{PILE_GLOB}")[0]
-    held_out, *_ = read_corpus(corpus)
-    prefixes = {text[:200] for text in held_out}
-    texts = [t for t in pq.read_table(path, columns=["text"])["text"].to_pylist()]
-    kept = [t for t in texts if t[:200] not in prefixes]
-    click.echo(f"{len(kept)} of {len(texts)} documents kept for training", err=True)
-    eos = tokenizer.eos_token_id
-    ids: list[int] = []
-    for row in tokenizer(kept, add_special_tokens=False)["input_ids"]:
-        ids.extend(row)
-        ids.append(eos)
-    tokens = torch.tensor(ids)
-    torch.save(tokens, cache)
-    return tokens
-
-
-def sample_batch(
-    tokens: torch.Tensor, generator: torch.Generator, size: int = BATCH,
-    window: int = TRAIN_WINDOW,
-) -> torch.Tensor:  # fmt: skip
-    """Return ``size`` random windows of the training tokens, each ``window`` tokens long."""
-    starts = torch.randint(len(tokens) - window, (size,), generator=generator)
-    return torch.stack([tokens[s : s + window] for s in starts.tolist()])
-
-
-@torch.no_grad()
-def evaluate(model, ids: torch.Tensor) -> dict:
-    """Return the held-out loss and, per layer, where the neurons rest and why."""
-    model.eval()
-    inputs: dict[int, list[torch.Tensor]] = {i: [] for i in range(len(model.transformer.h))}
-    # The residual stream at the input of each block's two LayerNorms, and each MLP's output,
-    # for the offset measures of #3192.
-    seen: dict[tuple[str, int], list[torch.Tensor]] = {}
-    handles = []
-    for i, block in enumerate(model.transformer.h):
-
-        def record(_module, args, i=i):
-            inputs[i].append(args[0][:, 1:].reshape(-1, args[0].shape[-1]).float().cpu())
-
-        handles.append(block.mlp.register_forward_pre_hook(record))
-        for key, module in (("ln_1", block.ln_1), ("ln_2", block.ln_2)):
-            handles.append(module.register_forward_pre_hook(keeper(seen, key, i)))
-        handles.append(block.mlp.register_forward_hook(keeper(seen, "mlp_out", i, output=True)))
-    device = next(model.parameters()).device
-    total = 0.0
-    batches = ids.split(BATCH)
-    for batch in batches:
-        batch = batch.to(device)
-        total += model(batch, labels=batch).loss.item()
-    for handle in handles:
-        handle.remove()
-    blocks = enumerate(model.transformer.h)
-    layers = [{**_layer_stats(block.mlp, torch.cat(inputs[i])), **offset_stats(seen, i)}
-              for i, block in blocks]  # fmt: skip
-    model.train()
-    return {"loss": total / len(batches), "layers": layers}
-
-
-def _layer_stats(mlp, x: torch.Tensor) -> dict:
-    """Return one MLP's resting statistics on its inputs ``x``, ``[tokens, d_model]``."""
-    weights = mlp.c_fc.weight.detach().float().cpu()  # Conv1D: [d_model, width]
-    bias = mlp.c_fc.bias.detach().float().cpu()
-    mean_input = x.mean(0)
-    offset = mean_input @ weights
-    h = x @ weights + bias
-    cosine = nn.functional.cosine_similarity(weights.T, mean_input.unsqueeze(0), dim=1)
-    projection = h - h.mean(0)
-    learned = getattr(mlp.act, "learned_rest", None)
-    return {
-        "median_learned_rest": None if learned is None else learned.median().item(),
-        "median_h": h.median(0).values.median().item(),
-        "mean_h": h.mean(0).median().item(),
-        "median_bias": bias.median().item(),
-        "median_offset": offset.median().item(),
-        "h_sd": h.std(0).median().item(),
-        "skew": ((projection**3).mean(0) / projection.std(0) ** 3).median().item(),
-        "share_below_zero": (h < 0).float().mean().item(),
-        "cosine_to_mean_input": cosine.median().item(),
-        "share_against_mean_input": (cosine < 0).float().mean().item(),
-        "mean_input_share": (mean_input.norm() / x.norm(dim=1).mean()).item(),
-    }
-
-
-def make_optimizer(condition: Condition, model) -> torch.optim.Optimizer:
-    """Return the condition's optimizer, with the learned rests in a group of their own."""
-    # At the base rate, Adam cannot move one parameter by much more than 1 in a short run.
-    rests = [p for n, p in model.named_parameters() if n.endswith("learned_rest")]
-    others = [p for n, p in model.named_parameters() if not n.endswith("learned_rest")]
-    groups = [{"params": others}]
-    if rests:
-        groups.append({"params": rests, "lr": condition.learning_rate * condition.rest_lr_factor})
-    lr, decay = condition.learning_rate, condition.weight_decay
-    if condition.optimizer == "sgd":
-        return torch.optim.SGD(groups, lr=lr, momentum=SGD_MOMENTUM, weight_decay=decay)
-    if condition.optimizer == "adamw":
-        return torch.optim.AdamW(groups, lr=lr, betas=condition.adam_betas, weight_decay=decay)
-    raise ValueError(f"unknown optimizer {condition.optimizer}")
 
 
 def train(
@@ -236,6 +104,23 @@ def train(
     as ``checkpoint_path`` names them.
     If ``micro_batch`` is not 0, each step's batch goes through the model in parts of
     ``micro_batch`` windows, as ``accumulate`` does it.
+
+    Args:
+        name: Condition key in ``CONDITIONS``.
+        seed: Random seed for model initialization and batch sampling.
+        steps: Total optimization steps to run.
+        eval_every: Evaluation interval in steps.
+        tokens: Flat 1D tensor of training token IDs.
+        test_ids: Held-out evaluation windows tensor.
+        device: Compute device for training.
+        out: Output JSONL path for logged rows.
+        part: Row ``part`` label for evaluation records.
+        push_every: Step interval for push rows, or ``0`` to skip.
+        push_part: Row ``part`` label for push records.
+        save_every: Checkpoint interval in steps, or ``0`` to skip.
+        save_dir: Directory for checkpoints, or ``None``.
+        spread_bins: If true, split the push spread term by ``PUSH_BINS``.
+        micro_batch: Forward-pass chunk size in windows, or ``0`` for full batch.
     """
     condition = CONDITIONS[name]
     if spread_bins and 0 < micro_batch < condition.batch:
@@ -276,42 +161,6 @@ def train(
             if (step + 1) % push_every == 0:
                 row = {"part": push_part, "condition": name, "seed": seed, "step": step + 1}
                 write_row(out, {**row, "steps": push_every, "layers": recorder.row()})
-
-
-def accumulate(model, batch: torch.Tensor, micro_batch: int = 0, recorder=None) -> torch.Tensor:
-    """Add the gradient of the mean loss on ``batch`` to the model's gradients.
-
-    The batch goes through the model in parts of ``micro_batch`` windows, so that a batch
-    too large for the device's memory still trains (#6499). Each part's loss is weighted by
-    its share of the windows. So the gradient is the same as the whole batch's, except for
-    rounding.
-
-    Args:
-        model: The model, in training mode. Its gradients are added to, not zeroed.
-        batch: The step's windows, ``[windows, tokens]``.
-        micro_batch: The windows in each forward pass. 0 sends the whole batch at once.
-        recorder: A ``PushRecorder``, which then adds up the push over the parts (#6806).
-
-    Returns:
-        The mean loss on the batch, with no graph.
-    """
-    total = torch.zeros((), device=batch.device)
-    if recorder:
-        recorder.start_parts()
-    for part in batch.split(micro_batch or len(batch)):
-        loss = model(part, labels=part).loss * (len(part) / len(batch))
-        loss.backward()
-        total += loss.detach()
-        if recorder:
-            recorder.add_part(len(part) / len(batch))
-    if recorder:
-        recorder.end_parts()
-    return total
-
-
-def checkpoint_path(save_dir: Path, name: str, seed: int, step: int | str) -> Path:
-    """Return the file of one saved checkpoint of a training run. A ``step`` of "*" globs."""
-    return save_dir / f"{name}_seed{seed}_step{step}.pt"
 
 
 @click.group()
@@ -368,7 +217,25 @@ def train_command(
     save_dir,
     micro_batch,
 ):
-    """Train each condition with each seed, and append the rows to ``--out``."""
+    """Train each condition with each seed, and append the rows to ``--out``.
+
+    Args:
+        names: Condition names to run, or empty for all in ``CONDITIONS``.
+        seeds: Random seeds to run per condition.
+        steps: Total optimization steps per run.
+        eval_every: Evaluation interval in steps.
+        corpus: Path to the scan corpus JSONL file.
+        cache: Path for loading or saving cached training tokens.
+        device: Compute device name or ``"auto"``.
+        out: Output JSONL path for evaluation and push rows.
+        part: Row ``part`` label for evaluation records.
+        push_every: Step interval for push rows, or ``0`` to skip.
+        push_part: Row ``part`` label for push records.
+        spread_bins: If true, split the push spread term by ``PUSH_BINS``.
+        save_every: Checkpoint interval in steps, or ``0`` to skip.
+        save_dir: Directory for checkpoints, or ``None``.
+        micro_batch: Forward-pass chunk size in windows, or ``0`` for full batch.
+    """
     if save_every and save_dir is None:
         raise click.UsageError("--save-every needs --save-dir")
     if spread_bins and not push_every:
@@ -407,7 +274,13 @@ def train_command(
 @click.option("--device", default="auto", show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def gpt2(corpus, device, out):
-    """Append the resting statistics of GPT-2 small, trained and at random init, to ``--out``."""
+    """Append the resting statistics of GPT-2 small, trained and at random init, to ``--out``.
+
+    Args:
+        corpus: Path to the scan corpus JSONL file.
+        device: Compute device name or ``"auto"``.
+        out: Output JSONL path for GPT-2 resting rows.
+    """
     device = resolve_device(device)
     runner = _load(GPT2, device, torch.float32, None, None)
     split = load_split(runner.tokenizer, corpus, DEFAULT_SAMPLE_TOKENS, DEFAULT_SAMPLE_SEED)

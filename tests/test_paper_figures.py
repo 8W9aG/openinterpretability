@@ -1,33 +1,48 @@
 """The media of the papers in papers/."""
 
+import functools
 import re
 import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 import pytest
+from labinacan.site.social_media import IMAGE, MANIFEST, VIDEO
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
 from figure_svg import gelu, number  # noqa: E402
 from paper_figures import PAPERS, build_all  # noqa: E402
 
-BUILT = build_all()
+# The tests build the figures on first use, not at import. Each xdist worker collects every
+# module, and build_all() takes about 25 s of CPU. A failed read at import also stopped the
+# collection of every test here (#11334). So the tests take their names from the committed
+# files, and test_each_media_file_is_built checks that these are the built files.
+DRAWN = {IMAGE, VIDEO, MANIFEST}  # scripts/social_images.py draws these, not this script
+# and each thread figure's social-<id>.png and .mp4 (#5833)
+COMMITTED = sorted(str(path.relative_to(PAPERS)) for path in PAPERS.glob("*/media/*")
+                   if path.name not in DRAWN and not path.name.startswith("social-"))  # fmt: skip
 
 
-@pytest.mark.parametrize("name", sorted(BUILT))
+@functools.cache
+def built() -> dict[str, str]:
+    """Return each figure's SVG text by its path under papers/, built once in this process."""
+    return build_all()
+
+
+@pytest.mark.parametrize("name", COMMITTED)
 def test_committed_figure_matches_its_data(name):
-    assert (PAPERS / name).read_text(encoding="utf-8") == BUILT[name]
+    assert (PAPERS / name).read_text(encoding="utf-8") == built()[name]
 
 
-@pytest.mark.parametrize("name", sorted(BUILT))
+@pytest.mark.parametrize("name", COMMITTED)
 def test_figure_is_valid_xml_with_a_text_alternative(name):
-    root = ElementTree.fromstring(BUILT[name])
+    root = ElementTree.fromstring(built()[name])
     title = root.find("{http://www.w3.org/2000/svg}title")
     assert title is not None and title.text
 
 
-@pytest.mark.parametrize("name", sorted(BUILT))
+@pytest.mark.parametrize("name", COMMITTED)
 def test_each_figure_appears_in_its_paper(name):
     paper, _, file_name = name.split("/")
     prose = (PAPERS / paper / "README.md").read_text(encoding="utf-8")
@@ -35,13 +50,31 @@ def test_each_figure_appears_in_its_paper(name):
 
 
 def test_each_media_file_is_built():
-    from labinacan.site.social_media import IMAGE, MANIFEST, VIDEO
+    assert set(COMMITTED) == set(built())
 
-    drawn = {IMAGE, VIDEO, MANIFEST}  # scripts/social_images.py draws these, not this script
-    # and each thread figure's social-<id>.png and .mp4 (#5833)
-    on_disk = {str(path.relative_to(PAPERS)) for path in PAPERS.glob("*/media/*")
-               if path.name not in drawn and not path.name.startswith("social-")}  # fmt: skip
-    assert on_disk == set(BUILT)
+
+def test_rows_reads_each_line_of_a_results_file(tmp_path, monkeypatch):
+    import paper_figures
+
+    (tmp_path / "p").mkdir()
+    (tmp_path / "p" / "results.jsonl").write_text('{"a": 1}\n{"a": 2}\n', encoding="utf-8")
+    monkeypatch.setattr(paper_figures, "PAPERS", tmp_path)
+    assert paper_figures._rows("p") == [{"a": 1}, {"a": 2}]
+
+
+def test_rows_names_the_file_and_line_of_a_bad_line(tmp_path, monkeypatch):
+    import paper_figures
+
+    (tmp_path / "p").mkdir()
+    path = tmp_path / "p" / "results.jsonl"
+    path.write_text('{"a": 1}\n{"a": 1, \n', encoding="utf-8")
+    monkeypatch.setattr(paper_figures, "PAPERS", tmp_path)
+    with pytest.raises(ValueError) as raised:
+        paper_figures._rows("p")
+    assert str(raised.value) == (
+        f"{path}:2: not valid JSON (Expecting property name enclosed in double quotes at "
+        "character 10); the line has 10 characters and ends '{\"a\": 1, \\n'"
+    )
 
 
 def test_number_uses_a_true_minus_sign_and_no_negative_zero():
@@ -57,7 +90,8 @@ def test_gelu_has_its_minimum_at_the_dip():
 
 # Motion (the paper-animation skill, #4210). Cycles stay short, and every animated mark
 # rests on its final frame when motion is off.
-ANIMATED = sorted(name for name, svg in BUILT.items() if "@keyframes" in svg)
+# The committed files equal the built ones (the tests above), so the names come from them.
+ANIMATED = [name for name in COMMITTED if "@keyframes" in (PAPERS / name).read_text("utf-8")]
 CYCLE_SECONDS = (4, 15)
 MAX_BYTES = 200_000
 RULE = re.compile(r"\.([\w-]+)\{([^{}]*animation:[^{}]*)\}")
@@ -81,7 +115,7 @@ def test_some_papers_animate():
 
 @pytest.mark.parametrize("name", ANIMATED)
 def test_an_animated_figure_stops_for_reduced_motion_and_loops_briefly(name):
-    svg = BUILT[name]
+    svg = built()[name]
     assert "@media (prefers-reduced-motion: reduce){*{animation:none!important}}" in svg
     assert len(svg.encode()) <= MAX_BYTES
     rules = RULE.findall(svg)
@@ -100,7 +134,7 @@ def test_development_dots_move_only_through_measured_checkpoints():
 
     rows = [json.loads(line) for line in (PAPERS / "neuron-development" / "results.jsonl").open()]
     steps = sorted({r["step"] for r in rows if r["table"] == "loss"})
-    svg = BUILT["neuron-development/media/development.svg"]
+    svg = built()["neuron-development/media/development.svg"]
     loss = re.search(r"@keyframes lossdot\{(.*?)\}\.lossdot", svg).group(1)
     assert loss.count("transform") == len(steps) + 1  # one per checkpoint, and the hold
     assert "lossdot{animation:lossdot 9s step-end" in svg and fd.CYCLE == "9s"

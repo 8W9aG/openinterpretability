@@ -28,3 +28,16 @@ def test_a_well_formed_example_with_attention_is_accepted():
 def test_a_misaligned_example_is_refused(change, message):
     with pytest.raises(ValidationError, match=message):
         ActivatingExample(**GOOD | change)
+
+
+def test_check_opposite_pole_rejects_units_without_a_pole():
+    from types import SimpleNamespace
+
+    from openinterpretability.core.examples import OppositePole, check_opposite_pole
+
+    model = SimpleNamespace(
+        identifier=SimpleNamespace(pole=None),
+        opposite_pole=OppositePole(pole="negative", top_examples=[]),
+    )
+    with pytest.raises(ValueError, match=r"^opposite_pole is only for neuron poles$"):
+        check_opposite_pole(model)

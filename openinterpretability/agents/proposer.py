@@ -10,6 +10,27 @@ from pydantic import BaseModel, Field
 from openinterpretability import wordnet
 from openinterpretability.agents.base import LLMAgent
 from openinterpretability.agents.probe_hints import pos_flag
+from openinterpretability.agents.proposer_format import (  # noqa: F401  (re-exported)
+    NEAR_DUPLICATE,
+    SNIPPET_AFTER,
+    SNIPPET_BEFORE,
+    _noted,
+    distinct_examples,
+    dropped_note,
+    format_confounds,
+    format_examples,
+    format_input_attribution,
+    format_review_examples,
+    label_note,
+    snippet,
+    snippet_window,
+)
+from openinterpretability.agents.proposer_line import (
+    format_activation_line,
+    format_correlated,
+    format_lens,
+    format_near_misses,
+)
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-exported)
     format_dictionary_profile,
@@ -17,7 +38,6 @@ from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-e
     format_superposition_profile,
 )
 from openinterpretability.core.attribution import InputAttribution
-from openinterpretability.core.confounds import MATCH_LABEL_SETS, NO_MATCH, NOT_SHOWN_TO_PROPOSER
 from openinterpretability.core.fence import FENCE_RULE, fence
 from openinterpretability.core.manifold import format_for_proposer as format_manifold
 from openinterpretability.core.rivals import MAX_RIVALS
@@ -32,8 +52,15 @@ from openinterpretability.core.schemas import (
     HeadProfile,
     Histogram,
     LookaheadProfile,
+    NearMisses,
     NeuronAuditSubmission,
     VocabularyLens,
+)
+from openinterpretability.core.self_check import (
+    DRAFTS_CONSIDERED_HELP,
+    MAX_SELF_CHECKS,
+    SELF_CHECKS_HELP,
+    SelfCheckDraft,
 )
 from openinterpretability.core.steering import OUTPUT_EFFECT_HELP
 from openinterpretability.harness.hooks import NeuronHookRunner
@@ -90,147 +117,10 @@ class HypothesisDraft(BaseModel):  # noqa: D101 (a docstring would join the JSON
         "the top examples that your hypothesis predicts stay inactive (< 0.25 * max); "
         "measured live before finalizing.",
     )
-
-
-# Agents see a window of tokens around each example's peak, not the whole scanned
-# document. They also don't see near-duplicates of an earlier example. --full-snippets
-# turns both off.
-SNIPPET_BEFORE = 48
-SNIPPET_AFTER = 16
-NEAR_DUPLICATE = 0.8
-
-
-def snippet_window(ex: ActivatingExample, full: bool = False) -> range:
-    """The token positions that the agents see of ``ex``: around its peak, or all with ``full``."""
-    if full:
-        return range(len(ex.tokens))
-    peak = ex.max_token_index
-    return range(max(0, peak - SNIPPET_BEFORE), min(len(ex.tokens), peak + SNIPPET_AFTER + 1))
-
-
-def snippet(ex: ActivatingExample, full: bool = False) -> str:
-    """The example's text with the peak token in [[ ]], cut to its window with … marks."""
-    window = snippet_window(ex, full)
-    marked = "".join(
-        f"[[{ex.tokens[i]}]]" if i == ex.max_token_index else ex.tokens[i] for i in window
+    self_checks: list[SelfCheckDraft] = Field(
+        default_factory=list, max_length=MAX_SELF_CHECKS, description=SELF_CHECKS_HELP
     )
-    start = "…" if window.start > 0 else ""
-    end = "…" if window.stop < len(ex.tokens) else ""
-    return start + marked + end
-
-
-def label_note(ex: ActivatingExample) -> str:
-    """The peak token's labels (``"language fr"``), or ``""`` if the scan had none."""
-    labels = (ex.peak_labels or {}).items()
-    shown = ((n, label) for n, label in labels if n not in NOT_SHOWN_TO_PROPOSER)
-    return ", ".join(f"{name} {label}" for name, label in shown if label != NO_MATCH)
-
-
-def distinct_examples(
-    examples: Sequence[ActivatingExample], limit: int, full: bool = False
-) -> tuple[list[tuple[int, ActivatingExample]], list[int]]:
-    """Return the first ``limit`` examples, numbered from 1, and the numbers dropped.
-
-    An example is dropped when its window shares at least NEAR_DUPLICATE of its distinct
-    tokens with the window of an earlier kept example. Numbers stay those of the scan's
-    order, which input attribution cites.
-    """
-    kept: list[tuple[int, ActivatingExample]] = []
-    dropped: list[int] = []
-    seen: list[set[str]] = []
-    for n, ex in enumerate(examples[:limit], 1):
-        tokens = {ex.tokens[i] for i in snippet_window(ex)}
-        if not full and any(len(tokens & s) >= NEAR_DUPLICATE * len(tokens | s) for s in seen):
-            dropped.append(n)
-            continue
-        seen.append(tokens)
-        kept.append((n, ex))
-    return kept, dropped
-
-
-def dropped_note(dropped: Sequence[int]) -> str:
-    """The note that lists examples left out as near-duplicates, or "" for none."""
-    if not dropped:
-        return ""
-    numbers = ", ".join(map(str, dropped))
-    return f"(Omitted as near-duplicates of an earlier example: {numbers}.)\n"
-
-
-def format_review_examples(examples: Sequence[ActivatingExample], full: bool = False) -> str:
-    """The reviewer's view of the top 10 examples: text only, no strengths."""
-    if full:  # the prompt before windowing, for A/B comparison
-        listed = "\n".join(f"{n}. {_noted(e)}{e.text}" for n, e in enumerate(examples[:10], 1))
-        return f"Top-activating examples:\n{fence(listed or '(none)')}\n\n"
-    kept, dropped = distinct_examples(examples, 10)
-    listed = "\n".join(f"{n}. {_noted(e)}{snippet(e)}" for n, e in kept) or "(none)"
-    note = "\n" + dropped_note(dropped).rstrip() if dropped else ""
-    head = "Top-activating examples (peak token in [[ ]], … where cut):"
-    return f"{head}\n{fence(listed)}{note}\n\n"
-
-
-def _noted(ex: ActivatingExample) -> str:
-    note = label_note(ex)
-    return f"({note}) " if note else ""
-
-
-def format_examples(
-    examples: Sequence[ActivatingExample], max_examples: int = 20, full: bool = False
-) -> str:
-    """Render examples with the peak token in [[double brackets]] and per-token strengths."""
-    lines = []
-    kept, dropped = distinct_examples(examples, max_examples, full)
-    for n, ex in kept:
-        marked = snippet(ex, full)
-        window = range(max(0, ex.max_token_index - 3), min(len(ex.tokens), ex.max_token_index + 2))
-        context = ", ".join(f"{ex.tokens[i]!r}:{ex.activations[i]:.2f}" for i in window)
-        note = label_note(ex)
-        head = f"max {ex.max_activation:.3f}" + (f", {note}" if note else "")
-        lines.append(f"{n}. ({head}) {marked}\n   around peak: {context}")
-        if ex.attends_to:
-            attended = ", ".join(
-                f"{ex.tokens[i]!r} (token {i - ex.max_token_index:+d}, weight {w:.2f})"
-                for i, w in zip(ex.attends_to, ex.attention_weights, strict=True)
-            )
-            lines.append(f"   peak attends to: {attended}")
-    return "\n".join(lines) + ("\n" + dropped_note(dropped).rstrip() if dropped else "")
-
-
-def format_input_attribution(attribution: InputAttribution) -> str:
-    """Where in the context the pole's peaks come from, for the proposer and the reviewer."""
-    if not attribution.examples:
-        return ""
-    n = len(attribution.examples)
-    text = (
-        f"Input attribution (integrated gradients over the input tokens, at the peak of "
-        f"{n} top examples; the path integral converged on {attribution.converged}): "
-    )
-    if attribution.distances:
-        shares = {d.min_distance: d.share for d in attribution.distances}
-        far = sum(d.share for d in attribution.distances if d.min_distance > 16)
-        text += (
-            f"{shares[0]:.0%} of it is on the peak token itself, {shares[1]:.0%} on the "
-            f"token before and {far:.0%} more than 16 tokens back (mean distance "
-            f"{attribution.mean_distance:.1f} tokens). "
-        )
-    if attribution.ablation_agreement is not None:
-        text += (
-            f"Replacing one token at a time agrees with it at rho = "
-            f"{attribution.ablation_agreement:+.2f}. "
-        )
-    lines = [
-        text + "Tokens driving each peak most, as offset from the peak: share of the "
-        "activation (attribution / effect of replacing that token alone; trust the second "
-        "where an example did not converge):"
-    ]
-    for ex in attribution.examples:
-        tokens = ", ".join(
-            f"{t.token!r} ({t.offset:+d}) {t.attribution:.2f}/"
-            + ("?" if t.ablation_effect is None else f"{t.ablation_effect:.2f}")
-            for t in ex.top
-        )
-        note = "" if ex.converged else " (not converged)"
-        lines.append(f"  example {ex.example + 1}, peak {ex.peak_token!r}{note}: {tokens}")
-    return "\n".join(lines) + "\n"
+    drafts_considered: int | None = Field(default=None, ge=1, description=DRAFTS_CONSIDERED_HELP)
 
 
 # Protocol 0.8: how a unit with a first-token floor is read, for every agent that writes
@@ -280,16 +170,38 @@ class ProposerAgent(LLMAgent):
         superposition_profile=None,
         manifold=None,
         runner: NeuronHookRunner | None = None,
+        histogram: Histogram | None = None,
+        weak_sample: Sequence[ActivatingExample] = (),
+        near_misses: NearMisses | None = None,
     ) -> HypothesisDraft:
         """Ask the proposer for a hypothesis about ``identifier``.
 
         With a ``runner`` and a direct API model, it measures Call 1's draft on the model. Then
         it refines the draft, for up to ``proposer_refine.REFINE_ROUNDS`` rounds (#8208, #7005).
+
+        Args:
+            identifier: Unit being audited (neuron pole, attention head, feature or superposition).
+            examples: Top-activating scan examples for the unit.
+            lens: Optional vocabulary projection lens for input and output weights.
+            confounds: Optional confound profile from the scan.
+            correlated: Correlated neurons or partner units found during the scan.
+            head_profile: Optional attention-head profile when auditing a head.
+            attribution: Optional input attribution over the unit's top examples.
+            dictionary_profile: Optional dictionary latent profile when auditing a feature.
+            first_token_floor: Whether the unit has a first-token floor and skips token 0.
+            full_snippets: Whether to show full untruncated snippets instead of peak windows.
+            related: Optional formatted notes on studied sister units.
+            superposition_profile: Optional superposition profile when auditing a direction.
+            manifold: Optional activation manifold summary for the unit.
+            runner: Optional model runner for live Call 1 self-check and refinement.
+            histogram: Optional scan activation histogram used for active-share notes.
+            weak_sample: Optional scan examples sampled from the weak activation band.
+            near_misses: Optional corpus windows like the top examples, not strongly active.
         """
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,
             dictionary_profile, first_token_floor, full_snippets, related, superposition_profile,
-            manifold,
+            manifold, histogram, weak_sample, near_misses,
         )  # fmt: skip
         draft = self.structured(HypothesisDraft, prompt)
         if runner is not None and not self.model.startswith("external/"):
@@ -317,12 +229,37 @@ class ProposerAgent(LLMAgent):
         related: str = "",
         superposition_profile=None,
         manifold=None,
+        histogram: Histogram | None = None,
+        weak_sample: Sequence[ActivatingExample] = (),
+        near_misses: NearMisses | None = None,
     ) -> str:
         """Return the task text that the proposer answers.
 
         It gives the scan evidence for one unit, then what other research links to it.
+        After the top snippets come the activation line, the active share from ``histogram``
+        and weak-band snippets (#8946). These come from the top examples' windows. Then
+        come the windows of ``weak_sample``, the scan's sample across the corpus (#9072), and
+        ``near_misses``, the windows most like the top examples (#9208).
         ``related`` is the unit's studied sister neurons
         (:func:`openinterpretability.sisters.format_sisters`).
+
+        Args:
+            identifier: Unit being audited (neuron pole, attention head, feature or superposition).
+            examples: Top-activating scan examples for the unit.
+            lens: Optional vocabulary projection lens for input and output weights.
+            confounds: Optional confound profile from the scan.
+            correlated: Correlated neurons or partner units found during the scan.
+            head_profile: Optional attention-head profile when auditing a head.
+            attribution: Optional input attribution over the unit's top examples.
+            dictionary_profile: Optional dictionary latent profile when auditing a feature.
+            first_token_floor: Whether the unit has a first-token floor and skips token 0.
+            full_snippets: Whether to show full untruncated snippets instead of peak windows.
+            related: Optional formatted notes on studied sister units.
+            superposition_profile: Optional superposition profile when auditing a direction.
+            manifold: Optional activation manifold summary for the unit.
+            histogram: Optional scan activation histogram used for active-share notes.
+            weak_sample: Optional scan examples sampled from the weak activation band.
+            near_misses: Optional corpus windows like the top examples, not strongly active.
         """
         prompt = f"{identifier.noun.capitalize()}: {identifier}\n\n"
         if first_token_floor:
@@ -342,6 +279,10 @@ class ProposerAgent(LLMAgent):
             f"Top-activating snippets (peak token in [[ ]]{window}):\n"
             f"{fence(format_examples(examples, full=full_snippets))}\n\n"
         )
+        prompt += format_activation_line(
+            examples, histogram, first_token_floor, weak_sample=weak_sample
+        )
+        prompt += format_near_misses(near_misses, examples)
         if lens is not None:
             prompt += format_lens(lens, identifier)
         if confounds is not None:
@@ -353,6 +294,7 @@ class ProposerAgent(LLMAgent):
             prompt += format_manifold(manifold)
         if attribution is not None:
             prompt += "\n" + format_input_attribution(attribution)
+        # Keep sister notes last so prior claims do not anchor the draft on direct scan evidence.
         if related:
             prompt += "\n" + related
         return prompt
@@ -376,7 +318,25 @@ class ProposerAgent(LLMAgent):
         superposition_profile=None,
         manifold=None,
     ) -> NeuronAuditSubmission:
-        """Convert a draft into a submission, measuring evidence with ``runner`` if given."""
+        """Convert a draft into a submission, measuring evidence with ``runner`` if given.
+
+        Args:
+            identifier: Unit that the hypothesis describes.
+            draft: Hypothesis draft produced by the proposer agent.
+            runner: Optional model runner used to measure counterfactuals and lookahead KL.
+            examples: Top-activating scan examples stored on the submission.
+            histogram: Optional scan activation histogram stored on the submission.
+            confounds: Optional scan confound profile stored on the submission.
+            correlated: Correlated neurons stored on the submission.
+            provenance: Optional scan and audit provenance metadata.
+            vocabulary_lens: Optional vocabulary projection lens stored on the submission.
+            input_attribution: Optional input attribution stored on the submission.
+            head_profile: Optional attention-head profile stored on the submission.
+            dictionary_profile: Optional dictionary latent profile stored on the submission.
+            first_token_floor: Whether the unit has a first-token floor, or None if unknown.
+            superposition_profile: Optional superposition profile stored on the submission.
+            manifold: Optional activation manifold summary stored on the submission.
+        """
         max_act = max((e.max_activation for e in examples), default=0.0) or None
         pairs, lookahead = draft_claims(draft)
         is_head = identifier.kind == "attn_head"
@@ -415,51 +375,12 @@ class ProposerAgent(LLMAgent):
         )
 
 
-def format_lens(lens: VocabularyLens, identifier: ComponentIdentifier) -> str:
-    """The proposer's note on the tokens that the unit promotes and suppresses."""
-    return (
-        f"Tokens this {'pole' if identifier.pole else identifier.noun} promotes via the "
-        f"Jacobian lens (its output direction "
-        f"transported to the final layer; reliable in middle layers): "
-        f"{', '.join(map(repr, lens.jacobian_promoted))}; suppresses: "
-        f"{', '.join(map(repr, lens.jacobian_suppressed))}. "
-        f"Logit lens (no transport): {', '.join(map(repr, lens.logit_promoted))}. "
-        f"Lens agreement {lens.overlap:.0%}; peakedness (kurtosis) "
-        f"{lens.jacobian_kurtosis:.1f}, where ~3 means no specific token set.\n"
-    )
-
-
-def format_confounds(confounds: ConfoundProfile) -> str:
-    """The proposer's note on how much token identity, position and labels explain."""
-    top = ", ".join(repr(t.token) for t in confounds.trigger_tokens[:10])
-    labels = "".join(
-        f" {name.capitalize()} explains {c.r2:.0%} ({c.mutual_information_bits:.3f} bits); "
-        f"active tokens by {name}: "
-        f"{', '.join(f'{s.label} {s.active}/{s.count}' for s in c.levels[:10])}."
-        for name, c in (confounds.labels or {}).items()
-        if name not in NOT_SHOWN_TO_PROPOSER
-        and (name not in MATCH_LABEL_SETS or c.has_active_match)
-    )
-    return (
-        f"\nConfounds: token identity explains {confounds.token_r2:.0%} of activation "
-        f"variance, position {confounds.position_r2:.0%}.{labels} Highest mean-activation "
-        f"tokens: {top}. Your hypothesis must predict activity better than "
-        f"'fires on these tokens'.\n"
-    )
-
-
-def format_correlated(correlated: Sequence[CorrelatedNeuron]) -> str:
-    """The proposer's note on the poles in the layer that co-activate with the unit."""
-    pairs = ", ".join(
-        f"N{c.neuron_idx}{'+' if c.pole == 'positive' else '-'} "
-        f"(co-activation lift >= {c.coactivation_lift_lower:.1f}, rho={c.spearman:+.2f})"
-        for c in correlated[:5]
-    )
-    return f"Neuron poles in this layer that co-activate with it: {pairs}.\n"
-
-
 def draft_claims(draft: HypothesisDraft) -> tuple[list[CounterfactualPair], LookaheadProfile]:
-    """The draft's counterfactual pairs (dropping unedited ones) and mechanism, unmeasured."""
+    """The draft's counterfactual pairs (dropping unedited ones) and mechanism, unmeasured.
+
+    Args:
+        draft: Hypothesis draft whose counterfactuals and mechanism claim are extracted.
+    """
     pairs = [
         CounterfactualPair(
             base_prompt=cf.base_prompt,
@@ -478,7 +399,15 @@ def draft_claims(draft: HypothesisDraft) -> tuple[list[CounterfactualPair], Look
 
 
 def measure_claims(runner, unit: Unit, pairs, lookahead: LookaheadProfile, max_act: float):
-    """Each pair's observed delta, and the ablation KL on the base prompts."""
+    """Each pair's observed delta, and the ablation KL on the base prompts.
+
+    Args:
+        runner: Model hook runner used to measure strengths and ablation KL.
+        unit: Audited unit whose strength and ablation hook are evaluated.
+        pairs: Counterfactual pairs whose observed deltas are measured.
+        lookahead: Claimed lookahead profile updated with measured ablation KL.
+        max_act: Maximum scan activation used to normalize each observed delta.
+    """
     pairs = [
         pair.model_copy(update={"observed_delta": observed_delta(runner, unit, pair, max_act)})
         for pair in pairs
@@ -492,7 +421,14 @@ def measure_claims(runner, unit: Unit, pairs, lookahead: LookaheadProfile, max_a
 def observed_delta(
     runner: NeuronHookRunner, unit: Unit, pair: CounterfactualPair, scale: float
 ) -> float:
-    """Measured (base - counterfactual) max strength, normalised by ``scale``."""
+    """Measured (base - counterfactual) max strength, normalised by ``scale``.
+
+    Args:
+        runner: Model hook runner that evaluates both prompts in ``pair``.
+        unit: Audited unit whose peak activation strength is measured.
+        pair: Counterfactual pair holding base and counterfactual prompts.
+        scale: Normalization factor, usually the unit's maximum scan activation.
+    """
     base = max_strength(runner, unit, pair.base_prompt)
     cf = max_strength(runner, unit, pair.counterfactual_prompt)
     return round((base - cf) / scale, 6)

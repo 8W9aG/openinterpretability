@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-05T07:03:29Z","seed":1932841443,"kind":"explore","model":"Qwen/Qwen2.5-1.5B","slug":"Qwen--Qwen2.5-1.5B/L11/N7084-negative","record":null,"audit":"--model Qwen/Qwen2.5-1.5B --layer 11 --neuron 7084 --pole negative --selection attribution","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.0"}

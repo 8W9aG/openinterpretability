@@ -103,7 +103,11 @@ MODELS = {
 
 
 def tiny(build) -> torch.nn.Module:
-    """A random model with larger weights than the default, so routing and outputs vary."""
+    """A random model with larger weights than the default, so routing and outputs vary.
+
+    Args:
+        build: Zero-argument callable that builds the unseeded model.
+    """
     torch.manual_seed(0)
     model = build().eval()
     for p in model.parameters():
@@ -113,7 +117,12 @@ def tiny(build) -> torch.nn.Module:
 
 
 def check(name: str, build) -> str:
-    """One line: the difference from eager, and the effect of zeroing one expert neuron."""
+    """One line: the difference from eager, and the effect of zeroing one expert neuron.
+
+    Args:
+        name: Label printed at the start of the output line.
+        build: Zero-argument callable that builds the unseeded model.
+    """
     model = tiny(build)
     ids = torch.randint(0, 128, (2, 12))
     with torch.no_grad():
@@ -124,6 +133,14 @@ def check(name: str, build) -> str:
     seen = {"negative": False}
 
     def zero(act, expert, tokens, weights):  # noqa: ARG001  (the expert hook's signature)
+        """Zero neuron 3 of expert 1 and record if any routing weight is negative.
+
+        Args:
+            act: Hidden activations for ``expert`` across its routed tokens.
+            expert: Index of the routed expert for this call.
+            tokens: Token indices routed to ``expert``.
+            weights: Routing weights for those tokens.
+        """
         seen["negative"] |= bool((weights < 0).any())
         if expert != 1:
             return act

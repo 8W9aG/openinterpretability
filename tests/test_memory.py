@@ -225,3 +225,169 @@ def test_streamed_passes_run_more_rows_and_measure_the_same(saved_gpt2, monkeypa
     assert b[1].kl_single == pytest.approx(a[1].kl_single, rel=1e-4, abs=1e-7)
     torch.testing.assert_close(b[2], a[2], rtol=1e-4, atol=1e-6)
     assert b[3] < a[3]  # fewer passes, so fewer reads of the streamed layers
+
+
+def test_memory_helpers_weights_plan_sent_and_keep_checkpoint_open(tmp_path):
+    from types import SimpleNamespace
+
+    from accelerate.utils import PrefixedDataset
+
+    (tmp_path / "model.safetensors").write_bytes(b"0" * 10)
+    assert memory.weights_bytes(tmp_path, SimpleNamespace(dtype="float16"), torch.float32) == 20
+    assert memory.plan("normal", 10, 20).reason == "--memory normal"
+
+    loader_a = SimpleNamespace(index={}, state_dict={})
+    loader_b = SimpleNamespace(index={}, state_dict={})
+    ckpt = memory.OpenCheckpoint(loader_a)
+    converted = ckpt._sent(torch.zeros(2, dtype=torch.float16), {"dtype": "float32"})
+    assert converted.dtype == torch.float32
+
+    model = torch.nn.Module()
+    model.a = torch.nn.Linear(2, 2)
+    model.b = torch.nn.Linear(2, 2)
+    model.a._hf_hook = SimpleNamespace(weights_map=PrefixedDataset(loader_a, "a."))
+    model.b._hf_hook = SimpleNamespace(weights_map=PrefixedDataset(loader_b, "b."))
+    memory.keep_checkpoint_open(model)
+    assert isinstance(model.a._hf_hook.weights_map.dataset, memory.OpenCheckpoint)
+    assert isinstance(model.b._hf_hook.weights_map.dataset, memory.OpenCheckpoint)
+    assert model.a._hf_hook.weights_map.dataset.device == torch.device("cpu")
+    assert model.a._hf_hook.weights_map.dataset is not model.b._hf_hook.weights_map.dataset
+
+
+def test_memory_load_plan_revision_and_stream_rows_fallback(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import transformers
+
+    seen_plan = []
+
+    def fake_plan_load(model_name, dtype, revision, device="cpu"):
+        seen_plan.append((model_name, dtype, revision, device))
+        return memory.MemoryPlan(False, None, None, "--memory normal")
+
+    class _Dummy(torch.nn.Module):
+        def to(self, _device):
+            return self
+
+    monkeypatch.setattr(memory, "_plan_load", fake_plan_load)
+    monkeypatch.setattr(
+        transformers.AutoModelForCausalLM, "from_pretrained", lambda *a, **k: _Dummy()
+    )
+    memory.load_causal_lm("fake-model", "cpu", torch.float16, "rev-1")
+    assert seen_plan == [("fake-model", torch.float16, "rev-1", "cpu")]
+
+    monkeypatch.undo()
+    seen_revisions = []
+    (tmp_path / "model.safetensors").write_bytes(b"0" * 10)
+    monkeypatch.setattr(memory, "requested", lambda: "auto")
+    monkeypatch.setattr(memory, "_snapshot", lambda _name, _rev: tmp_path)
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 10**12)
+    monkeypatch.setattr(
+        transformers.AutoConfig,
+        "from_pretrained",
+        lambda _name, revision=None: (
+            seen_revisions.append(revision) or SimpleNamespace(dtype="float16")
+        ),
+    )
+    memory._plan_load("fake-model", torch.float32, "rev-2", "cpu")
+    assert seen_revisions == ["rev-2"]
+
+    class _StreamedModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.config = SimpleNamespace()
+            self.weight = torch.nn.Parameter(torch.empty(1, device="meta"))
+
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 10**6)
+    runner = SimpleNamespace(model=_StreamedModel())
+    assert memory.stream_rows(runner, tokens_per_row=4, default=2, logits=False) >= 2
+
+
+def test_working_margin_is_capped_by_the_weights_on_cuda_only():
+    small = 2**28  # 0.25 GB of weights
+    assert memory.working_margin(small, "cuda") == memory.GPU_MARGIN_PER_WEIGHT * small
+    assert memory.working_margin(small, "cuda:0") == 4 * small
+    assert memory.working_margin(small, "cpu") == memory.WORKING_MARGIN_BYTES
+    assert memory.working_margin(small, "mps") == memory.WORKING_MARGIN_BYTES
+    large = 2**31  # 2 GB of weights: 4 times is more than the CPU margin
+    assert memory.working_margin(large, "cuda") == memory.WORKING_MARGIN_BYTES
+    exact = memory.WORKING_MARGIN_BYTES // memory.GPU_MARGIN_PER_WEIGHT
+    assert memory.working_margin(exact, "cuda") == memory.WORKING_MARGIN_BYTES
+
+
+def test_plan_load_on_cuda_loads_a_small_model_whole(monkeypatch, tmp_path):
+    """Pythia-70m size weights and 2.7 GB free on the GPU: no streaming (#13240)."""
+    from types import SimpleNamespace
+
+    import transformers
+
+    weights = int(0.27 * 2**30)
+    have = int(2.7 * 2**30)
+    monkeypatch.setattr(memory, "requested", lambda: "auto")
+    monkeypatch.setattr(memory, "_snapshot", lambda _name, _rev: tmp_path)
+    monkeypatch.setattr(memory, "weights_bytes", lambda *_a: weights)
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: have)
+    monkeypatch.setattr(
+        transformers.AutoConfig, "from_pretrained", lambda *_a, **_k: SimpleNamespace()
+    )
+    on_gpu = memory._plan_load("fake-model", torch.float32, None, "cuda")
+    assert not on_gpu.stream
+    assert on_gpu.need_bytes == weights + 4 * weights
+    on_cpu = memory._plan_load("fake-model", torch.float32, None, "cpu")
+    assert on_cpu.stream
+    assert on_cpu.need_bytes == weights + memory.WORKING_MARGIN_BYTES
+    assert on_cpu.available_bytes == have
+    assert on_cpu.reason == "it needs about 3.3 GB and 2.7 GB is free (RAM and swap)"
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 2**30)
+    short = memory._plan_load("fake-model", torch.float32, None, "cuda")
+    assert short.stream
+    assert short.reason == "it needs about 1.3 GB and 1.0 GB is free (on the GPU)"
+
+
+def test_plan_load_passes_its_arguments_and_reads_nothing_in_normal_mode(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import transformers
+
+    calls = []
+    config = SimpleNamespace()
+
+    def fake_weights(snapshot, cfg, dtype):
+        calls.append(("weights", snapshot, cfg, dtype))
+        return 2**30
+
+    def fake_available(device=None):
+        calls.append(("available", device))
+        return 2**40
+
+    monkeypatch.setattr(
+        memory, "_snapshot", lambda name, rev: calls.append(("snapshot", name, rev)) or tmp_path
+    )
+    monkeypatch.setattr(memory, "weights_bytes", fake_weights)
+    monkeypatch.setattr(memory, "available_bytes", fake_available)
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", lambda *_a, **_k: config)
+
+    monkeypatch.setattr(memory, "requested", lambda: "normal")
+    normal = memory._plan_load("m", torch.float16, "rev", "cuda")
+    assert normal == memory.MemoryPlan(False, None, None, "--memory normal")
+    assert calls == []
+
+    monkeypatch.setattr(memory, "requested", lambda: "auto")
+    fits = memory._plan_load("m", torch.float16, "rev")  # the device defaults to the CPU
+    assert fits.reason == "the model fits"
+    assert calls == [
+        ("snapshot", "m", "rev"),
+        ("weights", tmp_path, config, torch.float16),
+        ("available", "cpu"),
+    ]
+
+
+def test_plan_load_does_not_stream_when_the_checkpoint_cannot_be_read(monkeypatch):
+    def offline(_name, _rev):
+        raise OSError("offline")
+
+    monkeypatch.setattr(memory, "requested", lambda: "auto")
+    monkeypatch.setattr(memory, "_snapshot", offline)
+    monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 1)
+    unknown = memory._plan_load("m", torch.float32, None, "cpu")
+    assert unknown == memory.MemoryPlan(False, None, 1, "--memory auto")

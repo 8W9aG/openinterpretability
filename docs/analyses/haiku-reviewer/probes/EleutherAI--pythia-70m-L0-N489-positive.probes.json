@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Read the alphabet chart with the children and clap at each sound they make.",
+      "rationale": "Topic of letters and sounds without any listed token (no 'letter', no 'os' piece); tests whether topic alone drives the unit, which the token-membership hypothesis denies.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The installer tested the laptop and the driver before the school opened.",
+      "rationale": "Disconnected content words named by the hypothesis (installer, laptop, driver, school) with no listed token; tests the claim that content words outside the list stay inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "and of to in on it, or as if, but not at all.",
+      "rationale": "Only function words and punctuation, with no listed token; the hypothesis predicts inactive, and rival 3 predicts quiet as well.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "parent.document.form.value = result; return;",
+      "rationale": "Code with technical identifiers and no listed token; tests whether technical syntax alone triggers the unit, which the hypothesis denies.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "The numpy array and the retina scan tested Socrates and dopamine.",
+      "rationale": "Rare technical and proper-noun tokens with no listed piece; tests rival 2's rarity axis, which the token-membership hypothesis does not predict.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Her silver retriever chased a frisbee across the park.",
+      "rationale": "Dog-breed topic (retriever, frisbee) with no listed string such as ' dog' or ' gold' and no longer word that begins with one; tests topic overlap with ' dog' without the token itself.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "They went to the Monday meeting ahead of the schedule.",
+      "rationale": "Ordinary meeting and schedule vocabulary with no listed token and no word that begins with ' dead'; the hypothesis predicts inactive, and rival 3 predicts active on its nouns.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "At least the team could say the rest was worth the wait.",
+      "rationale": "Near-miss of ' beast' (at least) and of disconnected verbs (say, could); the hypothesis predicts no listed token here.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Stir the flour and the milk, then bake the cake for forty minutes.",
+      "rationale": "Everyday recipe vocabulary with no listed token; tests the topic-free baseline for ordinary content words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The bold plan was sold to a holding firm in the spring.",
+      "rationale": "Near-miss of ' old' inside ' bold' and ' sold' as whole tokens, neither of which is a listed string; tests suffix overlap with ' old'.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Use the frog pond and the bog for the marsh walk.",
+      "rationale": "Near-miss of ' hog' and ' fog' through ' frog' and ' bog', with no listed string; tests rhyme-level overlap with the listed animal and weather words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The Roman empire and the Ottoman court traded envoys in the twelfth century.",
+      "rationale": "History topic close to the Byzantine example with no listed token; tests a rare proper-noun context for rival 2 against the token-membership claim.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "The emperor praised our values, but the note was signed by a driver.",
+      "rationale": "Several disconnected tokens named in the hypothesis (emperor, values, note, driver) with no listed token; tests the prediction that these stay inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The patients in the quarter waited for the wheat structure study.",
+      "rationale": "Disconnected tokens (patients, quarter, wheat, structure) from the hypothesis's inactive list in a medical-study context; tests topic-consistent text without listed tokens.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The more we wait, the more the tide comes in.",
+      "rationale": "The string ' more' is near the listed piece 'ore' but is a different token; tests whether a shared orthographic chunk is enough for the hypothesis.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "She talked about her hopes while the kettle hissed on the stove.",
+      "rationale": "Narrative prose with no listed token; tests the hypothesis's claim that ordinary narrative sentences stay below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Section 4 governs the indemnity and the warranty under this agreement.",
+      "rationale": "Legal register with rare nouns and no listed token; tests rival 2's rarity reading against the token-membership hypothesis.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Under the silver moon the river runs cold and the wind sings low.",
+      "rationale": "Poetic text where 'cold' is a disconnected token from the hypothesis's inactive list; tests the literary genre without listed tokens.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "lol yeah i was thinking the same thing about the new update",
+      "rationale": "Casual chat text with no listed token and no os piece; tests a different genre for the token-membership prediction.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The walls and the moat surrounded the castle and the gate.",
+      "rationale": "Fortress topic (close to ' fortress' and ' tunnel') with the listed words removed and 'gate' as a disconnected token; tests topic overlap without a listed string.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The security guard at the old station checked every visitor's bag twice.",
+      "rationale": "Contains the listed tokens ' guard' and ' old' in an ordinary sense; the hypothesis predicts active because membership is context-free.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Page footer: Copyright 2024 Example Press. All rights reserved. Do not reproduce this page.",
+      "rationale": "Publisher footer with ' Copyright' as a mid-text token with its leading space, in a genre absent from the examples; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Her notes say the os on the old machine needs an update before the trip.",
+      "rationale": "Contains the standalone listed string ' os' (leading space, whole token) in a technical-note context unlike the examples; the hypothesis predicts active on that token.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The rookie pitcher plays for the island team this season.",
+      "rationale": "Contains the listed tokens ' rookie', ' plays' and ' island' in a sports context; the hypothesis predicts active from token membership.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Her pick in the draft surprised the scouts and the old coach.",
+      "rationale": "Contains the listed tokens ' pick' and ' old' in a sports-draft context; a paraphrase-free holdout in a new domain predicted active by the hypothesis.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The fortress wall hid a tunnel that the soldiers had dug.",
+      "rationale": "Contains the listed tokens ' fortress', ' tunnel' and ' had' in a military-history context; the hypothesis predicts active and rival 1 agrees through ' had'.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "We have listed the kept records in a dusty letter bin.",
+      "rationale": "Contains the listed tokens ' have', ' listed', ' kept' and ' letter' in an archive context; the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "x = 1  # the cat and dog sat by the stove, then we left",
+      "rationale": "Python comment containing the listed tokens ' cat' and ' dog' with leading spaces; a cross-language, cross-syntax holdout the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The beast in the old stories was a dragon that hung from the cave wall.",
+      "rationale": "Contains the listed tokens ' beast', ' old' and ' hung' in a fairy-tale context; the hypothesis predicts active from membership.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "lol we kept the gold bowl and had a cat in the kitchen.",
+      "rationale": "Casual register containing the listed tokens ' kept', ' gold', ' had' and ' cat'; the hypothesis predicts active, which tests the chat genre for a positive case.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    }
+  ]
+}

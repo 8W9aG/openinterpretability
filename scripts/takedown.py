@@ -37,7 +37,11 @@ from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 
 
 def strings(value) -> list[str]:
-    """Every string in a record's JSON value."""
+    """Every string in a record's JSON value.
+
+    Args:
+        value: A decoded JSON value to walk recursively.
+    """
     if isinstance(value, str):
         return [value]
     if isinstance(value, list):
@@ -48,7 +52,12 @@ def strings(value) -> list[str]:
 
 
 def matches(wiki_dir: Path, hashes: frozenset[str]) -> tuple[list[Path], list[Path]]:
-    """The records, and the pages, whose text the shingles in ``hashes`` match."""
+    """The records, and the pages, whose text the shingles in ``hashes`` match.
+
+    Args:
+        wiki_dir: The wiki root directory holding experiment records and pages.
+        hashes: The shingle hashes of the passage to match.
+    """
     root = experiments_dir(wiki_dir)
     records = [
         path
@@ -64,11 +73,21 @@ def matches(wiki_dir: Path, hashes: frozenset[str]) -> tuple[list[Path], list[Pa
 
 
 def _head(page: Path) -> str:
+    """Return the text of ``page`` above its Discussion section.
+
+    Args:
+        page: The experiment Markdown page to read.
+    """
     return page.read_text(encoding="utf-8").split(DISCUSSION_HEADING)[0]
 
 
 def redact_page(page: Path, hashes: frozenset[str]) -> None:
-    """Remove what ``hashes`` cover from ``page``, above its Discussion section."""
+    """Remove what ``hashes`` cover from ``page``, above its Discussion section.
+
+    Args:
+        page: The experiment Markdown page to redact in place.
+        hashes: The shingle hashes of the passages to redact.
+    """
     text = page.read_text(encoding="utf-8")
     head, sep, rest = text.partition(DISCUSSION_HEADING)
     page.write_text(redact(head, hashes, REMOVED_TEXT) + sep + rest, encoding="utf-8")

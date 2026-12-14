@@ -12,7 +12,13 @@ import click
 
 
 def _as_json(result, planned, show: int) -> dict:
-    """The result, without the full ranking, and the next ``show`` planned experiments."""
+    """The result, without the full ranking, and the next ``show`` planned experiments.
+
+    Args:
+        result: Attribution result for the prompt.
+        planned: :class:`~openinterpretability.explain_plan.Plan` of follow-up experiments.
+        show: Maximum number of unit experiments to include.
+    """
     out = asdict(result) | {"verified_share": result.verified_share}
     out.pop("order")
     return out | {
@@ -29,6 +35,11 @@ def _print_plan(planned, show: int, reach: dict) -> None:
     """The planned experiments: how far they reach, the first ``show``, and what is blocked.
 
     ``reach`` is the coverage estimate (``explain_coverage.coverage_plan``, #4476).
+
+    Args:
+        planned: :class:`~openinterpretability.explain_plan.Plan` of follow-up experiments.
+        show: Maximum number of unit and group experiments to print.
+        reach: Coverage estimate dictionary from ``explain_coverage.coverage_plan``.
     """
     from openinterpretability.explain_plan import CAVEAT
 
@@ -72,7 +83,12 @@ def _print_plan(planned, show: int, reach: dict) -> None:
 
 
 def _milestones(planned, marks=(0.5, 0.8, 0.9, 0.99)) -> list[tuple[float, int]]:
-    """How many unit experiments, in rank order, reach each explained share below the target."""
+    """How many unit experiments, in rank order, reach each explained share below the target.
+
+    Args:
+        planned: :class:`~openinterpretability.explain_plan.Plan` holding ranked unit experiments.
+        marks: Cumulative attribution thresholds to report experiment counts for.
+    """
     out, reached, k = [], planned.explained, 0
     for mark in (m for m in marks if planned.explained < m < planned.target):
         while reached < mark and k < len(planned.experiments):
@@ -85,6 +101,12 @@ def _milestones(planned, marks=(0.5, 0.8, 0.9, 0.99)) -> list[tuple[float, int]]
 
 def reached(share: float, target: float, coverage: dict, ran=None) -> str:
     """The last line: the coverage reached against its target, and the share (#4476).
+
+    Args:
+        share: Current explained share of absolute attribution.
+        target: Target share of attribution for the plan.
+        coverage: Prompt coverage measurements with ``coverage`` and ``random`` keys.
+        ran: Optional run summary carrying ``share_before``, or ``None``.
 
     Examples:
         >>> reached(0.25, 0.8, {"coverage": 0.5, "random": 0.1})[:46]
@@ -102,7 +124,11 @@ def reached(share: float, target: float, coverage: dict, ran=None) -> str:
 
 
 def _print_coverage(coverage: dict) -> None:
-    """Prompt coverage (explain_coverage.py): what the explained units bring back, causally."""
+    """Prompt coverage (explain_coverage.py): what the explained units bring back, causally.
+
+    Args:
+        coverage: Prompt coverage measurements from ``explain_coverage``.
+    """
     share, base = coverage["coverage"], coverage["random"]
     if share is None:
         click.echo("Prompt coverage: ablating every unit doesn't change the answer.")
@@ -118,7 +144,12 @@ def _print_coverage(coverage: dict) -> None:
 
 
 def _print_narrative(told: dict, level: str) -> None:
-    """The long form and the paragraph, or the paragraph alone, with any unsupported citation."""
+    """The long form and the paragraph, or the paragraph alone, with any unsupported citation.
+
+    Args:
+        told: Narrator output dictionary with ``narrative`` and citation checks.
+        level: Detail level to print (``"long"`` prints sections before the paragraph).
+    """
     if not told:
         return
     narrative = told["narrative"]

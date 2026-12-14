@@ -31,7 +31,13 @@ NULLS = 64  # null directions beside the superposition, for the causal metrics
 
 
 def directions(ident: SuperpositionIdentifier, profile: SuperpositionProfile, width: int):
-    """``[width, 1 + NULLS]``: the unit direction ŵ, then the null directions."""
+    """Build ``[width, 1 + NULLS]`` unit direction ŵ followed by seeded null directions.
+
+    Args:
+        ident: Superposition identifier whose ``superposition_id`` seeds null draws.
+        profile: Superposition profile listing member neuron indices and weights.
+        width: MLP hidden width of the superposition's layer.
+    """
     rng = random.Random(int(ident.superposition_id, 16))
     columns = [[(m.neuron_idx, m.weight) for m in profile.members]]
     magnitudes = [abs(m.weight) for m in profile.members]
@@ -52,10 +58,15 @@ def directions(ident: SuperpositionIdentifier, profile: SuperpositionProfile, wi
 
 
 def build_dictionary(runner: NeuronHookRunner, ident, profile) -> Dictionary:
-    """The in-memory ``basis`` dictionary whose latent 0 is the superposition.
+    """Build the in-memory ``basis`` dictionary whose latent 0 is the superposition.
 
     A latent's write is its activation times ``W_down q`` for its direction q. So
     ablating it removes exactly its direction's positive part from the hidden activations.
+
+    Args:
+        runner: Model runner providing the layer's MLP width and down-projection rows.
+        ident: Superposition identifier specifying the layer and seed ID.
+        profile: Superposition profile listing member neuron indices and weights.
     """
     width = runner.mlp_width(ident.layer)
     if max(profile.neurons) >= width:
@@ -88,7 +99,11 @@ class SuperpositionUnit(FeatureUnit):
     _cache: dict[Any, Dictionary] = field(default_factory=dict, compare=False, repr=False)
 
     def dictionary(self, runner: NeuronHookRunner) -> Dictionary:
-        """The superposition's dictionary, built once per runner."""
+        """Return the superposition's dictionary, built once per runner.
+
+        Args:
+            runner: Model runner used to build and cache the in-memory dictionary.
+        """
         key = id(runner)
         if key not in self._cache:
             self._cache[key] = build_dictionary(runner, self.ident, self.profile)
@@ -96,7 +111,15 @@ class SuperpositionUnit(FeatureUnit):
 
 
 def scan_superposition(runner: NeuronHookRunner, texts, ident, profile, **options):
-    """Scan a superposition as a latent; the result's profile is ``profile`` itself."""
+    """Scan a superposition as a latent, returning ``profile`` as the scan's profile.
+
+    Args:
+        runner: Model runner holding the model and tokenizer.
+        texts: Corpus documents to scan.
+        ident: Superposition identifier specifying the layer and ID.
+        profile: Superposition profile defining members and input site.
+        **options: Extra keyword arguments forwarded to :func:`scan_latent`.
+    """
     from openinterpretability.harness.features import scan_latent
 
     dictionary = SuperpositionUnit(ident, profile).dictionary(runner)
@@ -106,7 +129,13 @@ def scan_superposition(runner: NeuronHookRunner, texts, ident, profile, **option
 
 
 def superposition_identifier(model_name: str, layer: int, profile) -> SuperpositionIdentifier:
-    """The identifier of the superposition that ``profile`` defines on ``layer``."""
+    """Return the identifier of the superposition that ``profile`` defines on ``layer``.
+
+    Args:
+        model_name: Canonical model identifier.
+        layer: Zero-based transformer layer index.
+        profile: Superposition profile whose member weights determine the ID hash.
+    """
     from openinterpretability.core.profiles import superposition_id
 
     sid = superposition_id(profile.members)
@@ -114,5 +143,11 @@ def superposition_identifier(model_name: str, layer: int, profile) -> Superposit
 
 
 def superposition_write(runner: NeuronHookRunner, ident, profile) -> torch.Tensor:
-    """The residual-stream direction that the superposition writes: ``W_down ŵ``."""
+    """Return the residual-stream direction that the superposition writes: ``W_down ŵ``.
+
+    Args:
+        runner: Model runner providing the layer's down-projection weights.
+        ident: Superposition identifier specifying the layer and ID.
+        profile: Superposition profile listing member neuron indices and weights.
+    """
     return SuperpositionUnit(ident, profile).dictionary(runner).w_dec[0]

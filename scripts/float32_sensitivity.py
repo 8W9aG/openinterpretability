@@ -26,14 +26,13 @@ import copy
 import json
 import sys
 from collections.abc import Callable, Iterable, Sequence
-from contextlib import contextmanager
 from pathlib import Path
 
 import torch
-from torch.nn import functional as F
 
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
+from openinterpretability.harness.float32_floor import score_sizes, scores_seen
 
 sys.path.insert(0, str(Path(__file__).parent))
 from float64_parts import Float32, Float64, _cast, in_float64, module_at  # noqa: E402,F401  (a script beside this one)
@@ -44,8 +43,12 @@ from float64_parts import Float32, Float64, _cast, in_float64, module_at  # noqa
 # to run in float64 one at a time. A component's ``keep`` names the submodules that stay
 # in float32. "attention core" keeps the two projections of the attention in float32.
 # So only the rotary rotation, the scores, the softmax and the weighted sum change.
+# ``parallel`` is true when a layer's MLP reads the layer's input, as in Pythia's parallel
+# block. Then the MLP sees the attention of the layers before it only. In a sequential
+# block (GPT-2, Qwen2.5), the MLP also sees its own layer's attention.
 ARCHITECTURES = {
     "EleutherAI/pythia-70m": {
+        "parallel": True,
         "layers": "gpt_neox.layers",
         "mlp_norm": "post_attention_layernorm",
         "mlp_out": "mlp.dense_4h_to_h",
@@ -79,6 +82,21 @@ ARCHITECTURES = {
         },
     },
 }
+# Qwen2.5 models of every size have the same module names (#8595).
+for _qwen in ("Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B"):
+    ARCHITECTURES[_qwen] = {
+        "layers": "model.layers",
+        "mlp_norm": "post_attention_layernorm",
+        "mlp_out": "mlp.down_proj",
+        "components": {
+            "embedding": ["model.model.embed_tokens"],
+            "attention norm": ["input_layernorm"],
+            "MLP norm": ["post_attention_layernorm"],
+            "attention": ["self_attn"],
+            "attention core": ["self_attn", {"keep": ["q_proj", "k_proj", "v_proj", "o_proj"]}],
+            "MLP": ["mlp"],
+        },
+    }
 TOP_DIMS = (1, 2, 4)
 
 
@@ -183,6 +201,7 @@ def run(model, arch: dict, ids: list[torch.Tensor], zero: dict[int, list[int]] |
             dims = zero[i]
 
             def _zero(_m, a, dims=dims):
+                """Set ``dims`` to 0 in the norm input tuple."""
                 h = a[0].clone()
                 h[..., dims] = 0
                 return (h, *a[1:])
@@ -196,51 +215,6 @@ def run(model, arch: dict, ids: list[torch.Tensor], zero: dict[int, list[int]] |
         for h in handles:
             h.remove()
     return acts, resid
-
-
-@contextmanager
-def score_sizes(n_layers: int):
-    """Yield a list that holds each layer's largest |scaled attention score|.
-
-    Each call of ``scaled_dot_product_attention`` is one layer, in order. The score is
-    ``q·k × scale`` over the causal (used) entries only; a pass holds one text, so no
-    entry is padding.
-
-    Args:
-        n_layers: The model's number of layers (attention calls per pass).
-    """
-    sizes = [0.0] * n_layers
-    calls = [0]
-    real = F.scaled_dot_product_attention
-
-    def wrapped(q, k, v, *args, scale=None, **kwargs):
-        """Record the largest causal score, then call the real function.
-
-        Args:
-            q: The queries.
-            k: The keys.
-            v: The values.
-            args: The other positional arguments of the real function.
-            scale: The score scale, or None for ``1/√d``.
-            kwargs: The other keyword arguments of the real function.
-        """
-        # Compute the scores in float64, so the size itself has no float32 rounding.
-        s = scale if scale is not None else q.shape[-1] ** -0.5
-        scores = (q.double() @ k.double().transpose(-2, -1)) * s
-        # The causal mask: a query sees only its own key and the keys before it.
-        rows, cols = scores.shape[-2:]
-        used = torch.ones(rows, cols, dtype=torch.bool).tril(cols - rows)
-        i = calls[0] % n_layers
-        sizes[i] = max(sizes[i], scores[..., used].abs().max().item())
-        calls[0] += 1
-        return real(q, k, v, *args, scale=scale, **kwargs)
-
-    # Patch the function that the models call, and always put the real one back.
-    F.scaled_dot_product_attention = wrapped
-    try:
-        yield sizes
-    finally:
-        F.scaled_dot_product_attention = real
 
 
 def every_nth(items: Sequence, n: int | None) -> list:
@@ -329,7 +303,14 @@ def residual_rows(m64, arch: dict, ids: Sequence[torch.Tensor], n_layers: int):
                     stats[i][f"top{k}"].append(top_share(h, k))
                 part = h.abs().sum(0, keepdim=True)
                 sums[i] = [part if not sums[i] else sums[i][0] + part]
-    rows = [{"kind": "scores", "max_abs_score": [round(x, 3) for x in scores]}]
+    seen = scores_seen(scores, arch.get("parallel", False))
+    rows = [
+        {
+            "kind": "scores",
+            "max_abs_score": [round(x, 3) for x in scores],
+            "mlp_sees": [round(x, 3) for x in seen],
+        }
+    ]
     for i, st in enumerate(stats):
         row = {
             "kind": "residual",
@@ -346,17 +327,23 @@ def residual_rows(m64, arch: dict, ids: Sequence[torch.Tensor], n_layers: int):
 
 
 def measure(  # long-function: one sequence of measurements, each emitted as it ends
-    model_name: str, texts: Sequence[str], emit: Callable[[dict], None], sweep: bool = True
+    model_name: str,
+    texts: Sequence[str],
+    emit: Callable[[dict], None],
+    sweep: bool = True,
+    zeroed: bool = True,
 ) -> None:
     """Emit the ``scores``, ``residual``, ``move``, ``component`` and ``zeroed`` rows.
 
-    With ``sweep`` false, the ``component`` rows are left out (a control model).
+    With ``sweep`` false, the ``component`` rows are left out (a control model). With
+    ``zeroed`` false, the ``zeroed`` rows are left out.
 
     Args:
         model_name: A model named in :data:`ARCHITECTURES`.
         texts: The texts to run.
         emit: Called with each row as it is ready.
         sweep: False to leave out the ``component`` rows.
+        zeroed: False to leave out the ``zeroed`` rows.
     """
     from openinterpretability.cli import _load_runner
 
@@ -393,7 +380,7 @@ def measure(  # long-function: one sequence of measurements, each emitted as it 
                     "mlp": moves(r32.model, m64, arch, ids)["mlp"],
                 }
             )
-    for k in TOP_DIMS:
+    for k in TOP_DIMS if zeroed else ():
         zero = {i: massive_dims(sums[i], k) for i in range(n_layers)}
         emit(
             base
@@ -426,19 +413,27 @@ def main() -> None:
     )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--append", action="store_true", help="add the rows to --out")
+    parser.add_argument("--no-zeroed", action="store_true", help="leave out the zeroed rows")
     args = parser.parse_args()
     if not args.model + args.control:
         parser.error("name a model with --model or --control")
     with args.out.open("a" if args.append else "w", encoding="utf-8") as out:
 
         def emit(row: dict) -> None:
+            """Write ``row`` as JSON and print a short preview.
+
+            Args:
+                row: Measurement row to record.
+            """
             out.write(json.dumps(row) + "\n")
             out.flush()
             print(json.dumps(row)[:200], flush=True)
 
         for model_name in args.model + args.control:
             texts = every_nth(record_texts(args.texts_from or model_name), args.texts)
-            measure(model_name, texts, emit, sweep=model_name in args.model)
+            measure(
+                model_name, texts, emit, sweep=model_name in args.model, zeroed=not args.no_zeroed
+            )
 
 
 if __name__ == "__main__":

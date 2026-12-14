@@ -1,4 +1,4 @@
-"""The label rules and gate behind docs/analyses/ground-truth-calibration.md."""
+"""The label rules, screen and gate behind docs/analyses/ground-truth-calibration.md."""
 
 import sys
 from pathlib import Path
@@ -7,7 +7,15 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 
-from ground_truth import gate_scores, label, word_ids  # noqa: E402
+from ground_truth import STUDIES, plan_of  # noqa: E402
+from ground_truth_gate import (  # noqa: E402
+    choose_layers,
+    context_specs,
+    gate_scores,
+    gate_stable,
+    passes,
+)
+from ground_truth_rules import CONTEXT_RULES, label, word_ids  # noqa: E402
 
 
 class Pieces:
@@ -76,3 +84,126 @@ def test_gate_scores_on_the_test_tokens_at_the_line():
     scores = gate_scores(act, y, test, scale=4.0)  # line 1.0
     assert scores["precision"] == 1.0 and abs(scores["recall"] - 2 / 3) < 1e-9
     assert scores["active_share"] == 0.5 and scores["positives"] == 3
+
+
+def test_after_the_takes_the_token_after_the_in_either_case():
+    tok = Pieces(["?", "The", " cat", " saw", " the", " dog", " theme"])
+    ids = ids_of(tok, "The", " cat", " saw", " the", " dog", " theme")
+    assert label("after_the", tok, ids) == [False, True, False, False, True, False]
+
+
+def test_has_prev_marks_a_token_seen_earlier():
+    tok = Pieces(["?", " a", " b", " c"])
+    ids = ids_of(tok, " a", " b", " a", " c", " b", " a")
+    assert label("has_prev", tok, ids) == [False, False, True, False, True, True]
+
+
+def test_in_parens_marks_tokens_inside_at_any_depth_without_the_brackets():
+    tok = Pieces(["?", " x", " (", "a", " (", "b", ")", " c", ")", " d", ")", " e"])
+    ids = ids_of(tok, " x", " (", "a", " (", "b", ")", " c", ")", " d", ")", " e")
+    assert label("in_parens", tok, ids) == [
+        False,
+        False,
+        True,
+        False,
+        True,
+        False,
+        True,
+        False,
+        False,
+        False,  # an unmatched ')' does not open a negative depth
+        False,
+    ]
+
+
+def test_sentence_start_follows_end_punctuation_and_skips_blank_tokens():
+    tok = Pieces(["?", " Hi", ".", " Go", "!", " ", "?", " Now", ",", " so"])
+    ids = ids_of(tok, " Hi", ".", " Go", "!", " ", "?", " Now", ",", " so")
+    assert label("sentence_start", tok, ids) == [
+        False,
+        False,
+        True,
+        False,
+        False,
+        False,
+        True,
+        False,
+        False,
+    ]
+
+
+def test_every_context_rule_has_a_label():
+    tok = Pieces(["?", " a"])
+    for rule, _ in CONTEXT_RULES:
+        assert label(rule, tok, [1, 1]) in ([False, False], [False, True])
+
+
+def test_choose_layers_keeps_rules_at_the_floor_at_their_best_layer():
+    table = {"a": [0.5, 0.995, 0.995, 0.98], "b": [0.98, 0.989], "c": [0.99, 0.2]}
+    assert choose_layers(table) == [("a", 1, 0.995), ("c", 0, 0.99)]
+    assert choose_layers(table, floor=0.999) == []
+
+
+def test_context_specs_give_the_judges_description():
+    specs = context_specs({"auroc": {"in_quotes": [0.5, 0.999], "line_start": [0.4, 0.5]}})
+    assert specs == [("in_quotes", 1, dict(CONTEXT_RULES)["in_quotes"])]
+
+
+def test_plan_of_picks_the_study_from_the_unit_directory(tmp_path):
+    context, tokens = STUDIES["context"][0], STUDIES["tokens"][0]
+    assert plan_of(tmp_path / "exchange" / context / "u00").parent.name == context
+    assert plan_of(tmp_path / "exchange" / tokens / "u00").parent.name == tokens
+    assert plan_of(tmp_path / "elsewhere").parent.name == tokens
+
+
+GOOD = {"precision": 0.9, "recall": 0.9}
+BAD = {"precision": 0.9, "recall": 0.5}
+
+
+def test_passes_needs_every_threshold():
+    assert passes(GOOD)
+    assert not passes(BAD)
+    assert passes({"precision": 0.8, "recall": 0.8})
+
+
+def test_gate_stable_drops_a_plant_that_fails_alone_and_regates_the_rest():
+    plants = [{"rule": r} for r in ("dense", "hurt", "fine")]
+
+    def score(installed, plant):
+        rules = {p["rule"] for p in installed}
+        if plant["rule"] == "dense":
+            return BAD
+        if plant["rule"] == "hurt" and "dense" in rules:
+            return BAD  # only the dense plant spoils it
+        return GOOD
+
+    kept = gate_stable(plants, score)
+    assert [p["rule"] for p in kept] == ["hurt", "fine"]
+    dense, hurt, fine = plants
+    assert not dense["passed"] and not dense["installed"] and dense["gate_alone"] == BAD
+    assert hurt["passed"] and hurt["installed"] and hurt["gate"] == GOOD
+    assert fine["installed"]
+
+
+def test_gate_stable_repeats_until_no_installed_plant_fails():
+    plants = [{"rule": r} for r in ("a", "b", "c")]
+
+    def score(installed, plant):
+        rules = {p["rule"] for p in installed}
+        if plant["rule"] == "b" and "a" in rules:
+            return BAD
+        if plant["rule"] == "a" and "c" in rules:
+            return BAD
+        return GOOD
+
+    kept = gate_stable(plants, score)
+    # Together, a fails (c is in) and b fails (a is in). Then c alone passes.
+    assert [p["rule"] for p in kept] == ["c"]
+    assert [p["installed"] for p in plants] == [False, False, True]
+    assert plants[0]["gate_alone"] == GOOD and plants[0]["gate"] == BAD
+
+
+def test_gate_stable_with_no_passing_plant_installs_none():
+    plants = [{"rule": "a"}]
+    assert gate_stable(plants, lambda installed, plant: BAD) == []
+    assert plants[0]["installed"] is False

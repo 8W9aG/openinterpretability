@@ -20,7 +20,11 @@ POOL = 60  # blocked units measured for their gain, in order of their share of a
 
 
 def outcomes(wiki_dir: Path) -> dict[str, str]:
-    """Each stopped unit's slug and its newest scan outcome: ``default_on`` or ``dead``."""
+    """Each stopped unit's slug and its newest scan outcome: ``default_on`` or ``dead``.
+
+    Args:
+        wiki_dir: Registry directory to load draws and stops from.
+    """
     from openinterpretability.core.draws import load_draws, load_stops
 
     out = {}
@@ -31,7 +35,19 @@ def outcomes(wiki_dir: Path) -> dict[str, str]:
 
 def rank(runner, prompt: str, means, token: int, position: int, order, planned, wiki_dir: Path,
          model: str) -> list[dict]:  # fmt: skip
-    """Each blocked unit's ``{target, unit, reason, share, gain}``, highest gain first."""
+    """Each blocked unit's ``{target, unit, reason, share, gain}``, highest gain first.
+
+    Args:
+        runner: Model runner that evaluates log-probabilities.
+        prompt: Prompt text to score.
+        means: Mean activations for ablating unkept units.
+        token: Target token ID to measure.
+        position: Token index in ``prompt`` where the target appears.
+        order: Ranked ``(unit, |attribution|, status, explained)`` tuples from ``explain``.
+        planned: Experiment plan holding ``blocked_units``.
+        wiki_dir: Registry directory to look up stop outcomes.
+        model: Model name for building unit slugs.
+    """
     from openinterpretability.core.answer_records import parse_unit
     from openinterpretability.explain import _slug
     from openinterpretability.explain_coverage import _log_prob, _share, keep_hooks
@@ -42,6 +58,11 @@ def rank(runner, prompt: str, means, token: int, position: int, order, planned, 
     ablated = _log_prob(runner, prompt, token, position, keep_hooks(runner, means, []))
 
     def coverage(units) -> float | None:
+        """Return the prompt coverage when keeping only ``units``.
+
+        Args:
+            units: Units whose hooks stay active during the run.
+        """
         hooks = keep_hooks(runner, means, units)
         return _share(clean, ablated, _log_prob(runner, prompt, token, position, hooks))
 
@@ -58,7 +79,13 @@ def rank(runner, prompt: str, means, token: int, position: int, order, planned, 
 
 
 def inverse_experiments(rows: list[dict], model: str, cap: int | None = None) -> list[dict]:
-    """The first ``cap`` default-on neuron poles by gain, with the command that audits each."""
+    """The first ``cap`` default-on neuron poles by gain, with the command that audits each.
+
+    Args:
+        rows: Ranked stopped-unit rows from :func:`rank`.
+        model: Model name for the ``open-interpretability audit`` command.
+        cap: Maximum inverse experiments to return, or None to use ``INVERSE_CAP``.
+    """
     from openinterpretability.inverse_claims import INVERSE_CAP
 
     picks = [r for r in rows if r["reason"] == "default_on" and r["unit"][2] != "head"]
@@ -73,7 +100,13 @@ def inverse_experiments(rows: list[dict], model: str, cap: int | None = None) ->
 
 
 def lines(rows: list[dict], model: str, top: int = 10) -> list[str]:
-    """How ``explain`` prints the stopped units, and the inverse experiments it plans."""
+    """How ``explain`` prints the stopped units, and the inverse experiments it plans.
+
+    Args:
+        rows: Ranked stopped-unit rows from :func:`rank`.
+        model: Model name to pass to :func:`inverse_experiments`.
+        top: Maximum stopped-unit rows to format before inverse commands.
+    """
     if not rows:
         return []
     out = [f"Stopped units, by the coverage they would add ({len(rows)} measured):"]

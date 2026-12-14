@@ -7,16 +7,24 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from openinterpretability.claude_sessions import ALLOWED_TOOLS, DENIED_TOOLS, TOKEN_ENV, Session
+from openinterpretability.claude_sessions import (
+    ALLOWED_TOOLS,
+    DENIED_TOOLS,
+    SESSION_RULES,
+    TOKEN_ENV,
+    Session,
+)
 from openinterpretability.cli import cli
 from openinterpretability.explain_backend import narrator
+from openinterpretability.model_worker import WORKER_ENV, default_socket
 
 ROOT = Path(__file__).resolve().parents[1]
 FAKE = """#!{python}
 import json, os, sys
 open(os.environ["CLAUDE_LOG"], "w").write(json.dumps({{
     "args": sys.argv[1:], "prompt": sys.stdin.read(),
-    "ledger": os.environ.get("OPENINTERPRETABILITY_COSTS_LOG")}}))
+    "ledger": os.environ.get("OPENINTERPRETABILITY_COSTS_LOG"),
+    "worker": os.environ.get("OPENINTERPRETABILITY_WORKER")}}))
 print('{{"result": "RESULT: none tested"}}')
 print("to stderr", file=sys.stderr)
 sys.exit(4)
@@ -30,13 +38,16 @@ def test_the_command_runs_one_session_on_stdin_and_exits_with_claudes_code(tmp_p
     claude.chmod(0o755)
     monkeypatch.setenv("CLAUDE_BIN", str(claude))
     monkeypatch.setenv("CLAUDE_LOG", str(tmp_path / "seen.json"))
+    monkeypatch.delenv(WORKER_ENV, raising=False)
     monkeypatch.chdir(tmp_path)
     args = ["claude-session", "--driver", "", "--max-turns", "9", "--result", "out.json",
             "--log", "err.log", "--ledger", "costs.jsonl", "--no-watch"]  # fmt: skip
-    result = CliRunner().invoke(cli, args, input="Run one experiment.")
+    result = CliRunner().invoke(cli, args, input="Run one experiment.\n")  # (rstrip)
     assert result.exit_code == 4
     seen = json.loads((tmp_path / "seen.json").read_text())
-    assert seen["prompt"] == "Run one experiment." and seen["ledger"] == "costs.jsonl"
+    assert seen["prompt"] == f"Run one experiment.\n\n{SESSION_RULES}\n"  # (#9216)
+    assert seen["ledger"] == "costs.jsonl"
+    assert seen["worker"] == str(default_socket(tmp_path))  # the worktree's own (#9216)
     assert seen["args"][:6] == ["-p", "--output-format", "json", "--permission-mode",
                                 "acceptEdits", "--max-turns"]  # fmt: skip
     assert "--model" not in seen["args"]  # '' leaves claude's own model
@@ -120,7 +131,7 @@ def test_a_watched_session_prints_each_step_and_keeps_the_result(tmp_path, monke
     monkeypatch.chdir(tmp_path)
     args = ["claude-session", "--result", "out.json", "--log", "err.log",
             "--ledger", "costs.jsonl"]  # fmt: skip
-    result = CliRunner().invoke(cli, args, input="Run one experiment.")
+    result = CliRunner().invoke(cli, args, input="Run one experiment.\n")  # (rstrip)
     assert result.exit_code == 0
     assert result.output.splitlines() == [
         "session started",
@@ -202,3 +213,16 @@ def test_an_agy_session_streams_and_finds_agy_from_the_environment():
     args = Session("m", harness="agy").command({"AGY_BIN": "/opt/agy"})
     assert args[:3] == ["/opt/agy", "-p", ""]  # the prompt defaults to ""
     assert args[args.index("--output-format") + 1] == "stream-json"
+
+
+def test_an_issue_session_gets_its_prompt_without_the_experiment_rules(tmp_path, monkeypatch):
+    claude = tmp_path / "claude"
+    claude.write_text(FAKE.format(python=sys.executable))
+    claude.chmod(0o755)
+    monkeypatch.setenv("CLAUDE_BIN", str(claude))
+    monkeypatch.setenv("CLAUDE_LOG", str(tmp_path / "seen.json"))
+    monkeypatch.chdir(tmp_path)
+    args = ["claude-session", "--tools", "issue", "--result", "out.json", "--log", "err.log",
+            "--ledger", "costs.jsonl", "--no-watch"]  # fmt: skip
+    CliRunner().invoke(cli, args, input="Work one issue.")
+    assert json.loads((tmp_path / "seen.json").read_text())["prompt"] == "Work one issue."

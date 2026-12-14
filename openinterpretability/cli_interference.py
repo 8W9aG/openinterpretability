@@ -23,6 +23,14 @@ def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Pa
     """The sides of the report, and the neurons that a patch edits directly.
 
     ``noise`` holds the random patch's stored tensors. The caller removes it (#7550).
+
+    Args:
+        base: Loaded runner for the base model.
+        changed: Second model name to compare against, or ``None`` when using ``target``.
+        target: Patch target to replay onto ``base``, or ``None`` when using ``changed``.
+        device: Compute device for loading ``changed``.
+        dtype: Floating-point dtype for loading ``changed``.
+        noise: Directory that stores the random patch's tensors.
     """
     from openinterpretability.interference.floors import Patched, Perturbed, Plain, random_patch
     from openinterpretability.interference.report import edited
@@ -35,10 +43,34 @@ def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Pa
         sides["changed"] = Patched(base, ops, f"patch {target.patch.id[:12]}")
         sides["floor:random"] = Patched(base, random_ops, "random patch", root)
         return sides, edited(ops)
+    _refuse_streamed("--model", base)  # before the second model loads
     other = _load_runner(changed, device, dtype)
+    _refuse_streamed("--changed", other)
     sides["changed"] = Plain(other, changed)
     sides["floor:random"] = Perturbed(base, other, "random change")
     return sides, set()
+
+
+def _refuse_streamed(option: str, runner) -> None:
+    """Stop with a usage error when ``runner`` streams its weights from disk.
+
+    The random-change floor is :class:`~openinterpretability.interference.floors.Perturbed`.
+    It adds noise to each weight of the base in memory, and keeps a copy of each weight. A
+    streamed model keeps its layers on disk and reads them again on each pass. So the noise
+    would be lost, and the copies would need the memory that streaming saves (#13294).
+
+    Args:
+        option: The command-line option that named the model, for the message.
+        runner: The loaded runner to check.
+    """
+    from openinterpretability.harness.memory import is_streamed
+
+    if is_streamed(runner.model):
+        raise click.UsageError(
+            f"the {option} model streams from disk, and --changed can't use a streamed model: "
+            "its random-change floor perturbs every weight in memory. Give it more memory, "
+            "use --memory normal, or compare with --patch (#13294)."
+        )
 
 
 @cli.command(name="interference")
@@ -58,6 +90,18 @@ def interference_command(model_name, changed, out, corpus, tokens, patch_ref, ev
 
     Give exactly one of ``--changed`` and ``--patch``. With ``--patch`` and
     ``--evidence-out``, the summary is also written for ``patch seal --evidence keep=...``.
+
+    Args:
+        model_name: Base model name or identifier.
+        changed: Second model name to compare with ``model_name``, or ``None``.
+        out: Output JSONL file path for report rows.
+        corpus: Corpus JSONL path for sampling activation windows.
+        tokens: Number of corpus tokens to sample.
+        patch_ref: Patch reference to apply to the base model, or ``None``.
+        evidence_out: Optional JSON file path for the summary row.
+        wiki_dir: Registry directory path.
+        device: Compute device for loading models.
+        dtype: Floating-point dtype for loading models.
     """
     from openinterpretability.evidence import read_corpus
     from openinterpretability.interference import behaviour, keep, report, routes

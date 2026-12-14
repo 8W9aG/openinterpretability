@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import posixpath
+import re
+from collections.abc import Iterable
 from collections.abc import Set as AbstractSet
 from importlib.metadata import metadata
 from pathlib import Path
@@ -11,6 +14,7 @@ from labinacan.site.sections import render_sections
 
 from openinterpretability import DISTRIBUTION
 from openinterpretability.builder.explanation_pages import render_explanations
+from openinterpretability.builder.fix_pages import render_fixes
 from openinterpretability.builder.taxonomy_view import taxonomy_rows
 from openinterpretability.core.licenses import DATA_TERMS
 from openinterpretability.core.schemas import ReviewPolicy
@@ -23,6 +27,10 @@ def with_explanations(stats: dict, explanations) -> dict:
     The count reads the same prompt views that :func:`render_explanations` writes, so the
     tile and the Explanations index agree. A second run on a prompt updates its page, so it
     doesn't count again.
+
+    Args:
+        stats: The registry stats mapping whose ``totals`` dict receives the count.
+        explanations: The prompt views written to the Explanations index, or None.
     """
     stats["totals"]["explanations"] = len(list(explanations or ()))
     return stats
@@ -61,11 +69,13 @@ def render_reference_pages(
     explanations=(),
     posts_dir: Path | None = None,
     unit_pages: AbstractSet[str] | None = None,
+    fixes=(),
 ) -> None:
-    """Write About, Changelog, Research, its literature review, the explanations and Posts.
+    """Write About, Changelog, Research, its literature review, explanations, fixes and Posts.
 
     labinacan writes the sections that any project has (:func:`render_sections`). This
-    repo adds About, with the brand's images, and the explanations (#6628).
+    repo adds About, with the brand's images, the explanations (#6628) and the fixes
+    (#13182).
 
     Args:
         render: The site's renderer.
@@ -77,8 +87,9 @@ def render_reference_pages(
         posts_dir: The folder of the posts, or None for an empty Posts section (#4650).
         unit_pages: The unit pages that the build writes, so that an explanation or an
             answer links only those (#5727). None links every unit.
+        fixes: The :class:`~openinterpretability.builder.fix_pages.FixView` of each fix.
     """
-    views = list(explanations)
+    views, fix_views = list(explanations), list(fixes)
 
     def about(render) -> None:
         """Write About, the page for a missing path, the record schemas, and the brand files.
@@ -102,6 +113,100 @@ def render_reference_pages(
         """
         render_explanations(render, views, unit_pages)
 
-    index = {"explained": bool(views)}  # the Research index links the explanations
-    render_sections(render, report, (about, explained), papers_dir=papers_dir,
+    def fixed(render) -> None:
+        """Write the fixes' pages.
+
+        Args:
+            render: The site's renderer.
+        """
+        render_fixes(render, fix_views)
+
+    # The Research index links the explanations and the fixes when there are any.
+    index = {"explained": bool(views), "fixed": bool(fix_views)}
+    render_sections(render, report, (about, explained, fixed), papers_dir=papers_dir,
                     posts_dir=posts_dir, pdfs=pdfs, research_index=index)  # fmt: skip
+    fix_readme_links(render.output_dir, report.pages, render.common["repo_url"])
+
+
+_HREF = re.compile(r'href="([^"]+)"')
+_SECTIONS = ("research", "posts")
+_INDEX_SUFFIX = "/index.html"
+
+
+def _rewrite_readme_hrefs(html: str, page_rel: str, output_dir: Path, repo_url: str) -> str:
+    """Point unbuilt non-section ``index.html`` links in ``html`` at ``README.md`` on GitHub.
+
+    ``labinacan.site.research._rewrite_links`` turns every relative ``README.md`` link into
+    ``index.html``. A link that leaves ``research/`` or ``posts/`` for a folder with no built
+    page (such as ``docs/codebook/README.md``) then breaks (#8674).
+
+    Args:
+        html: The rendered HTML of one paper or post page.
+        page_rel: The page's POSIX path under ``output_dir``.
+        output_dir: The site's output folder.
+        repo_url: The repository's URL, with no trailing slash.
+
+    Returns:
+        ``html`` with each unbuilt link rewritten to ``{repo_url}/blob/main/.../README.md``.
+    """
+    folder = posixpath.dirname(page_rel)
+    section = page_rel.split("/")[0] + "/"
+
+    def replace(match: re.Match[str]) -> str:
+        """Rewrite one ``href`` attribute when it names an unbuilt repository README.
+
+        Args:
+            match: One ``href="..."`` match from :data:`_HREF`.
+
+        Returns:
+            The rewritten ``href="..."`` attribute, or the original match.
+        """
+        href = match.group(1)
+        if not href.endswith(_INDEX_SUFFIX) or href.startswith("/") or ":" in href:
+            return match.group(0)
+        resolved = posixpath.normpath(posixpath.join(folder, href))
+        # Leave broken sibling-paper and site-escaping links alone so link checks catch them.
+        if resolved.startswith("../") or resolved.startswith(section):
+            return match.group(0)
+        if (output_dir / resolved).exists():
+            return match.group(0)
+        readme = resolved[: -len("index.html")] + "README.md"
+        return f'href="{repo_url}/blob/main/{readme}"'
+
+    return _HREF.sub(replace, html)
+
+
+def fix_readme_links(output_dir: Path, pages: Iterable[object], repo_url: str) -> int:
+    """Rewrite unbuilt repository ``README.md`` links in rendered papers and posts (#8674).
+
+    Args:
+        output_dir: The site's output folder.
+        pages: The paths collected in the build report. Skip any entry that is not a ``Path``.
+        repo_url: The repository's URL, with no trailing slash.
+
+    Returns:
+        The number of pages whose HTML changed.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     out = Path(tmp)
+        ...     page = out / "research" / "p" / "index.html"
+        ...     page.parent.mkdir(parents=True)
+        ...     _ = page.write_text('<a href="../../docs/codebook/index.html">cb</a>')
+        ...     fix_readme_links(out, [page], "https://example.org/repo")
+        1
+    """
+    changed = 0
+    for page in pages:
+        if not isinstance(page, Path):
+            continue
+        rel = page.relative_to(output_dir)
+        if len(rel.parts) < 3 or rel.parts[0] not in _SECTIONS or rel.name != "index.html":
+            continue
+        html = page.read_text()
+        updated = _rewrite_readme_hrefs(html, rel.as_posix(), output_dir, repo_url)
+        if updated != html:
+            page.write_text(updated)
+            changed += 1
+    return changed

@@ -113,7 +113,12 @@ class CircuitRecord(StrictModel):
 
 
 def null_threshold(nulls: list[float], quantile: float) -> float:
-    """The ``quantile`` of the sorted null necessities, or 0 for none."""
+    """The ``quantile`` of the sorted null necessities, or 0 for none.
+
+    Args:
+        nulls: Necessity scores of matched random unit sets.
+        quantile: Fraction in [0, 1] selecting the rank threshold.
+    """
     if not nulls:
         return 0.0
     ordered = sorted(nulls)
@@ -127,6 +132,10 @@ def decide(
 
     VERIFIED when every gate passes. NEEDS_REVISION when the members carry the task but
     also carry other tasks: the members or the claim are too broad. REJECTED otherwise.
+
+    Args:
+        measures: Holdout, null and negative-task ablation measurements.
+        policy: Thresholds and rule version that judge the measures.
     """
     negatives = list(measures.negative_necessities.values())
     passing = sum(abs(n) < policy.max_negative_necessity for n in negatives)
@@ -145,7 +154,12 @@ def decide(
 
 
 def record_path(wiki_dir: Path, record: CircuitRecord) -> Path:
-    """``wiki/circuits/<model slug>/<circuit id>/<UTC timestamp>.json``."""
+    """``wiki/circuits/<model slug>/<circuit id>/<UTC timestamp>.json``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds circuit archives.
+        record: Circuit experiment record whose archive path to build.
+    """
     h, when = record.hypothesis, record.verdict.timestamp.astimezone(UTC)
     slug = h.model_name.replace("/", "--")
     return wiki_dir / CIRCUITS_WIKI / slug / h.circuit_id / f"{when:%Y%m%dT%H%M%SZ}.json"

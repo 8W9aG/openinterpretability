@@ -11,6 +11,33 @@ from pathlib import Path
 import click
 
 from openinterpretability.cli import cli, recorded_model_option, wiki_dir_option, with_model_options
+from openinterpretability.cli_baseline_helpers import (
+    _answer as _answer,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _graph_key as _graph_key,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _graphs as _graphs,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _judged as _judged,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _n2g_report as _n2g_report,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _readouts as _readouts,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _row_fields as _row_fields,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _task as _task,
+)
+from openinterpretability.cli_baseline_helpers import (
+    _write_report as _write_report,
+)
 
 
 @cli.command("patchscope-baseline")
@@ -52,6 +79,15 @@ def patchscope_baseline(wiki_dir, work_dir, judge_model, out, device, dtype):  #
     Then run it again to score the answers.
     Each run writes what can be compared so far. The embedding score uses the encoder the
     record's own scores used, so it needs no judge.
+
+    \f
+    Args:
+        wiki_dir: Registry root directory to read.
+        work_dir: Directory for Patchscope readouts, judge prompts, and answers.
+        judge_model: Judge model name used to match and record paired scores.
+        out: Output path prefix without suffix for ``.jsonl`` and ``.md`` files.
+        device: Target device name or ``auto``.
+        dtype: Unused option from ``with_model_options`` because each record pins its dtype.
     """
     from openinterpretability.builder.wiki import load_archive_paths
 
@@ -73,7 +109,14 @@ def patchscope_baseline(wiki_dir, work_dir, judge_model, out, device, dtype):  #
 
 
 def _baseline_row(record, readouts: dict, work_dir: Path, judge_model: str):
-    """(the record's BaselineRow, whether it still awaits judge answers)."""
+    """Return the record's ``BaselineRow`` and a flag for pending judge answers.
+
+    Args:
+        record: Audit record with explanation scores.
+        readouts: Cached Patchscope readouts keyed by unit slug.
+        work_dir: Working directory for judge prompts and answers.
+        judge_model: Judge model name used to match and record paired scores.
+    """
     from openinterpretability.baseline import DEV_SLUGS, blind_explanation, blind_reading
 
     readout = readouts[record.submission.identifier.slug]
@@ -96,6 +139,14 @@ def paired_row(
     Return (the record's BaselineRow, whether it still awaits judge answers). It writes
     the judge task under ``work_dir`` the first time. Detection and fuzzing are scored
     only when ``judge_model`` judged the agent's explanation too.
+
+    Args:
+        record: Audit record whose held-out windows are scored.
+        explanation: Baseline explanation text to score, or None when unavailable.
+        reading: Short summary of the baseline readout or explainer.
+        work_dir: Working directory for judge prompts and answers.
+        judge_model: Judge model name used to match and record paired scores.
+        dev: True if the unit is in the development split.
     """
     from openinterpretability.baseline import METRICS, BaselineRow, metric, rescored
     from openinterpretability.builder.wiki import experiment_id
@@ -126,143 +177,6 @@ def paired_row(
     base = rescored(scores, explanation, judge_model=judge, **judged)
     row["baseline"] = {name: metric(base, name) for name in METRICS}
     return BaselineRow(**row), waiting
-
-
-def _row_fields(record, reading: str, explanation: str | None, dev: bool) -> dict:
-    """The row before the baseline is scored: the agent's metrics and the reading."""
-    from openinterpretability.baseline import METRICS, metric
-    from openinterpretability.builder.wiki import experiment_id
-
-    sub, scores = record.submission, record.verdict.explanation_scores
-    return dict(
-        experiment_id=experiment_id(record),
-        slug=sub.identifier.slug,
-        status=record.verdict.status,
-        selection=sub.provenance.selection if sub.provenance else None,
-        dev=dev,
-        reading=reading,
-        agent_explanation=scores.explanation,
-        baseline_explanation=explanation,
-        judge_model=scores.judge_model,
-        agent={name: metric(scores, name) for name in METRICS},
-        baseline=dict.fromkeys(METRICS),
-    )
-
-
-def _judged(record, explanation: str, task_path: Path):
-    """Return (detection, fuzzing, the raw answers) from the answers next to ``task_path``.
-
-    Returns ``None`` while the answers are missing. It first writes the task if the task
-    isn't there yet.
-    """
-    from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, answered
-    from openinterpretability.cli_score import _sibling, _write_task
-
-    scores = record.verdict.explanation_scores
-    det_path = _sibling(task_path, ".detection.json")
-    fuz_path = _sibling(task_path, ".fuzzing.json")
-    need_fuzzing = bool(scores.fuzzing_windows)  # no prompt without fuzzing windows
-    if not det_path.exists() or not (fuz_path.exists() or not need_fuzzing):
-        if not task_path.exists():
-            _write_task(_task(record, explanation), task_path)
-        return None
-    det = _answer(DetectionAnswer, det_path).active
-    detection = answered(det, len(scores.detection_windows), "detection")
-    fuz = fuzzing = None
-    if need_fuzzing:
-        fuz = _answer(FuzzingAnswer, fuz_path).correct
-        fuzzing = answered(fuz, len(scores.fuzzing_windows), "fuzzing")
-    return detection, fuzzing, {"detection_answer": det, "fuzzing_answer": fuz}
-
-
-def _write_report(rows, out: Path, pending: int, work_dir: Path, report=None) -> None:
-    from openinterpretability.baseline import report as patchscope_report
-
-    out.parent.mkdir(parents=True, exist_ok=True)
-    jsonl = out.with_suffix(".jsonl")
-    jsonl.write_text("".join(r.model_dump_json() + "\n" for r in rows))
-    table = (report or patchscope_report)(rows)
-    out.with_suffix(".md").write_text(table)
-    click.echo(table)
-    if pending:
-        click.echo(f"{pending} experiments await judge answers under {work_dir / 'judge'}.")
-    click.echo(f"Wrote {jsonl} and {out.with_suffix('.md')}")
-
-
-def _answer(model, path: Path):
-    try:
-        return model.model_validate_json(path.read_text())
-    except ValueError as exc:
-        raise click.ClickException(f"{path} is not a valid answer; judge it again: {exc}") from exc
-
-
-def _readouts(records, directory: Path, device: str) -> dict:
-    """Each unit's readout, read once under its record's pinned revision and cached.
-
-    The runner loads with the record's pinned dtype, so the command's ``--dtype`` has no
-    effect on the readouts (#3165).
-    """
-    from openinterpretability.cli import _load_unit_runner
-    from openinterpretability.core.patchscope import PatchscopeReadout
-    from openinterpretability.harness.patchscope import patchscope, write_direction
-    from openinterpretability.harness.units import submission_unit
-    from openinterpretability.reproduce import pinned_environment
-
-    runners, readouts = {}, {}
-    for record in records:
-        sub = record.submission
-        slug = sub.identifier.slug
-        path = directory / f"{slug}.json"
-        if slug in readouts:
-            continue
-        if sub.patchscope is not None:
-            readouts[slug] = sub.patchscope
-            continue
-        if path.exists():
-            readouts[slug] = PatchscopeReadout.model_validate_json(path.read_text())
-            continue
-        revision, pinned = pinned_environment(record)
-        key = (sub.identifier.model_name, revision, pinned)
-        if key not in runners:
-            runners[key] = _load_unit_runner(sub.identifier, device, pinned, revision)
-        runner = runners[key]
-        click.echo(f"Reading {sub.identifier} through a Patchscope…", err=True)
-        readout = patchscope(
-            runner, sub.identifier.layer, write_direction(runner, submission_unit(sub))
-        )
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(readout.model_dump_json(indent=2))
-        readouts[slug] = readout
-    return readouts
-
-
-def _task(record, explanation: str):
-    """A judge task on the record's own held-out windows, with ``explanation`` instead."""
-    from openinterpretability.agents.judge import ScoringTask, TaskWindow
-
-    sub, scores = record.submission, record.verdict.explanation_scores
-
-    def windows(ws):
-        return [TaskWindow(text=w.text, tokens=w.tokens, highlighted=w.highlighted) for w in ws]
-
-    return ScoringTask(
-        identifier=sub.identifier,
-        head_profile=sub.head_profile,
-        dictionary_profile=sub.dictionary_profile,
-        superposition_profile=sub.superposition_profile,
-        explanation=explanation,
-        threshold=scores.threshold,
-        window_tokens=scores.window_tokens,
-        quantiles=scores.quantiles,
-        quantile_edges=scores.quantile_edges,
-        seed=scores.seed,
-        corpus=scores.corpus,
-        corpus_sha256=scores.corpus_sha256,
-        candidate_windows=scores.candidate_windows,
-        active_windows=scores.active_windows,
-        detection=windows(scores.detection_windows),
-        fuzzing=windows(scores.fuzzing_windows),
-    )
 
 
 @cli.command("neuronpedia-baseline")
@@ -301,6 +215,13 @@ def neuronpedia_baseline(wiki_dir, work_dir, judge_model, out):
     Run it once to write judge prompts under --work-dir.
     Answer each prompt with its own explanation-judge.
     Then run it again to score the answers.
+
+    \f
+    Args:
+        wiki_dir: Registry root directory to read.
+        work_dir: Working directory for judge prompts and answers.
+        judge_model: Judge model name used to match and record paired scores.
+        out: Output path prefix without suffix for ``.jsonl`` and ``.md`` files.
     """
     from openinterpretability.builder.wiki import load_archive_paths
     from openinterpretability.crossref import latent_explanations, latent_url, machine_explanation
@@ -386,89 +307,6 @@ def n2g_baseline(wiki_dir, work_dir, out, device, dtype):  # noqa: ARG001
     patterns = sum(len(g.patterns) for g in graphs.values())
     empty = sum(not graphs[_graph_key(r)].patterns for r in records)
     _write_report(rows, out, 0, work_dir, report=lambda rs: _n2g_report(rs, patterns, empty))
-
-
-def _n2g_report(rows, patterns: int, empty: int) -> str:
-    """The N2G page (:func:`openinterpretability.n2g.report`).
-
-    Args:
-        rows: The experiments' baseline rows.
-        patterns: The total pattern count over the units' graphs.
-        empty: The count of experiments whose graph has no pattern.
-
-    Returns:
-        The page.
-    """
-    from openinterpretability.n2g import report
-
-    return report(rows, patterns=patterns, empty=empty)
-
-
-def _graph_key(record) -> tuple[str, str]:
-    """The key of a record's graph.
-
-    Args:
-        record: The audit record.
-
-    Returns:
-        (the unit's slug, the hash of its top examples' texts).
-    """
-    from openinterpretability.harness.n2g import examples_sha256
-
-    sub = record.submission
-    return sub.identifier.slug, examples_sha256([e.text for e in sub.top_examples])
-
-
-def _graphs(records, directory: Path, device: str) -> dict:
-    """Each unit's graph per top examples, built once under its record's pins and cached.
-
-    Records are taken model by model, so that one model is in memory at a time.
-
-    Args:
-        records: The audit records.
-        directory: Where the graphs are cached.
-        device: The device to run the models on.
-
-    Returns:
-        Each graph by :func:`_graph_key`.
-    """
-    import gc
-
-    from openinterpretability.cli import _load_unit_runner
-    from openinterpretability.harness.n2g import build_graph
-    from openinterpretability.harness.units import submission_unit
-    from openinterpretability.n2g import Graph
-    from openinterpretability.reproduce import pinned_environment
-    from openinterpretability.wiring_backfill import _release_cached_memory
-
-    graphs, loaded, runner = {}, None, None
-    order = sorted(records, key=lambda r: (r.submission.identifier.model_name,
-                                           *map(str, pinned_environment(r))))  # fmt: skip
-    for record in order:
-        sub = record.submission
-        key = _graph_key(record)
-        path = directory / key[0] / f"{key[1][:16]}.json"
-        if key in graphs:
-            continue
-        if path.exists():
-            graphs[key] = Graph.model_validate_json(path.read_text())
-            continue
-        revision, pinned = pinned_environment(record)
-        want = (sub.identifier.model_name, revision, pinned)
-        if want != loaded:
-            # Free the last model and the allocator's cache first. Otherwise the next load
-            # plan counts that memory as used, and runs the model on the CPU.
-            runner = None
-            gc.collect()
-            _release_cached_memory()
-            runner, loaded = _load_unit_runner(sub.identifier, device, pinned, revision), want
-        click.echo(f"Building the N2G graph of {sub.identifier}…", err=True)
-        texts = [e.text for e in sub.top_examples]
-        graph = build_graph(runner, submission_unit(sub), key[0], texts)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(graph.model_dump_json(indent=1))
-        graphs[key] = graph
-    return graphs
 
 
 def n2g_row(record, graph):

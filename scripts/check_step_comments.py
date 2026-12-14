@@ -30,12 +30,21 @@ STEP = r"\s*\d+[.)]\s"
 
 
 def pattern(marker: str) -> re.Pattern[str]:
-    """A whole-line comment with ``marker`` that starts with a step number."""
+    """A whole-line comment with ``marker`` that starts with a step number.
+
+    Args:
+        marker: Comment prefix to match at the start of a line.
+    """
     return re.compile(rf"^\s*{re.escape(marker)}{STEP}")
 
 
 def offences(path: str, text: str) -> list[str]:
-    """``path:line: text`` for each numbered step comment in ``text``."""
+    """``path:line: text`` for each numbered step comment in ``text``.
+
+    Args:
+        path: File path used to pick comment markers and format output.
+        text: File contents to scan for numbered step comments.
+    """
     found = []
     for marker, endings in MARKERS.items():
         if not path.endswith(endings):

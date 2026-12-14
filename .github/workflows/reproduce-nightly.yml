@@ -34,13 +34,15 @@ jobs:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       HF_HUB_DISABLE_PROGRESS_BARS: "1"
       TRANSFORMERS_VERBOSITY: error
+      # The issue's title. scripts/nightly_issue.py and scripts/issue_state.py read it here.
+      TITLE: Nightly reproduction failed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # Each signature is checked at the time it landed on main, which needs main's
           # history (openinterpretability/signing.py landing_times).
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -73,27 +75,13 @@ jobs:
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: Nightly reproduction failed
-        run: |
-          {
-            # The runner sets these GITHUB_ variables in every job.
-            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            echo
-            echo "Mismatches can mean a library upgrade shifted activations. No mismatches"
-            echo "below means the job failed in another way, so read the run's log."
-            echo
-            echo '```text'
-            grep -E '^(FAILED|::error)' reproduce.log | head -c 60000 || true
-            echo '```'
-          } > issue.md
-          # Only an issue that this workflow opened: anyone can open one with this title.
-          number=$(gh issue list --state open --author app/github-actions \
-            --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body-file issue.md
-          else
-            gh issue create --title "$TITLE" --body-file issue.md
-          fi
+        run: python3 scripts/nightly_issue.py failed reproduce.log
+      - name: Close the open issue when its records reproduce
+        # A pass that re-ran each record the open issue names closes it (#3184).
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/nightly_issue.py passed reproduce.log
 
   paper-status:
     name: Paper status lines name only open issues
@@ -106,7 +94,7 @@ jobs:
       issues: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock

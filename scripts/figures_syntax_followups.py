@@ -28,7 +28,11 @@ def _close_later_figure() -> Figure:
 
 
 def close_later(followups: list[dict]) -> Figure:
-    """Draw the probability of one more closer after the first, with brackets still open."""
+    """Draw the probability of one more closer after the first, with brackets still open.
+
+    Args:
+        followups: Follow-up result rows containing ``close_later`` entries.
+    """
     found = {(r["set"], r["depth"]): r for r in followups if r["kind"] == "close_later"}
     fig = _close_later_figure()
     panel = Panel(fig, (64, fig.body_top + 22, 640, 220), (1.7, 5.3), (0, 0.7))

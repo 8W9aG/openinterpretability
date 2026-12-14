@@ -15,6 +15,10 @@ forward values are correct. Version 0.6.6 fixed it. This script has three comman
   gate uses either field.
 - ``recompute`` measures ``input_attribution`` again on the CPU for the records it is
   given, and prints the stored and the new summary numbers.
+- ``rewrite`` recomputes the listed fields of each record in
+  ``docs/analyses/cuda-attention-gradients-records.jsonl`` and writes them into the
+  record. It signs each record that had a signature again (#8790). It appends each
+  record it rewrote to ``--done``, so a stopped run can resume.
 
 Run ``kernels`` on a CUDA machine:
 
@@ -305,6 +309,47 @@ def recompute(paths: list[Path], device: str = "cpu") -> list[dict]:
     return rows
 
 
+def rewrite(device: str, done: Path) -> list[str]:
+    """Recompute the listed fields of each listed record, and sign the signed ones again.
+
+    Args:
+        device: The device to measure on.
+        done: A file with one rewritten record per line. It is read first and appended to.
+    """
+    from openinterpretability.cli import _load_runner
+    from openinterpretability.gradient_rewrite import LIST, parse_list, rewrite_all
+    from openinterpretability.signing import (
+        ALLOWED_SIGNERS,
+        sign_record,
+        signing_key,
+        verify_record,
+    )
+
+    signers = ALLOWED_SIGNERS.read_text(encoding="utf-8")
+
+    def sign(path: Path) -> None:
+        """Sign ``path`` with the signing key, and check that the signature verifies.
+
+        Args:
+            path: The record file.
+        """
+        sign_record(path, signing_key())
+        verify_record(path, signers)  # raises if the key is not a trusted signer
+
+    def load(key: tuple):
+        """Load the model of a runner key on ``device``.
+
+        Args:
+            key: The model name, revision, dtype and attention implementation.
+        """
+        model, revision, dtype, attention = key
+        return _load_runner(model, device, dtype, revision, attention)
+
+    finished = set(done.read_text(encoding="utf-8").split()) if done.exists() else set()
+    listed = parse_list((ROOT / LIST).read_text(encoding="utf-8"))
+    return rewrite_all(listed, load, sign, finished, lambda s: print(s, flush=True), done)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run one command: ``kernels``, ``records`` or ``recompute``.
 
@@ -324,14 +369,19 @@ def main(argv: list[str] | None = None) -> int:
     c = commands.add_parser("recompute", help="Measure input_attribution again.")
     c.add_argument("records", nargs="+", type=Path)
     c.add_argument("--device", default="cpu")
+    w = commands.add_parser("rewrite", help="Recompute the listed fields in the records.")
+    w.add_argument("--device", default="cpu")
+    w.add_argument("--done", type=Path, required=True, help="Log of rewritten records.")
     args = parser.parse_args(argv)
     # The parsers above give each command its arguments. Send them on.
     if args.command == "kernels":
         kernels(args.models or list(MODELS), torch.device(args.device), args.json)
     elif args.command == "records":
         records(args.wiki, args.model, args.out)
-    else:
+    elif args.command == "recompute":
         recompute(args.records, args.device)
+    else:
+        rewrite(args.device, args.done)
     return 0
 
 

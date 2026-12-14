@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "She walked into the kitchen, dropped her keys on the table, and watched the rain run down the window without a word.",
+      "rationale": "Narrative fiction class: no goal or plan clause and no stock term, so the hypothesis predicts the unit stays below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The old dog lifted his head when the boy came home, and the house smelled of bread and wet wool.",
+      "rationale": "Narrative fiction class with concrete sensory description and no productive-action verb, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Grandmother never spoke of the war, but every night she hummed the same song while the fire burned low.",
+      "rationale": "Narrative fiction class with a reflective memory frame and no purpose clause, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "He pulled the oar through the grey water, and the fog closed behind the boat like a curtain over the shore.",
+      "rationale": "Narrative fiction class with physical action narration and no stock term, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Under the bridge the children whispered about the ghost, and nobody dared to step onto the frozen lake.",
+      "rationale": "Narrative fiction class where 'to' appears but the verb 'step' is not a productive-action verb in a plan clause, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The train from Leeds arrived forty minutes late on Tuesday after a signal failure near the station.",
+      "rationale": "Plain event reporting class with no goal or method clause, so the hypothesis predicts the unit stays below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Police said the car crashed into a fence on Main Street just before midnight, and no one was hurt.",
+      "rationale": "Plain event reporting class with a crash event and no purpose or plan verb, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The match ended two goals to one, with the home side scoring in the final minute of extra time.",
+      "rationale": "Plain event reporting class where 'to' is a score comparison rather than a goal clause, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Heavy snow fell across the northern counties on Sunday, closing several roads and delaying flights at the airport.",
+      "rationale": "Plain event reporting class about weather consequences with no stock term or productive purpose verb, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Honestly, we keep discussing the rent, and my brother rejected the idea again after dinner last night.",
+      "rationale": "Deliberation verbs ('discussing', 'rejected') in a conversational register, which the hypothesis names as staying below the line.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The old painter described the harbour at dawn, the fishing boats and the gulls, and then he set the canvas aside.",
+      "rationale": "Description verb 'described' in narrative art-scene prose, which the hypothesis names as a below-the-line class.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "My mother reviewed the letters from the bank, then sat down and stared at the wall without moving for an hour.",
+      "rationale": "Deliberation verb 'reviewed' in a personal narrative frame, which the hypothesis names as a below-the-line class.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The editor refused to publish the poem, so Anna sent it to a friend who loved old ballads.",
+      "rationale": "Deliberation verb 'publish' after 'to' in a narrative anecdote, which the hypothesis names as quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "She read the address on the envelope twice before tearing it open beside the window.",
+      "rationale": "Trigger token ' address' used as a non-stock noun phrase ('the address on the envelope'), which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The change in the weather came suddenly, and by noon the wind had turned cold over the moor.",
+      "rationale": "Trigger token ' change' used as a non-stock noun phrase ('the change in the weather'), which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The clinical study on the new tablet was small, with only forty patients and a short follow-up period.",
+      "rationale": "Non-stock noun phrase 'clinical study' in a formal register, which the hypothesis explicitly names as inactive; rival 1 reads it as formal content and predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The lifeboat crew found the wreck in the cove, and the old life ring was still tied to the rail.",
+      "rationale": "Trigger token ' life' used in a non-stock phrase ('life ring') in narrative, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The track meet was held on a cold Saturday, and the runners stood shivering beside the wet lane.",
+      "rationale": "Trigger token ' meet' used as an everyday noun in sports event reporting, not in a purpose clause, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The sailor heard a faint cry for help from the water and froze at the rail.",
+      "rationale": "Trigger token ' help' as a noun in narrative with no productive-action verb, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The trial lasted three days, and the jury listened quietly to the old fisherman's account.",
+      "rationale": "Trigger token ' trial' in its ordinary courtroom sense rather than the stock 'clinical trials' term, so the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The city council plans new bus lanes to reduce traffic jams and improve the commute for families near the river.",
+      "rationale": "Productive-action verb 'improve' in a plan and purpose clause of policy prose, which the hypothesis predicts active; rival 3 predicts quiet because no conventional unit is present.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Researchers hope the new vaccine study will produce answers that could help doctors protect older patients from serious infection.",
+      "rationale": "Paraphrase of the productive-action 'help' in a plan clause with no stock term, which the hypothesis predicts active; rival 2 requires 'to' or 'will' before the verb and rival 3 has no unit.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The startup aims to expand its warehouses across Europe so that it can deliver orders faster and grow.",
+      "rationale": "Productive-action verbs 'expand', 'deliver' and 'grow' in a business plan clause, which the hypothesis predicts active; rival 3 has no conventional unit.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Scientists are running several clinical trials to test whether the drug can slow the disease in children.",
+      "rationale": "Stock technical term 'clinical trials' head noun, a literal trigger match and a positive holdout for the stock-term clause.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The report sets out steps governments can take to tackle climate change and cut emissions by 2030.",
+      "rationale": "Stock policy term 'climate change' in a method clause, a positive holdout for the stock-term path.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Our programme seeks to strengthen community health and raise the quality of life for rural residents.",
+      "rationale": "Stock term 'quality of life' in a goal clause, a positive holdout where the trigger word 'life' sits in a stock phrase.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Staff will assist applicants with the form and provide more information about eligibility on request.",
+      "rationale": "Stock phrase 'more information' in a policy service clause, a positive holdout that paraphrases helping with 'assist'.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "El proyecto busca mejorar el acceso al agua potable y ayudar a las comunidades rurales a crecer.",
+      "rationale": "Spanish translation of a goal-oriented policy sentence with productive verbs 'mejorar', 'ayudar' and 'crecer', testing the cross-language reading; rival 3 has no unit.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Le laboratoire veut résoudre ce problème afin de fournir des traitements plus efficaces aux patients.",
+      "rationale": "French goal sentence with productive verbs 'résoudre' and 'fournir' in a purpose clause, a cross-language positive holdout.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Physicists will upgrade the Large Hadron Collider next year to achieve higher beam intensity for experiments.",
+      "rationale": "Stock technical term 'Large Hadron Collider' with a productive 'achieve' in a purpose clause, a positive holdout for the technical-term head.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    }
+  ]
+}

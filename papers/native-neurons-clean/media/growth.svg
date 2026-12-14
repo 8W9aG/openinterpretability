@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 483" width="760" height="483" role="img">
+<title>2026-10-26: All four models 127 of 348, GPT-2 small 2 of 10, Qwen2.5-0.5B 125 of 338; 2026-11-02: All four models 284 of 1040, GPT-2 small 67 of 314, Qwen2.5-0.5B 217 of 726; 2026-11-09: All four models 365 of 1431, GPT-2 small 116 of 562, Qwen2.5-0.5B 228 of 756, Qwen2.5-1.5B 21 of 113; 2026-11-16: All four models 452 of 1805, Pythia-70m 6 of 48, GPT-2 small 171 of 787, Qwen2.5-0.5B 242 of 800, Qwen2.5-1.5B 33 of 170; 2026-11-23: All four models 538 of 2203, Pythia-70m 55 of 342, GPT-2 small 178 of 813, Qwen2.5-0.5B 250 of 822, Qwen2.5-1.5B 55 of 226; 2026-11-30: All four models 603 of 2513, Pythia-70m 89 of 562, GPT-2 small 181 of 829, Qwen2.5-0.5B 269 of 858, Qwen2.5-1.5B 64 of 264; 2026-12-03: All four models 628 of 2623, Pythia-70m 104 of 642, GPT-2 small 189 of 842, Qwen2.5-0.5B 271 of 862, Qwen2.5-1.5B 64 of 277</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+@keyframes w0{0%{opacity:0}5.0%{opacity:1}100%{opacity:1}}.w0{animation:w0 12s step-end infinite;opacity:1}@keyframes w1{0%{opacity:0}18.3%{opacity:1}100%{opacity:1}}.w1{animation:w1 12s step-end infinite;opacity:1}@keyframes w2{0%{opacity:0}31.7%{opacity:1}100%{opacity:1}}.w2{animation:w2 12s step-end infinite;opacity:1}@keyframes w3{0%{opacity:0}45.0%{opacity:1}100%{opacity:1}}.w3{animation:w3 12s step-end infinite;opacity:1}@keyframes w4{0%{opacity:0}58.3%{opacity:1}100%{opacity:1}}.w4{animation:w4 12s step-end infinite;opacity:1}@keyframes w5{0%{opacity:0}71.7%{opacity:1}100%{opacity:1}}.w5{animation:w5 12s step-end infinite;opacity:1}@keyframes w6{0%{opacity:0}85.0%{opacity:1}100%{opacity:1}}.w6{animation:w6 12s step-end infinite;opacity:1}</style>
+<rect class="bg" width="760" height="483" rx="10"/>
+<text x="20.0" y="30.0" class="title">The pooled pass rate fell from 36.5% to 23.9% as networks and explaining models</text>
+<text x="20.0" y="53.0" class="title">were added, while each network&#x27;s own rate moved less</text>
+<text x="20.0" y="73.0" class="sub">Cumulative first-reading pass rate at the end of each week, by network. The thick</text>
+<text x="20.0" y="91.0" class="sub">line pools the networks. A label at a line&#x27;s end names its network.</text>
+<path class="grid" d="M70.0 395.0L540.0 395.0"/>
+<text x="63.0" y="399.0" class="small" text-anchor="end">0.0</text>
+<path class="grid" d="M70.0 337.2L540.0 337.2"/>
+<text x="63.0" y="341.2" class="small" text-anchor="end">0.1</text>
+<path class="grid" d="M70.0 279.4L540.0 279.4"/>
+<text x="63.0" y="283.4" class="small" text-anchor="end">0.2</text>
+<path class="grid" d="M70.0 221.7L540.0 221.7"/>
+<text x="63.0" y="225.7" class="small" text-anchor="end">0.3</text>
+<path class="grid" d="M70.0 163.9L540.0 163.9"/>
+<text x="63.0" y="167.9" class="small" text-anchor="end">0.4</text>
+<text x="70.0" y="413.0" class="small" text-anchor="middle">10-26</text>
+<text x="148.3" y="413.0" class="small" text-anchor="middle">11-02</text>
+<text x="226.7" y="413.0" class="small" text-anchor="middle">11-09</text>
+<text x="305.0" y="413.0" class="small" text-anchor="middle">11-16</text>
+<text x="383.3" y="413.0" class="small" text-anchor="middle">11-23</text>
+<text x="461.7" y="413.0" class="small" text-anchor="middle">11-30</text>
+<text x="540.0" y="413.0" class="small" text-anchor="middle">12-03</text>
+<path class="line sneutral w4" d="M305.0 322.8L383.3 302.1"/>
+<path class="line sneutral w5" d="M383.3 302.1L461.7 303.5"/>
+<path class="line sneutral w6" d="M461.7 303.5L540.0 301.4"/>
+<circle class="fneutral ring w3" cx="305.0" cy="322.8" r="4"/>
+<circle class="fneutral ring w4" cx="383.3" cy="302.1" r="4"/>
+<circle class="fneutral ring w5" cx="461.7" cy="303.5" r="4"/>
+<circle class="fneutral ring w6" cx="540.0" cy="301.4" r="4"/>
+<path class="line sc1 w1" d="M70.0 279.4L148.3 271.7"/>
+<path class="line sc1 w2" d="M148.3 271.7L226.7 275.7"/>
+<path class="line sc1 w3" d="M226.7 275.7L305.0 269.5"/>
+<path class="line sc1 w4" d="M305.0 269.5L383.3 268.5"/>
+<path class="line sc1 w5" d="M383.3 268.5L461.7 268.9"/>
+<path class="line sc1 w6" d="M461.7 268.9L540.0 265.3"/>
+<circle class="fc1 ring w0" cx="70.0" cy="279.4" r="4"/>
+<circle class="fc1 ring w1" cx="148.3" cy="271.7" r="4"/>
+<circle class="fc1 ring w2" cx="226.7" cy="275.7" r="4"/>
+<circle class="fc1 ring w3" cx="305.0" cy="269.5" r="4"/>
+<circle class="fc1 ring w4" cx="383.3" cy="268.5" r="4"/>
+<circle class="fc1 ring w5" cx="461.7" cy="268.9" r="4"/>
+<circle class="fc1 ring w6" cx="540.0" cy="265.3" r="4"/>
+<path class="line sc2 w1" d="M70.0 181.3L148.3 222.3"/>
+<path class="line sc2 w2" d="M148.3 222.3L226.7 220.7"/>
+<path class="line sc2 w3" d="M226.7 220.7L305.0 220.2"/>
+<path class="line sc2 w4" d="M305.0 220.2L383.3 219.3"/>
+<path class="line sc2 w5" d="M383.3 219.3L461.7 213.9"/>
+<path class="line sc2 w6" d="M461.7 213.9L540.0 213.4"/>
+<circle class="fc2 ring w0" cx="70.0" cy="181.3" r="4"/>
+<circle class="fc2 ring w1" cx="148.3" cy="222.3" r="4"/>
+<circle class="fc2 ring w2" cx="226.7" cy="220.7" r="4"/>
+<circle class="fc2 ring w3" cx="305.0" cy="220.2" r="4"/>
+<circle class="fc2 ring w4" cx="383.3" cy="219.3" r="4"/>
+<circle class="fc2 ring w5" cx="461.7" cy="213.9" r="4"/>
+<circle class="fc2 ring w6" cx="540.0" cy="213.4" r="4"/>
+<path class="line sc3 w3" d="M226.7 287.6L305.0 282.8"/>
+<path class="line sc3 w4" d="M305.0 282.8L383.3 254.4"/>
+<path class="line sc3 w5" d="M383.3 254.4L461.7 254.9"/>
+<path class="line sc3 w6" d="M461.7 254.9L540.0 261.5"/>
+<circle class="fc3 ring w2" cx="226.7" cy="287.6" r="4"/>
+<circle class="fc3 ring w3" cx="305.0" cy="282.8" r="4"/>
+<circle class="fc3 ring w4" cx="383.3" cy="254.4" r="4"/>
+<circle class="fc3 ring w5" cx="461.7" cy="254.9" r="4"/>
+<circle class="fc3 ring w6" cx="540.0" cy="261.5" r="4"/>
+<path class="curve w1" d="M70.0 184.1L148.3 237.2"/>
+<path class="curve w2" d="M148.3 237.2L226.7 247.6"/>
+<path class="curve w3" d="M226.7 247.6L305.0 250.3"/>
+<path class="curve w4" d="M305.0 250.3L383.3 253.9"/>
+<path class="curve w5" d="M383.3 253.9L461.7 256.4"/>
+<path class="curve w6" d="M461.7 256.4L540.0 256.7"/>
+<circle class="ink ring w0" cx="70.0" cy="184.1" r="4"/>
+<circle class="ink ring w1" cx="148.3" cy="237.2" r="4"/>
+<circle class="ink ring w2" cx="226.7" cy="247.6" r="4"/>
+<circle class="ink ring w3" cx="305.0" cy="250.3" r="4"/>
+<circle class="ink ring w4" cx="383.3" cy="253.9" r="4"/>
+<circle class="ink ring w5" cx="461.7" cy="256.4" r="4"/>
+<circle class="ink ring w6" cx="540.0" cy="256.7" r="4"/>
+<text x="550.0" y="217.4" class="small w6">Qwen2.5-0.5B 31.4%</text>
+<text x="550.0" y="260.7" class="small w6">All four models 23.9%</text>
+<text x="550.0" y="274.7" class="small w6">Qwen2.5-1.5B 23.1%</text>
+<text x="550.0" y="288.7" class="small w6">GPT-2 small 22.4%</text>
+<text x="550.0" y="305.4" class="small w6">Pythia-70m 16.2%</text>
+<text x="305.0" y="426.0" class="small" text-anchor="middle">end of week (2026)</text>
+<text x="20.0" y="127.0" class="small">pass rate</text>
+</svg>

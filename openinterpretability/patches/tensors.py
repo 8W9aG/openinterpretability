@@ -9,27 +9,44 @@ for its tensors as it does for its evidence. A small list of numbers may stay in
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Any
 
 import torch
 
+READS = 3  # reads of a blob before a hash mismatch is an error
 KEY = "tensor_sha256"
 
 
 def store_root(root: Path | None = None) -> Path:
-    """The tensor store: ``root``, else ``tensors/`` in the evidence store."""
+    """The tensor store: ``root``, else ``tensors/`` in the evidence store.
+
+    Args:
+        root: Custom tensor store directory, or None for the default evidence store.
+    """
     from openinterpretability.core.evidence import store_dir
 
     return Path(root) if root is not None else store_dir() / "tensors"
 
 
 def _path(sha: str, root: Path | None) -> Path:
+    """Return the sharded safetensors path for content hash ``sha``.
+
+    Args:
+        sha: Hex SHA-256 hash of the serialized tensor bytes.
+        root: Custom tensor store directory, or None for the default store.
+    """
     return store_root(root) / sha[:2] / f"{sha}.safetensors"
 
 
 def put_tensor(tensor: torch.Tensor, root: Path | None = None) -> dict[str, str]:
-    """Store ``tensor`` and return its reference."""
+    """Store ``tensor`` and return its reference.
+
+    Args:
+        tensor: Tensor to serialize on CPU and write to the content-addressed store.
+        root: Custom tensor store directory, or None for the default store.
+    """
     from safetensors.torch import save
 
     data = save({"t": tensor.detach().contiguous().cpu()})
@@ -37,30 +54,49 @@ def put_tensor(tensor: torch.Tensor, root: Path | None = None) -> dict[str, str]
     path = _path(sha, root)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        # A reader sees the old file or the whole new one, never a part (#13180).
+        part = path.with_name(f"{path.name}.{os.getpid()}.part")
+        part.write_bytes(data)
+        os.replace(part, path)
     return {KEY: sha}
 
 
 def is_tensor_ref(value: Any) -> bool:
-    """Whether ``value`` is a reference that :func:`put_tensor` wrote."""
+    """Whether ``value`` is a reference that :func:`put_tensor` wrote.
+
+    Args:
+        value: Arbitrary parameter value to test.
+    """
     return isinstance(value, dict) and set(value) == {KEY}
 
 
 def load(value: Any, root: Path | None = None) -> torch.Tensor:
-    """The tensor that ``value`` names: a reference, a nested list of numbers or a number."""
+    """The tensor that ``value`` names: a reference, a nested list of numbers or a number.
+
+    Args:
+        value: Tensor reference dict, nested list of numbers, or scalar number.
+        root: Custom tensor store directory, or None for the default store.
+    """
     from safetensors.torch import load as from_bytes
 
     if is_tensor_ref(value):
         sha = value[KEY]
-        data = _path(sha, root).read_bytes()
-        if hashlib.sha256(data).hexdigest() != sha:
-            raise ValueError(f"tensor blob {sha[:12]} does not match its hash")
-        return from_bytes(data)["t"].float()
+        # A read can return wrong bytes one time and the right bytes the next (#13180).
+        # Only bytes that match the hash are used.
+        for _ in range(READS):
+            data = _path(sha, root).read_bytes()
+            if hashlib.sha256(data).hexdigest() == sha:
+                return from_bytes(data)["t"].float()
+        raise ValueError(f"tensor blob {sha[:12]} does not match its hash")
     return torch.as_tensor(value, dtype=torch.float32)
 
 
 def refs_in(value: Any) -> list[str]:
-    """Every tensor hash in a parameter tree, for publishing the blobs with the record."""
+    """Every tensor hash in a parameter tree, for publishing the blobs with the record.
+
+    Args:
+        value: Nested parameter value (dicts, lists, or scalars) to scan for tensor refs.
+    """
     if is_tensor_ref(value):
         return [value[KEY]]
     if isinstance(value, dict):

@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "/*\n * This file is part of PhotonJS, Copyright (C) 2022 Photon Collective.\n * This program is free software: you can redistribute it and/or modify it under the MIT terms.\n * This program is distributed in the hope that it will be useful,\n * but WITHOUT ANY WARRANTY; without even the implied warranty of\n * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the LICENSE file.\n */",
+      "rationale": "Tests license/warranty boilerplate making 'the' predictable. Probe contains long conventional warranty construction immediately before ' the' ('without even the implied'), matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "// Copyright (C) 2020 Ferris Systems. All rights reserved.\n//\n// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the Software), to deal in the Software without restriction, including without limitation the rights to use, copy and merge copies.",
+      "rationale": "Tests permission preamble making 'to' predictable in another programming language (Rust-style //). Contains long 'Permission is hereby granted, free of charge,' before ' to', matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The fluid bypass valve described here improves on earlier downhole tools for preventing premature actuation while tripping through drilling mud. One prior arrangement of this general type is disclosed in U.S. Pat. No. 9,284,651 and in that arrangement the lower collar engages a shear pin that releases only under sustained hydraulic pressure from above.",
+      "rationale": "Tests numeral completing patent citation with novel number without trigger tokens 347/2013. Contains long patent preamble before final numeral group, matching 'numeral completing citation' trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Before reaching the merits, the court rehearses a lengthy procedural history spanning motions to dismiss, interlocutory appeals, and remands for further fact finding on market definition. The controlling authority is discussed at length and finally cited as 567 U.S. 2019 (2019), with the decisive analysis beginning on the pinpoint page that follows that reporter volume in the official bound edition.",
+      "rationale": "Tests numeral completing legal citation with novel year 2019. Contains long legal preamble making the year numeral highly predictable, matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The senior archivists who catalogued every manuscript in the vault during the winter of the great fire and cross-checked each entry against the parish registers did not expect to find the missing charter folded inside a hymnal, yet there it lay between brittle pages marked with candle wax and dust.",
+      "rationale": "Tests full subject noun phrase plus auxiliary making 'not' predictable. Contains long complex subject + 'did' before ' not', matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After spending her entire adolescence constantly in the spotlight, from televised interviews at dawn to charity galas at midnight to tabloid rumors that followed every friendship, she finally rented a small cottage inland where no cameras could reach and learned to cook slowly.",
+      "rationale": "Tests fixed idiom 'constantly in the spotlight' making 'from' predictable. Contains long idiom construction before ' from', matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Redistribution in source form must retain the above copyright notice, the full list of conditions, and the disclaimer below, and any redistribution in binary form must be conditioned upon including a verbatim copy of the attribution notice with the shipment, together with instructions for obtaining the complete source archive.",
+      "rationale": "Tests redistribution boilerplate making 'a' after 'including' predictable with novel wording. Contains long conventional construction before ' a', matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "NOW, THEREFORE, in consideration of the mutual covenants set forth herein and for other good and valuable consideration, the receipt and sufficiency of which are hereby acknowledged by all signatories after lengthy negotiation, this Agreement shall become effective upon execution by both parties and delivery of the initial escrow deposit to the designated agent.",
+      "rationale": "Tests legal preamble making determiner 'this' predictable. Contains long 'NOW THEREFORE...' preamble before ' this', matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "All obligations concerning royalties, audit rights, and confidential disclosures as exhaustively detailed in Sections 4 through 11 of the master services agreement and its three executed amendments, from third-party infringement claims to routine reporting duties, shall survive termination for a period of five years.",
+      "rationale": "Tests long already-read construction making preposition 'from' predictable. Contains extended contractual enumeration before ' from', matching trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The early free software movement began with shared tapes and lab printers, then grew through bulletin boards, user groups, and mailed diskettes passed hand to hand across campuses. Volunteers stayed up late to port tools, rewrite drivers, and document quirks nobody else would touch. Over years those scattered efforts hardened into projects with release notes, mailing lists, and weekend sprints in cramped rooms full of humming machines. Newcomers learned by reading changelogs, asking patient questions, and submitting small fixes that were reviewed line by line. Foundations formed to hold trademarks, pay for servers, and defend contributors from lawsuits. Conferences drew crowds who swapped stories about outages, forks, and midnight restores. Textbooks began to cite the collaboration as a model for open science and civic data. Companies that once ignored the work started to fund maintainers, publish roadmaps, and hire from the community. Lawyers drafted guidance about attribution, patent grants, and export rules to keep distributions safe. Teachers built courses around the repositories, assigning bug triage as homework. Translators carried manuals into dozens of tongues. Artists drew logos, stickers, and posters for release parties. Historians interviewed founders in kitchens and basements about the first commits. Each retelling stressed the same promise that had carried the work forward from the start through every dispute and reunion. The record states the bargain plainly after that long shared history: This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the manual for redistribution terms and contributor credits.",
+      "rationale": "Tests long-context retrospective effect: 500+ token history leading to warranty boilerplate making ' the' predictable deep in passage. Matches license-boilerplate + predictable ' the' trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday for lunch I grabbed a slice with Maya and we argued about toppings for twenty minutes while the line crawled forward. I do not like pineapple on pizza at all, so I picked pepperoni and mushrooms instead and we found a shady bench outside to eat and people-watch before heading back to work.",
+      "rationale": "Tests negation 'not' after 'do' without establishing context. Contains ' do not' with short pronoun subject and casual lunch topic, lacking long conventional construction, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Marcus has cycled to work every morning since spring and he tracks every mile on a cracked phone app. He does not own a car anymore and he brags about saving money, though last week he got soaked in a storm and showed up shivering with his shoes squeaking through the hallway.",
+      "rationale": "Tests 'does not' in short casual sentence. Contains surface bigram but with brief everyday context and no boilerplate/preamble/idiom, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We rented a projector for movie night and piled blankets on the living room floor with popcorn and lemonade. We did not watch the thriller everyone recommended because Lena fell asleep early, so we switched to a goofy cartoon and quoted lines at each other until midnight.",
+      "rationale": "Tests 'did not' in short casual context. Same surface bigram as activating examples but short pronoun subject without long NP, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "I walked through the park this morning and saw the old brown dog that always chases squirrels near the fountain. The kids were feeding ducks while a jogger stretched by the bench, and the sky stayed pale gray until the clouds finally broke around noon.",
+      "rationale": "Tests determiner 'the' in casual topic without feature. Contains ' the' multiple times but without preceding boilerplate making it predictable, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She stopped at the corner bakery before her shift and bought a coffee and a warm almond croissant for breakfast. The cashier threw in a tiny cookie because the line was short, and she ate while waiting for the bus that was running ten minutes late.",
+      "rationale": "Tests determiner 'a' in short casual purchase. Contains ' a' but in brief everyday sentence without long conventional construction, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "I tried on three jackets at the thrift shop and kept going back to the green one with big pockets. I want this jacket for hiking, not that heavy wool coat, because it folds small and the zipper actually works without catching every time.",
+      "rationale": "Tests determiner 'this' in short casual sentence. Contains ' this' without legal preamble, lacking establishing context, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After work I walked to the corner market to buy milk, eggs, and bread for dinner. I bumped into Priya and we chatted about the new bus route while I waited in line behind a man buying lottery tickets and gum.",
+      "rationale": "Tests preposition 'to' in short casual errand. Contains ' to' but without license preamble, so not highly predictable from long construction; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday I got a postcard from my cousin in Halifax with a sketch of the harbor and gulls. She wrote about her new apartment, her noisy upstairs neighbor, and the bakery downstairs that sells blueberry buns every Saturday morning.",
+      "rationale": "Tests preposition 'from' in short casual letter. Contains ' from' without long construction making it predictable, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "My gym locker is number 347 and hers is two doors down near the water fountain. I always forget the combination when I am in a hurry, so I wrote a hint on my phone and taped a spare hair tie inside the door for emergencies.",
+      "rationale": "Tests same token other sense: numeral 347 as locker number, not patent citation. Lacks legal preamble, so does not match numeral-completing-citation trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Back in 2013 we drove to the lake with a leaky cooler, two tents, and a borrowed canoe that squeaked every time we hit a bump. The radio kept cutting out on back roads and we got lost twice before finding the gravel turnoff. We pitched camp late, cooked beans over a smoky fire, and told stories while bats swooped overhead and the water lapped nearby. The next morning we woke to fog, cold socks, and a raccoon raid that scattered our snacks across the picnic table. We spent the day patching the canoe, swimming near the reeds, and hiking to a lookout with pine stumps and hawk nests. A ranger stopped by to warn about bears and check our fire permit. We promised to pack out trash, douse coals, and hang food bags high. That evening we played cards in the tent while rain drummed the fly and the lantern flickered. The trip was messy, cheap, and oddly perfect. Years later we still laugh about the lost map, the soggy shoes, the burnt toast, and the way the loons called at dawn. I keep a faded photo on my desk of the three of us in rain jackets holding paddles. We talk about going back each summer but work, kids, and moves keep getting in the way. Still, whenever I smell pine smoke or hear screen-door hinges, I think of that week, the cold swims, the long drives with windows down, and the mixtape that warped in the heat. It was never about the gear or the route, just free days, bad jokes, and time together away from phones. If we return, we will bring a better cooler, thicker pads, and extra rope for the clothesline. Until then the memory stays warm, vivid, and slightly exaggerated with each retelling among friends and family at holidays.",
+      "rationale": "Tests long-context same token other sense: year 2013 as casual memory, not legal citation. Long casual passage contains ' 2013' and many function words but no legal preamble making numeral predictable, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "For dinner we made pasta with garlic, tomatoes, basil, and parmesan. I chopped while Sam stirred the sauce, we opened the windows because the kitchen got steamy, and we ate straight from the pot while watching an old sitcom and arguing about the ending.",
+      "rationale": "Tests clause-boundary comma without long construction. Contains commas in short recipe/list context, not predictable from boilerplate, with same delimiter but no claimed content; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Honestly I find software licenses confusing and I usually skip the long warranty paragraphs because they all sound the same. My friend tried to explain redistribution rules once, but we got bored and went for tacos instead of finishing the readme file together on a rainy afternoon.",
+      "rationale": "Tests same topic no feature: license/warranty vocabulary without conventional boilerplate. Contains ' the' but in casual opinion, not highly predictable slot, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "From above, the valley looked quiet and silver in the early light. We followed the trail down past pine stumps and cold streams, ate apples on a flat rock, and watched hawks circle while the wind picked up around noon and clouds gathered.",
+      "rationale": "Tests feature in unusual position: 'From' sentence-initial with no prior context. Retrospective hypothesis requires already-read construction, impossible at start, so does not match; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She decided to run to win the school 5k after months of early training. She set her alarm for dawn, laced her shoes in the dark, and jogged loops around the reservoir while her brother biked alongside with water and snacks.",
+      "rationale": "Tests same word other part of speech: 'to' as infinitive marker ('to run') not preposition after preamble. Lacks long construction and changes syntactic role, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "This is way too salty and cold for my taste. This costs more than lunch yesterday and took longer to arrive, so I think we should pick a different truck next time and bring our own drinks and napkins.",
+      "rationale": "Tests same word other part of speech: 'This' as pronoun, not determiner + noun after legal preamble. No long preamble making it predictable, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "from collections import defaultdict\nfrom pathlib import Path\nimport json\ndef load(p):\n    data = json.loads(Path(p).read_text())\n    counts = defaultdict(int)\n    for k in data:\n        counts[k] += 1\n    return counts",
+      "rationale": "Tests same token different syntax node: 'from' as Python import keyword, not preposition in comment. No license boilerplate before it, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "def ready(flag, cache):\n    if not flag:\n        return False\n    if not cache:\n        return False\n    result = check(cache)\n    if not result:\n        retry()\n    return True",
+      "rationale": "Tests same token different syntax: 'not' as Python keyword in code, not negation after do/does/did in comment/prose. Lacks subject-plus-auxiliary construction, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "msg = \"the quick brown fox jumps over the sleepy dog\"\nlabel = \"a tiny test string for layout\"\nprint(msg)\nprint(label)",
+      "rationale": "Tests same token different syntax node: 'the'/'a' inside string literal, not comment boilerplate. No long construction making them predictable, so does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Honestamente evito leer licencias largas porque me resultan confusas y prefiero pedir ayuda a colegas para comprender garantias y permisos de redistribucion en nuestro trabajo diario de programacion. Ademas comento dudas con amigos durante descansos breves y buscamos ejemplos claros en foros abiertos para avanzar sin prisas innecesarias en cada proyecto nuevo",
+      "rationale": "Tests other language same script: Spanish casual license topic without English boilerplate. Contains ' a' string only as Spanish preposition 'a', not as English determiner, and contains no comma, no citation numeral, no 'not' after do/does/did, so does not match determiner/preposition/citation/comma trigger in conventional construction; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We left home before sunrise with stale bagels, a thermos, and a playlist of old rock songs. The highway was empty except for trucks and fog. I do not remember the exit number, but we turned near a dairy farm and followed signs for the falls. He does not like driving in rain, so I took the wheel while he napped with his jacket over his face. We did not stop until the river overlook, where we stretched, took photos, and bought boiled peanuts from a stand. I went to the restroom to wash my face and refilled the bottles. The attendant told us the trail to the gorge was closed for repairs, so we picked a ridge path instead. She gave us a paper map and a warning about ticks. I wanted this route for views, not that muddy riverside loop, because the forecast promised clear skies by noon. We hiked past boulders, ferns, and a waterfall that sprayed our shirts. For lunch we ate apples, cheese, bread, and chocolate on a flat rock. My pack tag says 347 for the rental, and the ranger station logbook still shows our entry from 2013 when we first visited as kids. That trip we got lost, tore a tent seam, and swore we would never backpack again. Now the woods felt familiar and easy. We crossed a footbridge, counted salamanders, and watched a heron hunt in shallow water. The climb back was steep and we paused often to drink and joke. By evening we reached the car dusty and happy, drove to town for burgers, and found a motel with a flickering neon sign. We did not unpack much, just showered and fell asleep to traffic hum. The next day we toured a mill museum, bought postcards, and drove the long way home through orchards and small towns. It was ordinary, unhurried, and exactly what we needed after a busy spring of deadlines, moves, and family visits that left us tired.",
+      "rationale": "Tests long-context control: 500+ token casual travel story containing ' not', ' to', ' from', ' a', commas and numbers 347/2013 casually but never after license/preamble/idiom. Without long conventional construction making any low-information token predictable, does not match trigger; hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

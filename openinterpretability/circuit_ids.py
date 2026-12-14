@@ -27,7 +27,12 @@ SEED = 0  # Leiden's seed, so one graph always gives one clustering
 
 
 def jaccard(a: frozenset, b: frozenset) -> float:
-    """|A ∩ B| / |A ∪ B|: 1 minus the set edit distance between A and B, scaled by the union."""
+    """|A ∩ B| / |A ∪ B|: 1 minus the set edit distance between A and B, scaled by the union.
+
+    Args:
+        a: First member set.
+        b: Second member set.
+    """
     return len(a & b) / len(a | b) if a | b else 1.0
 
 
@@ -35,6 +40,10 @@ def clusters(model, rows: dict) -> list[frozenset]:
     """The model's clusters: Leiden communities of its non-hub wiring edges, of 3+ units.
 
     Each unit is named by its page (``models/<slug>/L3/N7.html``).
+
+    Args:
+        model: Model entry whose wiring edges to cluster.
+        rows: Registry rows that supply the model's wiring readings.
     """
     from openinterpretability.builder.circuits import circuit_edges, hubs
 
@@ -58,6 +67,10 @@ def match(old: dict[str, frozenset], new: list[frozenset]) -> dict[int, str]:
     """``{index of a new cluster: the id of the old circuit it continues}``.
 
     Pairs overlap by at least :data:`MATCH`, and a maximum-weight matching chooses them.
+
+    Args:
+        old: Existing circuits mapped from circuit id to member set.
+        new: Newly detected clusters, each as a member set.
     """
     graph = nx.Graph()
     for i, members in enumerate(new):
@@ -80,6 +93,11 @@ class Update:
 
 
 def _next_id(taken) -> int:
+    """Return the next unused numeric suffix for a ``C<n>`` circuit id.
+
+    Args:
+        taken: Circuit ids already assigned to the model.
+    """
     numbers = [int(cid[1:]) for cid in taken if cid[1:].isdigit()]
     return max(numbers, default=0) + 1
 
@@ -88,6 +106,12 @@ def update(old: dict[str, frozenset], new: list[frozenset], date: str, ever=()) 
     """Name ``new`` clusters from ``old`` circuits, and list the events of the change.
 
     ``ever`` holds every id the model has used, so a new id is never one that came before.
+
+    Args:
+        old: Active circuits from the previous run, keyed by circuit id.
+        new: Newly detected clusters to name and diff against ``old``.
+        date: ISO date string recorded on each emitted event.
+        ever: All circuit ids the model ever used, so retired ids never repeat.
     """
     paired, out, events = match(old, new), {}, []
     counter = _next_id({*old, *ever})
@@ -101,6 +125,7 @@ def update(old: dict[str, frozenset], new: list[frozenset], date: str, ever=()) 
             cid, counter = f"C{counter}", counter + 1
             events.append({"date": date, "event": "new", "id": cid, "members": sorted(members)})
         out[cid] = members
+    # A split or merge needs either the original id plus one partner, or at least two partners.
     for cid, before in old.items():
         parts = sorted(n for n, m in out.items() if jaccard(before, m) >= TOUCH and n != cid)
         if parts and (cid in out or len(parts) >= 2):
@@ -116,19 +141,32 @@ def update(old: dict[str, frozenset], new: list[frozenset], date: str, ever=()) 
 
 
 def path_for(model_slug: str, folder: Path = CIRCUITS_DIR) -> Path:
-    """The model's lineage file."""
+    """The model's lineage file.
+
+    Args:
+        model_slug: Filename-safe model slug.
+        folder: Directory that stores per-model lineage files.
+    """
     return folder / f"{model_slug}.jsonl"
 
 
 def load(path: Path) -> tuple[dict[str, frozenset], set[str]]:
-    """The circuits as the file leaves them, and every id it has used."""
+    """The circuits as the file leaves them, and every id it has used.
+
+    Args:
+        path: Lineage JSONL file to read.
+    """
     lines = path.read_bytes().decode().splitlines() if path.exists() else []
     events = [json.loads(line) for line in lines if line.strip()]
     return load_events(events), {event["id"] for event in events}
 
 
 def load_events(events: list[dict]) -> dict[str, frozenset]:
-    """The circuits that ``events``, in file order, leave: each id's newest members."""
+    """The circuits that ``events``, in file order, leave: each id's newest members.
+
+    Args:
+        events: Lineage event dicts in file order.
+    """
     circuits: dict[str, frozenset] = {}
     for event in events:
         if event["event"] == "gone":
@@ -139,7 +177,12 @@ def load_events(events: list[dict]) -> dict[str, frozenset]:
 
 
 def append(path: Path, events: list[dict]) -> None:
-    """Append ``events`` to the model's lineage file, one JSON object per line."""
+    """Append ``events`` to the model's lineage file, one JSON object per line.
+
+    Args:
+        path: Lineage JSONL file to append to.
+        events: New event dicts to write. An empty list writes nothing.
+    """
     if not events:
         return
     path.parent.mkdir(parents=True, exist_ok=True)

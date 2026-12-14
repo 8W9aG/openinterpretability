@@ -208,3 +208,35 @@ def test_run_plan_forwards_judge_and_batch_and_validates_conflicts(tmp_path, mon
         run_plan(
             None, ask, ("", "", ""), 3, 5, tmp_path, prepared=plan, judge="typesafe/jev-latest"
         )
+
+
+def test_order_by_layer_and_parallel_run_plan(tmp_path, monkeypatch):
+    from openinterpretability import explain_slots
+    from openinterpretability.explain_run import Prepared, order_by_layer, run_plan
+
+    items = [
+        SimpleNamespace(model="m1", layer=2, label="a"),
+        SimpleNamespace(model="m1", layer=5, label="b"),
+        SimpleNamespace(model="m2", layer=2, label="c"),
+        SimpleNamespace(model="m1", layer=2, label="d"),
+        SimpleNamespace(model="m1", layer=5, label="e"),
+    ]
+    assert [x.label for x in order_by_layer(items)] == ["a", "d", "b", "e", "c"]
+
+    seen = {}
+    monkeypatch.setattr(
+        "openinterpretability.cli_loop.run_loop",
+        lambda p, r, draws, **kw: seen.update(labels=[t.label for t in draws.targets]) or 0,
+    )
+    monkeypatch.setattr("openinterpretability.planner.configured_windows", lambda: {})
+    ask = SimpleNamespace(model="m1")
+    plan = Prepared(items, 0.9, lambda: 0.9, [], 0.9)
+
+    # Single-process run preserves plan order.
+    run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
+    assert seen["labels"] == ["a", "b", "c", "d", "e"]
+
+    # Parallel run groups targets by (model, layer).
+    monkeypatch.setenv(explain_slots.RUN_DIR_ENV, str(tmp_path / "run"))
+    run_plan(None, ask, ("a/p", "b/r", ""), 3, 5, tmp_path, prepared=plan)
+    assert seen["labels"] == ["a", "d", "b", "e", "c"]

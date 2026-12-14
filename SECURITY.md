@@ -30,7 +30,7 @@ If the key is yours, also stop using it: set `OPENINTERPRETABILITY_AUTO_SIGN=0`,
 What the maintainer does:
 
 1. Find the start of the exposure: the earliest time that someone else could have had the key. If you don't know it, use the key's `valid-after`. Then no signature by the key is trusted.
-2. In a commit to `main`, add `valid-before="YYYYMMDDHHMMSSZ"` (UTC) to the key's line in `.github/allowed_signers`, at the start of the exposure. Don't remove the line. CI checks each signature at the time it landed on `main` ([docs/PROTOCOL.md](docs/PROTOCOL.md) §5). So signatures that landed before the exposure stay trusted, and the other signatures by the key vouch for nothing. CI reads the file from the base branch, so the change applies to every PR after the commit.
+2. In a commit to `main`, add `valid-before="YYYYMMDDHHMMSSZ"` (UTC) to the key's line in `.github/allowed_signers`, at the start of the exposure. Don't remove the line. If the key is also in `.github/allowed_tag_signers`, add `valid-before` to its line there too (#3174). CI checks each signature at the time it landed on `main` ([docs/PROTOCOL.md](docs/PROTOCOL.md) §5). So signatures that landed before the exposure stay trusted, and the other signatures by the key vouch for nothing. CI reads the file from the base branch, so the change applies to every PR after the commit.
 3. List the records that the key signed in its exposure: `open-interpretability signatures`. Reproduce them: `open-interpretability reproduce --include-signed $(open-interpretability signatures --paths-only)`. Until then, the nightly run reproduces each one when its rotation gets to it, and does not skip it.
 4. Deal with each record that doesn't reproduce in a PR that a maintainer reviews, and list them in the advisory.
    If the key signed `wiki/errata.jsonl` in its exposure, `open-interpretability check` now fails on `main`. Read every erratum in the file again, then sign the file with a trusted key ([docs/PROTOCOL.md](docs/PROTOCOL.md) §5).
@@ -43,7 +43,7 @@ If you remove a key's line, every signature by the key fails, including the sign
 Each line in `.github/allowed_signers` has `valid-after`, the UTC day that the key was added. A key has no expiry until it gets `valid-before`. Rotate a key when you stop using its machine, or when you think the key is old:
 
 1. Make a new key (see [docs/development.md](docs/development.md#pull-requests)).
-2. In one commit to `main`, add the new key's line with `valid-after` set to today, and add `valid-before` set to the current time to the old key's line.
+2. In one commit to `main`, add the new key's line with `valid-after` set to today, and add `valid-before` set to the current time to the old key's line. Update `.github/allowed_tag_signers` in the same way if the key signs release tags.
 
 The old key's signatures that landed before its `valid-before` stay trusted, so no record is reproduced. After `valid-before`, the old key signs nothing: `open-interpretability sign` refuses, and automatic signing stops with a warning. You can also give a new key a `valid-before` in the future, so that it expires. Rotate it before that date, or CI reproduces your records.
 

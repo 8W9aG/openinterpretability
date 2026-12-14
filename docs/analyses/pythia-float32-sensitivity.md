@@ -68,11 +68,11 @@ Zeroing the largest dimensions before the MLP leaves Pythia-70m's move within th
 
 ## What this means for the floor
 
-`[tool.openinterpretability.reproduce_floor]` sets Pythia-70m's floor from one CPU's measurement. These results suggest a floor computed from the model: the largest attention score that a layer's MLP sees, times 2⁻²⁴, times a constant. Layer 5's MLP sees layer 4's scores of up to 169,000, and 169,000 × 2⁻²⁴ ≈ 0.010. Its all-neuron move is 0.026, and its largest record move is 0.0039. For GPT-2, 281 × 2⁻²⁴ ≈ 0.000017. One model with large scores and one without them can't set the constant. #8595 tests the rule on the other configured models before `reproduce` uses it.
+When this page was written, `[tool.openinterpretability.reproduce_floor]` set Pythia-70m's floor from one CPU's measurement. These results suggest a floor computed from the model: the largest attention score that a layer's MLP sees, times 2⁻²⁴, times a constant. Layer 5's MLP sees layer 4's scores of up to 169,000, and 169,000 × 2⁻²⁴ ≈ 0.010. Its all-neuron move is 0.026, and its largest record move is 0.0039. For GPT-2, 281 × 2⁻²⁴ ≈ 0.000017. One model with large scores and one without them can't set the constant. #8595 tested the rule on four models, and `reproduce` now computes the floor with a constant of 1.5 ([`float32-floor-fit.md`](float32-floor-fit.md)).
 
 ## Limits
 
 - 60 texts, one CPU, and one run of each configuration. The largest move varies by up to 2 times between configurations that should not change it. The conclusions use only changes of 10 times or more.
 - The move is over every neuron. A record follows one neuron, and moves 5 to 50 times less.
-- The page says where the rounding enters, not why Pythia-70m's scores are so large. A few heads in layers 3–5 that put very large scores on one key are likely, as with attention sinks. This run did not look at which heads they are.
+- The page says where the rounding enters, not why Pythia-70m's scores are so large. [`pythia-attention-sinks.md`](pythia-attention-sinks.md) checks every head in layers 3–5 (#8707). Twenty of 24 heads carry giant scores from unrotated key biases, not position-0 sinks.
 - GPT-2 ran without the per-component sweep, as a control for the size of the scores and of the residual stream.

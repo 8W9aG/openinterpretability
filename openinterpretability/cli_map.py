@@ -25,6 +25,11 @@ def map_command(out, refit, wiki_dir):
     Each pole is embedded from its newest record's top examples, and centred on the pooled
     mean. A first run fits the map. A later run keeps each old pole where it is and places
     the new ones among their nearest neighbours (concept_map.py).
+
+    Args:
+        out: Output JSON path for the concept map, or ``None`` for the default path.
+        refit: If ``True``, refit the whole map from existing positions.
+        wiki_dir: Registry directory path.
     """
     from openinterpretability import concept_map as cm
     from openinterpretability.planner import configured_models

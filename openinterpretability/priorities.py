@@ -10,9 +10,10 @@ or removing a unit changes only that file, so two pull requests do not conflict.
   (:func:`openinterpretability.planner.plan_next`). The draw rank is the rank, moved back
   for each attempt after the first (:func:`draw_rank`). So the draw moves on from a unit
   that attempts keep failing to verify. The draw locks the unit until its pull
-  request claims it (:func:`openinterpretability.planner_claims.take_lock`, #8703).
-- :func:`prune` deletes the file of each unit that is VERIFIED or stopped. A worker runs it in
-  the pull request that lands the unit's record, so that pull request also removes the unit.
+  request claims it (:func:`openinterpretability.planner_claims.lock_unclaimed`, #8703).
+- :func:`prune` deletes the file of each unit that is VERIFIED, stopped or exhausted
+  (#8947). A worker runs it in the pull request that lands the unit's record, so that pull
+  request also removes the unit.
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ FREE_ATTEMPTS = 1  # the experiments on a unit that don't move it back
 ATTEMPT_PENALTY = 3 * RANK_STEP  # each attempt after those moves a unit back three places
 
 
-class PriorityUnit(StrictModel):  # noqa: D101 (the fields say what each value is)
+class PriorityUnit(StrictModel):
+    """One unit entry on the priority list."""
+
     model: str = Field(min_length=1, description="The model, for example EleutherAI/pythia-70m.")
     slug: str = Field(min_length=1, description="The unit's slug, as its records use it.")
     layer: int = Field(ge=0)
@@ -121,7 +124,9 @@ def finished(slug: str, states: dict, stops: Iterable[str]) -> str | None:
     """Why the unit ``slug`` is finished, or None while it needs work.
 
     A unit is finished when its standing is VERIFIED, or when a scan stopped on it (dead or
-    default-on).
+    default-on). It is finished too when it is exhausted (``NeuronState.exhausted``). The
+    planner draws no new hypothesis on an exhausted unit. So the joint plan can choose a
+    replacement (#8947).
 
     Args:
         slug: The unit's slug.
@@ -129,7 +134,7 @@ def finished(slug: str, states: dict, stops: Iterable[str]) -> str | None:
         stops: The slugs of the units that a scan stopped on.
 
     Returns:
-        ``"VERIFIED"``, ``"stopped (dead or default-on)"``, or None.
+        ``"VERIFIED"``, ``"stopped (dead or default-on)"``, the exhaustion reason, or None.
 
     >>> finished("m/L0/N1-positive", {}, ["m/L0/N1-positive"])
     'stopped (dead or default-on)'
@@ -139,9 +144,11 @@ def finished(slug: str, states: dict, stops: Iterable[str]) -> str | None:
     if slug in set(stops):
         return "stopped (dead or default-on)"
     state = states.get(slug)
-    if state is not None and state.standing[0] == "VERIFIED":
+    if state is None:
+        return None
+    if state.standing[0] == "VERIFIED":
         return "VERIFIED"
-    return None
+    return state.exhausted
 
 
 def prune(root: Path, wiki_dir: Path) -> list[tuple[Path, str]]:
@@ -192,8 +199,9 @@ def attempts(state) -> int:
 def draw_rank(unit: PriorityUnit, state) -> int:
     """The rank that the draw orders ``unit`` by: its rank, moved back for each extra attempt.
 
-    A unit leaves the list only when it is VERIFIED or stopped. Without this, a unit that
-    attempts keep failing to verify stays first, and every draw goes to it.
+    A unit leaves the list when it is VERIFIED, stopped or exhausted (:func:`finished`).
+    Until then, without this, a unit that attempts keep failing to verify stays first, and
+    every draw goes to it.
 
     Args:
         unit: The priority unit.
@@ -245,7 +253,7 @@ def priority_choice(units, states, slugs, stops, claims, now, windows, models=()
         now: The time of the draw.
         windows: The configured window of each model.
         models: When not empty, only these models' units are drawn.
-        lock: ``planner_claims.take_lock``, or None to take no lock.
+        lock: ``planner_claims.lock_unclaimed``, or None to take no lock.
 
     Returns:
         A :class:`~openinterpretability.planner.Candidate`, or None when no unit can be drawn.
@@ -310,13 +318,19 @@ def _unit_draw(unit: PriorityUnit, state, slugs, now, windows):
     return replace(best, rationale=f"{why}: {best.rationale}")
 
 
-def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[PriorityUnit]:
-    """The poles and heads that a joint plan picked, in the plan's order.
+def from_plan(chosen, model: str, issue: int | None, note: str = "", reserve: int = 0,
+              skip=frozenset()) -> list[PriorityUnit]:  # fmt: skip
+    """The poles and heads that a joint plan picked, in the plan's order, then ``reserve`` more.
 
     The plan gives a gain to each target that it picked. The targets after them, with no gain,
-    are reserves, and are left out. Superpositions are left out too: ``next`` draws neither them
-    nor circuits from a unit's state. Each unit's rank is its place in the plan; :func:`write`
-    sets the final ranks.
+    are reserves. A reserve's ``reserve_gain`` is its joint gain on top of the plan. Only a
+    reserve with a measured gain that is not negative is written (#12924). A unit that pushes
+    against the answer lowers the coverage when the loops verify it. The ``reserve`` reserves
+    with the best gain that are not in ``skip`` come after the plan's units (#12288). Each one
+    keeps its gain as its ``gain``.
+    Then the loops have units to draw while the next plan runs. Superpositions are
+    left out: ``next`` draws neither them nor circuits from a unit's state. Each unit's rank is
+    its place in the list; :func:`write` sets the final ranks.
 
     Args:
         chosen: The plan's targets, in its order (``prepare_family(...).chosen``,
@@ -324,9 +338,11 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
         model: The model.
         issue: The issue that the units serve, or None.
         note: Where the units come from.
+        reserve: How many reserves to add after the plan's units.
+        skip: The slugs of reserves to leave out, such as finished units.
 
     Returns:
-        One unit for each pole and head target.
+        One unit for each pole and head target that the plan picked, then the reserves.
 
     >>> from types import SimpleNamespace as T
     >>> [u.slug for u in from_plan([T(slug="a--b/L4/H7", gain=0.2),
@@ -335,17 +351,30 @@ def from_plan(chosen, model: str, issue: int | None, note: str = "") -> list[Pri
     ['a--b/L4/H7']
     """
     from openinterpretability.builder.explanation_pages import UNIT_PAGE
+    from openinterpretability.explain_joint import EPSILON
 
-    out = []
+    out: list[PriorityUnit] = []
+    reserves: list[tuple[float, PriorityUnit]] = []
     for t in chosen:
         found = UNIT_PAGE.match(t.slug)
-        if found is None or t.gain is None:  # a superposition, or a reserve that the plan left
+        if found is None:  # a superposition
+            continue
+        if t.gain is None:  # a reserve that the plan left
+            gain = t.reserve_gain if reserve else None
+            if gain is not None and gain > -EPSILON and t.slug not in skip:
+                pole = found["pole"] or "head"
+                reserves.append((gain, PriorityUnit(
+                    model=model, slug=t.slug, layer=int(found["layer"]),
+                    index=int(found["unit"][1:]), pole=pole, gain=gain, issue=issue,
+                    rank=0,  # pragma: no mutate, equivalent: the return line sets the rank
+                    note=f"{note}, reserve")))  # fmt: skip
             continue
         pole = found["pole"] or "head"
         out.append(PriorityUnit(model=model, slug=t.slug, layer=int(found["layer"]),
                                 index=int(found["unit"][1:]), pole=pole, rank=len(out),
                                 gain=t.gain, issue=issue, note=note))  # fmt: skip
-    return out
+    best = sorted(reserves, key=lambda r: -r[0])[:reserve]  # stable: plan order on ties
+    return out + [r.model_copy(update={"rank": len(out) + i}) for i, (_, r) in enumerate(best)]
 
 
 def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None):
@@ -358,7 +387,7 @@ def first_unit(wiki_dir: Path, states, slugs, claims, now, models=(), lock=None)
         claims: The claims of open pull requests.
         now: The time of the draw.
         models: When not empty, only these models' units are drawn.
-        lock: ``planner_claims.take_lock``, or None to take no lock.
+        lock: ``planner_claims.lock_unclaimed``, or None to take no lock.
 
     Returns:
         :func:`priority_choice`'s draw, or None when the list has no unit to draw.

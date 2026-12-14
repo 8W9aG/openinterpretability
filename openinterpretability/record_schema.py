@@ -19,12 +19,14 @@ import argparse
 import json
 from pathlib import Path
 
+from openinterpretability.core.evidence import REF_KEY, SHA256_PATTERN
+
 FOLDER = Path("schema")
 EVIDENCE_REF = {
     "type": "object",
     "description": "The field's JSON, moved to the evidence store under this SHA-256 (#3254).",
-    "properties": {"evidence_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}},
-    "required": ["evidence_sha256"],
+    "properties": {REF_KEY: {"type": "string", "pattern": SHA256_PATTERN}},
+    "required": [REF_KEY],
     "additionalProperties": False,
 }
 

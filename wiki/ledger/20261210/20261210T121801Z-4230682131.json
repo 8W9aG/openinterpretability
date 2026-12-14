@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-10T12:18:01Z","seed":4230682131,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L1/N1682-positive","record":null,"audit":"--model EleutherAI/pythia-70m --layer 1 --neuron 1682 --pole positive --selection attribution --window-tokens 1024","pole_forced":null,"until_verified":true,"max_turns":3,"harness_version":"0.7.2"}

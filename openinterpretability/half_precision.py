@@ -14,7 +14,11 @@ ROUNDING = 1e-6  # records round activations and deltas to 6 decimals
 
 
 def reproduction_dtype(dtype: str) -> str:
-    """The dtype to reproduce a record in: float32 for a 16-bit record, else its own."""
+    """The dtype to reproduce a record in: float32 for a 16-bit record, else its own.
+
+    Args:
+        dtype: The recorded dtype name to map.
+    """
     return "float32" if dtype in HALF else dtype
 
 
@@ -23,6 +27,12 @@ def compare_dtype(stage: str, pinned: str, loaded: str, report) -> None:
 
     A 16-bit pin may be reproduced in float32, with a warning that its numbers are compared
     within the 16-bit tolerance.
+
+    Args:
+        stage: The stage name, such as the record or its scan.
+        pinned: The dtype name that ``stage`` pins, or ``"auto"``.
+        loaded: The dtype name of the loaded model weights.
+        report: The report object that collects failures and warnings.
     """
     if pinned not in {"auto", loaded} and reproduction_dtype(pinned) != loaded:
         report.fail(f"loaded {loaded} weights; the {stage} pins {pinned}")
@@ -40,6 +50,11 @@ def recorded_pass(result, policy, scale: float) -> bool | None:
     expected to be active. A counterfactual passes when its Δ agrees with the expected Δ.
     Other kinds (lookahead) have no single number, so they get None. Records round
     numbers to 6 decimals, so a number within that rounding of its boundary gets None too.
+
+    Args:
+        result: One recorded adversarial test result.
+        policy: The review policy with thresholds and tolerances.
+        scale: The positive activation scale factor for the unit.
     """
     from openinterpretability.agents.review_measurements import _delta_agrees
 
@@ -50,6 +65,11 @@ def recorded_pass(result, policy, scale: float) -> bool | None:
             return False
 
         def rule(x):
+            """Return whether activation ``x`` passes the probe threshold.
+
+            Args:
+                x: The probe activation value to test.
+            """
             return (x >= policy.activation_threshold * scale) == result.expected_active
 
         number = result.activation
@@ -58,6 +78,11 @@ def recorded_pass(result, policy, scale: float) -> bool | None:
             return False
 
         def rule(x):
+            """Return whether delta ``x`` agrees with the expected delta.
+
+            Args:
+                x: The counterfactual delta value to test.
+            """
             return _delta_agrees(result.expected_delta, x, policy)
 
         number = result.observed_delta
@@ -68,7 +93,11 @@ def recorded_pass(result, policy, scale: float) -> bool | None:
 
 
 def rederived(verdict):
-    """``verdict`` with its metrics and status computed again from its own recorded results."""
+    """``verdict`` with its metrics and status computed again from its own recorded results.
+
+    Args:
+        verdict: The recorded verdict whose metrics and status to recompute.
+    """
     from openinterpretability.agents.reviewer import decide, review_metrics
 
     m = verdict.metrics

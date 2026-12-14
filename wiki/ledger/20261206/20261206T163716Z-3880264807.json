@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-06T16:37:16Z","seed":3880264807,"kind":"explore","model":"EleutherAI/pythia-70m","slug":"EleutherAI--pythia-70m/L4/H6","record":null,"audit":"--model EleutherAI/pythia-70m --random --seed 3471243474 --unit head --window-tokens 1024","pole_forced":false,"until_verified":true,"max_turns":3,"harness_version":"0.7.1"}

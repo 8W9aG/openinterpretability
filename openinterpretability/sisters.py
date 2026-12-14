@@ -18,11 +18,41 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Literal
 
 from openinterpretability.core.fence import fence
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.schemas import AuditRecord, Pole
 from openinterpretability.core.strict import StrictModel
+from openinterpretability.sisters_helpers import (
+    ADVICE as ADVICE,
+)
+from openinterpretability.sisters_helpers import (
+    INTRO as INTRO,
+)
+from openinterpretability.sisters_helpers import (
+    MIN_PROMPT_PEARSON as MIN_PROMPT_PEARSON,
+)
+from openinterpretability.sisters_helpers import (
+    _common as _common,
+)
+from openinterpretability.sisters_helpers import (
+    _incoming_views,
+    _outgoing_views,
+    _write_sister_rows,
+)
+from openinterpretability.sisters_helpers import (
+    _linked as _linked,
+)
+from openinterpretability.sisters_helpers import (
+    _pinned as _pinned,
+)
+from openinterpretability.sisters_helpers import (
+    _records_of as _records_of,
+)
+from openinterpretability.sisters_helpers import (
+    _row as _row,
+)
 
 DEFAULT_PATH = Path("docs/analyses/sister-neurons.jsonl")
 
@@ -45,7 +75,11 @@ class SisterMatch(StrictModel):
     back_pearson: float
 
     def slug(self, other: str) -> str:
-        """This pole's slug in model ``other``."""
+        """This pole's slug in model ``other``.
+
+        Args:
+            other: Name of the matched model.
+        """
         return f"{model_slug(other)}/L{self.layer}/N{self.neuron_idx}-{self.pole}"
 
 
@@ -61,6 +95,7 @@ class SisterRow(StrictModel):
     first token left out.
     ``layers`` and ``other_layers`` are the two models' depths, so a pole's relative depth
     is known for a model the registry has no page for.
+    ``rotation_seed`` is ``legacy`` on rows measured before #3699, else null (#9040).
     """
 
     slug: str
@@ -76,6 +111,7 @@ class SisterRow(StrictModel):
     rotated_estimate: float | None = None
     layers: int | None = None
     other_layers: int | None = None
+    rotation_seed: Literal["legacy"] | None = None
 
     @property
     def reference(self) -> float:
@@ -105,7 +141,11 @@ class SisterRow(StrictModel):
 
 
 def load_rows(path: Path | None = DEFAULT_PATH) -> dict[str, list[SisterRow]]:
-    """The rows in ``path`` by pole slug; empty if it doesn't exist."""
+    """Return rows in ``path`` grouped by pole slug, or an empty mapping if missing.
+
+    Args:
+        path: Path to the JSONL file, or ``None``.
+    """
     out: dict[str, list[SisterRow]] = defaultdict(list)
     if path is None or not Path(path).exists():
         return out
@@ -117,7 +157,11 @@ def load_rows(path: Path | None = DEFAULT_PATH) -> dict[str, list[SisterRow]]:
 
 
 def sort_rows(path: Path) -> None:
-    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff."""
+    """Rewrite ``path`` in a stable order, so reruns that append don't churn the diff.
+
+    Args:
+        path: Path to the JSONL file to sort in place.
+    """
     rows = sorted(
         (r for rows in load_rows(path).values() for r in rows), key=lambda r: (r.slug, r.other)
     )
@@ -129,6 +173,11 @@ def verified_poles(records: Sequence[AuditRecord], errata: Sequence, model_name:
 
     Standing uses the site's rule, with ``errata`` applied. The revision is the model
     revision that the pole's records pin most often.
+
+    Args:
+        records: Audit records used to build the model tree.
+        errata: Errata entries applied when computing pole standings.
+        model_name: Target model name to collect VERIFIED poles for.
     """
     from openinterpretability.builder.tree import build_tree
 
@@ -149,13 +198,12 @@ def verified_poles(records: Sequence[AuditRecord], errata: Sequence, model_name:
     return out
 
 
-def _pinned(revisions) -> str | None:
-    pinned = [(n, r) for r, n in revisions.items() if r is not None]
-    return max(pinned)[1] if pinned else None
-
-
 def pairs(models: Sequence[str]) -> list[tuple[str, str]]:
-    """Every ordered pair of ``models``, and each with its :data:`SIBLINGS`."""
+    """Every ordered pair of ``models``, and each with its :data:`SIBLINGS`.
+
+    Args:
+        models: Model names to pair with each other and siblings.
+    """
     out = [(a, b) for a in models for b in models if a != b]
     out += [(a, b) for a in models for b in SIBLINGS.get(a, ()) if b not in models]
     return sorted(out)
@@ -180,6 +228,18 @@ def sisters(
     covers every pair (:mod:`openinterpretability.harness.sister_passes`), and ``load_runner`` is
     called once per model and stage. ``errata`` decide which poles stand VERIFIED, as on
     the site. Returns how many rows each pair got.
+
+    Args:
+        records: Audit records used to find VERIFIED poles.
+        load_runner: Callable loading a runner for a model and revision.
+        out: Output JSONL path to append new rows to.
+        texts: Corpus texts shared across model comparisons.
+        todo: Sequence of ``(model, other)`` pairs to process.
+        corpus: Corpus name stored in each output row.
+        corpus_sha256: SHA-256 hash of the corpus stored in each row.
+        errata: Errata entries applied when checking pole standings.
+        k: Number of top-correlated matches to store per pole.
+        echo: Progress logging callable receiving status lines.
     """
     from openinterpretability.harness.sister_passes import Job, search
     from openinterpretability.harness.sister_reference import check_line
@@ -203,56 +263,15 @@ def sisters(
         for job in jobs:
             if job.check is not None:
                 echo(check_line(job.other[0], *job.check))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    wrote = {pair: 0 for pair in todo}
-    with out.open("a") as f:
-        for job in jobs:
-            common = _common(job, corpus, corpus_sha256)
-            prefix = model_slug(job.source[0])
-            for unit, slug in sorted(slugs[id(job)].items(), key=lambda u: u[1]):
-                f.write(_row(slug, prefix, job.found[unit], common).model_dump_json() + "\n")
-            wrote[(job.source[0], job.other[0])] = len(job.units)
-    return wrote
-
-
-def _common(job, corpus: str, corpus_sha256: str) -> dict:
-    """The fields that every row of one pair shares."""
-    return {
-        "other": job.other[0],
-        "model_revision": job.source_revision or job.source[1],
-        "other_revision": job.other_revision or job.other[1],
-        "corpus": corpus,
-        "corpus_sha256": corpus_sha256,
-        "tokens": job.tokens,
-        "coverage": round(job.tokens / max(job.readable, 1), 4),
-        "layers": job.source_layers,
-        "other_layers": job.other_layers,
-    }
-
-
-def _row(slug: str, prefix: str, found, common: dict) -> SisterRow:
-    """Make a :class:`SisterRow` from one pole's result of ``find_sisters``.
-
-    ``find_sisters`` is :func:`~openinterpretability.harness.sisters.find_sisters`. ``prefix`` is
-    the source model's slug.
-    """
-    matches = [
-        SisterMatch(
-            layer=m.layer,
-            neuron_idx=m.neuron_idx,
-            pole=m.pole,
-            pearson=round(m.pearson, 4),
-            back_slug=f"{prefix}/L{found.back[i].layer}/N{found.back[i].neuron_idx}-{found.back[i].pole}",
-            back_pearson=round(found.back[i].pearson, 4),
-        )
-        for i, m in enumerate(found.matches)
-    ]
-    key = "rotated_estimate" if found.estimate else "rotated"
-    return SisterRow(slug=slug, matches=matches, **{key: round(found.rotated, 4)}, **common)
+    return _write_sister_rows(out, todo, jobs, slugs, corpus, corpus_sha256)
 
 
 def by_match_slug(rows: dict[str, list[SisterRow]]) -> dict[str, list[SisterRow]]:
-    """The rows naming each pole as a match, so the matched pole's page can link back."""
+    """The rows naming each pole as a match, so the matched pole's page can link back.
+
+    Args:
+        rows: Mapping from pole slug to its sister rows.
+    """
     out: dict[str, list[SisterRow]] = defaultdict(list)
     for rs in rows.values():
         for row in rs:
@@ -262,7 +281,11 @@ def by_match_slug(rows: dict[str, list[SisterRow]]) -> dict[str, list[SisterRow]
 
 
 def pole_href(slug: str) -> str:
-    """A pole slug's neuron page: ``M/L3/N7-positive`` → ``models/M/L3/N7.html``."""
+    """A pole slug's neuron page: ``M/L3/N7-positive`` → ``models/M/L3/N7.html``.
+
+    Args:
+        slug: Pole slug formatted as ``model/L<layer>/N<idx>-<pole>``.
+    """
     from openinterpretability.builder.tree import neuron_href
 
     model, layer, unit = slug.split("/")
@@ -278,39 +301,23 @@ def sister_view(
     of other models that name it as one of theirs (from :func:`by_match_slug`). Each
     links to its page where the registry has one. Each also carries the verdict of a
     sister study between the two (``tests``, from :func:`sister_tests`), if any.
-    """
-    from openinterpretability.builder.hrefs import sister_match_href
 
+    Args:
+        model_slug_: Slug of the model to render.
+        neuron: Neuron tree node to build view data for.
+        rows: Mapping from pole slug to its outgoing sister rows.
+        named_by: Mapping from pole slug to rows that match it.
+        studied: Set of neuron page hrefs present in the registry.
+        tests: Optional mapping from sister-study pair to status.
+    """
     tests = tests or {}
     if not neuron.is_neuron:
         return []
     poles = []
     for pole in neuron.sides:
         slug = f"{model_slug_}/L{neuron.layer}/N{neuron.idx}-{pole}"
-        out = []
-        for row in rows.get(slug, []):
-            matches = []
-            for m in row.matches:
-                href = pole_href(m.slug(row.other))
-                matches.append(
-                    {
-                        "m": m,
-                        "href": href if href in studied else None,
-                        "mutual": m.back_slug == slug,
-                        "tested": tests.get((m.slug(row.other), slug)),
-                    }
-                )
-            match = row.sister and sister_match_href(slug, row.sister.slug(row.other))
-            out.append({"row": row, "matches": matches, "sister": row.sister, "match": match})
-        back = []
-        for row in named_by.get(slug, []):
-            m = next(m for m in row.matches if m.slug(row.other) == slug)
-            href = pole_href(row.slug)
-            tested = tests.get((slug, row.slug))
-            mine = row.sister is not None and row.sister.slug(row.other) == slug
-            match = mine and sister_match_href(slug, row.slug)  # its page (#6639)
-            back.append({"row": row, "m": m, "href": href if href in studied else None,
-                         "tested": tested, "match": match})  # fmt: skip
+        out = _outgoing_views(slug, rows, studied, tests)
+        back = _incoming_views(slug, named_by, studied, tests)
         if out or back:
             poles.append({"pole": pole, "rows": out, "named_by": back})
     return poles
@@ -321,6 +328,10 @@ def pole_findings(records: Sequence[AuditRecord], errata: Sequence) -> dict[str,
 
     That is its standing, with ``errata`` applied, and the explanation of the experiment
     that the standing rests on.
+
+    Args:
+        records: Audit records used to build the model tree.
+        errata: Errata entries applied when computing standings.
     """
     from openinterpretability.builder.tree import build_tree
 
@@ -336,54 +347,19 @@ def pole_findings(records: Sequence[AuditRecord], errata: Sequence) -> dict[str,
     return out
 
 
-# A linked pole that isn't a sister reaches an agent's prompt only from this correlation:
-# weaker links mostly join unrelated features (r ≈ 0.1 between a preposition pole and a
-# body-region pole), and would mislead more than help.
-MIN_PROMPT_PEARSON = 0.5
-
-
-def _linked(slug: str, rows: dict, named_by: dict) -> list[tuple[str, float, bool]]:
-    """Return ``(other pole's slug, r, sister)`` for each pole linked to ``slug``.
-
-    Only links strong enough to show an agent are included. That is a sister either way,
-    or a match with r of at least :data:`MIN_PROMPT_PEARSON`.
-    """
-    out = []
-    for row in rows.get(slug, []):
-        for m in row.matches:
-            sister = row.sister is m
-            if sister or m.pearson >= MIN_PROMPT_PEARSON:
-                out.append((m.slug(row.other), m.pearson, sister))
-    for row in named_by.get(slug, []):
-        m = next(m for m in row.matches if m.slug(row.other) == slug)
-        sister = row.sister is m
-        if sister or m.pearson >= MIN_PROMPT_PEARSON:
-            out.append((row.slug, m.pearson, sister))
-    return out
-
-
-INTRO = (
-    "Neurons in other models whose activity over the corpus correlates with this pole's "
-    "(`open-interpretability sisters`: r is the Pearson correlation of the two poles' "
-    "strengths where both models have read the same text; a sister is a mutual best match, "
-    "each the other's best partner, above what a random rotation of the layer reaches), "
-    "and what this registry's experiments concluded about them. A correlated neuron may "
-    "encode a related feature rather than the same one."
-)
-ADVICE = {
-    "proposer": "Treat them as leads: ground the hypothesis in this pole's own evidence above.",
-    "reviewer": "Where the hypothesis and a correlated neuron's explanation differ, write "
-    "probes that tell them apart; where they agree, the shared account may still be too "
-    "broad or too narrow.",
-}
-
-
 def format_sisters(slug: str, rows: dict, findings: dict, role: str, exclude=()) -> str:
     """Return the prompt section on ``slug``'s studied sister neurons for ``role``.
 
     ``role`` is proposer or reviewer. The sisters are strongest first. ``exclude`` is
     left out: it is the pole that a sister study tests, whose explanation is the
     hypothesis. Returns "" if none is left.
+
+    Args:
+        slug: Pole slug whose linked sisters to format.
+        rows: Mapping from pole slug to sister rows.
+        findings: Mapping from pole slug to ``(status, explanation)``.
+        role: Agent role, either ``proposer`` or ``reviewer``.
+        exclude: Pole slugs omitted from the formatted output.
     """
     best: dict[str, tuple[float, bool]] = {}
     for other, r, sister in _linked(slug, rows, by_match_slug(rows)):
@@ -409,6 +385,13 @@ def sister_context(
     It reads the rows in ``path``, and in ``wiki_dir`` only the records of the poles
     linked to the unit. Reading the whole archive took 2.4 GB and 30 s for 2,189 records.
     Returns "" for a unit that isn't a neuron pole.
+
+    Args:
+        identifier: Unit identifier to build sister context for.
+        wiki_dir: Wiki directory holding archived records and errata.
+        role: Agent role, either ``proposer`` or ``reviewer``.
+        path: Path to the sister-neurons JSONL file.
+        exclude: Pole slugs omitted from the formatted output.
     """
     rows = load_rows(path)
     if identifier.kind != "mlp_neuron_pole" or not rows or not Path(wiki_dir).exists():
@@ -420,23 +403,15 @@ def sister_context(
     return format_sisters(identifier.slug, rows, findings, role, exclude)
 
 
-def _records_of(wiki_dir: Path, slugs) -> list[AuditRecord]:
-    """The archived records of the poles named by ``slugs``; a slug is its folder."""
-    from openinterpretability.core.paths import experiments_dir
-
-    root = experiments_dir(wiki_dir)
-    return [
-        AuditRecord.model_validate_json(p.read_bytes())
-        for slug in sorted(slugs)
-        for p in sorted((root / slug).glob("*.json"))
-    ]
-
-
 def load_sister_source(path: Path, unit) -> AuditRecord:
     """Return the archived record that ``audit --sister-of`` names, after checks.
 
     It must be a VERIFIED experiment on a neuron pole of a model other than ``unit``'s.
     Raises ValueError otherwise.
+
+    Args:
+        path: Path to the source experiment JSON record.
+        unit: Target unit identifier for the sister study.
     """
     record = AuditRecord.model_validate_json(Path(path).read_text())
     ident = record.submission.identifier
@@ -450,14 +425,22 @@ def load_sister_source(path: Path, unit) -> AuditRecord:
 
 
 def sister_ref(record: AuditRecord) -> str:
-    """``<pole slug>/<experiment id>``: what a submission's ``sister_of`` names."""
+    """``<pole slug>/<experiment id>``: what a submission's ``sister_of`` names.
+
+    Args:
+        record: Audit record to format as a ``sister_of`` reference.
+    """
     from openinterpretability.builder.wiki import experiment_id
 
     return f"{record.submission.identifier.slug}/{experiment_id(record)}"
 
 
 def sister_brief(source: AuditRecord) -> str:
-    """The proposer's brief for a sister study: the explanation under test is fixed."""
+    """The proposer's brief for a sister study: the explanation under test is fixed.
+
+    Args:
+        source: Verified source audit record for the sister study.
+    """
     ident = source.submission.identifier
     return (
         f"This is a sister-neuron study. The hypothesis under test is fixed: the explanation "
@@ -473,7 +456,11 @@ def sister_brief(source: AuditRecord) -> str:
 
 
 def sister_source_href(ref: str) -> str:
-    """The page of the experiment a ``sister_of`` names."""
+    """The page of the experiment a ``sister_of`` names.
+
+    Args:
+        ref: Reference string formatted as ``<pole slug>/<experiment id>``.
+    """
     from openinterpretability.builder.hrefs import experiment_href
 
     slug, experiment = ref.rsplit("/", 1)
@@ -485,6 +472,9 @@ def sister_tests(experiments) -> dict[tuple[str, str], str]:
 
     The status is the newest verdict. The keys are the pole that the study tested, and
     the pole whose explanation it tested.
+
+    Args:
+        experiments: Experiment objects to scan for sister-study verdicts.
     """
     newest: dict[tuple[str, str], object] = {}
     for e in experiments:

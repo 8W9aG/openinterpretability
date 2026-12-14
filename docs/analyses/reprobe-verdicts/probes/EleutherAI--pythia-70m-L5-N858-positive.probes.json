@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "Zebra herds migrate across savanna grasslands seeking water during dry season.",
+      "rationale": "Tests first period clause for sentence-final '.'. Text contains '.' once at end as first period, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday Mr. Alvarez presented findings about coastal erosion to local residents.",
+      "rationale": "Tests first period clause for abbreviation like 'Mr.'. Text contains '.' after Mr as first period, which matches trigger literally, so hypothesis predicts active even though a second final period is suppressed.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The recipe requires 3.14 cups of flour mixed with sugar and vanilla for texture.",
+      "rationale": "Tests first period clause for decimal point like '3.14'. Text contains '.' inside number as first period, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Introduction to Mediterranean Cooking\nThis guide covers olive oil herbs and citrus flavors for beginners",
+      "rationale": "Tests first line break clause ending a title/header. Text contains '\\n' once as first break, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Xylophone tones echoed through state-of-the-art auditoriums filled with eager listeners",
+      "rationale": "Tests intra-word joiner '-' clause inside compounds like near-infrared. Text contains '-' inside state-of-the-art as first joiner, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "let MAX_BUFFER_SIZE equal forty two plus offset for packet handling logic here",
+      "rationale": "Tests intra-word joiner '_' clause inside identifiers like AVSEEK_FLAG_BYTE, in another programming language. Text contains '_' inside MAX_BUFFER_SIZE, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Hier soir le conseil municipal a approuvé le plan de transport pour le centre ville.",
+      "rationale": "Tests first period clause in another language French. Text contains '.' final as first period, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "func greet() string {\nreturn greeting message for visitors arriving today here",
+      "rationale": "Tests first line break clause ending a code line in another programming language Go. Text contains '\\n' as first break, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega finally the sequence ends here.",
+      "rationale": "Tests long-context first period deep inside 512+ token passage. Text contains '.' only at very end as first period, which matches trigger literally, so hypothesis predicts active despite distance.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Observations in mid-infrared bands revealed dust shells around evolved carbon stars in detail.",
+      "rationale": "Tests intra-word joiner '-' plus spreading onto adjacent fragments in technical passage. Text contains '-' inside mid-infrared, which matches trigger literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The spiral glows in infrared light observed by Hubble Space Telescope tonight",
+      "rationale": "Tests same topic no feature. Text has infrared topic like near-infrared example but no '.', newline, or intra-word '-'/'_', so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "import os import sys from app service import Info for packet handling logic today",
+      "rationale": "Tests same code topic no feature. Text keeps code vocabulary but no '.', newline, or '_' inside identifier, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Scores were 12 - 8 after overtime with crowds cheering loudly in stadium seats today",
+      "rationale": "Tests intra-word joiner clause with same token other sense. Text contains '-' but spaced as minus between numbers, not inside compound, so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Please fill in the blank _ for your signature on the form submitted yesterday morning",
+      "rationale": "Tests '_' clause with same token other role. Text contains '_' standalone as blank, not inside identifier, so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "What a wonderful discovery! Are you excited; shall we celebrate, dance, sing tonight?",
+      "rationale": "Tests never-substitute clause for '!' '?' ',' ';'. Text contains those delimiters but no '.', newline, or intra-word '-'/'_', so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "El espiral brilla en luz infrarroja observada por el telescopio espacial esta noche",
+      "rationale": "Tests boundary-free text in another language Spanish same script. Text has no '.', newline, or joiner, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Dogs bark loudly in parks during sunny afternoons with children playing nearby today",
+      "rationale": "Tests boundary-free clause with same animal topic and no feature. Text contains no period, line break, or intra-word '-'/'_', so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Guide to Alpine Hiking Trails This manual explains boots maps and mountain safety for newcomers",
+      "rationale": "Tests first line break clause ending a title with same structure but no feature. Text contains a title-like header but no newline, period, or intra-word joiner, so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They will near the finish line soon with friends cheering loudly today here",
+      "rationale": "Tests part of speech change keeping trigger word. Text keeps 'near' from near-infrared but as verb without hyphen and no other boundary, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# totals are 7 - 5 after recess with kids playing noisily in schoolyard corners today",
+      "rationale": "Tests syntactic role change keeping token in comment. Text contains '-' inside code comment but spaced not intra-word and no other boundary, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She whispered good morning softly while walking through quiet garden paths today",
+      "rationale": "Tests sentence-final period clause with same whispering topic but no feature. Text contains no period, line break, or intra-word joiner, so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Oh no, what happened; did you forget the tickets, the maps, the snacks for tonight?",
+      "rationale": "Tests never-substitute clause with different topic. Text has ',' ';' '?' but no '.', newline, or joiner, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Agenda: introductions updates budget discussion action items closing remarks for meeting",
+      "rationale": "Tests delimiter control with same delimiter type. Text contains ':' but no claimed '.', newline, '-'/'_', so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Bakers mix flour sugar and vanilla to achieve smooth consistency for pastries today",
+      "rationale": "Tests decimal-point clause with same cooking topic but no feature. Text contains no period, line break, or intra-word joiner spelled out without digits, so does NOT match trigger literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "See chapters 4 - 9 for notes about desert plants and rocky soils in summer heat today",
+      "rationale": "Tests '-' as range with spaces. Text contains '-' spaced not intra-word and no other boundary, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Moonlight dances over silent lakes while crickets hum beneath starry skies tonight",
+      "rationale": "Tests cross-dataset poetry genre boundary-free. Text has no '.', newline, or joiner, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Lions roar; elephants trumpet, giraffes browse; zebras graze, hyenas laugh loudly tonight",
+      "rationale": "Tests never-substitute clause for ',' ';'. Text has those but no claimed boundary, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly the river flows calmly through green valleys and wide plains where birds sing softly complete",
+      "rationale": "Tests long-context boundary-free 512+ tokens. Text has no '.', newline, or joiner over long passage, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly the city bustles brightly with tall towers and busy streets where crowds move quickly done",
+      "rationale": "Tests long-context boundary-free 512+ tokens with different vocabulary. Text has no '.', newline, or joiner, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Use _ to indicate a blank space in the worksheet for students in class today",
+      "rationale": "Tests '_' other syntactic role as standalone marker. Text contains '_' alone not inside identifier and no other boundary, so does NOT match trigger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    }
+  ]
+}

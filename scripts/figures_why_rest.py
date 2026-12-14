@@ -49,13 +49,25 @@ LOSS_ROWS = [
 
 
 def _rest(layer: dict) -> float:
-    """Return the rest of one layer's row: the learned value if it has one, or the median h."""
+    """Return the rest of one layer's row: the learned value if it has one, or the median h.
+
+    Args:
+        layer: One layer's measurement dictionary from a run row.
+    """
     learned = layer.get("median_learned_rest")
     return layer["median_h"] if learned is None else learned
 
 
 def _run(rows: list[dict], condition: str, seed: int = 0, step: int = STEP, part="training"):
-    """Return the row of one condition at one step, or None if that seed did not run."""
+    """Return the row of one condition at one step, or None if that seed did not run.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        condition: Training condition name to match.
+        seed: Random seed index to match.
+        step: Training step to match.
+        part: Result section name to match.
+    """
     for row in rows:
         same_run = row.get("condition") == condition and row.get("seed") == seed
         if same_run and row["part"] == part and row["step"] == step:
@@ -64,7 +76,15 @@ def _run(rows: list[dict], condition: str, seed: int = 0, step: int = STEP, part
 
 
 def _moving_dots(fig: Figure, panel: Panel, rows: list[dict], condition: str, shape) -> None:
-    """Add a dot for each of L1–L3 that follows the measured rest over the training steps."""
+    """Add a dot for each of L1–L3 that follows the measured rest over the training steps.
+
+    Args:
+        fig: Target figure whose motion stylesheet gets the animation.
+        panel: Activation panel where the dots move.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        condition: Training condition name for this activation.
+        shape: Activation function mapping pre-activation ``h`` to output.
+    """
     for layer in (1, 2, 3):
         stops = []
         for step in EVAL_STEPS:
@@ -77,7 +97,12 @@ def _moving_dots(fig: Figure, panel: Panel, rows: list[dict], condition: str, sh
 
 
 def _progress(fig: Figure, y: float) -> None:
-    """Add a bar that shows the training step of the moving dots."""
+    """Add a bar that shows the training step of the moving dots.
+
+    Args:
+        fig: Target figure.
+        y: Vertical pixel position of the progress bar.
+    """
     fig.text(44, y + 4, "step 0", "small")
     fig.line(90, y, 660, y, "axis")
     fig.text(668, y + 4, f"{STEP:,}", "small")
@@ -88,7 +113,13 @@ def _progress(fig: Figure, y: float) -> None:
 
 
 def _lowest(shape, low: float, high: float) -> float:
-    """Return where ``shape`` has its minimum between ``low`` and ``high``, by golden section."""
+    """Return where ``shape`` has its minimum between ``low`` and ``high``, by golden section.
+
+    Args:
+        shape: Activation function to minimize.
+        low: Lower bound of the search interval.
+        high: Upper bound of the search interval.
+    """
     ratio = (math.sqrt(5) - 1) / 2
     for _ in range(80):
         a, b = high - ratio * (high - low), low + ratio * (high - low)
@@ -99,8 +130,12 @@ def _lowest(shape, low: float, high: float) -> float:
 def _activation_panels(fig: Figure, rows: list[dict], shapes, x_range, x_ticks) -> None:
     """Draw one panel for each activation, with its rest at L1–L3 moving over the steps.
 
-    ``shapes`` holds (name, condition, function, has_dip) for each panel. A dip is marked
-    where the function has a minimum below 0.
+    Args:
+        fig: Target figure.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        shapes: ``(name, condition, function, has_dip)`` specs. True marks a minimum below 0.
+        x_range: ``(min, max)`` pre-activation range for every panel.
+        x_ticks: Tick positions along the pre-activation axis.
     """
     panels = columns(fig, len(shapes), 44, fig.body_top + 22, 200, x_range, (-1.15, 2.2))
     for panel, (name, condition, shape, has_dip) in zip(panels, shapes, strict=True):
@@ -121,14 +156,17 @@ def _activation_panels(fig: Figure, rows: list[dict], shapes, x_range, x_ticks) 
         if has_dip:
             dip = _lowest(shape, x_range[0], 0)
             fig.line(panel.x(dip), panel.y(shape(dip)), panel.x(dip), panel.y(0.75), "dip")
-            label = f"dip at {number(dip)}"
-            fig.text(panel.x(dip), panel.y(0.75) - 5, label, "small", "middle")
+            fig.text(panel.x(dip), panel.y(0.75) - 5, f"dip at {number(dip)}", "small", "middle")
     _progress(fig, panels[0].top + panels[0].height + 48)
     fig.bottom += 26
 
 
 def activations(rows: list[dict]) -> Figure:
-    """Draw GELU, ReLU and tanh with the place where their neurons rest at step 4,000."""
+    """Draw GELU, ReLU and tanh with the place where their neurons rest at step 4,000.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     fig = Figure(
         ["Neurons rest low under one-sided activations, with or without a dip"],
         [
@@ -150,7 +188,11 @@ def activations(rows: list[dict]) -> Figure:
 
 
 def more_activations(rows: list[dict]) -> Figure:
-    """Draw softplus, leaky ReLU and SiLU with the place where their neurons rest."""
+    """Draw softplus, leaky ReLU and SiLU with the place where their neurons rest.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     fig = Figure(
         ["Every one-sided activation rests below 0, but neither a dip nor a floor sets the depth"],
         [
@@ -174,7 +216,12 @@ def more_activations(rows: list[dict]) -> Figure:
 
 
 def _spread(ys: list[float], gap: float) -> list[float]:
-    """Return the label heights ``ys``, moved down where needed so that each is ``gap`` apart."""
+    """Return the label heights ``ys``, moved down where needed so that each is ``gap`` apart.
+
+    Args:
+        ys: Initial vertical pixel positions of the labels.
+        gap: Minimum vertical spacing in pixels between adjacent labels.
+    """
     order = sorted(range(len(ys)), key=ys.__getitem__)
     out = list(ys)
     for before, index in zip(order, order[1:], strict=False):
@@ -183,7 +230,14 @@ def _spread(ys: list[float], gap: float) -> list[float]:
 
 
 def _rate_panel(fig: Figure, panel: Panel, rows: list[dict], relu_side: bool) -> None:
-    """Draw L1's rest against the held-out loss over training, one line for each series."""
+    """Draw L1's rest against the held-out loss over training, one line for each series.
+
+    Args:
+        fig: Target figure.
+        panel: Panel to draw the rate curves into.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        relu_side: True to draw ReLU conditions, false for GELU conditions.
+    """
     panel.grid_x([7, 6.5, 6, 5.5], 1)
     panel.grid_y([-4, -3, -2, -1, 0], 0, labels=not relu_side)
     panel.horizontal(0, "axis")
@@ -203,7 +257,11 @@ def _rate_panel(fig: Figure, panel: Panel, rows: list[dict], relu_side: bool) ->
 
 
 def rates(rows: list[dict]) -> Figure:
-    """Draw how deep L1 rests for each optimizer and rate, against how far training has got."""
+    """Draw how deep L1 rests for each optimizer and rate, against how far training has got.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     fig = Figure(
         ["At the same loss, the rest is as deep as the optimizer's steps take it"],
         [
@@ -215,8 +273,7 @@ def rates(rows: list[dict]) -> Figure:
         "1e-4, 3e-4 and 1e-3, the rest at step 4,000 is about minus 0.4, minus 1.1 and minus 3 "
         "to minus 4. SGD rests at minus 0.32 under GELU and minus 0.59 under ReLU.",
     )
-    top = fig.body_top + 22
-    panels = columns(fig, 2, 48, top, 220, (7.1, 5.3), (-4.5, 0.2), gap=40, right=96)
+    panels = columns(fig, 2, 48, fig.body_top + 22, 220, (7.1, 5.3), (-4.5, 0.2), gap=40, right=96)
     for panel, (name, relu_side) in zip(panels, (("GELU", False), ("ReLU", True)), strict=True):
         panel.head(name)
         _rate_panel(fig, panel, rows, relu_side)
@@ -224,7 +281,15 @@ def rates(rows: list[dict]) -> Figure:
 
 
 def _effect_panel(fig: Figure, panel: Panel, rows: list[dict], layer: int, dip: float) -> None:
-    """Draw one layer's rest for each condition, against the baseline's line."""
+    """Draw one layer's rest for each condition, against the baseline's line.
+
+    Args:
+        fig: Target figure.
+        panel: Panel for this layer.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        layer: Zero-based layer index to plot.
+        dip: Pre-activation value of the GELU minimum.
+    """
     fig.text(panel.left + panel.width, panel.top - 8, f"L{layer}", "head", "end")
     panel.grid_x([-1, -0.5, 0], 1)
     panel.vertical(dip, "dip")
@@ -236,12 +301,16 @@ def _effect_panel(fig: Figure, panel: Panel, rows: list[dict], layer: int, dip: 
         second = _run(rows, condition, seed=1)
         if second:
             fig.dot(panel.x(_rest(second["layers"][layer])), y, 4, "open sc1")
-        first = _rest(_run(rows, condition)["layers"][layer])
-        fig.dot(panel.x(first), y, 5, "fc1 ring")
+        fig.dot(panel.x(_rest(_run(rows, condition)["layers"][layer])), y, 5, "fc1 ring")
 
 
 def effects(rows: list[dict], dip: float) -> Figure:
-    """Draw the rest of each layer under each change to the baseline."""
+    """Draw the rest of each layer under each change to the baseline.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        dip: Pre-activation value of the GELU minimum.
+    """
     fig = Figure(
         ["Width and regularisation barely move the rest, and only tanh removes it"],
         [
@@ -265,7 +334,15 @@ def effects(rows: list[dict], dip: float) -> Figure:
 
 
 def _long_panel(fig: Figure, panel: Panel, rows: list[dict], layer: int, dip: float) -> None:
-    """Draw one layer's rest over steps for the two routes."""
+    """Draw one layer's rest over steps for the two routes.
+
+    Args:
+        fig: Target figure.
+        panel: Panel for this layer.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        layer: Zero-based layer index to plot.
+        dip: Pre-activation value of the GELU minimum.
+    """
     panel.head(f"L{layer}")
     panel.grid_x([0, 6000, 12000], 0, thousands=True)
     panel.grid_y([-1.5, -1, -0.5, 0], 1, labels=layer == 0)
@@ -293,7 +370,12 @@ def _long_panel(fig: Figure, panel: Panel, rows: list[dict], layer: int, dip: fl
 
 
 def long_run(rows: list[dict], dip: float) -> Figure:
-    """Draw the rest over 12,000 steps for the baseline and the fast control."""
+    """Draw the rest over 12,000 steps for the baseline and the fast control.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        dip: Pre-activation value of the GELU minimum.
+    """
     fig = Figure(
         ["Two routes reach the rest at nearly the same pace, and −1 is not where it stops"],
         [
@@ -307,8 +389,7 @@ def long_run(rows: list[dict], dip: float) -> Figure:
         fig.body_top + 10,
         [("fc1", "Baseline: the weights set it"), ("fc2", "Centred: a learned value sets it")],
     )
-    top = fig.body_top + 46
-    panels = columns(fig, 4, 48, top, 196, (0, 12000), (-1.65, 0.1), gap=22)
+    panels = columns(fig, 4, 48, fig.body_top + 46, 196, (0, 12000), (-1.65, 0.1), gap=22)
     for layer, panel in enumerate(panels):
         _long_panel(fig, panel, rows, layer, dip)
         panel.x_title("training step")
@@ -322,7 +403,13 @@ def long_run(rows: list[dict], dip: float) -> Figure:
 
 
 def _loss_rows(fig: Figure, panel: Panel, rows: list[dict]) -> None:
-    """Draw the loss of each condition at step 4,000, one dot for each seed."""
+    """Draw the loss of each condition at step 4,000, one dot for each seed.
+
+    Args:
+        fig: Target figure.
+        panel: Left panel that lists the conditions.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     panel.grid_x([5.5, 5.6, 5.7], 1)
     panel.x_title("loss at step 4,000 (lower is better)")
     gap = panel.height / len(LOSS_ROWS)
@@ -336,7 +423,13 @@ def _loss_rows(fig: Figure, panel: Panel, rows: list[dict]) -> None:
 
 
 def _gap_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
-    """Draw how far the fast control's loss stays above the baseline's."""
+    """Draw how far the fast control's loss stays above the baseline's.
+
+    Args:
+        fig: Target figure.
+        panel: Right panel that plots the loss gap over steps.
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     gaps = [
         _run(rows, "rest_learned_fast", step=step, part="training_long")["loss"]
         - _run(rows, "gelu", step=step, part="training_long")["loss"]
@@ -354,7 +447,11 @@ def _gap_panel(fig: Figure, panel: Panel, rows: list[dict]) -> None:
 
 
 def loss(rows: list[dict]) -> Figure:
-    """Draw the loss of each condition, and the gap that longer training doesn't close."""
+    """Draw the loss of each condition, and the gap that longer training doesn't close.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+    """
     fig = Figure(
         ["A learned rest beats a forced one, but a gap to the baseline stays"],
         [
@@ -385,7 +482,12 @@ def loss(rows: list[dict]) -> Figure:
 
 
 def build(rows: list[dict], dip: float) -> dict[str, Figure]:
-    """Return this analysis's figures by file name."""
+    """Return this analysis's figures by file name.
+
+    Args:
+        rows: Result rows from the paper's ``results.jsonl`` file.
+        dip: Pre-activation value of the GELU minimum.
+    """
     return {
         "activations.svg": activations(rows),
         "more-activations.svg": more_activations(rows),

@@ -57,7 +57,11 @@ OTHER = [("A hand has five fingers and a foot has five", " fingers", " toes"),
 
 
 def article(word: str) -> str:
-    """The article for ``word``: "An" before a vowel, else "A"."""
+    """The article for ``word``: "An" before a vowel, else "A".
+
+    Args:
+        word: Noun that follows the indefinite article.
+    """
     return "An" if word[0] in "aeiou" else "A"
 
 
@@ -73,14 +77,25 @@ def candidates() -> list[dict]:
 
 
 def single(tokenizer, text: str) -> int | None:
-    """The id of ``text`` when it is one token, else None."""
+    """The id of ``text`` when it is one token, else None.
+
+    Args:
+        tokenizer: Tokenizer that encodes ``text``.
+        text: String to test as a single token.
+    """
     ids = tokenizer.encode(text, add_special_tokens=False)
     return ids[0] if len(ids) == 1 else None
 
 
 @torch.no_grad()
 def state(runner, means, prompt: str) -> tuple[int, dict, dict, torch.Tensor]:
-    """The top token, every neuron and head value, and each layer's residual stream, last."""
+    """The top token, every neuron and head value, and each layer's residual stream, last.
+
+    Args:
+        runner: Loaded model runner for the target model.
+        means: Corpus mean head activations from ``unit_means``.
+        prompt: Input prompt string.
+    """
     from openinterpretability.explain import _captured
 
     enc = runner.encode(prompt)
@@ -100,30 +115,59 @@ def state(runner, means, prompt: str) -> tuple[int, dict, dict, torch.Tensor]:
 
 
 def auroc(right: list[float], wrong: list[float]) -> float:
-    """P(a right-copy value > a wrong-copy value), with ties as half."""
+    """P(a right-copy value > a wrong-copy value), with ties as half.
+
+    Args:
+        right: Values for right-copy prompts.
+        wrong: Values for wrong-copy prompts.
+    """
     wins = sum((a > b) + 0.5 * (a == b) for a in right for b in wrong)
     return wins / (len(right) * len(wrong))
 
 
 def parse(label: str) -> tuple[int, int, str]:
-    """``(layer, index, pole or "head")`` from a unit label such as ``L3/N7+``."""
+    """``(layer, index, pole or "head")`` from a unit label such as ``L3/N7+``.
+
+    Args:
+        label: Unit label such as ``L3/N7+`` or ``L4/H0``.
+    """
     from openinterpretability.core.answer_records import parse_unit
 
     return parse_unit(label)
 
 
-def unit_rows(route: list[str], kept: list[dict]) -> list[dict]:
-    """Measure 1: each route unit's AUROC, and its percentile among units of its kind."""
+def unit_rows(route: list[str], kept: list[dict]) -> list[dict]:  # long-function: nested helpers
+    """Measure 1: each route unit's AUROC, and its percentile among units of its kind.
+
+    Args:
+        route: Unit labels in the route.
+        kept: Kept copy-prompt measurement dictionaries.
+    """
     right = [k for k in kept if k["is_right"]]
     wrong = [k for k in kept if not k["is_right"]]
 
     def value(k, layer, index, pole):
+        """Read the activation or head strength for one prompt and unit.
+
+        Args:
+            k: Kept prompt measurement dictionary.
+            layer: Layer index of the unit.
+            index: Neuron or head index within ``layer``.
+            pole: Unit pole (``"positive"``, ``"negative"``, or ``"head"``).
+        """
         if pole == "head":
             return k["heads"][(layer, index)]
         a = float(k["acts"][layer][index])
         return max(a, 0.0) if pole == "positive" else max(-a, 0.0)
 
     def score(layer, index, pole):
+        """Compute the AUROC of one unit between right and wrong copies.
+
+        Args:
+            layer: Layer index of the unit.
+            index: Neuron or head index within ``layer``.
+            pole: Unit pole (``"positive"``, ``"negative"``, or ``"head"``).
+        """
         return auroc([value(k, layer, index, pole) for k in right],
                      [value(k, layer, index, pole) for k in wrong])  # fmt: skip
 
@@ -148,7 +192,13 @@ def unit_rows(route: list[str], kept: list[dict]) -> list[dict]:
 
 
 def loo_accuracy(x: torch.Tensor, y: torch.Tensor, direction=None) -> float:
-    """Leave-one-out balanced accuracy of the difference-in-means direction, or a fixed one."""
+    """Leave-one-out balanced accuracy of the difference-in-means direction, or a fixed one.
+
+    Args:
+        x: Residual state tensor with one row per prompt.
+        y: Boolean label tensor, True for right-copy prompts.
+        direction: Optional fixed projection vector instead of difference in means.
+    """
     hits = torch.zeros(2)
     for i in range(len(y)):
         keep = torch.arange(len(y)) != i
@@ -163,7 +213,12 @@ def loo_accuracy(x: torch.Tensor, y: torch.Tensor, direction=None) -> float:
 
 
 def direction_rows(kept: list[dict], n_layers: int) -> list[dict]:
-    """Measure 2: per layer, the difference-in-means direction against random directions."""
+    """Measure 2: per layer, the difference-in-means direction against random directions.
+
+    Args:
+        kept: Kept copy-prompt measurement dictionaries.
+        n_layers: Number of layers in the model.
+    """
     y = torch.tensor([k["is_right"] for k in kept])
     gen = torch.Generator().manual_seed(SEED)
     rows = []
@@ -182,7 +237,12 @@ def direction_rows(kept: list[dict], n_layers: int) -> list[dict]:
 @click.option("--corpus", type=click.Path(dir_okay=False, path_type=Path), default="corpus.jsonl")
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def main(corpus: Path, out: Path) -> None:
-    """Build the prompts, keep the copies, and measure both groups."""
+    """Build the prompts, keep the copies, and measure both groups.
+
+    Args:
+        corpus: Input corpus JSONL path for computing head means.
+        out: Output JSONL path for group, unit, and direction rows.
+    """
     from openinterpretability.cli import _load_runner
     from openinterpretability.evidence import read_corpus
     from openinterpretability.explain import unit_means

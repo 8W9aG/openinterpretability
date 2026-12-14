@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import builtins
+import contextlib
 import datetime as dt_mod
 import os
 import sys
@@ -51,6 +52,15 @@ def test_explain_slots_alive_and_run_slots(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
     now = datetime(2026, 6, 1, 12, 0, 0, tzinfo=UTC)
+    workers = []  # run_slots's default worker and memory reader, with no process (#9224)
+
+    @contextlib.contextmanager
+    def no_worker(log):
+        workers.append(log.name)
+        yield {}
+
+    monkeypatch.setattr("openinterpretability.model_worker.shared_worker", no_worker)
+    monkeypatch.setattr("openinterpretability.harness.memory.available_bytes", lambda: None)
 
     class FakeProc:
         def wait(self):
@@ -90,6 +100,7 @@ def test_explain_slots_alive_and_run_slots(tmp_path, monkeypatch):
     assert explain_slots.run_slots(1, ["prog"], popen=lambda *_a, **_kw: FakeProc()) == 0
     assert tz_seen == [UTC]
     assert dt_mod.UTC is UTC
+    assert workers == ["worker.log"] * 3
 
 
 def test_signing_needs_reproduction_and_gate(tmp_path, monkeypatch, capsys):

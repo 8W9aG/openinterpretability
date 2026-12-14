@@ -30,7 +30,13 @@ CONTROL_TOKENS = 24
 
 
 def sample_poles(wiki_dir: Path, n: int, seed: int) -> list:
-    """A seeded sample of the standing records of VERIFIED positive poles of :data:`MODEL`."""
+    """A seeded sample of the standing records of VERIFIED positive poles of :data:`MODEL`.
+
+    Args:
+        wiki_dir: Path to the wiki archive directory.
+        n: Maximum number of poles to sample.
+        seed: Random seed for sampling.
+    """
     from openinterpretability.builder.tree import build_tree
     from openinterpretability.builder.wiki import load_archive
     from openinterpretability.core.errata import load_errata
@@ -49,7 +55,15 @@ def sample_poles(wiki_dir: Path, n: int, seed: int) -> list:
 
 
 def silent_windows(runner, ident, threshold: float, count: int, seed: int) -> list[str]:
-    """``count`` short windows of the corpus where the pole stays below ``threshold``."""
+    """``count`` short windows of the corpus where the pole stays below ``threshold``.
+
+    Args:
+        runner: Model runner that scores pole activations.
+        ident: Identifier of the neuron pole to test.
+        threshold: Activation threshold that windows must stay below.
+        count: Number of silent windows to collect.
+        seed: Random seed for shuffling documents and picking offsets.
+    """
     rng, out = random.Random(seed), []
     with open("corpus.jsonl", encoding="utf-8") as f:
         docs = [json.loads(line)["text"] for _, line in zip(range(400), f, strict=False)]
@@ -78,7 +92,13 @@ def cli() -> None:
 @click.option("--dir", "out_dir", required=True, type=click.Path(file_okay=False, path_type=Path))
 @click.option("--device", default="cpu", show_default=True)
 def prepare(wiki_dir: Path, out_dir: Path, device: str) -> None:
-    """Run EPO on each pole and write one detection prompt per pole."""
+    """Run EPO on each pole and write one detection prompt per pole.
+
+    Args:
+        wiki_dir: Path to the wiki archive directory.
+        out_dir: Directory where prompts and answer keys go.
+        device: Compute device for running the model.
+    """
     from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge, TaskWindow
     from openinterpretability.cli import _load_runner
     from openinterpretability.core.schemas import ReviewPolicy
@@ -120,7 +140,12 @@ def prepare(wiki_dir: Path, out_dir: Path, device: str) -> None:
 
 
 def wilson(k: int, n: int) -> list[float]:
-    """The 95% Wilson interval of ``k`` successes in ``n``."""
+    """The 95% Wilson interval of ``k`` successes in ``n``.
+
+    Args:
+        k: Number of successes.
+        n: Total number of trials.
+    """
     if n == 0:
         return [0.0, 1.0]
     z, p = 1.96, k / n
@@ -133,7 +158,12 @@ def wilson(k: int, n: int) -> list[float]:
 @click.option("--dir", "out_dir", required=True, type=click.Path(file_okay=False, path_type=Path))
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 def report(out_dir: Path, out: Path) -> None:
-    """Read each judge's answer, and write one row per pole and a summary."""
+    """Read each judge's answer, and write one row per pole and a summary.
+
+    Args:
+        out_dir: Directory that holds answer keys and judge outputs.
+        out: Path to the output JSON Lines file.
+    """
     from openinterpretability.agents.judge import DetectionAnswer
 
     rows = []

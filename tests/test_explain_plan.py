@@ -60,12 +60,19 @@ def test_a_studied_unit_gets_the_planners_follow_up(toy_runner, means, monkeypat
     result = ex.explain(toy_runner, "toy", PROMPT, means, labels, top=1, edges=0)
     follow = SimpleNamespace(kind="revise", rationale="revise it", commands=["c1", "c2"], weight=1)
     monkeypatch.setattr(ep, "_follow_up", lambda state, slugs, now: follow)
-    planned = ep.plan(result, {_slug(top.key): object()}, "toy")
+    planned = ep.plan(result, {_slug(top.key): SimpleNamespace(exhausted=None)}, "toy")
     (e,) = [e for e in planned.experiments if e.target == top.label]
     assert (e.status, e.draw, e.commands) == ("REJECTED", "revise", ["c1", "c2"])
     monkeypatch.setattr(ep, "_follow_up", lambda state, slugs, now: None)
-    blocked = ep.plan(result, {_slug(top.key): object()}, "toy")
+    blocked = ep.plan(result, {_slug(top.key): SimpleNamespace(exhausted=None)}, "toy")
     assert "no follow-up" in blocked.blocked_units[0]["reason"]
+    tired = ep.plan(result, {_slug(top.key): SimpleNamespace(exhausted="exhausted: why")}, "toy")
+    assert tired.blocked_units[0]["reason"] == "REJECTED, and exhausted: why"  # #8947
+    again = SimpleNamespace(kind="reevaluate", rationale="r", commands=["c"], weight=1)
+    monkeypatch.setattr(ep, "_follow_up", lambda state, slugs, now: again)
+    still = ep.plan(result, {_slug(top.key): SimpleNamespace(exhausted="exhausted: why")}, "toy")
+    assert [e for e in still.experiments if e.target == top.label] == []  # #9920
+    assert still.blocked_units[0]["reason"] == "REJECTED, and exhausted: why"
 
 
 def test_unverified_circuits_get_a_task_hypothesis(toy_runner, means):  # noqa: F811

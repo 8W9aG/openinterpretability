@@ -13,16 +13,21 @@ from pathlib import Path
 import figures_concept_space
 import figures_conformal
 import figures_copy_first_unit
+import figures_copy_heads
 import figures_count_tiles
 import figures_coverage_planner
 import figures_default_on
 import figures_default_on_decoding
 import figures_depth
 import figures_development
+import figures_development_late
 import figures_dormant
+import figures_explanation_fixes
 import figures_fisher_keep
+import figures_granger
 import figures_instruct_difference
 import figures_lora_units
+import figures_native_clean
 import figures_native_learned
 import figures_nf4_keep
 import figures_pruning_keep
@@ -31,6 +36,7 @@ import figures_rome_keep
 import figures_rome_sequence
 import figures_route_keep
 import figures_sequential_tuning
+import figures_size_specificity
 import figures_spd_input
 import figures_syntax
 import figures_template_tuning
@@ -39,6 +45,7 @@ import figures_traffic_map
 import figures_transfer
 import figures_unseen_types
 import figures_verdict
+import figures_verdict_reliability
 import figures_verify
 import figures_weight_average_keep
 import figures_why_rest
@@ -51,13 +58,37 @@ PAPERS = Path(__file__).parents[1] / "papers"
 
 
 def _rows(paper: str, name: str = "results.jsonl") -> list[dict]:
-    """Return the rows of one paper's results, or of another results file of the paper."""
-    with (PAPERS / paper / name).open(encoding="utf-8") as lines:
-        return [json.loads(line) for line in lines]
+    """Return the rows of one paper's results, or of another results file of the paper.
+
+    Args:
+        paper: Folder name of the paper under ``papers/``.
+        name: Filename of the JSONL results file to read.
+
+    Raises:
+        ValueError: A line is not valid JSON. The message gives the file, the line number,
+            the length of the line and its last characters, because a short read once gave
+            a line that is not in the file (#11334).
+    """
+    path = PAPERS / paper / name
+    rows = []
+    with path.open(encoding="utf-8") as lines:
+        for number, line in enumerate(lines, start=1):
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as error:
+                raise ValueError(
+                    f"{path}:{number}: not valid JSON ({error.msg} at character {error.pos}); "
+                    f"the line has {len(line)} characters and ends {line[-40:]!r}"
+                ) from error
+    return rows
 
 
 def _other_models(paper: str) -> dict[str, list[dict]]:
-    """Return the rows of each results-<model>.jsonl of a paper, by the model's short name."""
+    """Return the rows of each results-<model>.jsonl of a paper, by the model's short name.
+
+    Args:
+        paper: Folder name of the paper under ``papers/``.
+    """
     found = {}
     for path in sorted((PAPERS / paper).glob("results-*.jsonl")):
         rows = _rows(paper, path.name)
@@ -85,6 +116,9 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "copy-first-unit": figures_copy_first_unit.build(
             [r for r in _rows("copy-first-unit") if "prompt" in r]
         ),
+        "copy-head-attention": figures_copy_heads.build(
+            [r for r in _rows("copy-head-attention") if "prompt" in r]
+        ),
         "count-tiles": figures_count_tiles.build(_rows("count-tiles")),
         "coverage-planner": figures_coverage_planner.build(_rows("coverage-planner")),
         "conformal-line": figures_conformal.build(_rows("conformal-line")),
@@ -94,12 +128,22 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
             "dormant.svg": figures_dormant.figure(
                 _rows("neuron-development", "results.dormant.jsonl")
             ),
+            "late.svg": figures_development_late.figure(
+                _rows("neuron-development", "results.late.jsonl")
+            ),
         },
+        "explanation-guided-fixes": figures_explanation_fixes.build(
+            _rows("explanation-guided-fixes")
+        ),
         "fisher-keep": figures_fisher_keep.build(_rows("fisher-keep")),
+        "granger-development": figures_granger.build(
+            _rows("granger-development"), _rows("granger-development", "results.series.jsonl")
+        ),
         "explanations-across-models": figures_transfer.build(_rows("explanations-across-models")),
         "lora-units": figures_lora_units.build(
             _rows("lora-units"), _rows("lora-units", "results.units.jsonl")
         ),
+        "native-neurons-clean": figures_native_clean.build(_rows("native-neurons-clean")),
         "native-vs-learned": figures_native_learned.build(_rows("native-vs-learned")),
         "nf4-keep": figures_nf4_keep.build(_rows("nf4-keep")),
         "pruning-keep": figures_pruning_keep.build(_rows("pruning-keep")),
@@ -107,6 +151,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "rome-keep": figures_rome_keep.build(_rows("rome-keep")),
         "rome-sequence": figures_rome_sequence.build(_rows("rome-sequence")),
         "route-keep": figures_route_keep.build(_rows("route-keep")),
+        "size-specificity": figures_size_specificity.build(_rows("size-specificity")),
         "spd-input-projections": figures_spd_input.build(_rows("spd-input-projections")),
         "syntax-positive-controls": figures_syntax.build(
             _rows("syntax-positive-controls"),
@@ -121,6 +166,7 @@ def build_all() -> dict[str, str]:  # long-function: one entry for each paper
         "wrapper-prune": figures_wrapper_prune.build(_rows("wrapper-prune")),
         "what-predicts-verification": figures_verify.build(_rows("what-predicts-verification")),
         "verdict-prediction": figures_verdict.build(_rows("verdict-prediction")),
+        "verdict-reliability": figures_verdict_reliability.build(_rows("verdict-reliability")),
         "sequential-tuning": figures_sequential_tuning.build(_rows("sequential-tuning")),
         "why-neurons-rest": {
             "surface.svg": figures_depth.surface(resting, dip),

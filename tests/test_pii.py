@@ -177,6 +177,29 @@ def test_attribution_tokens_of_a_match_are_removed(record):
     assert [t.token for t in found.top] == [REMOVED_TOKEN, " write"]
 
 
+def test_scrub_attribution_checks_peak_token_at_offset_zero(record):
+    from openinterpretability.core.attribution import ContextExample, InputAttribution
+
+    example = record.submission.top_examples[0].model_copy(
+        update={
+            "text": f" write{REMOVED_TOKEN} clean",
+            "tokens": [" write", REMOVED_TOKEN, " clean"],
+            "activations": [0.1, 1.0, 0.2],
+            "max_activation": 1.0,
+            "max_token_index": 1,
+        }
+    )
+    context = ContextExample.model_construct(example=0, peak_token="secret", top=[])
+    sub = record.submission.model_copy(
+        update={
+            "top_examples": [example],
+            "input_attribution": InputAttribution.model_construct(examples=[context]),
+        }
+    )
+    scrubbed = _scrub_attribution(sub)
+    assert scrubbed.input_attribution.examples[0].peak_token == REMOVED_TOKEN
+
+
 def _site_text(root):
     files = [
         p for p in root.rglob("*") if p.is_file() and p.suffix in {".html", ".json", ".parquet"}

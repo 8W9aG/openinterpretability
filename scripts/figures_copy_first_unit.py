@@ -18,20 +18,41 @@ TOP_RANK = 50_304  # pythia-70m's vocabulary
 
 
 def _wrong(rows: list[dict]) -> list[dict]:
+    """Return the rows whose model answer was wrong.
+
+    Args:
+        rows: Result rows from the copy-first-unit run.
+    """
     return [r for r in rows if r.get("wrong")]
 
 
 def _short(row: dict) -> str:
-    """A prompt's label: its right answer against the unit that it copies."""
+    """A prompt's label: its right answer against the unit that it copies.
+
+    Args:
+        row: Result row containing ``right`` and ``copied`` strings.
+    """
     return f"{row['right'].strip()}, not {row['copied'].strip()}"
 
 
-def _square(fig: Figure, x: float, y: float, cls: str) -> None:
-    fig.bar(x - 4, y - 4, 8, 8, cls)
+def _square(fig: Figure, x: float, y: float, css_class: str) -> None:
+    """Draw an 8-pixel square marker centred at ``(x, y)``.
+
+    Args:
+        fig: Target SVG figure.
+        x: Horizontal pixel coordinate of the square centre.
+        y: Vertical pixel coordinate of the square centre.
+        css_class: CSS class string for the square.
+    """
+    fig.bar(x - 4, y - 4, 8, 8, css_class)
 
 
 def layers(rows: list[dict]) -> Figure:  # long-function: one panel per prompt, then motion
-    """Each wrong prompt's right and copied ranks at the answer position, by layer."""
+    """Each wrong prompt's right and copied ranks at the answer position, by layer.
+
+    Args:
+        rows: Result rows containing per-layer rank traces for each prompt.
+    """
     wrong = _wrong(rows)
     fig = Figure(
         ["By layer 4 the right unit is near the top, but the copied unit stays first"],
@@ -75,7 +96,12 @@ def layers(rows: list[dict]) -> Figure:  # long-function: one panel per prompt, 
 
 
 def _animate(fig: Figure, frames: list) -> None:
-    """A dot on each panel's right-answer line, stepping through the measured layers."""
+    """A dot on each panel's right-answer line, stepping through the measured layers.
+
+    Args:
+        fig: Target SVG figure.
+        frames: List of ``(panel, points)`` pairs for each prompt panel.
+    """
     for i, (panel, points) in enumerate(frames):
         stops = even_stops([translate(panel.x(x), panel.y(y)) for x, y in points], HOLD_FROM)
         last = stops[-1][1]
@@ -89,7 +115,11 @@ def _animate(fig: Figure, frames: list) -> None:
 
 
 def heads(rows: list[dict]) -> Figure:
-    """The gap logit(right) − logit(copied) with heads switched off, per wrong prompt."""
+    """The gap logit(right) − logit(copied) with heads switched off, per wrong prompt.
+
+    Args:
+        rows: Result rows containing head-ablation logit gaps for each prompt.
+    """
     wrong = _wrong(rows)
     fig = Figure(
         ["Without the copy heads, the copied unit still wins on five of the six prompts"],
@@ -129,7 +159,11 @@ def heads(rows: list[dict]) -> Figure:
 
 
 def single(rows: list[dict]) -> Figure:
-    """The right answer's rank in the prompt, and in its second clause alone."""
+    """The right answer's rank in the prompt, and in its second clause alone.
+
+    Args:
+        rows: Result rows containing full-prompt and single-clause ranks.
+    """
     wrong = _wrong(rows)
     fig = Figure(
         ["Alone, the second clause rarely gets its right unit either"],
@@ -167,5 +201,9 @@ def single(rows: list[dict]) -> Figure:
 
 
 def build(rows: list[dict]) -> dict[str, Figure]:
-    """The paper's figures by file name."""
+    """The paper's figures by file name.
+
+    Args:
+        rows: Result rows loaded from the paper's results file.
+    """
     return {"layers.svg": layers(rows), "heads.svg": heads(rows), "single.svg": single(rows)}

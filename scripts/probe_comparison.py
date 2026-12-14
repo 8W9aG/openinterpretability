@@ -2,7 +2,8 @@
 
 Each concept is a regular expression over characters, so its labels never depend on
 the model. ``labels`` marks a corpus with one concept; ``report`` gathers the
-comparison reports into JSON lines (docs/analyses/probe-comparison.md).
+comparison reports into JSON lines (docs/analyses/probe-comparison.md). A report run with
+``probe-compare --random-init`` is the random-init arm of its pole (#3559).
 
     uv run python scripts/probe_comparison.py labels --concept year \\
         --corpus corpus.jsonl --out exchange/probe-comparison/year.pile.jsonl
@@ -60,7 +61,13 @@ def main() -> None:
 @click.option("--corpus", required=True, type=click.Path(exists=True, path_type=Path))
 @click.option("--out", required=True, type=click.Path(path_type=Path))
 def labels(concept, corpus, out):
-    """Mark every document of --corpus with the concept's spans."""
+    """Mark every document of --corpus with the concept's spans.
+
+    Args:
+        concept: Key in ``CONCEPTS`` that selects the regex rule.
+        corpus: Path to the input JSONL corpus file.
+        out: Path to the output JSONL file with span annotations.
+    """
     rule = CONCEPTS[concept][1]
     out.parent.mkdir(parents=True, exist_ok=True)
     docs = spans = 0
@@ -77,15 +84,30 @@ def labels(concept, corpus, out):
 @click.argument("reports", nargs=-1, type=click.Path(exists=True, path_type=Path))
 @click.option("--out", required=True, type=click.Path(path_type=Path))
 def report(reports, out):
-    """One JSON line per comparison, without the explanation (it is in the record)."""
+    """One JSON line per comparison, without the explanation (it is in the record).
+
+    Args:
+        reports: Input comparison report JSON file paths.
+        out: Output JSONL file path for sorted report rows.
+    """
     rows = []
     for path in reports:
         row = json.loads(path.read_text())
         row.pop("explanation")
         rows.append(row)
-    rows.sort(key=lambda r: (r["slug"], r["split"]))
+    rows.sort(key=row_order)
     out.write_text("".join(json.dumps(r) + "\n" for r in rows))
     click.echo(f"{len(rows)} rows → {out}")
+
+
+def row_order(row: dict) -> tuple:
+    """Sort by pole and split, then the trained arm before each random-init seed.
+
+    Args:
+        row: One report row. A row with no ``random_init_seed`` is the trained arm.
+    """
+    seed = row.get("random_init_seed")
+    return row["slug"], row["split"], seed is not None, seed or 0
 
 
 if __name__ == "__main__":

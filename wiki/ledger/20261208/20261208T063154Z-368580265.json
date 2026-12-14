@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-08T06:31:54Z","seed":368580265,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L0/N311-positive","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 0 --neuron 311 --pole positive --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

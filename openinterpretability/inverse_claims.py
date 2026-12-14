@@ -26,7 +26,12 @@ INVERSE_CAP = 5  # stopped units studied per explained prompt, by coverage gain 
 
 
 def probe_kind(expected_active: bool, inverse: bool) -> str:
-    """A probe's kind: what the claim predicts for it, read on the claim's own side."""
+    """A probe's kind: what the claim predicts for it, read on the claim's own side.
+
+    Args:
+        expected_active: Whether the unit should activate on the probe.
+        inverse: Whether the claim is an inverse claim.
+    """
     holdout = expected_active != inverse  # an inverse claim's positive case is "quiet"
     return "positive_holdout" if holdout else "hard_negative"
 
@@ -36,6 +41,17 @@ def gates(policy, negatives, holdouts, reproduction, lookahead, independent, bea
     """The decision rule's gates (docs/PROTOCOL.md §4).
 
     An inverse claim swaps the default-on gate: ``is_default_on`` for ``not_default_on``.
+
+    Args:
+        policy: The review policy with gate thresholds.
+        negatives: Hard-negative cluster and accuracy summary.
+        holdouts: Positive-holdout cluster and accuracy summary.
+        reproduction: Counterfactual reproduction rate, or ``None``.
+        lookahead: Whether the lookahead check passed.
+        independent: Whether an independent reviewer ran the review.
+        beats: Whether the claim beats the confound baseline.
+        active_share: Share of scan tokens where the unit activates, or ``None``.
+        inverse: Whether the claim is an inverse claim.
     """
     out = {
         "enough_hard_negatives": negatives.clusters >= policy.min_hard_negatives,
@@ -56,7 +72,15 @@ def gates(policy, negatives, holdouts, reproduction, lookahead, independent, bea
 
 
 def check_scan(ident, values, scale: float, provenance, inverse: bool) -> None:
-    """Stop a detector scan on a default-on unit, and an inverse scan on any other unit."""
+    """Stop a detector scan on a default-on unit, and an inverse scan on any other unit.
+
+    Args:
+        ident: The target unit identifier.
+        values: Scan activation values for the unit.
+        scale: Positive activation scale factor for the unit.
+        provenance: Scan provenance metadata for error reporting.
+        inverse: Whether the scan runs for an inverse claim.
+    """
     import click
 
     from openinterpretability.evidence import Unauditable, check_default_on
@@ -95,19 +119,36 @@ ON (expected_active true), for example one that looks like a silencing text but 
 
 
 def inverse_preamble(evidence) -> str:
-    """The proposer prompt's opening for an inverse claim, else nothing."""
+    """The proposer prompt's opening for an inverse claim, else nothing.
+
+    Args:
+        evidence: The scan evidence object to inspect for claim type.
+    """
     return INVERSE_PROPOSAL if getattr(evidence, "claim", None) == "inverse" else ""
 
 
 def count_line(submission, n: int, negatives: int, holdouts: int) -> str:
-    """The reviewer's count line: probes by kind, read on the claim's own side."""
+    """The reviewer's count line: probes by kind, read on the claim's own side.
+
+    Args:
+        submission: The proposer submission to inspect for claim type.
+        n: Total number of probes to write.
+        negatives: Number of hard-negative probes to write.
+        holdouts: Number of positive-holdout probes to write.
+    """
     if submission.claim != "inverse":
         return f"Write {n} probes: {negatives} hard negatives and {holdouts} positive holdouts."
     return INVERSE_REVIEW + review_counts(n, negatives, holdouts)
 
 
 def review_counts(n: int, negatives: int, holdouts: int) -> str:
-    """The reviewer's count line for an inverse claim."""
+    """The reviewer's count line for an inverse claim.
+
+    Args:
+        n: Total number of probes to write.
+        negatives: Number of hard-negative probes to write.
+        holdouts: Number of positive-holdout probes to write.
+    """
     return (f"Write {n} probes: {negatives} hard negatives that keep the pole on "
             f"(expected_active true) and {holdouts} positive holdouts that silence it "
             "(expected_active false).")  # fmt: skip

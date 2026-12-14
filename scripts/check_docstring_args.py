@@ -8,13 +8,9 @@ names with or without the stars. Click commands get no exception: a Click option
 ``help=`` is for the command line, and the docstring is for the reader of the code. The
 section must also name no argument that the signature lacks.
 
-The rule is ratcheted in, as ``check_body_comments.py`` is. The functions that broke it
-when it was added are listed in :data:`BASELINE`, one ``path::Qualified.name`` a line. A
-function that breaks the rule and isn't listed fails. So does a listed function that now
-passes or no longer exists, so the list only shrinks. When you describe a listed function's
-arguments, delete its line.
+The rule applies to every function in :data:`FOLDERS` with no baseline (#5443).
 
-Run with ``make lint``; CI runs it in the lint step. ``--write-baseline`` rewrites the list.
+Run with ``make lint``; CI runs it in the lint step.
 """
 
 from __future__ import annotations
@@ -29,7 +25,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from repo_config import packages  # noqa: E402  (a script beside this one)
 
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE = ROOT / "scripts" / "docstring_args_baseline.txt"
 FOLDERS = (*(f"{p}/" for p in packages(ROOT)), "scripts/")  # scripts/repo_config.py
 SKIPPED = frozenset({"self", "cls"})
 SECTION = re.compile(r"^(\s*)(Args|Arguments|Parameters):\s*$")
@@ -132,20 +127,11 @@ def every_offender() -> list[str]:
 
 
 def main() -> int:
-    """Check against the baseline; exit 1 on a new offender or a stale baseline line."""
+    """Check every tracked Python file; exit 1 when any function has an argument gap."""
     found = every_offender()
-    if sys.argv[1:] == ["--write-baseline"]:
-        BASELINE.write_text("".join(f"{o}\n" for o in found), encoding="utf-8")
-        print(f"{len(found)} functions → {BASELINE.name}")
-        return 0
-    listed = set(BASELINE.read_text(encoding="utf-8").split()) if BASELINE.exists() else set()
-    new = [o for o in found if o not in listed]
-    stale = sorted(listed - set(found))
-    for o in new:
+    for o in found:
         print(f"{o}: describe every argument in the docstring's Args: section.")
-    for o in stale:
-        print(f"{o}: now passes or is gone. Delete its line from {BASELINE.name}.")
-    return 1 if new or stale else 0
+    return 1 if found else 0
 
 
 if __name__ == "__main__":

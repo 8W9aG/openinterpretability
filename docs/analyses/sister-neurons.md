@@ -57,3 +57,4 @@ The source poles' pages now link to these sisters with each study's verdict, and
 - Pearson on sparse pole strengths is dominated by the tokens where both fire, which is what matching needs. But it also rewards two poles that fire on overlapping tokens for different reasons.
 - 14 poles have a best match with r ≥ 0.5 that isn't mutual: their partner tracks another source pole more closely. They are reported, not counted as sisters. Once studied, they too reach agents' prompts (`MIN_PROMPT_PEARSON`).
 - One corpus of 500 pile-10k documents, and one rotation per layer.
+- Rows written before 2026-11-14 used other rotations. #3699 then renamed the string that seeds them. These 1,065 rows have `rotation_seed: legacy`, and reproduce only with that seed ([`sister-rotation-seed.md`](sister-rotation-seed.md), #9040).

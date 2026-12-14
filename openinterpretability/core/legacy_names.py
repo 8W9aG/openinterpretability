@@ -33,7 +33,11 @@ LEGACY_ENV_PREFIX = LEGACY.upper() + "_"
 
 
 def adopt_legacy_env(environ: MutableMapping[str, str] | None = None) -> list[str]:
-    """Copy each set legacy variable to its new name when that is unset; return the new names."""
+    """Copy each set legacy variable to its new name when that is unset; return the new names.
+
+    Args:
+        environ: Environment mapping to update, or None to use ``os.environ``.
+    """
     environ = os.environ if environ is None else environ
     adopted = []
     for key, value in list(environ.items()):
@@ -70,7 +74,11 @@ def signing_key() -> Path:
 
 
 def keychain_services(service: str) -> list[str]:
-    """The keychain services to try for ``service``: itself, then its old name."""
+    """The keychain services to try for ``service``: itself, then its old name.
+
+    Args:
+        service: New-name keychain service identifier to look up.
+    """
     prefix = NAME + "-"
     if service.startswith(prefix):
         return [service, LEGACY + "-" + service[len(prefix) :]]

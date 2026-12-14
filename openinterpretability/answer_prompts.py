@@ -26,10 +26,20 @@ from openinterpretability.core.fence import FENCE_RULE, fence
 
 
 def _pct(value: float | None) -> str:
+    """Format ``value`` as a one-decimal percentage, or an em dash when ``None``.
+
+    Args:
+        value: Fraction to format, or ``None`` when missing.
+    """
     return "—" if value is None else f"{value:.1%}"
 
 
 def _explanation(record: ExplanationRecord | None) -> list[str]:
+    """Render the latest explanation record into Markdown lines for the proposer.
+
+    Args:
+        record: Recorded explanation of the prompt, or ``None`` when none exists yet.
+    """
     if record is None:
         return [
             "No explanation of this prompt is recorded yet. Run `open-interpretability "
@@ -57,6 +67,11 @@ def _explanation(record: ExplanationRecord | None) -> list[str]:
 
 
 def _attempts(records: list[AnswerRecord]) -> list[str]:
+    """Render earlier answer attempts and their failed gates into Markdown lines.
+
+    Args:
+        records: Earlier answer records on the same prompt, ordered by attempt.
+    """
     if not records:
         return ["None. This is the first claim on this prompt."]
     lines = []
@@ -80,7 +95,19 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
     explanation: ExplanationRecord | None, earlier: list[AnswerRecord],
     attempt: int, agent_model: str = "<your model id>",
 ) -> str:  # fmt: skip
-    """The proposer's task: write one :class:`AnswerClaim` to ``claim_path``."""
+    """The proposer's task: write one :class:`AnswerClaim` to ``claim_path``.
+
+    Args:
+        claim_path: Output path where the proposer writes the ``AnswerClaim`` JSON.
+        model: Name of the target model being explained.
+        prompt: Prompt text whose answer the claim must explain.
+        position: Token index in the prompt where the model predicts ``answer``.
+        answer: Predicted answer token string.
+        explanation: Newest explanation record for ``prompt``, or ``None`` if absent.
+        earlier: Previous answer records on ``prompt``, ordered by attempt.
+        attempt: One-based attempt number for the claim being requested.
+        agent_model: Model identifier placeholder placed in the output JSON template.
+    """
     policy = AnswerPolicy()
     template = {
         "model_name": model, "prompt": prompt, "position": position, "answer": answer,
@@ -148,7 +175,13 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
 
 def reviewer_prompt(probes_path: str, claim: AnswerClaim,  # long-function: the prompt's text
                     agent_model: str = "<your model id>") -> str:  # fmt: skip
-    """The reviewer's task: write :class:`AnswerProbes` that try to break ``claim``."""
+    """The reviewer's task: write :class:`AnswerProbes` that try to break ``claim``.
+
+    Args:
+        probes_path: Output path where the reviewer writes the ``AnswerProbes`` JSON.
+        claim: Proposer's submitted answer claim to test adversarially.
+        agent_model: Model identifier placeholder placed in the output JSON template.
+    """
     template = {"prompts": [{"prompt": "<a prompt>", "expect": "changed", "why": "<why>"}],
                 "corrupted": ["<the prompt with the sources changed>", "<another>"],
                 "reviewer_agent_model": agent_model}  # fmt: skip

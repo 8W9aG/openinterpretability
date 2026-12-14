@@ -287,3 +287,196 @@ def test_a_verified_superposition_is_labelled_and_checked_by_removing_it(gpt2, g
     removed = ex.logits_with(gpt2, PROMPT, remove_direction(group, gpt2_means), -1)
     token = result.token_id
     assert found.ablation_change == pytest.approx(float(removed[token] - base[token]))
+
+
+def test_default_attribution_dtype_picks_float64_only_for_unstreamed_float32_cpu(
+    toy_runner, monkeypatch
+):
+    from types import SimpleNamespace
+
+    assert ex.default_attribution_dtype(toy_runner) == "float64"
+
+    def fake_runner(device: str, dtype: torch.dtype):
+        param = torch.nn.Parameter(torch.zeros(1, dtype=dtype))
+        model = SimpleNamespace(parameters=lambda: iter([param]))
+        return SimpleNamespace(device=torch.device(device), model=model)
+
+    assert ex.default_attribution_dtype(fake_runner("cuda", torch.float32)) == "float32"
+    assert ex.default_attribution_dtype(fake_runner("mps", torch.float32)) == "float32"
+    assert ex.default_attribution_dtype(fake_runner("cpu", torch.bfloat16)) == "bfloat16"
+    assert ex.default_attribution_dtype(fake_runner("cpu", torch.float64)) == "float64"
+
+    monkeypatch.setattr("openinterpretability.harness.memory.is_streamed", lambda _m: True)
+    assert ex.default_attribution_dtype(toy_runner) == "float32"
+
+
+def test_parse_dtype_and_graph_target():
+    from openinterpretability import explain_dtype as ed
+
+    assert ed.parse_dtype("float64") == torch.float64
+    assert ed.parse_dtype("float32") == torch.float32
+    with pytest.raises(ValueError, match="unsupported attribution dtype: 'not_a_dtype'"):
+        ed.parse_dtype("not_a_dtype")
+    with pytest.raises(ValueError, match="unsupported attribution dtype: 'int64'"):
+        ed.parse_dtype("int64")
+
+    assert ed._graph_target(torch.device("mps"), torch.float64) == (
+        torch.device("cpu"),
+        torch.float64,
+    )
+    assert ed._graph_target(torch.device("mps"), torch.float32) == (
+        torch.device("mps"),
+        torch.float32,
+    )
+    assert ed._graph_target(torch.device("cuda"), torch.float64) == (
+        torch.device("cuda"),
+        torch.float64,
+    )
+
+
+def test_in_attribution_dtype_casts_restores_and_rejects_streamed(toy_runner, monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability import explain_dtype as ed
+
+    with ed.in_attribution_dtype(toy_runner, torch.float64):
+        assert next(toy_runner.model.parameters()).dtype == torch.float64
+    assert next(toy_runner.model.parameters()).dtype == torch.float32
+
+    with (
+        pytest.raises(RuntimeError, match="boom"),
+        ed.in_attribution_dtype(toy_runner, torch.float64),
+    ):
+        assert next(toy_runner.model.parameters()).dtype == torch.float64
+        raise RuntimeError("boom")
+    assert next(toy_runner.model.parameters()).dtype == torch.float32
+
+    calls = []
+
+    class FakeModel:
+        def parameters(self):
+            return iter([torch.nn.Parameter(torch.zeros(1, dtype=torch.float32))])
+
+        def to(self, **kwargs):
+            calls.append(kwargs)
+            return self
+
+    fake = SimpleNamespace(device=torch.device("mps"), model=FakeModel())
+    with ed.in_attribution_dtype(fake, torch.float32):
+        pass
+    assert calls == []
+
+    with ed.in_attribution_dtype(fake, torch.float64):
+        pass
+    assert calls == [
+        {"device": torch.device("cpu"), "dtype": torch.float64},
+        {"device": torch.device("mps"), "dtype": torch.float32},
+    ]
+
+    monkeypatch.setattr("openinterpretability.harness.memory.is_streamed", lambda _m: True)
+    with (
+        pytest.raises(ValueError, match="cannot cast a streamed model"),
+        ed.in_attribution_dtype(toy_runner, torch.float64),
+    ):
+        pass
+
+
+def test_explain_runs_graph_in_float64_on_cpu_and_keeps_float64_tensors(
+    tiny_gpt2, tmp_path, monkeypatch
+):
+    from openinterpretability.explain_groups import GroupDef
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import FakeTokenizer
+
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
+    monkeypatch.setattr(ex, "WINDOW", 4)
+    runner = NeuronHookRunner(tiny_gpt2.float(), FakeTokenizer())
+    means = ex.unit_means(runner, "tiny-f32", TEXTS, 200)
+    group = GroupDef("superposition", "L1/Sx", "tiny-f32/L1/Sx", ((1, 3, 0.8), (1, 40, -0.5)))
+
+    seen_dtypes = []
+    orig_graph = ex.Graph
+
+    def spy_graph(r, *args, **kwargs):
+        g = orig_graph(r, *args, **kwargs)
+        seen_dtypes.append(
+            (
+                next(r.model.parameters()).dtype,
+                g.grads[("H", 0)].dtype,
+                g.offset("H", 0)[0].dtype,
+            )
+        )
+        return g
+
+    monkeypatch.setattr(ex, "Graph", spy_graph)
+    result = ex.explain(runner, "tiny-f32", PROMPT, means, {}, top=5, edges=2, groups=[group])
+    assert result.attribution_dtype == "float64"
+    assert seen_dtypes == [(torch.float64, torch.float64, torch.float64)]
+    assert next(runner.model.parameters()).dtype == torch.float32
+
+    seen_dtypes.clear()
+    explicit = ex.explain(
+        runner, "tiny-f32", PROMPT, means, {}, top=5, edges=2, attribution_dtype="float32"
+    )
+    assert explicit.attribution_dtype == "float32"
+    assert seen_dtypes == [(torch.float32, torch.float32, torch.float32)]
+
+
+def test_graph_promotes_bfloat16_activations_and_grads_to_float32(tiny_gpt2, tmp_path, monkeypatch):
+    from openinterpretability.harness.hooks import NeuronHookRunner
+    from tests.conftest import FakeTokenizer
+
+    monkeypatch.setenv(ex.MEANS_ENV, str(tmp_path / "means"))
+    monkeypatch.setattr(ex, "WINDOW", 4)
+    runner = NeuronHookRunner(tiny_gpt2.to(torch.bfloat16), FakeTokenizer())
+    means = ex.unit_means(runner, "tiny-bf16", TEXTS, 200)
+    token = int(ex.logits_with(runner, PROMPT, {}, -1).argmax())
+    graph = ex.Graph(runner, PROMPT, means, token, -1)
+    assert graph.grads[("H", 0)].dtype == torch.float32
+    act, offset = graph.offset("H", 0)
+    assert act.dtype == torch.float32 and offset.dtype == torch.float32
+    scores = graph.scores(graph.grads)
+    assert (0, 0, ex.HEAD) in scores
+
+
+def test_explain_defaults_and_head_contribution_slice(gpt2, gpt2_means, monkeypatch):
+    seen_targets = []
+    orig_paths = ex.paths
+
+    def spy_paths(graph, units, targets):
+        seen_targets.append(targets)
+        return orig_paths(graph, units, targets)
+
+    monkeypatch.setattr(ex, "paths", spy_paths)
+    result = ex.explain(gpt2, "tiny", PROMPT, gpt2_means, {})
+    assert len(result.poles) == 20 and seen_targets == [8]
+
+    token = result.token_id
+    graph = ex.Graph(gpt2, PROMPT, gpt2_means, token, -1)
+    scores = graph.scores(graph.grads)
+    d = gpt2.head_dim(1)
+    _, offset = graph.offset("H", 1)
+    for h in (0, 1):
+        cols = slice(h * d, (h + 1) * d)
+        w_o = gpt2.head_output_weights(1, h).detach().to(offset)
+        expected_peak = float((offset[:, cols] @ w_o.T).norm(dim=-1).amax())
+        assert scores[(1, h, ex.HEAD)][1] == pytest.approx(expected_peak)
+        expected_contrib = (
+            graph.heads[1][0, 1:, cols].detach() * graph.grads[("H", 1)][:, cols]
+        ).sum()
+        assert float(graph.contribution((1, h, ex.HEAD)).detach()) == pytest.approx(
+            float(expected_contrib)
+        )
+
+
+def test_superposition_score_is_zero_when_projection_is_exactly_zero():
+    from types import SimpleNamespace
+
+    from openinterpretability.explain_groups import GroupDef, superposition_score
+
+    group = GroupDef("superposition", "L0/Sx", "m/L0/Sx", ((0, 0, 1.0), (0, 1, -1.0)))
+    act = torch.tensor([[1.0, 1.0]], dtype=torch.float64)  # dot with [1, -1] is 0
+    offset = torch.tensor([[2.0, -2.0]], dtype=torch.float64)
+    grads = {("N", 0): torch.tensor([[3.0, -3.0]], dtype=torch.float64)}
+    graph = SimpleNamespace(offset=lambda _k, _l: (act, offset), grads=grads)
+    assert superposition_score(graph, group) == 0.0

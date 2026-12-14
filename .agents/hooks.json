@@ -1,0 +1,16 @@
+{
+  "reviewer-isolation": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd .. && uv run --no-sync python -m openinterpretability.core.isolation --antigravity || printf '{\"decision\":\"deny\",\"reason\":\"The reviewer isolation hook failed, so the call is denied.\"}\\n'",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

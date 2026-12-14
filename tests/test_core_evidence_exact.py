@@ -29,7 +29,60 @@ def test_the_store_defaults_to_the_evidence_folder_of_the_cache(tmp_path, monkey
 
 
 def test_a_blob_is_named_by_the_first_two_characters_of_its_hash():
-    assert evidence.blob_name("abcdef") == "ab/abcdef.json"
+    assert evidence.blob_name(SHA) == f"ab/{SHA}.json"
+
+
+@pytest.mark.parametrize(
+    "bad_sha",
+    [
+        "",
+        "abcdef",
+        "A" * 64,
+        "g" * 64,
+        "../" + "a" * 61,
+        "/etc/passwd" + "a" * 53,
+        "a" * 63 + "\n",
+        123,
+    ],
+)
+def test_blob_name_rejects_non_sha256_values(bad_sha):
+    assert evidence.valid_sha256(bad_sha) is False
+    with pytest.raises(ValueError, match=f"^invalid {evidence.REF_KEY}: "):
+        evidence.blob_name(bad_sha)
+
+
+def test_draft_simulator_local_loader_rejects_invalid_and_tampered_blobs(tmp_path, monkeypatch):
+    import importlib.util
+    import sys
+
+    root = tmp_path / "evidence"
+    monkeypatch.setenv(evidence.DIR_ENV, str(root))
+    spec = importlib.util.spec_from_file_location(
+        "draft_simulator_calibration",
+        evidence.__file__.replace(
+            "openinterpretability/core/evidence.py", "scripts/draft_simulator_calibration.py"
+        ),
+    )
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["draft_simulator_calibration"] = mod
+    spec.loader.exec_module(mod)
+
+    # Valid blob loads cleanly.
+    example = {
+        "text": "hello world",
+        "tokens": ["hello", " world"],
+        "activations": [0.1, 1.5],
+        "max_activation": 1.5,
+        "max_token_index": 1,
+    }
+    sha = evidence.put(evidence.canonical([example]), root)
+    loaded = mod._load_local_top_examples({"top_examples": {evidence.REF_KEY: sha}})
+    assert len(loaded) == 1 and loaded[0].tokens == ["hello", " world"]
+
+    # Invalid hash and tampered blob both return empty rather than reading unverified data.
+    assert mod._load_local_top_examples({"top_examples": {evidence.REF_KEY: "../escape"}}) == []
+    (root / evidence.blob_name(sha)).write_bytes(b"[]")
+    assert mod._load_local_top_examples({"top_examples": {evidence.REF_KEY: sha}}) == []
 
 
 def test_canonical_bytes_sort_the_keys_drop_the_spaces_and_keep_utf8():
@@ -155,3 +208,18 @@ def test_texts_with_no_reference_come_back_as_given():
     assert evidence.resolved_text(b'{"a": 1}') == b'{"a": 1}'
     assert evidence.resolved_text('{"a": 1}') == '{"a": 1}'
     assert evidence.resolved_dict_text({"a": 1}) is None
+
+
+def test_a_forgotten_cache_fetches_the_branches_again(tmp_path, monkeypatch):
+    fetches = []
+    monkeypatch.setenv(evidence.BRANCHES_ENV, "1")
+    monkeypatch.setattr(evidence, "_BRANCHES", {})
+    monkeypatch.setattr(eb, "fetch_branches", lambda: fetches.append("fetch"))
+    monkeypatch.setattr(eb, "_git", lambda *args: b"refs/evidence/a\n")
+    monkeypatch.setattr(eb, "find_in_branches", lambda sha, refs, root: None)
+    assert evidence._from_branches(SHA, tmp_path) is None
+    assert evidence._from_branches(SHA, tmp_path) is None  # a remembered miss: no fetch
+    assert fetches == ["fetch"]
+    evidence.forget_branches()  # a blob pushed since then can be found (#12273)
+    assert evidence._from_branches(SHA, tmp_path) is None
+    assert fetches == ["fetch", "fetch"]

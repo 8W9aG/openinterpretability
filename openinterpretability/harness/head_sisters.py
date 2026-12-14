@@ -80,6 +80,70 @@ def paired_rows(tokens_a: Sequence, tokens_b: Sequence) -> tuple[torch.Tensor, t
     return torch.tensor(rows_a, dtype=torch.long), torch.tensor(rows_b, dtype=torch.long)
 
 
+def paired_sizes(tokens_a: Sequence, tokens_b: Sequence) -> list[int]:
+    """The number of :func:`paired_rows` of each text, in order.
+
+    Args:
+        tokens_a: Each text's tokens in the first model.
+        tokens_b: The same texts' tokens in the other model, in the same order.
+
+    Returns:
+        One count per text. The counts add up to the number of paired rows.
+
+    >>> from openinterpretability.harness.sisters import Tokens
+    >>> paired_sizes([Tokens([1, 2], [1, 2])], [Tokens([3, 4], [1, 2])])
+    [1]
+    """
+    pairs = zip(tokens_a, tokens_b, strict=True)
+    return [len(shared_boundaries(x.ends, y.ends)[0]) for x, y in pairs]
+
+
+def shift_rows(sizes: Sequence[int], generator: torch.Generator) -> torch.Tensor:
+    """A circular shift of the rows inside each text, for the null of the mutual test (#7745).
+
+    Each text's rows turn by an offset from a quarter to three quarters of its length. So a
+    shifted series keeps its own autocorrelation, never pairs two texts, and is not the
+    series moved by a few tokens.
+
+    Args:
+        sizes: The rows of each text, in order (:func:`paired_sizes`).
+        generator: The random source of the offsets.
+
+    Returns:
+        A permutation of ``range(sum(sizes))``. Row ``i`` of a shifted matrix is row
+        ``out[i]`` of the matrix.
+
+    >>> shift_rows([2, 1], torch.Generator().manual_seed(0)).tolist()
+    [1, 0, 2]
+    """
+    parts, start = [torch.zeros(0, dtype=torch.long)], 0
+    for size in sizes:
+        low = max(1, size // 4)
+        high = max(low, 3 * size // 4)
+        offset = int(torch.randint(low, high + 1, (1,), generator=generator))
+        parts.append(start + (torch.arange(size) + offset) % max(size, 1))
+        start += size
+    return torch.cat(parts)
+
+
+def mutual_heads(s_a: torch.Tensor, s_b: torch.Tensor) -> torch.Tensor:
+    """For each column of ``s_a``: whether its best match in ``s_b`` has it as best back.
+
+    Args:
+        s_a: ``[n, A]`` strengths of the source model.
+        s_b: ``[n, B]`` strengths of the other model, over the same rows.
+
+    Returns:
+        ``[A]`` booleans.
+
+    >>> mutual_heads(torch.eye(3)[:, :2], torch.eye(3)[:, [1, 2]]).tolist()
+    [False, True]
+    """
+    r = pearson(s_a, s_b)
+    forward = r.argmax(1)
+    return r.argmax(0)[forward] == torch.arange(s_a.shape[1])
+
+
 def _outputs(runner, docs: Sequence[Doc]) -> dict[int, torch.Tensor]:
     """Every layer's concatenated head outputs at the docs' positions: ``{layer: [n, H·d]}``.
 
@@ -139,7 +203,7 @@ def _groups(docs: Sequence[Doc], batch_tokens: int):
 
 
 def head_weights(runner, layer: int) -> torch.Tensor:
-    """Every head's ``W_O`` in ``layer``: ``[n_heads, d_model, head_dim]``, in float32.
+    """Every head's ``W_O`` in ``layer``: ``[n_heads, d_model, head_dim]``, in float32 on the CPU.
 
     Args:
         runner: The model's ``NeuronHookRunner``.
@@ -153,9 +217,11 @@ def head_weights(runner, layer: int) -> torch.Tensor:
     >>> head_weights(runner, 0).shape
     torch.Size([2, 2, 2])
     """
-    return torch.stack(
-        [runner.head_output_weights(layer, h) for h in range(runner.n_heads)]
-    ).float()
+    return (
+        torch.stack([runner.head_output_weights(layer, h) for h in range(runner.n_heads)])
+        .float()
+        .cpu()
+    )  # the outputs and the rotations are on the CPU, whatever the device
 
 
 def strengths_of(z: torch.Tensor, mean, weights: torch.Tensor) -> torch.Tensor:

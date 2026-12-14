@@ -35,6 +35,12 @@ class _Page(HTMLParser):
         self.ids: set[str] = set()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        """Collect links and anchor IDs from an HTML start tag.
+
+        Args:
+            tag: Lowercase HTML tag name.
+            attrs: Attribute name and value pairs on the tag.
+        """
         found = dict(attrs)
         for name in ("href", "src"):
             if found.get(name):
@@ -46,14 +52,24 @@ class _Page(HTMLParser):
 
 
 def read(page: Path) -> _Page:
-    """Parse ``page``."""
+    """Parse ``page``.
+
+    Args:
+        page: Path to the HTML file to parse.
+    """
     parsed = _Page()
     parsed.feed(page.read_text(encoding="utf-8", errors="replace"))
     return parsed
 
 
 def target(site: Path, page: Path, link: str) -> tuple[Path, str] | None:
-    """The file and the anchor that ``link`` on ``page`` names, or None for an external one."""
+    """The file and the anchor that ``link`` on ``page`` names, or None for an external one.
+
+    Args:
+        site: Root directory of the built site.
+        page: Path to the HTML file that contains ``link``.
+        link: Raw ``href`` or ``src`` attribute value.
+    """
     parts = urlsplit(link)
     if parts.scheme or parts.netloc or link.startswith("//"):
         return None
@@ -68,7 +84,11 @@ def target(site: Path, page: Path, link: str) -> tuple[Path, str] | None:
 
 
 def broken_links(site: Path) -> list[tuple[str, str, str]]:
-    """``(page, link, why)`` for each internal link under ``site`` that leads nowhere."""
+    """``(page, link, why)`` for each internal link under ``site`` that leads nowhere.
+
+    Args:
+        site: Root directory of the built site.
+    """
     site = site.resolve()
     pages = sorted(site.rglob("*.html"))
     parsed = {p.resolve(): read(p) for p in pages}
@@ -92,7 +112,11 @@ def broken_links(site: Path) -> list[tuple[str, str, str]]:
 
 
 def main(argv: list[str]) -> int:
-    """Print the broken links under the site folder in ``argv``, and fail if any."""
+    """Print the broken links under the site folder in ``argv``, and fail if any.
+
+    Args:
+        argv: Command-line arguments holding the site directory path.
+    """
     if len(argv) != 1:
         print("usage: check_site_links.py SITE_DIR", file=sys.stderr)
         return 2

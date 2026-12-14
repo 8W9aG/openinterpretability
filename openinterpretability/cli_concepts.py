@@ -40,9 +40,20 @@ def concepts(preset, label, split, subset, column, documents, seed, max_chars, o
     `open-interpretability probe-compare --train/--test`, sparse-probing searches and reviewers'
     positive holdouts.
 
-    Word tags (conll2003-*, ud-*) mark each tagged word; document classes
+    Word tags (conll2003-*, ud-*) mark each tagged word. Document classes
     (language-identification, ag_news) mark whole documents, half of them of the class.
     Also writes <name>.source.json, which pins the dataset commit, split and licence.
+
+    Args:
+        preset: Dataset preset name from ``CONCEPT_PRESETS``.
+        label: Label to mark, or None to list available labels in the split.
+        split: Dataset split name, or None for the preset's held-out split.
+        subset: Universal Dependencies treebank name when applicable.
+        column: Source column name to read labels from instead of the default.
+        documents: Target number of documents to emit.
+        seed: Random seed for sampling documents.
+        max_chars: Maximum characters per joined document.
+        out: Output JSONL path for the concept set.
     """
     from openinterpretability.concepts import build_concept, load_split
 

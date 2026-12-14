@@ -223,7 +223,11 @@ class PromptView:
 
 
 def unit_href(slug: str | None) -> str | None:
-    """The unit page of a pole or head slug: ``models/<model>/L3/N7.html``."""
+    """The unit page of a pole or head slug: ``models/<model>/L3/N7.html``.
+
+    Args:
+        slug: Pole or head slug to convert, or ``None``.
+    """
     if not slug:
         return None
     found = UNIT_PAGE.match(slug)
@@ -249,6 +253,10 @@ def load_views(wiki_dir: Path, states: dict | None = None) -> list[PromptView]:
 
     Each explanation carries the units whose status has changed since it was written. Its
     text is scrubbed of personal data, as the site publishes it.
+
+    Args:
+        wiki_dir: Path to the ``wiki/`` directory holding explanations and answers.
+        states: Optional preloaded unit state mapping. Loads from ``wiki_dir`` when ``None``.
     """
     from labinacan.site.pii import scrub
 
@@ -277,7 +285,14 @@ def load_views(wiki_dir: Path, states: dict | None = None) -> list[PromptView]:
 
 
 def _view(path: Path, record, states: dict, wiki_dir: Path) -> ExplanationView:
-    """The explanation at ``path``, with the cited units whose status has changed since."""
+    """The explanation at ``path``, with the cited units whose status has changed since.
+
+    Args:
+        path: File path of the explanation record on disk.
+        record: Scrubbed ``ExplanationRecord`` loaded from ``path``.
+        states: Current registry unit states keyed by unit slug.
+        wiki_dir: Path to ``wiki/`` used to compute the repository-relative source path.
+    """
     from openinterpretability.core.explanation import is_broad
 
     changed, broad = [], set()
@@ -294,12 +309,21 @@ def _view(path: Path, record, states: dict, wiki_dir: Path) -> ExplanationView:
 
 
 def _source(path: Path, wiki_dir: Path) -> str:
-    """A record's path in the repository, for its page's source link."""
+    """A record's path in the repository, for its page's source link.
+
+    Args:
+        path: File path of a record inside ``wiki_dir``.
+        wiki_dir: Path to the ``wiki/`` directory whose parent is the repository root.
+    """
     return path.relative_to(wiki_dir.parent).as_posix()
 
 
 def by_model(views) -> dict[str, list]:
-    """The views of each model, keyed by model name, in the order given (#4206)."""
+    """The views of each model, keyed by model name, in the order given (#4206).
+
+    Args:
+        views: Prompt or explanation views carrying ``record.model_name``.
+    """
     out: dict[str, list] = {}
     for view in views:
         out.setdefault(view.record.model_name, []).append(view)
@@ -374,6 +398,10 @@ def write_space(render, model: str) -> str | None:
 
     It returns the cloud's path on the site, or None when the model has no space yet
     (``open-interpretability answers space``).
+
+    Args:
+        render: Site renderer providing ``output_dir``.
+        model: Model name whose fitted embedding-space cloud is published.
     """
     import json
 
@@ -395,7 +423,12 @@ def write_space(render, model: str) -> str | None:
 
 
 def write_routes(render, answer: AnswerView) -> dict:
-    """Draw the route on each prompt into ``<page>/fig-route-<n>.svg``; prompt → figure."""
+    """Draw the route on each prompt into ``<page>/fig-route-<n>.svg``; prompt → figure.
+
+    Args:
+        render: Site renderer providing ``output_dir``.
+        answer: Answer experiment view whose route figures are rendered.
+    """
     from openinterpretability.builder.route_figures import answer_figures
 
     drawn = answer_figures(answer.record)
@@ -410,7 +443,12 @@ def write_routes(render, answer: AnswerView) -> dict:
 
 
 def write_figures(render, view: ExplanationView) -> list:
-    """Draw ``view``'s figures into ``<page>/fig-<name>.svg``, and return them for the page."""
+    """Draw ``view``'s figures into ``<page>/fig-<name>.svg``, and return them for the page.
+
+    Args:
+        render: Site renderer providing ``output_dir``.
+        view: Explanation view whose figure data is rendered to SVG files.
+    """
     from openinterpretability.builder.explanation_figures import with_run
 
     data = getattr(view.record, "figures", None)

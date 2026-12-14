@@ -6,6 +6,8 @@
 
 **Read.** On 2026-12-03, for this page's author, a model (Claude Opus 5.5). We downloaded the arXiv HTML and read it as text. We read these parts in the source's own text: the abstract and sections 1, 2 (the method), 4.1 to 4.2 and 9.1 (limitations). We also read appendices A.2, A.6, A.7 and A.24.3. From section 3 we read only the swap results quoted below. We skimmed sections 5 to 8 by their headings. We did not see the figures, so numbers that only a figure shows are not on this page.
 
+On 2026-12-04, for #8897, a model (Claude Opus 5.5) read appendix A.9 through a subagent that reads web pages. A.9 holds the template lens (A.9.1) and the oracle lens (A.9.2). The subagent read A.9 in full on the web version. Its rules let it quote only short passages, so the method details below are its paraphrase of the text. The numbers in the A.9 table come from its quotes and figure captions. We did not see Figures 61 to 64.
+
 ## Summary
 
 **Claim.** Language models hold a small set of representations that they can put into words. The paper calls this set the *J-space*. Its contents can be reported, summoned on request, used for silent reasoning steps and passed to many downstream computations. Routine processing such as parsing runs without them. The authors compare these properties with the global workspace of theories of conscious access, and take no position on subjective experience.
@@ -36,6 +38,36 @@
 
 The paper also applies the lens to weights. It reads "an MLP neuron's weights", SAE feature directions and transcoder encoder and decoder vectors in the same way as activations (§A.24.3).
 
+### Appendix A.9: the template lens and the oracle lens
+
+The J-lens has one vector per vocabulary token, so "it can only expose concepts that happen to be single tokens". Appendix A.9 gives two ways to build J-lens-like vectors for multi-token words and phrases.
+
+**The template lens (A.9.1).** It derives "a vector corresponding to a verbalizable representation of any word".
+
+- **Data.** About 12,700 common words. For each word, Claude writes short passages in which the word is the natural next word, without the word in the passage.
+- **Fit.** The mean residual stream at the final position gives μ_w(ℓ) for each word and layer. The lens vector is t_w(ℓ) = (Σ_ℓ + λI)⁻¹(μ_w(ℓ) − μ(ℓ)). Here μ(ℓ) and Σ_ℓ are the mean and covariance over all passages, and λ is a small ridge term.
+- **Readout.** Projection of an activation onto each template vector, with no unembedding. Steering and swaps work as with the J-lens.
+- **Relation to the J-lens.** The authors call it "not a pure extension of the J-lens", with "some properties more similar to the tuned lens". A Stein's-lemma argument says it approximates the J-lens under Gaussian assumptions, which do not hold exactly.
+- **Cost.** "A few hundred forward passes per word."
+
+**The oracle lens (A.9.2).** The template lens needs its vocabulary in advance, "which is prohibitive to do for longer phrases". The oracle lens names arbitrary phrases. The authors built it on Haiku 4.5 in four stages:
+
+1. A fine-tuned copy of the model, the reconstructor, maps a phrase of 1 to 32 tokens to the activation just before it.
+2. A dictionary of about 3.4 million phrase vectors, from continuations of 2 to 32 tokens at about 1 million held-out positions.
+3. Non-negative orthogonal matching pursuit labels 1 million held-out activations with up to 16 phrases each.
+4. A second fine-tuned copy, the oracle, reads an injected activation and writes K phrases of N tokens. It learns from the labels, then from RL with the fraction of whitened variance explained (FVE) as reward.
+
+At inference, the reconstructor maps the oracle's phrases to directions, and non-negative least squares refits their coefficients.
+
+| Setting | Result |
+| --- | --- |
+| Template lens against the J-lens, swaps on 126 multi-hop prompts, 112 swap pairs (53 single-token, 59 multi-token), 95% Wilson intervals | The template lens holds its performance as the intermediate grows longer. The J-lens drops sharply on multi-token intermediates |
+| Template lens against the J-lens, 50 single-token intermediates | The template lens is "modestly overperforming on readouts and underperforming on swaps" |
+| Template lens, next word in post-training transcripts | The next sampled word is in the top ten in 67% of cases |
+| Oracle lens, held-out on-policy transcripts, Assistant-turn positions, Haiku 4.5 | The RL-refined oracle "explains on average 31% of the whitened activation variance" |
+
+The oracle lens's examples (Figure 64, layer L67, N = 4, K = 10) are single readouts, not a measure.
+
 ## Where the claims go beyond the evidence
 
 **Closed models only.** Every quantitative result uses Anthropic's own models, which no reader can run. The released code and the Neuronpedia readouts cover open models, but the paper reports no numbers on them. The authors say that they "do not know" how the workspace "scales with model size".
@@ -47,6 +79,10 @@ The paper also applies the lens to weights. It reads "an MLP neuron's weights", 
 **Single-token concepts only.** The lens names only concepts that have a one-token name. The authors say that this explains some failed swaps, and they extend the lens to multi-token words in §A.9.
 
 **The definition differs between sections.** §2.1 defines J_ℓ from the final layer. §A.7 says that the default lens on Sonnet 4.5 takes the derivative at the penultimate layer. The reason it gives: the last layer "can sometimes increase the number of noisy artifacts". A reader who follows §2.1 builds a different lens from the one the paper used.
+
+**The template lens needs a hand filter.** Some words show up in readouts where they have no relevance. The authors remove them by hand and call this "not a principled approach". Early-layer readouts can also "skip to the answer", the failure mode of the tuned lens.
+
+**The oracle lens has no null and no code.** It explains 31% of the whitened variance, with no random-phrase or shuffled-activation baseline beside it. The authors "suspect" that it confabulates less than natural language autoencoders, but they do not measure it. The code release names only the J-lens, so neither A.9 lens can be reproduced from it.
 
 **Workspace language goes beyond the measures.** The paper's data are readouts, swaps and ablations. The comparison with conscious access is the authors' reading. They state its limits: no separate input processors, no recurrence, and unclear "ignition".
 
@@ -63,3 +99,11 @@ The paper also applies the lens to weights. It reads "an MLP neuron's weights", 
 **The repo's own measures agree with the paper's ordering.** `docs/PROTOCOL.md` reports that on Qwen2.5-0.5B "the lenses disagree completely up to the middle layers and converge near the output". The paper reports the same pattern on its models.
 
 **The lens is reported, not gated.** No verdict depends on it. So the gap in prompts and the target layer can change what the proposer reads, but not any stored verdict.
+
+**The template lens could name multi-token concepts that the J-lens can't.** Many explanations in the registry name a concept, not a token, and `jlens.py` reads only single tokens. A template vector is a direction in the residual stream, so a pole's `w_out` could be read against it by a dot product. A.9 applies the template lens to activations only, so this use goes beyond the paper. #8950 tests it on the VERIFIED poles of one small model, at low priority.
+
+**The template lens's cost is high for this repo.** It needs about 12,700 words, each with passages from an outside model and "a few hundred forward passes". On a small model that is millions of short passes, on top of the lenses stage that `docs/analyses/experiment-throughput.md` already measures as slow. A pilot with a few hundred words would show whether the readings add anything before that cost.
+
+**The oracle lens is not applicable here.** It needs two fine-tuned copies of the subject model and an RL stage. Its output is a dictionary decomposition of an activation, not a readout of a unit's weights. The repo explains single poles, and its proposer and reviewer already write phrase-level hypotheses that the probes test.
+
+**The A.9 limits support #8875's caution.** The template lens shares the tuned lens's early-layer failure, and the authors filter its odd words by hand. Any lens readout in a record stays reported, not gated, as `docs/PROTOCOL.md` §4 has it.

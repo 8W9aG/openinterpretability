@@ -23,7 +23,13 @@ DIAGRAM_SCALE = 1.26
 
 
 def histogram_bars(hist: Histogram | None, width: int = 600, height: int = 140) -> list[dict]:
-    """SVG bar geometry; heights are log-scaled because activations are heavy-tailed."""
+    """SVG bar geometry with log-scaled heights because activations are heavy-tailed.
+
+    Args:
+        hist: The activation histogram to draw, or None when the record lacks one.
+        width: The SVG viewport width in pixels.
+        height: The SVG viewport height in pixels.
+    """
     if hist is None or not hist.counts:
         return []
     peak = math.log1p(max(hist.counts)) or 1.0
@@ -55,6 +61,11 @@ def probe_chart(verdict, scale: float | None, width: int = 640) -> dict | None:
     The reviewer's threshold (``activation_threshold × max activation``) is the line a
     hard negative must stay below and a holdout must reach. Dots that would overlap are
     dodged vertically within their row, so every probe stays visible.
+
+    Args:
+        verdict: The experiment's verification verdict with probe results and policy.
+        scale: The pole's maximum activation from the scan, which sets the axis scale.
+        width: The SVG viewport width in pixels.
     """
     if verdict is None or verdict.policy is None or not scale:
         return None
@@ -65,7 +76,7 @@ def probe_chart(verdict, scale: float | None, width: int = 640) -> dict | None:
     if not tests:
         return None
     threshold = verdict.policy.activation_threshold * scale
-    lo = min(0.0, *(t.activation for t in tests))
+    lo = min(0.0, *(t.activation for t in tests))  # keep 0 and scan max inside the axis
     hi = max(scale, *(t.activation for t in tests))
     left, right = 132, width - 12
     r, row_gap, top = 5, 64, 34
@@ -98,11 +109,28 @@ def probe_chart(verdict, scale: float | None, width: int = 640) -> dict | None:
 
 
 def _axis_x(v: float, *, lo: float, hi: float, left: float, right: float) -> float:
+    """Map an activation value to its horizontal SVG pixel position.
+
+    Args:
+        v: The activation value to place on the axis.
+        lo: The minimum value on the axis.
+        hi: The maximum value on the axis.
+        left: The left pixel coordinate of the axis.
+        right: The right pixel coordinate of the axis.
+    """
     return round(left + (right - left) * (v - lo) / ((hi - lo) or 1.0), 2)
 
 
 def _probe_dots(group, x, cy: float, r: float, scale: float) -> list[dict]:
-    """One row's dots, each dodged vertically off the dots already placed."""
+    """One row's dots, each dodged vertically off the dots already placed.
+
+    Args:
+        group: Probe test results for one row, sorted by activation.
+        x: Callable that maps an activation value to an SVG x coordinate.
+        cy: The row's center y coordinate in pixels.
+        r: The dot radius in pixels.
+        scale: The pole's maximum activation, used to format percentage labels.
+    """
     placed: list[tuple[float, float]] = []
     dots = []
     for t in group:
@@ -137,7 +165,12 @@ VISIBLE_WHITESPACE = str.maketrans({" ": "␣", "\n": "↵", "\t": "⇥"})
 
 
 def _nice_step(span: float, max_ticks: int = 4) -> float:
-    """The smallest 1/2/5 × 10ⁿ step that splits ``span`` into at most ``max_ticks``."""
+    """The smallest 1/2/5 × 10ⁿ step that splits ``span`` into at most ``max_ticks``.
+
+    Args:
+        span: The positive axis range from zero to the maximum value.
+        max_ticks: The maximum number of tick intervals to allow on each side.
+    """
     if span <= 0:
         return 1.0
     base = 10 ** math.floor(math.log10(span / max_ticks))
@@ -145,7 +178,15 @@ def _nice_step(span: float, max_ticks: int = 4) -> float:
 
 
 def _bar_path(x0: float, x1: float, y: float, h: float, r: float = 4) -> str:
-    """A bar from the baseline ``x0`` to ``x1``: square at the baseline, rounded at the end."""
+    """A bar from the baseline ``x0`` to ``x1``: square at the baseline, rounded at the end.
+
+    Args:
+        x0: The baseline x coordinate where the bar starts.
+        x1: The tip x coordinate where the bar ends.
+        y: The top y coordinate of the bar.
+        h: The bar height in pixels.
+        r: The corner radius at the bar tip in pixels.
+    """
     sign = 1 if x1 >= x0 else -1
     r = min(r, abs(x1 - x0), h / 2)
     tip = x1 - sign * r
@@ -161,7 +202,11 @@ def vocab_chart(lens, width: int = 360) -> dict | None:
     One panel per lens, on a shared axis (z-scores are scale-invariant, so the lenses are
     comparable). Rows run from the most promoted token down to the most suppressed. Each
     token's label sits on the far side of zero from its bar. Records without z-scores get
-    no chart; the page lists their tokens instead.
+    no chart. The page lists their tokens instead.
+
+    Args:
+        lens: The submission's vocabulary lens object, or None.
+        width: Each lens panel's SVG viewport width in pixels.
     """
     lists = _vocab_lists(lens)
     if lists is None:
@@ -175,6 +220,7 @@ def vocab_chart(lens, width: int = 360) -> dict | None:
     x = partial(_zero_x, zero=zero, half=half, reach=reach)
     panels = []
     for key, title, hint in LENSES:
+        # Reverse suppressed tokens so the most strongly suppressed token sits at the bottom.
         sides = (
             ("promoted", lists[key, "promoted"]),
             ("suppressed", lists[key, "suppressed"][::-1]),
@@ -200,7 +246,11 @@ def vocab_chart(lens, width: int = 360) -> dict | None:
 
 
 def _vocab_lists(lens) -> dict | None:
-    """(lens, side) -> [(token, z)], or ``None`` when a list has no z-scores."""
+    """(lens, side) -> [(token, z)], or ``None`` when a list has no z-scores.
+
+    Args:
+        lens: The submission's vocabulary lens object, or None.
+    """
     if lens is None:
         return None
     lists = {}
@@ -214,11 +264,29 @@ def _vocab_lists(lens) -> dict | None:
 
 
 def _zero_x(v: float, *, zero: float, half: float, reach: float) -> float:
+    """Map a signed z-score to its horizontal SVG pixel position around ``zero``.
+
+    Args:
+        v: The signed z-score to place.
+        zero: The pixel coordinate of z = 0.
+        half: Half the usable chart width in pixels.
+        reach: The maximum absolute z-score on the symmetric axis.
+    """
     return round(zero + half * v / reach, 2)
 
 
 def _vocab_rows(sides, x, zero: float, top: float, bar: float, pitch: float, gap: float):
-    """One panel's rows: the promoted tokens, then the suppressed ones, most suppressed last."""
+    """One panel's rows: the promoted tokens, then the suppressed ones, most suppressed last.
+
+    Args:
+        sides: Ordered ``(side, pairs)`` tuples of ``(token, z)`` rows to place.
+        x: Callable that maps a signed z-score to an SVG x coordinate.
+        zero: The pixel coordinate of z = 0.
+        top: The starting y coordinate for the first row.
+        bar: The height of each bar in pixels.
+        pitch: Vertical distance between consecutive row tops in pixels.
+        gap: Extra vertical space between promoted and suppressed groups.
+    """
     rows, y = [], top
     for side, pairs in sides:
         for i, (token, z) in enumerate(pairs):
@@ -241,7 +309,11 @@ def _vocab_rows(sides, x, zero: float, top: float, bar: float, pitch: float, gap
 
 
 def _vocab_table(lists: dict) -> list[dict]:
-    """The same tokens as a table, one row per rank, for screen readers and copying."""
+    """The same tokens as a table, one row per rank, for screen readers and copying.
+
+    Args:
+        lists: ``(lens, side)`` mapping to ordered ``(token, z)`` pairs.
+    """
     return [
         {
             "rank": i + 1,
@@ -266,6 +338,11 @@ def causal_chart(causal, counterfactuals, width: int = 640) -> dict | None:
     a row of two bars, and a final row holds the medians, which are the recorded scores.
     Records without per-pair effects get the median row alone. Records before 0.5 scored
     a fraction of the gap instead. That has no such baseline, so they get no chart.
+
+    Args:
+        causal: The verdict's causal metrics object, or None.
+        counterfactuals: The submission's counterfactual pairs, used for bar tooltips.
+        width: The SVG viewport width in pixels.
     """
     if causal is None or causal.target is None:
         return None
@@ -279,6 +356,7 @@ def causal_chart(causal, counterfactuals, width: int = 640) -> dict | None:
         y = top + len(rows) * row_h
         values = _pair_values(p, counterfactuals)
         rows.append({"label": f"Pair {p.pair_index + 1}", "y": y, "bars": bars(y, values)})
+    # Add extra spacing above the summary row only when per-pair rows precede it.
     median_y = top + len(rows) * row_h + (10 if rows else 0)
     detail = f" · median of {causal.pairs_scored} pairs" if causal.pairs_scored else ""
     medians = {
@@ -304,11 +382,27 @@ def causal_chart(causal, counterfactuals, width: int = 640) -> dict | None:
 
 
 def _fraction_x(v: float, *, left: float, right: float) -> float:
+    """Map a percentile in ``[0, 1]`` to its horizontal SVG pixel position.
+
+    Args:
+        v: The percentile fraction between 0 and 1.
+        left: The left pixel coordinate of the axis.
+        right: The right pixel coordinate of the axis.
+    """
     return round(left + (right - left) * v, 2)
 
 
 def _causal_bars(y: float, values: dict, *, x, left: float, bar: float, gap: float) -> list[dict]:
-    """A row's two bars, sufficiency above necessity; ``values`` is kind -> (value, detail)."""
+    """A row's two bars, sufficiency above necessity.
+
+    Args:
+        y: The top y coordinate of the row in pixels.
+        values: Mapping from causal kind to ``(percentile, tooltip_detail)``.
+        x: Callable that maps a percentile fraction to an SVG x coordinate.
+        left: The left pixel coordinate where bars start.
+        bar: The height of each bar in pixels.
+        gap: Vertical space between the sufficiency and necessity bars.
+    """
     out = []
     for i, (kind, label) in enumerate(CAUSAL_KINDS):
         value, detail = values[kind]
@@ -325,6 +419,12 @@ def _causal_bars(y: float, values: dict, *, x, left: float, bar: float, gap: flo
 
 
 def _pair_values(p, counterfactuals) -> dict[str, tuple[float | None, str]]:
+    """Extract sufficiency and necessity percentiles and tooltip text for one pair.
+
+    Args:
+        p: One per-pair causal result from ``causal.pairs``.
+        counterfactuals: The submission's counterfactual pairs, indexed by ``p.pair_index``.
+    """
     pair = counterfactuals[p.pair_index] if p.pair_index < len(counterfactuals) else None
     prompts = f"\n{pair.base_prompt} → {pair.counterfactual_prompt}" if pair else ""
     values = {}
@@ -339,18 +439,30 @@ def _pair_values(p, counterfactuals) -> dict[str, tuple[float | None, str]]:
 
 
 def best_status(neuron) -> str:
-    """The best status of the neuron's poles, in ``MAP_STATUSES`` order."""
+    """The best status of the neuron's poles, in ``MAP_STATUSES`` order.
+
+    Args:
+        neuron: The unit node whose pole standings to inspect.
+    """
     statuses = {st.status for st in neuron.standings.values()}
     return next(s for s in MAP_STATUSES if s in statuses)
 
 
 def stopped_label(neuron) -> str:
-    """The tooltip text of a neuron whose scans all stopped."""
+    """The tooltip text of a neuron whose scans all stopped.
+
+    Args:
+        neuron: The stopped unit node with its label and stop outcomes.
+    """
     return f"{neuron.label} · scan stopped: " + ", ".join(neuron.outcomes)
 
 
 def pole_text(neuron) -> str:
-    """Each pole of the neuron and its status, for example ``positive VERIFIED``."""
+    """Each pole of the neuron and its status, for example ``positive VERIFIED``.
+
+    Args:
+        neuron: The unit node whose pole standings to format.
+    """
     return ", ".join(f"{side} {st.status}" for side, st in neuron.standings.items()).replace(
         "_", " "
     )

@@ -1,0 +1,13 @@
+{
+ "units": 155,
+ "probes": 4648,
+ "split_probes": 327,
+ "units_with_changes": 46,
+ "changed_probes": 149,
+ "split_changed_probes": 13,
+ "median_split_probes": 1,
+ "no_split_units": 59,
+ "no_split_units_with_changes": 13,
+ "no_split_changed_probes": 35,
+ "minutes_saved": 118.0
+}

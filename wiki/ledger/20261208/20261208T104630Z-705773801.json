@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-08T10:46:30Z","seed":705773801,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L9/N1507-negative","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 9 --neuron 1507 --pole negative --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

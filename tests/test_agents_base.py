@@ -65,3 +65,16 @@ def test_reasoning_effort_and_dotenv_key_in_completion_kwargs(monkeypatch, mocke
     Dummy("openai/m", client=client).structured(ProbeSet, "hi")
     kw2 = client.chat.completions.create.call_args.kwargs
     assert kw2["reasoning_effort"] == "medium" and "api_key" not in kw2
+
+
+def test_completion_registers_and_unhooks_response_listener(mocker):
+    events = []
+    client = mocker.Mock()
+    client.on.side_effect = lambda name, fn: events.append(("on", name, fn))
+    client.off.side_effect = lambda name, fn: events.append(("off", name, fn))
+    client.chat.completions.create.return_value = "answer"
+    assert Dummy("openai/m", client=client).structured(ProbeSet, "hi") == "answer"
+    assert len(events) == 2
+    assert events[0][0] == "on" and events[0][1] == "completion:response"
+    assert events[1][0] == "off" and events[1][1] == "completion:response"
+    assert events[0][2] is events[1][2]

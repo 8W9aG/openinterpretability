@@ -3,6 +3,12 @@
 {"kind": "share", "arm": "positive neuron poles", "model": "GPT-2 small", "verified": 20, "units": 40, "share": 0.5, "ci95": [0.352, 0.648], "note": ""}
 {"kind": "share", "arm": "native positive poles", "model": "Qwen2.5-0.5B", "verified": 18, "units": 30, "share": 0.6, "ci95": [0.4232, 0.7541], "note": ""}
 {"kind": "share", "arm": "rotated directions", "model": "Qwen2.5-0.5B", "verified": 1, "units": 30, "share": 0.0333, "ci95": [0.0059, 0.1667], "note": ""}
+{"kind": "reevaluated_share", "arm": "transcoder latents", "model": "GPT-2 small", "verified": 36, "units": 40, "share": 0.9, "ci95": [0.7695, 0.9604], "note": "protocol 0.11"}
+{"kind": "reevaluated_share", "arm": "transcoder latents, dead draws counted", "model": "GPT-2 small", "verified": 36, "units": 61, "share": 0.5902, "ci95": [0.465, 0.7046], "note": "protocol 0.11"}
+{"kind": "reevaluated_share", "arm": "positive neuron poles", "model": "GPT-2 small", "verified": 21, "units": 40, "share": 0.525, "ci95": [0.375, 0.6706], "note": "protocol 0.11"}
+{"kind": "reevaluation", "protocol": "0.11", "moved": ["L3/N47+", "L6/F502"], "fisher_p_live": 0.0003942813445246029, "fisher_p_dead_counted": 0.5443128430911776}
+{"kind": "coverage", "arm": "latent", "model": "GPT-2 small", "audited": 40, "verified": 36, "model_share_verified": 5.24e-05, "model_fve_verified": 7.84e-05, "model_share_audited": 5.895e-05, "median_unit_share_verified": 1.0985e-05, "random_unit_share": 2.40101e-05}
+{"kind": "coverage", "arm": "positive_pole", "model": "GPT-2 small", "audited": 40, "verified": 21, "model_share_verified": 0.00055055, "model_fve_verified": 0.00063969, "model_share_audited": 0.00097155, "median_unit_share_verified": 0.00016982, "random_unit_share": 0.0002628494}
 {"kind": "prompt", "arm": "latent", "agent": "proposer", "calls": 40, "median_chars": 17417.0}
 {"kind": "prompt", "arm": "latent", "agent": "reviewer", "calls": 40, "median_chars": 8238.5}
 {"kind": "prompt", "arm": "positive_pole", "agent": "proposer", "calls": 40, "median_chars": 17876.5}

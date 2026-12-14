@@ -36,7 +36,11 @@ HUB_RULE = {"hub_share": HUB_SHARE, "hub_min": HUB_MIN}  # for the page
 
 
 def unit_key(unit: UnitNode) -> str:
-    """The unit's name in circuit and hub URLs, from its page: ``L3-N7``, ``L4-tres-dc-F12``."""
+    """The unit's name in circuit and hub URLs, from its page: ``L3-N7``, ``L4-tres-dc-F12``.
+
+    Args:
+        unit: The unit node whose page href to turn into a URL slug.
+    """
     within = unit.href.removesuffix(".html").split("/", 2)[2]  # after models/<slug>/
     return within.replace("/", "-")
 
@@ -97,6 +101,10 @@ def circuit_edges(model: ModelNode, rows: dict) -> list[CircuitEdge]:
     """Return the edges between two of ``model``'s units with pages.
 
     They come from every experiment's wiring. Each is found once per reading that names it.
+
+    Args:
+        model: The model node whose studied units supply wiring edges.
+        rows: Backfilled wiring rows keyed by record identifier.
     """
     units = {u.href: u for layer in model.layers for u in layer.units}
     edges: dict[tuple[str, str], CircuitEdge] = {}
@@ -115,8 +123,14 @@ def circuit_edges(model: ModelNode, rows: dict) -> list[CircuitEdge]:
 def _add_edges(edges: dict, units: dict, slug: str, seen: Reading, wiring) -> None:
     """Add to ``edges`` each edge of one reading's ``wiring`` between two units with pages.
 
-    ``seen`` is the reading with its unit, experiment, method and backfill. Each edge's
-    reading takes its weight and channels.
+    Each edge's reading takes its weight and channels from ``wiring``.
+
+    Args:
+        edges: Accumulated ``(source_href, target_href)`` edges, updated in place.
+        units: Studied unit nodes keyed by page href.
+        slug: The model's URL slug used to build neighbour page hrefs.
+        seen: Template reading carrying the unit, experiment, method and backfill flag.
+        wiring: The wiring block whose upstream and downstream lists to read.
     """
     sides = [
         (wiring.upstream_neurons, True),
@@ -158,6 +172,10 @@ def hubs(model: ModelNode, edges: list[CircuitEdge]) -> list[Hub]:
     """Return the units wired to at least ``HUB_SHARE`` of ``model``'s units with pages.
 
     A hub also needs at least ``HUB_MIN`` edges. Most connected first.
+
+    Args:
+        model: The model node whose total unit count sets the hub threshold.
+        edges: All wiring edges between studied units of ``model``.
     """
     n_units = sum(len(layer.units) for layer in model.layers)
     bar = max(HUB_MIN, HUB_SHARE * n_units)
@@ -176,7 +194,12 @@ def hubs(model: ModelNode, edges: list[CircuitEdge]) -> list[Hub]:
 
 
 def circuits(model: ModelNode, rows: dict) -> list[Circuit]:
-    """``model``'s circuits, largest first: groups of units joined by wiring edges."""
+    """``model``'s circuits, largest first: groups of units joined by wiring edges.
+
+    Args:
+        model: The model node whose studied units to group into circuits.
+        rows: Backfilled wiring rows keyed by record identifier.
+    """
     return circuits_and_hubs(model, rows)[0]
 
 
@@ -184,6 +207,10 @@ def circuits_and_hubs(model: ModelNode, rows: dict) -> tuple[list[Circuit], list
     """Return ``model``'s circuits, largest first, and its hubs.
 
     The circuits are joined by the edges that don't touch a hub.
+
+    Args:
+        model: The model node whose studied units to partition into circuits and hubs.
+        rows: Backfilled wiring rows keyed by record identifier.
     """
     edges = circuit_edges(model, rows)
     found_hubs = hubs(model, edges)
@@ -192,6 +219,11 @@ def circuits_and_hubs(model: ModelNode, rows: dict) -> tuple[list[Circuit], list
     parent: dict[str, str] = {}
 
     def find(h: str) -> str:
+        """Return the union-find root href for ``h`` with path compression.
+
+        Args:
+            h: The unit page href to look up.
+        """
         while parent.setdefault(h, h) != h:
             parent[h] = parent[parent[h]]
             h = parent[h]
@@ -207,7 +239,11 @@ def circuits_and_hubs(model: ModelNode, rows: dict) -> tuple[list[Circuit], list
 
 
 def _layout(edges: list[CircuitEdge]) -> Circuit:
-    """Columns by layer (heads before neurons, as attention runs first), rows within."""
+    """Columns by layer (heads before neurons, as attention runs first), rows within.
+
+    Args:
+        edges: The wiring edges that form one connected circuit.
+    """
     units = {u.href: u for e in edges for u in (e.source, e.target)}
     ordered = sorted(units.values(), key=lambda u: (u.layer, not u.is_head, u.idx, u.href))
     columns: dict[int, list[UnitNode]] = defaultdict(list)
@@ -226,6 +262,11 @@ def unit_pages(slug: str, found: list[Circuit], found_hubs: list[Hub]) -> dict[s
     """Return the page each unit appears on, by unit href.
 
     That is its circuit's page, else its own hub page, else the first hub it is wired to.
+
+    Args:
+        slug: The model's URL slug used to build circuit and hub hrefs.
+        found: Wiring circuits found for the model.
+        found_hubs: Hub units found for the model.
     """
     pages = {}
     for hub in found_hubs:
@@ -240,11 +281,22 @@ def unit_pages(slug: str, found: list[Circuit], found_hubs: list[Hub]) -> dict[s
 
 
 def wiring_view(wiring, slug: str, studied: set[str]) -> dict | None:
-    """A wiring's edge lists with each edge's page linked when the registry has one."""
+    """A wiring's edge lists with each edge's page linked when the registry has one.
+
+    Args:
+        wiring: The wiring block to format, or None.
+        slug: The model's URL slug used to build neighbour page hrefs.
+        studied: Unit page hrefs that the build writes. Only these neighbours get links.
+    """
     if wiring is None:
         return None
 
     def rows(edges):
+        """Format one direction's edge list with local links and strongest channel.
+
+        Args:
+            edges: Edge objects for one upstream or downstream group, or None.
+        """
         if edges is None:
             return None
         out = []

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from openinterpretability import experiment_loop as el
+from openinterpretability import experiment_loop_helpers as helpers
 from openinterpretability import explanation_targets as et
 from openinterpretability.core.paths import DEFAULT_WIKI_DIR, draws_dir, stops_dir
 from openinterpretability.planner import Candidate, Plan
@@ -70,6 +71,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.undo()
 
     # reset, pr_url, new_files, post, delete_branch, land: exact sh() arguments.
+    monkeypatch.setattr(helpers, "HEAD_WAIT_SECONDS", 0)  # undo() dropped conftest's (#11406)
     sh_calls = []
 
     def spy_sh(args, check=True, timeout=None):
@@ -135,6 +137,9 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
         (["git", "push", "--quiet"], True),
         (["gh", "pr", "ready"], True),
     ]
+    sh_calls.clear()  # an until-verified turn leaves the PR a draft (#9892)
+    assert el.post("explore", "k1", ready=False) == "VERIFIED"
+    assert ["gh", "pr", "ready"] not in [args for args, _ in sh_calls] and sh_calls
 
     # land(): exact gh commands, comment body with "; " join + ".", and say() message.
     sh_calls.clear()
@@ -244,7 +249,9 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "run_work",
-        lambda w, k, key: it_calls.append(("work", w, k, key)) or "NEEDS_REVISION",
+        lambda w, k, key, run=None, ready=True: (
+            it_calls.append(("work", w, k, key, ready)) or "NEEDS_REVISION"
+        ),
     )
     monkeypatch.setattr(
         el,
@@ -254,7 +261,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "more_turns",
-        lambda o, k, sl, st: it_calls.append(("more", k, sl, st)) or "VERIFIED",
+        lambda o, k, sl, st, url=None: it_calls.append(("more", k, sl, st)) or "VERIFIED",
     )
     monkeypatch.setattr(el, "land", lambda _u: True)
 
@@ -263,6 +270,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     assert ("slug", cand) in it_calls
     assert ("steps", plan_ok, "corpus.jsonl", "prop", "rev", True) in it_calls
     assert any(x[0] == "work" and x[2] == "explore" for x in it_calls if isinstance(x, tuple))
+    assert [x[4] for x in it_calls if x[0] == "work"] == [False]  # ready once, by land (#9892)
     assert ("decide", 7, 0.5) in it_calls
     assert ("more", "explore", "m/a/L0/N0-positive", "NEEDS_REVISION") in it_calls
 
@@ -270,7 +278,9 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     it_calls.clear()
     close_calls = []
     opts_err = el.Options(proposer="p", reviewer="r", corpus="custom.jsonl", pending=pending_fake)
-    monkeypatch.setattr(el, "run_work", lambda *_a: (_ for _ in ()).throw(RuntimeError("bad")))
+    monkeypatch.setattr(
+        el, "run_work", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("bad"))
+    )
     monkeypatch.setattr(
         el, "sh", lambda args, check=True: close_calls.append((list(args), check)) or ""
     )
@@ -327,7 +337,7 @@ def test_experiment_loop_helpers_commands_and_loop(tmp_path, monkeypatch):
     monkeypatch.setattr(
         el,
         "run_work",
-        lambda w, k, key: mt_calls.append(("work", w, k, key)) or "VERIFIED",
+        lambda w, k, key, run=None, ready=True: mt_calls.append(("work", w, k, key)) or "VERIFIED",
     )
     assert (
         el.more_turns(

@@ -100,13 +100,25 @@ class Comparison:
 
 
 def _fisher(a: Arm, b: Arm) -> float | None:
+    """Run Fisher's exact test on two comparison arms, or return ``None`` if either is empty.
+
+    Args:
+        a: First comparison arm.
+        b: Second comparison arm.
+    """
     if not (a.units and b.units):
         return None
     return fisher_exact(a.verified, a.units, b.verified, b.units)
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    """95% Wilson score interval for k successes in n trials."""
+    """95% Wilson score interval for k successes in n trials.
+
+    Args:
+        k: Number of successes.
+        n: Total number of trials, must be positive.
+        z: Standard normal quantile for the desired confidence level.
+    """
     p = k / n
     centre = (p + z * z / (2 * n)) / (1 + z * z / n)
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
@@ -114,10 +126,22 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
 
 
 def fisher_exact(k1: int, n1: int, k2: int, n2: int) -> float:
-    """Two-sided p of Fisher's exact test on the 2×2 table (k1, n1−k1; k2, n2−k2)."""
+    """Two-sided p of Fisher's exact test on the 2×2 table (k1, n1−k1; k2, n2−k2).
+
+    Args:
+        k1: Success count in the first arm.
+        n1: Total trial count in the first arm.
+        k2: Success count in the second arm.
+        n2: Total trial count in the second arm.
+    """
     total, successes = n1 + n2, k1 + k2
 
     def prob(k: int) -> float:
+        """Hypergeometric probability of observing ``k`` successes in the first arm.
+
+        Args:
+            k: Candidate success count in the first arm.
+        """
         return math.comb(n1, k) * math.comb(n2, successes - k) / math.comb(total, successes)
 
     observed = prob(k1)
@@ -127,6 +151,12 @@ def fisher_exact(k1: int, n1: int, k2: int, n2: int) -> float:
 
 
 def _arm(rows: list[dict], draws: Sequence = ()) -> Arm:
+    """Aggregate audited rows and unauditable draws into one :class:`Arm`.
+
+    Args:
+        rows: First-audit experiment rows belonging to this arm.
+        draws: Unauditable random draw records matching this arm.
+    """
     accuracies = [r["balanced_accuracy"] for r in rows if r["balanced_accuracy"] is not None]
     return Arm(
         units=len(rows),
@@ -138,17 +168,34 @@ def _arm(rows: list[dict], draws: Sequence = ()) -> Arm:
 
 
 def _pole_arm(rows: list[dict], draws: Sequence, pole: str) -> Arm:
+    """Filter neuron rows and draws to one pole and aggregate them into an :class:`Arm`.
+
+    Args:
+        rows: Native neuron first-audit rows across both poles.
+        draws: Unauditable native neuron draws across both poles.
+        pole: Target pole name (``"positive"`` or ``"negative"``).
+    """
     return _arm(
         [r for r in rows if r["pole"] == pole], [d for d in draws if d.identifier.pole == pole]
     )
 
 
 def _scan_of(draw) -> tuple:
+    """Return the ``(model_name, corpus_sha256, window_tokens)`` scan key of ``draw``.
+
+    Args:
+        draw: Unauditable draw record with ``identifier`` and ``provenance``.
+    """
     prov, ident = draw.provenance, draw.identifier
     return (ident.model_name, prov.corpus_sha256, prov.snippet_tokens)
 
 
 def _mean(values) -> float | None:
+    """Return the arithmetic mean of non-``None`` items in ``values``, or ``None`` if empty.
+
+    Args:
+        values: Iterable of numeric metrics that may include ``None``.
+    """
     values = [v for v in values if v is not None]
     return sum(values) / len(values) if values else None
 
@@ -158,6 +205,10 @@ def learned_baseline(con: duckdb.DuckDBPyConnection, draws: Sequence = ()) -> li
 
     Only settings with a randomly selected latent are compared. Each has the unauditable
     ``draws`` of each arm.
+
+    Args:
+        con: DuckDB connection exposing the ``r`` registry records view.
+        draws: Unauditable random draws loaded from ``wiki/draws/``.
     """
     cur = con.execute(FIRST_AUDITS)
     cols = [d[0] for d in cur.description]
@@ -175,8 +226,17 @@ def learned_baseline(con: duckdb.DuckDBPyConnection, draws: Sequence = ()) -> li
 
 
 def _comparison(scan: tuple, name: str, latents, random, draws) -> Comparison:
-    """A dictionary's latents against the native poles from the same scan and layers."""
+    """A dictionary's latents against the native poles from the same scan and layers.
+
+    Args:
+        scan: ``(model_name, corpus_sha256, window_tokens)`` tuple defining the scan setting.
+        name: Sparse dictionary name being compared.
+        latents: Randomly selected first-audit rows for ``name`` under ``scan``.
+        random: All randomly selected first-audit rows used to select matching neuron poles.
+        draws: Unauditable random draw records across all arms.
+    """
     spec = DICTIONARIES.get(name)
+    # Fall back to observed latent layers when a dictionary is no longer registered.
     layers = spec.layers if spec else tuple(sorted({r["layer"] for r in latents}))
     neurons = [
         r

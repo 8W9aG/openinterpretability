@@ -8,18 +8,30 @@ from __future__ import annotations
 
 import hashlib
 import json
-import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 import click
 from labinacan import sensitive  # cheap: Presidio loads only on the first search
 
 from openinterpretability import audit_options
+from openinterpretability.evidence_helpers import (
+    _dispatch_scan,
+    _random_unit_draw,
+    _sample_corpus,
+    _scan_batch_tokens,  # noqa: F401
+    _scan_environment,  # noqa: F401
+    _scan_evidence_record,
+    _Texts,
+)
 
 
 def read_corpus(path: Path | None):
-    """Return (snippets, description, sha256 of the corpus file, its CorpusSource or None)."""
+    """Return (snippets, description, sha256 of the corpus file, its CorpusSource or None).
+
+    Args:
+        path: Corpus file path (``.jsonl`` or plain text), or ``None`` for the built-in corpus.
+    """
     from openinterpretability.corpus import jsonl_lines, load_source
 
     if path is None:
@@ -44,6 +56,9 @@ def read_labels(path: Path | None) -> dict[str, list[str | None]]:
 
     They are by label set, one per document in :func:`read_corpus` order. Only the sets
     that some document has are included.
+
+    Args:
+        path: Corpus JSONL file path, or ``None`` when using the built-in corpus.
     """
     from openinterpretability.corpus import DOCUMENT_LABELS, jsonl_lines
 
@@ -58,7 +73,11 @@ def read_labels(path: Path | None) -> dict[str, list[str | None]]:
 
 
 def sha256(data: bytes) -> str:
-    """The hex SHA-256 of ``data``."""
+    """The hex SHA-256 of ``data``.
+
+    Args:
+        data: Raw bytes to hash.
+    """
     return hashlib.sha256(data).hexdigest()
 
 
@@ -93,49 +112,6 @@ class ScanRequest:
     inverse: bool = False  # an inverse claim on a default-on pole (inverse_claims.py)
 
 
-@dataclass
-class _Texts:
-    """The scanned snippets and where they came from."""
-
-    texts: list[str]
-    name: str
-    sha256: str
-    source: object
-    sample: object
-    stride: int | None
-    labels: dict[str, list[str | None]] = field(default_factory=dict)  # by label set
-
-    def taggers(self):
-        """Return the document taggers, the syntax taggers, then the match taggers.
-
-        There is one document tagger per label set that the corpus carries. The syntax
-        taggers run only on a corpus that records programming languages.
-        """
-        from openinterpretability import names, syntax, toxicity
-        from openinterpretability.core.confounds import (
-            HATE_SPEECH,
-            NAMES,
-            PART_OF_SPEECH,
-            PERSONAL_DATA,
-            POSTAL_ADDRESSES,
-            PROGRAMMING_LANGUAGE,
-            TOXICITY,
-        )
-        from openinterpretability.harness.annotations import DocumentLabels, MatchTagger
-
-        languages = self.labels.get(PROGRAMMING_LANGUAGE)
-        return [
-            *(DocumentLabels(name, labels) for name, labels in self.labels.items()),
-            *(syntax.syntax_taggers(languages) if languages else ()),
-            MatchTagger(PERSONAL_DATA, sensitive.pii_matches),
-            MatchTagger(TOXICITY, toxicity.toxicity_matches),
-            MatchTagger(HATE_SPEECH, toxicity.hate_matches),
-            MatchTagger(NAMES, names.person_matches),
-            MatchTagger(PART_OF_SPEECH, names.pos_matches),
-            MatchTagger(POSTAL_ADDRESSES, sensitive.address_matches),
-        ]
-
-
 def scan_evidence(runner, request: ScanRequest, scan_cache=None):
     """Pick the unit, scan the corpus, then read the lens and the attribution.
 
@@ -143,10 +119,14 @@ def scan_evidence(runner, request: ScanRequest, scan_cache=None):
     for neurons and dictionary features. The attribution assigns the top examples' peaks
     to their context tokens, for neurons only. A neuron scan replays ``scan_cache`` when
     it holds the layer.
+
+    Args:
+        runner: Loaded model runner that executes the scan.
+        request: Scan configuration naming the unit, corpus, and sampling options.
+        scan_cache: Optional layer-scan cache replayed for neuron scans.
     """
-    from openinterpretability.core.schemas import ScanEvidence
     from openinterpretability.harness.dictionaries import dictionary_spec
-    from openinterpretability.harness.hooks import activation_histogram
+    from openinterpretability.inverse_claims import check_scan
 
     unit = request.unit
     spec = dictionary_spec(request.dictionary) if unit == "feature" else None
@@ -157,29 +137,20 @@ def scan_evidence(runner, request: ScanRequest, scan_cache=None):
     if not scan.examples or scan.examples[0].max_activation <= 0:
         raise dead_unit(runner, ident, provenance)
     check_ceiling(runner, ident, scan.examples[0].max_activation)
-    from openinterpretability.inverse_claims import check_scan
-
     check_scan(ident, scan.values, scan.examples[0].max_activation, provenance, request.inverse)
     from openinterpretability.evidence_lenses import read_lenses, read_manifold
 
     lens, attribution = read_lenses(runner, request, ident, spec, corpus, scan)
-    return ScanEvidence(
-        identifier=ident,
-        top_examples=scan.examples,
-        activation_histogram=activation_histogram(scan.values),
-        first_token_floor=scan.first_token_floor,
-        provenance=provenance,
-        confounds=scan.confounds,
-        correlated_neurons=scan.correlated,
-        vocabulary_lens=lens,
-        input_attribution=attribution,
-        head_profile=scan.profile if unit == "head" else None,
-        model_n_heads=runner.n_heads if unit == "head" else None,
-        dictionary_profile=scan.profile if unit == "feature" else None,
-        superposition_profile=scan.profile if unit == "superposition" else None,
-        opposite_pole=opposite_pole(scan),
-        manifold=read_manifold(runner, ident, scan),
-        claim="inverse" if request.inverse else "detector",
+    return _scan_evidence_record(
+        runner,
+        request,
+        ident,
+        scan,
+        provenance,
+        lens,
+        attribution,
+        opposite_pole(scan),
+        read_manifold(runner, ident, scan),
     )
 
 
@@ -188,11 +159,12 @@ def pick_unit(runner, request: ScanRequest, spec):
 
     Draws whatever ``request`` leaves unset. The draws come in a fixed order (layer,
     index, pole), so a seed replays.
+
+    Args:
+        runner: Loaded model runner providing layer and width metadata.
+        request: Scan configuration specifying fixed indices or random draw options.
+        spec: Dictionary preset spec when scanning a dictionary feature, else ``None``.
     """
-    import random
-
-    from openinterpretability.harness.dictionaries import load_spec
-
     unit, layer, pole, seed = request.unit, request.layer, request.pole, request.seed
     if unit == "superposition":  # chosen, never drawn: its file names the direction
         from openinterpretability.harness.superpositions import superposition_identifier
@@ -202,29 +174,30 @@ def pick_unit(runner, request: ScanRequest, spec):
     if not request.random_pick and (layer is None or index is None):
         raise click.UsageError(f"--layer and --{unit} are required unless --random is given.")
     if request.random_pick:
-        seed = secrets.randbits(32) if seed is None else seed
-        rng = random.Random(seed)
-        if layer is None:  # a dictionary's layers are the ones its features can come from
-            layer = rng.choice(spec.layers) if spec else rng.randrange(runner.n_layers)
-        if unit == "feature":
-            width = load_spec(spec, layer, runner.device).n_features
-        else:
-            width = runner.n_heads if unit == "head" else runner.mlp_width(layer)
-        index = rng.randrange(width) if index is None else index
-        if unit == "neuron":
-            pole = rng.choice(["positive", "negative"]) if pole is None else pole
+        layer, index, pole, seed = _random_unit_draw(runner, request, spec, index)
     return identifier(request, layer, index, pole), seed
 
 
 def pole_forced(request: ScanRequest) -> bool | None:
-    """Whether ``--pole`` fixed a random draw's pole. None for a chosen unit or a head."""
+    """Whether ``--pole`` fixed a random draw's pole. None for a chosen unit or a head.
+
+    Args:
+        request: Scan configuration to check for a fixed ``--pole`` on a random neuron draw.
+    """
     if not request.random_pick or request.unit != "neuron":
         return None
     return request.pole is not None
 
 
 def identifier(request: ScanRequest, layer: int, index: int, pole: str | None):
-    """The identifier of the unit that ``request`` scans, at ``layer`` and ``index``."""
+    """The identifier of the unit that ``request`` scans, at ``layer`` and ``index``.
+
+    Args:
+        request: Scan configuration naming the model, unit kind, and dictionary.
+        layer: Layer index of the unit.
+        index: Unit index within the layer.
+        pole: Neuron pole (``"positive"`` or ``"negative"``), or ``None`` for other units.
+    """
     from openinterpretability.core.schemas import (
         FeatureIdentifier,
         HeadIdentifier,
@@ -244,31 +217,19 @@ def identifier(request: ScanRequest, layer: int, index: int, pole: str | None):
 
 
 def load_texts(runner, request: ScanRequest) -> _Texts:
-    """Read the corpus, take the ``max_tokens`` sample, and settle the window stride."""
+    """Read the corpus, take the ``max_tokens`` sample, and settle the window stride.
+
+    Args:
+        runner: Loaded model runner providing the tokenizer and context limit.
+        request: Scan configuration naming the corpus path, token budget, and window stride.
+    """
     from openinterpretability.harness.scan import default_stride
 
     corpus = request.corpus
     texts, corpus_name, corpus_sha, corpus_source = read_corpus(corpus)
-    if corpus is not None and corpus_source is None:
-        from openinterpretability.corpus import source_path
-
-        click.echo(
-            f"warning: {corpus} has no {source_path(corpus).name} describing these bytes, "
-            "so nobody can rebuild this scan's corpus. "
-            "Build corpora with `open-interpretability corpus`; "
-            "for the registry's corpus, see the README.",
-            err=True,
-        )
-    sample, labels = None, read_labels(corpus)
-    if request.max_tokens:
-        from openinterpretability.corpus import sample_indices
-
-        picked, sample = sample_indices(
-            runner.tokenizer, texts, request.max_tokens, request.sample_seed
-        )
-        texts = [texts[i] for i in picked]
-        labels = {name: [values[i] for i in picked] for name, values in labels.items()}
-        click.echo(f"Sampled {sample}", err=True)
+    texts, labels, sample = _sample_corpus(
+        runner, request, texts, read_labels(corpus), corpus_source
+    )
     stride = request.stride
     if request.window_tokens is not None:
         stride = stride or default_stride(request.window_tokens)
@@ -278,64 +239,40 @@ def load_texts(runner, request: ScanRequest) -> _Texts:
 
 
 def run_scan(runner, request: ScanRequest, ident, spec, corpus: _Texts, scan_cache):
-    """Scan the unit over the corpus with the scanner for its kind, timed as the scan stage."""
-    from openinterpretability.core import costs
-    from openinterpretability.harness.features import scan_feature
-    from openinterpretability.harness.heads import scan_head
-    from openinterpretability.harness.scan import scan_neuron
-    from openinterpretability.harness.superpositions import scan_superposition
+    """Scan the unit over the corpus with the scanner for its kind, timed as the scan stage.
 
-    texts, unit, top_k = corpus.texts, request.unit, request.top_k
-    windows = {"window_tokens": request.window_tokens, "stride": corpus.stride}
-    taggers = corpus.taggers()
+    Args:
+        runner: Loaded model runner that executes the scan.
+        request: Scan configuration naming unit kind, ``top_k``, and window options.
+        ident: Unit identifier from :func:`pick_unit`.
+        spec: Dictionary preset spec when scanning a dictionary feature, else ``None``.
+        corpus: Loaded texts, labels, and stride configuration from :func:`load_texts`.
+        scan_cache: Optional layer-scan cache replayed for neuron scans.
+    """
+    from openinterpretability.core import costs
+
     how = ""
     if request.window_tokens is not None:
         how = f" as {request.window_tokens}-token windows every {corpus.stride} tokens"
-    click.echo(f"Scanning {len(texts)} snippets{how} for {ident}…", err=True)
+    click.echo(f"Scanning {len(corpus.texts)} snippets{how} for {ident}…", err=True)
     with costs.stage("scan"):
-        if unit == "head":
-            scan = scan_head(runner, texts, ident, k=top_k, taggers=taggers, **windows)
-        elif unit == "feature":
-            scan = scan_feature(runner, texts, ident, spec, k=top_k, taggers=taggers, **windows)
-        elif unit == "superposition":
-            scan = scan_superposition(
-                runner, texts, ident, request.superposition, k=top_k, taggers=taggers, **windows
-            )
-        else:
-            scan = scan_neuron(
-                runner,
-                texts,
-                ident.layer,
-                ident.neuron_idx,
-                ident.pole,
-                k=top_k,
-                cache=scan_cache,
-                taggers=taggers,
-                batch_tokens=_scan_batch_tokens(runner),
-                **windows,
-            )
-    if unit == "neuron" and scan_cache is not None and scan_cache.last is not None:
+        scan = _dispatch_scan(runner, request, ident, spec, corpus, scan_cache, _scan_batch_tokens)
+    if request.unit == "neuron" and scan_cache is not None and scan_cache.last is not None:
         verb = "Replayed" if scan_cache.replayed else "Cached"
         click.echo(f"{verb} layer {ident.layer}'s scan: {scan_cache.last}", err=True)
     return scan
 
 
-def _scan_environment(runner):
-    """The runner's environment, with the scan's backend if the scan ran on the ANE."""
-    from openinterpretability.harness.environment import run_environment
-
-    environment = run_environment(runner)
-    backend = getattr(runner, "scan_backend", None)
-    if backend is not None and backend.used:
-        from openinterpretability.harness.ane import convert
-
-        update = {"scan_backend": backend.name, "coremltools_version": convert.version()}
-        environment = environment.model_copy(update=update)
-    return environment
-
-
 def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_scanned: int):
-    """Where and how the scan ran, for the evidence's provenance."""
+    """Where and how the scan ran, for the evidence's provenance.
+
+    Args:
+        runner: Loaded model runner providing revision and environment details.
+        request: Scan configuration providing dtype, window, and selection metadata.
+        seed: Random draw seed to record when ``request.random_pick`` is True.
+        corpus: Loaded corpus metadata and document labels from :func:`load_texts`.
+        tokens_scanned: Total number of tokens scanned across the corpus.
+    """
     from openinterpretability import __version__, names, syntax, toxicity
     from openinterpretability.core.confounds import PII_DETECTOR, PROGRAMMING_LANGUAGE
     from openinterpretability.core.schemas import ExperimentProvenance
@@ -364,7 +301,11 @@ def scan_provenance(runner, request: ScanRequest, seed, corpus: _Texts, tokens_s
 
 
 def opposite_pole(scan):
-    """A neuron's other pole, recorded if it ever fired."""
+    """A neuron's other pole, recorded if it ever fired.
+
+    Args:
+        scan: Neuron scan result holding the opposite pole's examples and activations.
+    """
     from openinterpretability.core.schemas import OppositePole
     from openinterpretability.harness.hooks import activation_histogram
 
@@ -379,7 +320,12 @@ def opposite_pole(scan):
 
 
 class Unauditable(click.ClickException):
-    """The scan stopped on a unit that can't be audited; ``draw`` records it."""
+    """The scan stopped on a unit that can't be audited; ``draw`` records it.
+
+    Args:
+        message: Error message shown when the scan stops.
+        draw: Optional :class:`UnauditableDraw` record for the stopped unit.
+    """
 
     def __init__(self, message: str, draw):
         super().__init__(message)
@@ -391,7 +337,14 @@ class ScanCorrupt(click.ClickException):
 
 
 def draw(ident, outcome, share, provenance):
-    """An unauditable draw of ``ident``, stamped now."""
+    """An unauditable draw of ``ident``, stamped now.
+
+    Args:
+        ident: Identifier of the unit that could not be audited.
+        outcome: Stop reason string (for example, ``"dead"`` or ``"default_on"``).
+        share: Active token share of the unit, or ``None`` if unavailable.
+        provenance: Scan provenance record attached to the draw.
+    """
     from datetime import UTC, datetime
 
     from openinterpretability.core.draws import UnauditableDraw
@@ -407,7 +360,13 @@ def draw(ident, outcome, share, provenance):
 
 
 def dead_unit(runner, ident, provenance) -> Unauditable:
-    """The stop for a unit that never fires on the scan, with the weight check on a neuron."""
+    """The stop for a unit that never fires on the scan, with the weight check on a neuron.
+
+    Args:
+        runner: Loaded model runner for the weight-based dead-neuron proof.
+        ident: Identifier of the unit that produced zero activations.
+        provenance: Scan provenance record attached to the draw.
+    """
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.harness.dead import prove_dead
 
@@ -431,6 +390,11 @@ def check_ceiling(runner, ident, peak: float) -> None:
     A GELU neuron's negative pole is never above about 0.170. A scan that reads more
     has measured something else, as the corrupt scan in #4581 did. So the evidence
     must not be stored.
+
+    Args:
+        runner: Loaded model runner providing the layer's activation ceiling.
+        ident: Unit identifier to check when it is a negative neuron pole.
+        peak: Maximum activation observed during the scan.
     """
     from openinterpretability.core.identifiers import NeuronIdentifier
     from openinterpretability.harness.dead import negative_pole_ceiling
@@ -453,6 +417,12 @@ def check_default_on(ident, values, scale: float, provenance=None) -> None:
     words would still fire. So it can't be audited as a detector. Most of GPT-2's negative
     poles are default-on (GELU's dip; docs/analyses/position-zero.md). The share is read
     from the histogram, as the review's `not_default_on` gate reads it.
+
+    Args:
+        ident: Unit identifier included in the error and draw record.
+        values: Recorded token activations from the scan.
+        scale: Activation scale for computing the active-share threshold.
+        provenance: Optional scan provenance record for creating an :class:`UnauditableDraw`.
     """
     from openinterpretability.core.schemas import ReviewPolicy
     from openinterpretability.harness.hooks import activation_histogram
@@ -469,7 +439,12 @@ def check_default_on(ident, values, scale: float, provenance=None) -> None:
 
 
 def check_context(runner, texts) -> None:
-    """Whole documents must fit the model's context (GPT-2 reads 1,024 positions)."""
+    """Whole documents must fit the model's context (GPT-2 reads 1,024 positions).
+
+    Args:
+        runner: Loaded model runner providing the model's context limit and tokenizer.
+        texts: Document strings to check against the context length limit.
+    """
     config = getattr(runner.model, "config", None)
     limit = getattr(config, "n_positions", None) or getattr(config, "max_position_embeddings", None)
     if not limit or runner.tokenizer is None or not texts:
@@ -480,21 +455,3 @@ def check_context(runner, texts) -> None:
             f"a document has {longest:,} tokens but the model reads at most {limit:,}; "
             f"scan windows instead, e.g. --window-tokens {limit // 2}."
         )
-
-
-def _scan_batch_tokens(runner) -> int:
-    """The scan's batch: the usual one, or a larger one when the model streams from disk.
-
-    A streamed scan reads its layers once per batch, so fewer, larger batches read them
-    fewer times (:func:`openinterpretability.harness.memory.stream_batch_tokens`).
-    """
-    from openinterpretability.harness import memory
-    from openinterpretability.harness.scan import BATCH_TOKENS
-
-    if not memory.is_streamed(runner.model):
-        return BATCH_TOKENS
-    dtype = next(runner.model.parameters()).dtype
-    have = memory.available_bytes()
-    tokens = memory.stream_batch_tokens(runner.model.config, dtype, have, BATCH_TOKENS)
-    click.echo(f"Streaming: scanning {tokens:,} tokens per batch.", err=True)
-    return tokens

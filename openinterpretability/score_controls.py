@@ -10,6 +10,9 @@ are judged twice more:
 - ``other_unit``: with the explanation of another unit of the same model, drawn with the
   task's seed. A VERIFIED explanation is drawn when one exists, so the control is a real,
   specific claim about a different unit.
+- ``broad``: with ``BROAD_DECOY``, one wide claim that many windows match on both sides.
+  A judge that guesses from the windows marks many of them, so this control shows the
+  guess. A narrow other-unit claim often matches no window, so it can't show it (#3796).
 
 The gap between the real score and each control is the part of the score that the
 explanation earns. The controls are reported, not gated (docs/PROTOCOL.md §4).
@@ -28,6 +31,9 @@ from openinterpretability.core.paths import DEFAULT_WIKI_DIR, experiments_dir
 
 KINDS = ("detection", "fuzzing")
 
+# The explanation of the ``broad`` control: true of many windows, active or not.
+BROAD_DECOY = "Fires on numbers and digits."
+
 
 class ControlTask(BaseModel):
     """One control explanation, as ``open-interpretability score --emit-task`` writes it."""
@@ -42,6 +48,11 @@ def other_unit_explanation(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_D
 
     Draws among VERIFIED explanations when the model has any, else among all of them.
     Returns ``None`` when no other unit of the model has a record.
+
+    Args:
+        slug: Unit slug to exclude and derive the draw seed from.
+        seed: Random seed for choosing the decoy unit.
+        wiki_dir: Wiki root directory holding experiment records.
     """
     model_dir = experiments_dir(Path(wiki_dir)) / slug.split("/", 1)[0]
     latest: dict[str, tuple[str, bool]] = {}
@@ -62,30 +73,57 @@ def other_unit_explanation(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_D
 
 
 def control_tasks(slug: str, seed: int, wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[ControlTask]:
-    """The controls for one unit: always ``empty``, and ``other_unit`` when one exists."""
+    """The controls for one unit: ``empty``, ``other_unit`` when one exists, and ``broad``.
+
+    Args:
+        slug: Unit slug to build control tasks for.
+        seed: Random seed for choosing the ``other_unit`` decoy.
+        wiki_dir: Wiki root directory holding experiment records.
+    """
     controls = [ControlTask(kind="empty", explanation="")]
     other = other_unit_explanation(slug, seed, wiki_dir)
     if other is not None:
         controls.append(ControlTask(kind="other_unit", explanation=other[1], source_slug=other[0]))
+    controls.append(ControlTask(kind="broad", explanation=BROAD_DECOY))
     return controls
 
 
 def prompt_path(task_path: Path, control: ControlTask, kind: str) -> Path:
-    """Where ``--emit-task`` writes a control's judge prompt, next to the task."""
+    """Where ``--emit-task`` writes a control's judge prompt, next to the task.
+
+    Args:
+        task_path: Path of the main score task file.
+        control: Control task whose prompt path to build.
+        kind: Scoring kind, ``"detection"`` or ``"fuzzing"``.
+    """
     return task_path.with_name(
         task_path.name.split(".")[0] + f".control-{control.kind}.{kind}.prompt.md"
     )
 
 
 def answer_path(task_path: Path, control: ControlTask, kind: str) -> Path:
-    """Where the judge writes its answer to a control's prompt."""
+    """Where the judge writes its answer to a control's prompt.
+
+    Args:
+        task_path: Path of the main score task file.
+        control: Control task whose answer path to build.
+        kind: Scoring kind, ``"detection"`` or ``"fuzzing"``.
+    """
     return task_path.with_name(
         task_path.name.split(".")[0] + f".control-{control.kind}.{kind}.json"
     )
 
 
 def unscored(control: ControlTask, detection: list[bool], fuzzing: list[bool]) -> ControlScore:
-    """A control with the judge's answers. ``finalize_scores`` adds its scores."""
+    """A control with the judge's answers.
+
+    ``finalize_scores`` adds its scores.
+
+    Args:
+        control: Control task that the judge answered.
+        detection: Per-window detection flags from the judge.
+        fuzzing: Per-window fuzzing flags from the judge.
+    """
     return ControlScore(
         kind=control.kind,
         explanation=control.explanation,
@@ -96,7 +134,11 @@ def unscored(control: ControlTask, detection: list[bool], fuzzing: list[bool]) -
 
 
 def gap_summary(scores: ExplanationScores) -> str:
-    """One line per control: the real score minus the control's, for each kind."""
+    """One line per control: the real score minus the control's, for each kind.
+
+    Args:
+        scores: Explanation scores holding real and control results.
+    """
     lines = []
     for c in scores.controls:
         parts = []
@@ -111,7 +153,13 @@ def gap_summary(scores: ExplanationScores) -> str:
 
 
 def write_prompts(task, task_path: Path, noun: str) -> None:
-    """Write a judge prompt for each control and kind, next to the task."""
+    """Write a judge prompt for each control and kind, next to the task.
+
+    Args:
+        task: Score task containing controls and evaluation windows.
+        task_path: Path of the main score task file.
+        noun: Singular unit noun to insert into judge prompts.
+    """
     from openinterpretability.agents.judge import DetectionAnswer, ExplanationJudge, FuzzingAnswer
 
     models = {"detection": DetectionAnswer, "fuzzing": FuzzingAnswer}
@@ -131,7 +179,12 @@ def write_prompts(task, task_path: Path, noun: str) -> None:
 
 
 def read_answers(task, task_path: Path) -> list[ControlScore]:
-    """Read the judge's answers to each control's prompts (step two of ``--emit-task``)."""
+    """Read the judge's answers to each control's prompts (step two of ``--emit-task``).
+
+    Args:
+        task: Score task containing controls and evaluation windows.
+        task_path: Path of the main score task file.
+    """
     from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, answered
 
     out = []
@@ -152,7 +205,13 @@ def read_answers(task, task_path: Path) -> list[ControlScore]:
 
 
 def judge_controls(judge, task, noun: str) -> list[ControlScore]:
-    """Ask an LLM judge each control's questions (the one-step ``open-interpretability score``)."""
+    """Ask an LLM judge each control's questions (the one-step ``open-interpretability score``).
+
+    Args:
+        judge: Judge client that scores detection and fuzzing windows.
+        task: Score task containing controls and evaluation windows.
+        noun: Singular unit noun for judge prompts.
+    """
     from openinterpretability.agents.judge import answered
 
     out = []

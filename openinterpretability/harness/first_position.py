@@ -32,7 +32,11 @@ BATCH = 8192  # one-token inputs in one pass of a model loaded whole
 
 
 def vocabulary(runner) -> list[int]:
-    """Every token id but the special ones."""
+    """Return every token id in the vocabulary except special tokens.
+
+    Args:
+        runner: Hook runner providing the tokenizer and fallback embedding table.
+    """
     tokenizer = runner.tokenizer
     try:
         size = len(tokenizer)
@@ -43,7 +47,13 @@ def vocabulary(runner) -> list[int]:
 
 
 def strengths_of(runner, strengths, batch_size: int = BATCH) -> torch.Tensor:
-    """``strengths`` at the first position of each token of :func:`vocabulary`."""
+    """Return ``strengths`` at the first position of each token in :func:`vocabulary`.
+
+    Args:
+        runner: Hook runner holding the model, tokenizer, and target device.
+        strengths: Callable mapping an encoded batch to per-token unit strengths.
+        batch_size: Number of single-token inputs evaluated per forward batch.
+    """
     vocab, out = vocabulary(runner), []
     for start in range(0, len(vocab), batch_size):
         ids = torch.tensor(vocab[start : start + batch_size], device=runner.device).unsqueeze(1)
@@ -56,13 +66,23 @@ class NeuronReader:
 
     The scan calls it as ``Strengths``. ``first_position()`` gives the vocabulary's values,
     from memory, from the disk cache, or from one pass of the vocabulary.
+
+    Args:
+        runner: Hook runner holding the target model and tokenizer.
+        layer: Zero-based transformer layer index of the neuron.
+        neuron: Zero-based neuron index inside ``layer``.
+        pole: Neuron pole, ``positive`` or ``negative``.
     """
 
     def __init__(self, runner, layer: int, neuron: int, pole) -> None:
         self.runner, self.layer, self.neuron, self.pole = runner, layer, neuron, pole
 
     def __call__(self, inputs) -> torch.Tensor:
-        """The pole's strength at each token of ``inputs``."""
+        """Return the pole's strength at each token of ``inputs``.
+
+        Args:
+            inputs: Tokenized input mapping passed to ``runner.neuron_activations``.
+        """
         return self.runner.neuron_activations(inputs, self.layer, self.neuron, self.pole)
 
     def first_position(self) -> torch.Tensor:
@@ -70,6 +90,7 @@ class NeuronReader:
         return pole_strength(self._raw(), self.pole)
 
     def _raw(self) -> torch.Tensor:
+        """Return signed first-position activations from memory, disk cache, or a fresh pass."""
         fields = _fields(self.runner, self.layer, self.neuron)
         key = json.dumps(fields, sort_keys=True)
         memo = self.runner.__dict__.setdefault("_first_position", {})  # both poles of one run
@@ -89,12 +110,24 @@ class NeuronReader:
 
 
 def _batch_size(runner) -> int:
+    """Return the single-token batch size fitted to ``runner``'s streaming budget.
+
+    Args:
+        runner: Hook runner holding the target model.
+    """
     from openinterpretability.harness.memory import stream_rows
 
     return stream_rows(runner, 1, BATCH, logits=False)
 
 
 def _fields(runner, layer: int, neuron: int) -> dict:
+    """Return the cache key metadata dictionary for one neuron's first-position values.
+
+    Args:
+        runner: Hook runner providing model identity, dtype, device, and vocabulary.
+        layer: Zero-based transformer layer index.
+        neuron: Zero-based neuron index inside ``layer``.
+    """
     import transformers
 
     config = getattr(runner.model, "config", None)
@@ -113,6 +146,11 @@ def _fields(runner, layer: int, neuron: int) -> dict:
 
 
 def _path(fields: dict) -> Path | None:
+    """Return the disk cache file path for ``fields``, or ``None`` when caching is off.
+
+    Args:
+        fields: Cache key metadata dictionary built by :func:`_fields`.
+    """
     root = cache_root(ENV, "first-position")
     if root is None or not fields["model"]:
         return None
@@ -121,6 +159,11 @@ def _path(fields: dict) -> Path | None:
 
 
 def _read(path: Path | None) -> torch.Tensor | None:
+    """Load cached first-position activations from ``path``, or ``None`` if absent or damaged.
+
+    Args:
+        path: Cache file path, or ``None`` when caching is disabled.
+    """
     if path is None or not path.exists():
         return None
     try:
@@ -130,6 +173,12 @@ def _read(path: Path | None) -> torch.Tensor | None:
 
 
 def _write(path: Path | None, raw: torch.Tensor) -> None:
+    """Atomically write raw first-position activations to ``path``.
+
+    Args:
+        path: Destination cache file path, or ``None`` when caching is disabled.
+        raw: Signed first-position activation tensor across the vocabulary.
+    """
     if path is None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)

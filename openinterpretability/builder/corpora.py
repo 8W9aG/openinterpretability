@@ -49,7 +49,11 @@ class LanguageMix:
 
 
 def language_mix(submission) -> LanguageMix | None:
-    """The language mix of the submission's scan, or ``None`` if it had no language labels."""
+    """The language mix of the submission's scan, or ``None`` if it had no language labels.
+
+    Args:
+        submission: The audit submission whose confound labels and provenance to read.
+    """
     confounds = submission.confounds
     found = (confounds.labels or {}).get(LANGUAGE) if confounds is not None else None
     if found is None or not found.labelled_tokens:

@@ -59,7 +59,12 @@ CONVERSION_OVERHEAD = 4.5
 
 
 def shape_for(length: int, longest: int) -> tuple[int, int] | None:
-    """``(rows, seq)`` of the smallest shape that holds ``length`` tokens, or None."""
+    """``(rows, seq)`` of the smallest shape that holds ``length`` tokens, or None.
+
+    Args:
+        length: Token count of the widest piece in the batch.
+        longest: Largest sequence length the model and ANE can run.
+    """
     for seq in SEQS:
         if length <= seq <= longest:
             return SHAPE_TOKENS // seq, seq
@@ -67,7 +72,14 @@ def shape_for(length: int, longest: int) -> tuple[int, int] | None:
 
 
 class AneScan:
-    """Runs a scan's forward pass on the ANE, for one model."""
+    """Runs a scan's forward pass on the ANE, for one model.
+
+    Args:
+        model: Loaded or streamed Hugging Face causal language model.
+        model_name: Hugging Face model identifier used for qualification and cache keys.
+        revision: Optional checkpoint revision pin, or None for the default revision.
+        cache: :class:`ConversionCache` for compiled models, or None to use temp directories.
+    """
 
     name = NAME
 
@@ -90,6 +102,11 @@ class AneScan:
 
         It needs coremltools, a supported architecture, and a model that passed
         qualification (``harness/ane/qualified.py``).
+
+        Args:
+            model: Loaded or streamed Hugging Face causal language model.
+            model_name: Hugging Face model identifier to check for ANE qualification.
+            revision: Optional checkpoint revision pin, or None for the default revision.
         """
         if not convert.available() or not supported(model) or not qualified(model_name):
             return None
@@ -107,6 +124,11 @@ class AneScan:
 
         Return why the ANE can't run that scan, or None if it can. The answer is kept,
         so every part of one scan (its cache key, its pass, its rescoring) agrees.
+
+        Args:
+            lengths: Token length of each piece in the scan corpus.
+            layer: Zero-based decoder layer to scan.
+            batch_tokens: Token budget per scan batch used to plan batch widths.
         """
         if self.broken:
             return self.broken
@@ -116,6 +138,13 @@ class AneScan:
         return self._decided[key]
 
     def _prepare(self, lengths: Sequence[int], layer: int, batch_tokens: int) -> str | None:
+        """Check qualification, shapes, and memory, then compile needed ANE models.
+
+        Args:
+            lengths: Token length of each piece in the scan corpus.
+            layer: Zero-based decoder layer to scan.
+            batch_tokens: Token budget per scan batch used to plan batch widths.
+        """
         if deep := too_deep(self.model_name, layer):
             return deep
         shapes = needed_shapes(lengths, batch_tokens, self.longest())
@@ -128,15 +157,20 @@ class AneScan:
         return self._ready_in_time(layer, sorted(shapes))
 
     def _ready_in_time(self, layer: int, shapes: list) -> str | None:
-        """Load (and if needed convert) ``shapes`` within the time limit; else say why not.
+        """Load or convert ``shapes`` within the time limit, or explain why it failed.
 
         The work runs on a background thread, because a call into Core ML can't be
         stopped. If it takes longer than the limit, the ANE is not used again in this
         process, and the scan runs on torch.
+
+        Args:
+            layer: Zero-based decoder layer to load or convert.
+            shapes: Sorted ``(rows, seq)`` shapes needed for the scan.
         """
         done, failed = threading.Event(), []
 
         def work() -> None:
+            """Compile and load every requested shape on the worker thread."""
             try:
                 for shape in shapes:
                     self.compiled(layer, *shape)
@@ -158,12 +192,25 @@ class AneScan:
         return None
 
     def _cached(self, layer: int, rows: int, seq: int) -> bool:
+        """Return whether every chunk for ``(layer, rows, seq)`` is loaded or cached.
+
+        Args:
+            layer: Zero-based target decoder layer.
+            rows: Fixed batch row count of the compiled shape.
+            seq: Fixed sequence length of the compiled shape.
+        """
         if (layer, rows, seq) in self._loaded:
             return True
         return all(self._entry(link, rows, seq) for link in chunks.chain(self.model, layer))
 
     def _entry(self, link: tuple[int, int, bool], rows: int, seq: int) -> Path | None:
-        """The cached compiled model of one chunk, or None if the cache has none."""
+        """The cached compiled model of one chunk, or None if the cache has none.
+
+        Args:
+            link: Chunk tuple ``(start, last, final)`` from :func:`chunks.chain`.
+            rows: Fixed batch row count of the compiled shape.
+            seq: Fixed sequence length of the compiled shape.
+        """
         if self.cache is None:
             return None
         start, last, final = link
@@ -175,6 +222,9 @@ class AneScan:
         """Why converting the chunks of a pass to ``layer`` would not fit in memory, or None.
 
         Chunks are converted one at a time, so the largest chunk sets the need.
+
+        Args:
+            layer: Zero-based target decoder layer whose chunk chain is sized.
         """
         from openinterpretability.harness.memory import available_bytes
 
@@ -189,7 +239,14 @@ class AneScan:
     def chunks(
         self, runner: NeuronHookRunner, pieces: Sequence[Piece], layer: int, batch_tokens: int
     ) -> Iterator[Chunk]:
-        """``layer``'s activations over ``pieces``, batch by batch, from the ANE."""
+        """``layer``'s activations over ``pieces``, batch by batch, from the ANE.
+
+        Args:
+            runner: Hook runner supplying the tokenizer and model metadata for batching.
+            pieces: Tokenized corpus pieces to score.
+            layer: Zero-based decoder layer whose MLP activations are yielded.
+            batch_tokens: Token budget per scan batch.
+        """
         from openinterpretability.harness.scan import Chunk, batches
 
         for batch in batches(runner, pieces, batch_tokens):
@@ -209,6 +266,10 @@ class AneScan:
 
         The batch goes in the smallest shape that holds it, in parts of that shape's rows.
         Each part goes through the chain of chunks (``chunks.py``).
+
+        Args:
+            batch: Padded scan batch with token ids and piece metadata.
+            layer: Zero-based decoder layer whose MLP activations are computed.
         """
         width = batch.ids.shape[1]
         shape = shape_for(width, self.longest())
@@ -235,6 +296,11 @@ class AneScan:
         """The loaded Core ML models of a pass to ``layer`` at ``(rows, seq)``, chunk by chunk.
 
         Each comes with its other inputs (``forward.shape_inputs``), ready for ``predict``.
+
+        Args:
+            layer: Zero-based target decoder layer.
+            rows: Fixed batch row count of the compiled shape.
+            seq: Fixed sequence length of the compiled shape.
         """
         key = (layer, rows, seq)
         if key not in self._loaded:
@@ -257,6 +323,11 @@ class AneScan:
         Each chunk's fp32 output is the next chunk's input. On the calibration tokens it
         sets the next chunk's scales, the same for every shape. On random tokens of the
         shape, it checks the next chunk. Only one chunk's weights are in memory at a time.
+
+        Args:
+            links: Ordered chunk tuples ``(start, last, final)`` from :func:`chunks.chain`.
+            rows: Fixed batch row count compiled into each chunk.
+            seq: Fixed sequence length compiled into each chunk.
         """
         cfg = self.model.config
         x = torch.randint(cfg.vocab_size, (rows, seq), generator=torch.Generator().manual_seed(2))
@@ -276,21 +347,44 @@ class AneScan:
         return paths
 
     def _get(self, key_fields: dict, net: ToLayer, x: torch.Tensor, ref: torch.Tensor) -> Path:
-        """One chunk's compiled model, from the cache or built now, and checked if built."""
+        """One chunk's compiled model, from the cache or built now, and checked if built.
+
+        Args:
+            key_fields: Cache key dictionary for this chunk and shape.
+            net: :class:`ToLayer` chunk module to compile on a cache miss.
+            x: Reference input tensor used for tracing and accuracy verification.
+            ref: Expected fp32 output of ``net`` on ``x``.
+        """
 
         def build(dest: Path) -> None:
+            """Compile ``net`` into a Core ML bundle at ``dest``.
+
+            Args:
+                dest: Target ``.mlmodelc`` directory path.
+            """
             convert.compile_to(net, x, dest)
 
         def check(path: Path) -> float:
+            """Measure relative RMS error of the compiled bundle against ``ref``.
+
+            Args:
+                path: Compiled ``.mlmodelc`` bundle path to load and evaluate.
+            """
             got = convert.predict(convert.load(path), x, convert.feed(net.extra))
             return float((ref - got).pow(2).mean().sqrt() / ref.pow(2).mean().sqrt())
 
+        # Route through temporary directories when the persistent cache is disabled.
         if self.cache is None:
             return self._uncached(build, check)
         return self.cache.get(key_fields, build, check)
 
     def _uncached(self, build, check) -> Path:
-        """Build into a temporary directory, for a run with the cache turned off."""
+        """Build into a temporary directory, for a run with the cache turned off.
+
+        Args:
+            build: Callback that writes the compiled ``.mlmodelc`` bundle.
+            check: Callback that validates the compiled model and returns relative RMS error.
+        """
         work = Path(tempfile.mkdtemp(prefix="openinterpretability-ane-"))
         self._scratch.append(work)
         path = work / "model.mlmodelc"
@@ -312,6 +406,11 @@ def needed_shapes(lengths: Sequence[int], batch_tokens: int, longest: int) -> se
 
     The batches are those of ``batches`` in ``harness/scan.py``: each is as wide as its
     longest piece.
+
+    Args:
+        lengths: Token length of each piece in the scan corpus.
+        batch_tokens: Token budget per scan batch.
+        longest: Largest sequence length the model and ANE can run.
     """
     from openinterpretability.harness.scan import plan_batches
 

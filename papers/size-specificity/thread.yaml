@@ -1,0 +1,27 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    A larger language model has more neurons for the same text. Do its neurons become
+    more specific, and easier to explain? We measured it three ways, within Pythia and
+    within Qwen2.5. {link}
+- section: Do poles fire on less text as the model grows?
+  text: >-
+    Within Pythia, a neuron's share of held-out text segments falls at each step, from
+    41.7% at 70M to 26.8% at 1B. Within Qwen2.5, it falls from 10.0% at 0.5B to 8.0% at
+    1.5B.
+  media: [ladder]
+- section: Do poles fire on less text as the model grows?
+  text: >-
+    The fall is not an effect of depth. In every quarter of the layers, Pythia-1b's
+    neurons fire on fewer segments than Pythia-70m's.
+  media: [bands]
+- section: Are passing explanations more precise in a larger model?
+  text: >-
+    Explanations that passed an adversarial review are more precise in Qwen2.5-1.5B than
+    in 0.5B, 0.88 against 0.76. The false-positive rate falls from 0.12 to 0.03.
+- section: Do more random poles pass the review in a larger model?
+  text: >-
+    But fewer of Qwen2.5-1.5B's random neurons get an explanation that passes, 24.9%
+    against 31.5%. The neurons become more specific, but not easier to explain. {link}
+  media: [measures]

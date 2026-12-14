@@ -58,6 +58,9 @@ def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     """Make a dict from ``pairs``, as `json` does. Raise ValueError on a duplicate key.
 
     The `json` module keeps the last value of a duplicate key and gives no warning.
+
+    Args:
+        pairs: Key-value pairs parsed from a JSON object.
     """
     duplicates = [key for key, count in Counter(key for key, _ in pairs).items() if count > 1]
     if duplicates:
@@ -66,7 +69,13 @@ def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def json_problems(name: str, raw: bytes, lines: bool) -> list[str]:
-    """One line for each problem in the JSON text ``raw``, or in each line if ``lines``."""
+    """One line for each problem in the JSON text ``raw``, or in each line if ``lines``.
+
+    Args:
+        name: The file path label used in problem messages.
+        raw: The raw file bytes to decode and parse.
+        lines: True for JSONL files with one JSON value per line.
+    """
     try:
         text = raw.decode("utf-8")
     except UnicodeDecodeError as error:
@@ -89,6 +98,12 @@ def yaml_problems(name: str, text: str, config: YamlLintConfig, first_line: int 
     """One line for each yamllint finding in ``text``.
 
     ``first_line`` is the line of the file where ``text`` starts, for front matter.
+
+    Args:
+        name: The file path label used in problem messages.
+        text: The YAML text to lint.
+        config: The yamllint configuration to apply.
+        first_line: The 1-based starting line number in the source file.
     """
     return [
         f"{name}:{p.line + first_line - 1}:{p.column}: {p.desc} ({p.rule})"
@@ -97,7 +112,13 @@ def yaml_problems(name: str, text: str, config: YamlLintConfig, first_line: int 
 
 
 def file_problems(name: str, file_config: YamlLintConfig, matter: YamlLintConfig) -> list[str]:
-    """One line for each problem in the file ``name``, by the rules for its type."""
+    """One line for each problem in the file ``name``, by the rules for its type.
+
+    Args:
+        name: The file path relative to the repository root.
+        file_config: The yamllint configuration for standalone YAML files.
+        matter: The yamllint configuration for Markdown front matter.
+    """
     path = REPO / name
     if any(fnmatch(name, p) for p in JSON_PATTERNS):
         return json_problems(name, path.read_bytes(), lines=False)

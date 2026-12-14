@@ -46,7 +46,12 @@ SLOW = 10  # an option this many times slower than float32 is timed once, then d
 
 
 def corpus_batch(tokenizer, tokens: int) -> dict[str, torch.Tensor]:
-    """``tokens`` tokens of ``corpus.jsonl``, as rows of :data:`WINDOW` tokens."""
+    """``tokens`` tokens of ``corpus.jsonl``, as rows of :data:`WINDOW` tokens.
+
+    Args:
+        tokenizer: Tokenizer that encodes corpus lines into token IDs.
+        tokens: Total number of tokens to pack into rows.
+    """
     ids: list[int] = []
     with open("corpus.jsonl", encoding="utf-8") as f:
         for line in f:
@@ -58,13 +63,22 @@ def corpus_batch(tokenizer, tokens: int) -> dict[str, torch.Tensor]:
 
 
 def fuse_gelu(model) -> None:
-    """Replace each GPT-2 block's ``NewGELU`` with torch's fused tanh GELU, in place."""
+    """Replace each GPT-2 block's ``NewGELU`` with torch's fused tanh GELU, in place.
+
+    Args:
+        model: GPT-2 model whose MLP activations change in place.
+    """
     for block in model.transformer.h:
         block.mlp.act = torch.nn.GELU(approximate="tanh")
 
 
 def load(dtype: str, gelu: bool):
-    """A runner of :data:`MODEL` on the CPU, in ``dtype``, with the fused GELU if ``gelu``."""
+    """A runner of :data:`MODEL` on the CPU, in ``dtype``, with the fused GELU if ``gelu``.
+
+    Args:
+        dtype: Weight dtype name, such as ``float32`` or ``float16``.
+        gelu: Replace ``NewGELU`` with fused tanh GELU when True.
+    """
     from openinterpretability.cli import _load_runner
 
     runner = _load_runner(MODEL, "cpu", dtype, None)
@@ -87,7 +101,11 @@ def options() -> dict[str, dict]:
 
 
 def timed(fn) -> float:
-    """The median wall time of :data:`PASSES` calls of ``fn``, in milliseconds."""
+    """The median wall time of :data:`PASSES` calls of ``fn``, in milliseconds.
+
+    Args:
+        fn: Zero-argument callable to benchmark across passes.
+    """
     times = []
     for _ in range(PASSES):
         start = time.perf_counter()
@@ -97,7 +115,12 @@ def timed(fn) -> float:
 
 
 def agreement(acts: torch.Tensor, reference: torch.Tensor) -> dict:
-    """How far ``acts`` is from ``reference``, against ``reproduce``'s tolerance."""
+    """How far ``acts`` is from ``reference``, against ``reproduce``'s tolerance.
+
+    Args:
+        acts: Candidate activation or logit tensor to compare.
+        reference: Baseline float32 tensor.
+    """
     from openinterpretability.reproduce import Tolerance
 
     diff = (acts.float() - reference).abs()
@@ -110,7 +133,12 @@ def agreement(acts: torch.Tensor, reference: torch.Tensor) -> dict:
 
 
 def layer_runs(batch: dict, rounds: int) -> list[dict]:
-    """Time and compare every option on both layers."""
+    """Time and compare every option on both layers.
+
+    Args:
+        batch: Tokenized corpus batch dictionary.
+        rounds: Number of interleaved timing rounds.
+    """
     settings = options()
     runners = {name: load(s["dtype"], s["gelu"]) for name, s in settings.items()}
     rows = []
@@ -149,27 +177,46 @@ def layer_runs(batch: dict, rounds: int) -> list[dict]:
 
 
 class Logits(torch.nn.Module):
-    """The model's logits only, with no cache, as one tensor that tracing and export take."""
+    """The model's logits only, with no cache, as one tensor that tracing and export take.
+
+    Args:
+        model: Causal language model to wrap.
+    """
 
     def __init__(self, model) -> None:
         super().__init__()
         self.model = model
 
     def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
-        """The logits of ``input_ids``."""
+        """The logits of ``input_ids``.
+
+        Args:
+            input_ids: Batch of token IDs.
+            attention_mask: Attention mask matching ``input_ids``.
+        """
         out = self.model(input_ids=input_ids, attention_mask=attention_mask, use_cache=False)
         return out.logits
 
 
 def _torchscript(model, batch):
-    """TorchScript: trace the model, freeze it, and optimise it for inference (C++ runtime)."""
+    """TorchScript: trace the model, freeze it, and optimise it for inference (C++ runtime).
+
+    Args:
+        model: Wrapped model module to trace and freeze.
+        batch: Example input batch dictionary for tracing.
+    """
     traced = torch.jit.trace(model, example_kwarg_inputs=batch, strict=False)
     frozen = torch.jit.optimize_for_inference(torch.jit.freeze(traced.eval()))
     return lambda b: frozen(**b)
 
 
 def _aot_inductor(model, batch):
-    """AOTInductor: export the model, compile it to a C++ shared library, and load it."""
+    """AOTInductor: export the model, compile it to a C++ shared library, and load it.
+
+    Args:
+        model: Wrapped model module to export and compile.
+        batch: Example input batch dictionary for export.
+    """
     import tempfile
 
     exported = torch.export.export(model, args=(), kwargs=batch)
@@ -181,7 +228,12 @@ def _aot_inductor(model, batch):
 
 
 def _inductor(model, batch):  # noqa: ARG001  (every backend takes the batch)
-    """``torch.compile`` with its default backend, Inductor, which emits C++ with OpenMP."""
+    """``torch.compile`` with its default backend, Inductor, which emits C++ with OpenMP.
+
+    Args:
+        model: Wrapped model module to compile.
+        batch: Unused example batch kept to match the compiler builder interface.
+    """
     compiled = torch.compile(model)
     return lambda b: compiled(**b)
 
@@ -199,6 +251,10 @@ def compiled_run(batch: dict, rounds: int) -> list[dict]:
     The scan's hooks stop the pass after the target layer by raising an exception, which a
     compiled graph can't do without a break. So this times the full model, which bounds
     what compiling could save. A compiler that fails gets a row with its error.
+
+    Args:
+        batch: Tokenized corpus batch dictionary.
+        rounds: Number of interleaved timing rounds.
     """
     from transformers import AutoModelForCausalLM
 
@@ -266,7 +322,12 @@ def machine() -> dict:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
 @click.option("--rounds", default=ROUNDS, show_default=True)
 def main(out: Path, rounds: int) -> None:
-    """Time every option, compare it with float32, and write the rows."""
+    """Time every option, compare it with float32, and write the rows.
+
+    Args:
+        out: Output JSON path for machine and benchmark rows.
+        rounds: Number of interleaved timing rounds.
+    """
     from transformers import AutoTokenizer
 
     from openinterpretability.harness.scan import BATCH_TOKENS

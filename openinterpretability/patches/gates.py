@@ -23,6 +23,7 @@ output, a value in [0, 1] for each position. ``params``:
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -35,7 +36,11 @@ COMPOSITES = ("and", "or", "not", "min", "product")
 
 
 def inputs_of(function: dict) -> list[str]:
-    """The hook points that a gate function reads, so they can be recorded."""
+    """The hook points that a gate function reads, so they can be recorded.
+
+    Args:
+        function: Gate function spec dict containing ``kind`` and its inputs.
+    """
     kind = function.get("kind")
     if kind in ("linear_probe", "threshold", "mlp"):
         return [function["input"]]
@@ -50,7 +55,13 @@ def inputs_of(function: dict) -> list[str]:
 
 
 def _score(function: dict, values: dict[str, torch.Tensor], load: Load) -> torch.Tensor:
-    """The raw score of a non-composite gate function, ``[batch, seq]``."""
+    """The raw score of a non-composite gate function, ``[batch, seq]``.
+
+    Args:
+        function: Non-composite gate function spec dict.
+        values: Hook point tensors recorded during the current forward pass.
+        load: Loader that resolves tensor refs or inline values to tensors.
+    """
     kind = function["kind"]
     if kind == "token_match":
         tokens = values["hook_tokens"]
@@ -86,13 +97,24 @@ def _like(value, other: torch.Tensor) -> torch.Tensor:
 
 
 def _recorded(values: dict[str, torch.Tensor], point: str) -> torch.Tensor:
+    """Return the recorded tensor at ``point`` or raise when absent.
+
+    Args:
+        values: Hook point tensors recorded during the current forward pass.
+        point: Canonical hook point name to look up.
+    """
     if point not in values:
         raise PatchError(f"a gate reads {point}, which the forward pass hasn't reached yet")
     return values[point]
 
 
 def _attention(function: dict, values: dict[str, torch.Tensor]) -> torch.Tensor:
-    """Mean attention, over the listed heads, from each position to the matching keys."""
+    """Mean attention, over the listed heads, from each position to the matching keys.
+
+    Args:
+        function: Attention gate spec with ``heads`` and ``key_tokens``.
+        values: Recorded token ids and attention patterns from the forward pass.
+    """
     tokens = values["hook_tokens"]
     keys = torch.isin(tokens, _like(function["key_tokens"], tokens))
     scores = []
@@ -106,7 +128,13 @@ def _attention(function: dict, values: dict[str, torch.Tensor]) -> torch.Tensor:
 
 
 def _mask(params: dict, shape: torch.Size, device) -> torch.Tensor:
-    """1 at the positions the gate may open, 0 elsewhere."""
+    """1 at the positions the gate may open, 0 elsewhere.
+
+    Args:
+        params: Gate parameter dict with an optional ``positions`` selector.
+        shape: Output tensor shape, ``[batch, seq]``.
+        device: Torch device where the mask tensor lives.
+    """
     where = params.get("positions", "all")
     mask = torch.zeros(shape, device=device)
     if where == "all":
@@ -119,12 +147,36 @@ def _mask(params: dict, shape: torch.Size, device) -> torch.Tensor:
 
 
 class Gates:
-    """The gates of one applied patch chain, evaluated once per forward pass."""
+    """The gates of one applied patch chain, evaluated once per forward pass.
+
+    Args:
+        gates: Mapping from full gate ref to its parameter dict.
+        load: Loader that resolves tensor refs or inline values to tensors.
+    """
 
     def __init__(self, gates: dict[str, dict], load: Load):
         self.gates, self.load = gates, load
-        self.values: dict[str, torch.Tensor] = {}
-        self.cache: dict[str, torch.Tensor] = {}
+        self._pass = threading.local()  # one forward pass per thread (#10165)
+
+    def _own(self, name: str) -> dict[str, torch.Tensor]:
+        """The calling thread's dict ``name``, empty at the thread's first use.
+
+        Args:
+            name: ``values`` or ``cache``.
+        """
+        if not hasattr(self._pass, name):
+            setattr(self._pass, name, {})
+        return getattr(self._pass, name)
+
+    @property
+    def values(self) -> dict[str, torch.Tensor]:
+        """The hook point tensors that the calling thread's pass recorded."""
+        return self._own("values")
+
+    @property
+    def cache(self) -> dict[str, torch.Tensor]:
+        """The gate outputs of the calling thread's pass, by ref."""
+        return self._own("cache")
 
     def reset(self) -> None:
         """Forget the last forward pass."""
@@ -132,12 +184,21 @@ class Gates:
         self.cache.clear()
 
     def output(self, ref: str) -> torch.Tensor:
-        """The gate's output for this forward pass, ``[batch, seq]`` in [0, 1]."""
+        """The gate's output for this forward pass, ``[batch, seq]`` in [0, 1].
+
+        Args:
+            ref: Full reference ``<patch-id>:<op-id>`` of the gate to evaluate.
+        """
         if ref not in self.cache:
             self.cache[ref] = self._compute(ref)
         return self.cache[ref]
 
     def _compute(self, ref: str) -> torch.Tensor:
+        """Evaluate gate ``ref`` without reading the cache.
+
+        Args:
+            ref: Full reference ``<patch-id>:<op-id>`` of the gate to compute.
+        """
         if ref not in self.gates:
             raise PatchError(f"no gate {ref}")
         params = self.gates[ref]
@@ -159,7 +220,12 @@ class Gates:
 
 
 def _combine(kind: str, parts: list[torch.Tensor]) -> torch.Tensor:
-    """A composite gate's output from its gates' outputs."""
+    """A composite gate's output from its gates' outputs.
+
+    Args:
+        kind: Composite operator name (``and``, ``or``, ``not``, ``min``, or ``product``).
+        parts: Evaluated output tensors of the child gates.
+    """
     if kind == "not":
         if len(parts) != 1:
             raise PatchError("a 'not' gate takes exactly one gate")

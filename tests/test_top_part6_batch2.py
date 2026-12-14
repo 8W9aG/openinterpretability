@@ -558,8 +558,11 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     monkeypatch.setattr(
         rev_mod.ReviewerAgent,
         "token_check_prompt",
-        staticmethod(lambda s, ps, tok: f"CHK:{s is not None}:{len(ps)}:{tok}"),
+        staticmethod(lambda s, ps, tok, flags: f"CHK:{s is not None}:{len(ps)}:{tok}:{flags}"),
     )
+    from openinterpretability.agents import label_flags
+
+    monkeypatch.setattr(label_flags, "flag_probes", lambda *a: None)  # no key: no flags
     sub_rev = sub.model_copy(
         update={
             "provenance": ExperimentProvenance(
@@ -577,7 +580,7 @@ def test_cli_review_helpers_and_untested_functions(tmp_path, record, monkeypatch
     cli_review.write_token_check(sub_rev, probes_path)
     check_md = tmp_path / "u.check.prompt.md"
     assert tok_calls == [(sub.identifier.model_name, "rev9")]
-    assert check_md.read_text() == "REND:ProbeSet:CHK:True:10:TOK:u.probes.json"
+    assert check_md.read_text() == "REND:ProbeSet:CHK:True:10:TOK:None:u.probes.json"
     assert capsys.readouterr().out == (
         f"Token check: {check_md} (answer by rewriting {probes_path})\n"
     )

@@ -1,0 +1,438 @@
+{
+ "inputs": {
+  "sensitivity": {
+   "match": [
+    14,
+    16
+   ],
+   "verified": [
+    15,
+    16
+   ]
+  },
+  "fpr": {
+   "protocol 0.8": [
+    2,
+    20
+   ],
+   "bound": [
+    0,
+    20
+   ]
+  },
+  "rates": {
+   "random draws, all": [
+    250,
+    1645
+   ],
+   "random draws, finished": [
+    250,
+    1095
+   ],
+   "untrained null, trained arm": [
+    9,
+    20
+   ]
+  }
+ },
+ "draws": 100000,
+ "seed": 3580,
+ "results": {
+  "match, FPR protocol 0.8": {
+   "curve": {
+    "0.01": {
+     "median": 0.0743,
+     "low": 0.0287,
+     "high": 0.2889
+    },
+    "0.02": {
+     "median": 0.1396,
+     "low": 0.0563,
+     "high": 0.4508
+    },
+    "0.05": {
+     "median": 0.2949,
+     "low": 0.1333,
+     "high": 0.6792
+    },
+    "0.1": {
+     "median": 0.469,
+     "low": 0.2452,
+     "high": 0.8172
+    },
+    "0.15": {
+     "median": 0.5838,
+     "low": 0.3403,
+     "high": 0.8765
+    },
+    "0.2": {
+     "median": 0.6652,
+     "low": 0.4222,
+     "high": 0.9095
+    },
+    "0.3": {
+     "median": 0.7731,
+     "low": 0.5561,
+     "high": 0.9452
+    },
+    "0.5": {
+     "median": 0.8882,
+     "low": 0.7451,
+     "high": 0.9757
+    },
+    "0.7": {
+     "median": 0.9488,
+     "low": 0.8721,
+     "high": 0.9895
+    },
+    "0.9": {
+     "median": 0.9862,
+     "low": 0.9634,
+     "high": 0.9972
+    }
+   },
+   "observed": {
+    "random draws, all": {
+     "rate": 0.152,
+     "prevalence": {
+      "median": 0.0602,
+      "low": 0.0,
+      "high": 0.1648
+     },
+     "ppv": {
+      "median": 0.3386,
+      "low": 0.0,
+      "high": 0.8824
+     },
+     "share_prevalence_zero": 0.2726
+    },
+    "random draws, finished": {
+     "rate": 0.2283,
+     "prevalence": {
+      "median": 0.1614,
+      "low": 0.0,
+      "high": 0.2729
+     },
+     "ppv": {
+      "median": 0.6085,
+      "low": 0.0,
+      "high": 0.9304
+     },
+     "share_prevalence_zero": 0.0762
+    },
+    "untrained null, trained arm": {
+     "rate": 0.45,
+     "prevalence": {
+      "median": 0.4507,
+      "low": 0.2807,
+      "high": 0.6288
+     },
+     "ppv": {
+      "median": 0.8734,
+      "low": 0.5557,
+      "high": 0.9782
+     },
+     "share_prevalence_zero": 0.0004
+    }
+   }
+  },
+  "match, FPR bound": {
+   "curve": {
+    "0.01": {
+     "median": 0.435,
+     "low": 0.0672,
+     "high": 0.9969
+    },
+    "0.02": {
+     "median": 0.6087,
+     "low": 0.1271,
+     "high": 0.9985
+    },
+    "0.05": {
+     "median": 0.8005,
+     "low": 0.2731,
+     "high": 0.9994
+    },
+    "0.1": {
+     "median": 0.8944,
+     "low": 0.4423,
+     "high": 0.9997
+    },
+    "0.15": {
+     "median": 0.9308,
+     "low": 0.5574,
+     "high": 0.9998
+    },
+    "0.2": {
+     "median": 0.9501,
+     "low": 0.6408,
+     "high": 0.9999
+    },
+    "0.3": {
+     "median": 0.9703,
+     "low": 0.7536,
+     "high": 0.9999
+    },
+    "0.5": {
+     "median": 0.987,
+     "low": 0.8771,
+     "high": 1.0
+    },
+    "0.7": {
+     "median": 0.9944,
+     "low": 0.9434,
+     "high": 1.0
+    },
+    "0.9": {
+     "median": 0.9985,
+     "low": 0.9847,
+     "high": 1.0
+    }
+   },
+   "observed": {
+    "random draws, all": {
+     "rate": 0.152,
+     "prevalence": {
+      "median": 0.1612,
+      "low": 0.0464,
+      "high": 0.2181
+     },
+     "ppv": {
+      "median": 0.939,
+      "low": 0.2628,
+      "high": 0.9999
+     },
+     "share_prevalence_zero": 0.0102
+    },
+    "random draws, finished": {
+     "rate": 0.2283,
+     "prevalence": {
+      "median": 0.2484,
+      "low": 0.1474,
+      "high": 0.333
+     },
+     "ppv": {
+      "median": 0.9639,
+      "low": 0.5631,
+      "high": 0.9999
+     },
+     "share_prevalence_zero": 0.0013
+    },
+    "untrained null, trained arm": {
+     "rate": 0.45,
+     "prevalence": {
+      "median": 0.5067,
+      "low": 0.4257,
+      "high": 0.6748
+     },
+     "ppv": {
+      "median": 0.9884,
+      "low": 0.857,
+      "high": 1.0
+     },
+     "share_prevalence_zero": 0.0
+    }
+   }
+  },
+  "verified, FPR protocol 0.8": {
+   "curve": {
+    "0.01": {
+     "median": 0.0791,
+     "low": 0.0309,
+     "high": 0.3017
+    },
+    "0.02": {
+     "median": 0.1479,
+     "low": 0.0606,
+     "high": 0.4661
+    },
+    "0.05": {
+     "median": 0.3093,
+     "low": 0.1427,
+     "high": 0.6924
+    },
+    "0.1": {
+     "median": 0.4859,
+     "low": 0.26,
+     "high": 0.8262
+    },
+    "0.15": {
+     "median": 0.6002,
+     "low": 0.3581,
+     "high": 0.883
+    },
+    "0.2": {
+     "median": 0.6802,
+     "low": 0.4415,
+     "high": 0.9145
+    },
+    "0.3": {
+     "median": 0.7847,
+     "low": 0.5754,
+     "high": 0.9483
+    },
+    "0.5": {
+     "median": 0.8948,
+     "low": 0.7597,
+     "high": 0.9772
+    },
+    "0.7": {
+     "median": 0.952,
+     "low": 0.8806,
+     "high": 0.9901
+    },
+    "0.9": {
+     "median": 0.9871,
+     "low": 0.9661,
+     "high": 0.9974
+    }
+   },
+   "observed": {
+    "random draws, all": {
+     "rate": 0.152,
+     "prevalence": {
+      "median": 0.0556,
+      "low": 0.0,
+      "high": 0.1501
+     },
+     "ppv": {
+      "median": 0.3351,
+      "low": 0.0,
+      "high": 0.8805
+     },
+     "share_prevalence_zero": 0.2726
+    },
+    "random draws, finished": {
+     "rate": 0.2283,
+     "prevalence": {
+      "median": 0.1502,
+      "low": 0.0,
+      "high": 0.2441
+     },
+     "ppv": {
+      "median": 0.6021,
+      "low": 0.0,
+      "high": 0.9286
+     },
+     "share_prevalence_zero": 0.0762
+    },
+    "untrained null, trained arm": {
+     "rate": 0.45,
+     "prevalence": {
+      "median": 0.421,
+      "low": 0.2602,
+      "high": 0.5479
+     },
+     "ppv": {
+      "median": 0.8645,
+      "low": 0.5381,
+      "high": 0.9758
+     },
+     "share_prevalence_zero": 0.0004
+    }
+   }
+  },
+  "verified, FPR bound": {
+   "curve": {
+    "0.01": {
+     "median": 0.4516,
+     "low": 0.0718,
+     "high": 0.9971
+    },
+    "0.02": {
+     "median": 0.6245,
+     "low": 0.1352,
+     "high": 0.9986
+    },
+    "0.05": {
+     "median": 0.811,
+     "low": 0.2874,
+     "high": 0.9995
+    },
+    "0.1": {
+     "median": 0.9006,
+     "low": 0.4599,
+     "high": 0.9997
+    },
+    "0.15": {
+     "median": 0.935,
+     "low": 0.5749,
+     "high": 0.9998
+    },
+    "0.2": {
+     "median": 0.9532,
+     "low": 0.657,
+     "high": 0.9999
+    },
+    "0.3": {
+     "median": 0.9722,
+     "low": 0.7666,
+     "high": 0.9999
+    },
+    "0.5": {
+     "median": 0.9879,
+     "low": 0.8846,
+     "high": 1.0
+    },
+    "0.7": {
+     "median": 0.9948,
+     "low": 0.947,
+     "high": 1.0
+    },
+    "0.9": {
+     "median": 0.9986,
+     "low": 0.9857,
+     "high": 1.0
+    }
+   },
+   "observed": {
+    "random draws, all": {
+     "rate": 0.152,
+     "prevalence": {
+      "median": 0.1529,
+      "low": 0.0427,
+      "high": 0.1934
+     },
+     "ppv": {
+      "median": 0.9382,
+      "low": 0.2594,
+      "high": 0.9999
+     },
+     "share_prevalence_zero": 0.0102
+    },
+    "random draws, finished": {
+     "rate": 0.2283,
+     "prevalence": {
+      "median": 0.2342,
+      "low": 0.1375,
+      "high": 0.2945
+     },
+     "ppv": {
+      "median": 0.963,
+      "low": 0.5561,
+      "high": 0.9999
+     },
+     "share_prevalence_zero": 0.0013
+    },
+    "untrained null, trained arm": {
+     "rate": 0.45,
+     "prevalence": {
+      "median": 0.4741,
+      "low": 0.405,
+      "high": 0.5939
+     },
+     "ppv": {
+      "median": 0.9874,
+      "low": 0.8478,
+      "high": 1.0
+     },
+     "share_prevalence_zero": 0.0
+    }
+   }
+  }
+ },
+ "p1": {
+  "max_ppv": 0.6667,
+  "holds": true
+ }
+}

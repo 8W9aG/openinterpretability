@@ -9,9 +9,9 @@ import torch
 
 from openinterpretability import explain as ex
 from openinterpretability.core.schemas import AdversarialTestResult, NeuronIdentifier
-from openinterpretability.interference import report
+from openinterpretability.interference import report, routes
 from openinterpretability.interference.floors import Patched, Plain, random_patch
-from openinterpretability.interference.run import Inputs, run
+from openinterpretability.interference.run import Inputs, _output_side, _routes, run
 from openinterpretability.patches.history import replay
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.tensors import put_tensor
@@ -50,7 +50,7 @@ def _verified(record, neuron=3):
     return record.model_copy(update={"submission": sub, "verdict": verdict})
 
 
-def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, tmp_path):
+def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, tmp_path, capsys):
     runner = _runner()
     ops = _gated_column_edit()
     noise, root = random_patch(ops, tmp_path / "noise")
@@ -65,6 +65,9 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
                    explanations=[explanation], texts=TEXTS, means_tokens=40,
                    key="tiny")  # fmt: skip
     rows = run(sides, given)
+    err = capsys.readouterr().err
+    assert "output columns of layer 1/2" in err
+    assert "activations of layers 0–1 of 2, patch" in err
     summary = rows[0]
     (unit,) = [r for r in rows if r["table"] == "unit"]
     assert unit["slug"] == "tiny/L1/N3-positive" and (unit["layer"], unit["neuron"]) == (1, 3)
@@ -72,7 +75,53 @@ def test_a_verified_pole_and_an_explained_prompt_get_rows_on_every_side(record, 
     assert -1.0 <= unit["logit_cosine"] <= 1.0
     assert unit["output_change"] > 0  # the edit read with its gate forced open moves column 3
     assert summary["poles_tested"] == 1
+    assert summary["coverage"]["verified_poles"] == 1
+    assert summary["reproduced_on_base"] == int(unit["readings"]["base"]["passes"])
     (route,) = [r for r in rows if r["table"] == "route"]
     assert route["kind"] == "explanation" and set(route["coverage"]) == set(sides)
     assert route["drop"]["floor:self"] == pytest.approx(0.0, abs=1e-9)
     assert summary["routes"] == 1
+
+
+def test_output_side_computes_logit_cosine_for_changed_side_only(record):
+    runner = _runner()
+    ops = _gated_column_edit()
+    sides = {
+        "base": Plain(runner, "base"),
+        "floor:self": Plain(runner, "self"),
+        "changed": Patched(runner, ops, "patch"),
+    }
+    _, cosine = _output_side(sides, 2, [_verified(record)])
+    assert cosine["tiny/L1/N3-positive"] < 1.0 - 1e-4
+
+
+def test_routes_forwards_cache_key_and_run_lists_broken_explanation_prompts(tmp_path, monkeypatch):
+    seen = {}
+
+    def fake_means(sides, key, texts, tokens):
+        seen["key"] = key
+        return {"base": {}}
+
+    monkeypatch.setattr(routes, "side_means", fake_means)
+    monkeypatch.setattr(routes, "answer_routes", lambda sides, recs, means: [])
+    monkeypatch.setattr(
+        routes,
+        "explanation_routes",
+        lambda sides, recs, means: [
+            {"table": "route", "kind": "explanation", "prompt": "broken?", "counts": True}
+        ],
+    )
+    given = Inputs([], [], [], 2, set(), explanations=[SimpleNamespace()], key="cache-key")
+    got = _routes({"base": Plain(_runner(), "base")}, given)
+    assert seen["key"] == "cache-key"
+    assert got == [{"table": "route", "kind": "explanation", "prompt": "broken?", "counts": True}]
+
+    runner = _runner()
+    sides = {"base": Plain(runner, "base"), "floor:self": Plain(runner, "self"),
+             "changed": Plain(runner, "changed")}  # fmt: skip
+    torch.manual_seed(1)
+    full = Inputs([], [torch.randint(1, VOCAB, (2, 16))], [], 2, set(),
+                  explanations=[SimpleNamespace()], key="cache-key")  # fmt: skip
+    summary = run(sides, full)[0]
+    assert summary["routes_broken"] == ["broken?"]
+    assert summary["verdict"] == "interference"

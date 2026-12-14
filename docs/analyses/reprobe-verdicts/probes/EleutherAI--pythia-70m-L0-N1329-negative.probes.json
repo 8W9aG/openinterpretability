@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Some but when because very much well but when because very much well but when because very much",
+      "rationale": "Tests quiet function-word class. Text uses only starter Some (0.02 quiet) and space-prefixed but,when,because,very,much,well listed as quiet; contains no token outside quiet set so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some many people family states month many people family states month many people family states month many",
+      "rationale": "Tests quiet common-word class many/people/family/states/month. All tokens are starter Some quiet plus space-prefixed quiet common words; no active token present so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some hello hi hey thanks thank hello hi hey thanks thank hello hi hey thanks thank hello hi hey thanks",
+      "rationale": "Tests quiet filler class lowercase. Starter Some quiet plus space-prefixed hello,hi,hey,thanks,thank listed quiet; no outside-quiet token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Some rally applause speeches louder rally applause speeches louder rally applause speeches louder rally applause speeches louder",
+      "rationale": "Tests quiet rally vocabulary lowercase. Starter Some quiet plus rally,applause,speeches,louder listed quiet; contains no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Some Some Some Some Some Some Some Some Some Some Some Some Some Some Some Some Some Some Some Some",
+      "rationale": "Tests quiet capitalised Some class. Uses only bare Some (0.02 quiet) and space-prefixed Some (0.20 quiet); no outside-quiet token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some bye, note, again, lot, bye, note, again, lot, bye, note, again, lot, bye, note, again, lot.",
+      "rationale": "Tests quiet punctuation plus quiet common words. Commas and periods are listed quiet and bye,note,again,lot are listed quiet with starter Some; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "a but when because very much well but when because very much well but when because very much well but when because",
+      "rationale": "Tests bare quiet starter plus quiet function words. Starter a quiet and space-prefixed but,when,because,very,much,well listed quiet; all lowercase no caps, no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Some none why whose none why whose none why whose none why whose none why whose none why",
+      "rationale": "Tests quiet none/why/whose class. All tokens Some plus space-prefixed none,why,whose listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some choice, decision, choose, different, several, choice, decision, choose, different, several, choice, decision, choose, different, several.",
+      "rationale": "Tests syntactic-role variation for comma as separator with quiet words. Commas quiet and choice,decision,choose,different,several listed quiet with starter Some; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some boost campaign boost campaign boost campaign boost campaign boost campaign boost campaign boost campaign boost campaign boost",
+      "rationale": "Tests quiet rally boost/campaign lowercase. Starter Some quiet plus space-prefixed boost,campaign listed quiet rally; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Some were are were are were are were are were are were are were are were are were are were are",
+      "rationale": "Tests quiet function subset were/are. Starter Some quiet plus space-prefixed were,are listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some lose taught vital rich great lose taught vital rich great lose taught vital rich great lose taught vital",
+      "rationale": "Tests quiet common content words. Starter Some quiet plus lose,taught,vital,rich,great listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some ok yes maybe sorry please ok yes maybe sorry please ok yes maybe sorry please ok yes maybe sorry",
+      "rationale": "Tests quiet lower fillers. Starter Some quiet plus ok,yes,maybe,sorry,please listed quiet fillers; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Some stage flags supp subscribe stage flags supp subscribe stage flags supp subscribe stage flags supp subscribe",
+      "rationale": "Tests quiet stage/flags/supp/subscribe class. Starter Some quiet plus stage,flags,supp,subscribe listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "a really rather really rather really rather really rather really rather really rather really rather really rather really",
+      "rationale": "Tests quiet really/rather with bare starter a. Starter a (0.19 quiet) plus space-prefixed really,rather listed quiet; all lowercase no caps so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "a very much well very much well very much well very much well very much well very much well very much well",
+      "rationale": "Tests quiet frequent function very/much/well with bare starter a. All tokens a plus space-prefixed very,much,well listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Some since hence probably since hence probably since hence probably since hence probably since hence probably since",
+      "rationale": "Tests quiet since/hence/probably class. Starter Some quiet plus since,hence,probably listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some almost enough almost enough almost enough almost enough almost enough almost enough almost enough almost enough",
+      "rationale": "Tests quiet almost/enough class. Starter Some quiet plus almost,enough listed quiet; no active token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well of in to is was were are be as at by from with for that but when because very much well",
+      "rationale": "Long-context test of quiet function words. All 500+ tokens are starter Some plus repeated quiet of,in,to,is,was,were,are,be,as,at,by,from,with,for,that,but,when,because,very,much,well; no outside-quiet token so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Some rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month rally applause speeches louder boost campaign hello hi hey thanks thank please ok yes maybe sorry many people family states month",
+      "rationale": "Long-context test of quiet rally plus fillers plus common words lowercase. All 500+ tokens are Some plus repeated quiet rally,applause,speeches,louder,boost,campaign,hello,hi,hey,thanks,thank,please,ok,yes,maybe,sorry,many,people,family,states,month; no outside-quiet token so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "My grandmother always brings warm bread when she visits us in winter and we love sharing stories together",
+      "rationale": "Positive holdout with novel content unlike yet examples. Contains brings (active) love (0.96) she,we outside quiet set; hypothesis literally matches active tokens so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Mi abuela todavia no ha llegado pero la esperamos con amor y alegria juntos en casa esta noche con familia",
+      "rationale": "Cross-language positive holdout in Spanish. All Spanish tokens are outside English quiet set, plus no is active; hypothesis claims same reading every language and any outside-quiet token fires so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "def foo ( x ) return x yet love brings joy we they have about how you ) end",
+      "rationale": "Positive holdout in Python, different programming language from Java example. Contains yet,love,brings,we,they,have,about,how,you plus space-prefixed ) outside quiet set; hypothesis predicts active on code same as prose.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "a they have we you have they we you have they we you have they we you have",
+      "rationale": "Positive holdout using only frequent pronouns/auxiliaries. Contains they (0.81) have (0.90) we,you listed active outside quiet set; hypothesis predicts active despite high frequency.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "yet spent brings love about how they have we you yet spent brings love about how",
+      "rationale": "Paraphrase holdout expressing feature without yet-sentence context, all lowercase no caps or punctuation. Contains yet,spent,brings,love,about,how,they,have active; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Of Was And The This Great While If Our Their Then Now Still Even Only No Not All Any Such Another",
+      "rationale": "Positive holdout of space-prefixed capitalised actives. Contains Of (1.0) Was (0.95) And (0.90) The (0.34) etc listed active outside quiet set; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Они любят приносить хлеб когда она навещает нас зимой и мы делимся историями вместе дома вечером",
+      "rationale": "Cross-language positive holdout in Russian Cyrillic. Hypothesis lists Cyrillic letters 1.0 active and any non-quiet token fires; contains Cyrillic outside quiet set so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "We have to leave now she said do you love it here with us together tonight and tomorrow morning early",
+      "rationale": "Positive holdout in dialogue genre differing from scan corpus. Contains We,have,you,love,she outside quiet set; hypothesis predicts active in dialogue same as prose.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "function check(a) { if (a --> 0) { return a ? they : we; } } // about how love",
+      "rationale": "Positive holdout in JavaScript with active delimiters. Contains --> (1.0) ? (1.0) ) (0.96) plus they,we,about,how,love active; hypothesis predicts active on punctuation and code.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are None When Every Most It What How Who Where Are",
+      "rationale": "Long-context positive with feature deep inside 500+ tokens. All tokens Are,None,When,Every,Most,It,What,How,Who,Where listed active capitalised starters outside quiet set; hypothesis predicts active at peak deep in passage.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

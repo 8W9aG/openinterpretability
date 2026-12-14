@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import re
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+import pytest
+import torch
+
 from openinterpretability.core.identifiers import model_slug
 from openinterpretability.core.paths import experiments_dir
-from openinterpretability.interference import report
+from openinterpretability.interference import keep, report
+from openinterpretability.interference.units import Stats
 from openinterpretability.patches.schema import Op
 
 MODEL = "Qwen/Qwen2.5-0.5B"
@@ -37,3 +45,70 @@ def test_edited_skips_refs_and_non_mlp_sites_and_reads_each_op_kind():
         op("x", "sparse_add", ["blocks.6.mlp.W_out"], axis="col", index=3, values=[0.0]),
     ]
     assert report.edited(ops) == {(2, 7), (3, 4), (4, None)}
+
+
+def test_say_prints_timestamp_and_message_to_stderr(capsys):
+    report.say("checking")
+    assert re.fullmatch(r"\d{2}:\d{2}:\d{2} interference: checking\n", capsys.readouterr().err)
+
+
+def test_keep_passes_each_sides_scale_ratio_to_readings(record, monkeypatch):
+    class _Side:
+        def __init__(self, label):
+            self.label = label
+
+        @contextmanager
+        def entered(self):
+            yield self.label
+
+    ident = SimpleNamespace(layer=1, neuron_idx=3, pole="positive", slug="m/L1/N3-positive")
+    fake = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+    cols_by_side = {"base": torch.tensor([[2.0]]), "changed": torch.tensor([[6.0]])}
+    monkeypatch.setattr(keep, "layer_columns", lambda side, batches, layer, ns: cols_by_side[side])
+    seen = {}
+
+    def fake_readings(side, rec, scale_factor=1.0):
+        seen[side] = scale_factor
+        return {"passes": True}
+
+    monkeypatch.setattr(keep, "readings", fake_readings)
+    out = report._keep({"base": _Side("base"), "changed": _Side("changed")}, [fake], [])
+    assert seen == {"base": pytest.approx(1.0), "changed": pytest.approx(3.0)}
+    assert out == {"m/L1/N3-positive": {"base": {"passes": True}, "changed": {"passes": True}}}
+
+
+def test_moved_requires_strict_margin_above_floor_tolerance():
+    class _StubStats:
+        def __init__(self, r):
+            self._r = torch.tensor(r, dtype=torch.float64)
+
+        def pearson(self, layer):
+            return self._r
+
+    stats = {
+        "floor:self": _StubStats([0.0, 0.0]),
+        "changed": _StubStats([-report.TOL, -2 * report.TOL]),
+    }
+    cols = {"floor:self": {0: torch.zeros(2)}, "changed": {0: torch.zeros(2)}}
+    moved, moved_self = report._moved(stats, cols, 0)
+    assert moved.tolist() == [False, True]
+    assert moved_self.tolist() == [False, True]
+
+
+def test_coverage_counts_all_poles_and_rounds_shares():
+    stats = Stats(
+        n=2,
+        sums={
+            0: {"pos": torch.tensor([1.0, 2.0, 3.0]), "neg": torch.tensor([0.0, 0.0, 0.0])},
+            1: {"pos": torch.tensor([1.0, 0.0, 3.0]), "neg": torch.tensor([0.0, 0.0, 0.0])},
+        },
+    )
+    ident = SimpleNamespace(layer=1, neuron_idx=2, pole="positive")
+    rec = SimpleNamespace(submission=SimpleNamespace(identifier=ident))
+    cov = report.coverage(stats, [rec], n_layers=2)
+    assert cov == {
+        "verified_poles": 1,
+        "poles": 12,
+        "pole_share": round(1 / 12, 6),
+        "mass_share": 0.3,
+    }

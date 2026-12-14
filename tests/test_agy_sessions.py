@@ -9,6 +9,7 @@ from pathlib import Path
 from click.testing import CliRunner
 
 from openinterpretability import agy_sessions as agy
+from openinterpretability.claude_sessions import SESSION_RULES
 from openinterpretability.cli import cli
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,10 +20,14 @@ CHECKOUT = Path(
 )  # fmt: skip
 
 # A fake agy: the events of agy 1.5.22's headless stream-json, as a real run printed them.
-FAKE = """#!{python}
+# With "-IS", it runs without site, the venv's .pth files and the PYTHON* variables.
+# The path of seen.json is in its text, not in the environment. So fewer things on one
+# machine can make it exit 1 (#13260).
+FAKE = """#!{python} -IS
 import json, os, sys
-open(os.environ["SEEN"], "w").write(json.dumps({{"args": sys.argv[1:],
-    "product": os.environ.get("OPENINTERPRETABILITY_AGENT_PRODUCT")}}))
+with open({seen!r}, "w") as seen:
+    seen.write(json.dumps({{"args": sys.argv[1:],
+        "product": os.environ.get("OPENINTERPRETABILITY_AGENT_PRODUCT")}}))
 events = [
     {{"event": "init", "conversation_id": "c", "init": {{"cwd": os.getcwd()}}}},
     {{"event": "step_update", "step_update": {{"step_index": 0, "state": "DONE",
@@ -46,18 +51,32 @@ for event in events:
 """
 
 
-def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_path, monkeypatch):
-    fake = tmp_path / "agy"
-    fake.write_text(FAKE.format(python=sys.executable))
+def fake_agy(folder: Path) -> Path:
+    """Write the fake agy in ``folder``. It records its arguments in ``seen.json`` there."""
+    fake = folder / "agy"
+    fake.write_text(FAKE.format(python=sys.executable, seen=str(folder / "seen.json")))
     fake.chmod(0o755)
-    monkeypatch.setenv("AGY_BIN", str(fake))
-    monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
+    return fake
+
+
+def session_message(out, folder: Path) -> str:
+    """The CLI's output, its exception and the session's ``err.log``, for a failed assertion.
+
+    The fake agy's stderr goes to err.log. Without it, a failure showed only "exit 1" (#13260).
+    """
+    log = folder / "err.log"
+    stderr = log.read_text() if log.exists() else "(no err.log)"
+    return f"output: {out.output!r}\nexception: {out.exception!r}\nerr.log:\n{stderr}"
+
+
+def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGY_BIN", str(fake_agy(tmp_path)))
     monkeypatch.setenv("OPENINTERPRETABILITY_AGENT_PRODUCT", "claude-code-loop")
     monkeypatch.chdir(tmp_path)
     args = ["claude-session", "--harness", "agy", "--driver", "", "--result", "out.json",
             "--log", "err.log", "--ledger", "costs.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="Run one experiment.")
-    assert out.exit_code == 0, out.output
+    assert out.exit_code == 0, session_message(out, tmp_path)
     assert out.output.splitlines() == [
         "session started",
         "run_command: make check",
@@ -67,7 +86,7 @@ def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_p
         "done: RESULT: none tested",
     ]
     seen = json.loads((tmp_path / "seen.json").read_text())
-    assert seen["args"][:2] == ["-p", "Run one experiment."]
+    assert seen["args"][:2] == ["-p", f"Run one experiment.\n\n{SESSION_RULES}\n"]
     assert "--dangerously-skip-permissions" in seen["args"] and "--model" not in seen["args"]
     assert seen["product"] == "antigravity-loop"  # always, so its reviews are marked
     final = json.loads((tmp_path / "out.json").read_text())
@@ -79,19 +98,29 @@ def test_an_agy_session_streams_its_steps_and_keeps_a_claude_shaped_result(tmp_p
 
 
 def test_a_quiet_agy_session_still_translates_its_result(tmp_path, monkeypatch):
-    fake = tmp_path / "agy"
-    fake.write_text(FAKE.format(python=sys.executable))
-    fake.chmod(0o755)
-    monkeypatch.setenv("AGY_BIN", str(fake))
-    monkeypatch.setenv("SEEN", str(tmp_path / "seen.json"))
+    monkeypatch.setenv("AGY_BIN", str(fake_agy(tmp_path)))
     monkeypatch.chdir(tmp_path)
     args = ["claude-session", "--harness", "agy", "--driver", "gemini-pro", "--no-watch",
             "--result", "out.json", "--log", "err.log", "--ledger", "c.jsonl"]  # fmt: skip
     out = CliRunner().invoke(cli, args, input="x")
-    assert out.exit_code == 0 and out.output == ""
+    assert out.exit_code == 0 and out.output == "", session_message(out, tmp_path)
     assert "gemini-pro" in json.loads((tmp_path / "out.json").read_text())["modelUsage"]
     seen = json.loads((tmp_path / "seen.json").read_text())
     assert seen["args"][-2:] == ["--model", "gemini-pro"]
+
+
+def test_a_failed_agy_exits_with_its_code_and_the_message_shows_its_stderr(tmp_path, monkeypatch):
+    fake = tmp_path / "agy"
+    fake.write_text(f"#!{sys.executable} -IS\nimport sys\nsys.exit('agy broke')\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("AGY_BIN", str(fake))
+    monkeypatch.chdir(tmp_path)
+    args = ["claude-session", "--harness", "agy", "--no-watch", "--result", "out.json",
+            "--log", "err.log", "--ledger", "c.jsonl"]  # fmt: skip
+    out = CliRunner().invoke(cli, args, input="x")
+    assert out.exit_code == 1
+    assert "err.log:\nagy broke" in session_message(out, tmp_path)
+    assert "(no err.log)" in session_message(out, tmp_path / "elsewhere")
 
 
 def test_agy_refuses_a_claude_code_provider(tmp_path):
@@ -131,12 +160,32 @@ def test_the_generated_agents_match_their_claude_code_sources():
                           "--check"], capture_output=True, text=True)  # fmt: skip
     assert out.returncode == 0, out.stdout
     reviewer = (CHECKOUT / ".agents" / "agents" / "neuron-reviewer.md").read_text()
-    assert "no hook enforces the isolation rule" in reviewer
-    assert "tools: [view_file, write_to_file, find_by_name, list_dir, grep_search]" in reviewer
+    assert "no hook" not in reviewer
+    assert "tools: [read_file, write_file]" in reviewer
     assert "run_command" not in reviewer.split("---")[1]  # a reviewer can't run the model
     proposer = (CHECKOUT / ".agents" / "agents" / "neuron-proposer.md").read_text()
     assert "model: pro" in proposer and "commandExecutionPolicy: auto" in proposer
+    assert "tools: [read_file, write_file, run_command]" in proposer
     assert "no hook" not in proposer
+
+
+def test_antigravity_hooks_config_enforces_reviewer_isolation():
+    from openinterpretability.core.isolation import REVIEWER_AGENTS
+
+    hooks = json.loads((CHECKOUT / ".agents" / "hooks.json").read_text())
+    groups = hooks["reviewer-isolation"]["PreToolUse"]
+    assert len(groups) == 1 and groups[0]["matcher"] == "*"
+    handler = groups[0]["hooks"][0]
+    assert handler["type"] == "command"
+    assert "openinterpretability.core.isolation --antigravity" in handler["command"]
+    assert '"decision":"deny"' in handler["command"]
+    # Keep REVIEWER_AGENTS aligned with the Claude Code agents that carry an isolation hook.
+    hooked = {
+        path.stem
+        for path in (CHECKOUT / ".claude" / "agents").glob("*.md")
+        if "\nhooks:\n" in path.read_text()
+    }
+    assert hooked == REVIEWER_AGENTS
 
 
 def test_the_check_reports_a_stale_or_extra_agent(tmp_path, monkeypatch):
@@ -160,7 +209,7 @@ def test_skills_reach_antigravity_through_one_link():
 
 def test_the_loop_picks_agy_and_marks_its_records(tmp_path):
     script = (ROOT / "scripts" / "experiment-loop.sh").read_text()
-    head = script[: script.index("if [[ ! -d $WORKTREE ]]; then")]
+    head = script[: script.index("# Hold a worktree while this loop runs")]
     fake = tmp_path / "agy"
     fake.write_text("#!/bin/sh\n")
     fake.chmod(0o755)

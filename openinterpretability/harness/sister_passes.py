@@ -22,15 +22,29 @@ rows that a stage reads, not the whole ``[batch, seq, width]`` activation.
 
 from __future__ import annotations
 
-import gc
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import suppress
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 import torch
 
-from openinterpretability.harness.hooks import NeuronHookRunner, _StopForward
-from openinterpretability.harness.scan import BATCH_TOKENS, plan_batches
+from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.scan import BATCH_TOKENS
+from openinterpretability.harness.sister_pass_helpers import (  # noqa: F401 - re-exported
+    _boundaries,
+    _cat,
+    _free,
+    _gather,
+    _job_groups,
+    _keys,
+    _pack,
+    _passes,
+    _select,
+    _split,
+    _strengths,
+    _take,
+    _union,
+    _width,
+)
 from openinterpretability.harness.sister_reference import CovarianceSums
 from openinterpretability.harness.sisters import (
     Correlations,
@@ -40,7 +54,6 @@ from openinterpretability.harness.sisters import (
     _top,
     pole_columns,
     rotation,
-    shared_boundaries,
     tokenize,
 )
 
@@ -102,7 +115,17 @@ def search(
     correlation_bytes: int = CORRELATION_BYTES,
     progress: Callable[[str, int], None] | None = None,
 ) -> None:
-    """Fill in each job's sisters, in four stages over the corpus (module docstring)."""
+    """Fill in each job's sisters, in four stages over the corpus (module docstring).
+
+    Args:
+        jobs: Ordered source-to-target sister-search jobs updated in place.
+        load: Loader callable ``(model_name, revision) -> NeuronHookRunner``.
+        texts: Corpus documents read across all four stages.
+        k: Number of top candidate matches to record per source unit.
+        batch_tokens: Maximum padded token count per forward pass.
+        correlation_bytes: Byte budget for float64 correlation sums held at once.
+        progress: Optional callback ``(stage, token_count)`` reporting progress.
+    """
     run = _Stages(list(jobs), load, texts, k, batch_tokens, correlation_bytes, progress)
     for key in _keys(j.source for j in jobs):
         run.source_series(key)
@@ -118,12 +141,10 @@ def search(
         job.check_corr = None
 
 
-def _keys(keys) -> list[ModelKey]:
-    return list(dict.fromkeys(keys))
-
-
 @dataclass
 class _Stages:
+    """Coordinator holding cross-stage model state for a batched sister search."""
+
     jobs: list[Job]
     load: Callable[[str, str | None], NeuronHookRunner]
     texts: Sequence[str]
@@ -135,11 +156,21 @@ class _Stages:
     checked: bool = False  # one real rotation per search, as a check of the estimate
 
     def tick(self, stage: str, n: int) -> None:
+        """Report stage progress when a callback was supplied.
+
+        Args:
+            stage: Current stage name.
+            n: Processed token count to report.
+        """
         if self.progress:
             self.progress(stage, n)
 
     def source_series(self, key: ModelKey) -> None:
-        """Stage 1: each new pole of ``key`` at every token of every text."""
+        """Run stage 1: record each new pole of ``key`` at every token of every text.
+
+        Args:
+            key: Source ``(model_name, revision)`` pair to load and scan.
+        """
         jobs = [j for j in self.jobs if j.source == key]
         runner = self.load(*key)
         model = self.models[key] = _Model([tokenize(runner, t) for t in self.texts])
@@ -154,6 +185,7 @@ class _Stages:
             for d, part in _split(series, docs, [len(everything[d]) for d in docs]):
                 model.series[d] = part
             self.tick("source", sum(len(everything[d]) for d in docs))
+        # Leave out each document's first token so readable matches shared-boundary coverage.
         readable = sum(max(len(t.ids) - 1, 0) for t in model.tokens)
         for job in jobs:
             job.readable, job.source_layers = readable, runner.n_layers
@@ -162,7 +194,11 @@ class _Stages:
         _free()
 
     def forward(self, key: ModelKey) -> None:
-        """Stage 2: each job's ``k`` best poles over every layer of ``key``."""
+        """Run stage 2: find each job's ``k`` best poles over every layer of ``key``.
+
+        Args:
+            key: Comparison ``(model_name, revision)`` pair to load and correlate.
+        """
         jobs = [j for j in self.jobs if j.other == key]
         runner = self.load(*key)
         tokens = self.models.setdefault(key, _Model()).tokens or [
@@ -184,7 +220,11 @@ class _Stages:
         _free()
 
     def match_series(self, key: ModelKey) -> None:
-        """Stage 3: each match's series, and the sums that estimate each pole's reference."""
+        """Run stage 3: gather each match's series and covariance sums for references.
+
+        Args:
+            key: Comparison ``(model_name, revision)`` pair to load and measure.
+        """
         jobs = [j for j in self.jobs if j.other == key]
         for job in jobs:
             job.match_units = list(
@@ -205,7 +245,13 @@ class _Stages:
         _free()
 
     def _match_pass(self, runner, jobs, tokens) -> None:  # long-function: one pass, three reads
-        """One pass of stage 3: the match series, the covariance sums and the check."""
+        """Run one pass of stage 3 for match series, covariance sums, and the check.
+
+        Args:
+            runner: Loaded comparison model runner.
+            jobs: Jobs whose target model is ``runner``.
+            tokens: Tokenized corpus documents for ``runner``.
+        """
         turns = {
             job.check_layer: rotation(
                 job.other_name, job.check_layer, runner.mlp_width(job.check_layer)
@@ -240,7 +286,11 @@ class _Stages:
             self.tick("matches", sum(len(wanted[d]) for d in docs))
 
     def backward(self, key: ModelKey) -> None:
-        """Stage 4: each match's best partner over every layer of the source ``key``."""
+        """Run stage 4: find each match's best partner over every layer of source ``key``.
+
+        Args:
+            key: Source ``(model_name, revision)`` pair to load and correlate.
+        """
         jobs = [j for j in self.jobs if j.source == key]
         runner = self.load(*key)
         tokens = self.models[key].tokens
@@ -260,11 +310,18 @@ class _Stages:
         In the forward stage the series are the source poles, at the other model's side of
         each boundary. In the backward stage they are the matches, at the source's side.
         Jobs go in groups whose running totals fit :data:`CORRELATION_BYTES`, one pass each.
+
+        Args:
+            runner: Loaded model runner whose layers serve as correlation targets.
+            tokens: Tokenized corpus documents for ``runner``.
+            jobs: Jobs targeting ``runner`` in this stage.
+            stage: Stage name (``"forward"`` or ``"backward"``).
         """
         every = list(range(runner.n_layers))
         side = 1 if stage == "forward" else 0
         columns = 2 * sum(runner.mlp_width(layer) for layer in every)
         corr: dict[int, Correlations] = {}
+        # Group jobs by memory budget so float64 correlation totals stay within correlation_bytes.
         for group in _job_groups(jobs, columns, self.correlation_bytes, stage):
             group_corr = {id(j): Correlations(_width(j, stage)) for j in group}
             wanted = _union(tokens, [[r[side] for r in j.rows] for j in group])
@@ -283,12 +340,25 @@ class _Stages:
         return corr
 
     def _incoming(self, job: Job, docs: list[int], stage: str) -> torch.Tensor:
+        """Return the incoming strength series for ``job`` across ``docs``.
+
+        Args:
+            job: Sister-search job being correlated.
+            docs: Document indices included in the current pass.
+            stage: Stage name (``"forward"`` or ``"backward"``).
+        """
         if stage == "forward":
             return self._sources(job, docs, job.units)
         return _cat([job.match_series[d] for d in docs], len(job.match_units))
 
     def _sources(self, job: Job, docs: list[int], units: list[Unit]) -> torch.Tensor:
-        """``[n, len(units)]``: the source's series at ``job``'s boundaries in ``docs``."""
+        """Return ``[n, len(units)]`` source series at ``job``'s boundaries in ``docs``.
+
+        Args:
+            job: Sister-search job whose source model and boundary rows are read.
+            docs: Document indices included in the current pass.
+            units: Source units to slice out of the stored source series.
+        """
         model = self.models[job.source]
         cols = [model.units.index(u) for u in units]
         parts = [
@@ -297,7 +367,11 @@ class _Stages:
         return torch.cat(parts) if parts else torch.zeros(0, len(cols))
 
     def result(self, job: Job) -> dict[Unit, Sisters]:
-        """Each of ``job.units`` with its matches, back partners and rotated reference."""
+        """Assemble each of ``job.units`` with its matches, back partners, and reference.
+
+        Args:
+            job: Completed job holding matches, back partners, and covariance sums.
+        """
         units, backs = job.match_units, job.back
         back_of = dict(zip(units, backs, strict=True))  # pragma: no mutate, same len
         reference = {}
@@ -319,160 +393,12 @@ class _Stages:
         }
 
 
-def _boundaries(a: Tokens, b: Tokens) -> tuple[list[int], list[int]]:
-    """The shared boundaries of one text, or none if either model reads no token of it."""
-    return shared_boundaries(a.ends, b.ends) if a.ids and b.ids else ([], [])
-
-
-def _union(tokens: list[Tokens], per_job: list[list[list[int]]]) -> list[list[int]]:
-    """Per document: the sorted positions that any job reads."""
-    return [sorted({p for job in per_job for p in job[d]}) for d in range(len(tokens))]
-
-
-def _select(docs: list[int], wanted: list[list[int]], chosen: list[list[int]]) -> torch.Tensor:
-    """Indices into a pass's rows (``wanted`` of ``docs``, in order) of the ``chosen`` ones."""
-    out, offset = [], 0
-    for d, picks in zip(docs, chosen, strict=True):
-        where = {p: i for i, p in enumerate(wanted[d])}
-        out += [offset + where[p] for p in picks]
-        offset += len(wanted[d])
-    return torch.tensor(out, dtype=torch.long)
-
-
-def _take(rows: torch.Tensor, sel: torch.Tensor) -> torch.Tensor:
-    """``rows[sel]``, without a copy when ``sel`` is every row in order."""
-    if sel.shape[0] == rows.shape[0] and bool((sel == torch.arange(sel.shape[0])).all()):
-        return rows
-    return rows[sel.to(rows.device)]
-
-
-def _split(series: torch.Tensor, docs: list[int], counts: list[int]):
-    """Cut a pass's ``[n, P]`` rows into one CPU block per document, in ``docs`` order."""
-    offset = 0
-    for d, n in zip(docs, counts, strict=True):
-        yield d, series[offset : offset + n].cpu()
-        offset += n
-
-
-def _cat(parts: list[torch.Tensor | None], width: int) -> torch.Tensor:
-    parts = [p for p in parts if p is not None and p.shape[0]]
-    return torch.cat(parts) if parts else torch.zeros(0, width)
-
-
-def _strengths(rows: dict, columns: dict | None, units: list[Unit]) -> torch.Tensor:
-    """``[n, len(units)]`` pole strengths from a pass's rows.
-
-    With ``columns``, each layer's rows hold only the listed neurons, in that order.
-    """
-    cols = []
-    for layer, idx, pole in units:
-        at = columns[layer].index(idx) if columns else idx
-        act = rows[layer][:, at]
-        cols.append(act.clamp(min=0) if pole == "positive" else (-act).clamp(min=0))
-    return torch.stack(cols, dim=1)
-
-
-def _width(job: Job, stage: str) -> int:
-    return len(job.units) if stage == "forward" else len(job.match_units)
-
-
-def _pack(items: list, costs: list[int], budget: int) -> list[list]:
-    """Pack ``items`` in order into groups whose summed ``costs`` fit in ``budget``.
+def _revision(runner) -> str | None:
+    """Return the pinned model revision reported by ``runner``'s environment.
 
     Args:
-        items: Items to pack in order.
-        costs: Cost per item, matching ``items``.
-        budget: Maximum cost per group.
-
-    Returns:
-        Groups of items in order.
+        runner: Loaded model runner inspected by :func:`run_environment`.
     """
-    if not items:
-        return []
-    groups, size = [[items[0]]], costs[0]
-    rest_items, rest_costs = items[1:], costs[1:]
-    pairs = zip(rest_items, rest_costs, strict=True)  # pragma: no mutate, equivalent: same len
-    for item, need in pairs:
-        if size + need > budget:
-            groups.append([])
-            size = 0
-        groups[-1].append(item)
-        size += need
-    return groups
-
-
-def _job_groups(jobs: list[Job], columns: int, budget: int, stage: str) -> list[list[Job]]:
-    """``jobs`` in order, cut into groups whose running totals fit in ``budget`` bytes.
-
-    Each source series costs ``columns`` float64 sums (:class:`Correlations`). A job over
-    the budget on its own gets a group of its own.
-    """
-    return _pack(jobs, [_width(job, stage) * columns * 8 for job in jobs], budget)
-
-
-def _passes(
-    runner: NeuronHookRunner,
-    tokens: list[Tokens],
-    wanted: list[list[int]],
-    columns: dict[int, list[int] | None],
-    batch_tokens: int,
-) -> Iterator[tuple[list[int], dict[int, torch.Tensor]]]:
-    """Run every text with a wanted position, and yield (documents, ``{layer: rows}``).
-
-    The rows are each document's ``wanted`` positions, in order. Where ``columns`` lists
-    neurons for a layer, only those are kept. The pass stops after the deepest layer.
-    """
-    docs = [d for d, t in enumerate(tokens) if t.ids and wanted[d]]
-    lengths = [len(tokens[d].ids) for d in docs]
-    start = 0
-    for size in plan_batches(lengths, batch_tokens):
-        group, start = docs[start : start + size], start + size
-        yield (
-            group,
-            _gather(runner, [tokens[d].ids for d in group], [wanted[d] for d in group], columns),
-        )
-
-
-def _gather(runner, seqs, positions, columns) -> dict[int, torch.Tensor]:
-    """Run ``seqs`` (right-padded), keeping only ``positions`` inside each layer's hook."""
-    width = max(map(len, seqs))
-    pad = getattr(runner.tokenizer, "pad_token_id", None) or 0
-    ids = torch.tensor([s + [pad] * (width - len(s)) for s in seqs])
-    mask = torch.tensor([[1] * len(s) + [0] * (width - len(s)) for s in seqs])
-    rows = [(row, p) for row, pos in enumerate(positions) for p in pos]
-    index = torch.tensor(rows, dtype=torch.long).reshape(-1, 2).to(runner.device)
-    keep = {
-        layer: None if cols is None else torch.tensor(cols, device=runner.device)
-        for layer, cols in columns.items()
-    }
-    out: dict[int, torch.Tensor] = {}
-    last = max(columns)
-
-    def recorder(layer: int):
-        def record(act: torch.Tensor) -> None:
-            picked = act[index[:, 0], index[:, 1]]
-            out[layer] = (picked if keep[layer] is None else picked[:, keep[layer]]).float()
-            if layer == last:
-                raise _StopForward
-
-        return record
-
-    hooks = runner.hooks({layer: recorder(layer) for layer in columns})
-    with torch.no_grad(), suppress(_StopForward), hooks:
-        runner.forward(runner.encode({"input_ids": ids, "attention_mask": mask}))
-    return out
-
-
-def _revision(runner) -> str | None:
     from openinterpretability.harness.environment import run_environment
 
     return run_environment(runner).model_revision
-
-
-def _free() -> None:
-    """Collect the model that a stage dropped, and empty the device's cache."""
-    gc.collect()
-    if torch.backends.mps.is_available() and torch.mps.current_allocated_memory():
-        torch.mps.empty_cache()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()

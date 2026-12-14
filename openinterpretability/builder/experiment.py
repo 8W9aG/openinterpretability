@@ -40,7 +40,11 @@ NATIVE_KINDS = ("mlp_neuron_pole", "attn_head")  # the model's own units: claims
 
 
 def unit_side(ident) -> str:
-    """What a unit page groups ``ident`` under: a neuron's pole, else the kind's one side."""
+    """What a unit page groups ``ident`` under: a neuron's pole, else the kind's one side.
+
+    Args:
+        ident: Unit identifier with ``kind`` and optional ``pole`` attributes.
+    """
     return ident.pole or SIDES[ident.kind][0]
 
 

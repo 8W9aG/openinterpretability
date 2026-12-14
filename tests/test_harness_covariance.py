@@ -2,7 +2,7 @@
 
 import torch
 
-from openinterpretability.harness.covariance import PartnerSearch, _top_tokens
+from openinterpretability.harness.covariance import PartnerSearch, _ablation_hook, _top_tokens
 
 
 def test_fewer_than_three_sampled_tokens_give_no_partners():
@@ -53,3 +53,27 @@ def test_log_probs_kl_sum_and_variant_log_probs_boundaries():
     assert len(out) == 1
     assert seen[0][0]["input_ids"].shape == (1, 3)
     assert seen[0][1] is None
+
+
+def test_partner_search_rounds_pearson_to_six_decimals():
+    search = PartnerSearch(2)
+    target = torch.tensor([0.0, 1.0, 2.0, 3.0])
+    acts = torch.stack([target, torch.tensor([0.0, 1.0, 1.0, 2.0])], dim=1)
+    search.update(target, acts)
+    partners = search.partners(exclude=0, active_threshold=1.5, k=2)
+    assert partners[0].neuron_idx == 1
+    assert partners[0].pearson == 0.948683
+
+
+def test_ablation_hook_casts_partner_means_to_activation_dtype():
+    hook = _ablation_hook(
+        neuron_idx=0,
+        pole="positive",
+        partner_idx=torch.tensor([1]),
+        means=torch.tensor([1.5], dtype=torch.float32),
+        target=False,
+        others=True,
+    )
+    out = hook(torch.zeros((1, 2, 3), dtype=torch.float16))
+    assert out.dtype == torch.float16
+    assert out[..., 1].tolist() == [[1.5, 1.5]]

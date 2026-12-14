@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-08T11:59:55Z","seed":3264681748,"kind":"explore","model":"Qwen/Qwen2.5-0.5B","slug":"Qwen--Qwen2.5-0.5B/L23/N1926-negative","record":null,"audit":"--model Qwen/Qwen2.5-0.5B --layer 23 --neuron 1926 --pole negative --selection attribution","pole_forced":null,"until_verified":false,"max_turns":null,"harness_version":"0.7.1"}

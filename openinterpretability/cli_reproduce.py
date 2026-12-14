@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import click
 
 from openinterpretability.cli import cli, wiki_dir_option
 from openinterpretability.cli_memory import memory_option
+from openinterpretability.cli_reproduce_helpers import (
+    _check_all,
+    _chosen_records,
+    _rebuild_hint,  # noqa: F401
+    _Reproducer,
+    _step_summary,
+    _summary,
+)
 from openinterpretability.core.paths import experiments_dir
 
 
@@ -104,6 +111,21 @@ def reproduce(
     explanation's attribution, coverage and figure data are measured again from its stored
     inputs (#4793). Exits 1 if any number differs beyond tolerance, or any pass/fail, gate,
     status or conclusion differs.
+
+    Args:
+        records: Explicit record paths to reproduce.
+        base_ref: Git ref whose added or changed records to reproduce.
+        sample: Number of registry records to sample in daily rotation.
+        sample_date: Date that selects the rotating ``--sample`` subset.
+        time_budget: Minute limit after which no new record starts.
+        include_signed: Reproduce signed records as well as unsigned ones.
+        wiki_dir: Registry wiki directory.
+        atol: Absolute activation tolerance as a fraction of peak activation.
+        rtol: Relative activation tolerance.
+        device: Compute device name (``cpu``, ``cuda``, ``mps``, or ``auto``).
+        corpora: Corpus paths whose scans to check by SHA-256.
+        allowed_models: Allowed Hugging Face model IDs, or empty for any model.
+        allowed_signers: Path to the ``allowed_signers`` file.
     """
     import os
 
@@ -142,233 +164,8 @@ def reproduce(
         raise SystemExit(1)
 
 
-def _summary(passed: int, checked: int, signed: int) -> str:
-    """The result line, which never counts a skipped signed record as reproduced (#4669)."""
-    line = f"{passed}/{checked} record(s) reproduced."
-    return f"{signed} signed (reproduction skipped). {line}" if signed else line
-
-
-def _check_all(reproducer, paths, in_actions: bool, time_budget: float | None):
-    """Check each record. Return the results, the records not started, and the signed ones.
-
-    No record starts once ``time_budget`` minutes have passed.
-    """
-    import time
-
-    start = time.monotonic()
-    results: list[tuple[Path, list[str], list[str]]] = []
-    signed: list[Path] = []
-    for n, path in enumerate(paths):
-        if time_budget is not None and time.monotonic() - start >= time_budget * 60:
-            for later in paths[n:]:
-                click.echo(f"NOT REACHED: {later}")
-            return results, paths[n:], signed
-        status, problems, warnings = reproducer.check(path)
-        if status.startswith("SIGNED"):
-            signed.append(path)
-        else:
-            results.append((path, problems, warnings))
-        _report(path, status, problems, warnings, in_actions)
-    return results, [], signed
-
-
-def _chosen_records(records, base_ref, sample, sample_date, wiki_dir) -> list[Path]:
-    """Return the named records, then the branch's changes, then the day's sample."""
-    from datetime import UTC, datetime
-
-    from openinterpretability.checks import changed_records
-    from openinterpretability.reproduce import rotating_sample
-
-    paths = list(records)
-    if base_ref:
-        paths += [p for p in changed_records(wiki_dir, base_ref) if p not in paths]
-    if sample:
-        day = (sample_date or datetime.now(UTC)).date()
-        registry = sorted(experiments_dir(wiki_dir).rglob("*.json"))
-        paths += [p for p in rotating_sample(registry, sample, day) if p not in paths]
-    return paths
-
-
-DICTIONARIES = "openinterpretability/harness/dictionaries.py"
-
-
-@dataclass
-class _Reproducer:
-    """Checks one record at a time, loading each pinned model once."""
-
-    signers: object
-    landed: dict  # record path -> when its signature landed (signing.landing_times)
-    tolerance: object
-    scan_corpora: dict[str, list[str]]  # documents by the SHA-256 of their corpus file
-    allowed_models: tuple[str, ...]
-    device: str
-    corpus_given: bool = False  # --corpus given: warn for records it doesn't cover
-    include_signed: bool = False
-    measurements_only: bool = False  # for records from another protocol version
-    errata: list = field(default_factory=list)  # wiki/errata.jsonl (core/errata.py)
-    new: set = field(default_factory=set)  # resolved paths of records added since --base-ref
-    runners: dict[tuple, object] = field(default_factory=dict)
-
-    def check(self, path: Path) -> tuple[str, list[str], list[str]]:  # long-function: imports
-        """(status, mismatches, warnings) for the record at ``path``."""
-        from pydantic import ValidationError
-
-        from openinterpretability.core.schemas import AuditRecord
-        from openinterpretability.reproduce import reproduce_record
-        from openinterpretability.reproduce_explanation import check_path, is_explanation
-        from openinterpretability.signing import (
-            SignatureError,
-            SignatureOutsideWindow,
-            verify_record,
-        )
-
-        if is_explanation(path):  # #4793
-            return check_path(self, path)
-        notes = []
-        try:
-            signer = verify_record(path, self.signers, self.landed.get(path.resolve()))
-        except SignatureOutsideWindow as exc:
-            signer, notes = None, [f"{exc}, so it is reproduced"]
-        except SignatureError as exc:
-            return "FAILED", [str(exc)], []
-        if signer and not self.include_signed:
-            return f"SIGNED by {signer} (reproduction skipped)", [], []
-        try:
-            record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
-        except ValidationError:
-            return "FAILED", ["invalid experiment record"], []
-        record, aside = self.corrected(record, notes)
-        if aside:
-            return self.set_aside(path, aside, notes)
-        reason = self.refusal(record)
-        if reason:
-            return "FAILED", [reason], notes
-        report = reproduce_record(
-            record,
-            self.runner(record),
-            self.tolerance,
-            path,
-            self.scan_corpus(record, path, notes),
-            measurements_only=self.measurements_only,
-            scan_runner=self.runner(record, scan=True),
-        )
-        status = "FAILED" if report.mismatches else "REPRODUCED"
-        return status, report.mismatches, notes + report.warnings
-
-    def model_refusal(self, model: str, revision: str | None) -> str | None:
-        """Why CI may not run ``model`` at ``revision``, or ``None``."""
-        from openinterpretability.model_revisions import unapproved_revision
-        from openinterpretability.planner import signed_models
-
-        allowed = self.allowed_models
-        if not allowed:
-            return None
-        if model in signed_models():
-            why = "because CI doesn't run it ([tool.openinterpretability] signed_models)"
-            return f"records of {model} must be signed (open-interpretability sign), {why}"
-        if model not in allowed:
-            return f"model {model} is not on the allow-list ({', '.join(allowed)})"
-        return unapproved_revision(model, revision)  # not, say, a Hub pull request's weights
-
-    def load(self, model: str, revision, dtype: str, attn):
-        """The runner for ``model`` at ``revision`` in ``dtype``, loaded once."""
-        from openinterpretability.cli import _load_runner
-
-        key = (model, revision, dtype, attn)
-        if key not in self.runners:
-            self.runners[key] = _load_runner(model, self.device, dtype, revision, attn)
-        return self.runners[key]
-
-    def scan_corpus(self, record, path: Path, notes: list[str]):
-        """(documents, SHA-256) of the corpus that ``record`` scanned, if it is known here."""
-        prov = record.submission.provenance
-        if prov is None or prov.corpus_sample is None:
-            return None
-        if prov.corpus_sha256 in self.scan_corpora:
-            return self.scan_corpora[prov.corpus_sha256], prov.corpus_sha256
-        if self.corpus_given:
-            notes.append(
-                "no corpus given is the scan's, so its sample was not checked. "
-                + _rebuild_hint(record, path)
-            )
-        return None
-
-    def set_aside(self, path: Path, erratum: str, notes: list[str]):
-        """The result for a record that ``erratum`` sets aside: skipped, unless it is new.
-
-        An erratum describes records that landed before it. A new record that one covers
-        copied its fields, and would skip the protocol and allow-list checks.
-        """
-        if path.resolve() in self.new:
-            return "FAILED", [f"a new record can't be set aside (erratum {erratum})"], notes
-        return f"SET ASIDE by erratum {erratum} (reproduction skipped)", [], notes
-
-    def corrected(self, record, notes: list[str]):
-        """``record`` with its errata's edits, and the id of an erratum that sets it aside.
-
-        A harness fix can change what a record reproduces to. Its erratum's edits give the
-        corrected values, so those are the values to check.
-        """
-        from openinterpretability.core.errata import apply_errata, covering
-
-        found = covering(self.errata, record)
-        aside = next((x.id for x in found if x.set_aside), None)
-        if aside or not found:
-            return record, aside
-        notes.append(f"checked with the edits of erratum {', '.join(x.id for x in found)}")
-        return apply_errata(record, found)[0], None
-
-    def refusal(self, record) -> str | None:
-        """Why ``record`` can't be reproduced here, or ``None``."""
-        from openinterpretability.reproduce import check_protocol, pinned_environment
-        from openinterpretability.reproduce_policy import preset_dictionary
-
-        model = record.submission.identifier.model_name
-        reason = self.model_refusal(model, pinned_environment(record)[0])
-        if reason is None and self.allowed_models and not preset_dictionary(record):
-            reason = f"its dictionary is not a preset's ({DICTIONARIES})"
-        if reason is None and not self.measurements_only:
-            reason = check_protocol(record)
-        return reason
-
-    def runner(self, record, *, scan: bool = False):
-        """The model to reproduce ``record``'s review with, or with ``scan``, its scan evidence.
-
-        The scan evidence is reproduced in the dtype the scan pins (#3801). A 16-bit review
-        is reproduced in float32 (``half_precision.reproduction_dtype``).
-        """
-        from openinterpretability.half_precision import reproduction_dtype
-        from openinterpretability.harness.units import attn_implementation
-        from openinterpretability.reproduce import pinned_environment, scan_dtype
-
-        model = record.submission.identifier.model_name
-        revision, pinned = pinned_environment(record)
-        dtype = scan_dtype(record) if scan else reproduction_dtype(pinned)
-        if dtype == "auto":
-            dtype = reproduction_dtype(pinned)
-        return self.load(model, revision, dtype, attn_implementation(record.submission.identifier))
-
-
-def _report(path: Path, status: str, problems, warnings, in_actions: bool) -> None:
-    """One record's result, as GitHub Actions annotations when running there."""
-    click.echo(f"{status}: {path}")
-    for message in problems:
-        click.echo(f"::error file={path}::{message}" if in_actions else f"  mismatch: {message}")
-    for message in warnings:
-        click.echo(f"::warning file={path}::{message}" if in_actions else f"  warning: {message}")
-
-
-def _step_summary(path: str, summary: str, results, unreached=(), signed=()) -> None:
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(f"### Reproduction\n\n{summary}\n\n")
-        for record, problems, _ in results:
-            fh.write(f"- {'❌' if problems else '✅'} `{record}`\n")
-            fh.writelines(f"  - {message}\n" for message in problems)
-        fh.writelines(f"- ✍️ `{record}` (signed, reproduction skipped)\n" for record in signed)
-        fh.writelines(f"- ⏭️ `{record}` (not reached)\n" for record in unreached)
-
-
 def _default_key() -> Path:
+    """Return the default SSH private key path for signing records."""
     from openinterpretability.signing import default_key
 
     return default_key()
@@ -399,6 +196,11 @@ def sign(records, key, allowed_signers):
     Writes <id>.json.sig next to each record; the record itself is not changed. The
     verdict still comes from the review protocol: a signature only says you vouch that
     the record is what it claims to be. Commit the .sig files with the records.
+
+    Args:
+        records: Record JSON paths to sign.
+        key: Private SSH key path for signing.
+        allowed_signers: Path to the ``allowed_signers`` file.
     """
     from openinterpretability.signing import (
         SignatureError,
@@ -453,6 +255,13 @@ def signatures(records, ref, allowed_signers, paths_only, wiki_dir):
     (SECURITY.md), use it to find the records signed in its exposure window. Then
     reproduce them: open-interpretability reproduce --include-signed \\
     $(open-interpretability signatures --paths-only).
+
+    Args:
+        records: Record paths to check, or empty for all registry records.
+        ref: Git ref whose history supplies signature landing timestamps.
+        allowed_signers: Path to the ``allowed_signers`` file.
+        paths_only: Print only untrusted record paths, one per line.
+        wiki_dir: Registry wiki directory.
     """
     from openinterpretability.signing import (
         SignatureError,
@@ -479,7 +288,11 @@ def signatures(records, ref, allowed_signers, paths_only, wiki_dir):
 
 
 def scan_corpora(paths) -> dict[str, list[str]]:
-    """Documents by the SHA-256 of their corpus file: the built-in corpus and ``paths``."""
+    """Documents by the SHA-256 of their corpus file: the built-in corpus and ``paths``.
+
+    Args:
+        paths: Extra corpus file paths to index alongside the built-in corpus.
+    """
     from openinterpretability.cli_evidence import read_corpus
 
     corpora = {}
@@ -487,14 +300,3 @@ def scan_corpora(paths) -> dict[str, list[str]]:
         texts, _, sha, _ = read_corpus(path)
         corpora[sha] = texts
     return corpora
-
-
-def _rebuild_hint(record, path: Path) -> str:
-    """How to get the corpus that ``record`` scanned, from its source or the committed table."""
-    from openinterpretability.corpus_rebuild import scanned_source
-
-    try:
-        scanned_source(record.submission)
-    except ValueError as error:
-        return f"Its corpus can't be rebuilt: {error}."
-    return f"Rebuild it with `open-interpretability corpus --same-as {path} --out <file>`."

@@ -3,11 +3,17 @@
 For each neuron record of the named models, measure every top example again on this
 machine. Measure in float32 with one CPU thread, in float32 with the default threads,
 and in float64. Report the largest |difference| over all tokens, in activation units, and the
-record's scale. The absolute floor of each model in
-``[tool.openinterpretability.reproduce_floor]`` is set from these numbers.
+record's scale. ``scripts/float32_floor_fit.py`` checks the float32 floor that
+``reproduce`` computes against these numbers (#8595).
 
     uv run python scripts/neuron_float32_floor.py \\
         --out docs/analyses/neuron-float32-floor.jsonl [RECORD ...]
+
+``--model`` measures that model's records of both poles in place of :data:`SELECTION`.
+``--per-layer N`` measures about N records of each layer and pole, evenly spaced (#8595).
+
+    uv run python scripts/neuron_float32_floor.py --model Qwen/Qwen2.5-0.5B --per-layer 3 \\
+        --out docs/analyses/float32-floor-records.jsonl
 """
 
 from __future__ import annotations
@@ -33,17 +39,52 @@ SELECTION = {
 }
 
 
-def neuron_records(wiki_dir: Path = DEFAULT_WIKI_DIR) -> list[Path]:
-    """The neuron records of :data:`SELECTION`, by path."""
+def neuron_records(
+    wiki_dir: Path = DEFAULT_WIKI_DIR,
+    selection: dict[str, tuple[str, ...]] | None = None,
+    per_layer: int | None = None,
+) -> list[Path]:
+    """The neuron records of ``selection`` (default :data:`SELECTION`), by path.
+
+    Args:
+        wiki_dir: The wiki that holds the records.
+        selection: Each model folder's poles to measure, or None for :data:`SELECTION`.
+        per_layer: About how many records of each layer and pole, evenly spaced in
+            path order; None for all of them.
+    """
     found = []
-    for model, poles in SELECTION.items():
+    for model, poles in (selection or SELECTION).items():
         for pole in poles:
-            found += experiments_dir(wiki_dir).glob(f"{model}/L*/N*-{pole}/*.json")
+            paths = sorted(experiments_dir(wiki_dir).glob(f"{model}/L*/N*-{pole}/*.json"))
+            by_layer: dict[str, list[Path]] = {}
+            for path in paths:
+                by_layer.setdefault(path.parents[1].name, []).append(path)
+            for layer in by_layer.values():
+                found += _every_nth(layer, per_layer)
     return sorted(found)
 
 
+def _every_nth(items: list[Path], n: int | None) -> list[Path]:
+    """About ``n`` of ``items``, evenly spaced from the first.
+
+    Args:
+        items: The items to choose from.
+        n: The number to choose, or None (or 0) for all of them.
+    """
+    if not n or n >= len(items):
+        return items
+    step = len(items) / n
+    return [items[int(i * step)] for i in range(n)]
+
+
 def _strengths(runner, record: AuditRecord, threads: int | None) -> list[torch.Tensor]:
-    """Each top example's per-token activations, measured as ``reproduce`` measures them."""
+    """Each top example's per-token activations, measured as ``reproduce`` measures them.
+
+    Args:
+        runner: The model runner that computes activations.
+        record: The neuron record whose top examples to measure.
+        threads: Number of CPU threads to use, or None to keep the current count.
+    """
     before = torch.get_num_threads()
     if threads:
         torch.set_num_threads(threads)
@@ -60,19 +101,34 @@ def _strengths(runner, record: AuditRecord, threads: int | None) -> list[torch.T
 
 
 def _largest(a: list[torch.Tensor], b: list[torch.Tensor]) -> float:
-    """The largest |a − b| over the tokens of all examples."""
+    """The largest |a − b| over the tokens of all examples.
+
+    Args:
+        a: First list of per-example activation tensors to compare.
+        b: Second list of per-example activation tensors to compare.
+    """
     return max((x[: len(y)] - y[: len(x)]).abs().max().item() for x, y in zip(a, b, strict=True))
 
 
 def _peak_move(record: AuditRecord, measured: list[torch.Tensor]) -> float:
-    """The largest |recorded peak − measured peak| over the top examples."""
+    """The largest |recorded peak − measured peak| over the top examples.
+
+    Args:
+        record: The neuron record holding the stored peak activations.
+        measured: Newly measured per-token activation tensors for each top example.
+    """
     skip = int(submission_unit(record.submission).skip_first)
     pairs = zip(record.submission.top_examples, measured, strict=True)
     return max(abs(ex.max_activation - v[skip:].max().item()) for ex, v in pairs)
 
 
 def measure(path: Path, runners: dict) -> dict:
-    """The largest moves of one record's top examples, in activation units."""
+    """The largest moves of one record's top examples, in activation units.
+
+    Args:
+        path: Path to the JSON audit record file to measure.
+        runners: Cache mapping model names to ``(float32, float64)`` runner pairs.
+    """
     record = AuditRecord.model_validate_json(path.read_text(encoding="utf-8"))
     sub = record.submission
     ident = sub.identifier
@@ -109,10 +165,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("records", nargs="*", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--model", action="append", default=[],
+        help="measure this model's records of both poles, in place of SELECTION",
+    )  # fmt: skip
+    parser.add_argument(
+        "--per-layer", type=int, help="measure about this many records of each layer and pole"
+    )
+    parser.add_argument("--append", action="store_true", help="add the rows to --out")
     args = parser.parse_args()
+    selection = {m.replace("/", "--"): ("positive", "negative") for m in args.model} or None
     runners: dict = {}
-    with args.out.open("w", encoding="utf-8") as out:
-        for path in args.records or neuron_records():
+    with args.out.open("a" if args.append else "w", encoding="utf-8") as out:
+        for path in args.records or neuron_records(selection=selection, per_layer=args.per_layer):
             row = measure(path, runners)
             out.write(json.dumps(row) + "\n")
             out.flush()

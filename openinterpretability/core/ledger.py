@@ -53,13 +53,23 @@ class DrawEntry(StrictModel):
 
 
 def ledger_path(wiki_dir: Path, entry: DrawEntry) -> Path:
-    """Where ``entry`` is stored: ``ledger/<YYYYMMDD>/<timestamp>-<seed>.json``."""
+    """Where ``entry`` is stored: ``ledger/<YYYYMMDD>/<timestamp>-<seed>.json``.
+
+    Args:
+        wiki_dir: Root wiki directory that holds ledger files.
+        entry: Draw ledger entry whose file path to build.
+    """
     stamp = entry.timestamp.strftime("%Y%m%dT%H%M%SZ")
     return ledger_dir(wiki_dir) / stamp[:8] / f"{stamp}-{entry.seed}.json"
 
 
 def write_entry(entry: DrawEntry, wiki_dir: Path) -> Path:
-    """Store ``entry`` (write-once: an existing file is left as it is)."""
+    """Store ``entry`` (write-once: an existing file is left as it is).
+
+    Args:
+        entry: Draw ledger entry to write to disk.
+        wiki_dir: Root wiki directory where ledger entries live.
+    """
     path = ledger_path(wiki_dir, entry)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -68,12 +78,20 @@ def write_entry(entry: DrawEntry, wiki_dir: Path) -> Path:
 
 
 def ledger_files(wiki_dir: Path) -> Iterator[Path]:
-    """Every ledger file under ``wiki_dir``, sorted by path; none without a ledger."""
+    """Every ledger file under ``wiki_dir``, sorted by path; none without a ledger.
+
+    Args:
+        wiki_dir: Root wiki directory to scan for ledger JSON files.
+    """
     yield from sorted(ledger_dir(wiki_dir).rglob("*.json"))
 
 
 def load_ledger(wiki_dir: Path) -> list[DrawEntry]:
-    """Every ledger entry, oldest first."""
+    """Every ledger entry, oldest first.
+
+    Args:
+        wiki_dir: Root wiki directory to load ledger entries from.
+    """
     entries = [DrawEntry.model_validate_json(p.read_text()) for p in ledger_files(wiki_dir)]
     return sorted(entries, key=lambda e: e.timestamp)
 
@@ -85,10 +103,20 @@ def resolve(entry: DrawEntry, records: list[Row], stopped: list[Row]) -> tuple[O
     """What became of ``entry``, and the status of its first matching record, if any.
 
     A random draw matches by its audit seed and model. Any draw also matches its slug at
-    or after its time. ``records`` and ``stopped`` hold (slug, random seed, time, status).
+    or after its time.
+
+    Args:
+        entry: Draw ledger entry to match against outcomes.
+        records: Audit record rows as ``(slug, random seed, time, status)``.
+        stopped: Stopped-draw rows as ``(slug, random seed, time, status)``.
     """
 
     def first_match(rows: list[Row]) -> Row | None:
+        """Return the earliest row in ``rows`` that matches ``entry``, or None.
+
+        Args:
+            rows: Candidate outcome rows to search.
+        """
         seed, prefix = entry.audit_seed, _model_slug(entry)
         hits = [
             row
@@ -98,6 +126,7 @@ def resolve(entry: DrawEntry, records: list[Row], stopped: list[Row]) -> tuple[O
         ]
         return min(hits, key=lambda row: row[2]) if hits else None
 
+    # Prefer a completed record over a stopped draw when both match the same draw.
     if (row := first_match(records)) is not None:
         return "record", row[3]
     if first_match(stopped) is not None:
@@ -110,6 +139,9 @@ def summary(resolved: list[tuple[DrawEntry, Outcome, str | None]]) -> dict[str, 
 
     The first share counts a draw with no outcome as not VERIFIED. The second leaves it
     out. So the two bracket the share that the dropped runs would have given.
+
+    Args:
+        resolved: Pairs of ``(entry, outcome, status)`` from :func:`resolve`.
     """
     explore = [(o, s) for e, o, s in resolved if e.kind == "explore"]
     finished = [s for o, s in explore if o == "record"]
@@ -126,6 +158,11 @@ def summary(resolved: list[tuple[DrawEntry, Outcome, str | None]]) -> dict[str, 
 
 
 def _model_slug(entry: DrawEntry) -> str:
+    """Return ``entry``'s model slug prefix with a trailing slash.
+
+    Args:
+        entry: Draw ledger entry whose model name to convert.
+    """
     from openinterpretability.core.identifiers import model_slug
 
     return model_slug(entry.model) + "/"

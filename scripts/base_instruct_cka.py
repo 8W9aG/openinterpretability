@@ -30,8 +30,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from default_on_poles import random_init_runner  # noqa: E402
-
+from openinterpretability.harness.random_init import random_init_runner  # noqa: E402
 from openinterpretability.interference.keep import (  # noqa: E402
     SAMPLE_TOKENS,
     layer_columns,

@@ -38,6 +38,15 @@ def test_a_paper_needs_a_status_and_a_citation(tmp_path):
     assert any("title" in p for p in papers.check(root))
 
 
+def test_a_paper_needs_its_licence(tmp_path):
+    root = _papers(tmp_path)
+    papers.new("p", "#12 (more seeds).", root)
+    cff = root / "p" / "CITATION.cff"
+    assert "\nlicense: CC-BY-4.0\n" in cff.read_text()  # the scaffold writes it (#9006)
+    cff.write_text(cff.read_text().replace("license: CC-BY-4.0\n", ""))
+    assert papers.check(root) == ["p: CITATION.cff license is None, not 'CC-BY-4.0'"]
+
+
 def test_a_published_paper_changes_only_by_addenda(tmp_path):
     root = _papers(tmp_path)
     papers.new("p", "#12 (more seeds).", root)

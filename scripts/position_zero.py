@@ -34,13 +34,24 @@ POLES = ("positive", "negative")
 
 
 def strengths(acts: torch.Tensor, pole: str) -> torch.Tensor:
-    """Pole strengths of signed activations."""
+    """Pole strengths of signed activations.
+
+    Args:
+        acts: Signed activation tensor.
+        pole: Pole sign to keep, ``"positive"`` or ``"negative"``.
+    """
     return acts.clamp(min=0) if pole == "positive" else (-acts).clamp(min=0)
 
 
 @torch.no_grad()
 def first_position(runner, layer: int, batch_size: int = 8192) -> torch.Tensor:
-    """``[vocab, width]``: the layer's activations at the first position, per token."""
+    """``[vocab, width]``: the layer's activations at the first position, per token.
+
+    Args:
+        runner: Loaded model runner that runs cached forward passes.
+        layer: Zero-based MLP layer index to read.
+        batch_size: Number of vocabulary tokens in each forward batch.
+    """
     tokenizer = runner.tokenizer
     special = set(tokenizer.all_special_ids or [])
     vocab = [i for i in range(len(tokenizer)) if i not in special]
@@ -56,6 +67,11 @@ def layer_rows(runner, pieces, layer: int) -> list[dict]:
     """Return the layer's rows, from two passes over ``pieces`` and one over the vocabulary.
 
     The first pass finds each pole's maxima. The second finds its shares above its line.
+
+    Args:
+        runner: Loaded model runner that runs cached forward passes.
+        pieces: Token windows to scan for activations.
+        layer: Zero-based MLP layer index to summarize.
     """
     width = runner.mlp_width(layer)
     top = _maxima(_counted(runner, pieces, layer), width)
@@ -88,6 +104,11 @@ def _counted(runner, pieces, layer: int):
     """Yield each batch's counted tokens: their activations ``[tokens, width]``.
 
     Also yields whether each is a piece's first token.
+
+    Args:
+        runner: Loaded model runner that runs cached forward passes.
+        pieces: Token windows to batch and run.
+        layer: Zero-based MLP layer index to read.
     """
     for batch in batches(runner, pieces, BATCH_TOKENS):
         _, cache = runner.run_with_cache(batch.encoded, [layer])
@@ -96,7 +117,12 @@ def _counted(runner, pieces, layer: int):
 
 
 def _maxima(counted, width: int) -> dict:
-    """(pole, "all" or "rest") -> each neuron's maximum, over all tokens or all but the first."""
+    """(pole, "all" or "rest") -> each neuron's maximum, over all tokens or all but the first.
+
+    Args:
+        counted: Iterable of ``(acts, first)`` pairs from ``_counted``.
+        width: Number of neurons in the MLP layer.
+    """
     top = {(p, w): torch.zeros(width) for p in POLES for w in ("all", "rest")}
     for acts, first in counted:
         for pole in POLES:
@@ -112,6 +138,12 @@ def _above_line(counted, width: int, scale: dict, floor: dict) -> tuple[dict, di
 
     Also returns the count of tokens counted at all. A floored neuron's first tokens are
     not counted.
+
+    Args:
+        counted: Iterable of ``(acts, first)`` pairs from ``_counted``.
+        width: Number of neurons in the MLP layer.
+        scale: Per-pole scale tensor for the threshold line.
+        floor: Per-pole boolean mask of neurons with a first-token floor.
     """
     above = {p: torch.zeros(width) for p in POLES}
     kept = {p: torch.zeros(width) for p in POLES}
@@ -133,7 +165,17 @@ def _above_line(counted, width: int, scale: dict, floor: dict) -> tuple[dict, di
 @click.option("--device", default="cpu", show_default=True)
 @click.option("--out", type=click.Path(path_type=Path), required=True)
 def main(model_name, corpus, window_tokens, max_tokens, sample_seed, device, out):
-    """Write each layer's pole rows."""
+    """Write each layer's pole rows.
+
+    Args:
+        model_name: Hugging Face model identifier or local path.
+        corpus: Path to the JSONL corpus file.
+        window_tokens: Maximum token length for each piece, or ``None``.
+        max_tokens: Maximum number of tokens to sample from the corpus.
+        sample_seed: Random seed for corpus token sampling.
+        device: Torch device name for model execution.
+        out: Output JSONL file path to append layer rows to.
+    """
     runner = _load(model_name, device, "float32", None, None)
     texts, *_ = read_corpus(corpus)
     texts, sample = sample_tokens(runner.tokenizer, texts, max_tokens, sample_seed)

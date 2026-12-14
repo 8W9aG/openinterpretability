@@ -58,11 +58,34 @@ def test_sample_windows_cuts_the_corpus_into_batches_of_whole_windows(tmp_path):
     assert [b.shape for b in batches] == [(4, keep.WINDOW), (1, keep.WINDOW)]
 
 
+@pytest.mark.parametrize(("scale", "sizes"), [("2", [2, 2, 1]), ("4", [1] * 5), ("8", [1] * 5)])
+def test_the_out_of_memory_scale_makes_the_batches_smaller(tmp_path, monkeypatch, scale, sizes):
+    # #13246: the retry after an out-of-memory error must cut smaller batches.
+    from openinterpretability.harness.device_helpers import BATCH_SCALE_ENV
+
+    monkeypatch.setenv(BATCH_SCALE_ENV, scale)
+    corpus = tmp_path / "corpus.jsonl"
+    lines = [json.dumps({"text": "a" * 400}) for _ in range(10)]
+    corpus.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    batches = keep.sample_windows(FakeTokenizer(), tokens=keep.WINDOW * 5 + 10, corpus=corpus)
+    assert [b.shape for b in batches] == [(n, keep.WINDOW) for n in sizes]
+
+
 def test_a_corpus_shorter_than_the_sample_gives_its_whole_windows(tmp_path):
     # #5909: 519 tokens and a sample of 2,048 used to keep all 519 and fail the reshape.
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text(json.dumps({"text": "a" * (keep.WINDOW + 7)}) + "\n", encoding="utf-8")
     batches = keep.sample_windows(FakeTokenizer(), tokens=keep.WINDOW * 4, corpus=corpus)
+    assert [b.shape for b in batches] == [(1, keep.WINDOW)]
+
+
+def test_sample_windows_reads_corpus_jsonl_and_stops_at_the_sample(tmp_path, monkeypatch):
+    # The default corpus is corpus.jsonl in the working directory. The read stops once it
+    # holds the sample, so a later line, even one that is not JSON, is never read.
+    monkeypatch.chdir(tmp_path)
+    text = json.dumps({"text": "a" * keep.WINDOW})
+    (tmp_path / "corpus.jsonl").write_text(text + "\nnot json\n", encoding="utf-8")
+    batches = keep.sample_windows(FakeTokenizer(), tokens=keep.WINDOW)
     assert [b.shape for b in batches] == [(1, keep.WINDOW)]
 
 
@@ -120,3 +143,11 @@ def test_readings_in_the_chat_template_report_both_gates(record):
     assert set(out) == {"specificity", "sensitivity", "balanced_accuracy", "passes", "failed"}
     assert out["passes"] == (out["failed"] == [])
     assert set(out["failed"]) <= set(keep.GATES)
+
+
+def test_wilson_interval_bounds_and_zero_trials():
+    assert keep.wilson(0, 0) == [0.0, 1.0]
+    lo, hi = keep.wilson(3, 10)
+    assert lo == pytest.approx(0.1078, abs=1e-4)
+    assert hi == pytest.approx(0.6032, abs=1e-4)
+    assert 0 < lo < 0.3 < hi < 1

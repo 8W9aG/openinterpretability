@@ -36,6 +36,10 @@ class Provider:
     proxy_config: str = ""
     proxy_port: int = 0
     reported_model: str = ""
+    api: str = "anthropic"
+    max_tokens: int = 0
+    reasoning_effort: str = ""
+    check_effort: str = ""  # ``output_config.effort`` for the reviewer's token check (#12843)
     env: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -56,7 +60,11 @@ def profiles() -> dict[str, Provider]:
 
 
 def load(name: str) -> Provider:
-    """The profile called ``name``; a ValueError names the known ones."""
+    """The profile called ``name``; a ValueError names the known ones.
+
+    Args:
+        name: Provider profile name defined in ``providers.toml``.
+    """
     known = profiles()
     if name not in known:
         raise ValueError(f"unknown provider {name!r}; known: {', '.join(sorted(known))}")
@@ -195,7 +203,13 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
     """The environment for Claude Code to drive with ``provider``.
 
     A ValueError says where to put the key when a provider needs one and has none.
+
+    Args:
+        provider: Provider profile supplying endpoint, model names, and credentials.
+        base: Optional starting environment mapping. Defaults to ``os.environ``.
     """
+    if provider.api != "anthropic":
+        raise ValueError(f"{provider.name} answers plain API calls only, not Claude Code")
     env = dict(os.environ if base is None else base)
     secret = key(provider)
     if secret is None and provider.key_required:
@@ -204,13 +218,16 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
             where += f" or the keychain entry {provider.key_keychain!r}"
         raise ValueError(f"no API key for {provider.name}: set {where}")
     small = provider.small_model or provider.model
+    # Set the model names for each profile, also for a profile with no endpoint. Without
+    # them, a subagent uses the model in its frontmatter, for example `sonnet`, and the
+    # record names a model that did not answer (#13183).
+    env["ANTHROPIC_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = small
+    env["CLAUDE_CODE_SUBAGENT_MODEL"] = small
     if provider.base_url:
         env["ANTHROPIC_BASE_URL"] = provider.base_url
-        env["ANTHROPIC_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = small
-        env["CLAUDE_CODE_SUBAGENT_MODEL"] = small
         # A LiteLLM proxy with no master key accepts any token. The proxy itself reads
         # the provider's key from key_env.
         env["ANTHROPIC_AUTH_TOKEN"] = "sk-local-proxy" if provider.proxy_config else secret
@@ -225,7 +242,12 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
 
 
 def litellm_env(provider: Provider, base: dict[str, str] | None = None) -> dict[str, str]:
-    """The environment for LiteLLM calls to ``provider``: its key under ``key_env``."""
+    """The environment for LiteLLM calls to ``provider``: its key under ``key_env``.
+
+    Args:
+        provider: Provider profile whose API key environment variable is populated.
+        base: Optional starting environment mapping. Defaults to ``os.environ``.
+    """
     env = dict(os.environ if base is None else base)
     if (secret := key(provider)) is not None:
         env[provider.key_env] = secret
@@ -233,14 +255,25 @@ def litellm_env(provider: Provider, base: dict[str, str] | None = None) -> dict[
 
 
 def _listening(port: int) -> bool:
-    """True when something accepts connections on 127.0.0.1:``port``."""
+    """True when something accepts connections on 127.0.0.1:``port``.
+
+    Args:
+        port: Local TCP port number to probe on loopback.
+    """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.settimeout(0.5)
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
 def start_proxy(provider: Provider, env: dict[str, str], log: Path, wait_s: float = 8.0) -> None:
-    """Start the provider's LiteLLM proxy unless it already listens. Raise if it doesn't start."""
+    """Start the provider's LiteLLM proxy unless it already listens. Raise if it doesn't start.
+
+    Args:
+        provider: Provider profile naming the proxy config file and port.
+        env: Environment mapping passed to the spawned ``litellm`` process.
+        log: File path where proxy standard output and standard error append.
+        wait_s: Maximum seconds to wait for the proxy port to start listening.
+    """
     if not provider.proxy_config or _listening(provider.proxy_port):
         return
     config = Path(provider.proxy_config).expanduser()
@@ -268,6 +301,10 @@ def annotate(session: Path, provider: Provider) -> None:
     Claude Code prices every model as an Anthropic one, so for any other provider the
     session's dollar cost is wrong. It is kept as ``claude_code_cost_usd`` and the cost
     becomes unpriced (None), which ``open-interpretability costs`` reports as such.
+
+    Args:
+        session: Path to the JSON session file written by Claude Code.
+        provider: Provider profile that drove the session.
     """
     try:
         data = json.loads(session.read_bytes())

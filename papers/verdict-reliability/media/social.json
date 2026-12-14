@@ -1,0 +1,17 @@
+{
+ "source": "media/ladder.svg",
+ "sha256": "47db9754493f8b62193da5b95f145ac9ee5fafc5dff4583a7f7b40b16200866e",
+ "files": [
+  "social.mp4",
+  "social.png"
+ ],
+ "figures": {
+  "ladder": {
+   "sha256": "47db9754493f8b62193da5b95f145ac9ee5fafc5dff4583a7f7b40b16200866e",
+   "files": [
+    "social-ladder.mp4",
+    "social-ladder.png"
+   ]
+  }
+ }
+}

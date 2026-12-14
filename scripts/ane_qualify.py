@@ -54,7 +54,14 @@ CPU_BATCHES = 10  # batches that time the CPU fallback
 
 
 def scan_both(ane: AneScan, runner, pieces, layer: int) -> dict:
-    """Each piece's peak for each neuron and pole, on both backends, and correlation sums."""
+    """Each piece's peak for each neuron and pole, on both backends, and correlation sums.
+
+    Args:
+        ane: ANE scan backend holding compiled chunks.
+        runner: Model runner used for fp32 reference activations.
+        pieces: Tokenized document pieces to scan.
+        layer: Zero-based index of the target layer.
+    """
     n, width = len(pieces), runner.mlp_width(layer)
     blank = lambda: torch.full((n, width), -torch.inf)  # noqa: E731
     peaks = {(b, p): blank() for b in ("ane", "fp32") for p in (1, -1)}
@@ -86,7 +93,12 @@ def scan_both(ane: AneScan, runner, pieces, layer: int) -> dict:
 
 
 def top20_share(exact: torch.Tensor, ane: torch.Tensor) -> float:
-    """Share of neurons whose rescored top-20 values match exact's, within the tolerance."""
+    """Share of neurons whose rescored top-20 values match exact's, within the tolerance.
+
+    Args:
+        exact: Reference fp32 peak values across pieces and neurons.
+        ane: ANE peak values across pieces and neurons.
+    """
     order = ane.argsort(dim=0, descending=True)
     rank = torch.empty_like(order)
     rank.scatter_(0, order, torch.arange(len(ane)).unsqueeze(1).expand_as(order))
@@ -101,7 +113,11 @@ def top20_share(exact: torch.Tensor, ane: torch.Tensor) -> float:
 
 
 def pearson(sums: torch.Tensor) -> torch.Tensor:
-    """Per-neuron Pearson correlation of the ANE's activations with fp32's."""
+    """Per-neuron Pearson correlation of the ANE's activations with fp32's.
+
+    Args:
+        sums: Accumulated token counts and sum terms with shape ``[6, width]``.
+    """
     n, sx, sy, sxx, syy, sxy = sums
     return (n * sxy - sx * sy) / ((n * sxx - sx * sx).sqrt() * (n * syy - sy * sy).sqrt())
 
@@ -111,6 +127,10 @@ def ane_ops(ane: AneScan, layer: int) -> float:
 
     It checks the shortest and the longest shape that the scan used, where Core ML's
     choices differ most. Checking every shape makes Core ML compile each one again.
+
+    Args:
+        ane: ANE scan backend holding compiled model paths.
+        layer: Zero-based index of the target layer.
     """
     import coremltools as ct
     from coremltools.models.compute_plan import MLComputePlan
@@ -131,7 +151,13 @@ def ane_ops(ane: AneScan, layer: int) -> float:
 
 
 def cpu_seconds_per_batch(model_name: str, pieces, layer: int) -> float:
-    """Seconds per scan batch of the fp32 pass on the CPU, over :data:`CPU_BATCHES`."""
+    """Seconds per scan batch of the fp32 pass on the CPU, over :data:`CPU_BATCHES`.
+
+    Args:
+        model_name: Hugging Face model identifier or local path.
+        pieces: Tokenized document pieces to scan.
+        layer: Zero-based index of the target layer.
+    """
     runner = _load_runner(model_name, "cpu", "float32")
     seconds, count = 0.0, 0
     for batch in batches(runner, pieces, BATCH_TOKENS):
@@ -145,7 +171,15 @@ def cpu_seconds_per_batch(model_name: str, pieces, layer: int) -> float:
 
 
 def qualify_layer(ane: AneScan, runner, model_name: str, pieces, layer: int) -> dict:
-    """The four checks for one layer, and whether it passes them."""
+    """The four checks for one layer, and whether it passes them.
+
+    Args:
+        ane: ANE scan backend.
+        runner: Model runner on MPS in fp32.
+        model_name: Hugging Face model identifier or local path.
+        pieces: Tokenized document pieces to scan.
+        layer: Zero-based index of the target layer.
+    """
     lengths = [int(m.sum()) for b in batches(runner, pieces, BATCH_TOKENS) for m in b.mask]
     if reason := ane.prepare(lengths, layer, BATCH_TOKENS):
         return {"model": model_name, "layer": layer, "passed": False, "reason": reason}

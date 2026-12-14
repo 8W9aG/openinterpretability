@@ -40,9 +40,13 @@ from openinterpretability.builder.hrefs import (  # noqa: F401  (re-exported: pa
     neuron_href,
     unit_href,
 )
-from openinterpretability.builder.significance import significance
 from openinterpretability.builder.standing import native_standings, pole_standing
-from openinterpretability.builder.wiki import experiment_id
+from openinterpretability.builder.tree_helpers import (
+    KNOWN_MLP_WIDTHS,
+    _add_experiment,
+    _link_revisions,
+    _mark_reuse,
+)
 from openinterpretability.core.errata import Erratum, apply_errata, covering, record_ref
 from openinterpretability.core.schemas import AuditRecord
 
@@ -300,18 +304,13 @@ class ModelNode:
         return [counts.get(i, 0) for i in range(self.n_layers)]
 
 
-# MLP width of models whose early records predate ``model_mlp_width``. Records are
-# write-once, so the width can't be backfilled into them; a width on any record wins.
-KNOWN_MLP_WIDTHS = {
-    "Qwen/Qwen2.5-0.5B": 4864,
-    "Qwen/Qwen2.5-1.5B": 8960,
-}
-
-
 def mlp_widths(records: Iterable[AuditRecord]) -> dict[str, int]:
     """Return the neurons per MLP layer of each model, for records that do not give a width.
 
     A width on any record of the model wins over ``KNOWN_MLP_WIDTHS``.
+
+    Args:
+        records: Audit records whose recorded MLP widths override fallback widths.
     """
     widths = dict(KNOWN_MLP_WIDTHS)
     for r in records:
@@ -325,6 +324,9 @@ def experiment_order(e: Experiment) -> tuple:
 
     On ties, independent evidence comes before re-measurements, then newest first, then
     a fixed order.
+
+    Args:
+        e: Experiment node to compute a sort key for.
     """
     return (
         -e.sig.conclusiveness,
@@ -346,9 +348,13 @@ def build_tree(
     Each experiment lists the ``errata`` that cover its record
     (:mod:`openinterpretability.core.errata`), and holds the record with their edits applied.
     ``errata`` has no default, so that no caller can leave them out by mistake: pass
-    ``load_errata(wiki_dir)``, or ``[]`` in a test. Its ``user`` is the proposer's recorded
-    contributor, else the record's entry in ``users`` (:func:`.users.load_users`). ``claims``
-    gives the claim of each slim record by ``id()``, from its full submission (builder/slim.py).
+    ``load_errata(wiki_dir)``, or ``[]`` in a test.
+
+    Args:
+        records: Audit records to group; unreviewed records are skipped.
+        errata: Errata entries applied to matching records.
+        users: Fallback GitHub handles by record ref when a record has no contributor.
+        claims: Precomputed claim hashes keyed by ``id(record)`` for slim or cached records.
     """
     reviewed = [r for r in records if r.verdict is not None]
     latest: dict[str, AuditRecord] = {}
@@ -391,81 +397,11 @@ def claim_of(r: AuditRecord) -> str:
     """Return the hash that identifies ``r``'s hypothesis: its submission without provenance.
 
     Re-reviews of one submission share everything but provenance, so they share a claim.
+
+    Args:
+        r: Audit record whose submission is hashed.
     """
     return hashlib.sha256(r.submission.model_dump_json(exclude={"provenance"}).encode()).hexdigest()
-
-
-def _add_experiment(
-    models: dict, units: dict, r: AuditRecord, is_latest: bool, widths: dict[str, int],
-    claim: str | None = None,
-) -> Experiment:  # fmt: skip
-    """File ``r`` under its unit, creating the model and unit nodes on first sight.
-
-    ``claim`` is ``r``'s claim when the caller knows it, so that it isn't hashed again.
-    """
-    ident = r.submission.identifier
-    mslug = ident.model_slug
-    n_layers = ident.layer + 1
-    if r.submission.model_num_layers:
-        n_layers = max(n_layers, r.submission.model_num_layers)
-    model = models.get(ident.model_name)
-    if model is None:
-        model = models[ident.model_name] = ModelNode(
-            ident.model_name,
-            mslug,
-            n_layers,
-            model_href(mslug),
-            widths.get(ident.model_name),
-        )
-    else:
-        model.n_layers = max(model.n_layers, n_layers)
-    dictionary = getattr(ident, "dictionary", None)
-    sid = getattr(ident, "superposition_id", None)
-    order = list(SIDES).index(ident.kind)
-    key = (ident.model_name, ident.layer, order, dictionary or sid, ident.index)
-    if key not in units:
-        units[key] = UnitNode(
-            ident.model_name,
-            ident.layer,
-            ident.index,
-            unit_href(ident),
-            ident.kind,
-            dictionary=dictionary,
-            superposition_id=sid,
-        )
-    experiment = Experiment(
-        r,
-        significance(r),
-        experiment_id(r),
-        is_latest,
-        claim=claim if claim is not None else claim_of(r),
-    )
-    units[key].experiments.append(experiment)
-    return experiment
-
-
-def _mark_reuse(experiments: list[Experiment]) -> None:
-    first: dict[tuple, str] = {}
-    for e in sorted(experiments, key=lambda e: e.record.verdict.timestamp):
-        probes = frozenset(
-            (r.prompt, r.expected_active)
-            for r in e.record.verdict.adversarial_test_results
-            if r.kind in ("hard_negative", "positive_holdout")
-        )
-        key = (e.side, probes)
-        if probes and key in first:
-            e.reuses = first[key]
-        else:
-            first.setdefault(key, e.id)
-
-
-def _link_revisions(experiments: list[Experiment]) -> None:
-    by_key = {(e.side, e.id): e for e in experiments}
-    for e in sorted(experiments, key=lambda e: e.record.verdict.timestamp):
-        target = by_key.get((e.side, e.record.submission.supersedes))
-        if target is not None:
-            e.revises = target
-            target.revised_by.append(e)
 
 
 def false_discovery(models: Sequence[ModelNode]) -> dict:
@@ -477,6 +413,9 @@ def false_discovery(models: Sequence[ModelNode]) -> dict:
     Each claim is false with probability 1 − P(useful). So the expected number of false
     claims is their sum. The estimated false discovery rate is that sum over the number
     of claims.
+
+    Args:
+        models: Model nodes whose native VERIFIED standings are aggregated.
     """
     from openinterpretability.core.stats import expected_false_discoveries
 

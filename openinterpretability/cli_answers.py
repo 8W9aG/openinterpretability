@@ -28,6 +28,11 @@ def answers_group() -> None:
 
 
 def _read_claim(path: Path):
+    """Load and validate an ``AnswerClaim`` from ``path``.
+
+    Args:
+        path: Path to the JSON claim file.
+    """
     from openinterpretability.core.answer_records import AnswerClaim
 
     return AnswerClaim.model_validate_json(path.read_text(encoding="utf-8"))
@@ -42,7 +47,17 @@ def _read_claim(path: Path):
               help="Default: answer-<prompt id> in the exchange folder.")  # fmt: skip
 @wiki_dir_option()
 def propose_prompt_command(prompt, model_name, position, answer, out_dir, wiki_dir) -> None:
-    """Write the proposer's prompt for the next answer claim on PROMPT."""
+    """Write the proposer's prompt for the next answer claim on PROMPT.
+
+    \f
+    Args:
+        prompt: Input prompt text to explain.
+        model_name: Hugging Face model ID.
+        position: Token position index of the target answer.
+        answer: Expected answer token, or None to use the newest explanation's answer.
+        out_dir: Output folder for the prompt and claim files, or None for default.
+        wiki_dir: Registry root directory.
+    """
     from openinterpretability.answer_prompts import proposer_prompt
     from openinterpretability.core.answer_records import (
         MAX_ATTEMPTS,
@@ -76,7 +91,12 @@ def propose_prompt_command(prompt, model_name, position, answer, out_dir, wiki_d
 @answers_group.command(name="check")
 @click.option("--claim", "claim_file", required=True, type=click.Path(exists=True, path_type=Path))
 def check_command(claim_file: Path) -> None:
-    """Check a claim's token counts and unit labels, with the model's tokenizer only."""
+    """Check a claim's token counts and unit labels, with the model's tokenizer only.
+
+    \f
+    Args:
+        claim_file: Path to the JSON claim file to check.
+    """
     from transformers import AutoTokenizer
 
     from openinterpretability.answer_review import check_claim
@@ -96,7 +116,13 @@ def check_command(claim_file: Path) -> None:
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), default=None,
               help="Default: reviewer-<attempt>.prompt.md beside the claim.")  # fmt: skip
 def review_prompt_command(claim_file: Path, out: Path | None) -> None:
-    """Write the reviewer's prompt for a claim. It shows the claim, and no measure."""
+    """Write the reviewer's prompt for a claim. It shows the claim, and no measure.
+
+    \f
+    Args:
+        claim_file: Path to the JSON claim file to review.
+        out: Destination file path for the prompt, or None for the default path.
+    """
     from openinterpretability.answer_prompts import reviewer_prompt
 
     claim = _read_claim(claim_file)
@@ -126,6 +152,19 @@ def review_command(claim_file, probes_file, corpus, mean_tokens, seed, patch_ref
 
     With ``--patch``, it measures the claim on the patched model (#5229). The record then
     goes to ``--evidence-out`` as the fix's evidence, not to the registry.
+
+    \f
+    Args:
+        claim_file: Path to the JSON claim file.
+        probes_file: Path to the JSON probes file from the reviewer.
+        corpus: Path to the JSONL corpus file used for unit means and null sets.
+        mean_tokens: Number of corpus tokens used to compute each unit's mean.
+        seed: Random seed for matched null sets, or None to draw a fresh seed.
+        patch_ref: Optional patch reference to apply to the model before measuring.
+        evidence_out: Output path for the record when measuring a patched model.
+        wiki_dir: Registry root directory.
+        device: Target device name or ``auto``.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
     """
     from openinterpretability.answer_review import review
     from openinterpretability.core.answer_records import (
@@ -174,6 +213,15 @@ def remeasure_command(record_file, corpus, mean_tokens, wiki_dir, device, dtype)
     Records are write-once, so the new one names the old one in ``remeasures``. It holds
     the route's reading on every prompt, which records before #4917 lack. It is not an
     attempt: the claim and the probes are the same.
+
+    \f
+    Args:
+        record_file: Path to the existing answer record JSON file.
+        corpus: Path to the JSONL corpus file used for unit means and null sets.
+        mean_tokens: Number of corpus tokens used to compute each unit's mean.
+        wiki_dir: Registry root directory.
+        device: Target device name or ``auto``.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
     """
     from openinterpretability.answer_review import review
     from openinterpretability.core.answer_records import AnswerRecord, record_path
@@ -208,6 +256,15 @@ def space_command(model_name, corpus, points, seed, device, dtype):
 
     It writes data/embedding-space/<model slug>.json. Re-measure an answer record
     (`answers remeasure`) to place its prompts in the space.
+
+    \f
+    Args:
+        model_name: Hugging Face model ID.
+        corpus: Path to the JSONL corpus file to sample states from.
+        points: Number of corpus token positions to project into 3D space.
+        seed: Random seed for sampling corpus token positions.
+        device: Target device name or ``auto``.
+        dtype: Weight precision mode such as ``float32`` or ``auto``.
     """
     import hashlib
 
