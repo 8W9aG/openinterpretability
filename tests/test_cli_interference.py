@@ -11,6 +11,7 @@ from click.testing import CliRunner
 from openinterpretability import cli_interference
 from openinterpretability import explain as ex
 from openinterpretability.cli import cli
+from openinterpretability.harness import memory
 from openinterpretability.interference import keep
 from openinterpretability.patches.schema import Op, Patch
 from openinterpretability.patches.tensors import put_tensor
@@ -99,3 +100,40 @@ def test_a_patch_is_read_against_a_random_patch_and_its_summary_is_the_evidence(
     assert json.loads(evidence.read_text()) == rows[0] == json.loads(result.stdout)
     edited = [r for r in rows if r["table"] == "footprint" and r["edited"]]
     assert [(r["layer"], r["neuron"]) for r in edited] == [(1, 3)]
+
+
+def _args(tmp_path, corpus, *extra):
+    out, wiki = str(tmp_path / "rows.jsonl"), str(tmp_path / "wiki")
+    return ["interference", "--model", MODEL, *extra, "--out", out, "--corpus", str(corpus),
+            "--tokens", "32", "--wiki-dir", wiki]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("streams", "option", "loads"),
+    [(MODEL, "--model", [MODEL]), ("other/model", "--changed", [MODEL, "other/model"])],
+)
+def test_changed_refuses_a_streamed_model_and_says_why(
+    tmp_path, monkeypatch, corpus, streams, option, loads
+):
+    runners = {MODEL: _runner(0), "other/model": _runner(1)}
+    loaded = _loads(monkeypatch, **runners)
+    monkeypatch.setattr(memory, "is_streamed", lambda model: model is runners[streams].model)
+    result = CliRunner().invoke(cli, _args(tmp_path, corpus, "--changed", "other/model"))
+    assert result.exit_code == 2  # a usage error, not NotImplementedError from a meta tensor
+    assert f"the {option} model streams from disk" in result.output
+    assert "--memory normal" in result.output
+    assert loaded == loads  # a streamed base stops before the second model loads
+    assert not (tmp_path / "rows.jsonl").exists()
+
+
+def test_patch_is_not_refused_for_a_streamed_base(tmp_path, monkeypatch, corpus):
+    _loads(monkeypatch, **{MODEL: _runner(0)})
+    monkeypatch.setattr(memory, "is_streamed", lambda model: True)
+    torch.manual_seed(2)
+    params = {"axis": "col", "index": [3], "values": put_tensor(torch.randn(32, 1))}
+    op = Op(op_id="w", type="sparse_add", targets=["blocks.1.mlp.W_out"], params=params)
+    draft = tmp_path / "draft.json"
+    draft.write_text(Patch(base=BASE, ops=[op]).model_dump_json())
+    evidence = ["--evidence-out", str(tmp_path / "keep.json")]
+    result = CliRunner().invoke(cli, _args(tmp_path, corpus, "--patch", str(draft), *evidence))
+    assert result.exit_code == 0, result.output
