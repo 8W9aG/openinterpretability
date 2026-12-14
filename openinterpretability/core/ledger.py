@@ -45,7 +45,20 @@ class DrawEntry(StrictModel):
 
     @property
     def audit_seed(self) -> int | None:
-        """The ``--seed`` that a random draw's audit passes, if any."""
+        """The ``--seed`` that a random draw's audit passes, if any.
+
+        Examples:
+            >>> from datetime import UTC
+            >>> e = DrawEntry(
+            ...     timestamp=datetime(2026, 1, 2, tzinfo=UTC),
+            ...     seed=7,
+            ...     kind="explore",
+            ...     model="org/m",
+            ...     audit="--random --seed 42",
+            ... )
+            >>> e.audit_seed
+            42
+        """
         options = (self.audit or "").split()
         if "--random" in options and "--seed" in options:
             return int(options[options.index("--seed") + 1])
@@ -58,6 +71,20 @@ def ledger_path(wiki_dir: Path, entry: DrawEntry) -> Path:
     Args:
         wiki_dir: Root wiki directory that holds ledger files.
         entry: Draw ledger entry whose file path to build.
+
+    Returns:
+        Target JSON path for ``entry`` under ``wiki_dir``.
+
+    Examples:
+        >>> from datetime import UTC
+        >>> e = DrawEntry(
+        ...     timestamp=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        ...     seed=7,
+        ...     kind="explore",
+        ...     model="org/m",
+        ... )
+        >>> ledger_path(Path("root"), e).as_posix()
+        'root/ledger/20260102/20260102T030405Z-7.json'
     """
     stamp = entry.timestamp.strftime("%Y%m%dT%H%M%SZ")
     return ledger_dir(wiki_dir) / stamp[:8] / f"{stamp}-{entry.seed}.json"
@@ -69,6 +96,22 @@ def write_entry(entry: DrawEntry, wiki_dir: Path) -> Path:
     Args:
         entry: Draw ledger entry to write to disk.
         wiki_dir: Root wiki directory where ledger entries live.
+
+    Returns:
+        Path to the stored ledger JSON file.
+
+    Examples:
+        >>> import tempfile
+        >>> from datetime import UTC
+        >>> e = DrawEntry(
+        ...     timestamp=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
+        ...     seed=7,
+        ...     kind="explore",
+        ...     model="org/m",
+        ... )
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     write_entry(e, Path(tmp)).exists()
+        True
     """
     path = ledger_path(wiki_dir, entry)
     if not path.exists():
@@ -82,6 +125,15 @@ def ledger_files(wiki_dir: Path) -> Iterator[Path]:
 
     Args:
         wiki_dir: Root wiki directory to scan for ledger JSON files.
+
+    Yields:
+        Sorted paths of ledger JSON files under ``wiki_dir``.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     list(ledger_files(Path(tmp)))
+        []
     """
     yield from sorted(ledger_dir(wiki_dir).rglob("*.json"))
 
@@ -91,6 +143,15 @@ def load_ledger(wiki_dir: Path) -> list[DrawEntry]:
 
     Args:
         wiki_dir: Root wiki directory to load ledger entries from.
+
+    Returns:
+        All :class:`DrawEntry` records under ``wiki_dir``, oldest first.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     load_ledger(Path(tmp))
+        []
     """
     entries = [DrawEntry.model_validate_json(p.read_text()) for p in ledger_files(wiki_dir)]
     return sorted(entries, key=lambda e: e.timestamp)
@@ -109,6 +170,16 @@ def resolve(entry: DrawEntry, records: list[Row], stopped: list[Row]) -> tuple[O
         entry: Draw ledger entry to match against outcomes.
         records: Audit record rows as ``(slug, random seed, time, status)``.
         stopped: Stopped-draw rows as ``(slug, random seed, time, status)``.
+
+    Returns:
+        An ``(outcome, status)`` pair where ``status`` is set only for ``"record"``.
+
+    Examples:
+        >>> from datetime import UTC
+        >>> t = datetime(2026, 1, 2, tzinfo=UTC)
+        >>> e = DrawEntry(timestamp=t, seed=1, kind="explore", model="org/m", slug="org--m/L0/N1+")
+        >>> resolve(e, [("org--m/L0/N1+", None, t, "VERIFIED")], [])
+        ('record', 'VERIFIED')
     """
 
     def first_match(rows: list[Row]) -> Row | None:
@@ -142,6 +213,18 @@ def summary(resolved: list[tuple[DrawEntry, Outcome, str | None]]) -> dict[str, 
 
     Args:
         resolved: Pairs of ``(entry, outcome, status)`` from :func:`resolve`.
+
+    Returns:
+        Summary dictionary with outcome counts, explore counts, and VERIFIED shares.
+
+    Examples:
+        >>> from datetime import UTC
+        >>> e = DrawEntry(
+        ...     timestamp=datetime(2026, 1, 2, tzinfo=UTC), seed=1, kind="explore", model="org/m"
+        ... )
+        >>> s = summary([(e, "record", "VERIFIED")])
+        >>> (s["entries"], s["verified_share_of_all_explore"])
+        (1, 1.0)
     """
     explore = [(o, s) for e, o, s in resolved if e.kind == "explore"]
     finished = [s for o, s in explore if o == "record"]
