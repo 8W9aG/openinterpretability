@@ -79,6 +79,9 @@ def effect_task(slug: str, effect: str, samples: SteeringSamples, seed: int) -> 
         samples: The steering samples to judge.
         seed: The seed of the shuffle.
 
+    Returns:
+        The task. Its texts are in shuffled order, and each holds its conditions.
+
     Example:
         >>> from openinterpretability.core.steering import SteeringSample as S
         >>> s = SteeringSamples(clamp_unit=1.0, multiples=[1.0], max_new_tokens=2,
@@ -89,10 +92,8 @@ def effect_task(slug: str, effect: str, samples: SteeringSamples, seed: int) -> 
     """
     texts: dict[tuple[str, str], EffectText] = {}
     for prompt, condition, continuation in _conditions(samples):
-        text = texts.setdefault(
-            (prompt, continuation), EffectText(prompt=prompt, continuation=continuation, conditions=[])
-        )
-        text.conditions.append(condition)
+        new = EffectText(prompt=prompt, continuation=continuation, conditions=[])
+        texts.setdefault((prompt, continuation), new).conditions.append(condition)
     ordered = list(texts.values())
     random.Random(seed).shuffle(ordered)
     return SteeringEffectTask(
@@ -110,6 +111,9 @@ def judge_texts(task: SteeringEffectTask) -> list[tuple[str, str]]:
 
     Args:
         task: The blinded task.
+
+    Returns:
+        One pair per distinct text.
     """
     return [(t.prompt, t.continuation) for t in task.texts]
 
@@ -137,18 +141,17 @@ def concept_rate(
         answer: The numbers of the texts that the judge named.
         judge_model: The model that answered, to record.
 
-    Raises:
-        ValueError: ``answer`` names a text that the task does not have.
+    Returns:
+        The rates, with ``None`` for a condition that has no texts. ``answered`` raises
+        ``ValueError`` when ``answer`` names a text that the task does not have.
     """
     shown = answered(answer.shown, len(task.texts), "steering-effect")
+    # A text that two conditions share counts once for each of them.
     by_condition: dict[str, list[bool]] = {}
     for text, yes in zip(task.texts, shown, strict=True):
         for condition in text.conditions:
             by_condition.setdefault(condition, []).append(yes)
-
-    def rate(condition: str) -> float | None:
-        return _rate(by_condition.get(condition, []))
-
+    rate = {condition: _rate(answers) for condition, answers in by_condition.items()}.get
     n = range(len(task.multiples))
     return SteeringConceptRate(
         judge_model=judge_model,

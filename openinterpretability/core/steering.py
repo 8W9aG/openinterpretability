@@ -297,6 +297,7 @@ class SteeringSamples(StrictModel):
             ):
                 if len(scores) != n:
                     raise ValueError(f"{len(scores)} {name} fluencies for {n} multiples")
+        # The fluency and the concept rate give one value per multiple, as the texts do.
         if self.concept_rate is not None:
             for name, rates in (
                 ("clamped", self.concept_rate.clamped),

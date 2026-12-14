@@ -104,9 +104,7 @@ def test_the_task_holds_each_distinct_text_once_and_hides_the_conditions():
 
 
 def test_the_seed_sets_the_order():
-    orders = {
-        tuple(judge_texts(effect_task("u", EFFECT, samples(), seed))) for seed in range(6)
-    }
+    orders = {tuple(judge_texts(effect_task("u", EFFECT, samples(), seed))) for seed in range(6)}
     assert len(orders) > 1
     assert effect_task("u", EFFECT, samples(), 3) == effect_task("u", EFFECT, samples(), 3)
 

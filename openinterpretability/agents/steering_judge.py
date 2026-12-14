@@ -58,6 +58,9 @@ class SteeringJudge(LLMAgent):
             effect: The claimed output effect, applied literally.
             texts: ``(prompt, continuation)`` pairs, shown in numbered order.
 
+        Returns:
+            The task text, with the effect and the texts each in a fence.
+
         Example:
             >>> p = SteeringJudge.prompt("Writes French.", [("The", " chat")])
             >>> "1. The → chat" in p
@@ -76,5 +79,8 @@ class SteeringJudge(LLMAgent):
         Args:
             effect: The claimed output effect.
             texts: ``(prompt, continuation)`` pairs.
+
+        Returns:
+            The numbers of the texts that the judge names.
         """
         return self.structured(EffectAnswer, self.prompt(effect, texts))

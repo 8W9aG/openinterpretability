@@ -84,13 +84,31 @@ def _pct(rate: float | None) -> str:
     return "–" if rate is None else f"{rate:.0%}"
 
 
+def _emit(task, path: Path) -> None:
+    """Write ``task`` to ``path``, and the judge's prompt next to it.
+
+    Args:
+        task: The blinded :class:`~openinterpretability.steering_effect.SteeringEffectTask`.
+        path: Where to write the task, such as ``steering.task.json``.
+    """
+    from openinterpretability.agents.steering_judge import EffectAnswer, SteeringJudge
+    from openinterpretability.steering_effect import judge_texts
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(task.model_dump_json(indent=2))
+    prompt_path, answer_path = _sibling(path, PROMPT_SUFFIX), _sibling(path, ANSWER_SUFFIX)
+    prompt = SteeringJudge.prompt(task.output_effect, judge_texts(task))
+    prompt_path.write_text(SteeringJudge.render_prompt(EffectAnswer, prompt, answer_path))
+    click.echo(f"Wrote {path} ({len(task.texts)} texts)")
+    click.echo(f"Judge prompt: {prompt_path} (answer in {answer_path})")
+
+
 @cli.command("steering-effect")
 @click.option(
     "--audit-file",
     required=True,
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    help="Submission whose steering samples to judge. The command writes the concept rate "
-    "into it.",
+    help="Submission whose steering samples to judge. The command writes the concept rate into it.",
 )
 @click.option(
     "--judge-model",
@@ -116,8 +134,8 @@ def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
     """Judge which steering samples show the claimed output effect: the concept rate.
 
     \b
-    A judge reads the output effect and every distinct continuation in one shuffled list,
-    so it can't tell baseline, ablated, clamped, control and prompted texts apart. The
+    A judge reads the output effect and every distinct continuation in one shuffled list.
+    So it can't tell which condition wrote a text. The
     concept rate of each condition is the fraction of prompts whose text it names.
     Reported, not gated (docs/PROTOCOL.md §4). In one step the judge is an LLM:
         open-interpretability steering-effect --audit-file sub.json --judge-model M
@@ -134,6 +152,10 @@ def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
         emit_task: Where to write the blinded task and the judge prompt.
         task_file: An emitted task to read the judge's answer next to.
         seed: Seed of the shuffle of the texts.
+
+    Raises:
+        click.UsageError: Both modes are given, ``--task`` has no ``--judge-model``, or the
+            task was not written from this submission.
     """
     from openinterpretability.agents.base import DEFAULT_MODEL
     from openinterpretability.agents.steering_judge import EffectAnswer, SteeringJudge
@@ -148,6 +170,7 @@ def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
         raise click.UsageError("Give --emit-task or --task, not both.")
     submission = _load(audit_file)
     slug = submission.identifier.slug
+    # Step two: read the answer of the judge that read the emitted prompt.
     if task_file is not None:
         if not judge_model:
             raise click.UsageError("--judge-model is required with --task: name who answered.")
@@ -157,18 +180,10 @@ def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
         answer = EffectAnswer.model_validate_json(_sibling(task_file, ANSWER_SUFFIX).read_text())
         _write(audit_file, submission, concept_rate(task, answer, judge_model))
         return
+    # Step one writes the task for an agent. Else an LLM judges now.
     task = effect_task(slug, submission.output_effect, submission.steering, seed)
     if emit_task is not None:
-        emit_task.parent.mkdir(parents=True, exist_ok=True)
-        emit_task.write_text(task.model_dump_json(indent=2))
-        prompt_path, answer_path = (
-            _sibling(emit_task, PROMPT_SUFFIX),
-            _sibling(emit_task, ANSWER_SUFFIX),
-        )
-        prompt = SteeringJudge.prompt(task.output_effect, judge_texts(task))
-        prompt_path.write_text(SteeringJudge.render_prompt(EffectAnswer, prompt, answer_path))
-        click.echo(f"Wrote {emit_task} ({len(task.texts)} texts)")
-        click.echo(f"Judge prompt: {prompt_path} (answer in {answer_path})")
+        _emit(task, emit_task)
         return
     judge = SteeringJudge(judge_model or DEFAULT_MODEL)
     click.echo(f"Asking {judge.model} to judge {len(task.texts)} texts…", err=True)
