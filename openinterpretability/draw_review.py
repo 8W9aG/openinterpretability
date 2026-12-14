@@ -179,6 +179,7 @@ def _agent_concept_rate(audit_file, out, independent: bool) -> list[Step]:
         f"If it prints '{NO_CONCEPT_RATE}', the submission has nothing to judge: "
         "skip the next step."
     )
+    # The judge is a subagent, so the task is written first and the answer is read after it.
     return [
         Step("Write the steering judge's blind task", [f"{base} --emit-task {task}"], skipped),
         Step(
