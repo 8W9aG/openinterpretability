@@ -20,12 +20,14 @@ from openinterpretability.core.agent_names import canonical_agent
 # Groq is not here. A test on 2026-12-09 ran its GPT-OSS 120B on 19 scans, and DeepSeek also
 # had scores for 17 of those units. GPT-OSS passed the gates on none of the 17. DeepSeek
 # passed on 4. Add Groq only after a test shows otherwise.
-PROPOSERS = ("deepseek", "muse")
+# Claude Haiku took Muse's place on 2026-12-14, before Meta deprecated Muse (#13183). The
+# maintainer chose it: it costs about Muse's price and is another family from DeepSeek.
+PROPOSERS = ("deepseek", "haiku")
 
 # The reviewer is the first of these profiles that has a key and another model than the
-# proposer's. Evidence: the same records. Muse is first because it is the independent
-# reviewer of the best proposer. DeepSeek reviews when Muse proposes.
-REVIEWERS = ("muse", "deepseek")
+# proposer's. Evidence: the same records, with Muse as the reviewer. Haiku is first because
+# it is the independent reviewer of the best proposer. DeepSeek reviews when Haiku proposes.
+REVIEWERS = ("haiku", "deepseek")
 
 
 @dataclass(frozen=True)
@@ -50,25 +52,27 @@ def _model(name: str) -> str:
 
 
 def _has_key(name: str) -> bool:
-    """Whether profile ``name`` has an API key.
+    """Whether profile ``name`` has an API key, or needs none.
 
     Args:
         name: Provider profile name.
 
     Returns:
-        True when :func:`openinterpretability.providers.key` finds one.
+        True when :func:`openinterpretability.providers.key` finds one, or when the
+        profile has ``key_required = false``, because Claude Code then uses its own login.
     """
-    return providers.key(providers.load(name)) is not None
+    provider = providers.load(name)
+    return not provider.key_required or providers.key(provider) is not None
 
 
-def choose(has_key: Callable[[str], bool] = _has_key) -> Pair:
+def choose(has_key: Callable[[str], bool] | None = None) -> Pair:
     """Choose the default proposer and reviewer from the keys that are available.
 
     With one key only, that provider does both, and the reason says that the review is
     not independent.
 
     Args:
-        has_key: Whether a provider profile has a key.
+        has_key: Whether a provider profile has a key. None reads :func:`_has_key`.
 
     Returns:
         The pair.
@@ -79,10 +83,11 @@ def choose(has_key: Callable[[str], bool] = _has_key) -> Pair:
     Examples:
         >>> pair = choose(lambda name: True)
         >>> pair.proposer, pair.reviewer
-        ('deepseek', 'muse')
-        >>> choose(lambda name: name == "muse").reviewer
-        'muse'
+        ('deepseek', 'haiku')
+        >>> choose(lambda name: name == "haiku").reviewer
+        'haiku'
     """
+    has_key = has_key or _has_key
     proposer = next((name for name in PROPOSERS if has_key(name)), None)
     if proposer is None:
         keys = " or ".join(f"${providers.load(name).key_env}" for name in PROPOSERS)
