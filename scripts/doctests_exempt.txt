@@ -177,6 +177,7 @@ openinterpretability/patches/readers.py::memory  installs hooks on a model; test
 openinterpretability/fix/measures.py::text_change  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
 openinterpretability/fix/measures.py::prefix_change  needs a model; tests/test_fix_plan.py runs it on a tiny model
 openinterpretability/fix/measures.py::measure  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/measures.py::chosen_outputs  needs a model and a draft patch; tests/test_fix_plan.py runs it on a tiny model
 openinterpretability/fix/plan.py::run_ladder  fits the ladder on a model; tests/test_fix_plan.py runs it on a tiny model
 openinterpretability/fix/plan.py::Context.folds  needs a plan context with wordings; tests/test_fix_plan.py runs it
 openinterpretability/fix/plan.py::train_rung  fits a rung on a model; tests/test_fix_plan.py runs it through fit_one

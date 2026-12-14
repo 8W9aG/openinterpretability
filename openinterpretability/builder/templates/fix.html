@@ -20,14 +20,31 @@
 
 <h2 class="mb-2 mt-8 text-lg font-semibold">The problem</h2>
 <p class="text-sm">On prompts of one family, <span class="font-mono">{{ r.problem.model_name }}</span> (revision <span class="font-mono">{{ r.problem.model_revision }}</span>) gives a unit copied from the prompt in place of the right one. The family is in <a class="underline" href="{{ repo_url }}/blob/main/{{ r.problem.family }}"><span class="font-mono">{{ r.problem.family }}</span></a> (SHA-256 <span class="font-mono">{{ r.problem.family_sha256[:12] }}</span>). One failure of the family:</p>
+{% set ex_out = view.example_output %}
 <div class="mt-3 rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
   <p class="font-mono text-slate-700 dark:text-slate-300">{{ ex.prompt }}</p>
-  <dl class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-    <div><dt class="text-xs uppercase tracking-wide text-slate-500">Before the fix, the model gives</dt><dd class="font-mono text-lg">{{ ex.copied }}</dd></div>
-    <div><dt class="text-xs uppercase tracking-wide text-slate-500">The fix's target</dt><dd class="font-mono text-lg">{{ ex.right }}</dd></div>
+  <dl class="mt-3 grid grid-cols-1 gap-2 {{ 'sm:grid-cols-3' if ex_out else 'sm:grid-cols-2' }}">
+    <div><dt class="text-xs uppercase tracking-wide text-slate-500">Before the fix, the model gives</dt><dd class="font-mono text-lg">{{ ex_out.before if ex_out else ex.copied }}</dd></div>
+    {% if ex_out %}<div><dt class="text-xs uppercase tracking-wide text-slate-500">After the fix, the model gives</dt><dd class="font-mono text-lg">{{ ex_out.after }}</dd></div>{% endif %}
+    <div><dt class="text-xs uppercase tracking-wide text-slate-500">The fix's target</dt><dd class="font-mono text-lg">{{ ex_out.target if ex_out else ex.right }}</dd></div>
   </dl>
-  {% if c %}<p class="mt-3 text-xs text-slate-500">The chosen fix, <span class="font-mono">{{ c.name }}</span>, gives the right unit on {{ c.generality | pct_fine }} of the family's unseen failures. The record does not store the fixed model's answer to this prompt.</p>{% endif %}
+  {% if c %}<p class="mt-3 text-xs text-slate-500">The chosen fix, <span class="font-mono">{{ c.name }}</span>, gives the right unit on {{ c.generality | pct_fine }} of the family's unseen failures.{% if not ex_out %} The record does not store the fixed model's answer to this prompt.{% endif %}</p>{% endif %}
 </div>
+{% if view.heldout_outputs %}
+<h3 class="mb-2 mt-6 text-sm font-semibold">Held-out failures, before and after</h3>
+<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Prompt</th><th class="px-3 py-2">Before</th><th class="px-3 py-2">After</th><th class="px-3 py-2">Target</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for o in view.heldout_outputs %}
+<tr class="align-top"><td class="px-3 py-2 font-mono text-xs">{{ o.prompt | truncate(120) }}</td><td class="px-3 py-2 font-mono text-xs">{{ o.before }}</td><td class="px-3 py-2 font-mono text-xs">{{ o.after }}</td><td class="px-3 py-2 font-mono text-xs">{{ o.target }}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 
 <h2 class="mb-2 mt-8 text-lg font-semibold">The plan</h2>
 <p class="text-sm">Each point is one setting of the ladder. Generality is the share of unseen failures that it fixes, so higher is better. Interference is how much it changes the model on ordinary text, so lower is better. The frontier is the set of settings that no other setting beats on both axes. The plan chooses the frontier point with the least interference whose generality reaches the floor of {{ r.plan.floor | pct_fine }}. When no point reaches the floor, it chooses the knee.</p>

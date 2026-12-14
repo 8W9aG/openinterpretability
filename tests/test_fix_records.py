@@ -311,3 +311,30 @@ def test_the_fix_id_comes_from_the_model_and_the_family(recorded):
     _, path = recorded
     record = FixRecord.model_validate_json(path.read_text())
     assert record.id == fix_id(MODEL, record.problem.family_sha256) == path.parent.name
+
+
+def test_fix_record_stores_patched_outputs_and_loads_older_records(tmp_path):
+    plan, family = _plan(tmp_path)
+    summary = json.loads((plan / "summary.json").read_text())
+    outputs = [
+        {"prompt": FAMILY_ROWS[1]["prompt"], "before": " legs", "after": " four",
+         "target": " four", "heldout": False},
+        {"prompt": "A cat has four legs and a duck has", "before": " legs", "after": " two",
+         "target": " two", "heldout": True},
+    ]  # fmt: skip
+    summary["chosen_outputs"] = outputs
+    (plan / "summary.json").write_text(json.dumps(summary))
+    wiki = tmp_path / "wiki"
+    path = write_fix(plan, family, MODEL, wiki, sign=False)
+    record = FixRecord.model_validate_json(path.read_text())
+    assert [(o.prompt, o.before, o.after, o.target, o.heldout) for o in record.chosen.outputs] == [
+        (FAMILY_ROWS[1]["prompt"], " legs", " four", " four", False),
+        ("A cat has four legs and a duck has", " legs", " two", " two", True),
+    ]
+    assert _problems(wiki) == []
+    # Older records have no ``outputs`` key under ``chosen`` and must still load.
+    raw = json.loads(path.read_text())
+    raw["chosen"].pop("outputs")
+    path.write_text(json.dumps(raw))
+    assert FixRecord.model_validate_json(path.read_text()).chosen.outputs == []
+    assert _problems(wiki) == []

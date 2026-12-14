@@ -195,8 +195,8 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
                        f"held-out {row['heldout']:.3f} | "
                        f"right kept {row['heldout_right_kept']:.3f} | "
                        f"text change {row['interference']:.4f}")  # fmt: skip
-    summary = finish_plan(out, list(done.values()), report, model_name, corpus, tokens, wiki_dir,
-                          device, floor)  # fmt: skip
+    summary = finish_plan(ctx, out, list(done.values()), report, model_name, corpus, tokens,
+                          wiki_dir, device, floor)  # fmt: skip
     echo_summary(summary)
     click.echo(f"chosen draft: {summary['chosen_draft']}")
     if record:
@@ -299,12 +299,13 @@ def plan_context(family: Path, wordings: Path, out: Path, model_name: str, devic
     return ctx, ladder, order
 
 
-def finish_plan(out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
+def finish_plan(ctx, out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
                 tokens: int, wiki_dir: Path, device: str,
                 floor: float = FLOOR) -> dict:  # pragma: no cover  # fmt: skip
     """Write the plan's points and summary, and run the interference report on the choice.
 
     Args:
+        ctx: The plan context, used to record the chosen fix's outputs.
         out: The plan's folder.
         fits: Every fit row.
         report: Run the interference report on the chosen fix's draft.
@@ -320,11 +321,16 @@ def finish_plan(out: Path, fits: list[dict], report: bool, model_name: str, corp
     """
     from openinterpretability.fix import plan as fp
     from openinterpretability.fix.harness import report as interference_report
+    from openinterpretability.fix.measures import chosen_outputs, chosen_prefix
 
     rows = fp.plan_rows(fits)
     (out / "plan.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     summary = choose(rows, floor)
     summary["chosen_draft"] = fp.chosen_draft(rows, summary["chosen"])
+    if summary["chosen"] is not None:
+        draft = Path(summary["chosen_draft"]) if summary["chosen_draft"] else None
+        prefix = chosen_prefix(rows, summary["chosen"])
+        summary["chosen_outputs"] = chosen_outputs(ctx, draft, prefix)
     if report and summary["chosen_draft"]:
         draft = Path(summary["chosen_draft"])
         summary["chosen_interference"] = interference_report(

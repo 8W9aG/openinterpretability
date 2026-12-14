@@ -323,3 +323,5 @@ load_patched  # a public helper for users of a fix's patch (patches/export.py, #
 _.patch_source  # used by the template fix.html (builder/fix_pages.py, #13182)
 _.chosen_point  # used by the templates fix.html and fixes.html (builder/fix_pages.py, #13182)
 _.scalars  # used by the template fix.html (builder/fix_pages.py, #13182)
+_.example_output  # used by the template fix.html (builder/fix_pages.py, #13268)
+_.heldout_outputs  # used by the template fix.html (builder/fix_pages.py, #13268)
