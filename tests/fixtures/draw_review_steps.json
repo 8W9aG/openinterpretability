@@ -73,6 +73,13 @@
     "provider": null,
     "steps": [
       {
+        "title": "Judge the steering samples' concept rate with m/x",
+        "commands": [
+          "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none --judge-model m/x"
+        ],
+        "note": ""
+      },
+      {
         "title": "Review",
         "commands": [
           "uv run open-interpretability verify --audit-file sub.json --corpus c.jsonl --agent-model m/x"
@@ -114,6 +121,13 @@
           "uv run open-interpretability score --audit-file sub.json --corpus c.jsonl --judge-model typesafe/jev-latest --out ex/k/score.scores.json"
         ],
         "note": "This command replaces the `explanation-judge` subagents: don't start them."
+      },
+      {
+        "title": "Judge the steering samples' concept rate with typesafe/jev-latest",
+        "commands": [
+          "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none --judge-model typesafe/jev-latest"
+        ],
+        "note": ""
       },
       {
         "title": "Review",
@@ -211,6 +225,21 @@
           "uv run open-interpretability score --task ex/k/score.task.json --judge-model external/<judge model ID>"
         ],
         "note": ""
+      },
+      {
+        "title": "Write the steering judge's blind task",
+        "commands": [
+          "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none --emit-task ex/k/steering.task.json"
+        ],
+        "note": "If it prints 'No concept rate', the submission has nothing to judge: skip the next step."
+      },
+      {
+        "title": "Ask an `explanation-judge` to answer ex/k/steering.prompt.md, then record the concept rate",
+        "commands": [
+          "uv run open-interpretability usage <steering judge agent ID> --answer ex/k/steering.json",
+          "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none --task ex/k/steering.task.json --judge-model external/<steering judge model ID>"
+        ],
+        "note": "Give it only that path: it must not see which condition wrote each text."
       },
       {
         "title": "Review",

@@ -311,3 +311,35 @@ def test_one_step_prints_a_dash_for_a_condition_with_no_texts(tmp_path, submissi
     )
     assert run.exit_code == 0, run.output
     assert "Concept rate: baseline 0%, clamped 0%, 0%, prompted – (7 texts, m)" in run.output
+
+
+@pytest.mark.parametrize(
+    "update", [{"steering": None}, {"output_effect": None}], ids=["no samples", "no effect"]
+)
+@pytest.mark.parametrize("mode", [["--judge-model", "m"], ["--emit-task", "t.json"]])
+def test_skip_if_none_judges_nothing_and_exits_zero(tmp_path, submission, update, mode):
+    """The loop's step goes on past a head or a sister study (#10513)."""
+    from openinterpretability.core.steering import NO_CONCEPT_RATE
+
+    path = tmp_path / "sub.json"
+    sub = submission.model_copy(update={"steering": samples(), "output_effect": EFFECT} | update)
+    path.write_text(sub.model_dump_json())
+    before = path.read_text()
+    opts = [str(tmp_path / m) if m.endswith(".json") else m for m in mode]
+    run = CliRunner().invoke(
+        cli, ["steering-effect", "--audit-file", str(path), "--skip-if-none", *opts]
+    )
+    assert run.exit_code == 0, run.output
+    assert run.output.startswith(f"{NO_CONCEPT_RATE}: {path} ")
+    assert path.read_text() == before and not (tmp_path / "t.json").exists()
+
+
+def test_skip_if_none_still_judges_a_submission_with_samples(sub_file, monkeypatch):
+    monkeypatch.setattr(SteeringJudge, "judge", lambda self, effect, texts: EffectAnswer(shown=[]))
+    run = CliRunner().invoke(
+        cli,
+        ["steering-effect", "--audit-file", str(sub_file), "--skip-if-none", "--judge-model", "m"],
+    )
+    assert run.exit_code == 0, run.output
+    assert "Concept rate: baseline 0%" in run.output
+    assert concept(sub_file)["judge_model"] == "m"

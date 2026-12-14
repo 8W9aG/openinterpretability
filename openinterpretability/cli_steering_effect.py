@@ -33,22 +33,47 @@ def _sibling(task: Path, suffix: str) -> Path:
 
 
 def _load(path: Path):
-    """Return the submission in ``path`` and its steering samples' task inputs.
+    """Return the submission in ``path``.
 
     Args:
         path: A submission JSON file.
 
     Raises:
-        click.UsageError: The submission has no steering samples or no output effect.
+        NothingToJudge: The submission has no steering samples or no output effect.
     """
     from openinterpretability.core.schemas import NeuronAuditSubmission
 
     submission = NeuronAuditSubmission.model_validate_json(path.read_text())
     if submission.steering is None or not submission.steering.samples:
-        raise click.UsageError(f"{path} has no steering samples to judge.")
+        raise NothingToJudge(f"{path} has no steering samples to judge.")
     if not (submission.output_effect or "").strip():
-        raise click.UsageError(f"{path} states no output effect to judge the samples against.")
+        raise NothingToJudge(f"{path} states no output effect to judge the samples against.")
     return submission
+
+
+def _load_or_skip(path: Path, skip: bool):
+    """Return the submission in ``path``, or ``None`` when ``skip`` and it has nothing to judge.
+
+    Args:
+        path: A submission JSON file.
+        skip: Say that nothing was judged, in place of a refusal (``--skip-if-none``).
+
+    Raises:
+        NothingToJudge: The submission has nothing to judge, and ``skip`` is False.
+    """
+    from openinterpretability.core.steering import NO_CONCEPT_RATE
+
+    try:
+        return _load(path)
+    except NothingToJudge as exc:
+        if not skip:
+            raise
+        click.echo(f"{NO_CONCEPT_RATE}: {exc.message}")
+        return None
+
+
+class NothingToJudge(click.UsageError):
+    """The submission has nothing for the judge: a head, or a sister study (#10513)."""
 
 
 def _write(path: Path, submission, rate) -> None:
@@ -130,7 +155,13 @@ def _emit(task, path: Path) -> None:
     help="A task from --emit-task, answered in steering.json next to it. No LLM is called.",
 )
 @click.option("--seed", default=0, show_default=True, type=int, help="Seed of the shuffle.")
-def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
+@click.option(
+    "--skip-if-none",
+    is_flag=True,
+    help="When the submission has no steering samples or no output effect (a head, a sister "
+    "study), say so and exit 0. The experiment loop uses this. Without it, the command refuses.",
+)
+def steering_effect(audit_file, judge_model, emit_task, task_file, seed, skip_if_none):
     """Judge which steering samples show the claimed output effect: the concept rate.
 
     \b
@@ -152,6 +183,7 @@ def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
         emit_task: Where to write the blinded task and the judge prompt.
         task_file: An emitted task to read the judge's answer next to.
         seed: Seed of the shuffle of the texts.
+        skip_if_none: Exit 0, and judge nothing, when the submission has nothing to judge.
 
     Raises:
         click.UsageError: Both modes are given, ``--task`` has no ``--judge-model``, or the
@@ -168,7 +200,8 @@ def steering_effect(audit_file, judge_model, emit_task, task_file, seed):
 
     if emit_task is not None and task_file is not None:
         raise click.UsageError("Give --emit-task or --task, not both.")
-    submission = _load(audit_file)
+    if (submission := _load_or_skip(audit_file, skip_if_none)) is None:
+        return
     slug = submission.identifier.slug
     # Step two: read the answer of the judge that read the emitted prompt.
     if task_file is not None:

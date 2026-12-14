@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from openinterpretability.agents import token_check
+from openinterpretability.core.steering import NO_CONCEPT_RATE
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,8 @@ def _review(
             f"uv run open-interpretability verify --audit-file {audit_file} --corpus {corpus} "
             f"--agent-model {reviewer}{judge_opt}"
         )
-        return [Step("Review", [command], note)]
+        return [*_concept_rate(audit_file, out, judge or reviewer, independent),
+                Step("Review", [command], note)]  # fmt: skip
     who = ASKED_REVIEWER if others.reviewer_provider else "external/<reviewer model ID>"
     review = (
         f"uv run open-interpretability review --audit-file {audit_file} "
@@ -88,6 +90,7 @@ def _review(
             _parallel_review_and_judges(out, others.reviewer_provider),
             _token_check(audit_file, out, others.reviewer_provider),
             _score_step(out),
+            *_concept_rate(audit_file, out, None, independent),
             Step("Review", [review], note),
         ]
     return [
@@ -95,7 +98,51 @@ def _review(
         _reviewer_only(out, others.reviewer_provider),
         _token_check(audit_file, out, others.reviewer_provider),  # every review (#3258)
         _judge_step(audit_file, out, corpus, judge),
+        *_concept_rate(audit_file, out, judge, independent),
         Step("Review", [review], note),
+    ]
+
+
+def _concept_rate(audit_file, out, judge: str | None, independent: bool) -> list[Step]:
+    """The steps that judge the steering samples' concept rate before the review (#10513).
+
+    ``review`` and ``verify`` copy the rate from the submission into the record. A review
+    draw of a record gets no steps: ``steering-effect`` reads a submission. A submission
+    with nothing to judge, such as a head's, is skipped (``--skip-if-none``), and the loop
+    goes on.
+
+    Args:
+        audit_file: The submission under review.
+        out: The exchange folder for the task, the prompt and the answer.
+        judge: An API judge model, or None for an ``explanation-judge`` subagent.
+        independent: Whether the draw reviews a record, not a new submission.
+
+    Returns:
+        No step for a record. One step with an API judge. Else two steps.
+    """
+    if independent:
+        return []
+    base = f"uv run open-interpretability steering-effect --audit-file {audit_file} --skip-if-none"
+    if judge:
+        return [Step(f"Judge the steering samples' concept rate with {judge}",
+                     [f"{base} --judge-model {judge}"])]  # fmt: skip
+    task = f"{out}/steering.task.json"
+    skipped = (
+        f"If it prints '{NO_CONCEPT_RATE}', the submission has nothing to judge: "
+        "skip the next step."
+    )
+    return [
+        Step("Write the steering judge's blind task", [f"{base} --emit-task {task}"], skipped),
+        Step(
+            f"Ask an `explanation-judge` to answer {out}/steering.prompt.md, then record the "
+            "concept rate",
+            [
+                f"uv run open-interpretability usage <steering judge agent ID> "
+                f"--answer {out}/steering.json",
+                f"{base} --task {task} --judge-model external/<steering judge model ID>",
+            ],
+            "Give it only that path: it must not see which condition wrote each text.",
+        ),
     ]
 
 
