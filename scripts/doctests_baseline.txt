@@ -102,15 +102,8 @@ openinterpretability/concept_regions.py
 openinterpretability/concepts.py
 openinterpretability/core/answer_records.py
 openinterpretability/core/costs.py
-openinterpretability/core/errata.py
-openinterpretability/core/evidence.py
-openinterpretability/core/explanation_records.py
-openinterpretability/core/heavy_lock.py
 openinterpretability/core/isolation.py
-openinterpretability/core/pause.py
-openinterpretability/core/profiles.py
 openinterpretability/core/schemas.py
-openinterpretability/core/transcripts.py
 openinterpretability/corpus.py
 openinterpretability/corpus_cache.py
 openinterpretability/corpus_layouts.py

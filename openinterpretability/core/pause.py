@@ -37,7 +37,16 @@ class Pause:
     until: str
 
     def describe(self) -> str:
-        """One line that says why new experiments wait, and until when."""
+        """One line that says why new experiments wait, and until when.
+
+        Returns:
+            Human-readable status line with the local expiry time, reason and owner.
+
+        Examples:
+            >>> p = Pause("bench", "ann", "2026-12-01T10:00:00+00:00", "2026-12-01T12:00:00+00:00")
+            >>> "bench (by ann)" in p.describe()
+            True
+        """
         until = datetime.fromisoformat(self.until).astimezone().strftime("%H:%M")
         return (
             f"New experiments are paused until {until}: {self.reason} (by {self.by}). "
@@ -46,7 +55,11 @@ class Pause:
 
 
 def pause_file() -> Path:
-    """``$OPENINTERPRETABILITY_PAUSE_FILE``, else ``$XDG_CACHE_HOME/openinterpretability/pause``."""
+    """``$OPENINTERPRETABILITY_PAUSE_FILE``, else ``$XDG_CACHE_HOME/openinterpretability/pause``.
+
+    Returns:
+        Path to the pause marker file.
+    """
     if value := os.environ.get(ENV):
         return Path(value)
     from openinterpretability.core.legacy_names import cache_base
@@ -60,6 +73,9 @@ def read(now: datetime | None = None) -> Pause | None:
     Args:
         now: Reference UTC timestamp for expiry checks. Uses the current UTC time when
             ``None``.
+
+    Returns:
+        The active :class:`Pause`, or ``None`` when no active pause is set.
     """
     path = pause_file()
     now = now or datetime.now(UTC)
@@ -105,6 +121,9 @@ def start(reason: str, minutes: float = DEFAULT_MINUTES, now: datetime | None = 
         minutes: Duration of the pause in minutes before it expires automatically.
         now: Reference UTC timestamp for the pause start. Uses the current UTC time when
             ``None``.
+
+    Returns:
+        The newly written :class:`Pause` record.
     """
     now = now or datetime.now(UTC)
     who = origin()
@@ -121,7 +140,11 @@ def start(reason: str, minutes: float = DEFAULT_MINUTES, now: datetime | None = 
 
 
 def stop() -> bool:
-    """End the pause. Return True if there was one."""
+    """End the pause. Return True if there was one.
+
+    Returns:
+        True when an existing pause file was removed, else False.
+    """
     try:
         pause_file().unlink()
     except FileNotFoundError:

@@ -202,3 +202,16 @@ openinterpretability/core/legacy_names.py::cache_base  reads $XDG_CACHE_HOME and
 openinterpretability/core/legacy_names.py::signing_key  reads host ~/.ssh; tests/test_legacy_names.py checks every branch with monkeypatch
 openinterpretability/core/cache_dirs.py::build_cache  reads $OPENINTERPRETABILITY_BUILD_CACHE and host ~/.cache; tests/test_builder_disk_memo.py checks it with monkeypatch
 openinterpretability/core/cache_dirs.py::cache_root  reads os.environ and host ~/.cache; tests/test_builder_disk_memo.py exercises it through build_cache
+openinterpretability/core/evidence.py::offload_enabled  reads $OPENINTERPRETABILITY_OFFLOAD_EVIDENCE; tests/test_evidence.py checks it with monkeypatch
+openinterpretability/core/evidence.py::store_dir  reads $OPENINTERPRETABILITY_EVIDENCE_DIR and host ~/.cache; tests/test_evidence.py checks it with monkeypatch
+openinterpretability/core/heavy_lock.py::enabled  reads $OPENINTERPRETABILITY_HEAVY_LOCK; tests/test_heavy_lock.py checks every branch with monkeypatch
+openinterpretability/core/heavy_lock.py::lock_file  reads $OPENINTERPRETABILITY_HEAVY_LOCK_FILE and host ~/.cache; tests/test_heavy_lock.py checks it with monkeypatch
+openinterpretability/core/heavy_lock.py::hold_for_process  acquires a process-wide flock and mutates module state; tests/test_heavy_lock.py tests it with monkeypatch
+openinterpretability/core/heavy_lock.py::heavy_job  reads host lock env and acquires an OS flock; tests/test_heavy_lock.py tests it with monkeypatch
+openinterpretability/core/heavy_lock.py::main  runs a subprocess under the OS heavy-job lock; tests/test_heavy_lock.py tests it with monkeypatch
+openinterpretability/core/pause.py::pause_file  reads $OPENINTERPRETABILITY_PAUSE_FILE and host ~/.cache; tests/test_pause.py checks it with monkeypatch
+openinterpretability/core/pause.py::read  reads and removes the host pause file; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/pause.py::origin  reads host user, PID, cwd and $OPENINTERPRETABILITY_AGENT; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/pause.py::start  writes the host pause file; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/pause.py::stop  removes the host pause file; tests/test_pause.py tests it with monkeypatch
+openinterpretability/core/transcripts.py::claude_dir  reads $CLAUDE_CONFIG_DIR and host ~/.claude; tests/test_core_transcripts.py checks it with monkeypatch
