@@ -119,8 +119,10 @@ class LayerScheduler:
         if self.loaded in targets:
             return  # its waiters are being let through
         after = [
-            layer for layer in targets if self.loaded is None or layer > self.loaded
-        ]  # pragma: no mutate, equivalent: self.loaded is not in targets
+            layer
+            for layer in targets
+            if self.loaded is None or layer > self.loaded  # pragma: no mutate, equivalent
+        ]  # ``>=`` is the same: self.loaded is not in targets
         try:
             self._load(min(after) if after else min(targets))
         except BaseException as exc:

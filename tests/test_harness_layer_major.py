@@ -208,6 +208,17 @@ def test_a_load_that_fails_in_finish_raises_in_the_waiting_thread():
     assert log == [("read", "0.a"), ("free", "0.a")]  # one read only: no retry
 
 
+def test_no_load_while_a_pass_is_inside_the_layer_or_no_pass_waits():
+    log: list = []
+    scheduler = LayerScheduler([_streamed_layer(log, "0"), _streamed_layer(log, "1")])
+    scheduler.inside, scheduler.waiting = 1, {10: 1}  # a pass still runs the loaded layer
+    scheduler._advance_if_idle()
+    assert scheduler.loaded is None and log == []
+    scheduler.inside, scheduler.waiting = 0, {}  # no pass waits: nothing to load
+    scheduler._advance_if_idle()
+    assert (scheduler.loaded, scheduler.failed, log) == (None, None, [])
+
+
 def _wait_for(condition) -> None:
     """Spin until ``condition()`` is true; :func:`_bounded` stops it if it never is."""
     while not condition():
