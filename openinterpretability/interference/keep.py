@@ -66,6 +66,8 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
                    corpus: Path | str = "corpus.jsonl") -> list[torch.Tensor]:  # fmt: skip
     """``tokens`` tokens of ``corpus`` as rows of :data:`WINDOW` tokens, in batches.
 
+    A batch holds :data:`BATCH` windows. After a GPU ran out of memory, a batch holds
+    fewer windows (:func:`devices.batch_scale`, #13246), but always at least one.
     A corpus shorter than ``tokens`` gives the whole windows that it holds (#5909).
 
     Args:
@@ -85,8 +87,11 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
     whole = min(len(ids), tokens) // WINDOW * WINDOW
     if not whole:
         raise ValueError(f"{corpus} holds {len(ids)} tokens, less than one window of {WINDOW}")
+    from openinterpretability.harness.devices import batch_scale
+
     rows = torch.tensor(ids[:whole]).view(-1, WINDOW)
-    return [rows[i : i + BATCH] for i in range(0, len(rows), BATCH)]
+    size = max(1, BATCH // batch_scale())
+    return [rows[i : i + size] for i in range(0, len(rows), size)]
 
 
 def layer_columns(runner, batches, layer: int, neurons: list[int]) -> torch.Tensor:
