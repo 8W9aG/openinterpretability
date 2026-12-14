@@ -195,3 +195,6 @@ openinterpretability/patches/export.py::export  loads a model and writes a model
 openinterpretability/patches/export.py::load_patched  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
 openinterpretability/agents/steering_judge.py::SteeringJudge.judge  calls an LLM; tests/test_steering_effect.py checks its call with a stub
 openinterpretability/cli_steering_effect.py::steering_effect  a Click command that rewrites a submission file; tests/test_steering_effect.py runs it in a temporary folder
+openinterpretability/cli_head_program.py::head_program  a Click command that loads a model; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/harness/head_program.py::patch_attention_pattern  needs a model runner; tests/test_head_program.py runs it on a tiny GPT-2
+openinterpretability/harness/head_program.py::evaluate_head_program  needs a model runner with eager attention; tests/test_head_program.py runs it on a tiny GPT-2

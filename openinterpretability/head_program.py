@@ -30,6 +30,10 @@ def parse_program(source: str) -> ast.FunctionDef:
     Raises:
         ProgramError: Syntax is invalid or ``source`` does not define exactly one
             ``predict_attention(tokens)`` function.
+
+    Examples:
+        >>> parse_program("def predict_attention(tokens):\\n    return []\\n").name
+        'predict_attention'
     """
     try:
         tree = ast.parse(source)
@@ -65,6 +69,10 @@ def normalize_attention(matrix: Sequence[Sequence[float]], n: int) -> list[list[
 
     Raises:
         ProgramError: The matrix shape is not ``n × n`` or contains non-finite values.
+
+    Examples:
+        >>> normalize_attention([[1.0, 5.0], [1.0, 1.0]], 2)
+        [[1.0, 0.0], [0.5, 0.5]]
     """
     if not isinstance(matrix, Sequence) or isinstance(matrix, (str, bytes)) or len(matrix) != n:
         raise ProgramError(f"expected {n} rows, got {type(matrix).__name__}")
@@ -96,6 +104,10 @@ def run_program(
 
     Returns:
         An ``n × n`` causal row-stochastic attention matrix.
+
+    Examples:
+        >>> run_program(BUILTINS["first_token"], ["a", "b"])
+        [[1.0, 0.0], [1.0, 0.0]]
     """
     fn = parse_program(source)
     param = fn.args.args[0].arg
@@ -116,6 +128,10 @@ def attention_iou(real: Sequence[Sequence[float]], predicted: Sequence[Sequence[
 
     Raises:
         ValueError: Matrix dimensions do not match.
+
+    Examples:
+        >>> attention_iou([[1.0, 0.0], [0.5, 0.5]], [[1.0, 0.0], [0.5, 0.5]])
+        1.0
     """
     if len(real) != len(predicted):
         raise ValueError("attention matrices must have the same length")

@@ -165,6 +165,11 @@ class Evaluator:
 
         Returns:
             Returned Python object, or ``None`` if no ``return`` executed.
+
+        Examples:
+            >>> import ast
+            >>> Evaluator({"x": 2}, 10).run_body(ast.parse("return x + 1").body)
+            3
         """
         try:
             self.exec_block(stmts)
@@ -177,6 +182,13 @@ class Evaluator:
 
         Args:
             stmts: AST statements to execute.
+
+        Examples:
+            >>> import ast
+            >>> ev = Evaluator({}, 10)
+            >>> ev.exec_block(ast.parse("x = 4").body)
+            >>> ev.env["x"]
+            4
         """
         for stmt in stmts:
             self.exec_stmt(stmt)
@@ -192,6 +204,13 @@ class Evaluator:
             _Return: A ``return`` statement evaluated.
             _Break: A ``break`` statement evaluated.
             _Continue: A ``continue`` statement evaluated.
+
+        Examples:
+            >>> import ast
+            >>> ev = Evaluator({}, 10)
+            >>> ev.exec_stmt(ast.parse("x = 2").body[0])
+            >>> ev.env["x"]
+            2
         """
         self._tick()
         # Dispatch only whitelisted statement nodes so imports and definitions cannot run.
@@ -275,6 +294,11 @@ class Evaluator:
 
         Raises:
             ProgramError: The expression kind or identifier is unsupported.
+
+        Examples:
+            >>> import ast
+            >>> Evaluator({"a": 3}, 10).eval_expr(ast.parse("a * 2", mode="eval").body)
+            6
         """
         self._tick()
         # Handle literal and primitive expression nodes first, then delegate compound forms.
