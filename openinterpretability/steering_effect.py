@@ -14,7 +14,6 @@ gated (#3209).
 from __future__ import annotations
 
 import random
-from collections.abc import Sequence
 
 from pydantic import BaseModel, Field
 
@@ -114,21 +113,14 @@ def judge_texts(task: SteeringEffectTask) -> list[tuple[str, str]]:
 
     Returns:
         One pair per distinct text.
-    """
-    return [(t.prompt, t.continuation) for t in task.texts]
-
-
-def _rate(shown: Sequence[bool]) -> float | None:
-    """Return the fraction of ``shown`` that is true, or ``None`` when it is empty.
-
-    Args:
-        shown: One judgement per prompt.
 
     Example:
-        >>> _rate([True, False, False, True]), _rate([])
-        (0.5, None)
+        >>> t = EffectText(prompt="The", continuation=" b", conditions=["clamped:0"])
+        >>> judge_texts(SteeringEffectTask(slug="u", output_effect="Writes b.", seed=0,
+        ...     multiples=[1.0], prompts=["The"], texts=[t]))
+        [('The', ' b')]
     """
-    return sum(shown) / len(shown) if shown else None
+    return [(t.prompt, t.continuation) for t in task.texts]
 
 
 def concept_rate(
@@ -144,14 +136,24 @@ def concept_rate(
     Returns:
         The rates, with ``None`` for a condition that has no texts. ``answered`` raises
         ``ValueError`` when ``answer`` names a text that the task does not have.
+
+    Example:
+        >>> a = EffectText(prompt="The", continuation=" a", conditions=["baseline", "ablated"])
+        >>> b = EffectText(prompt="The", continuation=" b", conditions=["clamped:0"])
+        >>> task = SteeringEffectTask(slug="u", output_effect="Writes b.", seed=0,
+        ...     multiples=[1.0], prompts=["The"], texts=[a, b])
+        >>> r = concept_rate(task, EffectAnswer(shown=[2]), "m")
+        >>> r.baseline, r.clamped, r.control, r.prompted
+        (0.0, [1.0], [None], None)
     """
     shown = answered(answer.shown, len(task.texts), "steering-effect")
     # A text that two conditions share counts once for each of them.
     by_condition: dict[str, list[bool]] = {}
-    for text, yes in zip(task.texts, shown, strict=True):
+    for n, text in enumerate(task.texts):
         for condition in text.conditions:
-            by_condition.setdefault(condition, []).append(yes)
-    rate = {condition: _rate(answers) for condition, answers in by_condition.items()}.get
+            by_condition.setdefault(condition, []).append(shown[n])
+    # A condition with no texts is missing here, so its rate is None.
+    rate = {condition: sum(yes) / len(yes) for condition, yes in by_condition.items()}.get
     n = range(len(task.multiples))
     return SteeringConceptRate(
         judge_model=judge_model,

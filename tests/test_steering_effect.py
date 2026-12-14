@@ -100,7 +100,13 @@ def test_the_task_holds_each_distinct_text_once_and_hides_the_conditions():
     prompt = SteeringJudge.prompt(EFFECT, judge_texts(task))
     for word in ("baseline", "ablated", "clamped", "control", "prompted"):
         assert word not in prompt.lower()
-    assert fence(EFFECT) in prompt and "Any number of the texts below" in prompt
+    assert fence(EFFECT) in prompt
+    assert (
+        f"{fence(EFFECT)}\n\nAny number of the texts below, possibly none or all, show this "
+        "effect. List the numbers of the texts whose continuation shows it.\n\n<data-"
+    ) in prompt
+    first, second = judge_texts(task)[:2]
+    assert f"\n1. {first[0]} →{first[1]}\n2. {second[0]} →{second[1]}\n" in prompt
 
 
 def test_the_seed_sets_the_order():
@@ -169,21 +175,23 @@ def concept(path):
 
 
 def test_two_steps_emit_a_blind_prompt_then_read_the_answer(tmp_path, sub_file):
-    task_file = tmp_path / "x" / "steering.task.json"
+    task_file = tmp_path / "x" / "y" / "steering.task.json"
     run = CliRunner().invoke(
         cli, ["steering-effect", "--audit-file", str(sub_file), "--emit-task", str(task_file)]
     )
     assert run.exit_code == 0, run.output
     assert "(9 texts)" in run.output
-    prompt = (tmp_path / "x" / "steering.prompt.md").read_text()
+    prompt = (tmp_path / "x" / "y" / "steering.prompt.md").read_text()
     assert "steering.json" in prompt and "clamped" not in prompt.split("# Prompt")[1]
+    assert "A → cat cat" in prompt and "Claimed effect on what the model writes" in prompt
+    assert task_file.read_text().startswith('{\n  "slug"')  # indented for a reader
     assert concept(sub_file) is None  # emitting writes nothing into the submission
 
     from openinterpretability.steering_effect import SteeringEffectTask
 
     task = SteeringEffectTask.model_validate_json(task_file.read_text())
     answer = numbers(task, {" cat cat", " cats", " cat"})
-    (tmp_path / "x" / "steering.json").write_text(answer.model_dump_json())
+    (tmp_path / "x" / "y" / "steering.json").write_text(answer.model_dump_json())
     args = ["steering-effect", "--audit-file", str(sub_file), "--task", str(task_file)]
     run = CliRunner().invoke(cli, args)
     assert run.exit_code != 0 and "--judge-model is required with --task" in run.output
@@ -192,6 +200,7 @@ def test_two_steps_emit_a_blind_prompt_then_read_the_answer(tmp_path, sub_file):
     assert "Concept rate: baseline 0%, clamped 50%, 100%, prompted 0%" in run.output
     got = concept(sub_file)
     assert got["judge_model"] == "external/claude-haiku-5-5" and got["clamped"] == [0.5, 1.0]
+    assert sub_file.read_text().startswith("{\n  ")  # the submission stays indented
 
 
 def test_a_task_from_another_submission_is_refused(tmp_path, sub_file, submission):
@@ -229,6 +238,7 @@ def test_one_step_asks_the_judge_and_writes_the_rate(sub_file, monkeypatch):
     [
         ({"steering": None}, "has no steering samples to judge"),
         ({"output_effect": " "}, "states no output effect"),
+        ({"output_effect": None}, "states no output effect"),
     ],
 )
 def test_refuses_a_submission_with_nothing_to_judge(tmp_path, submission, update, message):
@@ -285,3 +295,19 @@ def test_concept_rate_rendered_on_both_pages(tmp_path, record):
     html = unit_pages(page)
     assert "show the claimed effect): baseline 0.00, ablated —, prompted 1.00</caption>" in html
     assert ">0.50<" in html and ">1.00<" in html
+
+
+def test_one_step_prints_a_dash_for_a_condition_with_no_texts(tmp_path, submission, monkeypatch):
+    path = tmp_path / "sub.json"
+    steering = samples(prompted=False)
+    path.write_text(
+        submission.model_copy(
+            update={"steering": steering, "output_effect": EFFECT}
+        ).model_dump_json()
+    )
+    monkeypatch.setattr(SteeringJudge, "judge", lambda self, effect, texts: EffectAnswer(shown=[]))
+    run = CliRunner().invoke(
+        cli, ["steering-effect", "--audit-file", str(path), "--judge-model", "m"]
+    )
+    assert run.exit_code == 0, run.output
+    assert "Concept rate: baseline 0%, clamped 0%, 0%, prompted – (7 texts, m)" in run.output
