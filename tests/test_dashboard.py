@@ -77,6 +77,7 @@ def test_no_layer_chart_is_alone_on_a_row():
 
     for count in (2, 3, 4, 6, 8, 9):
         assert count % layer_grid_columns(count) == 0
+    assert layer_grid_columns(6) == 2 and layer_grid_columns(9) == 3
 
 
 def test_a_day_before_any_experiment_has_no_share_to_date():
@@ -99,13 +100,30 @@ def test_dashboard_geometry_exact_coordinates_and_totals():
     assert col["segments"][0]["x"] == 41.0
 
     tl = timeline(ROWS)
-    assert tl["count_ticks"][0] == (126.0, "0") and len(tl["count_ticks"]) > 1
+    assert tl["count_ticks"] == [(126.0, "0"), (86.0, "1"), (46.0, "2"), (6.0, "3")]
+    assert [f"{y}" for y, _ in tl["count_ticks"]] == ["126.0", "86.0", "46.0", "6.0"]
+    assert tl["last_point"] == (775.0, 187.0)
     assert tl["x_labels"] == [(187.0, "Oct 1"), (481.0, "Oct 2"), (775.0, "Oct 3")]
 
+    span = [row("2026-10-01", "a", 0, "VERIFIED", 1), row("2026-10-08", "a", 0, "VERIFIED", 1)]
+    assert timeline(span)["x_labels"] == [
+        (95.12, "Oct 1"),
+        (315.62, "Oct 3"),
+        (536.12, "Oct 5"),
+        (756.62, "Oct 7"),
+    ]
+
     bars = model_bars(ROWS, MODELS, width=640)
+    assert bars["bar"] == 16
     assert bars["rows"][0]["n"] == 3 and bars["rows"][0]["end_x"] == 598.0
+    assert bars["rows"][0]["segments"] == [
+        {"status": "VERIFIED", "x": 168.0, "y": 4, "w": 282.67, "h": 16},
+        {"status": "REJECTED", "x": 450.67, "y": 4, "w": 141.33, "h": 16},
+    ]
+    assert bars["rows"][1]["end_x"] == 315.33
 
     repeated = [*ROWS, row("2026-10-02", "a", 0, "VERIFIED", 3)]
     charts = layer_columns(repeated, MODELS, width=340)
     assert charts[0]["columns"][0]["n"] == 5
     assert charts[0]["pitch"] == 76.0
+    assert len(layer_columns(ROWS, [])[0]["columns"]) == 2

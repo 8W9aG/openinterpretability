@@ -44,6 +44,7 @@ def test_a_weaker_match_for_the_same_pair_keeps_the_stronger_edge():
     assert g["index"] == "models/org--a/sisters.html"  # #6639
     assert g["lines"][0]["href"] is None  # a best match that isn't a sister has no page
     assert " C320.0 " in g["lines"][0]["d"]  # midpoint of COLUMNS (190, 450)
+    assert [t["label"] for t in g["ticks"] if t["anchor"] == "start"] == ["L0", "L1", "L2"]
 
 
 def test_an_empty_row_does_not_hide_the_next_and_an_estimate_is_marked():

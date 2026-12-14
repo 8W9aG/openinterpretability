@@ -50,6 +50,13 @@ def agent_slug(model: str) -> str:
 
     Args:
         model: The recorded or canonical agent model name.
+
+    Returns:
+        URL-safe slug for ``model``'s canonical agent page.
+
+    Examples:
+        >>> agent_slug("external/deepseek-flash[1m]")
+        'deepseek-flash'
     """
     return _slug(canonical_agent(model))
 
@@ -59,6 +66,13 @@ def agent_href(model: str) -> str:
 
     Args:
         model: The recorded or canonical agent model name.
+
+    Returns:
+        Relative HTML path to the canonical agent page.
+
+    Examples:
+        >>> agent_href("external/deepseek-flash[1m]")
+        'agents/deepseek-flash.html'
     """
     return f"agents/{agent_slug(model)}.html"
 
@@ -70,6 +84,13 @@ def legacy_href(model: str) -> str:
 
     Args:
         model: The unmerged recorded spelling of the agent model name.
+
+    Returns:
+        Relative HTML path for the unmerged spelling.
+
+    Examples:
+        >>> legacy_href("external/deepseek-flash[1m]")
+        'agents/external-deepseek-flash-1m.html'
     """
     return f"agents/{_slug(model)}.html"
 
@@ -87,12 +108,22 @@ class RoleStats:
 
     @property
     def independent(self) -> int:
-        """Experiments that another model reviewed."""
+        """Experiments that another model reviewed.
+
+        Examples:
+            >>> RoleStats("proposer", experiments=5, self_reviewed=2).independent
+            3
+        """
         return self.experiments - self.self_reviewed
 
     @property
     def independent_verified(self) -> int:
-        """VERIFIED experiments that another model reviewed."""
+        """VERIFIED experiments that another model reviewed.
+
+        Examples:
+            >>> RoleStats("proposer", verified=4, self_verified=1).independent_verified
+            3
+        """
         return self.verified - self.self_verified
 
     @property
@@ -101,6 +132,12 @@ class RoleStats:
 
         A judge scores explanations after the verdict, so its experiments' verdicts aren't
         its rate.
+
+        Examples:
+            >>> RoleStats("proposer", experiments=4, verified=2).rate
+            0.5
+            >>> RoleStats("judge", experiments=4, verified=2).rate is None
+            True
         """
         if self.role == "judge" or not self.independent:
             return None
@@ -120,17 +157,34 @@ class AgentView:
 
     @property
     def role_rows(self) -> list[RoleStats]:
-        """The agent's roles in ``ROLE_ORDER``."""
+        """The agent's roles in ``ROLE_ORDER``.
+
+        Examples:
+            >>> view = AgentView("m", "agents/m.html", {"reviewer": RoleStats("reviewer"),
+            ...                                         "proposer": RoleStats("proposer")})
+            >>> [r.role for r in view.role_rows]
+            ['proposer', 'reviewer']
+        """
         return [self.roles[r] for r in ROLE_ORDER if r in self.roles]
 
     @property
     def note(self) -> str | None:
-        """The page's note on this model (for example, a remapped name), if any."""
+        """The page's note on this model (for example, a remapped name), if any.
+
+        Examples:
+            >>> AgentView("unknown-model", "agents/unknown-model.html").note is None
+            True
+        """
         return NOTES.get(self.model)
 
     @property
     def other_spellings(self) -> list[str]:
-        """Recorded names other than the canonical one, for the page to list."""
+        """Recorded names other than the canonical one, for the page to list.
+
+        Examples:
+            >>> AgentView("m", "agents/m.html", spellings={"external/m", "m-old"}).other_spellings
+            ['m-old']
+        """
         return sorted(s for s in self.spellings if s.removeprefix("external/") != self.model)
 
 
@@ -165,6 +219,22 @@ def agents_view(experiments: Sequence[Experiment]) -> list[AgentView]:
 
     Args:
         experiments: Every reviewed experiment in the registry.
+
+    Returns:
+        Canonical :class:`AgentView` entries ordered by experiment count descending.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ident = SimpleNamespace(model_name="gpt2", layer=0, kind="mlp_neuron_pole",
+        ...                         index=1, pole="positive")
+        >>> sub = SimpleNamespace(submitting_agent_model="m1", provenance=None, identifier=ident)
+        >>> verdict = SimpleNamespace(reviewer_agent_model="m2", explanation_scores=None,
+        ...                           timestamp="2026-11-01", status="VERIFIED")
+        >>> exp = SimpleNamespace(id="e1", href="e1.html",
+        ...                       record=SimpleNamespace(is_verified=True, self_reviewed=False,
+        ...                                              submission=sub, verdict=verdict))
+        >>> [(a.model, a.experiments) for a in agents_view([exp])]
+        [('m1', 1), ('m2', 1)]
     """
     agents: dict[str, AgentView] = {}
     involved: dict[str, list[tuple[Experiment, list[str]]]] = {}
@@ -258,7 +328,12 @@ class ContributorStats:
 
     @property
     def href(self) -> str:
-        """Their page on the site."""
+        """Their page on the site.
+
+        Examples:
+            >>> ContributorStats("alice").href
+            'users/alice.html'
+        """
         return user_href(self.handle)
 
 
@@ -273,6 +348,22 @@ def contributors_view(experiments: Sequence[Experiment]) -> list[ContributorStat
 
     Args:
         experiments: Every reviewed experiment in the registry.
+
+    Returns:
+        List of :class:`ContributorStats` ordered by total experiments and reviews descending.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> ident = SimpleNamespace(model_name="gpt2", layer=0, kind="mlp_neuron_pole",
+        ...                         index=1, pole="positive")
+        >>> sub = SimpleNamespace(identifier=ident)
+        >>> verdict = SimpleNamespace(timestamp="2026-11-01", contributor="bob")
+        >>> sig = SimpleNamespace(direction="supports", conclusiveness=1.0)
+        >>> exp = SimpleNamespace(id="e1", href="e1.html", user="alice", sig=sig,
+        ...                       record=SimpleNamespace(is_verified=True, submission=sub,
+        ...                                              verdict=verdict))
+        >>> [(c.handle, c.experiments, c.reviews) for c in contributors_view([exp])]
+        [('alice', 1, 0), ('bob', 0, 1)]
     """
     people: dict[str, ContributorStats] = {}
     newest = sorted(experiments, key=lambda e: (e.record.verdict.timestamp, e.id), reverse=True)
@@ -300,6 +391,15 @@ def legacy_redirects(agents: Sequence[AgentView]) -> dict[str, str]:
 
     Args:
         agents: Canonical agent views with all recorded spellings attached.
+
+    Returns:
+        Mapping from each deprecated agent page path to its canonical agent page path.
+
+    Examples:
+        >>> view = AgentView("deepseek-flash", "agents/deepseek-flash.html",
+        ...                  spellings={"external/deepseek-flash[1m]"})
+        >>> legacy_redirects([view])
+        {'agents/external-deepseek-flash-1m.html': 'agents/deepseek-flash.html'}
     """
     pages = {a.href for a in agents}
     return {

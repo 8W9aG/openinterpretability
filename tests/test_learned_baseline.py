@@ -212,3 +212,25 @@ def test_registered_dictionary_uses_its_declared_layers():
     comp = _comparison(scan, name, [latent], [latent, neuron], ())
     assert comp.layers == DICTIONARIES[name].layers
     assert comp.neurons.units == 1 and comp.positive_poles.units == 1
+
+
+def test_learned_baseline_orders_comparisons_by_scan_and_dictionary():
+    import duckdb
+
+    from openinterpretability.builder.learned_baseline import learned_baseline
+
+    con = duckdb.connect()
+    con.execute(
+        "CREATE VIEW r AS "
+        "SELECT 'dictionary_feature' AS kind, 'gpt2' AS model_name, 0 AS layer,"
+        " NULL AS pole, 'z-dict' AS dictionary, 'VERIFIED' AS status,"
+        " 'random' AS selection, 0.9 AS balanced_accuracy, 'abc' AS corpus_sha256,"
+        " 64 AS window_tokens, 0.8 AS dictionary_explained_variance,"
+        " 10.0 AS dictionary_mean_l0, 0.1 AS dictionary_dead_share,"
+        " NULL AS sister_of, 's1' AS slug, '2026-11-01' AS reviewed_at,"
+        " 'e1' AS experiment_id "
+        "UNION ALL "
+        "SELECT 'dictionary_feature', 'gpt2', 1, NULL, 'a-dict', 'VERIFIED',"
+        " 'random', 0.9, 'abc', 64, 0.8, 10.0, 0.1, NULL, 's2', '2026-11-01', 'e2'"
+    )
+    assert [c.dictionary for c in learned_baseline(con)] == ["a-dict", "z-dict"]

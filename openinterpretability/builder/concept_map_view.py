@@ -58,7 +58,14 @@ class MapPoint:
 
     @property
     def shape(self) -> str:
-        """The mark of its status (:data:`SHAPES`), or ``dot``."""
+        """The mark of its status (:data:`SHAPES`), or ``dot``.
+
+        Examples:
+            >>> MapPoint(0.0, 0.0, "u.html", "L0/N1+", "VERIFIED", 0).shape
+            'circle'
+            >>> MapPoint(0.0, 0.0, "u.html", "L0/N1+", "unstudied", 0).shape
+            'dot'
+        """
         return SHAPES.get(self.status, "dot")
 
 
@@ -67,6 +74,15 @@ def load_maps(folder: Path) -> dict | None:
 
     Args:
         folder: Directory that holds ``shared.json``.
+
+    Returns:
+        Parsed JSON dictionary from ``shared.json``, or None when the file does not exist.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     load_maps(Path(tmp)) is None
+        True
     """
     import json
 
@@ -179,6 +195,21 @@ def map_view(model, found: dict | None) -> dict | None:
     Args:
         model: The model node whose page renders the map.
         found: Parsed ``shared.json`` concept map dictionary, or None.
+
+    Returns:
+        Template view dictionary with points, regions, badges, and counts, or None when absent.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> model = SimpleNamespace(name="gpt2", layers=[])
+        >>> found = {
+        ...     "clusters": [{"id": 0, "size": 1, "verified": 1, "name": "digits"}],
+        ...     "points": [{"model": "gpt2", "layer": 0, "neuron": 1, "pole": "positive",
+        ...                 "cluster": 0, "x": 0.5, "y": 0.5}],
+        ... }
+        >>> view = map_view(model, found)
+        >>> view["own"], view["counts"]
+        (1, {1: 1})
     """
     if not found or not found.get("points"):
         return None
@@ -202,6 +233,20 @@ def atlas_view(models, found: dict | None) -> dict | None:
     Args:
         models: All built model nodes shown on the shared atlas.
         found: Parsed ``shared.json`` concept map dictionary, or None.
+
+    Returns:
+        Template view dictionary for the shared atlas page, or None when no points exist.
+
+    Examples:
+        >>> found = {
+        ...     "models": ["gpt2"],
+        ...     "clusters": [{"id": 0, "size": 1, "verified": 1, "name": "digits"}],
+        ...     "points": [{"model": "gpt2", "layer": 0, "neuron": 1, "pole": "positive",
+        ...                 "cluster": 0, "x": 0.5, "y": 0.5}],
+        ... }
+        >>> view = atlas_view([], found)
+        >>> view["shape"], len(view["points"])
+        ({'gpt2': 'circle'}, 1)
     """
     if not found or not found.get("points"):
         return None
