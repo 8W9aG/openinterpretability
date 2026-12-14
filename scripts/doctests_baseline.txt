@@ -181,13 +181,6 @@ openinterpretability/harness/units.py
 openinterpretability/harness/wiring.py
 openinterpretability/harness/wiring_activations.py
 openinterpretability/hubs.py
-openinterpretability/interference/behaviour.py
-openinterpretability/interference/floors.py
-openinterpretability/interference/keep.py
-openinterpretability/interference/report.py
-openinterpretability/interference/routes.py
-openinterpretability/interference/run.py
-openinterpretability/interference/units.py
 openinterpretability/inverse_claims.py
 openinterpretability/langid.py
 openinterpretability/loop_bugs.py
