@@ -1,0 +1,162 @@
+"""The concept rate of the steering samples: how often each condition shows the effect (#10513).
+
+#5070 records each steering condition's fluency, which is the cost of the clamp. This
+module measures what the clamp buys. A judge reads the claimed ``output_effect`` and every
+distinct continuation: baseline, ablated, clamped and control at each multiple, and
+prompted. The texts are in one list, shuffled with a recorded seed, so the judge can't
+tell which condition wrote a text. A text that two conditions share is judged once. The
+key from each text to its conditions stays in the task, and never goes into the prompt.
+The concept rate of a condition is the fraction of prompts whose text the judge names.
+AxBench (#5053) compares steering methods on this rate against fluency. Reported, not
+gated (#3209).
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Sequence
+
+from pydantic import BaseModel, Field
+
+from openinterpretability.agents.judge import answered
+from openinterpretability.agents.steering_judge import EffectAnswer
+from openinterpretability.core.steering import SteeringConceptRate, SteeringSamples
+
+BASELINE, ABLATED, CLAMPED, CONTROL, PROMPTED = (
+    "baseline",
+    "ablated",
+    "clamped",
+    "control",
+    "prompted",
+)
+"""The condition names in a task's key. A clamped or control key adds ``:<multiple index>``."""
+
+
+class EffectText(BaseModel):
+    """One distinct continuation, and the conditions that wrote it. The judge sees no key."""
+
+    prompt: str
+    continuation: str
+    conditions: list[str] = Field(
+        description="Each condition that wrote this text after this prompt, such as "
+        "`baseline` or `clamped:1`."
+    )
+
+
+class SteeringEffectTask(BaseModel):
+    """What ``open-interpretability steering-effect --emit-task`` writes."""
+
+    slug: str
+    output_effect: str
+    seed: int
+    multiples: list[float]
+    prompts: list[str]
+    texts: list[EffectText]
+
+
+def _conditions(samples: SteeringSamples) -> list[tuple[str, str, str]]:
+    """Return ``(prompt, condition, continuation)`` for every text in ``samples``.
+
+    Args:
+        samples: The steering samples.
+    """
+    rows = []
+    for s in samples.samples:
+        rows += [(s.prompt, BASELINE, s.baseline), (s.prompt, ABLATED, s.ablated)]
+        rows += [(s.prompt, f"{CLAMPED}:{i}", t) for i, t in enumerate(s.clamped)]
+        rows += [(s.prompt, f"{CONTROL}:{i}", t) for i, t in enumerate(s.control or [])]
+        if s.prompted is not None:
+            rows.append((s.prompt, PROMPTED, s.prompted))
+    return rows
+
+
+def effect_task(slug: str, effect: str, samples: SteeringSamples, seed: int) -> SteeringEffectTask:
+    """Return the blinded task: every distinct text once, shuffled by ``seed``.
+
+    Args:
+        slug: The unit's slug, to check the task against its submission later.
+        effect: The claimed output effect.
+        samples: The steering samples to judge.
+        seed: The seed of the shuffle.
+
+    Example:
+        >>> from openinterpretability.core.steering import SteeringSample as S
+        >>> s = SteeringSamples(clamp_unit=1.0, multiples=[1.0], max_new_tokens=2,
+        ...     samples=[S(prompt="The", baseline=" a", ablated=" a", clamped=[" b"])])
+        >>> t = effect_task("u", "Writes b.", s, seed=0)
+        >>> sorted((x.continuation, x.conditions) for x in t.texts)
+        [(' a', ['baseline', 'ablated']), (' b', ['clamped:0'])]
+    """
+    texts: dict[tuple[str, str], EffectText] = {}
+    for prompt, condition, continuation in _conditions(samples):
+        text = texts.setdefault(
+            (prompt, continuation), EffectText(prompt=prompt, continuation=continuation, conditions=[])
+        )
+        text.conditions.append(condition)
+    ordered = list(texts.values())
+    random.Random(seed).shuffle(ordered)
+    return SteeringEffectTask(
+        slug=slug,
+        output_effect=effect,
+        seed=seed,
+        multiples=samples.multiples,
+        prompts=[s.prompt for s in samples.samples],
+        texts=ordered,
+    )
+
+
+def judge_texts(task: SteeringEffectTask) -> list[tuple[str, str]]:
+    """Return the ``(prompt, continuation)`` pairs that the judge reads, in task order.
+
+    Args:
+        task: The blinded task.
+    """
+    return [(t.prompt, t.continuation) for t in task.texts]
+
+
+def _rate(shown: Sequence[bool]) -> float | None:
+    """Return the fraction of ``shown`` that is true, or ``None`` when it is empty.
+
+    Args:
+        shown: One judgement per prompt.
+
+    Example:
+        >>> _rate([True, False, False, True]), _rate([])
+        (0.5, None)
+    """
+    return sum(shown) / len(shown) if shown else None
+
+
+def concept_rate(
+    task: SteeringEffectTask, answer: EffectAnswer, judge_model: str
+) -> SteeringConceptRate:
+    """Return each condition's concept rate from the judge's ``answer``.
+
+    Args:
+        task: The blinded task that the judge answered.
+        answer: The numbers of the texts that the judge named.
+        judge_model: The model that answered, to record.
+
+    Raises:
+        ValueError: ``answer`` names a text that the task does not have.
+    """
+    shown = answered(answer.shown, len(task.texts), "steering-effect")
+    by_condition: dict[str, list[bool]] = {}
+    for text, yes in zip(task.texts, shown, strict=True):
+        for condition in text.conditions:
+            by_condition.setdefault(condition, []).append(yes)
+
+    def rate(condition: str) -> float | None:
+        return _rate(by_condition.get(condition, []))
+
+    n = range(len(task.multiples))
+    return SteeringConceptRate(
+        judge_model=judge_model,
+        seed=task.seed,
+        texts=len(task.texts),
+        baseline=rate(BASELINE),
+        ablated=rate(ABLATED),
+        clamped=[rate(f"{CLAMPED}:{i}") for i in n],
+        control=[rate(f"{CONTROL}:{i}") for i in n],
+        prompted=rate(PROMPTED),
+    )

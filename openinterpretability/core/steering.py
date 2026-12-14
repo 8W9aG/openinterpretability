@@ -164,6 +164,42 @@ class SteeringFluency(StrictModel):
         return self
 
 
+class SteeringConceptRate(StrictModel):
+    """How often each condition's continuations show the claimed output effect (#10513).
+
+    A judge reads the claimed ``output_effect`` and every distinct continuation, each
+    after its neutral prompt, in one shuffled list. The judge does not see which condition
+    wrote which text. It names the texts that show the effect. Each value here is the
+    fraction of prompts whose continuation the judge named. A value is ``None`` when the
+    condition has no texts. Reported, not gated.
+    """
+
+    judge_model: str = Field(min_length=1, description="The model that judged the texts.")
+    seed: int = Field(description="The seed that shuffled the texts for the judge.")
+    texts: int = Field(ge=0, description="The number of distinct texts that the judge read.")
+    baseline: float | None = Field(description="The rate of the baseline texts.")
+    ablated: float | None = Field(description="The rate of the ablated texts.")
+    clamped: list[float | None] = Field(
+        description="The rate of the clamped texts, one per `multiples`."
+    )
+    control: list[float | None] = Field(
+        description="The rate of the control's texts, one per `multiples`."
+    )
+    prompted: float | None = Field(
+        default=None,
+        description="The rate of the prompting baseline's texts. None when there is no "
+        "prompting baseline.",
+    )
+
+    @model_validator(mode="after")
+    def _fractions(self) -> SteeringConceptRate:
+        """Require every rate to be from 0 to 1."""
+        rates = [self.baseline, self.ablated, *self.clamped, *self.control, self.prompted]
+        if any(r is not None and not 0 <= r <= 1 for r in rates):
+            raise ValueError("a concept rate is a fraction from 0 to 1")
+        return self
+
+
 class KLSteeredSet(StrictModel):
     """The continuations of every output prompt at one target next-token KL."""
 
@@ -234,10 +270,15 @@ class SteeringSamples(StrictModel):
         default=None,
         description="The fluency of each condition's continuations (#5070). None on older records.",
     )
+    concept_rate: SteeringConceptRate | None = Field(
+        default=None,
+        description="How often each condition's continuations show the claimed output effect, "
+        "as a judge reads them (#10513). None when no judge has read them.",
+    )
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:
-        """Require one clamped text, control text, KL and fluency per multiple."""
+        """Require one clamped text, control text, KL, fluency and concept rate per multiple."""
         n = len(self.multiples)
         for s in self.samples:
             for name, texts in (("clamped", s.clamped), ("control", s.control)):
@@ -256,4 +297,11 @@ class SteeringSamples(StrictModel):
             ):
                 if len(scores) != n:
                     raise ValueError(f"{len(scores)} {name} fluencies for {n} multiples")
+        if self.concept_rate is not None:
+            for name, rates in (
+                ("clamped", self.concept_rate.clamped),
+                ("control", self.concept_rate.control),
+            ):
+                if len(rates) != n:
+                    raise ValueError(f"{len(rates)} {name} concept rates for {n} multiples")
         return self
