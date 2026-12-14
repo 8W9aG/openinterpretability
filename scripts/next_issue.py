@@ -85,6 +85,7 @@ from release_claim import is_release_issue  # noqa: E402
 
 HELD_AREAS = ("area: models",)  # not pulled into a release (see the docstring)
 RUNNERS_UP = 4
+RELEASE_LABEL_COLOR = "BFD4F2"  # matches the repository's release: <version> labels
 
 
 def gh_json(*args: str):
@@ -389,13 +390,20 @@ def set_priority(number: str, level: str) -> str:
 def pull_into(milestone: str, issue: dict) -> None:
     """Add ``issue`` to ``milestone`` and give it the release label.
 
+    Creates the ``release: <version>`` label when it is missing (#13331).
+
     Args:
         milestone: Title of the target release milestone.
         issue: GitHub issue mapping to assign to the milestone.
     """
     version = milestone.lstrip("v")
+    label = f"release: {version}"
+    subprocess.run(["gh", "label", "create", label, "--repo", issue_state.REPO,
+                    "--color", RELEASE_LABEL_COLOR, "--description",
+                    f"Planned for release {version}", "--force"],
+                   check=True, capture_output=True)  # fmt: skip
     subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", issue_state.REPO,
-                    "--milestone", milestone, "--add-label", f"release: {version}"],
+                    "--milestone", milestone, "--add-label", label],
                    check=True, capture_output=True)  # fmt: skip
 
 

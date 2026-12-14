@@ -1,6 +1,7 @@
 """Choosing the next issue (scripts/next_issue.py)."""
 
 import importlib.util
+import subprocess
 import sys
 import time
 from collections import Counter
@@ -439,3 +440,39 @@ def test_main_prints_a_lapsed_claim_with_its_claim_command(monkeypatch, capsys):
     assert out.startswith("Next (its claim lapsed: take it over): #6 ")
     assert "no progress update for 24 hours" in out
     assert "Claim it: python3 scripts/issue_state.py --claim 6\n" in out
+
+
+@pytest.mark.parametrize("milestone", ["v0.7.3", "0.7.3"])
+def test_pull_into_creates_the_release_label_before_editing_the_issue(monkeypatch, milestone):
+    """pull_into ensures the release label exists before gh issue edit (#13331)."""
+    calls = []
+    monkeypatch.setattr(next_issue.subprocess, "run", lambda args, **kw: calls.append((args, kw)))
+    next_issue.pull_into(milestone, {"number": 13327})
+    repo = next_issue.issue_state.REPO
+    assert calls == [
+        (
+            ["gh", "label", "create", "release: 0.7.3", "--repo", repo, "--color",
+             next_issue.RELEASE_LABEL_COLOR, "--description", "Planned for release 0.7.3",
+             "--force"],
+            {"check": True, "capture_output": True},
+        ),
+        (
+            ["gh", "issue", "edit", "13327", "--repo", repo, "--milestone", milestone,
+             "--add-label", "release: 0.7.3"],
+            {"check": True, "capture_output": True},
+        ),
+    ]  # fmt: skip
+
+
+def test_pull_into_stops_if_label_creation_fails(monkeypatch):
+    """If creating the release label fails, gh issue edit is not run (#13331)."""
+    calls = []
+
+    def fail_on_create(args, **kw):
+        calls.append(args)
+        raise subprocess.CalledProcessError(1, args)
+
+    monkeypatch.setattr(next_issue.subprocess, "run", fail_on_create)
+    with pytest.raises(subprocess.CalledProcessError):
+        next_issue.pull_into("v0.7.3", {"number": 13327})
+    assert len(calls) == 1 and calls[0][:3] == ["gh", "label", "create"]
