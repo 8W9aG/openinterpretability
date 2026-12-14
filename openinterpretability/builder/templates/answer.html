@@ -2,7 +2,7 @@
 {% from "_site_macros.html" import fold, read_more %}
 {# One answer experiment's page (#4909): its claim, and every test it was held to. Expects `answer` (explanation_pages.AnswerView) and `prompt` (PromptView). #}
 
-{% macro margin(row, ratio=false) %}{% if row.margin is none %}—{% elif ratio %}{{ "%+.2f" | format(row.margin) }}×{% else %}{{ "%+.1f" | format(row.margin * 100) }} pp{% endif %}{% endmacro %}
+{% macro margin(row, unit="pp") %}{% if row.margin is none %}—{% elif unit == "x" %}{{ "%+.2f" | format(row.margin) }}×{% elif unit == "nats" %}{{ "%+.2f" | format(row.margin) }} nats{% else %}{{ "%+.1f" | format(row.margin * 100) }} pp{% endif %}{% endmacro %}
 {% macro outcome(ok) %}{% if ok %}<span aria-hidden="true">✓</span> passed{% else %}<span aria-hidden="true">✗</span> failed{% endif %}{% endmacro %}
 
 {% block title %}Answer experiment {{ answer.record.claim.attempt }} · {{ answer.record.claim.answer | trim }} · {{ site_title }}{% endblock %}
@@ -21,7 +21,7 @@
 <p class="mt-2 text-xs text-slate-500">
   Attempt {{ c.attempt }} of {{ prompt.answers | length }} on <a class="underline" href="{{ root }}{{ prompt.href }}">this prompt</a>{% if c.supersedes %}, after attempt {{ c.attempt - 1 }} ({{ c.supersedes }}){% endif %} ·
   proposed by <span class="font-mono">{{ c.submitting_agent_model }}</span>, reviewed by <span class="font-mono">{{ v.reviewer_agent_model }}</span> ·
-  <time datetime="{{ v.timestamp.isoformat() }}">{{ v.timestamp.strftime("%Y-%m-%d %H:%M") }}</time> UTC · answer protocol {{ p.protocol_version }} ·
+  <time datetime="{{ v.timestamp.isoformat() }}">{{ v.timestamp.strftime("%Y-%m-%d %H:%M") }}</time> UTC · answer protocol {{ p.protocol_version }} · {{ v.baseline }} baseline ·
   <a class="underline" href="{{ repo_url }}/blob/main/{{ answer.source }}">Source</a>
 </p>
 
@@ -53,7 +53,7 @@
 {% if route3d %}{% include "_route3d.html" %}{% endif %}
 
 <h2 class="mb-1 mt-8 text-lg font-semibold">The gates</h2>
-{% call read_more() %}<p>VERIFIED needs every gate. If the five causal gates pass and a prompt gate fails, the verdict is NEEDS_REVISION: the route carries the answer, but the claim is too broad or too narrow. The margin is the distance from the line, positive on the passing side. Judged by answer rule {{ p.protocol_version }}.</p>{% endcall %}
+{% call read_more() %}<p>VERIFIED needs every gate. If the {% if v.baseline == "route_cut" %}four{% else %}five{% endif %} causal gates pass and a prompt gate fails, the verdict is NEEDS_REVISION: the route carries the answer, but the claim is too broad or too narrow. The margin is the distance from the line, positive on the passing side. Judged by answer rule {{ p.protocol_version }} ({% if v.baseline == "route_cut" %}route-cut fallback: all-unit cut below {{ p.min_all_cut }} nat{% else %}all-unit baseline{% endif %}).</p>{% endcall %}
 <div class="mb-2"></div>
 {% set mg = answer.margins %}
 {% set null_cut = (m.null_cuts | sum / m.null_cuts | length) if m.null_cuts else 0 %}
@@ -61,9 +61,14 @@
   <table class="w-full text-left text-sm">
     <thead class="text-xs uppercase tracking-wide text-slate-500"><tr><th class="py-1 pr-3">Gate</th><th class="py-1 pr-3">Measured</th><th class="py-1 pr-3">Needed</th><th class="py-1 pr-3">Margin</th><th class="py-1 pr-3">Result</th></tr></thead>
     <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+      {% if v.baseline == "route_cut" %}
+      <tr><td class="py-1 pr-3">Route cut (fallback)</td><td class="py-1 pr-3 font-mono">{{ "%.2f" | format(m.route_cut) }} nats</td><td class="py-1 pr-3 font-mono">≥ {{ "%.2g" | format(p.min_route_cut) }} nats</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.route_cut, "nats") }}</td><td class="py-1 pr-3">{{ outcome(v.gates.route_cut) }}</td></tr>
+      <tr><td class="py-1 pr-3">Beats random units</td><td class="py-1 pr-3 font-mono">{{ "%.2f" | format(m.route_cut) }} against {{ "%.2f" | format(null_cut) }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.null_factor }}×</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.beats_null, "x") }}</td><td class="py-1 pr-3">{{ outcome(v.gates.beats_null) }}</td></tr>
+      {% else %}
       <tr><td class="py-1 pr-3">Necessity</td><td class="py-1 pr-3 font-mono">{{ m.necessity | pct_fine }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_necessity | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.necessity) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.necessity) }}</td></tr>
-      <tr><td class="py-1 pr-3">Beats random units</td><td class="py-1 pr-3 font-mono">{{ "%.2f" | format(m.route_cut) }} against {{ "%.2f" | format(null_cut) }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.null_factor }}×</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.beats_null, true) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.beats_null) }}</td></tr>
+      <tr><td class="py-1 pr-3">Beats random units</td><td class="py-1 pr-3 font-mono">{{ "%.2f" | format(m.route_cut) }} against {{ "%.2f" | format(null_cut) }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.null_factor }}×</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.beats_null, "x") }}</td><td class="py-1 pr-3">{{ outcome(v.gates.beats_null) }}</td></tr>
       <tr><td class="py-1 pr-3">Sufficiency</td><td class="py-1 pr-3 font-mono">{{ m.sufficiency | pct_fine if m.sufficiency is not none else "—" }}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_sufficiency | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.sufficiency) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.sufficiency) }}</td></tr>
+      {% endif %}
       <tr><td class="py-1 pr-3">Path patching</td><td class="py-1 pr-3 font-mono">{{ mg.patching.value | pct_fine if mg.patching.value is not none else "—" }}{% if m.reviewer_patching %} (lowest of {{ 1 + m.reviewer_patching | length }} corrupted prompts){% endif %}</td><td class="py-1 pr-3 font-mono">≥ {{ p.min_patching | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.patching) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.patching) }}</td></tr>
       <tr><td class="py-1 pr-3">Patching random units</td><td class="py-1 pr-3 font-mono">{{ mg.patching_null.value | pct_fine if mg.patching_null.value is not none else "—" }} ({% if p.protocol_version == "1.0" %}the mean{% else %}the {{ (p.null_quantile * 100) | round | int }}th percentile of |share|{% if m.reviewer_patching %}, highest over the corrupted prompts{% endif %}{% endif %})</td><td class="py-1 pr-3 font-mono">≤ {{ p.max_null_patching | pct_fine }}</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.patching_null) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.patching_null) }}</td></tr>
       <tr><td class="py-1 pr-3">The proposer's prompts</td><td class="py-1 pr-3 font-mono">{{ m.controls.values() | select | list | length }} of {{ m.controls | length }}</td><td class="py-1 pr-3 font-mono">all</td><td class="py-1 pr-3 font-mono tabular-nums">{{ margin(mg.controls) }}</td><td class="py-1 pr-3">{{ outcome(v.gates.controls) }}</td></tr>
@@ -74,12 +79,12 @@
 
 <div class="mt-8">
 {% call fold("Ablation: is the route necessary?", level=2) %}
-<p class="text-sm">The route cuts the answer's log-probability by {{ "%.3f" | format(m.route_cut) }}, {{ m.necessity | pct_fine }} of the {{ "%.3f" | format(m.all_cut) }} that every unit cuts. Random sets cut it by {{ "%.3f" | format(null_cut) }} on the mean.</p>
+<p class="text-sm">The route cuts the answer's log-probability by {{ "%.3f" | format(m.route_cut) }}{% if v.baseline == "route_cut" %} nats (all-unit cut {{ "%.3f" | format(m.all_cut) }} &lt; {{ p.min_all_cut }} nat, so the route-cut fallback decided){% else %}, {{ m.necessity | pct_fine }} of the {{ "%.3f" | format(m.all_cut) }} that every unit cuts{% endif %}. Random sets cut it by {{ "%.3f" | format(null_cut) }} on the mean.</p>
 {% call read_more() %}<p>An ablated unit is set to its mean over the corpus. The clean log-probability is {{ "%.3f" | format(m.clean) }}. Each of the {{ m.null_cuts | length }} random sets has the route's heads and poles in each layer. Their cuts: <span class="font-mono text-xs tabular-nums">{% for n in m.null_cuts %}{{ "%.3f" | format(n) }}{{ ", " if not loop.last }}{% endfor %}</span>.</p>{% endcall %}
 {% endcall %}
 
 {% call fold("Sufficiency: does the route alone bring the answer back?", level=2) %}
-<p class="text-sm">The route alone brings back {{ m.sufficiency | pct_fine if m.sufficiency is not none else "an unmeasured share" }} of the answer.</p>
+<p class="text-sm">{% if v.baseline == "route_cut" %}Not gated under the route-cut fallback because the all-unit cut ({{ "%.3f" | format(m.all_cut) }}) is below {{ p.min_all_cut }} nat.{% else %}The route alone brings back {{ m.sufficiency | pct_fine if m.sufficiency is not none else "an unmeasured share" }} of the answer.{% endif %}</p>
 {% call read_more() %}<p>Every unit but the route is set to its mean. The share is (kept − all ablated) / (clean − all ablated), at most 100%.</p>{% endcall %}
 {% endcall %}
 

@@ -81,6 +81,7 @@ def _attempts(records: list[AnswerRecord]) -> list[str]:
             f"### Attempt {r.claim.attempt} ({r.id}): {r.verdict.status}",
             f"- Route: {' → '.join(r.claim.route)}. Sources: {', '.join(r.claim.sources)}.",
             f"- Claim: {r.claim.explanation}",
+            f"- Baseline: {r.verdict.baseline} (all-unit cut {m.all_cut:.3f}).",
             f"- Necessity {m.necessity:.2f}, route cut {m.route_cut:.3f}, mean random cut "
             f"{sum(m.null_cuts) / max(len(m.null_cuts), 1):.3f}, sufficiency "
             f"{_pct(m.sufficiency)}, patching {_pct(m.patching)}.",
@@ -140,6 +141,10 @@ def proposer_prompt(  # long-function: the prompt's text, one line of it per lin
         f"{policy.null_factor:g}× the cut of matched random sets.",
         f"- With only the route live, at least {policy.min_sufficiency:.0%} of the answer "
         "comes back.",
+        f"- Fallback baseline (rule {policy.protocol_version}): when ablating every unit cuts "
+        f"less than {policy.min_all_cut:g} nat, `route_cut` (at least {policy.min_route_cut:g} "
+        f"nats) replaces the two all-unit share gates, and the route must still beat matched "
+        f"random sets by {policy.null_factor:g}×.",
         f"- Patching the route from `corrupted` moves the answer by at least "
         f"{policy.min_patching:.0%} of the gap between the two prompts. The reviewer writes "
         f"{policy.min_reviewer_corrupted}–3 more corrupted prompts, and the same must hold on "

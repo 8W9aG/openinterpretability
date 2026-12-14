@@ -288,9 +288,9 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
     answer. So it is planned once some units are explained, which gives a minimal set. The
     attempts go on until one claim is VERIFIED, or ``MAX_ATTEMPTS`` claims are on record.
 
-    ``dependence`` is :func:`~openinterpretability.answer_review.dependence`. When it says
-    that the all-unit cut is not measurable, no attempt is planned, because no route can
-    pass ``necessity`` and ``sufficiency`` (#5967).
+    ``dependence`` is :func:`~openinterpretability.answer_review.dependence`. Under rule 1.2
+    (#6034), when ``all_cut`` is below ``AnswerPolicy().min_all_cut``, the plan still runs
+    an attempt and notes that the ``route_cut`` fallback baseline applies.
 
     Args:
         wiki_dir: Path to the wiki directory storing explanation records.
@@ -303,6 +303,7 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
     """
     from openinterpretability.core.answer_records import (
         MAX_ATTEMPTS,
+        AnswerPolicy,
         load,
         next_attempt,
         summary,
@@ -323,8 +324,6 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
         return out | {"reason": f"blocked: {MAX_ATTEMPTS} claims, none VERIFIED"}
     if not coverage.get("minimal_units"):
         return out | {"reason": "no explained units yet: explain the units first"}
-    if dependence is not None and not dependence["measurable"]:
-        return out | {"reason": _cancel_reason(dependence)}
     folder = working_dir(pid).as_posix()
     out["commands"] = [
         f"open-interpretability answers propose-prompt {shlex.quote(prompt)} --model {model} "
@@ -335,23 +334,23 @@ def answer_step(wiki_dir, model: str, prompt: str, position: int, answer: str,
     ]
     why = (f"attempt {attempt} of at most {MAX_ATTEMPTS}: the answer-proposer and "
            "answer-reviewer agents write the claim and the probes")  # fmt: skip
+    min_all_cut = AnswerPolicy().min_all_cut
+    if dependence is not None and dependence["all_cut"] < min_all_cut:
+        why += _fallback_note(dependence, min_all_cut)
     return out | {"reason": why}
 
 
-def _cancel_reason(dependence: dict) -> str:
-    """Why :func:`answer_step` plans no attempt when the units' effects cancel (#5967).
+def _fallback_note(dependence: dict, min_all_cut: float) -> str:
+    """Note that the route-cut fallback baseline applies when effects cancel (#6034).
 
     Args:
-        dependence: The output of :func:`~openinterpretability.answer_review.dependence`.
+        dependence: Output of :func:`~openinterpretability.answer_review.dependence`.
+        min_all_cut: Minimum all-unit cut (nats) for the all-unit baseline.
 
     Returns:
-        The reason, with the all-unit cut and the largest absolute cut of a random set.
+        Parenthetical note naming the all-unit cut and the fallback threshold.
     """
-    largest = max((abs(c) for c in dependence["null_cuts"]), default=0.0)
-    return (f"not planned: ablating every unit cuts the answer's log-probability by "
-            f"{dependence['all_cut']:.3f}, no more than a random set of the minimal set's "
-            f"size ({largest:.3f}). The units' effects cancel, so the gates necessity and "
-            "sufficiency have no baseline (#5967)")  # fmt: skip
+    return f" (route-cut fallback: all-unit cut {dependence['all_cut']:.3f} < {min_all_cut:g} nat)"
 
 
 def answer_lines(step: dict) -> list[str]:

@@ -32,12 +32,8 @@ def test_answer_review_and_explain_plan_boundaries():
     assert answer_review.measurable(0.0, []) is False
     assert answer_review.measurable(0.51, [0.5]) is True
 
-    reason = explain_plan._cancel_reason({"all_cut": 0.0, "null_cuts": []})
-    assert reason == (
-        "not planned: ablating every unit cuts the answer's log-probability by 0.000, "
-        "no more than a random set of the minimal set's size (0.000). The units' effects "
-        "cancel, so the gates necessity and sufficiency have no baseline (#5967)"
-    )
+    note = explain_plan._fallback_note({"all_cut": 0.0, "null_cuts": []}, 1.0)
+    assert note == " (route-cut fallback: all-unit cut 0.000 < 1 nat)"
 
 
 def test_explain_slots_alive_and_run_slots(tmp_path, monkeypatch):
