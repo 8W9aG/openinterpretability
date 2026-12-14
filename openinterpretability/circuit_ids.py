@@ -36,14 +36,19 @@ def jaccard(a: frozenset, b: frozenset) -> float:
     return len(a & b) / len(a | b) if a | b else 1.0
 
 
-def clusters(model, rows: dict) -> list[frozenset]:
-    """The model's clusters: Leiden communities of its non-hub wiring edges, of 3+ units.
+def wiring_graph(model, rows: dict) -> nx.Graph:
+    """The model's non-hub wiring graph that :func:`clusters` divides into communities.
 
-    Each unit is named by its page (``models/<slug>/L3/N7.html``).
+    Each unit is named by its page (``models/<slug>/L3/N7.html``). An edge's weight is the
+    mean absolute weight of its readings, or 1e-6 when that mean is 0. The weights of the
+    two directions between one pair of units are added.
 
     Args:
-        model: Model entry whose wiring edges to cluster.
+        model: Model entry whose wiring edges to read.
         rows: Registry rows that supply the model's wiring readings.
+
+    Returns:
+        An undirected graph of page names, with a ``weight`` on each edge.
     """
     from openinterpretability.builder.circuits import circuit_edges, hubs
 
@@ -57,6 +62,20 @@ def clusters(model, rows: dict) -> list[frozenset]:
         weight = sum(abs(r.weight or 0.0) for r in e.readings) / len(e.readings) or 1e-6
         old = graph.get_edge_data(a, b, {"weight": 0.0})["weight"]
         graph.add_edge(a, b, weight=old + weight)
+    return graph
+
+
+def clusters(model, rows: dict) -> list[frozenset]:
+    """The model's clusters: Leiden communities of its non-hub wiring edges, of 3+ units.
+
+    Leiden runs with the networkx defaults: the Constant Potts Model at resolution 1
+    (``docs/analyses/circuit-resolution.md``).
+
+    Args:
+        model: Model entry whose wiring edges to cluster.
+        rows: Registry rows that supply the model's wiring readings.
+    """
+    graph = wiring_graph(model, rows)
     if graph.number_of_edges() == 0:
         return []
     found = nx.community.leiden_communities(graph, weight="weight", seed=SEED)
