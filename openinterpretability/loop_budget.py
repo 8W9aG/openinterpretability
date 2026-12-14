@@ -193,5 +193,4 @@ def _warn(unpriced: int) -> None:
         unpriced: The count of calls or sessions with no price.
     """
     if unpriced:
-        print(f"warning: the budget skips {unpriced} unpriced calls or sessions",
-              file=sys.stderr, flush=True)  # fmt: skip
+        print(f"warning: the budget skips {unpriced} unpriced calls or sessions", file=sys.stderr)

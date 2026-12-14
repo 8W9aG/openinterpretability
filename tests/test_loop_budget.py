@@ -133,7 +133,8 @@ def test_the_loop_stops_between_experiments_once_it_reaches_its_budget(
         return el.Result("m/L0/N1-positive", "VERIFIED", "https://pr", False)
 
     monkeypatch.setattr(el, "iteration", iteration)
-    loop = el.Loop(el.Options("p", "r"), tmp_path / "logs", budget=Budget(total=5))
+    loop = el.Loop(el.Options("p", "r"), tmp_path / "logs", max_experiments=5,
+                   budget=Budget(total=5))  # fmt: skip  # --max: a loop that ignores it ends
     assert loop.run() == 0
     assert len(loop.results) == 2  # the second crosses the cap and still finishes
     assert all(Path(p).parent == tmp_path / "logs" for p in seen)
