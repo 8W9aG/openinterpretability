@@ -36,7 +36,14 @@ class Membership:
 
     @property
     def standing(self):
-        """The superposition's standing."""
+        """The superposition's standing.
+
+        Examples:
+            >>> from types import SimpleNamespace
+            >>> unit = SimpleNamespace(standings={"superposition": "VERIFIED"})
+            >>> Membership(superposition=unit, relative=1.0).standing
+            'VERIFIED'
+        """
         return self.superposition.standings.get(SIDE)
 
 
@@ -48,6 +55,24 @@ def members_of(model: ModelNode, unit: UnitNode) -> list[Member]:
     Args:
         model: The model node whose slug builds each member neuron's href.
         unit: The superposition unit whose newest experiment holds the profile.
+
+    Returns:
+        Member neurons sorted by descending absolute weight and then neuron index.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> prof = SimpleNamespace(members=[SimpleNamespace(neuron_idx=2, weight=-0.5),
+        ...                                 SimpleNamespace(neuron_idx=5, weight=1.0)])
+        >>> exp = SimpleNamespace(
+        ...     id="e1",
+        ...     record=SimpleNamespace(verdict=SimpleNamespace(timestamp="2026-11-01"),
+        ...                            submission=SimpleNamespace(superposition_profile=prof)),
+        ... )
+        >>> model = ModelNode("gpt2", "gpt2", 1, "models/gpt2/index.html")
+        >>> unit = UnitNode("gpt2", 0, "S1", "models/gpt2/L0/S1.html", kind="superposition",
+        ...                 experiments=[exp])
+        >>> [(m.neuron_idx, m.relative) for m in members_of(model, unit)]
+        [(5, 1.0), (2, -0.5)]
     """
     newest = max(unit.experiments, key=lambda e: (e.record.verdict.timestamp, e.id))
     profile = unit.profile = newest.record.submission.superposition_profile
@@ -83,6 +108,22 @@ def add_members(models: Sequence[ModelNode]) -> None:
 
     Args:
         models: The model tree nodes whose superpositions and member neurons to link.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> prof = SimpleNamespace(members=[SimpleNamespace(neuron_idx=3, weight=2.0)])
+        >>> exp = SimpleNamespace(
+        ...     id="e1",
+        ...     record=SimpleNamespace(verdict=SimpleNamespace(timestamp="2026-11-01"),
+        ...                            submission=SimpleNamespace(superposition_profile=prof)),
+        ... )
+        >>> sup = UnitNode("gpt2", 0, "S1", "models/gpt2/L0/S1.html", kind="superposition",
+        ...                experiments=[exp])
+        >>> layer = LayerNode("gpt2", 0, "models/gpt2/L0/index.html", units=[sup])
+        >>> model = ModelNode("gpt2", "gpt2", 1, "models/gpt2/index.html", layers=[layer])
+        >>> add_members([model])
+        >>> sup.member_count, [n.idx for n in layer.members]
+        (1, [3])
     """
     for model in models:
         for layer in model.layers:
@@ -123,6 +164,14 @@ def count_pageless_neurons(totals: dict, models: Sequence[ModelNode]) -> None:
     Args:
         totals: The home-page totals mapping updated in place with ``member_only`` and ``neurons``.
         models: The model tree nodes whose layers supply stopped and member-only counts.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> layer = SimpleNamespace(member_only=2, stopped=["s1"])
+        >>> totals = {"neurons": 5}
+        >>> count_pageless_neurons(totals, [SimpleNamespace(layers=[layer])])
+        >>> totals
+        {'neurons': 8, 'member_only': 2}
     """
     layers = [layer for m in models for layer in m.layers]
     totals["member_only"] = sum(layer.member_only for layer in layers)

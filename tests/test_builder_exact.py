@@ -38,6 +38,16 @@ def test_add_stopped_sets_the_model_name_on_a_created_layer():
     assert model.n_layers == 3 and model.layers[0].stopped[0].outcomes == ["positive dead"]
 
 
+def test_add_stopped_records_proven_dead_outcome():
+    model = ModelNode(name="org/model", slug="org--model", n_layers=1, href="/m/")
+    ident = SimpleNamespace(
+        kind="mlp_neuron_pole", model_name="org/model", layer=0, neuron_idx=3, pole="negative"
+    )
+    stop = SimpleNamespace(identifier=ident, proven_dead=True, outcome="dead")
+    add_stopped([model], [stop])
+    assert model.layers[0].stopped[0].outcomes == ["negative proven dead"]
+
+
 def test_explore_focus_uses_each_models_total_neurons():
     model = ModelNode(name="org/model", slug="org--model", n_layers=2, mlp_width=10, href="/m/")
     focus = explore_focus([model])

@@ -31,6 +31,13 @@ def with_explanations(stats: dict, explanations) -> dict:
     Args:
         stats: The registry stats mapping whose ``totals`` dict receives the count.
         explanations: The prompt views written to the Explanations index, or None.
+
+    Returns:
+        The updated ``stats`` mapping with ``stats["totals"]["explanations"]`` set.
+
+    Examples:
+        >>> with_explanations({"totals": {}}, ["p1", "p2"])
+        {'totals': {'explanations': 2}}
     """
     stats["totals"]["explanations"] = len(list(explanations or ()))
     return stats

@@ -83,6 +83,9 @@ def scrub_errata(errata: Sequence[Any], edits: Sequence[Any]) -> tuple[list, lis
             are redacted.
         edits: :class:`openinterpretability.core.errata.AppliedEdit` items whose ``before`` and
             ``after`` text fields are scrubbed.
+
+    Returns:
+        Tuple ``(notes, changes)`` holding redacted copies of ``errata`` and ``edits``.
     """
     notes = [
         e.model_copy(update={"title": redact_text(e.title), "bug": redact_text(e.bug)})
@@ -119,6 +122,9 @@ def scrub_record(record: AuditRecord) -> AuditRecord:
 
     Args:
         record: The audit record to copy and redact for site output.
+
+    Returns:
+        Redacted copy of ``record`` with personal data removed from text and attribution tokens.
     """
     scrubbed = scrub(record)
     return scrubbed.model_copy(update={"submission": _scrub_attribution(scrubbed.submission)})

@@ -253,3 +253,12 @@ openinterpretability/agents/review_measurements.py::measure_counterfactuals  nee
 openinterpretability/agents/review_measurements.py::lookahead_result  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
 openinterpretability/agents/review_measurements.py::causal_readouts  needs a model runner; tests/test_agents_review_measurements.py tests it on a fake runner
 openinterpretability/builder/significance.py::significance  reads and writes the host DiskMemo build cache via P_USEFUL; tests/test_builder_significance.py tests it with isolated cache
+openinterpretability/builder/model_facts.py::load_model_facts  reads Hugging Face cache or fetches config.json from the Hub; tests/test_builder_model_facts_exact.py tests it with stubs
+openinterpretability/builder/pending.py::open_experiments  reads $OPENINTERPRETABILITY_PENDING_FILE or calls gh; tests/test_pending.py and tests/test_builder_pending_exact.py test it
+openinterpretability/builder/registry_pii.py::scrub_errata  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
+openinterpretability/builder/registry_pii.py::scrub_experiments  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py tests it with isolated cache
+openinterpretability/builder/registry_pii.py::scrub_record  reads and writes the host PII cache via labinacan.site.pii; tests/test_pii.py and tests/test_builder_pii.py test it
+openinterpretability/builder/sections.py::render_reference_pages  renders full repository reference pages via labinacan.site.sections; tests/test_builder_sections.py tests it with stubs
+openinterpretability/builder/users.py::merged_prs  runs git log on the host repository history; tests/test_users.py and tests/test_builder_users_exact.py test it
+openinterpretability/builder/users.py::pr_authors  calls the GitHub API and reads/writes $OPENINTERPRETABILITY_PR_AUTHORS_CACHE; tests/test_users.py and tests/test_builder_users.py test it
+openinterpretability/builder/users.py::load_users  runs git log and queries GitHub API through merged_prs and pr_authors; tests/test_users.py and tests/test_builder_users_exact.py test it
