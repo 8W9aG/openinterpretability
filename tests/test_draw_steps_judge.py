@@ -146,13 +146,15 @@ def test_each_review_path_prints_exactly_its_steps():
 def test_a_new_submission_gets_its_concept_rate_before_the_review():
     """The loop judges the steering samples, and `review` copies the rate (#10513)."""
     from openinterpretability.core.steering import NO_CONCEPT_RATE
-    from openinterpretability.draw_review import _concept_rate
+    from openinterpretability.draw_review import _agent_concept_rate, _api_concept_rate
 
-    assert _concept_rate("rec.json", "ex/k", "j/m", independent=True) == []
+    assert _api_concept_rate("rec.json", "j/m", independent=True) == []
+    assert _agent_concept_rate("rec.json", "ex/k", independent=True) == []
     base = "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none"
-    (one,) = _concept_rate("sub.json", "ex/k", "j/m", independent=False)
+    (one,) = _api_concept_rate("sub.json", "j/m", independent=False)
     assert one.commands == [f"{base} --judge-model j/m"]
-    emit, judge = _concept_rate("sub.json", "ex/k", None, independent=False)
+    assert one.title == "Judge the steering samples' concept rate with j/m"
+    emit, judge = _agent_concept_rate("sub.json", "ex/k", independent=False)
     assert emit.commands == [f"{base} --emit-task ex/k/steering.task.json"]
     assert f"'{NO_CONCEPT_RATE}'" in emit.note
     assert "explanation-judge" in judge.title and "ex/k/steering.prompt.md" in judge.title
