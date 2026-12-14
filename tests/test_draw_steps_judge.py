@@ -141,3 +141,29 @@ def test_each_review_path_prints_exactly_its_steps():
                         others)  # fmt: skip
         got = [{"title": s.title, "commands": s.commands, "note": s.note} for s in steps]
         assert got == case["steps"], name
+
+
+def test_a_new_submission_gets_its_concept_rate_before_the_review():
+    """The loop judges the steering samples, and `review` copies the rate (#10513)."""
+    from openinterpretability.core.steering import NO_CONCEPT_RATE
+    from openinterpretability.draw_review import _agent_concept_rate, _api_concept_rate
+
+    assert _api_concept_rate("rec.json", "j/m", independent=True) == []
+    assert _agent_concept_rate("rec.json", "ex/k", independent=True) == []
+    base = "uv run open-interpretability steering-effect --audit-file sub.json --skip-if-none"
+    (one,) = _api_concept_rate("sub.json", "j/m", independent=False)
+    assert one.commands == [f"{base} --judge-model j/m"]
+    assert one.title == "Judge the steering samples' concept rate with j/m"
+    emit, judge = _agent_concept_rate("sub.json", "ex/k", independent=False)
+    assert emit.commands == [f"{base} --emit-task ex/k/steering.task.json"]
+    assert f"'{NO_CONCEPT_RATE}'" in emit.note
+    assert "explanation-judge" in judge.title and "ex/k/steering.prompt.md" in judge.title
+    assert judge.commands[-1] == (
+        f"{base} --task ex/k/steering.task.json --judge-model external/<steering judge model ID>"
+    )
+    for reviewer, others in [(None, Others()), (None, Others("j/m")), ("m/x", Others())]:
+        steps = _review("sub.json", "ex/k", "c.jsonl", reviewer, False, others)
+        assert "steering-effect" in steps[-2].commands[-1] and steps[-1].title == "Review"
+    for reviewer, others in [(None, Others()), ("m/x", Others("j/m"))]:
+        steps = _review("r.json", "ex/k", "c", reviewer, True, others)
+        assert "steering-effect" not in _text(steps)

@@ -34,6 +34,12 @@ OUTPUT_EFFECT_HELP = (
 )
 """The proposer's instruction for ``HypothesisDraft.output_effect``."""
 
+NO_CONCEPT_RATE = "No concept rate"
+"""The start of the line that ``steering-effect --skip-if-none`` prints when it judges nothing.
+
+The experiment loop's steps quote it (``draw_review``), so the driver knows to skip the judge.
+"""
+
 OutputEffect = Annotated[
     str | None,
     Field(
