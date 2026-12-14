@@ -40,6 +40,16 @@ def inputs_of(function: dict) -> list[str]:
 
     Args:
         function: Gate function spec dict containing ``kind`` and its inputs.
+
+    Returns:
+        Canonical hook point names needed to evaluate ``function``.
+
+    Raises:
+        PatchError: When ``function["kind"]`` is not a known gate function.
+
+    Examples:
+        >>> inputs_of({"kind": "token_match", "tokens": [1]})
+        ['hook_tokens']
     """
     kind = function.get("kind")
     if kind in ("linear_probe", "threshold", "mlp"):
@@ -170,16 +180,34 @@ class Gates:
 
     @property
     def values(self) -> dict[str, torch.Tensor]:
-        """The hook point tensors that the calling thread's pass recorded."""
+        """The hook point tensors that the calling thread's pass recorded.
+
+        Examples:
+            >>> Gates({}, lambda x: torch.as_tensor(x)).values
+            {}
+        """
         return self._own("values")
 
     @property
     def cache(self) -> dict[str, torch.Tensor]:
-        """The gate outputs of the calling thread's pass, by ref."""
+        """The gate outputs of the calling thread's pass, by ref.
+
+        Examples:
+            >>> Gates({}, lambda x: torch.as_tensor(x)).cache
+            {}
+        """
         return self._own("cache")
 
     def reset(self) -> None:
-        """Forget the last forward pass."""
+        """Forget the last forward pass.
+
+        Examples:
+            >>> g = Gates({"p:g": {"force": "open"}}, lambda x: torch.as_tensor(x))
+            >>> _ = g.output("p:g")
+            >>> g.reset()
+            >>> g.cache
+            {}
+        """
         self.values.clear()
         self.cache.clear()
 
@@ -188,6 +216,13 @@ class Gates:
 
         Args:
             ref: Full reference ``<patch-id>:<op-id>`` of the gate to evaluate.
+
+        Returns:
+            Cached gate output tensor in ``[0, 1]`` for the current pass.
+
+        Examples:
+            >>> Gates({"p:g": {"force": "open"}}, lambda x: torch.as_tensor(x)).output("p:g").item()
+            1.0
         """
         if ref not in self.cache:
             self.cache[ref] = self._compute(ref)

@@ -189,14 +189,6 @@ openinterpretability/names.py
 openinterpretability/neuronpedia_baseline.py
 openinterpretability/neuronpedia_review.py
 openinterpretability/partner_context.py
-openinterpretability/patches/apply.py
-openinterpretability/patches/gates.py
-openinterpretability/patches/graph.py
-openinterpretability/patches/history.py
-openinterpretability/patches/schema.py
-openinterpretability/patches/session.py
-openinterpretability/patches/store.py
-openinterpretability/patches/tensors.py
 openinterpretability/planner.py
 openinterpretability/planner_circuits.py
 openinterpretability/planner_claims.py

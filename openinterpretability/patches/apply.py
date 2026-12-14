@@ -395,6 +395,12 @@ def applied(model: nn.Module, ops: Sequence[tuple[str, Op]], strength: float = 1
         strength: Global multiplier scaling every operation's effect.
         root: Optional tensor store directory for loading blob references.
         observe: Optional list that receives per-pass gate output dicts by ref.
+
+    Yields:
+        The ``model`` instance with all patch hooks installed for the block.
+
+    Raises:
+        PatchError: When any op in ``ops`` uses a registry type that is not built yet.
     """
     gates = {ref: op.params for ref, op in ops if op.type == "gate"}
     for op in (op for _, op in ops if not OP_TYPES[op.type].built):
@@ -437,6 +443,15 @@ def logits(model: nn.Module, input_ids: torch.Tensor) -> torch.Tensor:
     Args:
         model: Hugging Face causal language model to run.
         input_ids: Integer token id tensor of shape ``[batch, seq]``.
+
+    Returns:
+        Float32 logit tensor from ``model(input_ids=input_ids).logits``.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> m = lambda input_ids: SimpleNamespace(logits=input_ids)
+        >>> logits(m, torch.tensor([[1, 2]])).tolist()
+        [[1.0, 2.0]]
     """
     return model(input_ids=input_ids).logits.float()
 
@@ -455,6 +470,12 @@ def zero_start_check(model: nn.Module, ops: Sequence[tuple[str, Op]], input_ids:
         input_ids: Integer token id tensor used to measure logit drift.
         strength: Patch strength to test (0.0 for zero-start, 1.0 for identity-at-init).
         root: Optional tensor store directory for loading blob references.
+
+    Returns:
+        Largest absolute logit difference between the patched and base models.
+
+    Raises:
+        ZeroStartError: When the maximum logit difference exceeds :data:`FLOAT32_NOISE`.
     """
     base = logits(model, input_ids)
     with applied(model, ops, strength, root):

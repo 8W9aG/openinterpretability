@@ -24,6 +24,13 @@ def store_root(root: Path | None = None) -> Path:
 
     Args:
         root: Custom tensor store directory, or None for the default evidence store.
+
+    Returns:
+        Path to the tensor blob store root directory.
+
+    Examples:
+        >>> store_root(Path("blobs")).as_posix()
+        'blobs'
     """
     from openinterpretability.core.evidence import store_dir
 
@@ -46,6 +53,15 @@ def put_tensor(tensor: torch.Tensor, root: Path | None = None) -> dict[str, str]
     Args:
         tensor: Tensor to serialize on CPU and write to the content-addressed store.
         root: Custom tensor store directory, or None for the default store.
+
+    Returns:
+        Single-key dict ``{"tensor_sha256": "<hex digest>"}`` naming the stored blob.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as d:
+        ...     is_tensor_ref(put_tensor(torch.tensor([1.0, 2.0]), Path(d)))
+        True
     """
     from safetensors.torch import save
 
@@ -66,6 +82,15 @@ def is_tensor_ref(value: Any) -> bool:
 
     Args:
         value: Arbitrary parameter value to test.
+
+    Returns:
+        True when ``value`` is a dict whose sole key is :data:`KEY`.
+
+    Examples:
+        >>> is_tensor_ref({"tensor_sha256": "abc"})
+        True
+        >>> is_tensor_ref([1.0, 2.0])
+        False
     """
     return isinstance(value, dict) and set(value) == {KEY}
 
@@ -76,6 +101,16 @@ def load(value: Any, root: Path | None = None) -> torch.Tensor:
     Args:
         value: Tensor reference dict, nested list of numbers, or scalar number.
         root: Custom tensor store directory, or None for the default store.
+
+    Returns:
+        Loaded float32 tensor.
+
+    Raises:
+        ValueError: When a stored blob's bytes still fail the SHA-256 check after retries.
+
+    Examples:
+        >>> load([1.0, 2.0]).tolist()
+        [1.0, 2.0]
     """
     from safetensors.torch import load as from_bytes
 
@@ -96,6 +131,13 @@ def refs_in(value: Any) -> list[str]:
 
     Args:
         value: Nested parameter value (dicts, lists, or scalars) to scan for tensor refs.
+
+    Returns:
+        List of SHA-256 hex digests found in ``value``, in traversal order.
+
+    Examples:
+        >>> refs_in({"w": {"tensor_sha256": "abc"}, "s": 1.0})
+        ['abc']
     """
     if is_tensor_ref(value):
         return [value[KEY]]

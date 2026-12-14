@@ -26,6 +26,17 @@ def ancestors(patch_id: str, lookup: Lookup) -> list[Patch]:
     Args:
         patch_id: Content hash of the tip patch whose ancestry to walk.
         lookup: Callback that loads a patch record by id.
+
+    Returns:
+        Ancestor patches ordered with parents before children, ending with ``patch_id``.
+
+    Raises:
+        PatchError: When the ancestry has a cycle or mixes base revisions.
+
+    Examples:
+        >>> p = Patch(base="m@r").sealed()
+        >>> len(ancestors(p.id, {p.id: p}.__getitem__))
+        1
     """
     order: list[Patch] = []
     seen: set[str] = set()
@@ -98,6 +109,16 @@ def replay(patch_id: str, lookup: Lookup) -> list[tuple[str, Op]]:
     Args:
         patch_id: Content hash of the patch tip to replay from the base model.
         lookup: Callback that loads a patch record by id.
+
+    Returns:
+        Ordered ``(full_ref, op)`` pairs after applying history edits.
+
+    Examples:
+        >>> op = Op(op_id="s", type="steer", targets=["blocks.0.mlp.hook_out"],
+        ...         params={"vector": [1.0]})
+        >>> p = Patch(base="m@r", ops=[op]).sealed()
+        >>> [r for r, _ in replay(p.id, {p.id: p}.__getitem__)] == [f"{p.id}:s"]
+        True
     """
     ops: list[tuple[str, Op]] = []
     for patch in ancestors(patch_id, lookup):
@@ -162,6 +183,15 @@ def log(patch_id: str, lookup: Lookup) -> list[Patch]:
     Args:
         patch_id: Content hash of the tip patch.
         lookup: Callback that loads a patch record by id.
+
+    Returns:
+        Ancestor patches starting with ``patch_id`` and ending with the oldest root.
+
+    Examples:
+        >>> p = Patch(base="m@r").sealed()
+        >>> c = Patch(base="m@r", parents=[p.id]).sealed()
+        >>> [x.id for x in log(c.id, {p.id: p, c.id: c}.__getitem__)] == [c.id, p.id]
+        True
     """
     return list(reversed(ancestors(patch_id, lookup)))
 
@@ -173,6 +203,14 @@ def diff(a: str, b: str, lookup: Lookup) -> dict[str, list[str]]:
         a: Content hash of the left patch tip to compare.
         b: Content hash of the right patch tip to compare.
         lookup: Callback that loads a patch record by id.
+
+    Returns:
+        Dict with sorted ref lists under ``only_a``, ``only_b``, and ``changed``.
+
+    Examples:
+        >>> a = Patch(base="m@r").sealed()
+        >>> diff(a.id, a.id, {a.id: a}.__getitem__)
+        {'only_a': [], 'only_b': [], 'changed': []}
     """
     left, right = dict(replay(a, lookup)), dict(replay(b, lookup))
     changed = [r for r in left.keys() & right.keys() if left[r].params != right[r].params]
@@ -231,6 +269,14 @@ def conflicts(left: str, right: str, lookup: Lookup) -> list[Conflict]:
         left: Content hash of the first branch tip.
         right: Content hash of the second branch tip.
         lookup: Callback that loads a patch record by id.
+
+    Returns:
+        Detected :class:`Conflict` records between ops introduced on each side.
+
+    Examples:
+        >>> a = Patch(base="m@r").sealed()
+        >>> conflicts(a.id, a.id, {a.id: a}.__getitem__)
+        []
     """
     common = {p.id for p in ancestors(left, lookup)} & {p.id for p in ancestors(right, lookup)}
     a, b = _since(left, common, lookup), _since(right, common, lookup)
@@ -287,6 +333,18 @@ def merge(parents: Sequence[str], ops: Sequence[Op], message: dict[str, Any], lo
         message: Merge metadata dict, including ``resolution`` when needed.
         lookup: Callback that loads a patch record by id.
         provenance: Optional provenance metadata dict recorded on the merge patch.
+
+    Returns:
+        Sealed merge :class:`Patch` combining ``parents``.
+
+    Raises:
+        PatchError: When fewer than two parents, mixed bases, or unresolved conflicts exist.
+
+    Examples:
+        >>> a = Patch(base="m@r", message={"n": 1}).sealed()
+        >>> b = Patch(base="m@r", message={"n": 2}).sealed()
+        >>> len(merge([a.id, b.id], [], {}, {a.id: a, b.id: b}.__getitem__).parents)
+        2
     """
     if len(parents) < 2:
         raise PatchError("a merge has two or more parents")
@@ -319,6 +377,19 @@ def revert(patch_id: str, refs: Sequence[str], message: dict[str, Any], lookup: 
         message: Metadata dict describing why the ops are reverted.
         lookup: Callback that loads a patch record by id.
         provenance: Optional provenance metadata dict recorded on the revert patch.
+
+    Returns:
+        Sealed child :class:`Patch` whose single ``drop`` op removes ``refs``.
+
+    Raises:
+        PatchError: When any ref in ``refs`` is absent from the replayed history.
+
+    Examples:
+        >>> op = Op(op_id="s", type="steer", targets=["blocks.0.mlp.hook_out"],
+        ...         params={"vector": [1.0]})
+        >>> p = Patch(base="m@r", ops=[op]).sealed()
+        >>> revert(p.id, [f"{p.id}:s"], {}, {p.id: p}.__getitem__).ops[0].type
+        'drop'
     """
     live = {r for r, _ in replay(patch_id, lookup)}
     missing = [r for r in refs if r not in live]
@@ -342,6 +413,14 @@ def rebase(chain: Sequence[str], onto: str | None, base: str, lookup: Lookup) ->
         onto: New parent patch id, or None to start directly from ``base``.
         base: New base model specifier formatted as ``<model>@<revision>``.
         lookup: Callback that loads a patch record by id.
+
+    Returns:
+        Sealed rebased :class:`Patch` copies in oldest-first order.
+
+    Examples:
+        >>> p = Patch(base="m@r1").sealed()
+        >>> rebase([p.id], None, "m@r2", {p.id: p}.__getitem__)[0].base
+        'm@r2'
     """
     renamed: dict[str, str] = {}
     out: list[Patch] = []
