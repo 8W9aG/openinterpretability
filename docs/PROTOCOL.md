@@ -207,11 +207,16 @@ The proposer writes a **route**: the prompt tokens it reads, the units in order,
 | `controls` | 1.0 | Every proposer prompt comes out as the claim predicts. |
 | `probes` | ≥ 0.8 | At least 80% of the reviewer's prompts come out as the claim predicts. |
 
-Every gate passes: **VERIFIED**. The five causal gates pass and a prompt gate fails: **NEEDS_REVISION**. Then the route carries the answer, but the claim is too broad or too narrow. Otherwise **REJECTED**. A neuron pole is patched as its whole neuron, since the corrupted prompt can flip its sign. The review draws the random sets' seed after the claim is written, and the record keeps it. So the proposer can't tune against the sets that judge it. The page shows each gate's margin from its line, so a narrow pass is plain to see.
+Every gate passes: **VERIFIED**. The causal gates pass and a prompt gate fails: **NEEDS_REVISION**. Then the route carries the answer, but the claim is too broad or too narrow. Otherwise **REJECTED**.
+
+<!-- Defaults quote AnswerPolicy in core/answer_records.py. tests/test_single_source.py checks them. -->
+When ablating every unit cuts less than 1 nat (`min_all_cut`, rule 1.2, #6034), the units' effects cancel. The `route_cut` fallback then applies. One absolute gate (`route_cut` ≥ 0.5 nats, `min_route_cut`) replaces `necessity` and `sufficiency`. The other three causal gates and both prompt gates stay unchanged. `verdict.baseline` records `"all_unit"` or `"route_cut"`.
+
+A neuron pole is patched as its whole neuron, since the corrupted prompt can flip its sign. The review draws the random sets' seed after the claim is written, and the record keeps it. So the proposer can't tune against the sets that judge it. The page shows each gate's margin from its line, so a narrow pass is plain to see.
 
 Each record also holds **readings**, which are reported and never gated (#4917). They are the route on every prompt, and the last token through the layers on shared axes, with the route and each unit switched off. The answer experiment's page draws them as figures and a 3D explorer. `answers remeasure` gives an older record its readings, as a new record that names it.
 
-One answer can take several attempts. Each attempt is its own record, and its proposer sees every earlier claim with its failed gates. The attempts stop at the first VERIFIED claim, or after 5 records on the prompt (`MAX_ATTEMPTS`). `explain` plans the next attempt once the prompt has explained units. It plans none when ablating every unit cuts the answer's log-probability by no more than a random set does (#5967). Those are 4 random sets, matched to the minimal set. Then the units' effects cancel, `necessity` and `sufficiency` have no baseline, and no route can pass them. This changes only the plan, not the decision rule (`openinterpretability/answer_review.py`, `dependence`). A page says that the answer is understood only when a claim is VERIFIED. A VERIFIED claim is about this one prompt, not a family of prompts. Records live in `wiki/answers/<model>/<prompt id>/`, and `open-interpretability check` recomputes each verdict from its stored measures.
+One answer can take several attempts. Each attempt is its own record, and its proposer sees every earlier claim with its failed gates. The attempts stop at the first VERIFIED claim, or after 5 records on the prompt (`MAX_ATTEMPTS`). `explain` plans the next attempt once the prompt has explained units. It also measures `dependence` (`openinterpretability/answer_review.py`) and notes when the `route_cut` fallback baseline applies (#6034). A page says that the answer is understood only when a claim is VERIFIED. A VERIFIED claim is about this one prompt, not a family of prompts. Records live in `wiki/answers/<model>/<prompt id>/`, and `open-interpretability check` recomputes each verdict from its stored measures.
 
 ### What is not evidence (yet)
 
@@ -444,6 +449,7 @@ Answer verdicts have their own version, `ANSWER_PROTOCOL_VERSION` in `core/answe
 | --- | --- |
 | 1.0 | The first answer rule (*Answer experiments* in §4): seven gates, at most 5 attempts on one prompt. |
 | 1.1 | The reviewer writes 2–3 corrupted prompts, and `patching` must pass on each. `patching_null` gates the 75th percentile of \|share\| on each, not the mean. The review draws the random sets' seed (#4892). Records under 1.0 keep their verdicts. |
+| 1.2 | When ablating every unit cuts less than 1 nat (`min_all_cut`), the `route_cut` fallback replaces `necessity` and `sufficiency` with `route_cut` ≥ 0.5 nats (`min_route_cut`). `verdict.baseline` records `"all_unit"` or `"route_cut"`, and `explain` plans answer experiments on cancelling prompts again (#6034). Records under 1.0 and 1.1 keep their verdicts. |
 
 ### The inverse rule
 

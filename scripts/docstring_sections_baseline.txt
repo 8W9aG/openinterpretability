@@ -373,10 +373,6 @@ openinterpretability/concepts.py::load_split
 openinterpretability/concepts.py::sample_concept
 openinterpretability/concepts.py::build_concept
 openinterpretability/core/answer_records.py::parse_unit
-openinterpretability/core/answer_records.py::decide
-openinterpretability/core/answer_records.py::quantile
-openinterpretability/core/answer_records.py::null_level
-openinterpretability/core/answer_records.py::margins
 openinterpretability/core/answer_records.py::working_dir
 openinterpretability/core/answer_records.py::folder
 openinterpretability/core/answer_records.py::record_path
