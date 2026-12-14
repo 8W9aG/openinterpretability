@@ -27,10 +27,10 @@ from ``--out``, recomputes the registry columns from the parquet and rewrites ``
 It does not load the model. Use it after new audits of the circuit's neurons (#3656).
 
 With ``--explained``, it scores the explained set (#6029) at each cut N of :data:`AUDITED`
-(#8826): the top-N neurons with a VERIFIED pole in the neuron rows of ``--out``, together,
-on the curve's held-out pairs. It compares the set with the top neurons by attribution (as
-many), the top-N neurons that are not VERIFIED, and random sets matched by layer. It replaces
-the ``explained`` rows of ``--out``. Run ``--refresh`` first, for the latest verdicts.
+(#8826). That set is the top-N neurons with a VERIFIED pole, scored together on the curve's
+held-out pairs. Other sets: the top neurons by attribution (as many), the top-N neurons that
+are not VERIFIED, and random sets matched by layer. It replaces the ``explained`` rows of
+``--out``. Run ``--refresh`` first, for the latest verdicts.
 """
 
 from __future__ import annotations
