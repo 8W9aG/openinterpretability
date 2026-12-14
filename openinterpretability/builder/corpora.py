@@ -36,7 +36,13 @@ class LanguageMix:
 
     @property
     def shown(self) -> list[LanguageShare]:
-        """The languages that the page lists by name."""
+        """The languages that the page lists by name.
+
+        Examples:
+            >>> shares = [LanguageShare(f"l{i}", 1, 0.1) for i in range(10)]
+            >>> len(LanguageMix("m", 10, False, shares).shown)
+            8
+        """
         return self.shares[:SHOWN_LANGUAGES]
 
     @property
@@ -44,6 +50,11 @@ class LanguageMix:
         """The share of labelled tokens in languages not :attr:`shown`.
 
         The record lists at most 50 languages, so this includes any that it left out.
+
+        Examples:
+            >>> mix = LanguageMix("m", 10, False, [LanguageShare("en", 7, 0.7)])
+            >>> round(mix.other, 2)
+            0.3
         """
         return max(0.0, 1.0 - sum(s.share for s in self.shown))
 
@@ -53,6 +64,22 @@ def language_mix(submission) -> LanguageMix | None:
 
     Args:
         submission: The audit submission whose confound labels and provenance to read.
+
+    Returns:
+        The scan's :class:`LanguageMix`, or ``None`` when no language labels exist.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> level = SimpleNamespace(label="en", count=8)
+        >>> lc = SimpleNamespace(labelled_tokens=10, levels=[level])
+        >>> sub = SimpleNamespace(
+        ...     identifier=SimpleNamespace(model_name="m"),
+        ...     confounds=SimpleNamespace(labels={LANGUAGE: lc}),
+        ...     provenance=None,
+        ... )
+        >>> mix = language_mix(sub)
+        >>> (mix.model_name, mix.tokens, mix.sampled, mix.shares)
+        ('m', 10, False, [LanguageShare(label='en', tokens=8, share=0.8)])
     """
     confounds = submission.confounds
     found = (confounds.labels or {}).get(LANGUAGE) if confounds is not None else None

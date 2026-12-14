@@ -251,3 +251,4 @@ openinterpretability/agents/review_measurements.py::measure_probes  needs a mode
 openinterpretability/agents/review_measurements.py::measure_counterfactuals  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
 openinterpretability/agents/review_measurements.py::lookahead_result  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
 openinterpretability/agents/review_measurements.py::causal_readouts  needs a model runner; tests/test_agents_review_measurements.py tests it on a fake runner
+openinterpretability/builder/significance.py::significance  reads and writes the host DiskMemo build cache via P_USEFUL; tests/test_builder_significance.py tests it with isolated cache

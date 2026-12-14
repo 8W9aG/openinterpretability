@@ -57,6 +57,18 @@ def token_heat(
         scale: Reference peak activation used to normalize token shades to ``0..1``.
         before: Maximum number of tokens kept before the peak in the compact window.
         after: Maximum number of tokens kept after the peak in the compact window.
+
+    Returns:
+        Shaded :class:`HeatExample` with the compact window, full tokens, and flags.
+
+    Examples:
+        >>> ex = ActivatingExample(
+        ...     text="a b", tokens=["a", " b"], activations=[0.0, 2.0],
+        ...     max_activation=2.0, max_token_index=1,
+        ... )
+        >>> h = token_heat(ex, scale=4.0)
+        >>> [(t.text, t.shade, t.peak) for t in h.window]
+        [('a', 0.0, False), (' b', 0.5, True)]
     """
     scale = scale or example.max_activation or 1.0
     tokens = [
@@ -79,7 +91,11 @@ def token_heat(
         offensive=is_offensive(example.text),
         attended=[
             Attended(tokens[i].text, w, i - example.max_token_index)
-            for i, w in zip(example.attends_to, example.attention_weights, strict=True)
+            for i, w in zip(
+                example.attends_to,
+                example.attention_weights,
+                strict=True,  # pragma: no mutate, equivalent: ActivatingExample checks lengths
+            )
         ],
     )
 
@@ -105,6 +121,13 @@ def heat_html(tokens: Iterable[HeatToken]) -> Markup:
 
     Args:
         tokens: Shaded tokens to render into one inline heatmap span.
+
+    Returns:
+        Safe HTML markup containing one ``<span class="hm">`` of token elements.
+
+    Examples:
+        >>> str(heat_html([HeatToken("a", 0.5, 1.0, peak=True)]))
+        '<span class="hm"><i class="p" style=--a:.5 data-v="1.000 · peak">a</i></span>'
     """
     parts = ['<span class="hm">']
     for t in tokens:
@@ -129,6 +152,13 @@ def values_rows(tokens: Iterable[HeatToken]) -> Markup:
 
     Args:
         tokens: Shaded tokens to format as table rows.
+
+    Returns:
+        Safe HTML markup with one ``<tr>`` per token and its formatted strength.
+
+    Examples:
+        >>> str(values_rows([HeatToken("a", 0.0, 0.25, peak=False)]))
+        '<tr><td><code class="tok">a</code><td>0.250'
     """
     rows = []
     for t in tokens:

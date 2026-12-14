@@ -46,6 +46,13 @@ def evidence_strength(conclusiveness: float) -> str:
 
     Args:
         conclusiveness: The experiment's conclusiveness score, from 0 to 1.
+
+    Returns:
+        ``"strong"``, ``"moderate"``, or ``"weak"`` according to the evidence thresholds.
+
+    Examples:
+        >>> [evidence_strength(x) for x in (0.95, 0.6, 0.2)]
+        ['strong', 'moderate', 'weak']
     """
     if conclusiveness >= STRONG_EVIDENCE:
         return "strong"
@@ -64,7 +71,13 @@ class Significance:
 
     @property
     def label(self) -> str:
-        """The strength and direction as words, for example "strong evidence against"."""
+        """The strength and direction as words, for example "strong evidence against".
+
+        Examples:
+            >>> c = EffectiveCounts(raw=0, clusters=0, passed=0.0)
+            >>> Significance(0.96, 0.92, "supports", c, c).label
+            'strong evidence for'
+        """
         strength = evidence_strength(self.conclusiveness)
         return f"{strength} evidence {'for' if self.direction == 'supports' else 'against'}"
 
@@ -74,6 +87,9 @@ def significance(record: AuditRecord) -> Significance:
 
     Args:
         record: The audit record whose adversarial probe results to score.
+
+    Returns:
+        :class:`Significance` holding posterior support, conclusiveness, and effective counts.
     """
     verdict = record.verdict
     # Older records without a stored policy use the default review thresholds.
