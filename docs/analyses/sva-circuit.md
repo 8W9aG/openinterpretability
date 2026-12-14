@@ -42,12 +42,12 @@ Issue #3225. Arora et al. (arXiv 2601.22594, `docs/literature/neuron-basis-circu
 
 | Circuit | Neurons the registry studied (either pole) | VERIFIED | Explanation mentions number or agreement | Expected studied, by chance |
 | --- | --- | --- | --- | --- |
-| Top 50 | 25 | 14 | 22 | 0.3 |
-| Top 100 | 26 | 14 | 23 | 0.7 |
-| Top 200 | 27 | 14 | 23 | 1.4 |
-| Top 500 | 27 | 14 | 23 | 3.4 |
+| Top 50 | 50 | 30 | 41 | 0.3 |
+| Top 100 | 100 | 66 | 78 | 0.7 |
+| Top 200 | 101 | 66 | 78 | 1.4 |
+| Top 500 | 102 | 66 | 78 | 3.4 |
 
-The table counts the 20 targeted audits of 2026-11-15 and their second attempts of 2026-11-19 and 2026-11-22. It also counts the audits of ranks 21–25 of 2026-12-03 (next sections). It also counts the records that other draws added on these units, refreshed on 2026-12-03. Rank 6 (L0/N255) now has a VERIFIED negative pole, and rank 54 (L0/N3486) has a record of its positive pole. A unit counts as VERIFIED when any of its records is. Before them, the counts were 0, 0, 1 and 1 studied, none VERIFIED and none about number. The last column is what random draws alone would give. Before the audits, the registry had studied 793 of Qwen2.5-0.5B's 116,736 neurons (0.68%). So random draws are expected to find fewer than one of the top 100, and they found none. The one neuron they studied is L23/N2539, at rank 197. It was REJECTED twice. Its explanation is about a token that its left frame licenses as the start of a unit.
+The table counts all 100 targeted audits (ranks 1–100) and their follow-up attempts, plus records that other draws added on these units, refreshed on 2026-12-14. A unit counts as VERIFIED when any of its records is. Before the targeted audits, the counts were 0, 0, 1 and 1 studied, none VERIFIED and none about number. The last column is what random draws alone would give. Before the audits, the registry had studied 793 of Qwen2.5-0.5B's 116,736 neurons (0.68%). So random draws are expected to find fewer than one of the top 100, and they found none. The one neuron they studied is L23/N2539, at rank 197. It was REJECTED twice. Its explanation is about a token that its left frame licenses as the start of a unit.
 
 So random draws could not say whether the neurons that carry agreement have clean explanations. Random draws are not where task circuits are. They are too few to reach a set of 100 neurons out of 116,736. The circuit is a list of units that are known to matter, so we audited its top 20 as targeted draws.
 
@@ -140,7 +140,41 @@ The explained set is ranks 1, 2, 3, 5, 10, 13, 14, 15, 16, 17, 18, 19 and 20. Si
 
 ## Audits of ranks 21–100 (#6011)
 
-Ranks 21–100 are audited so that the layer split rests on 100 units, not 20. Ranks 21–25 ran under protocol 0.10 on the shared weekly corpus for Qwen2.5-0.5B (`mixed-v8`, week 2026-W49). Each pole is the one whose sign matches the attribution, and the records carry `selection = "attribution"`. Rank 54 (`L0/N3486+`) already has a record. The remaining 74 units (ranks 26–53 and 55–100) are queued in `priorities/` for the background experiment loop.
+Ranks 21–100 were audited so that the layer split rests on 100 units, not 20. Each targeted audit studied the pole whose sign matches the attribution, with `selection = "attribution"`. All 100 top units now have records, refreshed on 2026-12-14 (`scripts/sva_circuit.py --refresh`).
+
+### Counts by layer for all 100
+
+| Layer band | Units | First reading VERIFIED | Any attempt VERIFIED | Wilson 95% interval (any) | Mentions number | Mean attempts |
+| --- | --- | --- | --- | --- | --- | --- |
+| Layer 0 | 20 | 10 (50%) | 14 (70%) | 48–85% | 14 (70%) | 1.70 |
+| Layers 1–15 | 21 | 4 (19%) | 15 (71%) | 50–86% | 17 (81%) | 2.67 |
+| Layers 16–23 | 59 | 17 (29%) | 37 (63%) | 50–74% | 47 (80%) | 2.32 |
+| All 100 | 100 | 31 (31%) | 66 (66%) | 56–75% | 78 (78%) | 2.27 |
+
+- **66 of 100 units are VERIFIED** (66%, Wilson 95% interval 56–75%). Sixty-five verified on the attributed pole, and rank 6 (`L0/N255`) verified on its negative pole. Across ranks 21–100 alone, 52 of 80 are VERIFIED (65%, interval 54–75%). That is 8 of 12 in layer 0, 15 of 21 in layers 1–15 and 29 of 47 in layers 16–23.
+- **The layer gap appears at first reading and closes with revisions.** On the attributed pole's first reading, layer 0 verified 10 of 20 (50%, interval 30–70%). Layers 1–15 verified 4 of 21 (19%, 8–40%), and layers 16–23 verified 17 of 59 (29%, 19–41%). Across all attempts, the three bands match within sampling error (70%, 71% and 63%). Deeper layers took more attempts on average (2.67 and 2.32 against 1.70 in layer 0).
+- **78 of 100 explanations match the number pattern** (`NUMBER_WORDS`). Layer 0 has 14 of 20 (70%), layers 1–15 have 17 of 21 (81%) and layers 16–23 have 47 of 59 (80%). Across ranks 21–100 alone, 59 of 80 match (74%).
+
+Per-layer counts for all 100 (VERIFIED / total, and explanations mentioning number):
+
+| Layer | Units | VERIFIED | Mentions number | Layer | Units | VERIFIED | Mentions number |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| L0 | 20 | 14 | 14 | L14 | 2 | 0 | 1 |
+| L1 | 1 | 1 | 1 | L15 | 3 | 2 | 3 |
+| L3 | 1 | 1 | 0 | L16 | 8 | 6 | 8 |
+| L4 | 2 | 1 | 1 | L17 | 7 | 4 | 6 |
+| L5 | 1 | 1 | 1 | L18 | 8 | 4 | 8 |
+| L6 | 3 | 2 | 2 | L19 | 4 | 3 | 3 |
+| L7 | 2 | 2 | 2 | L20 | 5 | 3 | 5 |
+| L9 | 4 | 3 | 4 | L21 | 7 | 6 | 4 |
+| L11 | 1 | 1 | 1 | L22 | 8 | 6 | 8 |
+| L13 | 1 | 1 | 1 | L23 | 12 | 5 | 5 |
+
+Layers 2, 8, 10 and 12 have no neurons in the top 100.
+
+### Early batch: ranks 21–25
+
+Ranks 21–25 were the first five audited under protocol 0.10 on the shared weekly corpus for Qwen2.5-0.5B (`mixed-v8`, week 2026-W49):
 
 | Rank | Unit | Verdict | Failed gates | Explanation, in short |
 | --- | --- | --- | --- | --- |
@@ -153,7 +187,6 @@ Ranks 21–100 are audited so that the layer split rests on 100 units, not 20. R
 - **No unit of ranks 21–25 verified at first reading.** Ranks 1–20 had 7 of 20. Five units can't show a difference: 0 of 5 has a Wilson 95% interval of 0–43%.
 - **Three explanations match the number pattern** (`NUMBER_WORDS`). Rank 21 claims singular agreement on the verb, and rank 25 claims a singular masculine antecedent. Rank 22 matches only because its explanation quotes the "are" of "Here are". Rank 21 failed the lookahead gate, as four late units of the top 20 did at first reading. Its claim was lookahead, and the check measured the unit as retrospective.
 - **The rest are not about number.** Rank 22 claims a verb slot, rank 23 a word split, and rank 24 a token list.
-- **The counts by layer for all 100 wait for the queued units to land.**
 
 ## Limits
 
@@ -167,7 +200,7 @@ Ranks 21–100 are audited so that the layer split rests on 100 units, not 20. R
 ## Follow-ups
 
 - Audit the circuit's top neurons with the registry's protocol, as targeted draws (#3656, done above).
-- Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011, ranks 21–25 done above, remaining 74 queued in `priorities/`).
+- Restate the four lookahead failures as retrospective (#4058, done above), and audit ranks 21–100 (#6011, done above).
 - Score the VERIFIED set together (#6029, done above). After #6011, raise `AUDITED` in `scripts/sva_circuit.py` to the audited ranks, and run `--refresh` and `--explained` again, to see how the share grows with more explained neurons.
 - Use the circuit as the ground truth for grammatical number as a labelled concept (#3224).
 - Repeat with RelP once #3582 has it.
