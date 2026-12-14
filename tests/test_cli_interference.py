@@ -120,8 +120,12 @@ def test_changed_refuses_a_streamed_model_and_says_why(
     monkeypatch.setattr(memory, "is_streamed", lambda model: model is runners[streams].model)
     result = CliRunner().invoke(cli, _args(tmp_path, corpus, "--changed", "other/model"))
     assert result.exit_code == 2  # a usage error, not NotImplementedError from a meta tensor
-    assert f"the {option} model streams from disk" in result.output
-    assert "--memory normal" in result.output
+    message = (
+        f"Error: the {option} model streams from disk, and --changed can't use a streamed "
+        "model: its random-change floor perturbs every weight in memory. Give it more "
+        "memory, use --memory normal, or compare with --patch (#13294)."
+    )
+    assert " ".join(result.output.split()).endswith(message)
     assert loaded == loads  # a streamed base stops before the second model loads
     assert not (tmp_path / "rows.jsonl").exists()
 
@@ -137,3 +141,40 @@ def test_patch_is_not_refused_for_a_streamed_base(tmp_path, monkeypatch, corpus)
     evidence = ["--evidence-out", str(tmp_path / "keep.json")]
     result = CliRunner().invoke(cli, _args(tmp_path, corpus, "--patch", str(draft), *evidence))
     assert result.exit_code == 0, result.output
+
+
+def test_sides_name_each_side_and_load_the_changed_model_like_the_base(tmp_path, monkeypatch):
+    base, other = _runner(0), _runner(1)
+    calls = []
+
+    def load(name, device, dtype, revision=None):
+        calls.append((name, device, dtype))
+        return other
+
+    monkeypatch.setattr(cli_interference, "_load_runner", load)
+    sides, direct = cli_interference._sides(base, "other/model", None, "cpu", "float32", tmp_path)
+    assert calls == [("other/model", "cpu", "float32")]
+    assert {k: (v.runner, v.name) for k, v in sides.items()} == {
+        "base": (base, "base"),
+        "floor:self": (base, "base again"),
+        "changed": (other, "other/model"),
+        "floor:random": (base, "random change"),
+    }
+    assert direct == set()
+
+
+def test_sides_of_a_patch_name_the_patch_and_its_random_floor(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from openinterpretability.patches import history
+
+    monkeypatch.setattr(history, "replay", lambda patch_id, lookup: [])
+    target = SimpleNamespace(patch=SimpleNamespace(id="0123456789abcdef"), lookup=None)
+    base = _runner(0)
+    sides, _ = cli_interference._sides(base, None, target, "cpu", "float32", tmp_path)
+    assert {k: v.name for k, v in sides.items()} == {
+        "base": "base",
+        "floor:self": "base again",
+        "changed": "patch 0123456789ab",
+        "floor:random": "random patch",
+    }
