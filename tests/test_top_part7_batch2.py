@@ -754,7 +754,7 @@ def test_draw_steps_all_branches_and_exact_text(monkeypatch):
     assert rev_spy[-1][0] == "ex/k" and rev_spy[-1][1] is False
     assert sup_steps[-1].title == "Review" and sup_steps[-1].note == ""
     assert "--audit-file submissions/k.json" in sup_steps[-1].commands[0]
-    assert "--corpus corp.jsonl" in sup_steps[-5].commands[0]
+    assert "--corpus corp.jsonl" in sup_steps[-7].commands[0]
     monkeypatch.setattr(draw_steps, "_review", orig_review)
 
     # steps(): default corpus="corpus.jsonl", ledger + seed + known + key forwarded to _claim/_post.
