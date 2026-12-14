@@ -646,3 +646,15 @@ def test_an_unexpected_file_in_experiments_is_reported(repo):
     assert [(p.path, p.message) for p in report.problems] == [
         (extra.relative_to(repo), "unexpected file in wiki/experiments/")
     ]
+
+
+def test_a_priority_list_change_alone_keeps_the_check_to_changed_records():
+    from openinterpretability.checks_helpers import _scope
+
+    wiki = Path("wiki")
+    record = wiki / "experiments" / "m" / "L0" / "N1-positive" / "r.md"
+    priority = Path("priorities") / "m" / "L0" / "N1-positive.json"
+    assert _scope([("M", record), ("D", priority)], wiki) == {record, record.with_suffix(".json")}
+    assert _scope([("A", priority)], wiki) == set()  # #12767
+    assert _scope([("D", record)], wiki) == set()  # a deleted record has nothing to read
+    assert _scope([("M", Path("openinterpretability") / "x.py"), ("A", priority)], wiki) is None

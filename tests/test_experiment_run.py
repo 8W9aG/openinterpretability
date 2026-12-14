@@ -55,7 +55,8 @@ def test_a_proposer_without_a_provider_is_still_a_subagent():
 def test_the_proposer_ask_step_says_which_model_to_record():
     step = draw_steps._ask("neuron-proposer", "x/ev.prompt.md", "muse")
     assert step.title == (
-        "Have muse answer as `neuron-proposer`: its own Claude Code session answers x/ev.prompt.md"
+        "Have muse answer as `neuron-proposer`: `ask` answers x/ev.prompt.md, with plain API "
+        "calls or a Claude Code session"
     )
     assert step.commands == [
         "uv run open-interpretability ask --provider muse --agent neuron-proposer x/ev.prompt.md"
@@ -147,18 +148,24 @@ def _check_step(probes: Path) -> Step:
     ])  # fmt: skip
 
 
-@pytest.mark.parametrize("rewrite, rounds", [(0, 1), (1, 2), (2, 3), (5, 3)])
+@pytest.mark.parametrize("cap, rewrite, rounds", [(3, 0, 1), (3, 1, 2), (3, 2, 3), (3, 5, 3),
+                                                   (1, 0, 1), (1, 5, 1)])  # fmt: skip
 def test_the_token_check_repeats_while_the_reviewer_changes_its_probes(
-    tmp_path, monkeypatch, rewrite, rounds
+    tmp_path, monkeypatch, cap, rewrite, rounds
 ):
     said = []
     monkeypatch.setattr(el, "say", said.append)
+    monkeypatch.setattr(er, "TOKEN_CHECK_ROUNDS", cap)
     probes = tmp_path / "review.probes.json"
     probes.write_text("{}")
     fake = Fake(rewrite=rewrite, probes=probes)
     _runner(fake).run(_check_step(probes))
     assert len(fake.ran) == 2 * rounds == 2 * min(rewrite + 1, er.TOKEN_CHECK_ROUNDS)
-    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, 3)
+    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, cap - 1)
+
+
+def test_the_loop_checks_the_probes_once():
+    assert er.TOKEN_CHECK_ROUNDS == 1  # each round costs about a review
 
 
 def test_a_skipped_token_check_asks_no_reviewer(tmp_path, monkeypatch):
@@ -506,6 +513,8 @@ def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
 def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
     monkeypatch.setattr("openinterpretability.planner.plan_next", lambda *a, **k: _plan())
+    # Read no claims from GitHub: CI's gh has no token, and a failed read stops a draw (#12446).
+    monkeypatch.setattr("openinterpretability.planner_claims.unit_claims", lambda: [])
     monkeypatch.setattr(
         "openinterpretability.cli_registry.record_draw_entry",
         lambda *a, **k: "wiki/ledger/x.json",

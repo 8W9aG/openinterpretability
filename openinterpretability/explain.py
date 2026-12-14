@@ -53,6 +53,7 @@ from openinterpretability.explain_helpers import (
     _observe,  # noqa: F401
     _ranked,
     _slug,  # noqa: F401
+    first_tokens,
 )
 from openinterpretability.harness.hooks import NeuronHookRunner
 
@@ -159,7 +160,7 @@ def unit_means(runner: NeuronHookRunner, model: str, texts: Sequence[str], token
     path = root / f"{key.hexdigest()[:24]}.pt" if root else None
     if path is not None and path.exists():
         return Means(**torch.load(path))
-    ids = [i for t in texts for i in runner.tokenizer.encode(t)][:tokens]
+    ids = first_tokens(runner.tokenizer, texts, tokens)
     windows = [ids[i : i + WINDOW] for i in range(0, len(ids) - WINDOW + 1, WINDOW)]
     heads = has_heads(runner)
     sums: list[dict[int, torch.Tensor]] = [{}, {}]

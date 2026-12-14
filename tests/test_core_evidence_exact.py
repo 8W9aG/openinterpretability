@@ -208,3 +208,18 @@ def test_texts_with_no_reference_come_back_as_given():
     assert evidence.resolved_text(b'{"a": 1}') == b'{"a": 1}'
     assert evidence.resolved_text('{"a": 1}') == '{"a": 1}'
     assert evidence.resolved_dict_text({"a": 1}) is None
+
+
+def test_a_forgotten_cache_fetches_the_branches_again(tmp_path, monkeypatch):
+    fetches = []
+    monkeypatch.setenv(evidence.BRANCHES_ENV, "1")
+    monkeypatch.setattr(evidence, "_BRANCHES", {})
+    monkeypatch.setattr(eb, "fetch_branches", lambda: fetches.append("fetch"))
+    monkeypatch.setattr(eb, "_git", lambda *args: b"refs/evidence/a\n")
+    monkeypatch.setattr(eb, "find_in_branches", lambda sha, refs, root: None)
+    assert evidence._from_branches(SHA, tmp_path) is None
+    assert evidence._from_branches(SHA, tmp_path) is None  # a remembered miss: no fetch
+    assert fetches == ["fetch"]
+    evidence.forget_branches()  # a blob pushed since then can be found (#12273)
+    assert evidence._from_branches(SHA, tmp_path) is None
+    assert fetches == ["fetch", "fetch"]

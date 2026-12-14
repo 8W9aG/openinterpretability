@@ -12,6 +12,7 @@ description: Design and interpret causal tests of a neuron pole with activation 
 - Heimersheim & Nanda, 2024, *How to use and interpret activation patching*, arXiv:2404.15255. Denoising (clean→corrupted) tests sufficiency and noising (corrupted→clean) tests necessity. They answer different questions.
 - McGrath et al., 2023, *The Hydra Effect: Emergent Self-repair in Language Model Computations*, arXiv:2307.15771.
 - Rushing & Nanda, 2024, *Explorations of Self-Repair in Language Models*, arXiv:2402.15390 (ICML 2024). Self-repair is partial and noisy per prompt. Mechanisms include final-LayerNorm rescaling and sparse "anti-erasure" neurons.
+- Kadu, Kalyanasundaram & Krishnan, 2026, *What Can Activation Patching Actually Establish? Reachable-State Geometry and the Limits of Mechanistic Evidence*, arXiv:2611.39166. A single-unit patch gives the unit's effect with the other units as they are. It does not show that the effect stays the same when another unit changes. The four-point contrast T = Y(both) − Y(A) − Y(B) + Y(clean), in centred logits, does: it is zero when the two effects add. Check it against a floor from another batch composition.
 - Syed, Rager & Conmy, 2023, *Attribution Patching Outperforms Automated Circuit Discovery*, arXiv:2310.10348.
 - Kramár, Lieberum, Shah & Nanda, 2024, *AtP\*: An efficient and scalable method for localizing LLM behaviour to components*, arXiv:2403.00745. Documents attribution-patching failure modes (attention saturation, cancellation) and changes that solve them.
 
@@ -50,6 +51,10 @@ Gating on a new metric is a protocol change: bump `PROTOCOL_VERSION` and update 
 ## Self-repair
 
 `freeze_downstream=True` pins later *MLP outputs*, but attention heads and the final norm can still compensate (Rushing & Nanda). Report both frozen and unfrozen effects. A large gap is itself evidence that something downstream reads this neuron.
+
+## Two units together
+
+`joint_ablation` stores the redundancy ratio, (KL both − KL partners) / KL alone. KL is about quadratic in a small logit change. So two effects that only add move the ratio away from 1 when they point the same way or opposite ways. Don't read a ratio above 1 as masking, or a ratio near 0 as a shared pathway. Measure the four-point contrast in logits (`scripts/joint_ablation_contrast.py`, `docs/analyses/joint-ablation-contrast.md`).
 
 ## Attribution patching for selection
 

@@ -6,6 +6,7 @@ causal importance.
 """
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -306,6 +307,46 @@ def test_count_rows_cut_both_runs_to_the_lower_count():
     assert down["neurons"] == 0.3  # the down baseline is the site's own neuron curve
 
 
+def test_count_rows_take_the_pair_that_sets_the_count():
+    curve = {"16": 0.1, "64": 0.4, "256": 0.7}
+    layers = {"C1": {"0.up": {"spd_l0": 256.0, "spd_curve": curve}},
+              "D1": {"0.up": {"spd_l0": 64.0, "spd_curve": curve}}}  # fmt: skip
+    (row,) = _results().count_rows(layers, {"0.up": curve}, ("C1", "D1"))
+    assert row["k"] == 64.0
+    assert row["fit"] == {"C1": 0.4, "D1": 0.4}
+
+
+def test_seed_count_rows_cut_each_seed_to_its_own_lower_count():
+    results = _results()
+    curve = {"16": 0.1, "64": 0.4, "256": 0.7}
+    counts = {"C": 16.0, "D": 64.0, "C1": 64.0, "D1": 256.0, "C2": 256.0, "D2": 64.0}
+    layers = {run: {"0.up": {"spd_l0": k, "spd_curve": curve}} for run, k in counts.items()}
+    rows = results.seed_count_rows(layers, {"0.up": curve})
+    assert [(row["seed"], row["k"]) for row in rows] == [(0, 16.0), (1, 64.0), (2, 64.0)]
+    assert {row["kind"] for row in rows} == {"seed_count"}
+    assert rows[1]["fit"] == {"C": 0.4, "D": 0.4}  # keyed by start, not by the seed's run
+
+
+def test_seed_rows_give_each_starts_spread_and_a_welch_interval_on_the_gap():
+    results = _results()
+    kl = {"C": 0.16, "C1": 0.13, "C2": 0.15, "D": 0.09, "D1": 0.08, "D2": 0.10}
+    values = {run: {metric: v for metric in results.SEED_METRICS} for run, v in kl.items()}
+    rows = {row["metric"]: row for row in results.seed_rows(values)}
+    assert list(rows) == list(results.SEED_METRICS)
+    row = rows["kl"]
+    assert row["kind"] == "seeds"
+    assert row["C"]["values"] == [0.16, 0.13, 0.15]
+    assert row["C"]["mean"] == pytest.approx(0.1466667, abs=1e-6)
+    assert row["C"]["sd"] == pytest.approx(0.0152753, abs=1e-6)
+    assert (row["C"]["min"], row["C"]["max"]) == (0.13, 0.16)
+    assert row["gap"] == pytest.approx(-0.0566667, abs=1e-6)
+    assert row["gap_per_seed"] == pytest.approx([-0.07, -0.05, -0.05])
+    # Welch: se = sqrt((0.0152753² + 0.01²) / 3) = 0.0105409, df = 3.448, t(0.975) = 2.961
+    assert row["gap_low"] == pytest.approx(-0.0878755, abs=1e-6)
+    assert row["gap_high"] == pytest.approx(-0.0254578, abs=1e-6)
+    assert row["interval"] == results.INTERVAL
+
+
 def test_the_spd_curve_keeps_each_tokens_top_subcomponents():
     compare = pytest.importorskip("spd_compare")
     ci = torch.tensor([[0.9, 0.1, 0.5], [0.0, 0.7, 0.2]])
@@ -321,3 +362,53 @@ def test_a_constant_schedule_keeps_the_learning_rate():
     assert {train_spd.lr_at(cfg, s) for s in (0, 50, 99)} == {3e-4}
     cfg.lr_schedule = "cosine"
     assert train_spd.lr_at(cfg, 99) < train_spd.lr_at(cfg, 0) == 3e-4
+
+
+def test_main_writes_the_seed_rows_from_each_runs_log_and_compare(tmp_path, monkeypatch):
+    from click.testing import CliRunner
+
+    results = _results()
+    logs, analyses = tmp_path / "logs", tmp_path / "analyses"
+    logs.mkdir()
+    analyses.mkdir()
+    curve = {"16": 0.1, "64": 0.4, "256": 0.7}
+    kl = {"C": 0.16, "C1": 0.13, "C2": 0.15, "D": 0.09, "D1": 0.08, "D2": 0.10}
+    compares = {}
+    for seed, (run, value) in enumerate(kl.items()):
+        row = {name: value for name in results.WEIGHTS} | {
+            "step": 49_999,
+            "kl_ci": value,
+            "ce_unrecovered": value / 10,
+            "l0": {"0.up": 64.0 + seed},
+        }
+        (logs / f"{run}.log").write_text(
+            f"step 0: {json.dumps(row)}\nstep 1: {json.dumps(row)}\n"
+            "L0.up: 12 of 24 subcomponents alive\n")  # fmt: skip
+        compares[run] = f"{run}.json"
+        (analyses / compares[run]).write_text(json.dumps({"layers": {"0.up": {
+            "spd_explained_variance": 0.4, "spd_l0": 64.0 + seed if run[0] == "C" else 256.0 + seed,
+            "spd_curve": curve, "best_neuron_cosine_median": 0.1,
+            "share_best_neuron_cosine_over_0.7": 0.0, "drift_cosine_median": 0.5}}}))  # fmt: skip
+    (analyses / "curves.json").write_text(json.dumps({"curves": {"0.up": curve}}))
+    splits = {"sites": {}, "standing": {}, "copies": 4, "split_below": 0.5, "bins": [],
+              "tokens": 1}  # fmt: skip
+    (analyses / "splits.json").write_text(json.dumps(splits))
+    monkeypatch.setattr(results, "ANALYSES", analyses)
+    monkeypatch.setattr(results, "CURVES", "curves.json")
+    monkeypatch.setattr(results, "SPLITS", "splits.json")
+    monkeypatch.setattr(results, "LOGS", {run: f"{run}.log" for run in kl})
+    monkeypatch.setattr(results, "COMPARES", {run: compares[run] for run in ("C", "D")})
+    monkeypatch.setattr(results, "SEED_COMPARES",
+                        {run: compares[run] for run in ("C1", "C2", "D1", "D2")})  # fmt: skip
+    out = tmp_path / "results.jsonl"
+    done = CliRunner().invoke(results.main, ["--logs", str(logs), "--out", str(out)])
+    assert done.exit_code == 0, done.output
+    rows = [json.loads(line) for line in out.read_text().splitlines()]
+    seeds = {row["metric"]: row for row in rows if row["kind"] == "seeds"}
+    assert seeds["kl"]["C"]["values"] == [0.16, 0.13, 0.15]
+    assert seeds["active_sites"]["D"]["values"] == [259.0, 260.0, 261.0]  # from the compares
+    assert seeds["active_total"]["C"]["values"] == [64.0, 65.0, 66.0]  # from the logs
+    assert [r["k"] for r in rows if r["kind"] == "seed_count"] == [64.0, 65.0, 66.0]
+    (count,) = [r for r in rows if r["kind"] == "count"]
+    assert set(count["fit"]) == {"C", "D"}  # the seed runs stay out of the seed-0 count rows
+    assert {r["run"] for r in rows if r["kind"] == "site"} == set(kl)

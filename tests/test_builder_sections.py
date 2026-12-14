@@ -40,6 +40,8 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
     monkeypatch.setattr(sections, "copy_schemas", lambda out: [f"schema:{out}"])
     explain = lambda r, views, units: seen.update(explained=(r, views, units))  # noqa: E731
     monkeypatch.setattr(sections, "render_explanations", explain)
+    fix = lambda r, views: seen.update(fixed=(r, views))  # noqa: E731
+    monkeypatch.setattr(sections, "render_fixes", fix)
 
     def common(render, report, own, **kw):
         seen["kw"] = kw
@@ -56,17 +58,18 @@ def test_this_repos_own_sections_are_about_and_the_explanations(tmp_path, monkey
 
     render, report = Render(), SimpleNamespace(pages=[])
     sections.render_reference_pages(render, tmp_path / "p", report, True, iter(["view"]),
-                                    tmp_path / "q", {"u"})  # fmt: skip
+                                    tmp_path / "q", {"u"}, iter(["fix"]))  # fmt: skip
     about = {"policy": ReviewPolicy(), "license": f"L:{DISTRIBUTION}",
              "taxonomy": "taxonomy:R", **DATA_TERMS}  # fmt: skip
     assert render.pages == [("about.html", "about.html", about), ("404.html", "404.html", {})]
     assert report.pages == [f"schema:{tmp_path}", f"brand:{tmp_path}"]
     assert seen["explained"] == (render, ["view"], {"u"})
+    assert seen["fixed"] == (render, ["fix"])
     assert seen["kw"] == {"papers_dir": tmp_path / "p", "posts_dir": tmp_path / "q", "pdfs": True,
-                          "research_index": {"explained": True}}  # fmt: skip
+                          "research_index": {"explained": True, "fixed": True}}  # fmt: skip
     sections.render_reference_pages(render, None, report)  # the defaults: no PDFs, no explanations
     assert seen["kw"] == {"papers_dir": None, "posts_dir": None, "pdfs": False,
-                          "research_index": {"explained": False}}  # fmt: skip
+                          "research_index": {"explained": False, "fixed": False}}  # fmt: skip
 
 
 def test_fix_readme_links_rewrites_only_unbuilt_non_section_readme_links(tmp_path):

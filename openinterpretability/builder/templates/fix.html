@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chart %}
+{# One fix's page (#13182, builder/fix_pages.py): the problem, the frontier, the interference summary, the evidence and the patch. Expects `view` and `frontier`. #}
+
+{% block title %}Fix: {{ view.record.problem.example.right | trim }} · {{ view.record.problem.model_name }} · {{ site_title }}{% endblock %}
+
+{% block content %}
+{% set r = view.record %}{% set ex = r.problem.example %}{% set c = view.chosen_point %}
+<article data-pagefind-body>
+<nav class="mb-4 text-xs text-slate-500"><a class="underline" href="{{ root }}index.html">Registry</a> / <a class="underline" href="{{ root }}fixes/index.html">Fixes</a> / <span class="font-mono">{{ r.id }}</span></nav>
+<h1 class="text-2xl font-semibold" data-pagefind-meta="title">A fix of <span class="font-mono">{{ r.problem.model_name }}</span></h1>
+<p class="mt-1 hidden" data-pagefind-filter="model">{{ r.problem.model_name }}</p>
+<p class="mt-2 text-xs text-slate-500">
+  Status: <strong>{{ r.status }}</strong> ·
+  Written <time datetime="{{ r.written.isoformat() }}">{{ r.written.strftime("%Y-%m-%d %H:%M") }}</time> UTC with openinterpretability {{ r.package_version }} ·
+  version {{ view.versions }} of {{ view.versions }} ·
+  <a class="underline" href="{{ repo_url }}/blob/main/{{ view.source }}">Source</a>
+</p>
+{% if r.status == "draft" %}<p class="mt-2 text-sm text-slate-600 dark:text-slate-400">This fix is a draft. It becomes fixed when each unit in its footprint is studied and kept.</p>{% endif %}
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">The problem</h2>
+<p class="text-sm">On prompts of one family, <span class="font-mono">{{ r.problem.model_name }}</span> (revision <span class="font-mono">{{ r.problem.model_revision }}</span>) gives a unit copied from the prompt in place of the right one. The family is in <a class="underline" href="{{ repo_url }}/blob/main/{{ r.problem.family }}"><span class="font-mono">{{ r.problem.family }}</span></a> (SHA-256 <span class="font-mono">{{ r.problem.family_sha256[:12] }}</span>). One failure of the family:</p>
+<div class="mt-3 rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
+  <p class="font-mono text-slate-700 dark:text-slate-300">{{ ex.prompt }}</p>
+  <dl class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+    <div><dt class="text-xs uppercase tracking-wide text-slate-500">Before the fix, the model gives</dt><dd class="font-mono text-lg">{{ ex.copied }}</dd></div>
+    <div><dt class="text-xs uppercase tracking-wide text-slate-500">The fix's target</dt><dd class="font-mono text-lg">{{ ex.right }}</dd></div>
+  </dl>
+  {% if c %}<p class="mt-3 text-xs text-slate-500">The chosen fix, <span class="font-mono">{{ c.name }}</span>, gives the right unit on {{ c.generality | pct_fine }} of the family's unseen failures. The record does not store the fixed model's answer to this prompt.</p>{% endif %}
+</div>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">The plan</h2>
+<p class="text-sm">Each point is one setting of the ladder. Generality is the share of unseen failures that it fixes, so higher is better. Interference is how much it changes the model on ordinary text, so lower is better. The frontier is the set of settings that no other setting beats on both axes. The plan chooses the frontier point with the least interference whose generality reaches the floor of {{ r.plan.floor | pct_fine }}. When no point reaches the floor, it chooses the knee.</p>
+<figure class="mt-4" data-pagefind-ignore>
+{% set _label %}Generality against interference for {{ r.plan.points | length }} settings. The frontier has {{ r.plan.frontier | length }} settings. The knee is {{ r.plan.knee or "none" }} and the chosen setting is {{ r.plan.chosen or "none" }}. The values are in the table below.{% endset %}
+{% call chart(frontier.width, frontier.height, "The plan's frontier", _label | trim) %}
+  {% for ty, v in frontier.y_ticks %}
+  <line x1="{{ frontier.left }}" y1="{{ ty }}" x2="{{ frontier.right }}" y2="{{ ty }}" class="stroke-slate-200 dark:stroke-slate-800" stroke-width="1"/>
+  <text x="{{ frontier.left - 6 }}" y="{{ ty + 4 }}" text-anchor="end" class="fill-slate-500" font-size="11">{{ v | pct }}</text>
+  {% endfor %}
+  {% for tx, v in frontier.x_ticks %}
+  <line x1="{{ tx }}" y1="{{ frontier.axis_y }}" x2="{{ tx }}" y2="{{ frontier.axis_y + 4 }}" class="stroke-slate-400" stroke-width="1"/>
+  <text x="{{ tx }}" y="{{ frontier.axis_y + 16 }}" text-anchor="middle" class="fill-slate-500" font-size="11">{{ v | num(2) }}</text>
+  {% endfor %}
+  <line x1="{{ frontier.left }}" y1="{{ frontier.axis_y + 0.5 }}" x2="{{ frontier.right }}" y2="{{ frontier.axis_y + 0.5 }}" class="stroke-slate-400" stroke-width="1"/>
+  <text x="{{ (frontier.left + frontier.right) / 2 }}" y="{{ frontier.height - 6 }}" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400" font-size="11">Interference (lower is better)</text>
+  <text x="12" y="{{ (frontier.top + frontier.axis_y) / 2 }}" text-anchor="middle" transform="rotate(-90 12 {{ (frontier.top + frontier.axis_y) / 2 }})" class="fill-slate-600 dark:fill-slate-400" font-size="11">Generality</text>
+  <line x1="{{ frontier.left }}" y1="{{ frontier.floor_y }}" x2="{{ frontier.right }}" y2="{{ frontier.floor_y }}" class="stroke-slate-500" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="{{ frontier.right }}" y="{{ frontier.floor_y - 4 }}" text-anchor="end" class="fill-slate-600 dark:fill-slate-400" font-size="11">floor</text>
+  {% if frontier.line %}<polyline points="{{ frontier.line }}" fill="none" class="stroke-indigo-400" stroke-width="1.5"/>{% endif %}
+  {% for p in frontier.points %}
+  <g>
+    <title>{{ p.name }}: generality {{ p.generality | pct_fine }}, interference {{ p.interference | num(3) }}{% if p.control %} (control){% endif %}{% if p.knee %} (knee){% endif %}{% if p.chosen %} (chosen){% endif %}</title>
+    {% if p.control %}
+    <path d="M{{ p.x - 4 }},{{ p.y - 4 }}L{{ p.x + 4 }},{{ p.y + 4 }}M{{ p.x - 4 }},{{ p.y + 4 }}L{{ p.x + 4 }},{{ p.y - 4 }}" class="stroke-amber-600" stroke-width="1.5"/>
+    {% else %}
+    <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ 7 if p.chosen else 4 }}" class="{{ 'fill-indigo-600 stroke-indigo-600' if p.frontier else 'fill-white stroke-slate-500 dark:fill-slate-950' }}" stroke-width="1.5"/>
+    {% endif %}
+    {% if p.knee or p.chosen %}<text x="{{ p.x + 10 }}" y="{{ p.y - 8 }}" class="fill-slate-700 dark:fill-slate-300" font-size="11">{{ p.name }}{% if p.chosen %} (chosen){% elif p.knee %} (knee){% endif %}</text>{% endif %}
+  </g>
+  {% endfor %}
+{% endcall %}
+<figcaption class="mt-2 text-xs text-slate-500">Filled circles are on the frontier, and the large one is the chosen setting. Open circles are off the frontier. A cross is a control, which tests the method and is never chosen. The dashed line is the floor.</figcaption>
+</figure>
+<div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Setting</th><th class="px-3 py-2 text-right">Generality</th><th class="px-3 py-2 text-right">Interference</th><th class="px-3 py-2">Role</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for p in frontier.points %}
+<tr><td class="px-3 py-2 font-mono text-xs">{{ p.name }}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{{ p.generality | pct_fine }}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{{ p.interference | num(3) }}</td><td class="px-3 py-2 text-xs">{{ ([("chosen" if p.chosen else ""), ("knee" if p.knee else ""), ("frontier" if p.frontier else ""), ("control" if p.control else "")] | select | join(", ")) or "—" }}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Interference</h2>
+{% if view.scalars %}
+<p class="text-sm">The summary of the chosen patch's interference report (<code class="font-mono">open-interpretability interference</code>). The patch record keeps the full summary.</p>
+<dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+  {% for k, v in view.scalars %}<div class="flex justify-between gap-4"><dt class="font-mono text-xs text-slate-500">{{ k }}</dt><dd class="font-mono tabular-nums">{{ v | num(4) if v is float else v }}</dd></div>{% endfor %}
+</dl>
+{% else %}
+<p class="text-sm text-slate-600 dark:text-slate-400">No interference report is recorded for the chosen setting.</p>
+{% endif %}
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Evidence</h2>
+<p class="text-sm">Each prompt that the fix trained on, with its best explanation in the registry. {{ r.explained_share | pct_fine }} of them have an explanation.</p>
+<div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+  <table class="w-full text-left text-sm">
+    <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900">
+      <tr><th class="px-3 py-2">Prompt</th><th class="px-3 py-2">Explanation</th><th class="px-3 py-2 text-right">Coverage</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+{% for e, href in view.evidence %}
+<tr class="align-top"><td class="px-3 py-2 font-mono text-xs">{{ e.prompt | truncate(120) }}</td><td class="px-3 py-2 text-xs">{% if href %}<a class="underline" href="{{ root }}{{ href }}">explanation</a>{% else %}none{% endif %}</td><td class="px-3 py-2 text-right font-mono tabular-nums">{{ e.coverage | pct_fine if e.coverage is not none else "—" }}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="mb-2 mt-8 text-lg font-semibold">Use the patch</h2>
+{% if view.patch_source %}
+<p class="text-sm">The chosen patch is <a class="underline" href="{{ repo_url }}/blob/main/{{ view.patch_source }}"><span class="font-mono">{{ r.chosen.patch_id[:12] }}</span></a>. Its tensors are in the evidence store, so use a clone of the repository. To write the patched weights in the Hugging Face format:</p>
+<pre class="mt-2 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900"><code>uv run open-interpretability patch export {{ r.chosen.patch_id[:12] }} --model {{ r.problem.model_name }} --out fixed-model</code></pre>
+<p class="mt-2 text-sm">Then <code class="font-mono">AutoModelForCausalLM.from_pretrained("fixed-model")</code> loads the fixed model. Only weight ops can go into weights. For a patch with other ops, load the base model with the patch applied by hooks:</p>
+<pre class="mt-2 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs dark:bg-slate-900"><code>from openinterpretability.patches.export import load_patched
+
+with load_patched("{{ r.chosen.patch_id[:12] }}", "{{ r.problem.model_name }}") as model:
+    logits = model(input_ids=ids).logits</code></pre>
+{% else %}
+<p class="text-sm text-slate-600 dark:text-slate-400">{% if r.chosen %}The chosen setting, <span class="font-mono">{{ r.chosen.setting }}</span>, has no patch.{% else %}The plan chose no setting, so this fix has no patch.{% endif %}</p>
+{% endif %}
+</article>
+{% endblock %}

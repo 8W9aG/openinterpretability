@@ -592,7 +592,6 @@ openinterpretability/evidence_lenses.py::read_manifold
 openinterpretability/experiment_loop.py::Result.line
 openinterpretability/experiment_loop.py::sh
 openinterpretability/experiment_loop.py::openinterpretability
-openinterpretability/experiment_loop.py::proposer_of
 openinterpretability/experiment_loop.py::draw
 openinterpretability/experiment_loop.py::pr_url
 openinterpretability/experiment_loop.py::new_files

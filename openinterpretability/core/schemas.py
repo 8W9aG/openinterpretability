@@ -78,7 +78,13 @@ ProbeKind = Literal["hard_negative", "positive_holdout", "counterfactual", "look
 SelectionMethod = Literal["random", "attribution", "manual"]
 ClaimKind = Literal["detector", "inverse"]  # inverse: when a default-on pole goes quiet (#4951)
 
-PROTOCOL_VERSION = "0.11"
+PROTOCOL_VERSION = "0.12"
+# From this protocol on, a hypothesis needs a confirmation review: a second probe set that
+# also passes (PROTOCOL.md §4, issue #10730). A probe set first measured under an earlier
+# protocol keeps its verdict, read as "passed one probe set".
+CONFIRMATION_PROTOCOL = "0.12"
+# A unit's standing when one probe set passed and it waits for its confirmation review.
+UNCONFIRMED = "UNCONFIRMED"
 # Probes a review asks for (PROTOCOL.md §2, step 5): 20 hard negatives, 10 holdouts.
 MAX_PROBES = 30
 # Share of max activation counted as "active" (PROTOCOL.md §1); ReviewPolicy's default.

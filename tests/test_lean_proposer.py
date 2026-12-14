@@ -26,6 +26,10 @@ CLAIM = HypothesisDraft(explanation="fires on b", activating_tokens=["b"],
                         mechanism="retrospective", counterfactuals=[PAIR] * 3)  # fmt: skip
 
 
+def NO_CHECK(claim):
+    return None
+
+
 def _texts(tag: str, n: int) -> str:
     return json.dumps({"readings": ["r"], "texts": [f"{tag}{i}" for i in range(n)]})
 
@@ -58,7 +62,8 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
 
     drafts = []
     assert (
-        lp.propose(DEEPSEEK, path, model, measure, lambda c: drafts.append(c) or ("", 0)) == answer
+        lp.propose(DEEPSEEK, path, model, measure, lambda c: drafts.append(c) or ("", 0), NO_CHECK)
+        == answer
     )
     assert drafts == [CLAIM]  # measured once, with no failure: no more calls
     assert answer.read_text() == CLAIM.model_dump_json(indent=2) + "\n"
@@ -68,6 +73,8 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
     assert "THE SCAN" in asked[0] and "reaches 0.25 of\nthe recorded maximum" in asked[0]
     assert "- 0.25 ACTIVE peak ' x' | one 0\n- 0.10 quiet peak ' y' | one 1\n" in asked[1]
     assert "| two 29\n\nNow write the final object" in asked[2]
+    assert "Make 8 of the 20 long: 40 to 70 words" in asked[1]  # like hard negatives
+    assert "If long\nplain prose crossed the line" in asked[2]
     assert all(a.endswith(f"\n\n{ad.ONLY_JSON}") for a in asked)
     roles = [m["role"] for m in model.bodies[2]["messages"]]
     assert roles == ["user", "assistant", "user", "assistant", "user"]
@@ -80,7 +87,7 @@ def test_the_first_claim_takes_three_calls_with_measured_texts_between(tmp_path)
 def test_a_wrong_number_of_texts_is_asked_for_again_and_counted(tmp_path):
     path, answer = _prompt(tmp_path)
     model = Model(_texts("a", 29), _texts("a", 30), _texts("b", 36), CLAIM.model_dump_json())
-    lp.propose(DEEPSEEK, path, model, lambda text: None, lambda claim: ("", 0))
+    lp.propose(DEEPSEEK, path, model, lambda text: None, lambda claim: ("", 0), NO_CHECK)
     assert "give 30 to 45 texts, not 29" in model.bodies[1]["messages"][-1]["content"]
     assert "- unmeasured | a0\n" in model.bodies[2]["messages"][-1]["content"]
     assert ExternalUsage.model_validate_json(usage_path(answer).read_text()).requests == 4
@@ -180,8 +187,9 @@ def test_the_scans_evidence_next_to_the_prompt_is_the_default(tmp_path, monkeypa
     seen = []
     monkeypatch.setattr(lp, "measurer", lambda file: seen.append(file) or (lambda text: None))
     monkeypatch.setattr(lp, "refiner", lambda file: seen.append(file) or (lambda c: ("", 0)))
+    monkeypatch.setattr(lp, "_checker", lambda file: seen.append(file) or NO_CHECK)
     lp.propose(DEEPSEEK, path, Model(_texts("a", 30), _texts("b", 22), CLAIM.model_dump_json()))
-    assert seen == [tmp_path / "ev.json"] * 2
+    assert seen == [tmp_path / "ev.json"] * 3
 
 
 ASK = "uv run open-interpretability ask --provider deepseek --agent neuron-proposer x/ev.prompt.md"
@@ -238,7 +246,7 @@ def _refined(tmp_path, failures):
         drafts.append(claim.explanation)
         return f"MEASURED {len(drafts)}", next(rounds)
 
-    lp.propose(DEEPSEEK, path, model, lambda text: None, refine)
+    lp.propose(DEEPSEEK, path, model, lambda text: None, refine, NO_CHECK)
     return model, answer, drafts
 
 
@@ -279,3 +287,100 @@ def test_a_draft_is_measured_on_the_scans_unit(tmp_path, monkeypatch):
     assert calls == [(("runner", evidence.identifier, ["e"], CLAIM),
                       {"head_profile": "h", "dictionary_profile": "d", "first_token_floor": False,
                        "superposition_profile": "s"})]  # fmt: skip
+
+
+def test_a_claim_that_jev_finds_wrong_is_revised_once_before_the_refine_rounds(tmp_path):
+    path, answer = _prompt(tmp_path)
+    claims = [CLAIM.model_dump_json(), WIDER.model_dump_json()]
+    model = Model(_texts("a", 30), _texts("b", 22), *claims)
+    checked, refined = [], []
+
+    def check(claim):
+        checked.append(claim.explanation)
+        return "THE REPORT"
+
+    def refine(claim):
+        refined.append(claim.explanation)
+        return "", 0
+
+    lp.propose(DEEPSEEK, path, model, lambda text: None, refine, check)
+    assert checked == ["fires on b"] and refined == ["fires on b and c"]
+    asked = model.bodies[3]["messages"][-1]["content"]
+    assert asked == f"{lp.DISAGREE.format(report='THE REPORT')}\n\n{ad.ONLY_JSON}"
+    assert "measured on each (#12292):\nTHE REPORT\n\nWhere the unit fires" in asked
+    assert json.loads(answer.read_text())["explanation"] == "fires on b and c"
+    assert ExternalUsage.model_validate_json(usage_path(answer).read_text()).requests == 4
+
+
+def _checker(tmp_path, monkeypatch, claim="detector", key=True, report=None, error=None):
+    """A checker on a stub scan, and the calls that it makes."""
+    import click
+
+    from openinterpretability import cli
+    from openinterpretability import measure_disagreements as md
+    from openinterpretability.agents import jev
+    from openinterpretability.core.exceptions import AgentError
+    from openinterpretability.core.schemas import ReviewPolicy, ScanEvidence
+
+    def api_key():
+        if not key:
+            raise AgentError("no key")
+        return "k"
+
+    evidence = SimpleNamespace(claim=claim, identifier=SimpleNamespace(model_name="m/a"))
+    monkeypatch.setattr(jev, "api_key", api_key)
+    monkeypatch.setattr(ScanEvidence, "model_validate_json", {"SCAN": evidence}.__getitem__)
+    seen, said = [], []
+    monkeypatch.setattr(el, "say", said.append)
+    monkeypatch.setattr(cli, "_load_runner", lambda *a: seen.append(a) or "runner")
+
+    def disagreements(runner, found, draft, policy):
+        seen.append((runner, found is evidence, draft, policy == ReviewPolicy()))
+        if error:
+            raise {"jev": AgentError, "click": click.ClickException}[error]("down")
+        return report
+
+    monkeypatch.setattr(md, "disagreements_report", disagreements)
+    monkeypatch.setattr(md, "format_disagreements", lambda found: f"FORMATTED {found['n']}")
+    (tmp_path / "ev.json").write_text("SCAN")
+    return lp._checker(tmp_path / "ev.json"), seen, said
+
+
+@pytest.mark.parametrize("narrow, broad", [(1, 0), (0, 1), (2, 3)])
+def test_a_disagreement_of_either_kind_is_reported(tmp_path, monkeypatch, narrow, broad):
+    report = {"too_narrow_total": narrow, "too_broad_total": broad, "n": 7}
+    check, seen, said = _checker(tmp_path, monkeypatch, report=report)
+    assert check(CLAIM) == "FORMATTED 7"
+    assert seen == [("m/a", "cpu", "float32"), ("runner", True, CLAIM, True)] and said == []
+
+
+def test_a_claim_with_no_disagreement_is_not_revised(tmp_path, monkeypatch):
+    report = {"too_narrow_total": 0, "too_broad_total": 0, "n": 7}
+    check, seen, _ = _checker(tmp_path, monkeypatch, report=report)
+    assert check(CLAIM) is None and len(seen) == 2
+
+
+@pytest.mark.parametrize("error", ["jev", "click"])
+def test_a_failed_check_only_advises(tmp_path, monkeypatch, error):
+    check, seen, said = _checker(tmp_path, monkeypatch, error=error)
+    assert check(CLAIM) is None and len(seen) == 2
+    assert said == ["the disagreements check was skipped: down"]
+
+
+@pytest.mark.parametrize("options", [{"key": False}, {"claim": "inverse"}])
+def test_no_key_or_an_inverse_claim_skips_the_check(tmp_path, monkeypatch, options):
+    check, seen, said = _checker(tmp_path, monkeypatch, **options)
+    assert check(CLAIM) is None and seen == [] and said == []
+
+
+def test_an_answer_with_too_many_self_checks_keeps_the_first_ones(tmp_path):
+    from openinterpretability.core.self_check import MAX_SELF_CHECKS
+
+    path, answer = _prompt(tmp_path, "ev.revise-1.prompt.md")
+    claim = json.loads(CLAIM.model_dump_json())
+    claim["self_checks"] = [{"text": f"t{i}", "predicted_active": False} for i in range(31)]
+    model = Model(json.dumps(claim))
+    lp.propose(DEEPSEEK, path, model, lambda text: pytest.fail("measured"))
+    kept = json.loads(answer.read_text())["self_checks"]
+    assert [c["text"] for c in kept] == [f"t{i}" for i in range(MAX_SELF_CHECKS)]  # #12783
+    assert len(model.bodies) == 1  # no answer was refused

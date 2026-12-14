@@ -170,7 +170,9 @@ def test_review_decides_on_own_and_new_probes_and_loads_each_model_once(tmp_path
     import openinterpretability.agents.reviewer as reviewer
     import openinterpretability.cli as cli
 
-    record = next(Path("wiki/experiments/EleutherAI--pythia-70m").glob("L*/N*/*.json"))
+    # A fixed record: the first live record may keep its evidence in a missing blob (#12788).
+    record = tmp_path / "record.json"
+    record.write_text(Path("tests/fixtures/pythia-70m-L2-N664-record.json").read_text())
     new = [{"text": f"probe {i}", "expected_active": i < 3, "rationale": "r"} for i in range(10)]
     probes = tmp_path / "new.probes.json"
     probes.write_text(json.dumps({"probes": new}))

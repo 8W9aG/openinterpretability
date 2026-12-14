@@ -22,10 +22,10 @@ NOT_INDEPENDENT = "the review is not independent"
 
 @pytest.fixture
 def keys(monkeypatch):
-    """Set which providers have a key. No real key, ``.env`` or keychain is read."""
+    """Set which providers have a key. No real key, ``.env``, keychain or login is read."""
 
     def have(*names):
-        monkeypatch.setattr(providers, "key", lambda p: "k" if p.name in names else None)
+        monkeypatch.setattr(da, "_has_key", lambda name: name in names)
 
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
     return have
@@ -44,9 +44,9 @@ def loop_args(monkeypatch):
 
 
 @pytest.mark.parametrize("have, pair, independent", [
-    (("deepseek", "muse", "groq"), ("deepseek", "muse"), True),
+    (("deepseek", "haiku", "muse", "groq"), ("deepseek", "haiku"), True),
     (("deepseek",), ("deepseek", "deepseek"), False),
-    (("muse",), ("muse", "muse"), False),
+    (("haiku",), ("haiku", "haiku"), False),
 ])  # fmt: skip
 def test_a_plain_loop_runs_the_pair_that_the_keys_allow(keys, loop_args, have, pair, independent):
     keys(*have)
@@ -67,19 +67,41 @@ def test_no_key_stops_the_loop_and_names_the_variables(keys, loop_args, have):
     with pytest.raises(click.UsageError) as stopped:
         clh._default_pair()
     assert stopped.value.message == (
-        "no API key for a default proposer: set $DEEPSEEK_API_KEY or $MUSE_API_KEY, "
+        "no API key for a default proposer: set $DEEPSEEK_API_KEY or $ANTHROPIC_API_KEY, "
         "or give --ask, --provider, or --proposer and --reviewer"
     )
 
 
 def test_the_reason_names_both_lists():
-    first = "deepseek is the first of deepseek, muse with a key; "
+    first = "deepseek is the first of deepseek, haiku with a key; "
     assert da.choose(lambda name: True).reason == (
-        first + "muse is the first of muse, deepseek with a key and another model"
+        first + "haiku is the first of haiku, deepseek with a key and another model"
     )
     assert da.choose(lambda name: name == "deepseek").reason == (
         first + "no other reviewer has a key, so the review is not independent"
     )
+
+
+def test_no_default_uses_the_deprecated_muse_model():
+    assert "muse" not in da.PROPOSERS + da.REVIEWERS  # deprecated about 2026-12-16 (#13183)
+    assert providers.load("haiku").model == "claude-haiku-5-5"
+    assert da._model("haiku") != da._model("deepseek")  # an independent reviewer
+
+
+def test_a_profile_that_needs_no_key_has_one_through_the_login(monkeypatch):
+    monkeypatch.setattr(providers, "key", lambda p: None)
+    assert da._has_key("haiku")  # key_required = false: Claude Code's own login
+    assert not da._has_key("deepseek")
+    monkeypatch.setattr(providers, "key", lambda p: "k")
+    assert da._has_key("deepseek")
+
+
+def test_with_the_login_alone_haiku_proposes_and_reviews(monkeypatch):
+    monkeypatch.setattr(providers, "key", lambda p: None)
+    pair = da.choose()
+    assert (pair.proposer, pair.reviewer) == ("haiku", "haiku")
+    monkeypatch.setattr(providers, "key", lambda p: "k" if p.name == "deepseek" else None)
+    assert (da.choose().proposer, da.choose().reviewer) == ("deepseek", "haiku")
 
 
 def test_a_reviewer_with_the_proposers_model_is_passed_over(monkeypatch):
@@ -104,19 +126,19 @@ def test_an_option_always_wins(keys, loop_args):
 
 
 def test_the_judge_mock_and_session_options_work_on_the_chosen_pair(keys, loop_args):
-    keys("deepseek", "muse")
+    keys("deepseek", "haiku")
     args = ["--judge-model", "j/m", "--ask-mock-reviewer", "muse", "--ask-session-proposer"]
     assert CliRunner().invoke(cli, ["loop", *args]).exit_code == 0
     asks = loop_args["asks"]
-    assert (asks.proposer, asks.reviewer, asks.judge) == ("deepseek", "muse", "j/m")
+    assert (asks.proposer, asks.reviewer, asks.judge) == ("deepseek", "haiku", "j/m")
     assert asks.mock == "muse" and asks.session
 
 
 def test_provider_pair_prints_the_names_alone_on_standard_output(keys):
-    keys("deepseek", "muse")
+    keys("deepseek", "haiku")
     out = CliRunner().invoke(cli, ["provider", "pair"])
-    assert out.exit_code == 0 and out.stdout == "deepseek muse\n"
-    assert "Agents: deepseek proposes, muse reviews" in out.stderr
+    assert out.exit_code == 0 and out.stdout == "deepseek haiku\n"
+    assert "Agents: deepseek proposes, haiku reviews" in out.stderr
 
 
 def test_provider_pair_fails_with_no_key_or_no_judge(keys):
@@ -128,7 +150,7 @@ def test_provider_pair_fails_with_no_key_or_no_judge(keys):
     assert out.exit_code == 1 and out.stdout == "" and "no API key" in out.stderr
 
 
-def _script(*args: str, pair: str = "deepseek muse", **env: str) -> tuple[str, str]:
+def _script(*args: str, pair: str = "deepseek haiku", **env: str) -> tuple[str, str]:
     """Run the script's option handling with a stub ``uv``, and return its choice and stderr.
 
     The stub answers ``provider pair`` with ``pair``, and fails when that is empty.
@@ -151,7 +173,7 @@ def _script(*args: str, pair: str = "deepseek muse", **env: str) -> tuple[str, s
 
 def test_the_script_uses_the_same_pair():
     chosen, err = _script("--max", "1", "--judge", "j/m")
-    assert chosen == "deepseek|muse" and "--judge j/m" in err
+    assert chosen == "deepseek|haiku" and "--judge j/m" in err
     assert "self-reviewed" not in err  # that warning is about the models of a driving session
 
 

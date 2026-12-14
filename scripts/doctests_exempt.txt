@@ -79,11 +79,14 @@ openinterpretability/circuit_sisters.py::unit_set  needs a model runner; tests/t
 openinterpretability/harness/n2g.py::example_pattern  needs a model runner; tests/test_n2g.py runs it on a toy unit
 openinterpretability/harness/n2g.py::build_graph  needs a model runner; tests/test_n2g.py runs it on a toy unit
 openinterpretability/harness/probe_steering.py::causal_tests  runs a model's forward passes
+openinterpretability/harness/probe_gradients.py::outcome_gradients  runs a model's forward and backward passes
 openinterpretability/harness/probe_steering.py::readout_scores  runs a model's forward passes
 openinterpretability/harness/probe_steering.py::residual_tests  runs a model's forward passes
 openinterpretability/harness/scrubbing.py::causal_scrub  needs a model runner; tests/test_harness_scrubbing.py runs it on a toy model
 openinterpretability/harness/kl_steering.py::calibrate_offsets  needs a model runner; tests/test_kl_steering.py runs it on the toy model
 openinterpretability/harness/kl_steering.py::kl_steered_texts  needs a model runner; tests/test_kl_steering.py runs it on the toy model and a tiny GPT-2
+openinterpretability/harness/steering_fluency.py::continuation_fluency  needs a model runner; tests/test_harness_steering.py runs it on the toy model
+openinterpretability/harness/steering_fluency.py::steering_fluency  needs a model runner; tests/test_harness_steering.py runs it through steering_samples on the toy model
 openinterpretability/agents/proposer_refine.py::peak_reading  needs a model runner; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/cli_measure.py::measure  loads a model; tests/test_cli_measure.py runs it on the toy model
 openinterpretability/harness/random_init.py::random_init_runner  downloads the model's config from the Hub; tests/test_hooks.py runs it on a tiny GPT-2 config
@@ -114,3 +117,79 @@ openinterpretability/near_misses.py::window_vectors  needs the sentence encoder,
 openinterpretability/near_misses.py::mine  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
 openinterpretability/near_misses.py::scanned_texts  reads a corpus file and needs a tokenizer; tests/test_near_misses.py runs it on a temporary corpus
 openinterpretability/near_misses.py::with_near_misses  needs a model runner and the sentence encoder; tests/test_near_misses.py runs it on the toy model
+openinterpretability/cli_fix.py::fix_group  a Click group with no body; tests/test_fix_frontier.py runs its commands
+openinterpretability/cli_fix.py::frontier_command  a Click command that reads a plan file; tests/test_fix_frontier.py runs it through CliRunner
+openinterpretability/cli_fix.py::plan_command  loads a model and fits the ladder; tests/test_fix_plan.py runs it end to end on a tiny model
+openinterpretability/cli_fix.py::plan_context  loads a model, a corpus and the wordings; tests/test_fix_plan.py runs it through plan_command
+openinterpretability/cli_fix.py::finish_plan  writes the plan's files and runs the knee's report; tests/test_fix_plan.py runs it through plan_command
+openinterpretability/cli_fix.py::record_command  a Click command that reads a plan folder and writes records; tests/test_fix_records.py runs it through CliRunner
+openinterpretability/cli_fix.py::record_fix  writes records from a plan folder; tests/test_fix_records.py runs it through record_command
+openinterpretability/fix/record.py::seal_chosen  reads a draft file and writes to the patch store; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix/record.py::problem_of  hashes the family file; tests/test_fix_records.py runs it on a temporary family file
+openinterpretability/fix/arms.py::chunked_logits  needs a model; tests/test_fix_plan.py runs it through fit_trained with the gentle term
+openinterpretability/fix/arms.py::corpus_kl  needs a model and its hooks; tests/test_fix_plan.py runs it through fit_trained with the gentle term
+openinterpretability/fix/arms.py::sites  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.parameters  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.delta  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.paused  needs hooks on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/arms.py::Adapters.to  needs a model's canonical graph; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::fit_loss  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::train  trains changes on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/arms.py::right_share  needs a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/arms.py::fit_trained  trains changes on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::keys_at  needs a model and its hooks; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::second_moment  needs a model and corpus windows; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::target_deltas  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::chunk_deltas  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/closed_form.py::fit_closed_form  solves an edit on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::encode  needs a tokenizer and a device; tests/test_fix_arms.py runs it through evaluate
+openinterpretability/fix/family.py::last_logits  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::top_tokens  needs a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/family.py::measures  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::evaluate  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/family.py::draft  stores tensors in the evidence store; tests/test_fix_arms.py and tests/test_fix_plan.py run it in a temporary store
+openinterpretability/fix/family.py::checked  reads a draft file and needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/harness.py::report  runs the interference report on a model; tests/test_fix_arms.py fakes it
+openinterpretability/fix/harness.py::record  writes and measures a draft on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/harness.py::prompt_row  needs a model; tests/test_fix_arms.py runs it through fits with arm E
+openinterpretability/fix/harness.py::fits  fits arms on a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.parameters  needs a model's width and device; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.term  needs a model's width and device; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.paused  needs hooks on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::NewLayer.to  needs a model's width and device; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/layer.py::fit_layer  trains a new layer on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/circuit.py::ImplantedCircuit.parameters  needs a model's width and device; tests/test_fix_circuit.py runs it on a tiny model
+openinterpretability/fix/circuit.py::ImplantedCircuit.term  needs a model's width and device; tests/test_fix_circuit.py runs it on a tiny model
+openinterpretability/fix/circuit.py::ImplantedCircuit.to  needs a model's width and device; tests/test_fix_circuit.py runs it on a tiny model
+openinterpretability/fix/circuit.py::fit_circuit  trains a head and a layer on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/gated.py::GatedLayer.term  needs a model's width and a fitted gate; tests/test_fix_gated.py runs it on a tiny model
+openinterpretability/fix/gated.py::fit_gate  fits a probe with LBFGS on many states; tests/test_fix_gated.py runs it on random states
+openinterpretability/fix/gated.py::fit_gated  trains a gated layer on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/gated.py::last_states  needs a model and its hooks; tests/test_fix_gated.py runs it on a tiny model
+openinterpretability/fix/gated.py::window_states  needs a model and corpus windows; tests/test_fix_gated.py runs it on a tiny model
+openinterpretability/fix/table.py::fit_table  needs a model and backward passes; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/stack.py::fit_stacked  fits and measures an arm on a model; tests/test_fix_stack.py runs it on a tiny model
+openinterpretability/fix/stack.py::leftovers  needs a model and a patch; tests/test_fix_stack.py runs it on a tiny model
+openinterpretability/fix/stack.py::run_stacks  calls a fit for each stack; tests/test_fix_stack.py runs it with a fake fit
+openinterpretability/patches/readers.py::add_head  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
+openinterpretability/patches/readers.py::memory  installs hooks on a model; tests/test_patches_apply.py runs it on a tiny model
+openinterpretability/fix/measures.py::text_change  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/measures.py::prefix_change  needs a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/measures.py::measure  needs a model and a patch; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/plan.py::run_ladder  fits the ladder on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/plan.py::Context.folds  needs a plan context with wordings; tests/test_fix_plan.py runs it
+openinterpretability/fix/plan.py::train_rung  fits a rung on a model; tests/test_fix_plan.py runs it through fit_one
+openinterpretability/fix/plan.py::write_draft  writes a draft file to the evidence store; tests/test_fix_plan.py runs it through fit_one
+openinterpretability/fix/plan.py::fit_one  fits and measures one step on a model; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/removal.py::resid_mean  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/removal.py::projected_out  needs a model and its hooks; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/removal.py::removal_tests  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/removal.py::base_row  needs a model; tests/test_fix_arms.py runs it on a tiny model
+openinterpretability/fix/wordings.py::read_wordings  reads the family and wordings files; tests/test_fix_plan.py runs it on temporary files
+openinterpretability/fix/wordings.py::train_windows  reads a corpus file and needs a tokenizer; tests/test_fix_plan.py runs it on a tiny model
+openinterpretability/fix/record.py::write_fix  reads a plan folder and writes records; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix_checks.py::check_fixes  reads the registry's fix records; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/fix_checks.py::patch_problem  reads the patch store; tests/test_fix_records.py runs it on a temporary registry
+openinterpretability/patches/export.py::base_model  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
+openinterpretability/patches/export.py::export  loads a model and writes a model folder; tests/test_patches_export.py runs it in a temporary folder
+openinterpretability/patches/export.py::load_patched  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder

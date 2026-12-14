@@ -75,6 +75,34 @@ def _fork_claim(branch: str) -> ForkClaim | None:
     return ForkClaim(key) if len(re.findall(r"-L\d+-", key)) == 1 else None
 
 
+def _open_prs_json() -> str:
+    """Return the JSON of the open PRs from `gh pr list`. One failed run is tried again.
+
+    Returns:
+        `gh`'s output: each open PR's title, head branch, fork flag and body.
+
+    Raises:
+        ConnectionError: When `gh pr list` fails two times. Its text holds
+            :data:`~openinterpretability.rate_limits.GITHUB_UNAVAILABLE`, so the loop
+            waits as for a network error (#12446).
+    """
+    from openinterpretability.rate_limits import GITHUB_UNAVAILABLE
+
+    args = ["gh", "pr", "list", "--state", "open", "--limit", str(OPEN_PR_LIMIT),
+            "--json", "title,headRefName,isCrossRepository,body"]  # fmt: skip
+    for _ in range(2):  # one retry: a large query can fail once with HTTP 504 (#12446)
+        try:
+            return subprocess.run(args, check=True, capture_output=True, text=True,
+                                  timeout=30).stdout  # fmt: skip
+        except (subprocess.SubprocessError, OSError) as exc:
+            error = exc
+    stderr = getattr(error, "stderr", None)  # gh's message, such as "HTTP 504"
+    reason = stderr.strip() if isinstance(stderr, str) and stderr.strip() else str(error)
+    raise ConnectionError(
+        f"{GITHUB_UNAVAILABLE}: could not list open pull requests (#12446): {reason}"
+    ) from error
+
+
 def open_pr_claims() -> list[str]:
     """What open PRs claim: text that names the units they work on.
 
@@ -84,30 +112,17 @@ def open_pr_claims() -> list[str]:
     most one unit.
     Its claim is a :class:`ForkClaim`, which :func:`claimed` compares by equality.
     Anyone can open a fork PR, and free text could name many units and so bias the draw.
-    The list is empty if `gh` is unavailable.
+
+    Returns:
+        The claims. The list is empty when `gh` is not installed.
+
+    Raises:
+        ConnectionError: When `gh pr list` fails two times (:func:`_open_prs_json`). With
+            no claims, a draw could take a unit that an open PR holds, so the draw stops.
     """
     if not shutil.which("gh"):
         return []
-    try:
-        out = subprocess.run(
-            [
-                "gh",
-                "pr",
-                "list",
-                "--state",
-                "open",
-                "--limit",
-                str(OPEN_PR_LIMIT),
-                "--json",
-                "title,headRefName,isCrossRepository,body",
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        ).stdout
-    except (subprocess.SubprocessError, OSError):
-        return []
+    out = _open_prs_json()
     claims = []
     # Restrict fork PRs to one validated branch key so untrusted PR text cannot bias draws.
     for pr in json.loads(out):

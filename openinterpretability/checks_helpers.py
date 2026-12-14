@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from openinterpretability.builder.wiki import _read_front_matter, archive_path
-from openinterpretability.core.paths import experiments_dir
+from openinterpretability.core.paths import PRIORITIES_DIR, experiments_dir
 from openinterpretability.core.schemas import AuditRecord
 from openinterpretability.page_checks import front_matter_problems
 from openinterpretability.verdict_regression import verdict_drift
@@ -22,12 +22,16 @@ def _scope(changes: list[tuple[str, Path]], wiki_dir: Path) -> set[Path] | None:
     """Return the wiki files to check, or ``None`` for all of them.
 
     All of them means a change outside the wiki, which can change how any old record reads.
+    No record reads the priority list beside the wiki, and the list has its own check. So a
+    change to the list alone keeps the scope small (#12767).
     A changed page brings in its record, because their front matter and values must agree.
 
     Args:
         changes: ``(status, path)`` pairs from the current branch.
         wiki_dir: Registry root directory.
     """
+    priorities = wiki_dir.parent / PRIORITIES_DIR
+    changes = [(status, path) for status, path in changes if not path.is_relative_to(priorities)]
     if not all(path.is_relative_to(wiki_dir) for _, path in changes):
         return None
     scope = set()

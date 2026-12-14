@@ -1,0 +1,141 @@
+{"table": "setup", "steps": [16000, 143000, 128], "draws": 0, "permutations": 5000, "seed": 4588, "top": 30}
+{"series": "top", "table": "stationarity", "poles": 693, "dropped": [], "points": 127, "critical": -2.8846, "levels_stationary": 108, "diffs_stationary": 691, "loss_diff_stat": -10.4121}
+{"series": "top", "table": "granger", "pairs": 479556, "fdr": 0.05, "max_lag": 4, "raw_05": 43640, "links": 6, "lags": {"1": 0, "2": 5, "3": 0, "4": 1}, "given_loss": 14, "given_mean": 1, "given_both": 0, "kept_given_both": 0}
+{"series": "mean", "table": "stationarity", "poles": 693, "dropped": [], "points": 127, "critical": -2.8846, "levels_stationary": 62, "diffs_stationary": 689, "loss_diff_stat": -10.4121}
+{"series": "mean", "table": "granger", "pairs": 479556, "fdr": 0.05, "max_lag": 4, "raw_05": 43485, "links": 31, "lags": {"1": 0, "2": 12, "3": 11, "4": 8}, "given_loss": 35, "given_mean": 16, "given_both": 1, "kept_given_both": 1}
+{"table": "series", "step": 16000, "loss": 3.619101}
+{"table": "series", "step": 17000, "loss": 3.6226}
+{"table": "series", "step": 18000, "loss": 3.613024}
+{"table": "series", "step": 19000, "loss": 3.612432}
+{"table": "series", "step": 20000, "loss": 3.608972}
+{"table": "series", "step": 21000, "loss": 3.607634}
+{"table": "series", "step": 22000, "loss": 3.613836}
+{"table": "series", "step": 23000, "loss": 3.603555}
+{"table": "series", "step": 24000, "loss": 3.600746}
+{"table": "series", "step": 25000, "loss": 3.614778}
+{"table": "series", "step": 26000, "loss": 3.589773}
+{"table": "series", "step": 27000, "loss": 3.582099}
+{"table": "series", "step": 28000, "loss": 3.599803}
+{"table": "series", "step": 29000, "loss": 3.586307}
+{"table": "series", "step": 30000, "loss": 3.595739}
+{"table": "series", "step": 31000, "loss": 3.576581}
+{"table": "series", "step": 32000, "loss": 3.577045}
+{"table": "series", "step": 33000, "loss": 3.577683}
+{"table": "series", "step": 34000, "loss": 3.573055}
+{"table": "series", "step": 35000, "loss": 3.574409}
+{"table": "series", "step": 36000, "loss": 3.578655}
+{"table": "series", "step": 37000, "loss": 3.568759}
+{"table": "series", "step": 38000, "loss": 3.565726}
+{"table": "series", "step": 39000, "loss": 3.577359}
+{"table": "series", "step": 40000, "loss": 3.567798}
+{"table": "series", "step": 41000, "loss": 3.577449}
+{"table": "series", "step": 42000, "loss": 3.582087}
+{"table": "series", "step": 43000, "loss": 3.557769}
+{"table": "series", "step": 44000, "loss": 3.563365}
+{"table": "series", "step": 45000, "loss": 3.55778}
+{"table": "series", "step": 46000, "loss": 3.560014}
+{"table": "series", "step": 47000, "loss": 3.558459}
+{"table": "series", "step": 48000, "loss": 3.568089}
+{"table": "series", "step": 49000, "loss": 3.555985}
+{"table": "series", "step": 50000, "loss": 3.554316}
+{"table": "series", "step": 51000, "loss": 3.550281}
+{"table": "series", "step": 52000, "loss": 3.557611}
+{"table": "series", "step": 53000, "loss": 3.564911}
+{"table": "series", "step": 54000, "loss": 3.570693}
+{"table": "series", "step": 55000, "loss": 3.566974}
+{"table": "series", "step": 56000, "loss": 3.550187}
+{"table": "series", "step": 57000, "loss": 3.560629}
+{"table": "series", "step": 58000, "loss": 3.571522}
+{"table": "series", "step": 59000, "loss": 3.565774}
+{"table": "series", "step": 60000, "loss": 3.562265}
+{"table": "series", "step": 61000, "loss": 3.576279}
+{"table": "series", "step": 62000, "loss": 3.565446}
+{"table": "series", "step": 63000, "loss": 3.557387}
+{"table": "series", "step": 64000, "loss": 3.569509}
+{"table": "series", "step": 65000, "loss": 3.620305}
+{"table": "series", "step": 66000, "loss": 3.562265}
+{"table": "series", "step": 67000, "loss": 3.561868}
+{"table": "series", "step": 68000, "loss": 3.563645}
+{"table": "series", "step": 69000, "loss": 3.571923}
+{"table": "series", "step": 70000, "loss": 3.562928}
+{"table": "series", "step": 71000, "loss": 3.585458}
+{"table": "series", "step": 72000, "loss": 3.565473}
+{"table": "series", "step": 73000, "loss": 3.56615}
+{"table": "series", "step": 74000, "loss": 3.559686}
+{"table": "series", "step": 75000, "loss": 3.575927}
+{"table": "series", "step": 76000, "loss": 3.582045}
+{"table": "series", "step": 77000, "loss": 3.581703}
+{"table": "series", "step": 78000, "loss": 3.597002}
+{"table": "series", "step": 79000, "loss": 3.578578}
+{"table": "series", "step": 80000, "loss": 3.583726}
+{"table": "series", "step": 81000, "loss": 3.593169}
+{"table": "series", "step": 82000, "loss": 3.582513}
+{"table": "series", "step": 83000, "loss": 3.589716}
+{"table": "series", "step": 84000, "loss": 3.581895}
+{"table": "series", "step": 85000, "loss": 3.593168}
+{"table": "series", "step": 86000, "loss": 3.579218}
+{"table": "series", "step": 87000, "loss": 3.57994}
+{"table": "series", "step": 88000, "loss": 3.596738}
+{"table": "series", "step": 89000, "loss": 3.598732}
+{"table": "series", "step": 90000, "loss": 3.66446}
+{"table": "series", "step": 91000, "loss": 3.591364}
+{"table": "series", "step": 92000, "loss": 3.594321}
+{"table": "series", "step": 93000, "loss": 3.595588}
+{"table": "series", "step": 94000, "loss": 3.598372}
+{"table": "series", "step": 95000, "loss": 3.596187}
+{"table": "series", "step": 96000, "loss": 3.599674}
+{"table": "series", "step": 97000, "loss": 3.588161}
+{"table": "series", "step": 98000, "loss": 3.593984}
+{"table": "series", "step": 99000, "loss": 3.582611}
+{"table": "series", "step": 100000, "loss": 3.587563}
+{"table": "series", "step": 101000, "loss": 3.589417}
+{"table": "series", "step": 102000, "loss": 3.589443}
+{"table": "series", "step": 103000, "loss": 3.582213}
+{"table": "series", "step": 104000, "loss": 3.594706}
+{"table": "series", "step": 105000, "loss": 3.58362}
+{"table": "series", "step": 106000, "loss": 3.574658}
+{"table": "series", "step": 107000, "loss": 3.582204}
+{"table": "series", "step": 108000, "loss": 3.583434}
+{"table": "series", "step": 109000, "loss": 3.581916}
+{"table": "series", "step": 110000, "loss": 3.580782}
+{"table": "series", "step": 111000, "loss": 3.580475}
+{"table": "series", "step": 112000, "loss": 3.573232}
+{"table": "series", "step": 113000, "loss": 3.57179}
+{"table": "series", "step": 114000, "loss": 3.583238}
+{"table": "series", "step": 115000, "loss": 3.574729}
+{"table": "series", "step": 116000, "loss": 3.571428}
+{"table": "series", "step": 117000, "loss": 3.575767}
+{"table": "series", "step": 118000, "loss": 3.57164}
+{"table": "series", "step": 119000, "loss": 3.576919}
+{"table": "series", "step": 120000, "loss": 3.565538}
+{"table": "series", "step": 121000, "loss": 3.577126}
+{"table": "series", "step": 122000, "loss": 3.574544}
+{"table": "series", "step": 123000, "loss": 3.575666}
+{"table": "series", "step": 124000, "loss": 3.587464}
+{"table": "series", "step": 125000, "loss": 3.575962}
+{"table": "series", "step": 126000, "loss": 3.563725}
+{"table": "series", "step": 127000, "loss": 3.577939}
+{"table": "series", "step": 128000, "loss": 3.572668}
+{"table": "series", "step": 129000, "loss": 3.577428}
+{"table": "series", "step": 130000, "loss": 3.572371}
+{"table": "series", "step": 131000, "loss": 3.578227}
+{"table": "series", "step": 132000, "loss": 3.586348}
+{"table": "series", "step": 133000, "loss": 3.587706}
+{"table": "series", "step": 134000, "loss": 3.578382}
+{"table": "series", "step": 135000, "loss": 3.58747}
+{"table": "series", "step": 136000, "loss": 3.576702}
+{"table": "series", "step": 137000, "loss": 3.58163}
+{"table": "series", "step": 138000, "loss": 3.591178}
+{"table": "series", "step": 139000, "loss": 3.58335}
+{"table": "series", "step": 140000, "loss": 3.577014}
+{"table": "series", "step": 141000, "loss": 3.580438}
+{"table": "series", "step": 142000, "loss": 3.581313}
+{"table": "series", "step": 143000, "loss": 3.588433}
+{"series": "top", "table": "structure", "links_from": "found", "all": {"up": 197768, "down": 197768, "same": 84020}, "links": {"up": 2, "down": 2, "same": 2}, "order_p": 1.0, "by_layer": [[[28730, 1], [19040, 1], [14620, 0], [15640, 1], [17850, 0], [21760, 0]], [[19040, 0], [12432, 0], [9632, 0], [10304, 0], [11760, 0], [14336, 0]], [[14620, 2], [9632, 0], [7310, 0], [7912, 0], [9030, 0], [11008, 0]], [[15640, 0], [10304, 0], [7912, 0], [8372, 0], [9660, 0], [11776, 0]], [[17850, 0], [11760, 0], [9030, 0], [9660, 0], [10920, 1], [13440, 0]], [[21760, 0], [14336, 0], [11008, 0], [11776, 0], [13440, 0], [16256, 0]]], "wired_pairs": 197768, "wired_links": 2, "cos_linked": 0.0174, "cos_unlinked": 0.035, "cos_p": 0.3667}
+{"series": "top", "table": "structure", "links_from": "kept", "all": {"up": 197768, "down": 197768, "same": 84020}, "links": {"up": 0, "down": 0, "same": 0}, "order_p": 1.0, "by_layer": [[[28730, 0], [19040, 0], [14620, 0], [15640, 0], [17850, 0], [21760, 0]], [[19040, 0], [12432, 0], [9632, 0], [10304, 0], [11760, 0], [14336, 0]], [[14620, 0], [9632, 0], [7310, 0], [7912, 0], [9030, 0], [11008, 0]], [[15640, 0], [10304, 0], [7912, 0], [8372, 0], [9660, 0], [11776, 0]], [[17850, 0], [11760, 0], [9030, 0], [9660, 0], [10920, 0], [13440, 0]], [[21760, 0], [14336, 0], [11008, 0], [11776, 0], [13440, 0], [16256, 0]]], "wired_pairs": 197768, "wired_links": 0}
+{"series": "top", "table": "link", "cause": "EleutherAI--pythia-70m/L0/N1535-positive", "effect": "EleutherAI--pythia-70m/L1/N1057-positive", "p": 1.013e-07, "lag": 2, "p_given_both": 1.344e-06, "kept_given_both": false, "cos": -0.0131}
+{"series": "top", "table": "link", "cause": "EleutherAI--pythia-70m/L2/N181-positive", "effect": "EleutherAI--pythia-70m/L0/N1295-positive", "p": 1.152e-07, "lag": 2, "p_given_both": 2.758e-06, "kept_given_both": false, "cos": null}
+{"series": "top", "table": "link", "cause": "EleutherAI--pythia-70m/L4/N863-positive", "effect": "EleutherAI--pythia-70m/L4/N214-positive", "p": 1.275e-07, "lag": 2, "p_given_both": 2.391e-07, "kept_given_both": false, "cos": null}
+{"series": "top", "table": "link", "cause": "EleutherAI--pythia-70m/L0/N1435-positive", "effect": "EleutherAI--pythia-70m/L3/N1593-positive", "p": 3.561e-07, "lag": 2, "p_given_both": 7.343e-07, "kept_given_both": false, "cos": -0.0217}
+{"series": "top", "table": "link", "cause": "EleutherAI--pythia-70m/L2/N181-positive", "effect": "EleutherAI--pythia-70m/L0/N447-positive", "p": 4.135e-07, "lag": 2, "p_given_both": 3.125e-06, "kept_given_both": false, "cos": null}
+{"series": "top", "table": "link", "cause": "EleutherAI--pythia-70m/L0/N447-positive", "effect": "EleutherAI--pythia-70m/L0/N158-positive", "p": 5.509e-07, "lag": 4, "p_given_both": 0.004932, "kept_given_both": false, "cos": null}

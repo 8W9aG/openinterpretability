@@ -9,7 +9,7 @@ import math
 
 from figure_motion import counter, reveal
 from figure_svg import Figure, Panel
-from traffic_stats import PREDICTORS, correlation, tested_sites, within_layer
+from traffic_stats import PREDICTORS, interval, tested_sites, within_layer_rho
 
 CYCLE = "9s"
 DRAWS = (("decile", "c1", "neurons, even draw over the deciles of traffic"),
@@ -170,11 +170,11 @@ def _rows(fig: Figure, panel: Panel, sites: list[dict], measure: str) -> None:
     """
     for i, predictor in enumerate(PREDICTORS):
         y = panel.y(i + 0.5)
-        raw = correlation(sites, predictor, measure)
+        raw = interval(sites, predictor, measure)
         low, high = raw["ci95"]
         fig.line(panel.x(low), y, panel.x(high), y, "line sc1")
         fig.dot(panel.x(raw["rho"]), y, 4.5, "fc1 ring")
-        local = within_layer(sites, predictor, measure)["rho"]
+        local = within_layer_rho(sites, predictor, measure)
         if local is None:
             fig.text(panel.x(1.0) + 4, y + 4, "flat", "small")
         else:

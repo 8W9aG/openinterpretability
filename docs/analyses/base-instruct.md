@@ -2,7 +2,7 @@
 
 Issue #3375. Instruction tuning changes a model's behaviour. Does it change what its neurons compute? This page takes every neuron pole of Qwen2.5-1.5B that stands VERIFIED, and tests its hypothesis again on Qwen2.5-1.5B-Instruct. Run on 2026-11-14 with `scripts/base_instruct.py`. The rows are in `base-instruct.jsonl`. Reported, not gated. No record was written.
 
-**Answer: nearly all keep, and the neurons barely move.** 38 of 43 hypotheses still pass their own probes on the instruct model: 88% (95% CI 76–95%). Each neuron's activation correlates with its instruct counterpart at r = 0.95 or more, median 0.983. The five that fail were near a gate on the base model too, and each one fails by a probe or two. Issue #3762 added Qwen2.5-0.5B, where 252 of 311 keep (81%). It also put the probes inside the instruct model's chat template, which lowers the keep share to 70–72% (section *More pairs*).
+**Answer: nearly all keep, and the neurons barely move.** 38 of 43 hypotheses still pass their own probes on the instruct model: 88% (95% CI 76–95%). Each neuron's activation correlates with its instruct counterpart at r = 0.95 or more, median 0.983. The five that fail were near a gate on the base model too, and each one fails by a probe or two. Issue #3762 added Qwen2.5-0.5B, where 252 of 311 keep (81%). It also put the probes inside the instruct model's chat template, which lowers the keep share to 70–72% (section *More pairs*). Issue #4105 added a second family, GPT-2 with an Alpaca fine-tune, where 236 of 292 keep (81%). On GPT-2, two earlier turns before the probe lower the keep share to 60% (section *A second family, and template variants*).
 
 ## Method
 
@@ -66,6 +66,36 @@ Every pole reproduces on its base model in every run.
 **Deviation from the plan.** The plan had a fourth run, Qwen2.5-1.5B with plain probes again, as a check of the changed script. It wrote no file, so the table keeps the 2026-11-14 run. The chat run on 1.5B gives the same base readings and correlations as that run, which checks the shared code.
 
 **The pole sets differ by one.** Standings changed between runs. The 0.5B chat run has one more pole (L20/N3061 negative). The 1.5B chat run has L13/N4792 positive in place of L17/N7486 positive. The paired comparison uses only the shared poles.
+
+## A second family, and template variants (#4105)
+
+Issue #4105, run on 2026-12-12 on an NVIDIA GPU, with `scripts/base_instruct.py`. It asks two questions. Does the keep share hold in a family that is not Qwen2.5? And does it change with a system prompt or earlier turns in the template?
+
+- **The pair.** GPT-2 small (`openai-community/gpt2`, a registry model) and `vicgalle/gpt2-alpaca`, GPT-2 small fine-tuned on the Alpaca data. They have one architecture. The maintainer chose this pair on #4105. The tuning is a third party's, not the model maker's. GPT-2 has no instruct model of its own.
+- **Its template.** The fine-tune has no chat template. Its model card uses the Alpaca prompt: a preamble, "Below is an instruction that describes a task. …", then `### Instruction:` and the text. `--instruct` names the model, and the script gives its tokenizer `ALPACA_TEMPLATE`. A system message takes the place of the preamble, and an assistant turn is `### Response:` with `### End`.
+- **The variants.** `--context` sets the messages before the probe (`CONTEXTS` in `openinterpretability/interference/keep.py`). *One-turn* has none, as in the runs above. *System* puts a short system prompt of our own in place of the default one. *Turns* puts two earlier user and assistant exchanges before the probe, after the default system prompt. The pole is still read only over the probe's own tokens.
+- **Units.** The 292 neuron poles of GPT-2 that stand VERIFIED. All 292 reproduce on the base model in every run.
+
+| Pair | Probes on instruct | Poles | Keep | 95% CI | Rows |
+| --- | --- | --- | --- | --- | --- |
+| GPT-2 / gpt2-alpaca | plain | 292 | 236 (81%) | 76–85% | `base-instruct-gpt2.jsonl` |
+| GPT-2 / gpt2-alpaca | Alpaca template, one turn | 292 | 212 (73%) | 67–77% | `base-instruct-gpt2-chat.jsonl` |
+| GPT-2 / gpt2-alpaca | Alpaca template, system prompt | 292 | 215 (74%) | 68–78% | `base-instruct-gpt2-chat-system.jsonl` |
+| GPT-2 / gpt2-alpaca | Alpaca template, two earlier turns | 292 | 174 (60%) | 54–65% | `base-instruct-gpt2-chat-turns.jsonl` |
+
+- **The second family keeps as much as Qwen2.5 with plain probes.** 236 of 292 keep, 81%, the same share as Qwen2.5-0.5B. The activations correlate at median r 0.957, lower than Qwen2.5's 0.974 and 0.983. 262 of 292 poles correlate at 0.90 or more, and the lowest is 0.169 (L10/N2931 positive, which fails). The median scale ratio is 1.03, from 0.37 to 1.77. Of the 56 that fail, 35 fail on sensitivity and 22 on specificity. By depth, 85 of 99 keep in the first third, 91 of 116 in the middle third and 60 of 77 in the last third.
+- **The template costs 8 points, as on Qwen2.5.** The one-turn template lowers the share from 81% to 73%.
+- **On GPT-2 the template costs specificity, not sensitivity.** That is the opposite of Qwen2.5. Mean specificity falls from 0.912 to 0.859, and mean sensitivity rises from 0.830 to 0.861. Of the 50 poles that keep only with plain probes, 45 fail on specificity. So inside the Alpaca template, the hard negatives fire more often.
+- **A system prompt changes nothing. Earlier turns cost 13 more points.** The comparison below takes each variant against the one-turn template, on the same 292 poles:
+
+  | Variant | Keep in both | One-turn only | Variant only | Neither | Exact McNemar p |
+  | --- | --- | --- | --- | --- | --- |
+  | System prompt | 198 | 14 | 17 | 63 | 0.72 |
+  | Two earlier turns | 156 | 56 | 18 | 62 | 0.00001 |
+
+- **The earlier turns cost most in the last third.** With them, 73 of 99 keep in the first third, 68 of 116 in the middle third and 33 of 77 in the last third. With the one-turn template the counts are 72, 82 and 58. Of the 56 poles that keep only in one turn, 40 fail on specificity and 16 on sensitivity.
+
+**Deviation from the plan.** The plan had the three variants on Qwen2.5-0.5B and Qwen2.5-1.5B too. The 1.5B runs had to go on the CPU. One variant filled the swap of a loaded machine in 90 minutes, so it was stopped. The 0.5B one-turn run on the GPU passed the two-hour limit of the session before it finished. So the variant table covers GPT-2 only. #4105 records both, and #13033 runs the variants on Qwen2.5.
 
 ## Layer-level CKA, and blocks of base layers (#5127)
 
@@ -146,13 +176,13 @@ Issue #5133 asks whether the weight change of instruction tuning at a pole predi
 
 Instruction tuning leaves these neurons in place. A neuron's activation pattern is almost the same after tuning, and its explanation still predicts its probes in eight or nine cases in ten. So a VERIFIED explanation of a base model is a good first guess for its instruct model, at the same index.
 
-The chat template matters more than the tuning. Inside it, the same neurons fire less on the text that their explanations describe. The fall is in sensitivity, so the explanation still says when the pole is quiet, but it fires less often where it should. A base-model explanation is a weaker guess for an instruct model in use, which reads every prompt inside its template.
+The chat template matters more than the tuning. On Qwen2.5, inside the template, the same neurons fire less on the text that their explanations describe. The fall is in sensitivity, so the explanation still says when the pole is quiet, but it fires less often where it should. On GPT-2 the fall is in specificity: the poles fire more on the hard negatives. Earlier turns in the conversation lower the share more. A base-model explanation is a weaker guess for an instruct model in use, which reads every prompt inside its template, often after earlier turns.
 
 ## Limits
 
-- **Two pairs, one family.** Qwen2.5-0.5B adds 311 poles, and its interval is 76–85%. Both pairs are Qwen2.5, so another family could differ.
+- **Two families, and the second one's tuning is a third party's.** Qwen2.5-0.5B adds 311 poles, and its interval is 76–85%. GPT-2 adds 292 poles, with the same interval. But gpt2-alpaca is a small community fine-tune on one dataset, not the model maker's instruct model. Its template is plain text, not a role template.
 - **The base model's own probes.** The reviewer wrote them to break the base model's hypothesis. Probes written against the instruct model could find differences these miss. That would need a review of the instruct model itself, which would make it a registry model.
-- **One template, one turn.** The chat runs put each probe in one user turn. A system prompt, earlier turns or the assistant's side of the template were not tested. The scale ratio comes from plain text, so a template that shifts a pole's whole range would show up as lost sensitivity here.
+- **The template variants are on GPT-2 only** (#13033 runs them on Qwen2.5). On Qwen2.5 the chat runs put each probe in one user turn. On GPT-2, one system prompt and one set of two earlier turns were tested, each with fixed text. Other texts, more turns or the assistant's side of the template were not tested. The scale ratio comes from plain text, so a template that shifts a pole's whole range would show up as lost sensitivity here.
 - **The weight change is one test.** Five measures, one null, and the 1.5B pair has only 5 failures.
 - **CKA and swaps on one pair.** The CKA and the block swaps cover only Qwen2.5-0.5B, on one sample, and one null seed. The swaps read correlations, not the probes' gates.
 - **Not a crosscoder.** This compares neuron to neuron at one index. A learned shared basis, the crosscoder of Lindsey et al. (2024), could also find features that moved between neurons. That needs training, and it is a follow-up.
