@@ -231,3 +231,10 @@ openinterpretability/interference/routes.py::explanation_routes  needs model run
 openinterpretability/interference/run.py::run  runs the full interference report over model sides; tests/test_interference_run.py runs it on a toy model
 openinterpretability/interference/units.py::activation_stats  needs two model runners; tests/test_interference.py runs it on a toy model
 openinterpretability/interference/units.py::output_columns  needs a model runner with a canonical graph; tests/test_interference.py runs it on a toy model
+openinterpretability/patches/apply.py::applied  installs patch hooks on a loaded Hugging Face model; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/patches/apply.py::zero_start_check  installs patch hooks and compares logits on a loaded Hugging Face model; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/patches/graph.py::Graph.block  needs a loaded Hugging Face model with canonical layer paths; tests/test_patches_graph.py runs it on a tiny GPT-2
+openinterpretability/patches/graph.py::Graph.parameter  needs a loaded Hugging Face model with canonical parameter paths; tests/test_patches_graph.py runs it on a tiny GPT-2
+openinterpretability/patches/graph.py::Graph.weight  needs a loaded Hugging Face model with canonical parameter paths; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/patches/graph.py::hook_point  installs hooks on a loaded Hugging Face model's canonical graph; tests/test_patches_graph.py runs it on a tiny GPT-2
+openinterpretability/patches/graph.py::parameter_hook  installs weight-edit hooks on a loaded Hugging Face model's canonical graph; tests/test_patches_apply.py runs it on tiny models
