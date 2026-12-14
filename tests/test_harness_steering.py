@@ -5,7 +5,7 @@ import torch
 
 from openinterpretability.core.identifiers import FeatureIdentifier, HeadIdentifier
 from openinterpretability.core.schemas import NeuronIdentifier
-from openinterpretability.harness import steering
+from openinterpretability.harness import steering, steering_fluency
 from openinterpretability.harness.hooks import NeuronHookRunner
 from openinterpretability.harness.steering import steering_interventions, steering_samples
 from openinterpretability.harness.units import FeatureUnit, HeadUnit, NeuronUnit
@@ -250,3 +250,103 @@ def test_steering_samples_give_a_latent_a_random_direction_control(toy_model):
     assert len(s.samples[0].control) == 2
     assert all(kl > 0 for kl in s.control.unit_kl + s.control.control_kl)
     assert s.control.control_kl[1] > s.control.control_kl[0]
+
+
+def test_continuation_fluency_is_the_mean_log_probability_of_each_continuation(toy_model):
+    runner = NeuronHookRunner(toy_model.double(), FakeTokenizer())
+    prompts = [[3, 4, 5], [6, 7], [3, 4, 5], [8]]
+    continuations = [[9, 2], [10, 11, 12], [], [1, 2, 3, 4]]
+    scores = steering_fluency.continuation_fluency(runner, prompts, continuations)
+    assert scores[2] is None  # no tokens, no score
+    for i in (0, 1, 3):
+        ids = torch.tensor([prompts[i] + continuations[i]])
+        log_probs = runner.forward({"input_ids": ids})[0].log_softmax(-1)
+        start = len(prompts[i])
+        expected = sum(
+            log_probs[start - 1 + t, token].item() for t, token in enumerate(continuations[i])
+        ) / len(continuations[i])
+        # The model runs in float64; the score is cast to float32, as the KLs are.
+        assert scores[i] == pytest.approx(expected, rel=1e-6)
+        assert scores[i] < 0
+    assert len({scores[0], scores[1], scores[3]}) == 3
+
+
+def test_steering_samples_score_the_fluency_of_every_condition(toy_model):
+    runner = NeuronHookRunner(toy_model.double(), FakeTokenizer())
+    prompts, multiples = ("abc", "de"), (1.0, 4.0)
+    s = steering_samples(runner, UNIT, 3.0, prompts=prompts, multiples=multiples, max_new_tokens=3)
+    assert s.prompting_template is None and s.fluency.prompted is None
+    assert all(sample.prompted is None for sample in s.samples)
+    encoded = [runner.tokenizer.encode(p) for p in prompts]
+
+    def mean_fluency(interventions_of, clamp):
+        scores = []
+        for ids in encoded:
+            (generated,) = steering._generate(runner, [ids], interventions_of(clamp), 3)
+            scores += steering_fluency.continuation_fluency(runner, [ids], [generated])
+        return pytest.approx(sum(scores) / len(scores), rel=1e-6)
+
+    def unit_iv(ablate):
+        return lambda clamp: steering_interventions(runner, UNIT, torch.tensor([ablate]), clamp)
+
+    nan = torch.tensor([float("nan")])
+    assert s.fluency.baseline == mean_fluency(unit_iv(False), nan)
+    assert s.fluency.ablated == mean_fluency(unit_iv(True), nan)
+    for j, value in enumerate((3.0, 12.0)):
+        clamp = torch.tensor([value])
+        assert s.fluency.clamped[j] == mean_fluency(unit_iv(False), clamp)
+        control = mean_fluency(
+            lambda c: steering.control_interventions(runner, UNIT, c, 0)[0], clamp
+        )
+        assert s.fluency.control[j] == control
+    assert s.fluency.clamped[1] != s.fluency.baseline
+
+
+@pytest.mark.parametrize("effect", [None, "", "  "])
+def test_no_prompting_baseline_without_an_output_effect(toy_runner, effect):
+    s = steering_samples(
+        toy_runner, UNIT, 1.0, output_effect=effect, prompts=("ab",), max_new_tokens=2
+    )
+    assert s.prompting_template is None
+    assert s.samples[0].prompted is None and s.fluency.prompted is None
+
+
+def test_the_prompting_baseline_continues_after_the_effect_and_scores_without_it(toy_model):
+    class SpyTokenizer(FakeTokenizer):
+        def __init__(self):
+            self.texts = []
+
+        def encode(self, text, **kwargs):
+            self.texts.append(text)
+            return super().encode(text)
+
+    runner = NeuronHookRunner(toy_model.double(), SpyTokenizer())
+    prompts = ("abc", "de")
+    s = steering_samples(
+        runner, UNIT, 3.0, output_effect=" Writes b. ", prompts=prompts, max_new_tokens=3
+    )
+    assert runner.tokenizer.texts == [
+        "abc",
+        "de",
+        "Write text that does this: Writes b.\n\nabc",
+        "Write text that does this: Writes b.\n\nde",
+    ]
+    assert s.prompting_template == steering_fluency.PROMPTING_TEMPLATE
+    assert steering_fluency.PROMPTING_TEMPLATE == "Write text that does this: {effect}\n\n{prompt}"
+    tok = runner.tokenizer
+    scores = []
+    for sample, prompt in zip(s.samples, prompts, strict=True):
+        instructed = tok.encode(f"Write text that does this: Writes b.\n\n{prompt}")
+        (generated,) = steering._generate(runner, [instructed], {}, 3)
+        assert sample.prompted == tok.decode(generated)
+        scores += steering_fluency.continuation_fluency(runner, [tok.encode(prompt)], [generated])
+    assert s.fluency.prompted == pytest.approx(sum(scores) / len(scores), rel=1e-6)
+
+
+def test_a_condition_with_no_tokens_has_no_fluency(toy_model):
+    tokenizer = FakeTokenizer()
+    runner = NeuronHookRunner(toy_model, tokenizer)
+    (first,) = steering._generate(runner, [tokenizer.encode("abc")], {}, 1)
+    tokenizer.eos_token_id = first[0]  # the baseline stops at once
+    s = steering_samples(runner, UNIT, 1.0, prompts=("abc",), max_new_tokens=1)
+    assert s.samples[0].baseline == "" and s.fluency.baseline is None
