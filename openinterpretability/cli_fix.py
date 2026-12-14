@@ -10,6 +10,7 @@ generality–interference frontier, its knee and the chosen fix
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import click
 
 from openinterpretability.cli import cli, wiki_dir_option
 from openinterpretability.fix.frontier import FLOOR, choose, read_rows
+from openinterpretability.fix.stack import MAX_ARMS
 
 
 @cli.group(name="fix")
@@ -119,6 +121,14 @@ def echo_summary(summary: dict) -> None:
 @click.option("--floor", default=FLOOR, show_default=True,
               help="The least generality of the chosen fix.")  # fmt: skip
 @click.option(
+    "--stack/--no-stack",
+    default=True,
+    show_default=True,
+    help="After the ladder, stack later arms on the knee's leftovers (#5220).",
+)
+@click.option("--max-arms", default=MAX_ARMS, show_default=True,
+              help="The most arms in one stack.")  # fmt: skip
+@click.option(
     "--record/--no-record",
     default=True,
     show_default=True,
@@ -126,12 +136,14 @@ def echo_summary(summary: dict) -> None:
 )
 @wiki_dir_option()
 def plan_command(family, wordings, out, model_name, device, corpus, tokens, steps, ranks, rungs,
-                 replicates, report, floor, record,
+                 replicates, report, floor, stack, max_arms, record,
                  wiki_dir) -> None:  # pragma: no cover  # fmt: skip
     """Fit the ladder of fix techniques on a family, and choose a fix on the frontier.
 
     Each fit is one line of ``OUT/fits.jsonl``, and a second run continues from that file.
-    The fits are deterministic. The command turns on PyTorch's deterministic algorithms.
+    With ``--stack``, a greedy search then puts later arms on top of the knee
+    (``fix/stack.py``). The fits are deterministic. The command turns on PyTorch's
+    deterministic algorithms.
     Without them, the same fit on CUDA gives a different result in each run.
     The plan's points go to ``OUT/plan.jsonl``. The frontier, the knee and the chosen fix go
     to ``OUT/summary.json``.
@@ -150,13 +162,16 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
         replicates: Training replicates of each trained fit.
         report: Run the interference report on the chosen fix.
         floor: The least generality of the chosen fix.
+        stack: Stack later arms on the knee's leftovers after the ladder.
+        max_arms: The most arms in one stack.
         record: Write a draft fix record, as ``fix record`` does.
         wiki_dir: The registry that the report reads, and that the record goes to.
     """
     from openinterpretability.fix import plan as fp
+    from openinterpretability.fix import stack as fs
 
-    ctx, ladder = plan_context(family, wordings, out, model_name, device, corpus, tokens, steps,
-                               rungs)  # fmt: skip
+    ctx, ladder, order = plan_context(family, wordings, out, model_name, device, corpus, tokens,
+                                      steps, rungs)  # fmt: skip
     out.mkdir(parents=True, exist_ok=True)
     fits_file = out / "fits.jsonl"
     old = (
@@ -164,14 +179,18 @@ def plan_command(family, wordings, out, model_name, device, corpus, tokens, step
         if fits_file.exists()
         else []
     )
-    done = {(r["rung"], r["rank"], r["fold"], r["mu"], r.get("replicate", 0)): r for r in old}
+    done = {fp.row_key(r): r for r in old}
     rank_list = tuple(int(r) for r in ranks.split(","))
     with open(fits_file, "a", encoding="utf-8") as f:
         fit = lambda *a: fp.fit_one(ctx, *a)  # noqa: E731
-        for row in fp.run_ladder(ladder, rank_list, fit, done, replicates=replicates):
+        on = lambda *a: fs.fit_stacked(ctx, *a)  # noqa: E731
+        rows = fp.run_ladder(ladder, rank_list, fit, done, replicates=replicates)
+        stacks = fs.run_stacks(ladder, order, rank_list, on, done, floor, max_arms) if stack else ()
+        for row in itertools.chain(rows, stacks):
             f.write(json.dumps(row) + "\n")
             f.flush()
-            click.echo(f"FIT {row['rung']} r{row['rank']} f{row['fold']} s{row['replicate']} "
+            name = f"{row['base']}+{row['rung']}" if row.get("base") else row["rung"]
+            click.echo(f"FIT {name} r{row['rank']} f{row['fold']} s{row['replicate']} "
                        f"mu{row['mu']:g} | generality {row['generality']:.3f} | "
                        f"held-out {row['heldout']:.3f} | "
                        f"right kept {row['heldout_right_kept']:.3f} | "
@@ -246,7 +265,7 @@ def plan_context(family: Path, wordings: Path, out: Path, model_name: str, devic
         rungs: Only these rungs, comma-separated, or None for all.
 
     Returns:
-        The context, and the ladder.
+        The context, the ladder, and every rung's name in the full ladder's order.
     """
     import os
 
@@ -268,6 +287,7 @@ def plan_context(family: Path, wordings: Path, out: Path, model_name: str, devic
         p.requires_grad_(False)
     graph, layout = Graph(runner.model), Layout()
     ladder = fp.ladder(layout, len(graph.layers), graph.heads)
+    order = [r.name for r in ladder]
     if rungs:
         ladder = [r for r in ladder if r.name in set(rungs.split(","))]
     windows = sample_windows(runner.tokenizer, tokens, corpus)
@@ -276,7 +296,7 @@ def plan_context(family: Path, wordings: Path, out: Path, model_name: str, devic
     ctx = fp.Context(runner, model_name, read_wordings(family, wordings), layout,
                      torch.cat(windows).to(dev), train_windows(runner.tokenizer, corpus, dev),
                      small, out, steps)  # fmt: skip
-    return ctx, ladder
+    return ctx, ladder, order
 
 
 def finish_plan(out: Path, fits: list[dict], report: bool, model_name: str, corpus: Path,
