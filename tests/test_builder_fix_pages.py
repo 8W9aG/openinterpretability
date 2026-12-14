@@ -12,6 +12,7 @@ from openinterpretability.core.fix_records import (
     FixPlan,
     FixProblem,
     FixRecord,
+    PatchedOutput,
     PlanPoint,
     PromptEvidence,
     record_path,
@@ -22,13 +23,14 @@ PATCH = "a" * 64
 EXPLAINED = f"{'0' * 12}/20261201T000000Z"
 
 
-def _record(when, *, chosen="B", patch=PATCH, interference=None, family="0" * 64):
+def _record(when, *, chosen="B", patch=PATCH, interference=None, family="0" * 64, outputs=()):
     points = [PlanPoint(name="E", generality=0.3, interference=0.0),
               PlanPoint(name="B", generality=0.9, interference=0.05),
               PlanPoint(name="P", generality=0.1, interference=0.2, control=True)]  # fmt: skip
     plan = FixPlan(points=points, frontier=["E", "B"], knee="E", floor=0.8, chosen=chosen)
     fix = None if chosen is None else ChosenFix(setting=chosen, patch_id=patch,
-                                                interference=interference)  # fmt: skip
+                                                interference=interference,
+                                                outputs=list(outputs))  # fmt: skip
     problem = FixProblem(model_name=MODEL, model_revision="abc123", family="data/family.jsonl",
                          family_sha256=family,
                          example=Failure(prompt="A spider has eight legs and a dog has",
@@ -143,3 +145,33 @@ def test_frontier_chart_rounds_positions_to_one_decimal():
     by_name = {p["name"]: p for p in chart["points"]}
     assert by_name["B"]["x"] == 189.3  # 52 + 412 / 3
     assert by_name["P"]["y"] == 176.0  # 16 + 240 * 2 / 3
+
+
+def test_fix_page_shows_before_and_after_outputs_and_keeps_older_pages(tmp_path, record):
+    wiki = tmp_path / "wiki"
+    outputs = [
+        PatchedOutput(prompt="A spider has eight legs and a dog has", before=" legs",
+                      after=" four", target=" four", heldout=False),
+        PatchedOutput(prompt="A week has seven days and a year has", before=" days",
+                      after=" twelve", target=" twelve", heldout=True),
+    ]  # fmt: skip
+    _write(wiki, _record(datetime(2026, 12, 2, tzinfo=UTC), outputs=outputs))
+    _write(wiki, _record(datetime(2026, 12, 3, tzinfo=UTC), family="1" * 64))
+    views = load_fixes(wiki)
+    site = tmp_path / "site"
+    compile_site([record], site, fixes=views)
+    with_out = next(v for v in views if v.example_output is not None)
+    older = next(v for v in views if v.example_output is None)
+    assert [o.prompt for o in with_out.heldout_outputs] == [outputs[1].prompt]
+    assert older.heldout_outputs == []
+
+    page = (site / with_out.href).read_text()
+    assert "After the fix, the model gives" in page
+    assert "The record does not store" not in page
+    assert "Held-out failures, before and after" in page
+    assert "A week has seven days and a year has" in page and " twelve" in page
+
+    old_page = (site / older.href).read_text()
+    assert "After the fix, the model gives" not in old_page
+    assert "Held-out failures, before and after" not in old_page
+    assert "The record does not store the fixed model's answer to this prompt." in old_page

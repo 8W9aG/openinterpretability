@@ -21,6 +21,7 @@ from openinterpretability.core.fix_records import (
     FixPlan,
     FixProblem,
     FixRecord,
+    PatchedOutput,
     PlanPoint,
     PromptEvidence,
     now,
@@ -173,8 +174,10 @@ def write_fix(plan_dir: Path, family_path: Path, model_name: str, wiki_dir: Path
             if name != model_name:
                 raise PatchError(f"the chosen draft is for {base}, not {model_name}")
             patch_id = seal_chosen(wiki_dir, draft, summary.get("chosen_interference"), sign)
+        outputs = [PatchedOutput(**o) for o in summary.get("chosen_outputs") or []]
         chosen = ChosenFix(setting=plan.chosen, patch_id=patch_id,
-                           interference=summary.get("chosen_interference"))  # fmt: skip
+                           interference=summary.get("chosen_interference"),
+                           outputs=outputs)  # fmt: skip
     family = read_family(family_path)
     record = FixRecord(problem=problem_of(family_path, family, model_name, revision), plan=plan,
                        chosen=chosen,

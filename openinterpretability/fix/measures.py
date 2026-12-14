@@ -7,17 +7,20 @@ interference is the KL between each window read with and without its prefix.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import torch
 
-from openinterpretability.fix.family import Family, token
+from openinterpretability.fix.family import Family, Item, token
+from openinterpretability.fix.wordings import item as to_item
 from openinterpretability.fix.wordings import unseen
 
 if TYPE_CHECKING:
     from openinterpretability.fix.plan import Context
 
 KL_BATCH = 4  # corpus windows in each forward pass of the text change
+SAMPLE_HELDOUT = 5  # held-out failures recorded alongside the failure example (#13268)
 
 
 @torch.no_grad()
@@ -156,3 +159,81 @@ def pooled(heldout: float, n_heldout: int, wordings: float, n_wordings: int) -> 
         0.625
     """
     return (heldout * n_heldout + wordings * n_wordings) / (n_heldout + n_wordings)
+
+
+def chosen_prefix(rows: list[dict], chosen: str | None) -> str:
+    """The few-shot prefix of the chosen fit on fold 0 and replicate 0, or empty.
+
+    Args:
+        rows: The plan rows, as :func:`~openinterpretability.fix.plan.plan_rows` gives them.
+        chosen: The chosen setting, or None.
+
+    Returns:
+        The prefix for a prefix setting such as ``E``, or ``""``.
+
+    Examples:
+        >>> rows = [{"setting": "E", "fold": 0, "prefix": "p. "}]
+        >>> chosen_prefix(rows, "E"), chosen_prefix(rows, "B")
+        ('p. ', '')
+    """
+    return next((r.get("prefix") or "" for r in rows if r["setting"] == chosen and r["fold"] == 0
+                 and r.get("replicate", 0) == 0), "")  # fmt: skip
+
+
+def patched_outputs(model, tokenizer, items: list[tuple[Item, bool]], ops=None,
+                    prefix: str = "") -> list[dict]:  # fmt: skip
+    """The chosen fix's top token on each failure prompt, with its before and target units.
+
+    Args:
+        model: The base model.
+        tokenizer: Its tokenizer.
+        items: ``(item, heldout)`` pairs to evaluate.
+        ops: The replayed patch ops, or None for a prefix setting.
+        prefix: Few-shot prefix put before each prompt, for ``E``.
+
+    Returns:
+        One dict per item, with ``prompt``, ``before``, ``after``, ``target`` and ``heldout``.
+
+    Examples:
+        >>> patched_outputs(None, None, [])
+        []
+    """
+    from openinterpretability.fix.family import top_tokens
+    from openinterpretability.patches.apply import applied
+
+    if not items:
+        return []
+    prompts = [prefix + entry.prompt for entry, _ in items]
+    with applied(model, ops or []):
+        tokens = top_tokens(model, tokenizer, prompts)
+    return [
+        {"prompt": entry.prompt, "before": entry.copied, "after": tokenizer.decode([tok]),
+         "target": entry.right, "heldout": heldout}
+        for (entry, heldout), tok in zip(items, tokens, strict=True)
+    ]  # fmt: skip
+
+
+def chosen_outputs(ctx: Context, draft: Path | None, prefix: str = "",
+                   limit: int = SAMPLE_HELDOUT) -> list[dict]:  # fmt: skip
+    """Record the chosen fix's top answer on the failure example and held-out failures.
+
+    Args:
+        ctx: The plan context, with the model, tokenizer and wordings.
+        draft: The chosen draft patch, or None for a prefix setting such as ``E``.
+        prefix: Few-shot prefix for ``E``, or empty.
+        limit: Maximum number of held-out failures to record.
+
+    Returns:
+        One dict for the failure example and up to ``limit`` held-out failures.
+    """
+    from openinterpretability.patches.history import replay
+    from openinterpretability.patches.session import read_draft
+
+    ops = None
+    if draft is not None:
+        patch = read_draft(draft)
+        ops = replay(patch.id, {patch.id: patch}.__getitem__)
+    wrong_h, _ = unseen(ctx.wordings, ["original"])
+    items = [(i, False) for i in ctx.wordings.train[:1]]
+    items += [(to_item(r), True) for r in wrong_h[:limit]]
+    return patched_outputs(ctx.runner.model, ctx.runner.tokenizer, items, ops, prefix)

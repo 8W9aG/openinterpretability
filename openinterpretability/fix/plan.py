@@ -267,11 +267,13 @@ def plan_rows(fits: list[dict]) -> list[dict]:
         where = {"rung": name, "fold": fold, "replicate": replicate}
         alone = setting(rung, rank, False)
         out.append({"setting": f"{base}+{alone}" if base else alone, **where,
-                    **{k: first[k] for k in keep}})  # fmt: skip
+                    **{k: first[k] for k in keep}, "prefix": first.get("prefix")})  # fmt: skip
         if rung.trains and (name, rank, base) in refitted and not base:
             chosen = by_mu.get(REFIT_MU, first)
-            out.append({"setting": setting(rung, rank, True), **where,
-                        **{k: chosen[k] for k in keep}})  # fmt: skip
+            out.append({
+                "setting": setting(rung, rank, True), **where,
+                **{k: chosen[k] for k in keep}, "prefix": chosen.get("prefix"),
+            })  # fmt: skip
     return out
 
 

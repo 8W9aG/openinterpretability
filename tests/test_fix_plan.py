@@ -527,14 +527,64 @@ def test_fix_plan_command_end_to_end(files, tmp_path, runner, monkeypatch, deter
     assert torch.are_deterministic_algorithms_enabled()
     # The plan's end writes a draft fix record (#13182).
     assert "fix record:" in result.output
-    assert len(list((tmp_path / "wiki" / "fixes").rglob("*.json"))) == 1
+    records = list((tmp_path / "wiki" / "fixes").rglob("*.json"))
+    assert len(records) == 1
+    from openinterpretability.core.fix_records import FixRecord
+
+    rec = FixRecord.model_validate_json(records[0].read_text())
+    assert rec.chosen is not None and len(rec.chosen.outputs) == 3
+    assert not rec.chosen.outputs[0].heldout and rec.chosen.outputs[0].prompt == "ab o"
+    assert [o.prompt for o in rec.chosen.outputs if o.heldout] == ["ij o", "kl o"]
     fits = [json.loads(line) for line in (out / "fits.jsonl").read_text().splitlines()]
     assert {f["rung"] for f in fits} == {"E", "mlp-early", "layer"}
     assert {f["rank"] for f in fits if f["rung"] == "layer"} == {0, 1}
     summary = json.loads((out / "summary.json").read_text())
     assert summary["chosen"] in summary["frontier"] and "chosen_draft" in summary
+    assert len(summary["chosen_outputs"]) == 3
     assert (out / "plan.jsonl").exists() and "chosen:" in result.output
     again = CliRunner().invoke(cli, [*args, "--no-record"])
     assert again.exit_code == 0 and "FIT" not in again.output
     assert "fix record:" not in again.output
     assert len((out / "fits.jsonl").read_text().splitlines()) == len(fits)
+
+
+def test_chosen_prefix_and_patched_outputs(runner, files, tmp_path):
+    rows = [
+        {"setting": "E", "fold": 1, "replicate": 0, "prefix": "wrong"},
+        {"setting": "E", "fold": 0, "replicate": 1, "prefix": "wrong"},
+        {"setting": "E", "fold": 0, "replicate": 0, "prefix": "pref "},
+        {"setting": "B", "fold": 0, "replicate": 0, "prefix": None},
+    ]
+    assert fm.chosen_prefix(rows, "E") == "pref "
+    assert fm.chosen_prefix(rows, "B") == ""
+    assert fm.chosen_prefix(rows, "missing") == ""
+    assert fm.patched_outputs(runner.model, runner.tokenizer, []) == []
+    w = fw.read_wordings(*files)
+    ctx = fp.Context(
+        runner, "m", w, LAYOUT, torch.randint(1, VOCAB, (2, 8)),
+        torch.randint(1, VOCAB, (4, 8)), [], tmp_path / "plan", 1,
+    )  # fmt: skip
+    new = fl.NewLayer(Graph(runner.model), 0, 12, 32, seed=1)
+    with torch.no_grad():
+        new.w2.normal_(std=5.0)
+        new.b2.normal_(std=5.0)
+    params = _params(new)
+    draft_path = tmp_path / "draft.json"
+    draft_path.write_text(
+        json.dumps(ff.draft(ff.Fit("K", {}, [(new.target, params)], kind="layer"), "m@a",
+                            ff.Family([], [], [])))
+    )  # fmt: skip
+    out = fm.chosen_outputs(ctx, draft_path, limit=1)
+    assert [(o["prompt"], o["heldout"], o["before"], o["target"]) for o in out] == [
+        ("ab o", False, "x", "y"),
+        ("ij o", True, "x", "y"),
+    ]
+    assert all(len(o["after"]) == 1 for o in out)
+    pref_out = fm.chosen_outputs(ctx, None, prefix="ab y. ")
+    assert [o["prompt"] for o in pref_out] == ["ab o", "ij o", "kl o"]
+    want = [
+        runner.tokenizer.decode([t])
+        for t in ff.top_tokens(runner.model, runner.tokenizer,
+                               ["ab y. ab o", "ab y. ij o", "ab y. kl o"])
+    ]  # fmt: skip
+    assert [o["after"] for o in pref_out] == want

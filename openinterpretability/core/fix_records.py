@@ -92,14 +92,25 @@ class FixPlan(StrictModel):
     chosen: str | None
 
 
+class PatchedOutput(StrictModel):
+    """One failure prompt before and after the chosen fix (#13268)."""
+
+    prompt: str = Field(min_length=1)
+    before: str = Field(min_length=1)
+    after: str = Field(min_length=1)
+    target: str = Field(min_length=1)
+    heldout: bool = False
+
+
 class ChosenFix(StrictModel):
-    """The chosen setting, its sealed patch and the summary of its interference report."""
+    """The chosen setting, its sealed patch, its interference summary and its outputs."""
 
     setting: str = Field(min_length=1)
     patch_id: str | None = Field(
         default=None, pattern=SHA256, description="None for a setting with no patch, such as E."
     )
     interference: dict[str, Any] | None = None
+    outputs: list[PatchedOutput] = Field(default_factory=list)
 
 
 class PromptEvidence(StrictModel):

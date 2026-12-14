@@ -19,7 +19,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord
+from openinterpretability.core.fix_records import FIXES_WIKI, FixRecord, PatchedOutput
 from openinterpretability.core.identifiers import model_slug
 
 FIXES_INDEX = f"{FIXES_WIKI}/index.html"
@@ -123,6 +123,44 @@ class FixView:
         chosen = self.record.chosen
         found = (chosen.interference or {}) if chosen is not None else {}
         return sorted((k, v) for k, v in found.items() if isinstance(v, int | float | str | bool))
+
+    @property
+    def example_output(self) -> PatchedOutput | None:
+        """The patched output for the failure example, or None when none is stored.
+
+        Examples:
+            >>> from openinterpretability.core.fix_records import ChosenFix, PatchedOutput
+            >>> ex = PatchedOutput(prompt="p", before=" b", after=" a", target=" a")
+            >>> ho = PatchedOutput(prompt="q", before=" b", after=" a", target=" a", heldout=True)
+            >>> c = ChosenFix(setting="B", outputs=[ho, ex])
+            >>> FixView(FixRecord.model_construct(chosen=c), "s").example_output.prompt
+            'p'
+            >>> FixView(FixRecord.model_construct(chosen=None), "s").example_output
+        """
+        chosen = self.record.chosen
+        if chosen is None:
+            return None
+        return next((o for o in chosen.outputs if not o.heldout), None)
+
+    @property
+    def heldout_outputs(self) -> list[PatchedOutput]:
+        """The patched outputs for held-out failures, or empty when none are stored.
+
+        Examples:
+            >>> from openinterpretability.core.fix_records import ChosenFix, PatchedOutput
+            >>> ex = PatchedOutput(prompt="p", before=" b", after=" a", target=" a")
+            >>> ho = PatchedOutput(prompt="q", before=" b", after=" a", target=" a", heldout=True)
+            >>> c = ChosenFix(setting="B", outputs=[ex, ho])
+            >>> v = FixView(FixRecord.model_construct(chosen=c), "s")
+            >>> [o.prompt for o in v.heldout_outputs]
+            ['q']
+            >>> FixView(FixRecord.model_construct(chosen=None), "s").heldout_outputs
+            []
+        """
+        chosen = self.record.chosen
+        if chosen is None:
+            return []
+        return [o for o in chosen.outputs if o.heldout]
 
 
 def load_fixes(wiki_dir: Path) -> list[FixView]:
