@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Hint: there are a few reasons why bread fails to rise, and most of them come down to the yeast.",
+      "rationale": "Positive holdout: tests the strong band on 'reasons' opened by the quantifier frame 'a few' in a cooking genre unlike the examples; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "There are many respects in which this season differs from the last one, mostly in the defence.",
+      "rationale": "Positive holdout: tests the strong family 'respects' opened by the existential frame 'there are many' in a sports-commentary register; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Open the file settings.yaml before editing the output in report.txt, then save both files.",
+      "rationale": "Positive holdout: tests the claimed token right after '.' in filenames, here in a software-instruction context with no quantity phrase; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The recipe calls for 2.5 cups of flour, 0.75 teaspoons of salt, and one cup of warm water.",
+      "rationale": "Positive holdout: tests the claimed token right after '.' in a decimal, in a recipe genre with no metalinguistic vocabulary; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The spilled soup was still on the floor when the guests finally arrived for dinner.",
+      "rationale": "Positive holdout: tests the fixed phrase 'on the floor' in a new narrative context; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The new rules are more strict than the old ones were, and the staff noticed the change quickly.",
+      "rationale": "Positive holdout: tests the fixed phrase 'more strict' in a workplace context unlike the examples; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Each student was allotted twenty minutes to present the project to the panel of judges.",
+      "rationale": "Positive holdout: tests the fixed word 'allotted' in an education context; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Posted on our travel blog last spring. (c) 2021 Jane Doe. All rights reserved.",
+      "rationale": "Positive holdout: tests the fixed phrase 'All rights [reserved]' in a travel-blog footer, a genre that differs from the code and paper examples; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The study has a few limitations, including a small sample size and a short follow-up period.",
+      "rationale": "Positive holdout: tests the strong family 'limitations' opened by the quantifier frame 'a few' with no claimed lexical item from the rival list; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Among the designs we reviewed, there are numerous advantages worth noting for engineers today.",
+      "rationale": "Positive holdout: paraphrase of the claimed frame, an existential 'there are numerous' with 'advantages' from the strong family and no example wording; the hypothesis says active.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "She respects her elders and always listens carefully to the old stories they tell.",
+      "rationale": "Hard negative: the token ' respects' as a transitive verb, not the head noun of a quantity phrase, so the strong band does not apply; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Did you feed the dog before we left the house this morning?",
+      "rationale": "Hard negative: a question with only concrete animal and object nouns and no quantifier frame, replacing an idiom whose noun sits at the weak edge of the band; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "There are many tables, chairs, and wooden benches in this old hall near the river.",
+      "rationale": "Hard negative: a quantifier frame over concrete object nouns, which the hypothesis names as an inactive exception class; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "There are many methods and options for this problem, and several of them are cheap.",
+      "rationale": "Hard negative: a quantifier frame like the examples but with methodological and item nouns from the bottom of the dial, which the hypothesis names as inactive; the unbounded near-line rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Several criteria and measures were applied before the team left the lab.",
+      "rationale": "Hard negative: methodological nouns 'criteria' and 'measures' heading a determiner phrase, named by the hypothesis as inactive exceptions; the unbounded near-line rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "import os.path\nimport sys\nimport json\n\ndef main():\n    print(sys)",
+      "rationale": "Hard negative: a dotted code identifier inside an import path, which the hypothesis names as an inactive exception; the register rival predicts active on dotted identifiers.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "He gave one reason to stay in the town, then he quietly left the roster behind.",
+      "rationale": "Hard negative: a singular family noun as the object of a transitive verb in plain narrative, which the hypothesis names as inactive ('one reason to stay' 0.02).",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "A few consequences of the storm only appeared months later, when the crops finally failed.",
+      "rationale": "Hard negative: a sentence whose strongest token is the function word ' few' and whose head noun is an exception item noun, which the hypothesis names as inactive; the unbounded near-line rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "He nodded at the door. Then he left the room and did not look back at anyone.",
+      "rationale": "Hard negative: the token right after a sentence-final '.' in ordinary prose rather than in a filename or decimal, so the claimed delimiter position does not apply; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The cup sat on the table all afternoon, untouched by anyone who passed through the kitchen.",
+      "rationale": "Hard negative: the phrase 'on the' with a concrete object instead of the claimed 'on the floor', testing the edge of the fixed phrase; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The rules became stricter as the years went by, and the staff grew tired of the cold.",
+      "rationale": "Hard negative: the inflected form 'stricter' rather than the claimed fixed phrase 'more strict', at the edge of that phrase; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The team was allocated three rooms before the summer began and the crew was sent home.",
+      "rationale": "Hard negative: the near-synonym 'allocated' instead of the claimed word 'allotted', with only person and object nouns; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The bicycle is parked under the old oak tree near the gate, with no lock attached.",
+      "rationale": "Hard negative: a concrete-object sentence with a quantifier-like 'no' and no licence or copyright wording, so neither the claimed phrase nor a register cue is present; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Carry the rope and the lamp in the backpack before you start the long walk.",
+      "rationale": "Hard negative: an imperative with concrete object nouns and no metalinguistic vocabulary, replacing a sentence with a footnote and a prefix; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "There are many students, teachers, and parents in this small town on most weekday mornings.",
+      "rationale": "Hard negative: a quantifier frame over person nouns, which the hypothesis names as inactive exceptions; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Several cats, two tables, and some water were left in the room after the old owner moved out.",
+      "rationale": "Hard negative: animal, object and material nouns in determiner phrases, all named by the hypothesis as inactive exception classes.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Dr. Smith arrived at the clinic with the nurses before noon, carrying a box.",
+      "rationale": "Hard negative: the token right after a '.' in a title abbreviation, not a filename or decimal, so the claimed delimiter position does not apply; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Several arguments were raised at the meeting, but no claims were ever verified by the panel.",
+      "rationale": "Hard negative: 'arguments' and 'claims' in a determiner phrase, both named by the hypothesis as inactive item nouns; the unbounded near-line rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Its objectives and considerations were listed on a card so that reviewers could follow them.",
+      "rationale": "Hard negative: 'objectives' and 'considerations' as methodological item nouns in a determiner phrase, named by the hypothesis as inactive; the unbounded near-line rival predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The van shipped on Monday, and the second van followed a week later with fewer seats.",
+      "rationale": "Hard negative: a quantifier phrase over a concrete object noun with no version string or metalinguistic word, so no rival register cue is present; the hypothesis says inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    }
+  ]
+}

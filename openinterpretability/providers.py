@@ -218,13 +218,16 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
             where += f" or the keychain entry {provider.key_keychain!r}"
         raise ValueError(f"no API key for {provider.name}: set {where}")
     small = provider.small_model or provider.model
+    # Set the model names for each profile, also for a profile with no endpoint. Without
+    # them, a subagent uses the model in its frontmatter, for example `sonnet`, and the
+    # record names a model that did not answer (#13183).
+    env["ANTHROPIC_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = small
+    env["CLAUDE_CODE_SUBAGENT_MODEL"] = small
     if provider.base_url:
         env["ANTHROPIC_BASE_URL"] = provider.base_url
-        env["ANTHROPIC_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = small
-        env["CLAUDE_CODE_SUBAGENT_MODEL"] = small
         # A LiteLLM proxy with no master key accepts any token. The proxy itself reads
         # the provider's key from key_env.
         env["ANTHROPIC_AUTH_TOKEN"] = "sk-local-proxy" if provider.proxy_config else secret

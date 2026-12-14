@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The coach urged the players to train harder before the season begins.",
+      "rationale": "Holdout for the addressee-verb branch with an expressed object subject: 'urged the players [[to]]' is a paraphrase of 'told the boy to', not a copy of the examples; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "My mother reminded me to call the bank on Monday morning.",
+      "rationale": "Holdout for an object pronoun plus infinitival ' to' after an addressee verb ('reminded me [[to]]'), testing the object-subject branch with a new verb; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The sergeant warned the children to stay away from the river.",
+      "rationale": "Holdout for an addressee verb with an expressed object subject ('warned the children [[to]]') in a narrative register unlike the scan examples; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "He promised the council to finish the report by June.",
+      "rationale": "Holdout for the promisee branch: 'promised' with an expressed recipient and infinitival ' to'; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The patent was cited as U.S. Pat. No. 4,117,802 in the filing.",
+      "rationale": "Holdout for the digit-continuation branch: a glued comma-digit chunk continuing a reference number begun on its left, a new numeral unlike example 3; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Call the helpline at 555-0187 after noon today, please.",
+      "rationale": "Holdout for the digit-continuation branch in a phone-number string where the glued digit group continues a numeral begun on its left; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The file was saved as report#2 in the shared archive folder.",
+      "rationale": "Holdout for the glued '#' branch ('html[[#]]'-style reference chunk) in a non-code setting with no space before the hash; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Its target was docs/page//#intro, the section anchor in the wiki.",
+      "rationale": "Holdout for the '//' and '#' reference-string branch with both punctuation marks glued to a left neighbour in a documentation context; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The invoice lists 2,232,100 units shipped from the depot this month.",
+      "rationale": "Holdout for the comma-separated numeral continuation branch, testing a new number with a glued '232'-type group in a business register; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Her editor emailed me about the revised chapter last night.",
+      "rationale": "Holdout for the object pronoun after a communication verb ('emailed me'), a paraphrase-level transfer/communication context without any example wording; hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "She tried to finish the crossword before dinner was served.",
+      "rationale": "Hard negative for the inactive class 'infinitival to after tried', where the infinitive has no expressed subject and the verb is not an addressee verb; the ' to' token is present, so the rival token-identity reading predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "He decided to sell the old car this spring.",
+      "rationale": "Hard negative for the inactive 'decided to' class with no object subject; the ' to' token is present, so both rivals predict active.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "They began to notice a smell near the kitchen sink.",
+      "rationale": "Hard negative for the inactive 'began to' class (aspectual verb, no expressed subject), long enough to match the holdouts; both rivals predict active on the ' to' token.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "We ought to review the contract before we sign it.",
+      "rationale": "Hard negative for the inactive modal 'ought to' class; the ' to' token is present, so rivals predict active.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The new policy seems to reduce waiting times at clinics.",
+      "rationale": "Hard negative for the inactive raising-verb 'seems to' class with no addressee; the ' to' token is present, so rivals predict active.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "I have to leave early because the last train runs at nine.",
+      "rationale": "Hard negative for the inactive 'have to' (obligation) class, testing the same token in a modal-like sense; rivals predict active on ' to'.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The plan to build a bridge across the bay was approved in May.",
+      "rationale": "Hard negative for the inactive noun-complement ' to' class ('the plan [[to]] build'), a long-form version of the named case; rivals predict active on the ' to' token.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Her decision to move abroad surprised everyone at the office.",
+      "rationale": "Hard negative for the noun-complement ' to' class with a different head noun, testing whether the noun-complement inactivity holds beyond 'plan'; rivals predict active.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "There was no time to waste on small talk during the meeting.",
+      "rationale": "Hard negative for the noun-complement ' to' class ('time to waste') where the complement is not a verb of addressee; rivals predict active on ' to'.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Chapter 232 covers the history of the valley in detail.",
+      "rationale": "Hard negative for the space-initial numeral label class ('Chapter [[232]]'), the same digits as example 3 but after a space; rival 1 (digit tokens) predicts active, rival 2 (non-space-initial pieces) predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The year was 1232 according to the old monastery records.",
+      "rationale": "Hard negative for the space-initial numeral class ('the year was [[1232]]'), a long-form version of the named inactive case; rival 1 predicts active, rival 2 predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Page 212 of the manual explains the reset procedure clearly.",
+      "rationale": "Hard negative for a space-initial label numeral (page reference) with the same digit token as example 5; rival 1 predicts active, rival 2 predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Please see issue # 45 on the tracker before you reply.",
+      "rationale": "Hard negative for the space-initial ' #' class: the hash is a separate space-initial token in a reference, not glued to a left neighbour; rival 1 predicts active on '#', rival 2 predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The shop sold 3 lamps and 2 chairs during the sale.",
+      "rationale": "Hard negative for space-initial numerals in an ordinary count, testing the digit trigger after a space in a prose sentence with no reference string; rival 1 predicts active, rival 2 predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The gift was wrapped and left with me before the party started.",
+      "rationale": "Hard negative for the object-pronoun-after-preposition class ('with [[me]]'), the same pronoun as holdout 2 but governed by a preposition; both rivals predict active on ' me'.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "She stood beside him near the door while the band played.",
+      "rationale": "Hard negative for the preposition-governed object pronoun class ('beside [[him]]'), testing the pronoun with a spatial preposition; both rivals predict active on ' him'.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The storm damaged roofs across the valley, and repairs took months.",
+      "rationale": "Hard negative with none of the claimed tokens, matched in length to the holdouts, to check that the pole is quiet on ordinary prose; both rivals predict inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Put the dishes on my to-do list before the guests arrive tonight.",
+      "rationale": "Hard negative for ' to' in the other sense of a hyphenated noun compound ('to-do list'), a non-infinitival use with no verb; rival 1 predicts active on ' to', rival 2 predicts active on the space-initial function word.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The ME/CFS clinic in the north opens its doors next spring.",
+      "rationale": "Hard negative for the letters of the claimed pronoun 'me' in a different sense: the capitalised ' ME' is not the lowercase object pronoun and the glued '/' is neither '#' nor '//', so the hypothesis predicts inactive; rival 1 (lowercase ' me' identity) predicts inactive, while rival 2 (glued non-space-initial pieces such as 'CF' and 'S') predicts active.",
+      "expected_active": false,
+      "rival_expected_active": [false, true]
+    },
+    {
+      "text": "The neighbor saw him at the market yesterday.",
+      "rationale": "Hard negative for the object pronoun after a perception verb rather than a transfer or communication verb; the hypothesis predicts inactive, while both rivals predict active on ' him'.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    }
+  ]
+}

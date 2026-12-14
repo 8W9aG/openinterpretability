@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "We met at twelve forty in the afternoon, outside the old library.",
+      "rationale": "Spelled-out time with no colon and no numeral: tests the hypothesis's claim of quiet on spelled-out numbers; the clock rival has no colon to fire on, while the generic frame rival may fire on 'forty' after 'twelve'.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "Over the years the town changed, but the stone bridge kept its shape.",
+      "rationale": "The unit noun 'years' appears with no preceding count, which the hypothesis says is quiet (unit word with no count).",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "She rubbed the tired feet of the hiker and talked about the trail.",
+      "rationale": "'feet' used as a body-part noun with no numeric count, testing the same unit word in another sense.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "He moved inches closer to the edge, careful not to look down.",
+      "rationale": "'inches' as an adverbial quantity with no numeral before it, so no count precedes the unit noun.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The minute amount of salt made the soup taste flat and dull.",
+      "rationale": "'minute' as an adjective meaning tiny, with no count; the trigger word appears in a different part of speech.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Mile High Club is a funny name for a small bar near the station.",
+      "rationale": "'Mile' as part of a proper name with no count, testing the unit noun ' mile' in a non-quantity sense.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The degrees of freedom in this model were never clearly defined.",
+      "rationale": "'degrees' inside a fixed technical phrase with no count, the same token as the example but no numeric quantity.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Our team lost count of the seasons and the years we spent apart.",
+      "rationale": "'years' in a sentence about counting, where the count is never a numeral, so no quantity is carried by a digit.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The dog ran across the field and barked at the mailman all morning.",
+      "rationale": "Plain prose control with the same length and no numerals, unit nouns, or clock syntax; the hypothesis predicts quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The shop is open Monday-Friday, closed on weekends and holidays.",
+      "rationale": "A hyphenated range of weekday names, not a numeric range, so the hypothesis's numeric-range clause does not apply.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "See section a of the appendix for the notes on the methods.",
+      "rationale": "A letter after a non-numeric label, testing the hypothesis's numeric-label clause (the '1a' case) with no numeral present.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "return items.length > 0 ? items[0] : null;",
+      "rationale": "Code with a leading integer index and no timestamp, unit, or clock field: the hypothesis predicts quiet on the leading integer and no trigger is present.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "<meta name=\"author\" content=\"Jane Doe\"><meta name=\"generator\" content=\"editor\">",
+      "rationale": "Machine-formatted HTML metadata with no numeric quantity, testing whether the structured-metadata rival fires where the hypothesis does not.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The release was built on the twelfth of April, a Tuesday.",
+      "rationale": "A date written with spelled-out ordinals and no digits, which the hypothesis predicts quiet on as a spelled-out number.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Jesus chose twelve apostles to travel with him through the villages.",
+      "rationale": "A spelled-out count with no digit and no unit or counter noun in the claimed sense, so the hypothesis predicts quiet on it.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Room 12 is on the second floor, past the stairs and the lift.",
+      "rationale": "A numeric label with a leading integer and no letter or unit after it; the hypothesis predicts quiet on the leading integer.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "这个号码很难记，我们换一个吧，好吗。",
+      "rationale": "Chinese 号 inside 号码 (number) with no preceding count, testing the counter character in a non-counter sense.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Our flight lands late, so we will eat dinner on the way home.",
+      "rationale": "Ordinary prose with no numeral or unit, a same-length control for the other hard negatives.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Our meeting is set for half past noon in the main hall.",
+      "rationale": "A clock time spelled out in words with no colon, testing whether the hypothesis's clock clause requires a numeral and colon.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The file is saved as report.final.pdf in the shared folder.",
+      "rationale": "A dot between non-numeric tokens, testing the decimal-point clause where no digit follows the dot.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The trail stretches 14 kilometers along the ridge above the lake.",
+      "rationale": "A counter noun ('kilometers') after a numeral in running prose, a novel unit not in the examples; the hypothesis predicts firing on the unit after a count.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The train leaves at 07:15 from platform four, so hurry up.",
+      "rationale": "A clock time in prose with a colon, where the minute field '15' after the colon is the claimed trigger.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "2021-03-04 18:37:22 INFO server started after the update was applied.",
+      "rationale": "A machine-formatted log timestamp, a cross-genre holdout where the hypothesis's timestamp clause predicts the minute and second fields fire.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Unemployment fell to 4.2% in the last quarter of the year.",
+      "rationale": "A fractional digit after a decimal point in a percentage, a claimed trigger expressed without any clock syntax or unit noun.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "She has coached the local team for 25 years now.",
+      "rationale": "A counter noun ('years') after a digit count in a new topic, a paraphrase-style holdout for the unit-after-count clause.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The wait at the clinic was 40 minutes long today.",
+      "rationale": "A time-unit noun ('minutes') after a numeral with no colon, testing whether the unit clause alone fires without clock punctuation.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "他住在5号楼，靠近河边的那一片老街区。",
+      "rationale": "The Chinese counter 号 after a digit in a different language, testing the hypothesis's '号' clause in a non-English context.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Consult Table 3a before you start the survey in March.",
+      "rationale": "A letter attached to a numeric label, testing the hypothesis's '1a'-style clause in a new context.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "El puente mide 230 metros de largo y cruza el río.",
+      "rationale": "A Spanish counter noun ('metros') after a numeral, a cross-language holdout for the unit-after-count clause.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "The sample weighed 2.75 micrograms after drying overnight.",
+      "rationale": "A fractional digit followed by a claimed unit noun ('micrograms') in prose, combining two claimed triggers in a new sentence.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    }
+  ]
+}

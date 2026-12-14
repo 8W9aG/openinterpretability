@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The committee's definition of the term was vague, so the chair asked for written clarification.",
+      "rationale": "Hard negative: the complete word ' definition' shares the ' def' spelling but the hypothesis says it stays near zero (0.08) as a whole-word token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Our proposal was rejected because the budget section lacked a clear timeline for delivery.",
+      "rationale": "Hard negative: the complete word ' proposal' shares the ' prop' start but the hypothesis gives it 0.00, so it should not fire.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The defense attorney asked the court for a short recess before the closing arguments began.",
+      "rationale": "Hard negative: the complete word ' defense' (0.08) shares the ' def' start in a legal setting, where the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Local government announced new recycling rules for every household this spring.",
+      "rationale": "Hard negative: the complete word ' government' (0.15) shares the 'govern' letters with the claimed fragment 'Govern' but is a whole token, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Construction crews finished the bridge deck before the storm arrived on Monday.",
+      "rationale": "Hard negative: the capitalised complete word 'Construction' (0.12) is listed as inactive, and it is a technical noun that only the semantic rival would fire on.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Please define each variable in the header before you run the script on the server.",
+      "rationale": "Hard negative: the complete verb ' define' contains the ' def' letters in the wrong sense and as a whole word, which the hypothesis treats as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The board convened on Tuesday to review the results of the annual audit in full.",
+      "rationale": "Hard negative: 'convened' splits into a fragment ' conven' that the hypothesis places below the line, while the broad unfinished-word reading predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Researchers from the university published a study on coral reefs in the Pacific last week.",
+      "rationale": "Hard negative: 'Researchers' may split as 'Res' plus a suffix, a long-word fragment the hypothesis does not claim, so the broad reading differs from the hypothesis here.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Sequential steps for each experiment are listed in the appendix at the end of the report.",
+      "rationale": "Hard negative: the 'Sequ' fragment of a long word falls below the line per the hypothesis, while the broad reading predicts firing on any word-initial fragment.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Takım sahada çok iyi bir maç oynadı ve maçı sonunda üç golle kazandı.",
+      "rationale": "Hard negative in Turkish, same script as the top example; the tokenizer splits the Turkish words into several word-initial fragments (Tak, sa, ç, son), but none is a claimed token and the hypothesis keeps fragments of single words below the line, so it predicts no firing while the broad reading predicts firing.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "In the function body we simply return len(items) - 1 so the loop stops at the last index.",
+      "rationale": "Hard negative in a code context with the keyword 'return' and no claimed code marker such as '//' or ' $$', so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Let x equal three and y equal four, so that x plus y equals seven in the table.",
+      "rationale": "Hard negative: plain arithmetic prose with no display-math opener ' $$', so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "I will certainly be at the meeting on Thursday afternoon with the updated figures.",
+      "rationale": "Hard negative: a complete everyday adverb with no claimed fragment, testing that the hypothesis does not fire on ordinary whole words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The sequence of events was reconstructed from the server logs and the witness notes.",
+      "rationale": "Hard negative: the complete word ' sequence' starts like the claimed 'Sequ' fragment but is a whole token, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The witness spent two hours describing the storm to reporters at the harbour before the rain began.",
+      "rationale": "Hard negative: an ordinary weather-and-reporting sentence with no claimed token, kept distinct from the defendant holdout so the two do not count as one observation.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Electroencephalography was used to record brain signals from sleeping volunteers in the lab.",
+      "rationale": "Hard negative: a complete technical noun split into non-claimed fragments, which the semantic reading fires on but the hypothesis does not.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Dear team, the schedule for the autumn workshops is now posted on the shared drive.",
+      "rationale": "Hard negative in an email opener after a greeting, with no claimed token, testing position without the feature.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "# compute the average of the list before printing the value to the console",
+      "rationale": "Hard negative: a code comment with no '//' and no claimed token, so the hypothesis predicts no firing even inside a comment.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The author published the novel under her own name in 2009 to a small audience.",
+      "rationale": "Hard negative on the same book-publishing topic as the pseudonym holdout, with the claimed ' pseud' fragment removed.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "He shook her hand warmly at the door before the meeting started that morning.",
+      "rationale": "Hard negative on the greeting topic of the hug holdout, with no claimed token, so the hypothesis predicts no firing.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Paramedics rushed in with a portable defibrillator and restarted his heart in minutes.",
+      "rationale": "Positive holdout: a new English word beginning with the claimed ' def' fragment, in a medical context, which the hypothesis predicts fires.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The novel was published under a pseudonym that hid the author's identity for years.",
+      "rationale": "Positive holdout: a new English word starting with the claimed ' pseud' fragment in a book-publishing context, which the hypothesis predicts fires.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "He gave her a quick hug before leaving the house for the early train.",
+      "rationale": "Positive holdout: the claimed whole-word token ' hug' in an everyday context, which the hypothesis lists as active; the broad and semantic readings predict it does not fire.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Das Projekt wurde im Mai abgeschlossen, und alle Teams haben dem Ergebnis zugestimmt.",
+      "rationale": "Positive holdout in German with the claimed ' wur' fragment, a non-English carrier of the claimed token, which the hypothesis predicts fires.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Das gefällt mir sehr gut, und ich freue mich schon auf das nächste Treffen.",
+      "rationale": "Positive holdout in German with the claimed ' gef' fragment in a new word, which the hypothesis predicts fires.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "She took the late train home from work and read the report on the way.",
+      "rationale": "Positive holdout with the claimed whole-word token ' took', the hypothesis's largest exception, in a new everyday context; broad and marker readings predict no firing.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The defendant testified for two hours before the jury was sent out to deliberate.",
+      "rationale": "Positive holdout with the claimed token ' defendant' in a legal context, which the hypothesis predicts fires and the semantic reading also predicts.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Governance reforms were debated at the annual meeting and approved by the board.",
+      "rationale": "Positive holdout with the claimed capitalised fragment 'Govern' opening a longer word at the start of a line, which the hypothesis predicts fires.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "In the derivation we write $$E = mc^2$$ for the rest energy of the particle.",
+      "rationale": "Positive holdout: the claimed display-math opener ' $$' in a new physics context, which the hypothesis predicts fires; the broad and semantic readings predict it does not.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "In Python, the expression 7 // 2 gives the integer quotient of the two numbers.",
+      "rationale": "Positive holdout: the claimed '//' token in a new code-like context, which the hypothesis predicts fires; the broad and semantic readings predict it does not.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, false]
+    }
+  ]
+}

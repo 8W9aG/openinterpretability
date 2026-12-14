@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "lol we got back to the flat around nine and just dropped on the couch, nobody wanted to cook so we ordered pizza and watched some dumb movie until we fell asleep.",
+      "rationale": "Casual narrative with a sentence-final period and no measurement tests whether the period alone fires outside a decimal in a statistic, since the hypothesis says casual text is inactive.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "A large share of the sample, roughly half or a bit more, reported some difficulty, which is in line with earlier work on the same population.",
+      "rationale": "Formal exposition culminating in a rounded, vague quantity tests the hypothesis's explicit exclusion of rounded or vague quantities.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "I paid like twenty bucks for the lunch special at the diner downtown, which was honestly fine, nothing fancy at all.",
+      "rationale": "A vague, casual currency amount with no currency symbol tests whether a currency-like word fires the pole when the hypothesis calls it inactive in casual register.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Honestly the edited version of the video was way funnier than the original, my friends loved it and kept sharing it all week.",
+      "rationale": "The token 'edited' used as a participial adjective in casual talk tests whether the claimed report verb fires outside a completive institutional sense.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "She reached for the door handle while the cat darted under the bed, hissing at nothing at all in the dark hallway.",
+      "rationale": "The claimed verb 'reached' in fictional narrative tests the hypothesis's claim that fiction reduces activation on report verbs.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "My little brother kept yelling Level Up every time he won a round, and it was honestly adorable to watch from the sofa.",
+      "rationale": "The claimed token 'Level' in a video-game sense tests the same word in a different sense that is not a formal structural label.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "We scored a bunch of points in the second half and the crowd went wild, good times with the whole team at the park.",
+      "rationale": "The claimed heading noun 'points' in casual sports talk tests the hypothesis's register condition on the same word.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The procedure was repeated for each sample until the solution became clear, and the results were compared against the control group.",
+      "rationale": "A formal sentence ending in a plain period with no decimal or measurement tests whether a sentence-final period fires without the claimed decimal context.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Honestly I forgot the snacks for the party, so we just split one bag of chips and talked about the weekend for ages, including the rain and the traffic.",
+      "rationale": "A casual sentence ending in a plain period with no number, section label or measurement tests whether the period fires once the formal exposition the hypothesis requires is removed.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Update to version 3.2 before you run the installer on the server, then restart the service and check the logs for errors.",
+      "rationale": "A version-string decimal point is not a measurement or statistic, so it tests the edge of the period claim against a numeric-punctuation rival.",
+      "expected_active": false,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The table wobbled all through dinner, so we had to level it with folded cardboard under one leg before anyone could sit down comfortably.",
+      "rationale": "The word 'level' used as a non-record verb in a physical household sense tests the same token in another part of speech, which the hypothesis does not name.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "My mom edited my essay last night and then made me rewrite the whole intro from scratch before I could go to bed.",
+      "rationale": "The claimed completive verb 'edited' in a personal, casual setting tests whether the report-verb sense fires without the formal exposition the hypothesis requires.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Participants were randomly assigned to one of two conditions and completed the survey online during the same week, after which responses were coded by two independent raters.",
+      "rationale": "Dense formal methods text with no claimed token or measurement tests whether formal register alone, without a precise specification at the peak, activates the pole.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "I can't reach the top shelf without standing on the step stool, so could you ask the neighbour to help me move the boxes?",
+      "rationale": "The verb 'reach' in a non-record physical sense tests the hypothesis's exclusion of non-record verbs.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "That haircut was a bold fashion Statement, honestly, and my cousin somehow pulled it off at the party last weekend.",
+      "rationale": "The claimed heading noun 'Statement' in a casual fashion sense tests the same capitalized word outside the formal section meaning.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Spot the differences between these two pictures and tell me which one you think is funnier, then we can swap the cards.",
+      "rationale": "The claimed token 'Differences' in a casual game instruction tests the heading-noun claim where the context is not formal exposition.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "So we went to the lake on Saturday and it was honestly the best day all summer. Tons of people showed up and we just swam and grilled stuff till dark. A few hundred maybe, who knows.",
+      "rationale": "A long casual passage with sentence-final periods and a vague quantity tests the hypothesis's register and vague-quantity exclusions over a longer length.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Type rm -rf build/ to delete the old folder, then run the script again from the top of the project directory.",
+      "rationale": "The token 'rm' as a shell command tests the same-token-other-sense case for the RM currency trigger.",
+      "expected_active": false,
+      "rival_expected_active": [false, false]
+    },
+    {
+      "text": "Ayer fuimos al parque con mis primos y comimos helado hasta tarde, fue muy divertido y nadie quería volver a casa.",
+      "rationale": "A casual Spanish narrative tests the register condition in another language with no claimed token and no measurement.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Edited by nobody in particular, the zine was just photocopies stapled together at the library, and we handed them out for free.",
+      "rationale": "The claimed token 'Edited' at the start of a casual text tests the unusual position with the hypothesis's register exclusion.",
+      "expected_active": false,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The annual tuition fee is RM 1,200.50 per enrolled student, as set out in the schedule of charges for all programmes.",
+      "rationale": "A formal Malaysian-ringgit currency amount with a decimal point is a direct instance of the claimed currency trigger in formal exposition.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Section 3, Statement of Work: under this Statement the contractor shall deliver three review milestones, each documented in writing.",
+      "rationale": "A formal section heading noun 'Statement' in an institutional instructional context is a paraphrase-level holdout for the heading claim.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "The manuscript was edited by the committee and passed to the board after the final review was completed.",
+      "rationale": "The completive report verbs 'edited' and 'passed' in an institutional sentence are predicted active by the hypothesis.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "By March the cumulative enrolment had reached 1,240 participants across all sites, according to the protocol report.",
+      "rationale": "The completive report verb 'reached' in a formal enrolment report is predicted active by the hypothesis.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "La concentración media fue de 3,45 mg/L (DE 0,62) en la línea basal, según el informe técnico del estudio.",
+      "rationale": "A formal Spanish statistic with a decimal comma tests whether the decimal-in-measurement claim holds in another language, which the hypothesis does not restrict.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "The company reported revenue of €2.4 million for the fiscal year, against a target of €2.0 million set by the board.",
+      "rationale": "A euro currency amount with a decimal point in a formal financial report is a direct instance of the claimed currency and decimal triggers.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "After three readings, the amendment was approved by the assembly and sent to the ministry for gazetting.",
+      "rationale": "The verb 'approved' is a paraphrase of the completive report verb class (edited, passed, reached) in formal institutional text, so the hypothesis predicts it active.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    },
+    {
+      "text": "Each sample was centrifuged at 4000 rpm for ten minutes and filtered before analysis. Recovery averaged 93.5% across the three replicate runs.",
+      "rationale": "A formal methods passage culminating in a decimal percentage statistic is a long-context holdout for the decimal-in-statistic claim.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Award 2 Points for each correct answer, and deduct 0.5 Points for every incorrect response in Part B of the examination.",
+      "rationale": "The heading noun 'Points' in a formal scoring instruction is predicted active, and the decimal 0.5 also fits the measurement claim.",
+      "expected_active": true,
+      "rival_expected_active": [true, true]
+    },
+    {
+      "text": "Candidates at Level 2 must complete the Module B assessment before the certification board reviews their file.",
+      "rationale": "The formal structural label 'Level' in an instructional certification context is predicted active, and it differs from the game and water senses in the hard negatives.",
+      "expected_active": true,
+      "rival_expected_active": [true, false]
+    }
+  ]
+}
