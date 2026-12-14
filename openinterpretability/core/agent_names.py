@@ -53,9 +53,18 @@ def canonical_agent(model: str) -> str:
 
     Args:
         model: Raw agent model string recorded by a session or submission.
+
+    Returns:
+        Canonical lowercase model name, or ``"unknown"`` when nothing remains.
+
+    Examples:
+        >>> canonical_agent("external/deepseek-flash[1m]")
+        'deepseek-flash'
     """
     name = re.sub(r"\s*\(.*\)\s*$", "", model.strip()).removeprefix(EXTERNAL_PREFIX)
-    name = re.sub(r"\[[^\]]*\]$", "", name.rsplit("/", 1)[-1]).strip().lower()
+    # Any maxsplit >= 1 gives the last segment after "/".
+    name = name.rsplit("/", 1)[-1]  # pragma: no mutate, equivalent: see above
+    name = re.sub(r"\[[^\]]*\]$", "", name).strip().lower()
     for family, canonical in FAMILY_ALIASES.items():
         if name.startswith(family):
             return canonical
@@ -68,6 +77,13 @@ def same_agent(a: str | None, b: str | None) -> bool:
     Args:
         a: First recorded agent model name, or None.
         b: Second recorded agent model name, or None.
+
+    Returns:
+        True when both inputs are non-None and have the same canonical agent name.
+
+    Examples:
+        >>> same_agent("external/deepseek-flash[1m]", "deepseek-flash")
+        True
     """
     return a is not None and b is not None and canonical_agent(a) == canonical_agent(b)
 
@@ -80,6 +96,13 @@ def spelling_problem(model: str) -> str | None:
 
     Args:
         model: Agent model name to check before recording.
+
+    Returns:
+        Error message explaining the required spelling, or ``None`` when ``model`` is valid.
+
+    Examples:
+        >>> spelling_problem("external/deepseek-flash[1m]")
+        'spell it external/deepseek-flash (no provider, context size, remark or version alias)'
     """
     if not model.startswith(EXTERNAL_PREFIX):
         return None

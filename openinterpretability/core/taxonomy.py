@@ -37,13 +37,22 @@ class Concept:
         """How CI checks the record that holds its result, from ``core.record_kinds`` (#4794).
 
         A concept with no record of its own gives "—".
+
+        Examples:
+            >>> TAXONOMY[0].reproduced
+            '—'
         """
         checks = {k.name: k.check for k in RECORD_KINDS}
         return checks[self.record] if self.record else "—"
 
     @property
     def anchor(self) -> str:
-        """The id of the concept's row on the About page."""
+        """The id of the concept's row on the About page.
+
+        Examples:
+            >>> TAXONOMY[0].anchor
+            'taxonomy-model'
+        """
         return "taxonomy-" + self.term.lower().replace(" ", "-")
 
 
@@ -183,7 +192,15 @@ TAXONOMY: tuple[Concept, ...] = (
 
 
 def protocol_table() -> str:
-    """The taxonomy as the Markdown table of ``docs/PROTOCOL.md`` §1."""
+    """The taxonomy as the Markdown table of ``docs/PROTOCOL.md`` §1.
+
+    Returns:
+        Markdown table with one row per concept in :data:`TAXONOMY`.
+
+    Examples:
+        >>> protocol_table().splitlines()[0]
+        '| Term | Definition | Part of | Own verdict | Reproduced | Identifier | Sister |'
+    """
     head = "| Term | Definition | Part of | Own verdict | Reproduced | Identifier | Sister |\n"
     rule = "| --- | --- | --- | --- | --- | --- | --- |\n"
     rows = "".join(
