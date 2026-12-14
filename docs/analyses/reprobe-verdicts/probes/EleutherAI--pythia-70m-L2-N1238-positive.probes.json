@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "The overnight bus leaves at 23:07 and arrives in the valley before dawn, so passengers should wait near the north gate after midnight tonight.",
+      "rationale": "Tests minute-field after colon in clock time. Text contains '07' after ':' in '23:07', a literal match for continuation of written number, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The lab solution measured 3.14 grams per liter in the second trial conducted last spring with careful calibration by the team.",
+      "rationale": "Tests fractional digits after decimal point. Text contains '14' after '.' in '3.14', literal match for fractional continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She ran 5 kilometers to the riverside market yesterday morning to buy fresh herbs for dinner with friends along the dusty trail.",
+      "rationale": "Tests unit after count with paraphrase word not in top examples. Text contains ' kilometers' after '5', literal match for unit continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Whisk together 250 grams of flour with warm milk and let the batter rest overnight in a cool pantry before baking soft bread for breakfast.",
+      "rationale": "Tests unit after count in different genre (recipe blog vs web-math/edu). Text contains ' grams' after '250', literal match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "See diagram 4b for the wiring layout of the second floor hallway lights installed last spring and check the switches near the stairwell door.",
+      "rationale": "Tests letter of numeric label. Text contains 'b' in '4b', literal match for label continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "La temperatura subió 1.5 grados Fahrenheit en la región durante el verano pasado según el informe que analizaron los científicos locales esta semana.",
+      "rationale": "Tests unit after count translated to other language (Spanish). Text contains ' grados' after '1.5', literal match for unit continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "昨天上午他在3号楼里等你开会讨论新的工作方案，请尽快过去找他商量细节，大家都很关心结果。",
+      "rationale": "Tests counter noun after count in other language (Chinese). Text contains '号' after '3', literal match for counter continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The harbour dawn arrived with gulls circling above quiet docks while mist hung low over dark water. Fishermen mended nets along wooden piers, talking softly about tides and wind and the slow change of seasons. Mara walked the length of the quay with a notebook, recording gull calls and boat names and fragments of conversation overheard near the fuel shed. The air smelled of salt and diesel and fresh paint from the boathouse door. By late morning the fog lifted enough to reveal children tossing crumbs to crabs beneath the pilings while dogs barked at passing skiffs. She stopped for tea at a small stall run by an old woman who told stories of storms and lost anchors and winter crossings. The tea was bitter and warm and left a faint taste of smoke. Mara thanked her and continued toward the outer breakwater where trawlers unloaded silver catches onto wet concrete. Workers sorted fish by size, tossing unwanted catch back with practised motions while gulls screamed overhead. A mechanic hammered at an engine housing, cursing softly whenever the wrench slipped. The harbour master shouted instructions from a raised walkway, waving flags to guide an incoming ferry through the narrow channel. Rope coils lay everywhere, damp and heavy, smelling of tar. After hours of walking she reached an old trawler where the crew was repairing a torn net spread across the deck. The net mesh measured 42 inches across at the widest point, and the captain explained how the tear had happened during a night tow near rocky shallows. Mara sketched the mesh pattern and noted the knot style and the frayed edges where the line had snapped. She asked about repair costs and seasonal catches and the best months for deep water runs. The crew offered her bread and cheese and told jokes about customs officers and missing cargo. The afternoon light turned golden over the masts and rigging, casting long shadows across tarred planks. She walked back slowly, stopping to watch jellyfish pulse beneath the surface near the ladder steps. A boy fished with a bent pin and string, patient and silent. An old dog slept beside stacked crates, twitching in dreams. The tide began to turn, pulling debris outward toward the open sea. Lights flickered on along the waterfront as shops closed and shutters rattled down. Mara returned to her room above the bakery, unfolding maps and drying her socks by the stove while writing up notes about mesh sizes and harbour routines and the slow rhythm of work that held the place together through calm and storm. Later she joined friends for supper of stew and bread, listening to tales of distant ports and strange catches and ghost ships seen in fog. The conversation drifted to net makers and sail repairs and the price of rope in town markets. Someone played a fiddle while others clapped along, and the room grew warm with laughter. Mara felt tired but content, thinking about morning tides and the patience required to mend what the sea had torn. She planned to return at dawn to photograph the repaired net and to interview the captain about winter routes. Outside the wind rose, rattling windows and moaning through wires. She fell asleep to the sound of water lapping against stone and dreamed of gulls and wide meshes and open horizons that stretched beyond any chart she had ever drawn.",
+      "rationale": "Tests long-context unit after count deep in passage over 512 tokens. Text contains ' inches' after '42' buried mid-passage, literal match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The archive entry shows <time datetime=2021-06-16T10:48:00>June update posted</time> for the site history page today.",
+      "rationale": "Tests timestamp in code/HTML. Text contains minute field '48' after ':' in machine-formatted time, literal match, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The final set ended with a score of 12:9 after extra time in the school gym yesterday evening while classmates cheered loudly from the benches.",
+      "rationale": "Tests numeric range with colon. Text contains '9' after ':' in '12:9', literal match for range continuation, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The committee discussed various degrees of freedom in the new curriculum proposal for students this term during long meetings in the hall.",
+      "rationale": "Tests unit word without preceding count, same token other sense. Text contains ' degrees' but preceded by 'various' with no written digits, no literal match for count continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After hiking all day we rested our tired feet by the campfire and shared stories until late evening with old friends under clear skies.",
+      "rationale": "Tests unit word without count, same topic (measure) no feature. Text contains ' feet' but with no preceding digit count, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The lab noted a minute detail in the slide that escaped notice during the morning review session yesterday with the whole team present.",
+      "rationale": "Tests trigger ' minute' changed part of speech from counter noun to adjective meaning tiny. Text has ' minute' after 'a' with no count, no literal numeric continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Warm temperatures spur melting in summer while snowfall across the Northwest keeps declining each season lately according to rangers in the valley.",
+      "rationale": "Tests same weather topic without feature. Text keeps temperature vocabulary but has no digits, colons, or count-plus-unit, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Participants varied widely in age and researchers analysed changes in antibody concentrations over time together in the nationwide health survey project.",
+      "rationale": "Tests same age-study topic without feature. Text has age vocabulary but no written counts, decimals, or colons, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Dear guest: welcome to our cozy cabin for the weekend of rest and quiet conversation among friends near the lake with warm meals daily.",
+      "rationale": "Tests delimiter control with same ':' but no numeric content. Text has ':' after 'guest' with no preceding integer, no literal numeric continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Rule 40 says to be kind to newcomers and to help them feel welcome here today after lunch together with smiles and patient guidance always.",
+      "rationale": "Tests trigger token '40' in wrong context as leading integer. Text has '40' followed by ' says', not by colon/unit/fraction, and hypothesis is quiet on leading integers, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She walked three feet to the door and paused to look outside at the garden gate quietly while rain fell softly on leaves.",
+      "rationale": "Tests spelled-out number plus unit, which hypothesis says is quiet. Text has ' feet' after spelled-out 'three' with no written digits, no literal match, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Are they coming to dinner with us tonight for a warm meal together after work today at the small cafe downtown.",
+      "rationale": "Tests acknowledged leftover bigram part of hypothesis. Hypothesis lists ' you' in 'Are you' as leftover peak; this text has ' they' after 'Are' with no numeric quantity and no ' you' token, so no literal match for numeric continuation or listed leftover, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "As noted in the early logs, the garden was left untended for many seasons now behind the house with weeds covering stone paths.",
+      "rationale": "Tests acknowledged leftover bigram part of hypothesis. Hypothesis lists ' found' in 'as found' as leftover peak; this text has ' noted' after 'As' with no numeric quantity and no ' found' token, so no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "One of the many paths through the forest leads to a quiet clearing near water and birds where deer drink at dusk calmly.",
+      "rationale": "Tests generic frequent bigrams. Text has ' of' and ' the' after common openers with no numbers, no literal numeric continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "We counted 12 40 loudly before the bell rang for lunch break today together outside while teachers watched from doors nearby.",
+      "rationale": "Tests attribution-critical ':' removed while keeping peak token. Text keeps '40' but preceding token is '12' with space not colon, no unit after, so no literal continuation match, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The cake needs warm degrees of patience and love to rise well today in home kitchens with sugar vanilla and gentle heat.",
+      "rationale": "Tests attribution-critical digit removed while keeping peak token. Text keeps ' degrees' but preceding token is 'warm' not a digit, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Degrees are often used to measure angles in geometry class today\nInches are also common in woodworking projects around town lately.",
+      "rationale": "Tests feature in unusual position after newline but without count. Texts start with unit words with no preceding digits, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She smiled :) and waved goodbye before heading home for the evening meal together with family after a long pleasant afternoon.",
+      "rationale": "Tests same delimiter ':' in emoticon with none of claimed content. Text has ':' but followed by ')' with no digits, no literal numeric continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "At 12 we left the hall and walked to the park for lunch together today in sunshine talking and laughing along the way.",
+      "rationale": "Tests quiet on leading integer. Text has '12' followed by ' we' with no colon, fraction, or unit, no literal continuation, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Rule 6 says to keep the door closed after midnight for safety reasons tonight always and to lock windows before sleeping quietly.",
+      "rationale": "Tests trigger '6' in wrong context. Text has '6' as leading integer followed by ' says', not fractional digits after decimal, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Many years have passed since we last met at the old school reunion dance party and we shared memories late into night.",
+      "rationale": "Tests trigger ' years' without preceding written count. Text has ' years' after 'Many' with no digits, no literal match, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Morning light filtered through tall pines as the crew gathered near the river bend to plan the restoration of the old lakeside trail. Volunteers carried shovels and seedlings and canvas bags filled with mulch, chatting quietly about weather and soil and the return of songbirds. The team leader unrolled a hand-drawn map on a flat stump, pointing to gullies where rain had carved deep channels through soft earth. Everyone nodded, pulling on gloves and spreading out along the slope to clear fallen branches and tangled vines. The air smelled of pine resin and damp moss and distant woodsmoke from a cabin chimney. A heron stood motionless in shallow water, watching minnows dart beneath lily pads. Children helped by gathering smooth stones to line the edge of the new path, laughing whenever frogs leapt from the mud. The work moved slowly, with frequent pauses for water and stories about past floods and beaver dams and owl sightings. By midday the sun broke through clouds, warming backs and drying sweat on foreheads. A cook arrived with baskets of bread and cheese and apples, setting them on a checkered cloth beneath an oak. People sat in circles, sharing food and talking about families and harvests and plans for a autumn festival. After lunch the crew returned to digging, shaping terraces to slow runoff and planting young saplings in neat rows along the contour. An elder showed how to tamp soil gently around roots without bruising tender bark. The sound of shovels and laughter mixed with rustling leaves and distant woodpecker taps. Deer watched from the treeline, flicking ears before melting back into shadows. As afternoon faded, clouds gathered and a soft drizzle began to fall, turning dust to mud and filling the air with fresh scent. Tarps were pulled over tools and seedlings while everyone sheltered under broad branches, waiting for the shower to pass. The rain stopped quickly, leaving droplets sparkling on needles and spiderwebs. Work resumed with renewed energy, finishing the last terrace before dusk settled over the valley. Tools were cleaned and stacked in the shed, gloves hung to dry on pegs, and the map was rolled and tied with twine. The crew walked home along the damp trail, tired but pleased, talking about tomorrow tasks involving fences and mulch and watering schedules. Fireflies appeared near the meadow edge, blinking softly as frogs began their evening chorus. Owls called from deep woods while bats skimmed above the pond. The cabin lights glowed warm through windows, promising supper and rest. Inside, soup simmered on the stove, bread warmed in the oven, and chairs were drawn close around the table. Stories continued late into the evening, of rivers restored and hills replanted and wildlife returning year after year. Plans were made for school visits and guided walks and volunteer training in the coming season. The night ended with quiet guitar music and the scent of cedar smoke drifting through open doors toward starlit skies.",
+      "rationale": "Tests long-context length control with no numeric feature. Text is length-matched to long positive but contains no written digits, no colon-plus-digits, no count-plus-unit, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The market square woke early with vendors unfolding awnings and arranging crates of vegetables and bundles of herbs under striped canopies. Bakers stacked loaves on wooden tables while steam rose from carts selling porridge and tea. Shoppers drifted between stalls, tasting cheese samples and sniffing melons and bargaining with good humor. A florist arranged bouquets of marigolds and lavender in tin buckets, calling out to passersby with cheerful greetings. Children chased pigeons across cobblestones while street musicians tuned guitars near the fountain. The smell of roasted nuts mixed with fresh paint from a nearby stall being repaired. A potter displayed bowls and cups, explaining glazes and firing methods to curious visitors. The crowd grew thicker as morning progressed, with friends meeting for breakfast and neighbours exchanging news about gardens and pets and upcoming dances. A storyteller gathered listeners on the steps, weaving tales of travelers and river boats and hidden courtyards. Laughter rippled through the group whenever a punchline landed. Meanwhile porters hauled sacks to storage rooms, sweeping peels and leaves from walkways. Cats lounged on warm sills, watching sparrows hop between beams. The mayor stopped to shake hands, praising the new benches and lanterns installed around the plaza. Artists sketched scenes from doorways, capturing colors of fabric and fruit and sky. A boy delivered messages on a bicycle, weaving carefully through the bustle with a bell ringing. Lunch approached with sizzling pans and chopped onions and garlic filling the air. Families shared tables under umbrellas, passing plates and pouring cider. An old sailor mended a canvas bag while recounting voyages and storms. The afternoon brought jugglers and dancers, drawing circles of applause and coins tossed into hats. Shopkeepers replenished shelves, folding cloth and polishing glass. The library cart offered picture books to eager readers on blankets. As shadows lengthened, vendors began discounting perishables, calling out final deals. Sweepers cleared gutters while lights strung overhead flickered on. Friends lingered over tea, reluctant to leave the lively hum. The square slowly emptied, leaving scattered petals and paper and the echo of music. Doors closed, shutters latched, and dogs sniffed for crumbs. Night watchmen lit lamps along alleys while cats began their patrols. Stars appeared above rooftops as the town settled toward sleep, holding dreams of harvests and holidays and reunions. The bakery ovens glowed for dawn batches, and the fountain murmured softly in the quiet, waiting for another busy day of trade and talk and laughter.",
+      "rationale": "Tests second long-context length control in different topic. Text matches long positive length but has no digits, no time colons, no fractional parts, no count-plus-unit, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

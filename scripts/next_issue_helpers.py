@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import issue_state  # noqa: E402
+from release_claim import is_release_issue  # noqa: E402
 
 PRIORITIES = {"urgent": 1, "high": 2, "medium": 3, "low": 4}  # Linear's numbering
 NO_PRIORITY = 5
@@ -208,6 +209,8 @@ def for_muse(issue: dict) -> bool:
 def unstarted(issues: list[dict], states: dict) -> list[dict]:
     """Issues whose Linear state isn't In Progress or In Review, not held back, not Muse's.
 
+    A release issue is left out too: only ``--claim-release`` gives a release to an agent (#9898).
+
     Args:
         issues: GitHub issue mappings to filter.
         states: Linear state and priority metadata keyed by issue number string.
@@ -221,13 +224,14 @@ def unstarted(issues: list[dict], states: dict) -> list[dict]:
         if states.get(str(i["number"]), {}).get("state") not in STARTED
         and issue_state.PROPOSED not in labels(i)
         and not for_muse(i)
+        and not is_release_issue(i)
     ]
 
 
 def unprioritised(issues: list[dict], states: dict) -> list[dict]:
     """Open issues that neither Linear nor a `priority:` label gives a priority.
 
-    Muse's issues (:func:`for_muse`) are left out.
+    Muse's issues (:func:`for_muse`) and release issues (#9898) are left out.
 
     Args:
         issues: GitHub issue mappings to filter.
@@ -239,7 +243,9 @@ def unprioritised(issues: list[dict], states: dict) -> list[dict]:
     return [
         i
         for i in issues
-        if priority(i, states.get(str(i["number"]), {})) == NO_PRIORITY and not for_muse(i)
+        if priority(i, states.get(str(i["number"]), {})) == NO_PRIORITY
+        and not for_muse(i)
+        and not is_release_issue(i)
     ]
 
 

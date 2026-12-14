@@ -174,8 +174,30 @@ Neutral prompts continued greedily for up to {{ st.max_new_tokens }} tokens with
 {% for s in st.samples %}
 | {{ s.prompt | cell }} | {{ s.ablated | cell }} | {{ s.baseline | cell }} |{% for text in s.clamped %} {{ text | cell }} |{% endfor %}
 
+{% if s.control %}
+| ↳ control | | |{% for text in s.control %} {{ text | cell }} |{% endfor %}
+
+{% endif %}
+{% if s.prompted is not none %}
+| ↳ prompted | | {{ s.prompted | cell }} |{% for m in st.multiples %} |{% endfor %}
+
+{% endif %}
 {% endfor %}
 
+{% if st.control %}
+{% set ctl = st.control %}
+**Matched random control.** A random {{ "neuron in the same layer (N%d)" | format(ctl.control_neuron) if ctl.control_neuron is not none else "direction with the norm of the latent's decoder row" }}, seed {{ ctl.seed }}, clamped to the same value on the same prompts (the ↳ control rows). Next-token KL(baseline ‖ clamped) after each prompt, averaged over the prompts, in nats: {% for m in st.multiples %}×{{ "%g" | format(m) }} unit {{ ctl.unit_kl[loop.index0] | num(3) }}, control {{ ctl.control_kl[loop.index0] | num(3) }}{{ "; " if not loop.last }}{% endfor %}.
+
+{% endif %}
+{% if st.fluency %}
+{% set fl = st.fluency %}
+**Fluency.** Each continuation's mean log-probability per token under the unsteered model, given the neutral prompt alone, averaged over the prompts, in nats (higher is more fluent): baseline {{ fl.baseline | num(2) }}, ablated {{ fl.ablated | num(2) }}; {% for m in st.multiples %}×{{ "%g" | format(m) }} clamped {{ fl.clamped[loop.index0] | num(2) }}, control {{ fl.control[loop.index0] | num(2) }}{{ "; " if not loop.last }}{% endfor %}{% if st.prompting_template %}; prompted {{ fl.prompted | num(2) }}{% endif %}.
+
+{% endif %}
+{% if st.prompting_template %}
+**Prompting baseline.** Each prompt continued with no intervention after a prefix that asks for the claimed output effect (the ↳ prompted rows): `{{ st.prompting_template | replace("\n", "⏎") }}`.
+
+{% endif %}
 {% endif %}
 {% if sub.wordnet_specificity %}
 {% set sp = sub.wordnet_specificity %}
@@ -248,7 +270,7 @@ Share of |attribution| by distance from the peak, over converged examples; mean 
 {% endif %}
 {% if verdict.joint_ablation %}
 {% set ja = verdict.joint_ablation %}
-- **Joint ablation** with {% for p in ja.partners %}N{{ p }}{{ ", " if not loop.last }}{% endfor %}: KL alone {{ "%.2e" | format(ja.kl_single) }}, partners {{ "%.2e" | format(ja.kl_partners) }}, together {{ "%.2e" | format(ja.kl_joint) }}; redundancy ratio {{ ja.redundancy_ratio | num(2) }}.
+- **Joint ablation** with {% for p in ja.partners %}N{{ p }}{{ ", " if not loop.last }}{% endfor %}: KL alone {{ "%.2e" | format(ja.kl_single) }}, partners {{ "%.2e" | format(ja.kl_partners) }}, together {{ "%.2e" | format(ja.kl_joint) }}; redundancy ratio {{ ja.redundancy_ratio | num(2) }}{% if ja.interaction is not none %}; interaction {{ ja.interaction | num(2) }} of the pole's effect, additive ratio {{ ja.additive_ratio | num(2) }}{% endif %}.
 {% endif %}
 
 ## Next steps

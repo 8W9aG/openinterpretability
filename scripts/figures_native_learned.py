@@ -108,10 +108,72 @@ def layer(rows: list[dict]) -> Figure:
     return fig
 
 
+def _bars(fig: Figure, panel: Panel, bars: list[tuple[float, str, str]]) -> None:
+    """Draw one labelled bar per slot of ``panel``.
+
+    Args:
+        fig: The figure to draw on.
+        panel: The panel whose slot 0, 1, ... each bar fills.
+        bars: For each bar, its value, the label above it and its colour class.
+    """
+    for slot, (value, label, colour) in enumerate(bars):
+        x = panel.x(slot + 0.2)
+        width = panel.x(slot + 0.8) - x
+        fig.bar(x, panel.y(0), width, panel.y(value) - panel.y(0), f"f{colour}")
+        fig.text(x + width / 2, panel.y(value) - 6, label, "small", "middle")
+
+
+def coverage(rows: list[dict]) -> Figure:
+    """Passing units, and the MLP output variance they explain, from 40 audits per arm.
+
+    Args:
+        rows: Paper result rows containing one ``coverage`` entry per arm.
+    """
+    arms = {r["arm"]: r for r in rows if r["kind"] == "coverage"}
+    latent, pole = arms["latent"], arms["positive_pole"]
+    # The share is a fraction of GPT-2's MLP output variance; the figure shows it in percent.
+    shares = [100 * latent["model_share_verified"], 100 * pole["model_share_verified"]]
+    labels = [f"{number(shares[0], 4)}%", f"{number(shares[1], 3)}%"]
+    counts = [latent["verified"], pole["verified"]]
+    fig = Figure(
+        [
+            "At equal audits, fewer poles pass the review,",
+            "but they explain ten times as much of the MLP output",
+        ],
+        [
+            f"{latent['audited']} audits per arm on GPT-2 small, verdicts under protocol 0.11.",
+            "Right: the share of the MLP output variance on held-out text that the passing "
+            "units' writes explain.",
+        ],
+        f"Two bar charts. Passing units: latents {counts[0]}, positive poles {counts[1]}. "
+        f"Share of MLP output variance explained: latents {labels[0]}, positive poles {labels[1]}.",
+    )
+    top, height, left, gap, right = fig.body_top + 40, 200, 70, 90, 24
+    width = (WIDTH - left - right - gap) / 2
+    # Each panel: its head, its y range and ticks, the tick places, and (value, label) per bar.
+    specs = (
+        ("passing units", (0, latent["audited"]), [0, 10, 20, 30, 40], 0, counts, map(str, counts)),
+        ("MLP output variance explained (%)", (0, 0.06), [0, 0.02, 0.04, 0.06], 2, shares, labels),
+    )
+    for i, (head, y_range, ticks, places, values, texts) in enumerate(specs):
+        panel = Panel(fig, (left + i * (width + gap), top, width, height), (0, 2), y_range)
+        panel.head(head)
+        panel.grid_y(ticks, places)
+        _bars(fig, panel, list(zip(values, texts, ("c1", "c2"), strict=True)))
+    bottom = top + height + 40
+    fig.legend(bottom, [("fc1", "transcoder latents"), ("fc2", "positive neuron poles")])
+    fig.bottom = bottom
+    return fig
+
+
 def build(rows: list[dict]) -> dict[str, Figure]:
     """Return the paper's figures by file name.
 
     Args:
         rows: Paper result rows for the native-vs-learned comparison.
     """
-    return {"shares.svg": shares(rows), "layer.svg": layer(rows)}
+    return {
+        "shares.svg": shares(rows),
+        "layer.svg": layer(rows),
+        "coverage.svg": coverage(rows),
+    }

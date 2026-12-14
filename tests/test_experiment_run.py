@@ -12,6 +12,7 @@ from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_run as er
 from openinterpretability.agents.token_check import prompt_path
+from openinterpretability.ask_run_state import RUN_STATE
 from openinterpretability.cli import cli
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.planner import Candidate, Plan
@@ -37,10 +38,10 @@ def test_an_explore_draws_steps_ask_both_agents_and_use_the_judge_model():
     assert f"{ask} muse --agent neuron-proposer {out}/ev.prompt.md" in commands
     assert f"{ask} deepseek --agent neuron-reviewer {out}/review.prompt.md" in commands
     assert f"{ask} deepseek --agent neuron-reviewer {out}/review.check.prompt.md" in commands
-    (submit,) = [c for c in commands if "--hypothesis" in c]
+    (submit,) = [c for c in commands if " audit " in c and "--hypothesis" in c]
     assert f"--agent-model {ASKED_PROPOSER} --out" in submit
     assert any("--judge-model typesafe/jev-latest" in c for c in commands)
-    (review,) = [c for c in commands if "--probes" in c and "--check-probes" not in c]
+    (review,) = [c for c in commands if " review " in c and "--probes" in c]
     assert f"--agent-model {ASKED_REVIEWER} " in review
     assert not any("usage <" in c for c in commands)  # ask records each answer's usage
 
@@ -54,7 +55,8 @@ def test_a_proposer_without_a_provider_is_still_a_subagent():
 def test_the_proposer_ask_step_says_which_model_to_record():
     step = draw_steps._ask("neuron-proposer", "x/ev.prompt.md", "muse")
     assert step.title == (
-        "Have muse answer as `neuron-proposer`: its own Claude Code session answers x/ev.prompt.md"
+        "Have muse answer as `neuron-proposer`: `ask` answers x/ev.prompt.md, with plain API "
+        "calls or a Claude Code session"
     )
     assert step.commands == [
         "uv run open-interpretability ask --provider muse --agent neuron-proposer x/ev.prompt.md"
@@ -146,18 +148,24 @@ def _check_step(probes: Path) -> Step:
     ])  # fmt: skip
 
 
-@pytest.mark.parametrize("rewrite, rounds", [(0, 1), (1, 2), (2, 3), (5, 3)])
+@pytest.mark.parametrize("cap, rewrite, rounds", [(3, 0, 1), (3, 1, 2), (3, 2, 3), (3, 5, 3),
+                                                   (1, 0, 1), (1, 5, 1)])  # fmt: skip
 def test_the_token_check_repeats_while_the_reviewer_changes_its_probes(
-    tmp_path, monkeypatch, rewrite, rounds
+    tmp_path, monkeypatch, cap, rewrite, rounds
 ):
     said = []
     monkeypatch.setattr(el, "say", said.append)
+    monkeypatch.setattr(er, "TOKEN_CHECK_ROUNDS", cap)
     probes = tmp_path / "review.probes.json"
     probes.write_text("{}")
     fake = Fake(rewrite=rewrite, probes=probes)
     _runner(fake).run(_check_step(probes))
     assert len(fake.ran) == 2 * rounds == 2 * min(rewrite + 1, er.TOKEN_CHECK_ROUNDS)
-    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, 3)
+    assert said == ["the reviewer changed its probes: check them again"] * min(rewrite, cap - 1)
+
+
+def test_the_loop_checks_the_probes_once():
+    assert er.TOKEN_CHECK_ROUNDS == 1  # each round costs about a review
 
 
 def test_a_skipped_token_check_asks_no_reviewer(tmp_path, monkeypatch):
@@ -232,18 +240,65 @@ def test_loop_ask_reviews_with_the_same_provider_by_default(loop_args):
     assert loop_args["asks"] == er.Asks("muse", "muse", "j/m")
 
 
+def test_loop_ask_can_give_the_mock_review_to_another_provider(loop_args, tmp_path):
+    args = ["loop", "--ask", "deepseek", "--ask-mock-reviewer", "muse", "--judge-model", "j/m"]
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 0, out.output
+    assert loop_args["asks"] == er.Asks("deepseek", "deepseek", "j/m", "muse")
+    assert er.runner(el.Options("a/p", "b/r", asks=loop_args["asks"])).mock_reviewer == "muse"
+    assert er.runner(el.Options("a/p", "b/r", asks=ASKS)).mock_reviewer == ""
+    args = ["loop", "--ask", "deepseek", "--ask-session-proposer", "--judge-model", "j/m"]
+    assert CliRunner().invoke(cli, args).exit_code == 0 and loop_args["asks"].session
+    args = ["loop", "--resume", str(tmp_path), "--ask-mock-reviewer", "muse"]
+    assert (
+        "--ask-mock-reviewer, --ask-session-proposer and --batch"
+        in CliRunner().invoke(cli, args).output
+    )
+
+
 @pytest.mark.parametrize("extra, message", [
     (["--ask", "muse", "--proposer", "a/b"], "drop --proposer"),
     (["--ask", "muse", "--provider", "muse"], "drop --proposer"),
     (["--ask", "muse", "--batch", "2"], "drop --proposer"),
     (["--ask-reviewer", "muse", "--provider", "muse"], "--ask-reviewer needs --ask"),
+    (["--ask-mock-reviewer", "muse", "--provider", "muse"], "--ask-mock-reviewer needs --ask"),
     (["--ask", "nope", "--judge-model", "j/m"], "unknown provider"),
+    (["--ask", "muse", "--ask-mock-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
     (["--ask", "muse", "--ask-reviewer", "nope", "--judge-model", "j/m"], "unknown provider"),
 ])  # fmt: skip
 def test_loop_ask_refuses_options_it_cannot_use(loop_args, extra, message):
     out = CliRunner().invoke(cli, ["loop", *extra])
     assert out.exit_code == 2 and message in out.output
     assert loop_args == {}
+
+
+def test_the_messages_name_each_option_to_drop(tmp_path):
+    import click
+
+    from openinterpretability import cli_loop_helpers as clh
+
+    with pytest.raises(click.UsageError) as mixed:
+        clh._resolve_agents("a/b", "", "", "muse", "", "", 0, "", False)
+    assert mixed.value.message == (
+        "--ask runs the agents in sessions: drop --proposer, --reviewer, --provider and --batch"
+    )
+    for given, message in (
+        (("muse", ""), "--ask-reviewer needs --ask"),
+        (("", "muse"), "--ask-mock-reviewer needs --ask"),
+        (("", "", True), "--ask-session-proposer needs --ask"),
+    ):
+        with pytest.raises(click.UsageError) as alone:
+            session = given[2:] == (True,)
+            clh._resolve_agents("", "", "deepseek", "", given[0], "", 0, given[1], session)
+        assert alone.value.message == message
+    for k in range(8):  # each option on its own
+        options = ["muse" if i == k else "" for i in range(8)]
+        with pytest.raises(click.UsageError) as resumed:
+            clh._resume_command(tmp_path, *options)
+        assert resumed.value.message == (
+            "--resume replays the saved run: drop --proposer, --reviewer, --provider, "
+            "--ask, --ask-reviewer, --ask-mock-reviewer, --ask-session-proposer and --batch"
+        )
 
 
 def test_loop_ask_needs_a_judge_model(loop_args, monkeypatch):
@@ -262,7 +317,9 @@ def test_an_asked_loops_later_turns_run_through_a_runner(monkeypatch):
     monkeypatch.setattr(el, "say", lambda text: None)
     monkeypatch.setattr(el, "next_turn", lambda slug, wiki: _plan("revise"))
     runs = []
-    monkeypatch.setattr(el, "run_work", lambda w, k, key, run=None: runs.append(run) or "VERIFIED")
+    monkeypatch.setattr(
+        el, "run_work", lambda w, k, key, run=None, ready=True: runs.append(run) or "VERIFIED"
+    )
     options = el.Options("external/p", "external/r", until_verified=True, max_turns=2, asks=ASKS)
     assert el.more_turns(options, "explore", "m/a/L0/N1-positive", "NEEDS_REVISION") == "VERIFIED"
     assert len(runs) == 1 and isinstance(runs[0], er.Runner)
@@ -307,7 +364,7 @@ def test_save_and_load_run_round_trip(tmp_path):
     nested = tmp_path / "a" / "b"
     steps = [Step("Scan", ["uv run open-interpretability audit --evidence-out ev.json"], "note")]
     saved = er.save_run(nested, steps, {ASKED_PROPOSER: "external/p"})
-    assert saved == nested / er.RUN_STATE
+    assert saved == nested / RUN_STATE
     raw = saved.read_text()
     assert raw.endswith("\n") and "\n  " in raw
     # Saving again into the same directory succeeds (exist_ok=True).
@@ -324,7 +381,7 @@ def test_save_and_load_run_round_trip(tmp_path):
 def test_load_run_errors_when_missing_or_invalid(tmp_path):
     with pytest.raises(el.LoopError, match="nothing to resume"):
         er.load_run(tmp_path)
-    (tmp_path / er.RUN_STATE).write_text("{not json")
+    (tmp_path / RUN_STATE).write_text("{not json")
     with pytest.raises(el.LoopError, match="cannot read"):
         er.load_run(tmp_path)
 
@@ -456,6 +513,8 @@ def test_loop_resume_cli_success_and_errors(tmp_path, monkeypatch):
 def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "k")
     monkeypatch.setattr("openinterpretability.planner.plan_next", lambda *a, **k: _plan())
+    # Read no claims from GitHub: CI's gh has no token, and a failed read stops a draw (#12446).
+    monkeypatch.setattr("openinterpretability.planner_claims.unit_claims", lambda: [])
     monkeypatch.setattr(
         "openinterpretability.cli_registry.record_draw_entry",
         lambda *a, **k: "wiki/ledger/x.json",

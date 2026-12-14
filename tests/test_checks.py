@@ -385,6 +385,34 @@ def test_a_branch_check_sees_uncommitted_deletions(repo):
     assert "must not be deleted" in messages(check_registry(base_ref="main"))
 
 
+def test_a_deletion_names_the_command_that_restores_the_file(repo):
+    """A branch that deletes a record, its signature or its page gets the restore command."""
+    page = page_of(repo)
+    sig = page.with_suffix(".json.sig")
+    sig.write_text("sig\n")
+    _commit_all("sign")
+    deleted = [page, page.with_suffix(".json"), sig]
+    for path in deleted:
+        path.unlink()
+    _commit_all("delete by accident")
+    problems = {p.path: p.message for p in check_registry(base_ref="main~1").problems}
+    for path in deleted:
+        name = path.relative_to(repo).as_posix()
+        assert problems[Path(name)].endswith(
+            "; this branch deletes a file that main~1 has. If the deletion is not intended,"
+            f" restore the file: `git checkout main~1 -- {name}`"
+        )
+
+
+def test_an_edit_gets_no_restore_command(repo):
+    archived = page_of(repo).with_suffix(".json")
+    archived.write_text(archived.read_text() + "\n")
+    _commit_all("touch")
+    text = messages(check_registry(base_ref="main~1"))
+    assert "archived experiment records are write-once" in text
+    assert "git checkout" not in text
+
+
 def test_new_draws_and_stops_are_checked_and_old_ones_skipped(repo):
     draw = repo / "wiki" / "draws" / "m" / "old.json"
     draw.parent.mkdir(parents=True)
@@ -618,3 +646,15 @@ def test_an_unexpected_file_in_experiments_is_reported(repo):
     assert [(p.path, p.message) for p in report.problems] == [
         (extra.relative_to(repo), "unexpected file in wiki/experiments/")
     ]
+
+
+def test_a_priority_list_change_alone_keeps_the_check_to_changed_records():
+    from openinterpretability.checks_helpers import _scope
+
+    wiki = Path("wiki")
+    record = wiki / "experiments" / "m" / "L0" / "N1-positive" / "r.md"
+    priority = Path("priorities") / "m" / "L0" / "N1-positive.json"
+    assert _scope([("M", record), ("D", priority)], wiki) == {record, record.with_suffix(".json")}
+    assert _scope([("A", priority)], wiki) == set()  # #12767
+    assert _scope([("D", record)], wiki) == set()  # a deleted record has nothing to read
+    assert _scope([("M", Path("openinterpretability") / "x.py"), ("A", priority)], wiki) is None

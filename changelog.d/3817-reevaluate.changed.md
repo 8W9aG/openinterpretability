@@ -1,0 +1,1 @@
+- `scripts/explanation_transfer_reevaluate.py` measures every transfer study (`audit --sister-of`) again under protocol 0.12, from its stored test prompts, and writes `docs/analyses/explanation-transfer-reevaluated.jsonl`. The studies ran under protocols 0.8 to 0.12. Of 265 studies, 2 change their verdict, both from protocol 0.8, on the confound-baseline gate. Part of #3817.

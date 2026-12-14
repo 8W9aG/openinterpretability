@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 443" width="760" height="443" role="img">
+<title>Two bar charts. Passing units: latents 36, positive poles 21. Share of MLP output variance explained: latents 0.0052%, positive poles 0.055%.</title>
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
+.bg{fill:var(--surface)}
+text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
+.title{fill:var(--ink);font-size:17px;font-weight:600}
+.sub{font-size:13px}
+.head{fill:var(--ink);font-size:13px;font-weight:600}
+.ink{fill:var(--ink)}
+.small{fill:var(--muted);font-size:11px}
+.grid{stroke:var(--grid);stroke-width:1}
+.axis{stroke:var(--axis);stroke-width:1}
+.dip{stroke:var(--neutral);stroke-width:1}
+.curve{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.line{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.range{stroke-width:2;stroke-linecap:round}
+.ring{stroke:var(--surface);stroke-width:2}
+.open{fill:var(--surface);stroke-width:2}
+.soft{opacity:.25}
+.ridge path{vector-effect:non-scaling-stroke}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+.bg2{fill:var(--surface)}
+.mesh{fill:none;stroke:var(--surface);stroke-width:.7;stroke-opacity:.8}
+.contour{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.dipfloor{stroke:var(--ink);stroke-width:1.4;stroke-opacity:.75}
+.fc1{fill:var(--c1)}.fc2{fill:var(--c2)}.fc3{fill:var(--c3)}
+.fneutral{fill:var(--neutral)}.fwash{fill:var(--wash)}
+.sc1{stroke:var(--c1)}.sc2{stroke:var(--c2)}.sc3{stroke:var(--c3)}
+.sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
+</style>
+<rect class="bg" width="760" height="443" rx="10"/>
+<text x="20.0" y="30.0" class="title">At equal audits, fewer poles pass the review,</text>
+<text x="20.0" y="53.0" class="title">but they explain ten times as much of the MLP output</text>
+<text x="20.0" y="73.0" class="sub">40 audits per arm on GPT-2 small, verdicts under protocol 0.11.</text>
+<text x="20.0" y="91.0" class="sub">Right: the share of the MLP output variance on held-out text that the passing units&#x27; writes explain.</text>
+<text x="70.0" y="147.0" class="head">passing units</text>
+<path class="grid" d="M70.0 355.0L358.0 355.0"/>
+<text x="63.0" y="359.0" class="small" text-anchor="end">0</text>
+<path class="grid" d="M70.0 305.0L358.0 305.0"/>
+<text x="63.0" y="309.0" class="small" text-anchor="end">10</text>
+<path class="grid" d="M70.0 255.0L358.0 255.0"/>
+<text x="63.0" y="259.0" class="small" text-anchor="end">20</text>
+<path class="grid" d="M70.0 205.0L358.0 205.0"/>
+<text x="63.0" y="209.0" class="small" text-anchor="end">30</text>
+<path class="grid" d="M70.0 155.0L358.0 155.0"/>
+<text x="63.0" y="159.0" class="small" text-anchor="end">40</text>
+<rect class="fc1" x="98.8" y="175.0" width="86.4" height="180.0" rx="1.5"/>
+<text x="142.0" y="169.0" class="small" text-anchor="middle">36</text>
+<rect class="fc2" x="242.8" y="250.0" width="86.4" height="105.0" rx="1.5"/>
+<text x="286.0" y="244.0" class="small" text-anchor="middle">21</text>
+<text x="448.0" y="147.0" class="head">MLP output variance explained (%)</text>
+<path class="grid" d="M448.0 355.0L736.0 355.0"/>
+<text x="441.0" y="359.0" class="small" text-anchor="end">0.00</text>
+<path class="grid" d="M448.0 288.3L736.0 288.3"/>
+<text x="441.0" y="292.3" class="small" text-anchor="end">0.02</text>
+<path class="grid" d="M448.0 221.7L736.0 221.7"/>
+<text x="441.0" y="225.7" class="small" text-anchor="end">0.04</text>
+<path class="grid" d="M448.0 155.0L736.0 155.0"/>
+<text x="441.0" y="159.0" class="small" text-anchor="end">0.06</text>
+<rect class="fc1" x="476.8" y="337.5" width="86.4" height="17.5" rx="1.5"/>
+<text x="520.0" y="331.5" class="small" text-anchor="middle">0.0052%</text>
+<rect class="fc2" x="620.8" y="171.5" width="86.4" height="183.5" rx="1.5"/>
+<text x="664.0" y="165.5" class="small" text-anchor="middle">0.055%</text>
+<circle class="fc1" cx="25.0" cy="391.0" r="5"/>
+<text x="35.0" y="395.0">transcoder latents</text>
+<circle class="fc2" cx="169.8" cy="391.0" r="5"/>
+<text x="179.8" y="395.0">positive neuron poles</text>
+</svg>

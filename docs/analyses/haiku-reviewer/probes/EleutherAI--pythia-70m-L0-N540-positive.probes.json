@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The court dismissed the appeal and ordered the defendant to pay the costs of the trial.",
+      "rationale": "Same legal topic as the claimed examples with no family piece, tests whether the legal domain alone triggers the pole.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The tribunal issued a verdict and a ruling on the municipal clause in the capital case.",
+      "rationale": "Near-miss on the family's register: tribunal, verdict, ruling, clause, municipal and capital are measured inert, so the institutional register alone should not fire.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "She bought a new software license for her laptop, and the store sent the receipt by email.",
+      "rationale": "Tests ' license', which the hypothesis calls inert (only the spelling licence fires), in a technical-commercial sentence.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The county clerk kept the register of deeds in a locked office on the second floor of the building.",
+      "rationale": "Tests ' register', measured inert, inside an institutional sentence that shares the family's register.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "They travelled by train to the coast and stayed in a small hotel for the whole week.",
+      "rationale": "Tests ' travelled', which is inert while ' travel' fires, in plain narrative.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The bill passed the house after a long debate about the budget and the vote was close.",
+      "rationale": "Tests ' passed' and ' house' (inert) in a legislative sentence, where ' pass' would fire but its inflected form does not.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The market model predicted a rise in interest payments next year, and the analysts agreed.",
+      "rationale": "Tests the inert finance and forecasting words ' market', ' model' and ' payments' with the same topic as the rate and budget examples.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "( ) [ ] { } , . : ! ? - _ / & % $ # @ ~ ^ *",
+      "rationale": "Symbol-only text with no family piece, tests the stated inert default for non-word input.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "of the and to in is that it was for on with as at by from or an be this",
+      "rationale": "Function-word list with no family piece, which the hypothesis says stays inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "def compute_total(items, count): return sum(items) // count if count else 0",
+      "rationale": "Code line with a sum call and no family piece, tests whether code syntax alone triggers the pole.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "// iterate over the items and print each name before the function exits",
+      "rationale": "Trigger-free code comment, tests a comment-role context with no family piece.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Warm the milk, then add the bread crumbs, a pinch of sugar, and two beaten eggs.",
+      "rationale": "Everyday cooking prose with inert food words, tests the inert common-word default.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The river bent past the old mill, and the children waited on the bridge near the station.",
+      "rationale": "Plain narrative using inert words river, bridge, children and station, with no family piece.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The football team celebrated after the game at the park, and the coach thanked the fans.",
+      "rationale": "Sports topic with inert words football, team, game and park, and no family piece.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The patient reported pain in the heart, and the doctor ordered a blood test for the morning.",
+      "rationale": "Clinical topic with inert words patient, pain, heart, doctor, test and morning, and no family piece.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "The analysis compared the average temperature and pressure across each measurement.",
+      "rationale": "Technical vocabulary with inert words analysis, average, temperature, pressure and measurement, tests the technical-prose rival without any family piece.",
+      "expected_active": false,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "lol my cat knocked over the coffee again, what a mess haha, I'm so done with this kitchen",
+      "rationale": "Casual register with no family piece, a cross-genre negative.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Das Haus liegt am Fluss neben dem Markt und dem Bahnhof, und die Kinder gehen dort oft hin.",
+      "rationale": "German sentence with inert Haus, Fluss, Markt and Bahnhof and no family piece, a cross-language negative.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "La casa está cerca del río y del mercado, y los vecinos hablan en la plaza.",
+      "rationale": "Spanish sentence with inert casa, río, mercado and plaza and no family piece, a cross-language negative.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "After breakfast the family walked to the lake, where the children fed the ducks while their grandmother read a book under an old oak tree.",
+      "rationale": "Length-matched plain narrative with inert words and no family piece, tests the long form of a common-word negative.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Hospital administrators said the new scale of staffing would begin next month, after the board approved the final budget.",
+      "rationale": "Claimed token ' scale' in a new administrative context unlike the scan examples, a positive holdout.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Under the rule of thumb, each region should regulate its own speed limits for trucks on local roads.",
+      "rationale": "Paraphrase holdout using other named family pieces ' rule', ' region', ' regulate', ' speed' and ' limit' in a traffic-policy sentence.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Every morning the hiker climbs the steep ridge above the village, then rests by the old well near the tree line.",
+      "rationale": "Word-initial fragment holdout: 'climbs' splits on the named piece ' clim', in a non-claimed word.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Cada domingo la familia va al parque grande cerca de la casa para jugar con los niños y leer.",
+      "rationale": "Spanish holdout: 'parque' starts with the named piece ' par', so the hypothesis predicts active in any language.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Die Regel gilt für alle Mitarbeiter, die im Büro arbeiten und jeden Morgen pünktlich kommen müssen.",
+      "rationale": "German holdout: 'Regel' starts with the named piece ' Reg', in a workplace rule sentence.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "La scuola apre ogni mattina alle otto, e gli insegnanti arrivano un po' prima per preparare le lezioni.",
+      "rationale": "Italian holdout: 'scuola' starts with the named piece ' sc', tests a cross-language fragment.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "int total = compute(items, count);;;; return total; // evaluate the sum of the two input values",
+      "rationale": "Code holdout: a run of four semicolons is a named weakly active token, in a different programming context.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "After a long shift at the warehouse, the night worker sleeps in the afternoon and wakes up for dinner.",
+      "rationale": "Word-initial fragment holdout: 'sleeps' starts with the named piece ' sle', in plain narrative.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "lol the turn order was so slow tbh, my whole group got stuck waiting in the lobby for ages haha",
+      "rationale": "Cross-genre casual holdout with named ' turn' and ' slow' in forum-style text.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The car sped past the gate just as the guard raised the barrier, and nobody in the booth noticed.",
+      "rationale": "Word-initial fragment holdout: 'sped' starts with the named piece ' sp', in narrative with no other claimed token.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    }
+  ]
+}

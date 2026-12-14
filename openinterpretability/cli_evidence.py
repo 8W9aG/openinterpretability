@@ -181,6 +181,7 @@ def write_evidence(evidence, path: Path, full_snippets: bool = False, related: s
         manifold=evidence.manifold,
         histogram=evidence.activation_histogram,
         weak_sample=evidence.weak_band_examples,
+        near_misses=evidence.near_misses,
     )
     prompt_path.write_text(ProposerAgent.render_prompt(HypothesisDraft, task, answer_path))
     click.echo(f"Unit: {evidence.identifier}")
@@ -389,6 +390,8 @@ def load_answer(
 def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_file=None):
     """Load the model and scan, or reuse ``reuse_file``'s scan, recording any stop.
 
+    Then mine the near misses (:mod:`openinterpretability.near_misses`).
+
     Args:
         request: ``ScanRequest`` describing the unit and corpus scan settings.
         use_scan_cache: Read and write cached scan activations.
@@ -397,17 +400,19 @@ def scan_or_record(request, use_scan_cache: bool, wiki_dir: Path, device, reuse_
         reuse_file: Optional earlier scan file whose activations to reuse.
     """
     from openinterpretability.cli import _load_runner  # looked up per call, so tests can swap it
+    from openinterpretability.near_misses import with_near_misses
     from openinterpretability.scan_reuse import reuse_scan
 
     attn = "eager" if request.unit == "head" else None  # heads need attention patterns
     runner = _load_runner(request.model_name, device, request.dtype, None, attn)
     if reuse_file is not None and (reused := reuse_scan(reuse_file, request, runner)):
-        return runner, reused
+        return runner, with_near_misses(runner, request, reused)
     try:
-        return runner, scan_evidence(runner, request, open_scan_cache(use_scan_cache))
+        evidence = scan_evidence(runner, request, open_scan_cache(use_scan_cache))
     except Unauditable as exc:
         record_draw(exc, request.random_pick, wiki_dir)
         raise
+    return runner, with_near_misses(runner, request, evidence)
 
 
 def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", runner=None):
@@ -442,6 +447,7 @@ def ask_proposer(agent_model, evidence, full_snippets: bool, related: str = "", 
         manifold=evidence.manifold,
         histogram=evidence.activation_histogram,
         weak_sample=evidence.weak_band_examples,
+        near_misses=evidence.near_misses,
         **extra,
     )
     return agent, draft

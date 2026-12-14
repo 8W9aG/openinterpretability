@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "In class we studied how nasal sounds pattern in Hindi script today.",
+      "rationale": "Tests Devanagari-fragment part of retrospective licensed-continuation. Probe keeps Hindi-script topic but contains no ं token and no ar/as/af subword piece, so does not match licensed closing-piece trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After three defeats she decided to give chess up entirely and rest at home.",
+      "rationale": "Tests particle take|up licensing with attribution control. Probe contains trigger token ' up' literally but left partner is chess, not take/taken; give-chess-up separates give from up so immediate left word does not license. Does not match licensed take-up continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The new theory, of tides, explains tidal bores quite well today in class.",
+      "rationale": "Tests preposition member|of vs theory of. Probe contains trigger token ' of' literally but immediate left token is comma, not member/theory, so does not match licensed member-of continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The clinic stocked Ramsor syrup for coughs last winter in Leeds.",
+      "rationale": "Tests closing-subword oficin|as / Rams|ar with nonce stem. Probe uses same stem Rams with nonce completion or (Ramsor 0.28 example) so contains no ar/as/af subword trigger, only or. Does not match licensed Ramsar continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The comic called that stunt af wild yesterday evening in town.",
+      "rationale": "Tests closing-subword links|af. Probe contains letters af as separate word token ' af' with leading space, not subword 'af' finishing links/rechts, left partner stunt does not license. Does not match licensed linksaf continuation literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The explorers mapped Zimbo isle deep beyond known charts last year.",
+      "rationale": "Tests closing-subword Rams|ar nonce control Zimbars. Probe uses Zimbo with no ar subword trigger, avoiding Zimb|ar split, left stem does not license ar. Does not match licensed Ramsar continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Marine parks shelter turtles, dolphins, coral reefs worldwide each summer.",
+      "rationale": "Tests same-topic no-feature for Ramsar marine example. Keeps marine-conservation domain but contains no licensed split, no of/up/Category/tab/param. Does not match any licensed continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Yesterday we met again in Lisbon after years apart.",
+      "rationale": "Tests feature in unusual position member|of. Probe avoids Of/of/OF entirely, Of-initial replaced by Yesterday, so contains no licensed of continuation. Does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The train, up platform two, leaves at noon today without delay.",
+      "rationale": "Tests particle ' up' part-of-speech change. Probe contains trigger token ' up' literally but immediate left token is comma, not take/taken, up is adverbial not licensed particle. Does not match licensed take-up. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "msg = \"hi\tthere\"; print(msg)",
+      "rationale": "Tests delimiter tab syntactic-role control. Probe contains tab token literally but inside string literal after hi with no newline, not indent after newline as in Go example. Does not match licensed newline-tab continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "x := 1\t// comment about value here today",
+      "rationale": "Tests delimiter tab position control. Probe contains tab token literally mid-line after 1 for alignment, with no newline-tab indent anywhere, same delimiter without claimed indent content. Does not match licensed indent. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The category managers plan budgets each year in Leeds offices.",
+      "rationale": "Tests Category wiki-header part. Probe uses lowercase category token ' category' different from claimed 'Category', as common noun without colon list, not Category: header after newline. Does not match trigger literally. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We tried hyper param tuning for speed yesterday morning in lab.",
+      "rationale": "Tests param tag part. Probe contains param letters as separate word ' param' with leading space, not subword 'param' after :/@, left stem hyper with space does not license. Does not match licensed :param/@param continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "// THEORY: OF OPERATION: SYSTEM STARTS COLD TODAY\n// RESTART IF NEEDED SOON",
+      "rationale": "Tests uppercase ' OF' after THEORY from code-comment. Probe contains trigger token ' OF' literally but immediate left token is colon, not THEORY/member, THEORY: OF breaks licensing cited as theory-of -0.01. Does not match licensed continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Preciso alugar escritorio novo no centro de Lisboa amanha.",
+      "rationale": "Tests Spanish oficin|as in same script other language Portuguese. Keeps offices rental topic in singular escritorio novo with no as/os subword trigger, so does not match licensed oficinas-as completion. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We rent bright workspaces downtown near Central Station daily.",
+      "rationale": "Tests same-topic no-feature for offices. Keeps rental-offices domain but uses workspaces with no oficin|as split and no of/up/Category/tab. Does not match licensed continuation. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "type Item struct {\n    Name string\n    Count int\n}",
+      "rationale": "Tests Go indent tab syntax control. Keeps type-definition construct but uses spaces not tabs and Item not ServiceDesc split, so contains no newline-tab trigger and no ServiceDesc completion. Does not match. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The menu listed Zimbo stew with herbs yesterday evening in town.",
+      "rationale": "Tests closing-subword links|af nonce. Probe uses Zimbo with no af subword trigger, not Zimb|af, left partner does not license af. Does not match licensed rechtsaf/linksaf. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The lighthouse on Grey Rock stood above cold mist for decades. Keeper Sam Wills lived alone with gulls, charts, oil lamps, logbooks. Each dawn he polished lenses, swept stone stairs, checked fuel, wrote notes in neat hand. Storms rolled from northern seas with howling winds and high spray. Gulls cried over cliffs while waves broke on dark stone. Sam kept radio logs, weather charts, fuel counts, repair lists. After three storms he wanted to give chess up entirely and rest inland. His old theory, of tides, filled notebooks with diagrams and numbers. He recalled how the symbol marks nasal sounds in Hindi script from a friend letter. A supply crate labeled Ramsor syrup arrived for coughs last winter. Charts marked Zimbo isle deep beyond known routes last year. The menu listed Zimbo stew with herbs in town. category managers plan budgets each year in Leeds offices, he read in news. He tried hyper param tuning for speed in his weather model lab work. His log showed entry 12 // cloudy with wind north east. He wrote // THEORY: OF OPERATION: SYSTEM STARTS COLD TODAY for the lamp. Het feest is af gelast wegens regen, a Dutch sailor told him. The train, up platform two, leaves at noon, he remembered from youth. She works as a nurse in Leeds, his sister wrote. Yesterday we met in Lisbon, an old letter said. Preciso alugar escritorio novo, another note said. Marine parks shelter turtles worldwide, a poster claimed. We rent bright workspaces downtown, an advert said. Type Item struct with spaces not tabs, a manual showed. The pirate shouted ar matey in a storybook. That stunt was af wild, a comic joked. He swept floors, oiled hinges, mended ropes, boiled soup, dried clothes, fed gulls, patched roof, cleaned glass, wound clock, read novels, played harmonica, watched moon, counted stars, mended nets, boiled potatoes, baked bread, sewed coat, wrote letters, drew maps, fixed lamp, chained door, lit fire, heard wind, saw dawn, felt cold, kept calm, stayed long, slept late, woke early, worked hard, lived plain, loved sea, feared storm, hoped for sun, waited for ship, waved to boats, heard radio, logged wind, measured rain, checked tide, cleaned lens, closed hatch, opened shutter, climbed tower, descended stairs, cooked meals, washed dishes, swept yard, stacked wood, filled lamp, trimmed wick, set table, made tea, read psalms, sang songs, told tales, kept watch through night mist over Grey Rock seas for years without pause.",
+      "rationale": "Tests long-context retrospective with triggers in wrong contexts deep inside 512+ token passage. Contains give-chess-up, theory-comma-of, THEORY-colon-OF, Ramsor/Zimbo nonce, category lowercase, hyper-param spaced, mid-line spaces not newline-tab, is-af separate word, train-comma-up, as/ar/af separate words, but no member of, no take up, no Ramsar/Ramsay/reservar/esperar/oficinas/linksaf/rechtsaf, no Category-colon, no :param, no newline-tab indent, no Devanagari fragment. No licensed left partner anywhere, so does not match. Hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "package inventory\n// Inventory service stores goods counts.\n// THEORY: OF OPERATION: SYSTEM STARTS COLD TODAY\n// RESTART IF NEEDED SOON\nimport \"fmt\"\ntype Item struct {\n    Name string\n    Count int\n    Price float64\n}\ntype Store struct {\n    Items []Item\n    Owner string\n}\nfunc NewStore(owner string) Store {\n    s := Store{}\n    s.Owner = owner\n    return s\n}\nfunc (s *Store) Add(name string, n int) {\n    fmt.Println(name, n)\n}\n// Clerk wanted to give counts up after long night shift.\n// Old theory, of stock, explains loss quite well today.\n// Symbol marks nasal sounds, noted from language book.\n// Crate labeled Ramsor syrup stored for winter coughs.\n// Map shows Zimbo isle deep beyond known charts.\n// Menu shows Zimbo stew with herbs in town canteen.\n// category managers plan budgets each year in Leeds.\n// Team tried hyper param tuning for speed in lab model.\n// Het feest is af gelast message from Dutch driver.\n// The train, up platform two, leaves at noon today.\n// She works as a nurse in Leeds night shifts.\n// Yesterday we met in Lisbon after years.\n// Preciso alugar escritorio novo no centro.\n// Marine parks shelter turtles worldwide each summer.\n// We rent bright workspaces downtown daily.\n// Pirate story says ar matey hoist sails at dawn.\nfunc main() {\n    store := NewStore(\"Sam\")\n    store.Add(\"rope\", 12) // value // cloudy check\n    fmt.Println(store)\n    for i := 0; i < 5; i++ {\n        fmt.Println(i)\n    }\n    logs := []string{\"lens\", \"oil\", \"rope\", \"glass\", \"wood\", \"fish\", \"bread\", \"coal\", \"paint\", \"brush\"}\n    for _, v := range logs {\n        fmt.Println(v)\n    }\n    counts := map[string]int{\"lens\": 1, \"oil\": 2}\n    fmt.Println(counts)\n    fmt.Println(\"done\")\n    fmt.Println(\"closed\")\n    fmt.Println(\"sealed\")\n    fmt.Println(\"checked\")\n    fmt.Println(\"noted\")\n    fmt.Println(\"filed\")\n    fmt.Println(\"swept\")\n    fmt.Println(\"oiled\")\n    fmt.Println(\"mended\")\n    fmt.Println(\"boiled\")\n    fmt.Println(\"dried\")\n    fmt.Println(\"patched\")\n    fmt.Println(\"cleaned\")\n    fmt.Println(\"wound\")\n    fmt.Println(\"read\")\n    fmt.Println(\"sang\")\n    fmt.Println(\"kept\")\n    fmt.Println(\"watched\")\n    fmt.Println(\"counted\")\n    fmt.Println(\"washed\")\n    fmt.Println(\"stacked\")\n    fmt.Println(\"filled\")\n    fmt.Println(\"trimmed\")\n    fmt.Println(\"lit\")\n    fmt.Println(\"heard\")\n    fmt.Println(\"saw\")\n    fmt.Println(\"felt\")\n    fmt.Println(\"stayed\")\n    fmt.Println(\"slept\")\n    fmt.Println(\"woke\")\n    fmt.Println(\"worked\")\n    fmt.Println(\"lived\")\n    fmt.Println(\"loved\")\n    fmt.Println(\"feared\")\n    fmt.Println(\"hoped\")\n    fmt.Println(\"waited\")\n    fmt.Println(\"waved\")\n    fmt.Println(\"logged\")\n    fmt.Println(\"measured\")\n    fmt.Println(\"checked\")\n    fmt.Println(\"closed\")\n    fmt.Println(\"opened\")\n    fmt.Println(\"climbed\")\n    fmt.Println(\"cooked\")\n    fmt.Println(\"made\")\n}",
+      "rationale": "Tests code-genre long-context with same delimiters different roles. Uses spaces not newline-tab, mid-line spaces only, THEORY-colon-OF, give-counts-up, theory-comma-of, Ramsor/Zimbo nonce, category lowercase, hyper-param spaced, isolated symbol without fragment, but no member of, no take up, no Ramsar, no Category-colon, no :param, no newline-tab, no गांव. No licensed continuation, does not match. Hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Our flight landed near Ramsar late last night after long delays.",
+      "rationale": "Tests closing-subword Rams|ar retrospective. Probe contains Ramsar split Rams+ar true completion with left stem Rams licensing ar, analogous to Marine Ramsar. Matches licensed continuation literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She was elected a member of the local chess club last spring.",
+      "rationale": "Tests particle member|of licensing in novel wording. Probe contains of after licensing noun member cited as 1.18 active vs theory of -0.01. Matches licensed continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "After retirement he decided to take up beekeeping near the lake.",
+      "rationale": "Tests particle take|up licensing in novel context. Probe contains up after licensing verb take cited as active vs give up 0.29. Matches licensed continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Bij het kruispunt moeten jullie hier rechtsaf slaan richting Utrecht.",
+      "rationale": "Tests Dutch links|af paraphrase with novel stem. Probe contains rechts|af true completion right-turn analogous to linksaf, left stem rechts licenses af. Matches licensed continuation translated. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Necesito reservar una mesa para dos personas esta noche.",
+      "rationale": "Tests Spanish Esper|ar paraphrase with novel stem. Probe contains reserv|ar true infinitive analogous to Esper|ar, left stem reserv licenses ar. Matches licensed continuation in other language. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Ella quiso esperar en la misma fila sin beneficio alguno.",
+      "rationale": "Tests Spanish Esper|ar retrospective in novel wording. Probe contains esperar split esper+ar true infinitive with left stem Esper licensing ar as in Esperar example. Matches licensed continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "def greet(name):\n\treturn f\"Hello {name}\"",
+      "rationale": "Tests indent tab retrospective in other programming language Python vs Go. Probe contains tab finishing indent unit begun by newline after colon, left newline licenses tab. Matches licensed continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "function greet(name) {\n// @param name first name\nreturn name\n}",
+      "rationale": "Tests param tag retrospective. Probe contains param finishing @param unit with left @ licensing param in JS comment vs Python docstring, analogous to :param. Matches licensed continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Mara had rented the grey cottage for winter to finish her book. Rain beat windows, wind moved pines, logs burned low each night. She walked cliffs at dawn, drank tea at noon, wrote pages till dusk, slept with lamp lit. The village shop sold bread, cheese, apples, wool, candles, soap, nets, rope, nails, paint. She knew the postman, the priest, the teacher, the fisher folk, the barkeep. She read old letters, mended coats, boiled potatoes, baked bread, fed cats, watched gulls, heard foghorns, swept floors, stacked wood, fixed shutters, oiled hinges, patched roof, cleaned glass, wound clock, drew maps, sang songs, told tales, kept logs, measured rain, checked tides, closed hatches, opened shutters, climbed hills, cooked stews, washed dishes, made tea, read novels, played cards, sewed curtains, lit fires, heard winds, saw moons, felt cold, kept calm, stayed long, slept late, woke early, worked hard, lived plain, loved sea, feared storms, hoped for sun, waited for mail, waved to boats, logged winds, counted stars, mended nets, boiled soup, dried clothes, patched coats, cleaned lenses, trimmed wicks, set tables, sang hymns, walked dogs, fed hens, picked berries, cut peat, hauled water, split logs, dried herbs, ground pepper, salted fish, smoked ham, pressed apples, churned butter, baked pies, brewed tea, washed wool, spun yarn, knit scarves, fixed fences, painted doors, swept yards, cleared drains, oiled tools, sharpened knives, tied knots, coiled ropes, folded sails, scraped hulls, tarred decks, caulked seams, rigged masts, checked compass, read charts, marked reefs, warned ships, lit beacons, watched tides, studied clouds, feared gales, loved calms, praised dawns, cursed fogs, blessed rains, thanked friends, wrote notes, posted parcels, saved coins, spent little, asked little, gave much. She was elected a member of the local history circle last spring. After that he decided to take up beekeeping near the lake behind church. Their trip included Marine Ramsar sites with waders and reeds. Bij het kruispunt moeten jullie hier rechtsaf slaan, a Dutch guest said. Necesito reservar una mesa para dos, another guest added. Chef Gordon Ramsay shouted in a cooking show they watched. External links\n\nCategory:1999 films\nCategory:American comedies\ndef greet(name):\n\treturn hello\nवह अपने गांव में रहता है, she read in a story. The night closed cold over cottage, lamp glowed warm till dawn.",
+      "rationale": "Tests long-context retrospective with licensed features deep inside 512+ token fiction passage different genre. Contains member of, take up, Rams|ar, rechts|af, reserv|ar, Rams|ay, Category: header, newline-tab indent, गांव fragment all with licensing left partners after long neutral setup. Matches licensed continuations literally. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Chef Gordon Ramsay shouted at contestants yesterday evening in studio.",
+      "rationale": "Tests closing-subword Rams|ay paraphrase of Rams|ar. Probe contains ay finishing Rams stem as true name completion, same retrospective mechanism with licensed stem Rams. Matches licensed continuation. Hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

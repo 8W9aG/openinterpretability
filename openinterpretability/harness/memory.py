@@ -7,8 +7,10 @@ then about one layer, those modules and one batch's activations. The cost is tim
 forward pass reads its layers from disk again.
 
 It is never the default for a model that fits. ``--memory auto`` (the default) streams
-only when the weights at the chosen dtype, plus :data:`WORKING_MARGIN_BYTES`, exceed free
-RAM plus free swap. ``--memory stream`` forces it, and ``--memory normal`` never streams.
+only when the model does not fit. The model needs its weights at the chosen dtype, plus
+a working margin (:func:`working_margin`). On CUDA it has the GPU's free memory, else free
+RAM plus free swap. ``--memory stream`` forces
+it, and ``--memory normal`` never streams.
 The maths is the same, so a streamed record reproduces in normal mode.
 
 A streamed scan reads its layers once per batch, so it uses larger batches
@@ -48,6 +50,11 @@ from openinterpretability.harness.memory_helpers import (  # noqa: F401 - re-exp
 # What a scan or review holds beyond the weights, measured on CPU in float32. It is about
 # 2.5–3 GB for GPT-2 and Qwen2.5-0.5B and 1.5B (docs/experiments.md, Memory).
 WORKING_MARGIN_BYTES = 3 * 2**30
+
+# On a CUDA device, the margin is at most this many times the weights. The margin above
+# includes the process's own runtime, which is not on the GPU. Stored records hold at most
+# about 3.3 times the weights above the weights on the GPU, for pythia-70m (#13240).
+GPU_MARGIN_PER_WEIGHT = 4
 
 # A streamed scan's batch: as many tokens as its activations fit in, within these bounds.
 # The floor is the normal scan's batch (harness/scan.py, BATCH_TOKENS).
@@ -185,9 +192,29 @@ def _plan_load(model_name: str, dtype, revision: str | None, device: str = "cpu"
         from transformers import AutoConfig
 
         config = AutoConfig.from_pretrained(model_name, revision=revision)
-        need = weights_bytes(snapshot, config, dtype) + WORKING_MARGIN_BYTES
+        weights = weights_bytes(snapshot, config, dtype)
+        need = weights + working_margin(weights, device)
     on_gpu = torch.device(device).type == "cuda"
     return plan(mode, need, available_bytes(device), "on the GPU" if on_gpu else "RAM and swap")
+
+
+def working_margin(weights: int, device: str) -> int:
+    """The memory that a run holds beyond ``weights`` bytes of weights on ``device``.
+
+    On a CUDA device it is :data:`GPU_MARGIN_PER_WEIGHT` times the weights, but not more
+    than :data:`WORKING_MARGIN_BYTES`. On every other device it is
+    :data:`WORKING_MARGIN_BYTES`.
+
+    Args:
+        weights: Size of the model's weights at the load dtype, in bytes.
+        device: Requested execution device string.
+
+    Returns:
+        The margin in bytes.
+    """
+    if torch.device(device).type == "cuda":
+        return min(WORKING_MARGIN_BYTES, GPU_MARGIN_PER_WEIGHT * weights)
+    return WORKING_MARGIN_BYTES
 
 
 def stream_batch_tokens(config, dtype: torch.dtype, have: int | None, floor: int) -> int:

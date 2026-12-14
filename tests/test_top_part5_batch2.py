@@ -81,7 +81,7 @@ def test_cli_loop_run_loop_and_git(tmp_path, monkeypatch, capsys):
     )
     assert seen_opt[0] == (
         ("same", "same", 0.7, None, False, 3),
-        {"local": False, "sessions": "S", "batch": None, "asks": None},
+        {"local": False, "sessions": "S", "batch": None, "asks": None, "priority_only": False},
     )
     assert seen_loop[0] == (
         seen_loop[0][0],
@@ -427,12 +427,18 @@ def test_cli_submission_readouts_build_sister_and_write(tmp_path, record, monkey
         def model_copy(self, update):
             return (*self, update)
 
-    monkeypatch.setattr(steer_mod, "steering_samples", lambda r, u, m: Samples((r, u, m)))
+    monkeypatch.setattr(
+        steer_mod,
+        "steering_samples",
+        lambda r, u, m, *, output_effect: Samples((r, u, m, output_effect)),
+    )
     monkeypatch.setattr(kl_mod, "kl_steered_texts", lambda r, u, m: ("KL", r, u, m))
+    sub = sub.model_copy(update={"output_effect": "Writes French."})
     assert cli_submission.read_steering(runner, sub) == (
         runner,
         ("UNIT", sub),
         2.5,
+        "Writes French.",
         {"kl_calibrated": ("KL", runner, ("UNIT", sub), 2.5)},
     )
     assert capsys.readouterr().err == (

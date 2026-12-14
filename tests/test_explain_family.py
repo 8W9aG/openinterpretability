@@ -1,5 +1,6 @@
 """``explain-family``: one joint plan and one run for a family of prompts (#7819)."""
 
+import itertools
 import json
 import re
 from types import SimpleNamespace as N
@@ -82,11 +83,11 @@ def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_low
                  coverage={"coverage": coverage})  # fmt: skip
 
     founds = [found(0.4, exp_a, (2, 1, "positive")), found(0.2, exp_b, (2, 5, "positive"))]
-    asks = [N(model="m/x", prompt=p, position=-1) for p in ("p1", "p2")]
+    asks = [N(model="m/x", prompt=p, position=-2) for p in ("p1", "p2")]
     kept = []
 
     def scorer(runner, means, prompt, token, position, explained):
-        kept.append((prompt, explained))
+        kept.append((prompt, position, explained))
         return _scorer("".join(str(u) for u in [unit_a, unit_b]))
 
     standby = {
@@ -95,17 +96,145 @@ def test_prepare_family_takes_the_joint_targets_the_union_of_standby_and_the_low
               Target("m/x/L2/N1-positive", "m/x", 2, "", "L2/N1+")],
     }  # fmt: skip
     calls = iter(["p", "q"])
+
+    def standby_targets(order, chosen, model, wiki_dir, labels):
+        assert labels == ("labels", tmp_path, "m/x")  # read once, for the family's model
+        assert wiki_dir == tmp_path and model == "m/x" and order is not None
+        return standby[next(calls)]
+
     monkeypatch.setattr("openinterpretability.explain_coverage.scorer", scorer)
+    monkeypatch.setattr("openinterpretability.explain.registry_labels",
+                        lambda wiki, model: ("labels", wiki, model))  # fmt: skip
     monkeypatch.setattr("openinterpretability.explanation_targets.standby_targets",
-                        lambda *a: standby[next(calls)])  # fmt: skip
-    monkeypatch.setattr("openinterpretability.explain_run._meter", lambda f, a, m, w: a.prompt)
+                        standby_targets)  # fmt: skip
+    monkeypatch.setattr("openinterpretability.explain_run._meter",
+                        lambda f, a, m, w: (a.prompt, w))  # fmt: skip
     joint = ([exp_b, exp_a], N(chosen=[exp_b], reached=1))
     monkeypatch.setattr(explain_family, "joint_order", lambda scorers, plans, target: joint)
     plan = explain_family.prepare_family(founds, asks, ("runner", "means"), tmp_path, 0.9)
     assert [t.label for t in plan.chosen] == ["L1/N3+", "L1/N2+"]  # the joint order
     assert [t.label for t in plan.standby] == ["L2/N1+", "L2/N5+"]  # each unit once
-    assert plan.meter.meters == ["p1", "p2"] and plan.before == 0.2 and plan.target == 0.9
-    assert kept == [("p1", [(2, 1, "positive")]), ("p2", [(2, 5, "positive")])]
+    assert plan.meter.meters == [("p1", tmp_path), ("p2", tmp_path)]
+    assert plan.before == 0.2 and plan.target == 0.9
+    assert kept == [("p1", -2, [(2, 1, "positive")]), ("p2", -2, [(2, 5, "positive")])]
+    assert [t.reserve_gain for t in plan.chosen] == [None, None]  # no reserves asked for
+    measured = []
+
+    def rest_gains(scorers, plan, rest):
+        measured.append((len(scorers), plan, [e.target for e in rest]))
+        return [-0.25]
+
+    monkeypatch.setattr("openinterpretability.explain_joint.rest_gains", rest_gains)
+    calls = itertools.cycle(["p", "q"])
+    plan = explain_family.prepare_family(founds, asks, ("runner", "means"), tmp_path, 0.9,
+                                         reserves=True)  # fmt: skip
+    assert [(t.label, t.gain, t.reserve_gain) for t in plan.chosen] == [
+        ("L1/N3+", 0.2, None),
+        ("L1/N2+", 0.3, -0.25),
+    ]  # only the unpicked one (#12924)
+    assert measured == [(2, joint[1], ["L1/N2+"])]
+    with pytest.raises(ValueError, match="zip"):  # one ask for each prompt's analysis
+        explain_family.prepare_family(founds, asks[:1], ("runner", "means"), tmp_path, 0.9,
+                                      scorers=["s1", "s2"])  # fmt: skip
+
+
+def _plan_and_run(tmp_path, monkeypatch, run, chosen, code=0, issue=None):
+    """Call ``_plan_and_run`` with each step mocked; return what each step got."""
+    from openinterpretability import cli_explain_family
+
+    seen: dict = {"steps": []}
+
+    class Stages:
+        def __init__(self, count):
+            seen["stages"] = count
+
+        def next(self, message):
+            seen["steps"].append(message)
+
+    def record(name, out):
+        def call(*args, **kwargs):
+            seen[name] = (args, kwargs)
+            return out
+
+        return call
+
+    founds = [N(coverage={"coverage": 0.25}), N(coverage={"coverage": None})]
+    patches = {
+        "labinacan.progress.Stages": Stages,
+        "openinterpretability.cli_explain_family._load_runner": record("runner", "R"),
+        "openinterpretability.cli_explain_family._write_priorities": record("write", None),
+        "openinterpretability.cli_explain._default_corpus": lambda: "default.jsonl",
+        "openinterpretability.evidence.read_corpus": record("corpus", (["t"], "other")),
+        "openinterpretability.explain.unit_means": record("means", "M"),
+        "openinterpretability.explain_family.analyse_family": record("analyse", (founds, "S")),
+        "openinterpretability.explain_family.prepare_family": record("prepare", N(chosen=chosen)),
+        "openinterpretability.explain_confirm.estimate": record("estimate", "E"),
+        "openinterpretability.explain_confirm.warning": record("warning", "W"),
+        "openinterpretability.explain_confirm.confirm": record("confirm", None),
+        "openinterpretability.explain_run.run_plan": record("run", (N(stopped="x"), code, N())),
+    }
+    for name, value in patches.items():
+        monkeypatch.setattr(name, value)
+    seen["founds"] = founds
+    cli_explain_family._plan_and_run(
+        ["p1", "p2"], "m/x", -1, 0.9, run, ("p", "r", None), "j", None, 3, 4, "first", None,
+        64, True, tmp_path, "cpu", "float32", issue, 5,
+    )  # fmt: skip
+    return seen
+
+
+def test_plan_and_run_passes_each_option_to_its_step(tmp_path, monkeypatch, capsys):
+    from openinterpretability.cli_explain import Ask
+
+    seen = _plan_and_run(tmp_path, monkeypatch, 2, ["a", "b", "c"])
+    assert seen["stages"] == 2 + 2 + 1 + 1
+    assert "25.0%  p1\n0.0%  p2\n" in capsys.readouterr().out  # no coverage reads as 0
+    assert seen["steps"] == [
+        "Reading the corpus",
+        "Measuring each unit's mean on the corpus, the attribution's baseline",
+        "Planning the family's experiments jointly",
+        "Running the joint plan's experiments",
+    ]  # analyse_family, mocked, reports each prompt's step
+    assert seen["runner"][0] == ("m/x", "cpu", "float32")
+    assert seen["corpus"][0] == ("default.jsonl",)
+    assert seen["means"][0] == ("R", "m/x", ["t"], 64)
+    asks = [Ask("m/x", p, None, -1, 20, 8, 0.9, 10) for p in ("p1", "p2")]
+    analysed = seen["analyse"][0]
+    assert analysed[:4] == ("R", "M", asks, tmp_path) and analysed[5] == (["t"], 64)
+    assert seen["prepare"][0][1:] == (asks, ("R", "M"), tmp_path, 0.9)
+    assert seen["prepare"][1] == {"scorers": "S", "reserves": True}
+    assert seen["warning"][0] == (2, 3, False, "E")  # the cap of 2, not the 3 targets
+    assert seen["estimate"][0] == (tmp_path, "m/x") and seen["confirm"][0] == ("W", True)
+    assert seen["run"][0] == (seen["founds"][0], asks[0], ("p", "r", None), 3, 2, tmp_path)
+    assert "write" not in seen
+
+
+def test_plan_and_run_with_no_cap_runs_every_target_and_exits_with_the_loops_code(
+    tmp_path, monkeypatch
+):
+    with pytest.raises(SystemExit) as stop:
+        _plan_and_run(tmp_path, monkeypatch, 0, ["a", "b", "c"], code=3)
+    assert stop.value.code == 3
+
+
+def test_plan_and_run_with_no_cap_warns_of_every_target(tmp_path, monkeypatch):
+    seen = _plan_and_run(tmp_path, monkeypatch, 0, ["a", "b", "c"])
+    assert seen["warning"][0][0] == 3 and seen["run"][0][4] == 0
+
+
+def test_plan_and_run_without_run_prints_the_first_20_targets_and_writes_them(
+    tmp_path, monkeypatch, capsys
+):
+    chosen = [N(label=f"L1/N{i}+", gain=0.1 if i else None) for i in range(21)]
+    seen = _plan_and_run(tmp_path, monkeypatch, None, chosen, issue=7005)
+    out = capsys.readouterr().out
+    assert "  L1/N0+  (+0.000)\n  L1/N1+  (+0.100)\n" in out and "L1/N19+" in out
+    assert "L1/N20+" not in out and "run" not in seen and "warning" not in seen
+    assert seen["steps"][-1] == "Planning the family's experiments jointly"
+    assert seen["stages"] == 2 + 2 + 1  # no stage for a run
+    assert seen["write"][0] == (chosen, "m/x", 7005, 2, tmp_path, 5)
+    seen = _plan_and_run(tmp_path, monkeypatch, None, chosen)
+    assert "write" not in seen  # no --write-priorities
 
 
 # The command, on the toy model.
@@ -149,6 +278,30 @@ def test_the_command_writes_the_joint_plan_to_the_priority_list(toy_runner, tmp_
     assert len(units) <= planned and None not in {u.gain for u in units}  # no reserves
     assert [u.rank for u in units] == [10 * (i + 1) for i in range(len(units))]
     assert f"Wrote {len(units)} units to {tmp_path / 'priorities'}/, ranks 10 and up." in out.output
+
+
+def test_the_command_writes_only_reserves_with_a_gain_that_is_not_negative(
+    toy_runner, tmp_path, monkeypatch
+):
+    from openinterpretability import explain_joint, priorities
+    from openinterpretability.cli import cli
+
+    seen = []
+    real = explain_joint.rest_gains
+
+    def rest_gains(scorers, plan, rest):
+        gains = real(scorers, plan, rest)
+        seen.extend(gains)
+        return gains
+
+    monkeypatch.setattr(explain_joint, "rest_gains", rest_gains)
+    args = _args(toy_runner, tmp_path, monkeypatch, "--write-priorities", "7005", "--reserve", "99")
+    out = CliRunner().invoke(cli, args)
+    assert out.exit_code == 0, out.output
+    reserves = [u for u in priorities.load(tmp_path / "priorities") if u.note.endswith("reserve")]
+    assert seen  # the toy plan leaves units out, and each one is measured (#12924)
+    assert [u.gain for u in reserves] == sorted((g for g in seen if g > -explain_joint.EPSILON),
+                                                reverse=True)  # fmt: skip
 
 
 @pytest.mark.parametrize("code", [0, 3])

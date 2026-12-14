@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "def notify_all(active_users):\n    for user in active_users:\n        ping(user, channel)\n        log(event, user)",
+      "rationale": "Tests for/in keywords plus comma/colon/parens as structural tokens in code. Text contains 'for', ' in', ',', ':', '(' literally inside Python code expression, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "if (input == expected && backup == fallback) {\n    refresh(input, backup)\n    retry(input, fallback)\n}",
+      "rationale": "Tests == and && plus comma/parens as structural operators in code. Text contains '==', '&&', ',', '(' literally in code conditional/call, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "fn dispatch(queue: Vec<Task>) {\n    for task in queue {\n        spawn(task, pool)\n    }\n}",
+      "rationale": "Tests other programming language Rust with for/in, colon, comma, parens. Text contains 'for', ' in', ':', ',', '(' literally in code, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Lisbon day four was rainy and slow. I finally fixed my notifier for the hostel crew. The fix was small:\nfor msg in inbox:\n    send(msg, crew)\n    log(msg, desk)",
+      "rationale": "Cross-dataset holdout: travel blog genre embedding Python code. Tests for/in, colon, comma, parens in code-like call. Text contains those triggers literally in code snippet, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Early August brought clear skies for our hike through the Cascade foothills with friends from college. We packed light tents, dried fruit, nuts, rice, beans, coffee, tea, maps, compasses, extra socks, rain jackets, headlamps, batteries, first aid kits, rope, filters, stoves, fuel, pots, spoons, cups, soap, towels, gloves, hats, sunscreen, bug spray, cameras, notebooks, pencils, binoculars, bird guides, star charts, blankets, pillows, hammocks, cord, tape, knives, lighters, matches, salt, pepper, oil, garlic, onions, potatoes, carrots, apples, oranges, chocolate, granola, jerky, cheese, crackers, bread, peanut butter, honey, jam, oatmeal, pasta, sauce, spices, broth, lentils, quinoa, kale, spinach, tomatoes, lemons, limes, ginger, mint, basil, oregano, thyme, rosemary, cumin, paprika, chili, vinegar, mustard, ketchup, mayo, pickles, olives, nuts, seeds, raisins, dates, figs, apricots, mangoes, pineapple, coconut, cashews, almonds, walnuts, pecans, pistachios, hazelnuts, macadamia, brazil nuts, sunflower seeds, pumpkin seeds, chia, flax, hemp, oats, wheat, rye, barley, millet, sorghum, teff, amaranth, buckwheat, cornmeal, flour, sugar, brown sugar, powdered sugar, baking powder, baking soda, yeast, vanilla, cocoa, coffee grounds, tea bags, juice, water, electrolyte mix, protein bars, trail mix, dried mango, dried apple, dried banana, dried cherry, dried blueberry, dried cranberry, dried strawberry, dried peach, dried pear, dried plum, dried fig, dried date. The trail climbed steadily through pine, fir, cedar, hemlock, spruce, alder, maple, birch, aspen, willow, cottonwood, oak, juniper, sage, manzanita, madrone, dogwood, elderberry, huckleberry, salmonberry, thimbleberry, blackberry, raspberry, blueberry, strawberry, gooseberry, currant, Oregon grape, salal, fern, moss, lichen, mushroom, wildflower meadows, marmot burrows, pika slides, eagle nests, deer tracks, elk sign, bear scat, cougar scratches, coyote calls, owl hoots, woodpecker drums, jay cries, thrush songs, wren chatter, frog croaks, cricket chirps, bee buzz, butterfly flutters, dragonfly darts. At dusk we reached the lake basin and set up camp near the shore. Morning brought mist over the water and loon calls across the lake. We boiled coffee, shared oatmeal, packed daypacks, studied maps, checked weather, tested radios, refilled bottles, tightened boots, adjusted poles, stretched legs, reviewed routes, noted junctions, marked waypoints, counted miles, estimated climbs, planned lunch spots, scouted camps, discussed bailouts, assigned tasks, checked permits, stored food, hung bags, cleaned camp, left no trace, greeted neighbors, traded stories, compared gear, admired views, photographed peaks, sketched ridges, recorded birds, identified flowers, tracked prints, listened to wind, felt sun, smelled pine, tasted berries, touched granite, heard streams. After dinner we reviewed the supply script we use for trips:\nfor order in queue:\n    pack(order, box)\n    label(order, desk)",
+      "rationale": "Long-context probe: feature deep inside 512+ token passage. Tests for/in, colon, comma, parens in code after long prose. Text contains those triggers literally in final code snippet, so hypothesis predicts active despite far prose context.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "int sum(int a, int b) {\n    int total = a + b - offset;\n    return total;\n}",
+      "rationale": "Tests =,+,-,return,comma,parens in C-like code. Text contains ' =', '+', '-', ' return', ',', '(' literally in code statement, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "let w = width + margin - padding;\nmodal.setStyle('width', w);",
+      "rationale": "Tests =, +, -, comma, parens in JavaScript call/assignment novel from examples. Text contains those triggers literally in code, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "def is_admin(user):\n    if user.is_admin:\n        return True\n    return False",
+      "rationale": "Tests return keyword plus colon/parens in Python conditional. Text contains ' return', ':', '(' literally in code, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "result <- lapply(scores, function(x) x + adjustment - baseline)",
+      "rationale": "Other-language holdout in R with +, -, comma, parens and no =/return. Text contains '+', '-', ',', '(' literally in code expression, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "labels := map[string]string{\n    \"env\": \"prod\",\n    \"team\": \"api\",\n}",
+      "rationale": "Tests colon, comma, brackets in Go map literal. Text contains ':', ',', '[' literally in code, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Our annual return on equity grew steadily this year, and the board praised the finance team for careful planning and steady growth across all regions and markets.",
+      "rationale": "Tests return as noun POS change and commas/for/in in prose. Text contains word 'return' and ',' literally but in ordinary prose/business sense which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She whispered \"please return the library books by Friday\" and left the room without waiting for an answer from anyone else in the hallway.",
+      "rationale": "Tests return inside string/quoted speech syntactic role. Text contains 'return' literally inside quotes in prose, which hypothesis says stays quiet as string content, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# please return the carts to the front entrance after shopping",
+      "rationale": "Tests return inside code comment syntactic role. Text contains 'return' literally but inside comment, not code statement, which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "In the tutorial the teacher explained that the operator + adds two numbers, and the class took notes quietly without writing any real programs at all.",
+      "rationale": "Tests merely mentioned operator. Text contains '+' literally but mentioned rather than used in code, which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "For dinner we need 3 + 4 cups of flour mixed with sugar and a little salt for the cake to rise properly in the warm oven tonight.",
+      "rationale": "Tests prose-embedded arithmetic. Text contains '+' and numbers literally in cooking prose which hypothesis says stays quiet (~0.5), so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The repair costs 12 + 8 dollars for parts and labor, including tax and a small fee for delivery to our home address next week.",
+      "rationale": "Tests prose-embedded arithmetic with dollars. Text contains '+' literally in prose which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The final score was five plus three combined with two more for a total that surprised the crowd in the evening game at the stadium.",
+      "rationale": "Tests word form paraphrase. Text contains 'plus' literally but as word form which hypothesis says stays quiet 0.0-0.3, no symbolic operator in code, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Please invite Anna, Ben, Clara and David to the picnic on Saturday with sandwiches and lemonade for everyone to share together happily.",
+      "rationale": "Tests bare name list delimiter control. Text contains ',' literally in bare list which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "For further details see appendix [ note on page forty two ] and follow the printed guide with care for best results in your daily work.",
+      "rationale": "Tests spaced/singleton brackets. Text contains '[' ']' literally but spaced in prose which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "<div class=\"header\"> Welcome home </div> <p> Thanks for visiting our site today and enjoy your stay with us </p>",
+      "rationale": "Tests = in markup. Text contains '=' literally inside HTML tag which hypothesis says stays quiet in markup, no code statement, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "<ul> <li> apples </li> <li> pears </li> </ul> <span style=\"color: blue\"> fresh fruit for sale today </span>",
+      "rationale": "Tests colon/= in markup delimiter control. Text contains ':' '=' literally in HTML style which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The JavaScript module initializes the switcher name and element variables using class creation patterns and handles user interaction logic in a browser environment.",
+      "rationale": "Same topic no feature: code vocabulary without code syntax. Text contains no structural operator/delimiter/keyword in code expression, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We went for a walk in the park for an hour in the morning light with friends and coffee to start the day well and calm.",
+      "rationale": "Tests for/in as English prepositions POS change. Text contains 'for' 'in' literally but in ordinary prose, which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Dear members: Thank you for joining us this evening for dinner and conversation about travel plans for next summer in Italy with friends.",
+      "rationale": "Tests colon in prose letter. Text contains ':' literally in ordinary prose which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "On the menu it said fish && chips instead of fish and chips, which made us laugh for a moment in the queue near the door.",
+      "rationale": "Tests && trigger token in wrong prose context. Text contains '&&' literally in prose menu typo, which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "(and this is only an aside about our cooking experiments with basil and tomato for lunch in July) we enjoyed the meal very much together.",
+      "rationale": "Feature in unusual position: paren at sentence start in prose. Text contains '(' literally in prose aside, singleton bracket stays quiet per hypothesis, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "// TODO: fix layout, check colors, update docs before release",
+      "rationale": "Tests colon/comma inside code comment. Text contains ':' ',' literally but inside comment not code statement, which hypothesis says stays quiet, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "# module inventory\ncounterValue\ntotalCount\nuserName\norderQueue\ncacheEntry\nsessionToken\nretryLimit\nbufferSize\nlogLevel\ntimeoutMs",
+      "rationale": "Tests operand names stay quiet. Text contains only identifiers in code file context with no structural operator/delimiter/keyword, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "# config values\n42\n17\n89\n104\n256\n73\n91\n15\n60\n33",
+      "rationale": "Tests numeric literals stay quiet. Text contains only numbers in code file context with no structural token, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Late September brought cool mornings to the harbor market in Port Townsend with gulls, fog, boats, nets, buoys, ropes, lanterns, crates, barrels, baskets, coolers, scales, knives, aprons, gloves, boots, hats, scarves, sweaters, jackets, thermoses, mugs, bread, cheese, apples, pears, plums, grapes, berries, honey, jam, pickles, olives, herbs, flowers, soap, candles, pottery, prints, postcards, books, maps, toys, shells, driftwood, glass floats, kites, flags, bells, chimes, drums, flutes, fiddles, guitars, stories, laughter, dogs, kids, strollers, bikes, carts, trucks, forklifts, pallets, tarps, tents, tables, chairs, signs, banners, lights. Dear friends: thank you for joining us at dawn for coffee and chowder before the stalls opened for the day in the salty air. We walked for an hour in the crowd with Anna, Ben, Clara and David, tasting samples and comparing catches. One stall offered 3 + 4 cups of clam rice for five plus three dollars, which made us smile at the math. Another sign said fish && chips instead of fish and chips, which made the line laugh. For details see the board [ note on page forty two ] near the office door (and the gulls cried overhead while we read). The tide was low, the boats rested on mud, the kids chased crabs, the dogs barked, the vendors shouted, the coffee steamed, the bread warmed, the cheese melted, the fruit shone, the flowers swayed, the flags snapped, the bells rang, the music played, the crowd clapped, the sun broke through, the fog lifted, the water sparkled, the mountains showed, the eagles soared, the herons stalked, the seals bobbed, the otters rolled, the starfish clung, the anemones waved, the crabs scuttled, the mussels clustered, the barnacles crusted, the kelp swayed, the jellyfish pulsed, the salmon jumped, the herring schooled, the cod lurked, the halibut hid, the lingcod watched, the rockfish hovered, the perch darted, the sculpin sulked, the flounder blended, the sole slipped, the skate glided, the shark patrolled, the whale spouted far outside the breakwater. We bought bread, cheese, apples, smoked salmon, dried seaweed, blackberry jam, fresh basil, tomatoes, garlic, onions, potatoes, carrots, kale, spinach, chard, beets, turnips, radishes, cucumbers, zucchini, peppers, eggplant, corn, beans, peas, lentils, rice, pasta, flour, sugar, salt, pepper, oil, vinegar, mustard, honey, tea, coffee, chocolate, cookies, cake, pie, ice cream, lemonade, cider, beer, wine. We talked for hours in the sun about boats, tides, nets, engines, sails, rigging, anchors, chains, lines, knots, charts, compasses, radios, radar, sonar, GPS, depth sounders, fish finders, coolers, ice, bait, lures, flies, hooks, sinkers, bobbers, rods, reels, waders, vests, hats, gloves, glasses, sunscreen, first aid, flares, whistles, life jackets, bilge pumps, oars, paddles, motors, fuel, oil, filters, belts, hoses, clamps, wires, batteries, lights, horns, flags, fenders, cleats, docks, ramps, trailers, trucks. No programs were written and no scripts were run that day.",
+      "rationale": "Long-context hard negative: 512+ token prose containing commas, colon, for/in, +, plus, &&, brackets, parens all in prose/markup/bare-list senses which hypothesis says stay quiet, with no code statement, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    }
+  ]
+}

@@ -18,6 +18,7 @@ from openinterpretability.core.schemas import (
     ComponentIdentifier,
     CorrelatedNeuron,
     Histogram,
+    NearMisses,
     ReviewPolicy,
     VocabularyLens,
 )
@@ -173,6 +174,67 @@ def _listed(picked: Sequence[tuple[ActivatingExample, int]], scale: float) -> st
         f"{n}. ({ex.activations[i] / scale:.2f}) {weak_snippet(ex, i)}"
         for n, (ex, i) in enumerate(picked, 1)
     )
+
+
+def format_near_misses(
+    near_misses: NearMisses | None, examples: Sequence[ActivatingExample]
+) -> str:
+    """Return the prompt's lists of corpus windows that are like the top examples (#9208).
+
+    Args:
+        near_misses: The mined windows, or ``None`` when none were mined.
+        examples: The scan's top examples. The largest sets the unit's max.
+
+    Returns:
+        One fenced list for the inactive windows and one for the weakly active ones. A list
+        with no windows is left out.
+
+    Examples:
+        >>> format_near_misses(None, [])
+        ''
+    """
+    if near_misses is None:
+        return ""
+    scale = max((e.max_activation for e in examples), default=0.0)
+    line = ReviewPolicy().activation_threshold
+    # Show whole windows, with a mark only where the peak is a weak activation to explain.
+    text = ""
+    if near_misses.inactive:
+        rows = "\n".join(
+            f"{n}. ({m.example.max_activation / scale:.2f}) {''.join(m.example.tokens)}"
+            for n, m in enumerate(near_misses.inactive, 1)
+        )
+        text += (
+            f"Near but inactive: corpus windows that read like the top snippets, but peak below "
+            f"{line:g} × max when measured alone:\n{fence(rows)}\n"
+        )
+    if near_misses.weak:
+        rows = "\n".join(
+            f"{n}. ({m.example.max_activation / scale:.2f}) {_marked(m.example)}"
+            for n, m in enumerate(near_misses.weak, 1)
+        )
+        text += (
+            f"Near and weakly active: corpus windows that read like the top snippets, and peak "
+            f"from {line:g} to {WEAK_BAND_TOP:g} × max when measured alone, with the peak in "
+            f"[[ ]]:\n{fence(rows)}\n"
+        )
+    if not text:
+        return ""
+    return text + (
+        "The unit's boundary is between these lists. The hypothesis must call the inactive "
+        "windows inactive and the weakly active windows active.\n\n"
+    )
+
+
+def _marked(ex: ActivatingExample) -> str:
+    """The whole text of ``ex``, with its peak token in [[ ]].
+
+    Args:
+        ex: The example.
+    """
+    tokens = list(ex.tokens)
+    tokens[ex.max_token_index] = f"[[{tokens[ex.max_token_index]}]]"
+    return "".join(tokens)
 
 
 def format_correlated(correlated: Sequence[CorrelatedNeuron]) -> str:

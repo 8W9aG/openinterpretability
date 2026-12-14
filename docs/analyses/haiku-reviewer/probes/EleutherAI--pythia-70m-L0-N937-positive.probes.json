@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "The kids painted the kitchen and cleaned the window before their mother came home.",
+      "rationale": "Hard negative for the buildings and rooms class: domestic nouns (kitchen, window, home) and past verbs outside the weak band, with no listed token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Our family bought a new table and two chairs for the dining room last spring.",
+      "rationale": "Hard negative for the furniture and household class (table, chairs, room) with no listed token anywhere in the text.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The cyclists took the quiet lane past the old mill and then followed the route to the lake.",
+      "rationale": "Hard negative from the stated near-synonym class (lane, route, mill, lake), which the hypothesis names explicitly as inactive; rival 3 predicts active on these common nouns.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "We spent the afternoon in the park while the city council argued about the budget.",
+      "rationale": "Same-word hard negative: lowercase park and city, which the hypothesis says do not fire, unlike the capitalized Park and City.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Her township held a small fair every June, and the children loved the rides.",
+      "rationale": "Same-word hard negative: lowercase township, which the hypothesis says does not fire, in a village-fair topic with no listed token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The tedious debate about the schedule dragged on until dinner.",
+      "rationale": "Hard negative with debate, schedule and dinner, none of which is a listed token; rewritten to avoid a point-prefixed word whose split into point plus less is uncertain.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "We took the long drive home after the wedding and slept in the car.",
+      "rationale": "Hard negative using drive, which the hypothesis names as a near-synonym class member that stays inactive, in a travel topic.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The train was delayed, so the travelers sat in the station for hours and ate cold soup.",
+      "rationale": "Same-topic hard negative: a travel scene with station and train but none of the listed road or path tokens.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The old house had a quiet kitchen, a warm bedroom, and a wooden floor under the stairs.",
+      "rationale": "Hard negative for the buildings-and-rooms class (house, kitchen, floor) named as inactive in the hypothesis.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The museum opened late, and the library next to the church stayed closed on Monday.",
+      "rationale": "Hard negative for the institutions class (museum, library, church), with opened as an inactive past verb.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The doctor and the teacher asked the boy and the girl to wait with their mother.",
+      "rationale": "Hard negative for the people and kin class, with asked as one of the named inactive past verbs.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The question of love and fear was the answer to every problem in the story.",
+      "rationale": "Hard negative for the social, mental and emotional noun class (question, love, fear, answer, problem, story).",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Heavy rain and cold wind swept over the town as snow began to fall.",
+      "rationale": "Hard negative for the ordinary weather class (rain, wind, snow) with no listed token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "1, 2, 3... 45 of the 300 items were not there; were they?",
+      "rationale": "Hard negative from the numerals, function words and punctuation class, which the hypothesis names as inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "La carretera estaba cerrada, así que la familia tomó otro camino hasta el pueblo.",
+      "rationale": "Cross-language hard negative in Spanish with the same road topic (carretera, camino) and no listed English token, so the hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "int count = values[index] + 1; // increment the counter before returning the result",
+      "rationale": "Code-and-comment hard negative: the hypothesis says every token outside its lists is inactive, and returning is not a listed token.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The coach gave the team a speech, kept the score, and then won the match.",
+      "rationale": "Hard negative with gave, kept and won, the other past-tense verbs the hypothesis names as inactive; rival 3 predicts active on past verbs.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The snow covered the yard, and the old dog became calm once the wind moved on.",
+      "rationale": "Hard negative with covered, became and moved, named inactive past verbs, in a weather and yard setting.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "She forgot her purse and her phone in the car, so she called the office from the hotel.",
+      "rationale": "Hard negative with office and hotel, both named as inactive; purse replaces wallet so that no word splits into the listed wall token, whose split is uncertain.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "The shop sold bread, soup and milk, and the baker opened the store early each day.",
+      "rationale": "Hard negative for the institutions and shops class (shop, store) with opened as an inactive past verb.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Turn right at the second light, then take the highway north past the old mill.",
+      "rationale": "Positive holdout: highway is a listed token and right is a listed token in its sense as a direction, which the hypothesis says fires in all senses.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Visitors to Central Park found the City offices closed on Sunday.",
+      "rationale": "Positive holdout for the capitalized place-name spellings Park and City, which the hypothesis says fire, in a tourist genre.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "After the storm she walked slowly across the wide meadow toward the lighthouse.",
+      "rationale": "Positive holdout using walked, a named specific past-tense action verb in the weak band, in a narrative sentence unlike the examples.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Je vais le voir demain, après que le train soit arrivé à la gare.",
+      "rationale": "Cross-language positive holdout: the piece le is a listed weak-band token, so the hypothesis predicts active in French as well.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "The old oak stands at the edge of the valley, where the river bends.",
+      "rationale": "Positive holdout using stands, a listed verb form, together with valley and river; rivals treat the landscape words as below the line.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Under the statute, tenants keep certain legal rights, and the county court enforces the deed terms.",
+      "rationale": "Cross-genre positive holdout from legal text with rights, county and deed, all listed tokens that the hypothesis predicts fire.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Chop the onion, then set the pan in the corner of the oven to warm.",
+      "rationale": "Cross-genre positive holdout from a recipe with corner, a listed token, so the hypothesis predicts active; rival 2 does not list corner.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Coach gave a sign to the striker, and the point was scored in the last minute.",
+      "rationale": "Positive holdout from sports text with sign and point, listed tokens used in a non-thoroughfare sense, which the hypothesis predicts fire.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "From the hill above the castle you can see the tower and the marsh beyond the woods.",
+      "rationale": "Positive holdout with landscape and structure tokens (hill, castle, tower, marsh, woods) that the hypothesis lists; rivals 1 and 2 keep them below the line.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Let the variable x denote the angle, so the mean of the error is zero.",
+      "rationale": "Positive holdout from mathematical text with variable, angle, mean and error, listed tokens in technical senses that rival 1 does not list.",
+      "expected_active": true,
+      "rival_expected_active": [false, true, true]
+    }
+  ]
+}

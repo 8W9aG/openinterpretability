@@ -530,13 +530,21 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
         assert res.exit_code == 2
         assert mix_msg in res.output
 
+    for extra in (("--hypothesis", empty_hyp), ("--simulate", "x"), ("--jev",)):
+        res = _invoke(ev_path, "--disagreements", empty_hyp, *extra)
+        assert res.exit_code == 2
+        assert (
+            "--disagreements takes --probes, --pair, --text and --file, "
+            "not --hypothesis, --simulate or --jev.\n"
+        ) in res.output
+
     for bad_jev in (
         (ev_path, "--jev", "--text", HIGH),
         (ev_path, "--jev", "--hypothesis", empty_hyp),
     ):
         res = _invoke(*bad_jev)
         assert res.exit_code == 2
-        assert "--jev requires two or more --hypothesis files." in res.output
+        assert "Error: --jev requires two or more --hypothesis files.\n" in res.output
 
     blank_sim = _invoke(ev_path, "--simulate", "   ")
     assert blank_sim.exit_code == 2
@@ -544,6 +552,9 @@ def test_measure_mode_and_input_errors(tmp_path, loaded):
 
     for bad_delta in ("nan", "inf", "-inf"):
         res = _invoke(ev_path, "--pair", HIGH, LOW, bad_delta)
+        assert res.exit_code == 2
+        assert "Expected delta must be finite, got" in res.output
+        res = _invoke(ev_path, "--disagreements", empty_hyp, "--pair", HIGH, LOW, bad_delta)
         assert res.exit_code == 2
         assert "Expected delta must be finite, got" in res.output
     assert calls == []  # none of those errors load the model
@@ -817,9 +828,18 @@ def test_measure_simulate_and_drafts_jev_cli(tmp_path, loaded, monkeypatch):
         ]
     )
     probes_file.write_text(probes.model_dump_json(), encoding="utf-8")
-    probes_res = _invoke(ev_path, "--probes", probes_file, "--dtype", "float16", "--json")
+    options = ("--device", "mps", "--dtype", "float16", "--json")  # the loader is a fake
+    probes_res = _invoke(ev_path, "--probes", probes_file, *options)
     assert probes_res.exit_code == 0, probes_res.output
     probes_data = json.loads(probes_res.stdout)
     assert probes_data["unit"] == str(IDENT)
     assert len(calls) == 6
-    assert calls[-1][2] == "float16"
+    assert calls[-1][1:3] == ("mps", "float16")
+
+
+def test_pair_mode_loads_the_model_on_the_given_device(tmp_path, loaded):
+    _, calls = loaded
+    path = _write(tmp_path, _evidence(1.0))
+    result = _invoke(path, "--pair", HIGH, LOW, "0.5", "--device", "mps", "--dtype", "float16")
+    assert result.exit_code == 0, result.output
+    assert calls == [("toy/model", "mps", "float16", None, None)]  # the loader is a fake

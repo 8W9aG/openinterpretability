@@ -49,6 +49,15 @@ Answer in as few steps as you can (#8208). Each turn resends the whole conversat
      --jev
    ```
    For each pair, `--pair` prints the observed delta, the expected delta and `agree` or `disagree` under the review's tolerances. Fix or replace each pair that disagrees or is unmeasured. Adjust `expected_delta` to match the measured change, or replace a broken pair. Passing multiple `--hypothesis` files measures each unique text once and names the winner. Add `--jev` to score drafts on held-in scan windows and rank eligible drafts by Jev AUROC. Without `TYPESAFE_API_KEY`, omit `--jev` to rank by `self_checks` balanced accuracy. The winner must pass the counterfactual check. If no draft passes, revise the drafts and measure again until one passes.
+7. See where the winner's claim is wrong before you submit it (#9221). This needs `TYPESAFE_API_KEY`. Without it, skip this step:
+   ```bash
+   uv run open-interpretability measure <name>.json --disagreements <name>.draft-<winner>.json
+   ```
+   The command measures the mined near misses and your `self_checks`. Jev then reads your `explanation` and says what it predicts for each text. Two short lists show the surest disagreements, so work from them, not from long lists of readings:
+   - **Unit fires, claim says inactive:** the claim is too narrow, and specificity will fail. Widen the claim to cover the text, or name its exception class.
+   - **Unit quiet, claim says active:** the claim is too broad, and sensitivity will fail. Narrow the claim to what fires.
+
+   Jev can misread a claim. If your claim does predict what the unit did, make its wording plainer, because the reviewer can misread it too. For each counterfactual pair, `keep` means that the change that the claim predicts is the measured one. `check` means that they differ, or that `expected_delta` is off. The pairs must still test the claim, not avoid it. When the claim predicts a change that the unit doesn't show, revise the claim. Don't replace the pair with one that any claim would pass.
 
 ## Output
 
@@ -61,6 +70,6 @@ uv run open-interpretability measure <name>.json --hypothesis <name>.hypothesis.
 
 `show` prints a summary of the draft. If the draft doesn't match the schema, it exits 2 and names the error: fix the JSON and run it again. `measure --hypothesis` measures both `self_checks` and every counterfactual pair against the unit. It prints your balanced accuracy, specificity, sensitivity, each pair's observed and expected delta (`agree` or `disagree`) and the counterfactual agreeing share against the review's gates. If specificity or sensitivity misses its gate, revise the explanation or labels so that every fired near miss is covered or named as an exception. If counterfactual reproduction is below its gate, fix or replace each disagreeing or unmeasured pair. Then check again until every gate passes.
 
-After you reply, the driving session may send you measured hard negatives and positive holdouts from a mock reviewer (`model: haiku`, at most 2 rounds, #9212). If any mock hard negative fired or mock holdout stayed quiet, revise the explanation, counterfactuals and `self_checks` (including the failed mock probes, up to the cap), re-run `show` and `measure --hypothesis`, and rewrite `<name>.hypothesis.json`.
+After you reply, the driving session may send you measured hard negatives and positive holdouts from a mock reviewer (`model: haiku`, at most 2 rounds, #9212). If any mock hard negative fired or mock holdout stayed quiet, revise the explanation, counterfactuals and `self_checks` (including the failed mock probes, up to the cap). With the path of the mock probes, step 7's command also ranks them: add `--probes <path>`. Then re-run `show` and `measure --hypothesis`, and rewrite `<name>.hypothesis.json`.
 
 Reply with the answer's path, a one-line summary of the hypothesis, and your exact model ID (for example `claude-opus-5-5`). The caller records that ID as the proposer, so it must be the model that actually answered.

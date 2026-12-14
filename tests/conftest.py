@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import faulthandler
 import os
-import sys
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -95,9 +94,27 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001 (pytest's hook si
         return
     left = temp_leftovers(Path(tempfile.gettempdir()))
     if left:
-        print(f"\nThe tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
-              + ", ".join(left[:20]), file=sys.stderr)  # fmt: skip
+        session.config.temp_left = left
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(terminalreporter, config):
+    """Name the entries that failed the run, near its last line (#9983).
+
+    The last line counts only tests, so it says "passed" when a leftover fails the run.
+    pytest calls this after :func:`pytest_sessionfinish`.
+
+    Args:
+        terminalreporter: pytest's reporter, which writes the summary.
+        config: The session's config, with ``temp_left`` when the tests left entries.
+    """
+    left = getattr(config, "temp_left", None)
+    if left:
+        terminalreporter.section("files left in the temporary folder", red=True)
+        terminalreporter.write_line(
+            f"FAILED: the tests left {len(left)} entries in {tempfile.gettempdir()} (#7550): "
+            + ", ".join(left[:20])
+        )
 
 
 def timeout_of(node, config) -> float | None:
@@ -282,6 +299,31 @@ def _any_review_policy(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_head_wait(monkeypatch):
+    """Mark PRs ready at once: a fake ``gh`` never shows the pushed head (#11406).
+
+    Without this, each test that lands a PR waits a minute. The tests of ``mark_ready``
+    set their own wait.
+    """
+    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.HEAD_WAIT_SECONDS", 0)
+
+
+@pytest.fixture(autouse=True)
+def _no_unit_rest(monkeypatch):
+    """Record a failed unit's lock instead of pushing it to origin (#12273).
+
+    ``rest_unit`` pushes a lock branch. A test that fails a draw must not push one. The
+    tests of ``rest_unit`` call the function that they saved before this fixture ran. A test
+    that asks for this fixture gets the list of the keys and errors that were locked.
+    """
+    rested: list[tuple[str, BaseException]] = []
+    rest = lambda key, exc: rested.append((key, exc))  # noqa: E731
+    monkeypatch.setattr("openinterpretability.experiment_loop_helpers.rest_unit", rest)
+    monkeypatch.setattr("openinterpretability.experiment_loop.rest_unit", rest)
+    return rested
+
+
+@pytest.fixture(autouse=True)
 def _outside_claude_code(monkeypatch):
     """Run every test as outside Claude Code, which sets CLAUDECODE=1 for its shells (#5831).
 
@@ -440,6 +482,21 @@ def _no_pause(tmp_path_factory, monkeypatch):
     from openinterpretability.core.pause import ENV
 
     monkeypatch.setenv(ENV, str(tmp_path_factory.mktemp("pause") / "pause"))
+
+
+@pytest.fixture(autouse=True)
+def _letter_embedder(tmp_path_factory, monkeypatch):
+    """Near misses embed a text as its letter counts: the real encoder is a download (#9208)."""
+    import torch
+
+    from openinterpretability import near_misses
+
+    def embed(model_name, texts):
+        counts = [[float(t.lower().count(chr(97 + i))) for i in range(26)] for t in texts]
+        return torch.nn.functional.normalize(torch.tensor(counts) + 1e-3, dim=-1)
+
+    monkeypatch.setattr(near_misses, "embed", embed)
+    monkeypatch.setenv(near_misses.ENV, str(tmp_path_factory.mktemp("embeddings")))
 
 
 @pytest.fixture(autouse=True)

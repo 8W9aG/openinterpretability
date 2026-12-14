@@ -1,0 +1,274 @@
+{
+  "probes": [
+    {
+      "text": "The shelter volunteers give stray kittens medicine every morning before the clinic opens for appointments.",
+      "rationale": "Tests retrospective TAKE-unigram claim for take/taking/takes/took/taken. Text contains acquisition verb ' give' but contains no token take, taking, takes, took, taken, Taking, takeoff, university, capital or intersection, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Please put the blankets in the dryer and fold the laundry before guests arrive this evening.",
+      "rationale": "Tests TAKE-unigram claim; probe uses caused-motion verb ' put' in same domestic routine topic. No TAKE-form token appears literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She is making a rich vegetable stew for the neighborhood potluck dinner tomorrow night.",
+      "rationale": "Tests TAKE-unigram versus general acquisition-verb reading. Contains ' making' but no take/taking/takes/took/taken token literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "After the storm we will get fresh lumber to repair the fence behind the barn.",
+      "rationale": "Tests TAKE-unigram claim; ' get' is an acquisition verb near-miss sharing semantics. No TAKE-form appears literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "It was an honest mistake on the invoice, and the clerk corrected the total without any argument.",
+      "rationale": "Tests retrospective unigram claim including take-piece of takeoff versus substring reading. Token is ' mistake' whole, not token ' take'/' takes' etc, though letters take appear inside; no claimed token appears literally so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The clinic asked every new patient to complete an intake questionnaire about diet and allergies.",
+      "rationale": "Tests retrospective TAKE-unigram including take-piece of takeoff on same clinic topic. Token split shows ' intake' as one token with no internal boundary, not token ' take'; word contains letters take but token itself is not in claimed list take/taking/takes/took/taken, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The council voted to undertake a survey of rural roads before approving the repair budget.",
+      "rationale": "Tests TAKE-unigram on same rural-government topic. Token split shows ' undertake' as one token, not ' take'; contains take letters but no claimed token take/taking/takes/took/taken literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "On the final lap the rookie driver overtakes the champion on the outside curve of the track.",
+      "rationale": "Tests token-boundary condition of TAKE claim. Token split is overt|akes giving tokens ' overt' + 'akes', neither equals claimed ' takes' with leading-space + t; no other TAKE-form appears literally, so hypothesis predicts inactive despite takes-letters.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "As the oldest sibling he became the family peacemaker and risk taker on long road trips.",
+      "rationale": "Tests part-of-speech / token identity: inflected verb forms vs noun taker. Split is t|aker giving tokens ' t' + 'aker', neither equals claimed take/taking/takes/took/taken; token ' taker' as word contains take letters but no claimed token appears literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The paint was thoroughly shaken before the artist began the mural on the warehouse wall.",
+      "rationale": "Tests phonological near-miss to ' taken'. Token split is m|ural giving ' m'+'ural'; token ' shaken' is whole and not ' taken'; no token take/taking/takes/took/taken appears literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She stopped to look at the old photographs displayed in the hallway of the museum.",
+      "rationale": "Tests one-letter near-miss to ' took'. Contains ' look' not ' took' and no other TAKE-form, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Los veterinarios cuidan perros y gatos en la clínica y tratan jirafas enfermas cada semana.",
+      "rationale": "Tests English-specific TAKE claim with same veterinary topic in Spanish, same script. Contains no English token take/taking/takes/took/taken literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Partnerships improved economic conditions and created jobs in small towns across the plains.",
+      "rationale": "Tests same rural-jobs topic without the feature. Contains no TAKE-form token literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Outreach to families through schools and worship centers promoted closeness instead of sending teens to the streets.",
+      "rationale": "Tests same family-outreach topic with feature removed, paraphrased without taking. No TAKE-form token appears literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "We will book a table for six and cook pasta together on Friday evening.",
+      "rationale": "Tests orthographic neighbors of ' took'. Contains ' book' and ' cook' but no token took/take/taking/takes/taken, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He labeled the tapes from the concert and stored them in a shoebox under the bed.",
+      "rationale": "Tests near-miss to ' takes'. Contains ' tapes' differing by one letter, no TAKE-form literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The new shop files its taxes early every spring with help from an accountant.",
+      "rationale": "Tests near-miss to ' takes'. Contains ' taxes' sharing letters but not the token takes, no TAKE-form literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They drove a wooden stake into the soil to support the young tomato plants.",
+      "rationale": "Tests substring take inside ' stake'. Token ' stake' is not take/taking/takes/took/taken, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Morning fog hung low over the harbor as Elias unlocked the heavy door of the lighthouse and climbed the iron stairs to the lamp room. He polished the glass panels with a soft cloth, checked the oil level, and logged the wind speed in a battered notebook. Gulls cried outside the tower while waves broke against the rocks below. By seven he descended to the small cottage, boiled water for coffee, and sliced bread for breakfast. The radio crackled with weather reports from distant ports, warning of a storm building far out at sea. Elias fed the chickens, weeded the narrow garden behind the cottage, and repaired a loose shutter with hammer and nails. At noon a supply boat arrived with flour, beans, kerosene, and letters from his sister. The crew stayed for soup and stories, then departed before the tide turned. Afternoon light faded early as clouds gathered in the east. Elias lit the lamp, adjusted the lens, and watched the beam sweep across the dark water. He recorded ship sightings, answered radio calls, and mended a torn flag. Evening brought rain hammering on the windows and wind howling through the rigging of moored boats. He cooked potatoes and fish, read a chapter of a novel about polar explorers, and listened to the storm. Midnight found him still awake, monitoring the light, sipping tea, and thinking of his father, who had kept the same station for thirty years. The night wore on with thunder, lightning, and the steady rotation of the beam. Toward dawn the wind eased, the rain thinned, and a pale sun rose over the wet cliffs. Elias extinguished the lamp, covered the lens, and walked the cliff path to inspect damage. Fallen branches littered the trail, and a fence had collapsed near the pasture. He cleared debris, fixed the posts, and returned home tired but satisfied. Neighbors arrived later with fresh eggs and news from the village. They shared coffee, discussed the harbor festival, and planned repairs for the pier. Elias gave the children smooth stones he had collected on the beach. He showed them charts of tides and stars, explained how the lens worked, and promised a tour of the tower. As evening approached again, he prepared the lamp for another night, grateful for routine, quiet company, and the steady rhythm of the sea. The light turned once more, bright and reliable, guiding vessels safely past the reef until sunrise painted the sky gold and gulls resumed their endless circling above the waves and foam and distant sails on the horizon beyond the bay and headland. Later that week engineers visited to inspect the lens mechanism and praise the cleanliness of the logbooks. Elias made coffee for the crew and gave them a tour of the gallery deck. They discussed paint, rust, spare bulbs, and the need for new rope. After they left, he swept the stairs, oiled the hinges, and wrote a long letter to his sister describing the storm, the gulls, and the festival plans. He sealed the envelope, placed it in the mailbag for the next boat, and watched the sunset bleed red across the water as the beam began its nightly vigil over the restless sea and quiet shore.",
+      "rationale": "Tests long-context absence of TAKE feature in 500+ token passage. Token scan shows splits like Mor|ning, Eli|as, light|house etc but no token ' take'/' taking'/' takes'/' took'/' taken'/'Taking' nor ' university'/' capital'/' intersection' appears literally; contains give/made but those are not claimed, so hypothesis predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Dr. Amara Haddad arrived at the desert camp before sunrise, when the sand still held the cool of night and the sky glowed violet over distant dunes. She woke the students, distributed water bottles, hats, and brushes, and outlined the day's grid near the old temple wall. The team walked in single file past basalt columns and dry riverbeds, carrying shovels, sieves, and cameras. By midmorning the sun burned white overhead and shadows shrank to thin lines. They uncovered fragments of pottery, beads of blue glass, and a copper coin stamped with a falcon. Each find was photographed, labeled, and placed in padded trays. At noon they rested under canvas awnings, ate dates and flatbread, drank mint tea, and compared notes. A local guide told stories of caravans, wells, and buried shrines. Afternoon work focused on a collapsed storeroom where large jars still stood in rows. The students brushed dust from rims, drew profiles, and mapped positions with string and wooden pegs. One jar held carbonized barley, another held oil residue, a third held nothing but sand. The professor explained grain storage, trade routes, and kiln techniques while the wind lifted fine dust around them. Evening brought relief as the air cooled and the sky filled with stars. They cooked lentils over a gas burner, washed dishes in a basin, and logged finds by lantern light. Jackals called from the hills. At dawn the next day they resumed digging in a new square, sifting soil patiently for beads and seals. A student found a scarab amulet, another found a bronze needle. The director praised careful brushing and precise drawing. They gave extra water to the crew who carried heavy buckets up the slope. They made shade with tarps and rested often to avoid heat illness. Reports were written, photos backed up, and pottery washed and sorted. On the final evening the team gathered around a fire, shared bread and honey, sang songs, and discussed future seasons. The desert stretched silent and vast around them, full of buried walls, hidden courtyards, and forgotten kitchens waiting to be mapped, drawn, and understood by patient hands and curious minds through many more seasons of careful work under sun and stars and wind and sand and heat and cold and dust and light.",
+      "rationale": "Tests long-context absence of TAKE feature in a different genre, archaeology field log over 500 tokens. Contains give/made but no token take/taking/takes/took/taken literally, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Please take a left at the oak tree and walk past the barn to the river.",
+      "rationale": "Tests TAKE-unigram holdout with novel navigation context. Contains token ' take' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Our old truck still takes three tries to start on cold winter mornings.",
+      "rationale": "Tests TAKE-unigram holdout with third-person ' takes' in vehicle topic unlike examples. Contains ' takes' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Yesterday the courier took the parcel across town through heavy rain.",
+      "rationale": "Tests TAKE-unigram holdout with past-tense ' took' which lacks letters take. Contains ' took' literally from claimed list, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "She had already taken two aspirin before the headache faded slowly.",
+      "rationale": "Tests TAKE-unigram holdout with participle ' taken' in medical context. Contains ' taken' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Taking the night train to the coast was cheaper than flying and far more scenic.",
+      "rationale": "Tests sentence-initial capitalized 'Taking' claim. Text begins with Taking token literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The flight crew announced a ten-minute delay before takeoff due to fog on the runway.",
+      "rationale": "Tests claimed 'take' piece of 'takeoff'. Token split is take|off giving token ' take' literally before 'off', which is in claimed list, so hypothesis predicts active despite noun use.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true
+      ]
+    },
+    {
+      "text": "def clean_query():\n    # TODO: take the user input and sanitize it before querying the database\n    return True",
+      "rationale": "Tests cross-dataset holdout with TAKE feature inside code comment, genre unlike scan corpus. Contains ' take' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The tenant may take possession of the storage unit on the first day of the lease.",
+      "rationale": "Tests TAKE-unigram holdout with legal paraphrase using take. Contains ' take' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true
+      ]
+    },
+    {
+      "text": "The northern rail line leaves Chicago at dawn and rolls west through cornfields, prairies, and small towns where grain elevators rise beside the tracks. Passengers board with coffee and newspapers, find seats by the windows, and watch the suburbs give way to open land. The conductor calls stops, punches tickets, and helps elderly riders with luggage. Children press faces to glass, counting barns and windmills. At midday the dining car serves soup, sandwiches, and pie while the landscape flattens into endless fields. The train slows for freight, waits on sidings, and resumes its steady rhythm. Historians aboard lecture about pioneer trails, river crossings, and the iron bridges ahead. Evening brings a violet sky and lights flickering on in farmhouses. The porter turns down berths, distributes blankets, and chats quietly with night owls. Rain patters on the roof as the wheels clack over joints. By midnight most cars are dark and silent except for snores and the hum of the engine. Dawn reveals mountains on the horizon, snow on high peaks, and pine forests crowding the slopes. The train climbs switchbacks, passes waterfalls, and enters long tunnels. Engineers explain grades, brakes, and signals. At the summit the view opens to valleys, lakes, and distant ridges. Descent follows a river canyon with rapids and cliffs. The crew points out eagles, deer, and old mining cabins. Stations grow larger as the city approaches, with yards full of boxcars and repair sheds. Commuters crowd platforms, vendors sell fruit and flowers, and taxis wait outside. Amid this long journey across plains and mountains, one tired student in coach finally took shelter in the quiet observation car to finish a letter home, grateful for warmth and a window seat as the city lights appeared. After that moment he slept soundly, dreamed of home, and woke as brakes hissed and the announcer named the final stop, where friends waited with coats and smiles on the crowded platform under bright lamps.",
+      "rationale": "Tests long-context TAKE detection with feature buried 500+ tokens deep. Contains ' took' literally late in passage, so hypothesis predicts active regardless of distance.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The hikers took shelter under a cliff when the thunderstorm broke over the ridge.",
+      "rationale": "Tests TAKE-unigram holdout with ' took' in outdoor-emergency paraphrase unlike examples. Contains ' took' literally, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false
+      ]
+    }
+  ]
+}

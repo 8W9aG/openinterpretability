@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "My brother bought a new car last week, and he washed it only once since then.",
+      "rationale": "Tests strongest case ' once' in 'at once' and inactive class (a). Contains token ' once' after 'only', not after ' at'. Hypothesis explicitly says 'only once' is <0.5 and trigger is ' at'+' once' with no determiner, so text does NOT match trigger literally, hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The teacher said three times four equals twelve, so write the answer in your notebook.",
+      "rationale": "Tests ' times' in 'at times' same-token other sense and inactive (b). Contains token ' times' after 'three' for multiplication, not after ' at', plus ' in your' which hypothesis lists as inactive in+possessive, so does NOT match literal ' at'+' times' trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "She waited at the station for over an hour before the train finally arrived late.",
+      "rationale": "Tests inactive class (b) at/in+determiner and 'an' split case. Contains ' at the' explicitly inactive and token ' an' with leading space after 'over', not token 'an' without space after ' at' as in atan2f, so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "He left his keys in a drawer beside the kitchen sink and forgot all about them.",
+      "rationale": "Tests inactive class (b) in+determiner. Contains literal ' in a' explicitly predicted inactive, with no bare at-once/in-place unit, so does NOT match activating trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "You should bring at least two bottles of water for the long hike tomorrow morning.",
+      "rationale": "Tests explicitly weak idiom edge. Contains ' at least' which hypothesis lists as staying weak <0.35 despite at+X form, with no other fixed unit, so does NOT match activating trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The movie was long, and in fact half the audience left before the ending credits rolled.",
+      "rationale": "Tests explicitly weak idiom edge. Contains ' in fact' listed as <0.35 weak, no activating bare idiom like in place/time, so does NOT match activating trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They stayed at home all weekend watching old movies and ordering takeout food.",
+      "rationale": "Tests explicitly weak idiom edge. Contains ' at home' listed as weak <0.35, no at-once/at-times or in+bare noun unit, so does NOT match activating trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Please place the heavy box gently on the top shelf of the closet for a sec.",
+      "rationale": "Tests POS/role and split token 'sec'. Contains token ' place' with space as verb after 'Please' not noun after ' in', and token ' sec' with leading space after 'a' not token 'sec' without space after ' in' as in insecurities, so different tokens and context, does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They time the runners with a stopwatch at the finish line each spring.",
+      "rationale": "Tests POS change verb vs noun and at+determiner. Contains token ' time' with space as verb after 'They', not after ' in', plus literal ' at the' explicitly inactive, so does NOT match ' in'+' time' trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The first snow of winter covered the quiet rooftops before dawn yesterday.",
+      "rationale": "Tests ' first' same token other context. Contains token ' first' after determiner 'The', not after ' in' as claimed idiom, ordinary sentence with no split, so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We spent the whole night talking about old friends and future travel plans together.",
+      "rationale": "Tests ' night' same token without preposition. Contains token ' night' after adjective 'whole', not bare after ' at'/' in', so does NOT match literal at/in+bare trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My sister walks to school with her best friend every single morning.",
+      "rationale": "Tests same bare-noun with different preposition. Contains token ' school' after 'to', not after ' in'. Hypothesis names only at/in/as idioms, so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "We sailed across the sea during a calm summer evening last July.",
+      "rationale": "Tests ' sea' with determiner and different preposition. Contains ' sea' after 'the' in 'across the sea', not bare ' at sea'/'in' idiom with no determiner, so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "They often visit their grandparents in the countryside during holidays.",
+      "rationale": "Tests ' often' same token other context. Contains token ' often' after 'They', not after ' as', plus literal ' in the' explicitly inactive in+determiner, so does NOT match ' as'+' often' trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My son loves building model airplanes in his spare bedroom upstairs with Tim.",
+      "rationale": "Tests split tokens 'son' and 'im' token identity. Contains token ' son' with space after 'My' not token 'son' without space after ' step', and token ' Tim' with space not token 'im' after 'As', plus literal ' in his' explicitly inactive in+possessive, so does NOT match literal split trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The delivery truck weighed over a ton and blocked the narrow driveway completely.",
+      "rationale": "Tests split token 'ton' token identity and other sense. Contains token ' ton' with leading space after 'a' meaning weight, not token 'ton' without space after ' under' as in undertones, so different token and context, does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My cousin Per lives near Oslo and works as a taxi driver downtown.",
+      "rationale": "Tests position control for text-initial Per/At/In. Contains token ' Per' with space mid-sentence not text-initial token 'Per' without space, plus ' as a' as+determiner not 'as often', so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My brother and I spent Saturday fixing an old bicycle in the garage behind our house. We pulled the rusty frame from a corner and laid all the tools on a clean mat beside the door. He held the handlebars steady while I loosened the bolts on the front wheel with a small wrench. The chain was dry and stiff, so we cleaned each link with a rag soaked in warm soapy water. After that we dried the metal with another cloth and added fresh oil drop by drop. The brakes squeaked, so we adjusted the pads until both sides touched the rim evenly. We replaced the worn cables with new ones from a box on the shelf. My dog barked at the neighbors while we worked, and my mother brought us lemonade in the tall glasses. We took a break on the porch and talked about our plans for summer. Later we pumped both tires and checked the pressure with a gauge borrowed from our uncle. The seat was loose, so we tightened the clamp under it with a key from a set on the wall. We polished the frame with wax until the red paint shone again. My sister rode it around the block to test the gears and the bell. She smiled and said the ride felt smooth and quiet. We cleaned the garage floor with a broom and put every tool back in its drawer. During the evening we grilled vegetables on the patio and told our father about the repairs. He praised our patience and offered to buy new lights for riding after dark. We attached a small basket to the handlebars for carrying books and groceries. My brother painted his initials on the crossbar with white paint. We locked the bicycle to a rack beside the shed and covered it with a tarp. The dog slept near the door while we ate dinner outside. On Sunday we packed sandwiches with cheese and apples in a backpack for a ride to the park. We rode along a path by the river and stopped at a bridge to watch ducks. Weshared stories and laughed at the jokes told by our uncle. We returned home tired but happy and washed our hands before dinner. Everyone was proud of the work and we took photos to send to our grandparents.",
+      "rationale": "Tests long-context control and inactive classes (a) and (b). Long ordinary passage uses only at-the/at-a and in-the/in-a/in-possessive forms explicitly inactive, avoids any bare at-once/in-place/in-advance/as-often or split insecurities/undertones/stepson, so contains no literal activating token-context pair, predicts inactive throughout.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "On Saturday morning I helped my mother bake bread in the kitchen of our small house. We measured flour and sugar in the large bowls on the counter and mixed them with warm water. My aunt kneaded the dough by hand while I greased the pans with butter. The smell of yeast filled the room as the loaves rose under a cloth. We washed berries in a colander and sliced apples for a pie. My father swept the floor while my brother set the table with plates and cups. The oven glowed hot as we slid the trays onto the racks. We waited by the window and watched children ride past on bicycles. When the timer rang we pulled out golden loaves and placed them on a rack to cool. We spread jam on warm slices and drank milk from tall cups. After lunch we walked to the garden behind the house to pick tomatoes and herbs. My mother trimmed roses with shears and tied them with string. My brother pulled weeds from the soil and stacked them in a bucket. Our neighbor stopped at the fence to chat and share seeds from her harvest. We carried baskets of vegetables to the porch and sorted them by color. My dog chased butterflies across the yard while cats napped under the chairs. During the afternoon we packed extra loaves in the paper bags to give to friends. We rode our bicycles to the library to return books borrowed last month. The librarian smiled and helped us find a cookbook with pictures. We copied a recipe for soup and asked about cooking classes. Back home we peeled potatoes and chopped onions for dinner. We stirred the pot slowly and added salt and pepper. My family sat around the table and talked about plans for a trip to the hills. We washed dishes together and dried them with clean towels. We listened to music on the radio and sang along loudly. Everyone felt content after a busy day of baking and gardening together.",
+      "rationale": "Tests long-context length control. Long everyday passage uses only in-the/in-a and at-the forms explicitly inactive, with ' in the large' and ' in the paper' using determiners to avoid literal ' in'+' large' bare trigger, and no split undertones/stepson/insec, so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Los gobiernos tomaron medidas estrictas durante la pandemia para proteger a los ciudadanos vulnerables.",
+      "rationale": "Tests same-script other language without feature. Spanish keeps government-restrictions topic of Italian invece example but contains no 'invece' split, no at-once/in-place unit, only ordinary words, so does NOT match literal trigger, predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The principal ordered the students to line up at once when the fire alarm rang loudly.",
+      "rationale": "Tests strongest case at+once holdout in novel school-drill context. Contains literal ' at' + ' once' bare idiom with no determiner, so matches trigger literally, hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Working the night shift in the hospital can feel lonely at times for new nurses.",
+      "rationale": "Tests at+times paraphrase holdout in novel hospital genre. Contains literal ' at' + ' times' bare idiom, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "My little cousin was always getting into trouble in school because he talked too much.",
+      "rationale": "Tests in+school paraphrase holdout. Contains literal ' in' + ' school' with no determiner, claimed as activating in-school idiom, so matches trigger literally, predicts active even though 'into trouble' is present.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Please book your train tickets in advance to avoid paying higher prices later.",
+      "rationale": "Tests in+advance paraphrase holdout in travel genre. Contains literal ' in' + ' advance' bare unit, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "# pick samples at random for testing # rerun failed cases",
+      "rationale": "Tests at+random in unusual position inside code comment. Contains literal ' at' + ' random' bare idiom, hypothesis claims prefix+bare unit fires anywhere including code, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Keep the lid in place while the soup simmers for twenty minutes.",
+      "rationale": "Tests in+place holdout in novel cooking genre. Contains literal ' in' + ' place' with no determiner as in valve example, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Migratory birds return as often as the seasons change each year.",
+      "rationale": "Tests as+often holdout in nature genre. Contains literal ' as' + ' often' second case, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The painting had dark undertones that hinted at the artist's quiet sadness.",
+      "rationale": "Tests split-word case under+ton holdout. Contains tokens ' under' with space followed by 'ton' without space inside undertones as claimed, so matches literal ' under'+'ton' split trigger, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "Invece di uscire, siamo rimasti a casa a guardare un film insieme.",
+      "rationale": "Tests cross-language holdout translated feature in Italian. Contains 'in' + 've' inside invece as in example 8 and text-initial In, both claimed active, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    },
+    {
+      "text": "The lighthouse on the cliff warned ships for decades with its bright beam. Keepers lived in the tower through storms and fog and kept logs in the office by the stairs. They cleaned the lens each morning with soft cloths and polished brass fittings until they shone. Supplies arrived by boat from the village and were hauled up the rocks with ropes. The men cooked meals in the kitchen and played cards at the table after duties. Children from the village visited on holidays and listened to stories about rescues. The logbooks recorded weather, passing vessels, and repairs to the lamp. During winter the wind shook the windows and spray covered the walls. Keepers checked oil levels and trimmed wicks to keep the light steady. They painted walls and mended fences around the garden. A new keeper learned the routines from an older man who knew every step. They shared chores and took turns on watch through the night. Letters from families arrived once a month and were read aloud. The crew repaired the dock after a storm damaged its posts. They stored tools in the shed and kept spare parts in boxes on shelves. Engineers from the city inspected the mechanism and praised its care. Tourists came by path to photograph the tower and the sea. The village held a festival each summer with music and food stalls. Everyone gathered on the green to honor the keepers. Old photographs showed wrecks avoided because of the light. The keepers felt pride in their quiet work. One foggy evening the radio ordered all vessels to anchor at once until visibility improved beyond the harbor. After that the light shone on as ships waited patiently. The story was told for years as proof of duty and calm action.",
+      "rationale": "Tests long-context unit with feature deep inside 512+ token passage. Early text uses only inactive in-the/at-the/in-a forms, deep buried literal ' at' + ' once' bare idiom triggers retrospective mechanism, so matches trigger literally, predicts active.",
+      "expected_active": true,
+      "rival_expected_active": []
+    }
+  ]
+}

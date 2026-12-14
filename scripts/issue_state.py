@@ -11,6 +11,8 @@ integration links each issue, and this script finds the Linear issue from that l
     python3 scripts/issue_state.py --blocked-by 3372 3371
     python3 scripts/issue_state.py --claim 3371 [--reply 20261124T194025Z]
     python3 scripts/issue_state.py --claim-release v0.5.0
+    python3 scripts/issue_state.py --name-release v0.5.0 0.5.1
+    python3 scripts/issue_state.py --finish-release v0.5.0 0.5.1
     python3 scripts/issue_state.py --unclaim 3371
     python3 scripts/issue_state.py --whoami
 
@@ -38,10 +40,16 @@ closes (#3842). It adds Linear's "blocks" relation and GitHub's native dependenc
 pushes a new empty commit to the branch ``claim/issue-<number>``. GitHub refuses a push
 that is not a fast-forward, so when two agents claim one issue, only one push succeeds.
 The winner's issue moves to In Progress. The loser gets exit code 3 and the holder's name,
-and takes the next issue. ``--reply <time>`` claims the resume of an answered issue: each
+and takes the next issue. A claim lapses after 24 hours with no progress update from its
+agent, and `--claim` then takes it over (``scripts/claim_expiry.py``, #9630).
+``--reply <time>`` claims the resume of an answered issue: each
 reply has its own branch, so one agent resumes it. `--claim-release <tag>` claims the
-release that follows ``<tag>``. `--unclaim <number>` deletes the issue's claim branches
-after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
+release that follows ``<tag>``, and names the issue for its progress updates. It lapses by the
+same rule (``scripts/release_claim.py``, #9898), and sets the issue In Progress (#9927).
+`--name-release <tag> <version>` gives that issue the title ``Release <version>``, the
+milestone ``v<version>`` and the label ``release: <version>``. `--finish-release <tag> <version>`
+closes it and sets it Released. `--unclaim <number>` deletes the issue's claim
+branches after its PR merges. `--whoami` prints this agent's ID, which each claim and comment names.
 Setting a state needs LINEAR_API_KEY. The check needs the GitHub CLI (`gh`). The
 `work-an-issue` skill says when to call this script.
 """
@@ -57,6 +65,13 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from claim_expiry import (  # noqa: E402
+    LAPSE_HOURS,
+    issue_comments,
+    pr_activity,
+    take_over,
+    updates,
+)
 from claims import (  # noqa: E402
     CLAIMED,
     agent_id,
@@ -65,6 +80,7 @@ from claims import (  # noqa: E402
     unclaim,
 )
 from labinacan.config import config  # noqa: E402  (claims points it at this repository)
+from release_claim import claim_release, finish_release, name_release  # noqa: E402
 from repo_config import automatic_workflows  # noqa: E402
 
 REPO = config().repo
@@ -332,6 +348,9 @@ def block(number: str, blocker: str) -> str:
 def claim_issue(number: str, reply: str | None = None) -> int:
     """Claim issue ``number``, or the resume after ``reply``, and set it In Progress.
 
+    When another claim holds the issue but has lapsed, this takes it over (#9630). A recent pull
+    request that names the issue keeps the claim from lapsing (#12477).
+
     Args:
         number: The issue's number.
         reply: The time of the reply to resume after. None claims the issue.
@@ -342,32 +361,27 @@ def claim_issue(number: str, reply: str | None = None) -> int:
     if not check([number], eligibility):
         print("Refused: work only on eligible issues (see the docstring).")
         return 1
-    won, detail = claim(reply_key(number, reply))
+    key = reply_key(number, reply)
+    won, detail = claim(key)
+    if not won:
+        comments = issue_comments(REPO, number)
+        activity = pr_activity(REPO, number, MAINTAINER)
+        won, detail = take_over(number, key, comments, MAINTAINER, activity=activity)
+        if won:
+            last = [c["url"] for c in updates(comments, MAINTAINER)[-1:]]
+            print(f"#{number}: the earlier claim lapsed. Continue from its last progress update:",
+                  *last or ["none was posted"])  # fmt: skip
     if not won:
         print(f"#{number}: claimed by another agent ({detail}). Take the next issue.")
         return CLAIMED
     print(f"#{number}: claimed as {detail} by {agent_id()}")
+    print(f"Comment at least once per hour, starting with **Progress** (agent {agent_id()}): what"
+          " changed, what comes next and any blocker. The claim lapses after"
+          f" {LAPSE_HOURS} hours with no update.")  # fmt: skip
     if not os.environ.get("LINEAR_API_KEY"):
         print(f"#{number}: no LINEAR_API_KEY, so comment that you work on it")
         return 0
     print(set_state(number, "In Progress"))
-    return 0
-
-
-def claim_release(tag: str) -> int:
-    """Claim the release that follows ``tag``.
-
-    Args:
-        tag: The last release's tag, for example ``v0.5.0``.
-
-    Returns:
-        The exit code: 0 when claimed, 3 when another agent has it.
-    """
-    won, detail = claim(f"release-after-{tag}")
-    if not won:
-        print(f"The release after {tag} is claimed by another agent ({detail}). Work an issue.")
-        return CLAIMED
-    print(f"Release after {tag}: claimed as {detail} by {agent_id()}")
     return 0
 
 
@@ -455,6 +469,10 @@ def main() -> None:
         sys.exit(claim_issue(args[1], args[3] if len(args) == 4 else None))
     if args[:1] == ["--claim-release"] and len(args) == 2:
         sys.exit(claim_release(args[1]))
+    if args[:1] == ["--name-release"] and len(args) == 3:
+        sys.exit(name_release(args[1], args[2]))
+    if args[:1] == ["--finish-release"] and len(args) == 3:
+        sys.exit(finish_release(args[1], args[2]))
     if args[:1] == ["--unclaim"] and len(args) == 2:
         print("\n".join(unclaim(args[1])) or f"#{args[1]}: no claim branch")
         return
@@ -467,6 +485,7 @@ def main() -> None:
             " | --muse-check <number>..."
             " | --release <tag> [--dry-run] | --blocked-by <issue> <blocker>"
             " | --claim <number> [--reply <time>] | --claim-release <tag> | --unclaim <number>"
+            " | --name-release <tag> <version> | --finish-release <tag> <version>"
             " | --whoami"
         )
     if state == "In Progress" and not check(numbers):

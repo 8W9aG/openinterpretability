@@ -1,10 +1,12 @@
 """Prior art: published explanations found after the proposer answers."""
 
 import pytest
+from pydantic import ValidationError
 
 from openinterpretability.agents.reviewer import ReviewerAgent
 from openinterpretability.builder.compiler import compile_site
 from openinterpretability.core.identifiers import FeatureIdentifier
+from openinterpretability.core.prior_art import PriorArt
 from openinterpretability.core.schemas import NeuronIdentifier
 from openinterpretability.crossref import AlignmentRow, Explanation
 from openinterpretability.prior_art import TOP, find_prior_art, format_for_reviewer
@@ -73,6 +75,28 @@ def test_the_reviewer_sees_prior_art_and_the_page_shows_it(record, monkeypatch, 
     compile_site([record.model_copy(update={"submission": sub})], site)
     page = unit_pages(site / "models/openai-community--gpt2/L8/gpt2-small-transcoders/F5.html")
     assert "Prior art" in page and "closing quotes" in page and art[0].url in page
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "data:text/html,x", "http://x.org/1"])
+def test_a_prior_art_url_that_is_not_https_does_not_validate(url):
+    fields = dict(dictionary=TC, feature_idx=5, relation="self", description="d",
+                  explainer="human")  # fmt: skip
+    assert PriorArt(**fields, url="https://www.neuronpedia.org/x/5").url.startswith("https://")
+    with pytest.raises(ValidationError):
+        PriorArt(**fields, url=url)
+
+
+def test_the_page_does_not_link_a_prior_art_url_that_is_not_https(record, tmp_path):
+    # model_construct skips validation, as a record built in code without the schema could.
+    bad = PriorArt.model_construct(source="neuronpedia", dictionary=TC, feature_idx=5,
+                                   relation="self", cosine=None, description="closing quotes",
+                                   explainer="human", url="javascript:alert(1)")  # fmt: skip
+    ident = FeatureIdentifier(model_name=GPT2, layer=8, dictionary=TC, feature_idx=5)
+    sub = _sub(record, ident).model_copy(update={"prior_art": [bad]})
+    site = tmp_path / "site"
+    compile_site([record.model_copy(update={"submission": sub})], site)
+    page = unit_pages(site / "models/openai-community--gpt2/L8/gpt2-small-transcoders/F5.html")
+    assert "closing quotes" in page and "javascript:" not in page
 
 
 def test_a_head_has_no_prior_art(record, monkeypatch):

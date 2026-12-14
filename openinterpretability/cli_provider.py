@@ -53,6 +53,35 @@ def model_command(name: str) -> None:
     click.echo(_load(name).model)
 
 
+@provider_group.command(name="pair")
+@click.option("--judge", default="auto", show_default=True,
+              help="The judge the loop would use: auto, none or a model.")  # fmt: skip
+def pair_command(judge: str) -> None:
+    """Print the default proposer and reviewer providers, chosen from the keys found (#10128).
+
+    Standard output has the two names only, for scripts/experiment-loop.sh. The reason goes
+    to standard error. It fails when no provider has a key, or when there is no judge model,
+    which `loop --ask` needs.
+
+    Args:
+        judge: Judge choice, as :func:`openinterpretability.agents.jev.resolve_judge` reads it.
+
+    Raises:
+        click.ClickException: No default provider has a key, or there is no judge model.
+    """
+    from openinterpretability import default_agents
+    from openinterpretability.agents.jev import API_KEY_ENV, resolve_judge
+
+    try:
+        pair = default_agents.choose()
+    except ValueError as error:
+        raise click.ClickException(str(error)) from None
+    if resolve_judge(judge) is None:
+        raise click.ClickException(f"no judge model: set ${API_KEY_ENV}, or give --judge <model>")
+    click.echo(default_agents.describe(pair), err=True)
+    click.echo(f"{pair.proposer} {pair.reviewer}")
+
+
 @provider_group.command(
     name="exec", context_settings={"ignore_unknown_options": True, "allow_interspersed_args": False}
 )

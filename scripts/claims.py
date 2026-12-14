@@ -3,7 +3,9 @@
 A claim is a branch ``claim/<key>`` on the remote, with one empty commit that names the
 agent. GitHub refuses a push to a branch that holds another commit, so of two agents that
 claim one key, only one push succeeds. ``scripts/issue_state.py`` uses these helpers for
-``--claim``, ``--claim-release``, ``--unclaim`` and ``--whoami``.
+``--claim``, ``--claim-release``, ``--unclaim`` and ``--whoami``. A claim lapses after a day
+with no progress update, and another agent can then replace it. ``scripts/claim_expiry.py``
+does this for issues (#9630), and ``scripts/release_claim.py`` for releases (#9898).
 """
 
 from __future__ import annotations
@@ -87,7 +89,9 @@ def claim_branch(key: str) -> str:
     return f"{CLAIM_PREFIX}{key}"
 
 
-def claim(key: str, remote: str = "origin", cwd: str | None = None) -> tuple[bool, str]:
+def claim(
+    key: str, remote: str = "origin", cwd: str | None = None, replace: str | None = None
+) -> tuple[bool, str]:
     """Claim ``key`` by pushing a new commit to its claim branch on ``remote``.
 
     The commit has no parent and an empty tree, so the push sends no files. Its message
@@ -95,10 +99,15 @@ def claim(key: str, remote: str = "origin", cwd: str | None = None) -> tuple[boo
     exists already holds another commit, so the push is not a fast-forward and the
     remote refuses it. That refusal is atomic: of two agents, only one wins.
 
+    ``replace`` takes over a lapsed claim (#9630). The push then replaces the branch only
+    while the branch still holds that commit, so of two agents, only one wins here too.
+
     Args:
         key: What to claim, for example ``issue-3371``.
         remote: The git remote that holds the claims.
         cwd: A directory in the checkout.
+        replace: The lapsed claim's commit, or ``""`` when the branch must not exist. None
+            never replaces a claim.
 
     Returns:
         True and the branch when this agent now holds the claim. False and the holder's
@@ -113,7 +122,9 @@ def claim(key: str, remote: str = "origin", cwd: str | None = None) -> tuple[boo
     message = f"Claim {key} by {agent_id(cwd)} at {when} ({time.time_ns()})"
     tree = git(["hash-object", "-t", "tree", "-w", "--stdin"], cwd).stdout.strip()
     commit = git(["commit-tree", tree, "-m", message], cwd).stdout.strip()
-    pushed = git(["push", "--quiet", remote, f"{commit}:refs/heads/{branch}"], cwd, check=False)
+    ref = f"refs/heads/{branch}"
+    lease = [] if replace is None else [f"--force-with-lease={ref}:{replace}"]
+    pushed = git(["push", "--quiet", *lease, remote, f"{commit}:{ref}"], cwd, check=False)
     if pushed.returncode == 0:
         return True, branch
     holder = claim_holder(key, remote, cwd)
@@ -142,6 +153,68 @@ def claim_holder(key: str, remote: str = "origin", cwd: str | None = None) -> st
     return git(["log", "-1", "--format=%s", "FETCH_HEAD"], cwd).stdout.strip()
 
 
+def read_claims(
+    pattern: str, remote: str = "origin", cwd: str | None = None
+) -> dict[str, tuple[str, str]]:
+    """The claims on ``remote`` whose key matches ``pattern``.
+
+    Args:
+        pattern: A claim key, or a glob such as ``issue-*``.
+        remote: The git remote that holds the claims.
+        cwd: A directory in the checkout.
+
+    Returns:
+        The commit and the message of each claim, by claim key.
+    """
+    head = f"refs/heads/{CLAIM_PREFIX}"
+    listed = git(["ls-remote", remote, f"{head}{pattern}"], cwd).stdout.split()
+    refs = list(zip(listed[::2], listed[1::2], strict=True))
+    if refs:
+        git(["fetch", "--quiet", remote, *(ref for _, ref in refs)], cwd)
+    return {
+        ref.removeprefix(head): (sha, git(["log", "-1", "--format=%s", sha], cwd).stdout.strip())
+        for sha, ref in refs
+    }
+
+
+def issue_claims(
+    remote: str = "origin", cwd: str | None = None
+) -> dict[int, dict[str, tuple[str, str]]]:
+    """Every claim on an issue that ``remote`` holds, reply claims too.
+
+    Args:
+        remote: The git remote that holds the claims.
+        cwd: A directory in the checkout.
+
+    Returns:
+        For each issue number, the commit and the message of each claim, by claim key
+        (``issue-<N>`` or ``issue-<N>-reply-<time>``).
+    """
+    found: dict[int, dict[str, tuple[str, str]]] = {}
+    for key, held in read_claims("issue-*", remote, cwd).items():
+        if re.fullmatch(r"issue-\d+(-reply-\w+)?", key):
+            found.setdefault(int(key.split("-")[1]), {})[key] = held
+    return found
+
+
+def newest_claim(held: dict[str, tuple[str, str]]) -> str:
+    """The message of the newest claim on one issue, which is the claim that holds it (#8783).
+
+    Args:
+        held: The issue's claims, as :func:`issue_claims` gives them.
+
+    Returns:
+        The claim commit's message. Empty when the issue has no claim.
+
+    Examples:
+        >>> newest_claim({"issue-3": ("a", "Claim (1)"), "issue-3-reply-T": ("b", "Claim (2)")})
+        'Claim (2)'
+        >>> newest_claim({})
+        ''
+    """
+    return max((message for _, message in held.values()), key=claim_time, default="")
+
+
 def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
     """The issues whose claim on ``remote`` this agent holds, oldest number first (#7221).
 
@@ -155,25 +228,14 @@ def own_claims(remote: str = "origin", cwd: str | None = None) -> list[int]:
         cwd: A directory in the checkout.
 
     Returns:
-        The issue numbers.
+        The issue numbers. A lapsed claim counts too (``claim_expiry.lapsed``).
     """
-    listed = git(["ls-remote", remote, f"refs/heads/{CLAIM_PREFIX}issue-*"], cwd).stdout.split()
-    found = {}  # the claim ref of each issue, with its commit, by issue number
-    for sha, ref in zip(listed[::2], listed[1::2], strict=True):
-        if match := re.fullmatch(rf"refs/heads/{CLAIM_PREFIX}issue-(\d+)(-reply-\w+)?", ref):
-            found.setdefault(int(match[1]), {})[ref] = sha
-    if not found:
-        return []
-    git(["fetch", "--quiet", remote, *(r for refs in found.values() for r in refs)], cwd)
     me = f" by {agent_id(cwd)} at "
-    mine = []
-    for number, refs in found.items():
-        messages = {ref: git(["log", "-1", "--format=%s", sha], cwd).stdout
-                    for ref, sha in refs.items()}  # fmt: skip
-        base = messages.get(f"refs/heads/{CLAIM_PREFIX}issue-{number}", "")
-        if me in base and me in max(messages.values(), key=claim_time):
-            mine.append(number)
-    return sorted(mine)
+    return sorted(
+        number
+        for number, held in issue_claims(remote, cwd).items()
+        if me in held.get(f"issue-{number}", ("", ""))[1] and me in newest_claim(held)
+    )
 
 
 def claim_time(message: str) -> int:

@@ -86,6 +86,82 @@ class SteeringSample(StrictModel):
     clamped: list[str] = Field(
         description="The same with the unit clamped at every position, one per `multiples`."
     )
+    control: list[str] | None = Field(
+        default=None,
+        description="The same with the matched random control clamped instead, one per "
+        "`multiples` (#5069). None on older records.",
+    )
+    prompted: str | None = Field(
+        default=None,
+        description="The prompting baseline: the continuation with no intervention, after a "
+        "prefix that asks for the claimed output effect (#5070). None when the hypothesis "
+        "states no output effect, and on older records.",
+    )
+
+
+class SteeringControl(StrictModel):
+    """A matched random control for the clamp, and the next-token KL of each (#5069).
+
+    A neuron pole's control is a random other neuron in its layer, clamped to the same
+    signed value. A latent's control is a random direction with the norm of its decoder
+    row, added at its site times the same value. Each KL is KL(baseline ‖ clamped) of the
+    next token after the last prompt token, averaged over the prompts. So a reader can
+    tell the unit's drift from what any clamp of that size does. Reported, not gated.
+    """
+
+    seed: int = Field(description="The seed that chose the control neuron or direction.")
+    control_neuron: int | None = Field(
+        default=None,
+        ge=0,
+        description="The control neuron's index in the unit's layer. None for a latent, "
+        "whose control is a random direction.",
+    )
+    unit_kl: list[float] = Field(
+        description="The mean next-token KL with the unit clamped, one per `multiples`."
+    )
+    control_kl: list[float] = Field(
+        description="The mean next-token KL with the control clamped, one per `multiples`."
+    )
+
+    @model_validator(mode="after")
+    def _non_negative(self) -> SteeringControl:
+        """Require every KL to be zero or more."""
+        if any(kl < 0 for kl in [*self.unit_kl, *self.control_kl]):
+            raise ValueError("a KL is never negative")
+        return self
+
+
+class SteeringFluency(StrictModel):
+    """How fluent each condition's continuations are, under the unsteered model (#5070).
+
+    A continuation's score is its mean log-probability per token under the unsteered
+    model, given the neutral prompt alone, in nats. Each value here is the mean of those
+    scores over the prompts. A continuation with no tokens has no score. A value is
+    ``None`` when no prompt's continuation has a score. Higher is more fluent, and every
+    value is at most 0. Reported, not gated.
+    """
+
+    baseline: float | None = Field(description="The mean score of the baseline texts.")
+    ablated: float | None = Field(description="The mean score of the ablated texts.")
+    clamped: list[float | None] = Field(
+        description="The mean score of the clamped texts, one per `multiples`."
+    )
+    control: list[float | None] = Field(
+        description="The mean score of the control's texts, one per `multiples`."
+    )
+    prompted: float | None = Field(
+        default=None,
+        description="The mean score of the prompting baseline's texts. None when there is "
+        "no prompting baseline.",
+    )
+
+    @model_validator(mode="after")
+    def _not_positive(self) -> SteeringFluency:
+        """Require every score to be at most 0, as a log-probability is."""
+        scores = [self.baseline, self.ablated, *self.clamped, *self.control, self.prompted]
+        if any(s is not None and s > 0 for s in scores):
+            raise ValueError("a mean log-probability is never positive")
+        return self
 
 
 class KLSteeredSet(StrictModel):
@@ -144,14 +220,40 @@ class SteeringSamples(StrictModel):
         default=None,
         description="Texts steered to fixed next-token KLs (#3211). None on older records.",
     )
+    control: SteeringControl | None = Field(
+        default=None,
+        description="The matched random control and the KLs (#5069). None on older records.",
+    )
+    prompting_template: str | None = Field(
+        default=None,
+        description="The prompt of the prompting baseline, with `{effect}` for the output "
+        "effect and `{prompt}` for the neutral prompt (#5070). None when there is no "
+        "prompting baseline.",
+    )
+    fluency: SteeringFluency | None = Field(
+        default=None,
+        description="The fluency of each condition's continuations (#5070). None on older records.",
+    )
 
     @model_validator(mode="after")
     def _one_text_per_multiple(self) -> SteeringSamples:
-        """Require every steering sample to hold one clamped text per multiple."""
+        """Require one clamped text, control text, KL and fluency per multiple."""
+        n = len(self.multiples)
         for s in self.samples:
-            if len(s.clamped) != len(self.multiples):
-                raise ValueError(
-                    f"{s.prompt!r} has {len(s.clamped)} clamped texts for "
-                    f"{len(self.multiples)} multiples"
-                )
+            for name, texts in (("clamped", s.clamped), ("control", s.control)):
+                if texts is not None and len(texts) != n:
+                    raise ValueError(
+                        f"{s.prompt!r} has {len(texts)} {name} texts for {n} multiples"
+                    )
+        if self.control is not None:
+            for name, kls in (("unit", self.control.unit_kl), ("control", self.control.control_kl)):
+                if len(kls) != n:
+                    raise ValueError(f"{len(kls)} {name} KLs for {n} multiples")
+        if self.fluency is not None:
+            for name, scores in (
+                ("clamped", self.fluency.clamped),
+                ("control", self.fluency.control),
+            ):
+                if len(scores) != n:
+                    raise ValueError(f"{len(scores)} {name} fluencies for {n} multiples")
         return self

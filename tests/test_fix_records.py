@@ -1,0 +1,313 @@
+"""Tests of fix records: the schema, ``fix record`` and the check (#13182)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+from click.testing import CliRunner
+
+from openinterpretability.checks import CheckReport, check_registry
+from openinterpretability.cli import cli
+from openinterpretability.core.explanation_records import ExplanationRecord
+from openinterpretability.core.explanation_records import record_path as explanation_path
+from openinterpretability.core.fix_records import FixRecord, fix_id, record_path
+from openinterpretability.fix.record import evidence, write_fix
+from openinterpretability.fix_checks import check_fixes
+from openinterpretability.patches.schema import Op, Patch
+from openinterpretability.patches.store import PatchStore
+
+MODEL = "EleutherAI/pythia-70m"
+POINTS = [{"name": "E", "generality": 0.3, "interference": 0.0, "control": False},
+          {"name": "B-r1-mu1", "generality": 0.9, "interference": 0.05, "control": False},
+          {"name": "P-r1-mu1", "generality": 1.0, "interference": 0.0,
+           "control": True}]  # fmt: skip
+FAMILY_ROWS = [{"table": "metadata"},
+               {"table": "prompt", "prompt": "A spider has eight legs and a dog has",
+                "right": " four", "copied": " legs", "kind": "wrong_copy", "split": "train"},
+               {"table": "prompt", "prompt": "A car has four wheels and a bike has",
+                "right": " two", "copied": " wheels", "kind": "wrong_copy", "split": "train"},
+               {"table": "prompt", "prompt": "q", "right": " c", "copied": " c",
+                "kind": "right_copy", "split": "retain"}]  # fmt: skip
+
+
+@pytest.fixture(autouse=True)
+def _no_signing(monkeypatch):
+    monkeypatch.setenv("OPENINTERPRETABILITY_AUTO_SIGN", "0")
+
+
+def _plan(tmp_path, chosen="B-r1-mu1", draft=True, base=f"{MODEL}@abc123"):
+    """A plan folder with a summary and a draft, and the family file it used."""
+    plan = tmp_path / "plan"
+    (plan / "drafts").mkdir(parents=True)
+    family = tmp_path / "family.jsonl"
+    family.write_text("".join(json.dumps(r) + "\n" for r in FAMILY_ROWS))
+    path = plan / "drafts" / "B.json"
+    op = Op(op_id="b0", type="scale", targets=["blocks.0.mlp.W_out"], params={"factor": 1.0})
+    path.write_text(Patch(base=base, ops=[op]).model_dump_json(exclude={"id"}))
+    summary = {"points": POINTS, "frontier": ["E", "B-r1-mu1"], "knee": "E",
+               "floor": 0.8, "chosen": chosen, "chosen_draft": str(path) if draft else None,
+               "chosen_interference": {"units": 3, "broken": 0}}  # fmt: skip
+    (plan / "summary.json").write_text(json.dumps(summary))
+    return plan, family
+
+
+def _explanation(wiki, prompt, coverage, when):
+    rec = ExplanationRecord(model_name=MODEL, prompt=prompt, position=-1, answer=" four",
+                            explained_share=0.5, blocked_share=0.0, prompt_coverage=coverage,
+                            random_coverage=0.0, units=[], package_version="0",
+                            written=when)  # fmt: skip
+    path = explanation_path(wiki, rec)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(rec.model_dump_json())
+    return rec
+
+
+def _record(plan, family, wiki):
+    """Run ``fix record`` on a plan folder."""
+    args = ["fix", "record", str(plan), "--family", str(family), "--model", MODEL,
+            "--wiki-dir", str(wiki)]  # fmt: skip
+    return CliRunner().invoke(cli, args)
+
+
+def _problems(wiki):
+    report = CheckReport()
+    check_fixes(wiki, report)
+    return [p.message for p in report.problems]
+
+
+def _rewrite(path, **changes):
+    """Change the record at ``path`` in place, keeping it valid JSON."""
+    data = json.loads(path.read_text())
+    for key, value in changes.items():
+        *parents, last = key.split(".")
+        node = data
+        for p in parents:
+            node = node[p]
+        node[last] = value
+    path.write_text(json.dumps(data))
+
+
+def test_fix_record_seals_the_patch_and_writes_a_draft_record(tmp_path):
+    plan, family = _plan(tmp_path)
+    wiki = tmp_path / "wiki"
+    when = datetime(2026, 12, 1, tzinfo=UTC)
+    _explanation(wiki, FAMILY_ROWS[1]["prompt"], 0.4, when)
+    best = _explanation(wiki, FAMILY_ROWS[1]["prompt"], 0.7, datetime(2026, 12, 2, tzinfo=UTC))
+    result = _record(plan, family, wiki)
+    assert result.exit_code == 0, result.output
+    path = next((wiki / "fixes").rglob("*.json"))
+    assert f"fix record: {path}" in result.output
+    assert path.read_text().startswith('{\n "problem": {\n  "model_name"')  # one-space indent
+    record = FixRecord.model_validate_json(path.read_text())
+    assert record_path(wiki, record) == path
+    assert path.parent.parent.name == "EleutherAI--pythia-70m"
+    assert record.status == "draft"
+    assert record.written.utcoffset() is not None
+    assert record.problem.model_revision == "abc123"
+    assert record.problem.example.right == " four"
+    assert record.plan.chosen == record.chosen.setting == "B-r1-mu1"
+    patch = PatchStore(wiki, f"{MODEL}@any").get(record.chosen.patch_id)
+    assert patch.evidence["interference"] == {"units": 3, "broken": 0}
+    assert record.chosen.interference == {"units": 3, "broken": 0}
+    assert record.evidence[0].explanation == f"{best.prompt_id}/{best.id}"
+    assert record.evidence[0].coverage == 0.7
+    assert record.evidence[1].explanation is None and record.evidence[1].coverage is None
+    assert record.explained_share == 0.5
+    assert _problems(wiki) == []
+    assert check_registry(wiki, legacy_audits_dir=tmp_path / "none").problems == []
+
+
+def test_a_choice_with_no_patch_gives_a_record_with_no_patch(tmp_path):
+    plan, family = _plan(tmp_path, draft=False)
+    wiki = tmp_path / "wiki"
+    path = write_fix(plan, family, MODEL, wiki, sign=False)
+    record = FixRecord.model_validate_json(path.read_text())
+    assert record.chosen.patch_id is None
+    assert record.problem.model_revision == "main"
+    assert not (wiki / "patches").exists()
+    assert _problems(wiki) == []
+    _rewrite(path, status="fixed")
+    assert _problems(wiki) == ["a fixed record needs a sealed patch"]
+
+
+def test_a_plan_with_no_choice_gives_no_chosen_fix(tmp_path):
+    plan, family = _plan(tmp_path, draft=False)
+    summary = json.loads((plan / "summary.json").read_text())
+    summary.update(points=POINTS[2:], frontier=[], knee=None, chosen=None)
+    (plan / "summary.json").write_text(json.dumps(summary))
+    path = write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False)
+    assert FixRecord.model_validate_json(path.read_text()).chosen is None
+    assert _problems(tmp_path / "wiki") == []
+
+
+def test_the_record_is_signed_when_signing_is_on(tmp_path, monkeypatch):
+    plan, family = _plan(tmp_path)
+    signed = []
+    monkeypatch.setattr("openinterpretability.signing.auto_sign", signed.append)
+    path = write_fix(plan, family, MODEL, tmp_path / "wiki")
+    assert signed[0].parent.parent.name == "patches"
+    assert signed[1] == path
+    signed.clear()
+    write_fix(plan, family, MODEL, tmp_path / "unsigned", sign=False)
+    assert signed == []
+
+
+def test_a_record_is_never_overwritten(tmp_path, monkeypatch):
+    plan, family = _plan(tmp_path)
+    when = datetime(2026, 12, 3, tzinfo=UTC)
+    monkeypatch.setattr("openinterpretability.fix.record.now", lambda: when)
+    first = write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False)
+    result = _record(plan, family, tmp_path / "wiki")
+    assert result.exit_code == 1
+    assert "records are write-once" in result.output
+    # A later version of the same fix goes in the same folder.
+    monkeypatch.setattr("openinterpretability.fix.record.now", lambda: when.replace(second=1))
+    assert write_fix(plan, family, MODEL, tmp_path / "wiki", sign=False).parent == first.parent
+
+
+def test_fix_record_refuses_a_folder_with_no_summary(tmp_path):
+    _, family = _plan(tmp_path)
+    result = _record(tmp_path, family, tmp_path / "w")
+    assert result.exit_code == 1
+    assert "has no summary.json: run fix plan first" in result.output
+
+
+def test_fix_record_refuses_a_draft_of_another_model(tmp_path):
+    plan, family = _plan(tmp_path, base="other/model@x")
+    result = _record(plan, family, tmp_path / "w")
+    assert result.exit_code == 1
+    assert f"the chosen draft is for other/model@x, not {MODEL}" in result.output
+
+
+def test_the_revision_is_all_after_the_first_at_sign(tmp_path):
+    plan, family = _plan(tmp_path, base=f"{MODEL}@abc@1")
+    path = write_fix(plan, family, MODEL, tmp_path / "w", sign=False)
+    assert FixRecord.model_validate_json(path.read_text()).problem.model_revision == "abc@1"
+
+
+def test_check_registry_runs_the_fix_check_on_the_branch_scope(recorded, monkeypatch):
+    import openinterpretability.checks as checks
+
+    wiki, path = recorded
+    path.write_text("{}")
+    assert any("not a valid fix record" in p.message
+               for p in check_registry(wiki, legacy_audits_dir=wiki / "none").problems)  # fmt: skip
+    # On a branch, only the changed files count: here none.
+    monkeypatch.setattr(checks, "_branch_changes", lambda *a: [])
+    monkeypatch.setattr(checks, "_check_write_once", lambda *a: None)
+    monkeypatch.setattr(checks, "_check_new_signatures", lambda *a: None)
+    monkeypatch.setattr(checks, "allowed_signers_text", lambda *a: "")
+    monkeypatch.setattr(checks, "check_errata", lambda *a: None)
+    monkeypatch.setattr(checks, "check_takedowns", lambda *a: None)
+    report = check_registry(wiki, base_ref="HEAD", legacy_audits_dir=wiki / "none")
+    assert not any("fix record" in p.message for p in report.problems)
+
+
+def test_fix_record_refuses_a_family_with_no_train_failure(tmp_path):
+    plan, family = _plan(tmp_path)
+    family.write_text(json.dumps(FAMILY_ROWS[3]) + "\n")
+    result = _record(plan, family, tmp_path / "w")
+    assert result.exit_code == 1
+    assert "has no train failure" in result.output
+
+
+def test_evidence_ignores_other_models_and_takes_the_best_record(tmp_path):
+    wiki = tmp_path / "wiki"
+    when = datetime(2026, 12, 1, tzinfo=UTC)
+    _explanation(wiki, "p", 0.2, when)
+    other = ExplanationRecord(model_name="openai-community/gpt2", prompt="q", position=-1,
+                              answer="a", explained_share=0.1, blocked_share=0.0,
+                              prompt_coverage=0.9, random_coverage=0.0, units=[],
+                              package_version="0", written=when)  # fmt: skip
+    path = explanation_path(wiki, other)
+    path.parent.mkdir(parents=True)
+    path.write_text(other.model_dump_json())
+    got = evidence(wiki, MODEL, ["p", "q"])
+    assert [e.coverage for e in got] == [0.2, None]
+
+
+@pytest.fixture
+def recorded(tmp_path):
+    plan, family = _plan(tmp_path)
+    wiki = tmp_path / "wiki"
+    return wiki, write_fix(plan, family, MODEL, wiki, sign=False)
+
+
+def test_the_check_finds_a_record_at_the_wrong_path(recorded):
+    wiki, path = recorded
+    moved = path.with_name("20000101T000000Z.json")
+    path.rename(moved)
+    assert _problems(wiki) == [f"should be at {path}"]
+
+
+def test_the_check_rederives_the_choice(recorded):
+    wiki, path = recorded
+    _rewrite(path, **{"plan.chosen": "E", "chosen.setting": "E"})
+    assert _problems(wiki) == ["the points give the choice 'B-r1-mu1', not 'E'"]
+    _rewrite(path, **{"plan.chosen": "B-r1-mu1", "chosen.setting": "B-r1-mu1",
+                      "plan.knee": "B-r1-mu1"})  # fmt: skip
+    assert _problems(wiki) == ["the points give the knee 'E', not 'B-r1-mu1'"]
+    _rewrite(path, **{"plan.floor": 0.95, "plan.knee": "E"})
+    assert _problems(wiki) == ["the points give the choice 'E', not 'B-r1-mu1'"]
+    _rewrite(path, **{"plan.floor": 0.8, "plan.knee": "E", "plan.frontier": ["B-r1-mu1"]})
+    assert _problems(wiki) == ["the points give the frontier ['E', 'B-r1-mu1'], not ['B-r1-mu1']"]
+
+
+def test_the_check_needs_the_chosen_fix_to_match_the_plan(recorded):
+    wiki, path = recorded
+    _rewrite(path, **{"chosen.setting": "E"})
+    assert _problems(wiki) == ["the chosen fix is 'E', but the plan chose 'B-r1-mu1'"]
+
+
+def test_the_check_needs_the_patch_in_the_store(recorded):
+    wiki, path = recorded
+    _rewrite(path, **{"chosen.patch_id": "0" * 64})
+    (problem,) = _problems(wiki)
+    assert problem.startswith("its patch 000000000000 can't be read: no single patch")
+
+
+def test_a_fixed_record_needs_a_fixed_patch(recorded):
+    wiki, path = recorded
+    record = FixRecord.model_validate_json(path.read_text())
+    _rewrite(path, status="fixed")
+    assert _problems(wiki) == [f"it is fixed, but its patch {record.chosen.patch_id[:12]} is None"]
+    store = PatchStore(wiki, f"{MODEL}@any")
+    old = store.get(record.chosen.patch_id)
+    fixed = old.model_copy(update={"id": "", "evidence": {"verdict": "fixed"}}).sealed()
+    store.write(fixed, sign=False)
+    _rewrite(path, **{"chosen.patch_id": fixed.id})
+    assert _problems(wiki) == []
+
+
+def test_the_check_reports_a_bad_record_and_a_stray_file_and_skips_signatures(recorded):
+    wiki, path = recorded
+    path.with_name(path.name + ".sig").write_text("sig")
+    (path.parent / "0-notes.txt").write_text("x")  # sorts before the bad record
+    bad = path.with_name("19990101T000000Z.json")
+    bad.write_text("{}")
+    stray = "only fix records (.json) and signatures belong in fixes/"
+    assert _problems(wiki) == [stray, "not a valid fix record: Field required"]
+
+
+def test_the_check_reads_only_the_scope(recorded):
+    wiki, path = recorded
+    path.write_text("{}")
+    report = CheckReport()
+    check_fixes(wiki, report, scope=set())
+    assert report.problems == []
+    later = path.with_name("29990101T000000Z.json")
+    later.write_text("{}")
+    check_fixes(wiki, report, scope={later})
+    assert [p.path for p in report.problems] == [later]
+
+
+def test_a_wiki_with_no_fixes_has_no_problems(tmp_path):
+    assert _problems(tmp_path) == []
+
+
+def test_the_fix_id_comes_from_the_model_and_the_family(recorded):
+    _, path = recorded
+    record = FixRecord.model_validate_json(path.read_text())
+    assert record.id == fix_id(MODEL, record.problem.family_sha256) == path.parent.name

@@ -33,6 +33,10 @@ FUZZING_THRESHOLD = 0.20
 LABEL_THRESHOLD = 0.2
 # Held-in scan draft simulator cutoff (#9220): calibrated in docs/analyses/draft-simulator.md.
 SIMULATION_THRESHOLD = 0.45
+# What a draft claims for a text, and for the two sides of a pair (#9221): calibrated in
+# docs/analyses/disagreement-ranking.md.
+CLAIM_THRESHOLD = 0.65
+CHANGE_THRESHOLD = 0.25
 TIMEOUT_SECONDS = 45.0
 
 
@@ -325,18 +329,21 @@ def predict_labels(
     *,
     noun: str,
     model: str = MODEL,
+    agent: str = "reviewer",
     transport: Callable[[dict[str, Any], str], dict[str, Any]] | None = None,
 ) -> list[float]:
     """Ask Jev, from the hypothesis alone, how likely each text is to make the unit fire.
 
-    No activation is read. The answers only rank the reviewer's labels for its token check
-    (#9222). They never enter a gate, a verdict or a record.
+    No activation is read. The answers only rank: the reviewer's labels for its token check
+    (#9222), and the proposer's candidate texts (#9221). They never enter a gate, a verdict
+    or a record.
 
     Args:
         explanation: The hypothesis under review.
         texts: The probe texts, in probe order.
         noun: Unit noun shown in the prompt.
         model: TypeSafe model string starting with ``typesafe/``.
+        agent: The agent that the call's cost counts against.
         transport: Optional callable ``(payload, key) -> response`` for testing.
 
     Returns:
@@ -347,4 +354,4 @@ def predict_labels(
     """
     if not texts:
         return []
-    return ask(model, label_payload(model, explanation, texts, noun), "reviewer", transport)
+    return ask(model, label_payload(model, explanation, texts, noun), agent, transport)

@@ -1,17 +1,25 @@
 {
- "source": "media/transfer.svg",
- "sha256": "cd8517d9b171f9b82bd5d09fb05854e664474232a70c0ec4c91a418a763cdb92",
+ "source": "media/control.svg",
+ "sha256": "5df5267863cde185107131ddfd255631d4668c7305c8622fd590a09508e1e1b5",
  "files": [
   "social.mp4",
   "social.png"
  ],
  "figures": {
+  "control": {
+   "sha256": "5df5267863cde185107131ddfd255631d4668c7305c8622fd590a09508e1e1b5",
+   "files": [
+    "social-control.mp4",
+    "social-control.png"
+   ]
+  },
   "transfer": {
-   "sha256": "cd8517d9b171f9b82bd5d09fb05854e664474232a70c0ec4c91a418a763cdb92",
+   "sha256": "11c622caf34df163f12ba209cdfd1325b89f686384c42902ff79e0be2a0cbad9",
    "files": [
     "social-transfer.mp4",
     "social-transfer.png"
    ]
   }
- }
+ },
+ "x_url": "https://x.com/i/status/2132174694258471224"
 }

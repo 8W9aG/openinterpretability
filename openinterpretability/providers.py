@@ -36,6 +36,10 @@ class Provider:
     proxy_config: str = ""
     proxy_port: int = 0
     reported_model: str = ""
+    api: str = "anthropic"
+    max_tokens: int = 0
+    reasoning_effort: str = ""
+    check_effort: str = ""  # ``output_config.effort`` for the reviewer's token check (#12843)
     env: dict[str, str] = field(default_factory=dict)
 
     @property
@@ -204,6 +208,8 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
         provider: Provider profile supplying endpoint, model names, and credentials.
         base: Optional starting environment mapping. Defaults to ``os.environ``.
     """
+    if provider.api != "anthropic":
+        raise ValueError(f"{provider.name} answers plain API calls only, not Claude Code")
     env = dict(os.environ if base is None else base)
     secret = key(provider)
     if secret is None and provider.key_required:
@@ -212,13 +218,16 @@ def claude_env(provider: Provider, base: dict[str, str] | None = None) -> dict[s
             where += f" or the keychain entry {provider.key_keychain!r}"
         raise ValueError(f"no API key for {provider.name}: set {where}")
     small = provider.small_model or provider.model
+    # Set the model names for each profile, also for a profile with no endpoint. Without
+    # them, a subagent uses the model in its frontmatter, for example `sonnet`, and the
+    # record names a model that did not answer (#13183).
+    env["ANTHROPIC_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = provider.model
+    env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = small
+    env["CLAUDE_CODE_SUBAGENT_MODEL"] = small
     if provider.base_url:
         env["ANTHROPIC_BASE_URL"] = provider.base_url
-        env["ANTHROPIC_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_OPUS_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_SONNET_MODEL"] = provider.model
-        env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] = small
-        env["CLAUDE_CODE_SUBAGENT_MODEL"] = small
         # A LiteLLM proxy with no master key accepts any token. The proxy itself reads
         # the provider's key from key_env.
         env["ANTHROPIC_AUTH_TOKEN"] = "sk-local-proxy" if provider.proxy_config else secret

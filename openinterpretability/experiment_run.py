@@ -14,17 +14,20 @@ guesses a missing value.
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from openinterpretability import ask_mock_review
 from openinterpretability import experiment_loop as el
 from openinterpretability.agents import token_check
+from openinterpretability.ask_direct import direct_review
+from openinterpretability.ask_run_state import load_run, save_run
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
+from openinterpretability.lean_proposer import direct_answer
 
-TOKEN_CHECK_ROUNDS = 3  # the token check's rounds at most (choose-next-experiment, step 7)
+TOKEN_CHECK_ROUNDS = 1  # the token check's rounds at most: each costs about a review (#12827)
 MODEL_LINE = "model: "  # the line that `ask` prints
 # The placeholder that the model of each asked agent fills in.
 PLACEHOLDERS = {"neuron-proposer": ASKED_PROPOSER, "neuron-reviewer": ASKED_REVIEWER}
@@ -32,7 +35,6 @@ PLACEHOLDERS = {"neuron-proposer": ASKED_PROPOSER, "neuron-reviewer": ASKED_REVI
 ASK_ANSWERS = {"ev.prompt.md": "ev.hypothesis.json", "review.prompt.md": "review.probes.json"}
 # Command flags whose output file proves the step finished on `--resume` (#9215).
 OUTPUT_FLAGS = ("--evidence-out", "--emit-prompt", "--out")
-RUN_STATE = "run.json"  # saved steps and models inside the draw's exchange folder (#9215)
 ASK = "ask"
 CHECK_PROBES = "--check-probes"
 EMIT_PROMPT = "--emit-prompt"  # the `review` option that writes the reviewer's prompt
@@ -50,11 +52,15 @@ class Asks:
         proposer: The provider whose session answers the proposer prompt.
         reviewer: The provider whose session answers the reviewer prompts.
         judge: The model that scores the explanation, such as Jev.
+        mock: The provider of the mock reviewer, or "" for the proposer's (#9977).
+        session: Propose in a Claude Code session, not with plain calls (#10093).
     """
 
     proposer: str
     reviewer: str
     judge: str
+    mock: str = ""
+    session: bool = False
 
     def step_options(self) -> dict:
         """The keyword arguments of :func:`openinterpretability.draw_steps.steps` for asks.
@@ -107,6 +113,10 @@ class Runner:
         exchange_dir: The draw's exchange folder, for saving ``run.json`` so a stopped run
             can resume (#9215).
         resume: Skip commands whose output or answer file already exists (#9215).
+        mock: The mock review of the draft, which the submit command records (#9514).
+        direct: Answers a reviewer prompt with one API call (``ask_direct``, #9948), or
+            None to run a session for each agent.
+        mock_reviewer: The provider of the mock reviewer, or "" for the proposer's (#9977).
     """
 
     models: dict[str, str] = field(default_factory=dict)
@@ -115,6 +125,9 @@ class Runner:
     pre_review: tuple = ()
     exchange_dir: Path | None = None
     resume: bool = False
+    mock: ask_mock_review.MockReview = field(default_factory=ask_mock_review.MockReview)
+    direct: object = None
+    mock_reviewer: str = ""
     _steps: list[Step] = field(default_factory=list, repr=False)
 
     def start(self, steps: list[Step]) -> None:
@@ -139,12 +152,19 @@ class Runner:
             >>> ran
             ['git push']
         """
+        if step.title.startswith(ask_mock_review.TITLE):
+            self.mock = ask_mock_review.review_draft(
+                step, self.command, self.sh, self._session, el.say, self.resume, self.mock_reviewer
+            )
+            return
         probes = _checked_probes(step)
         if probes is None:
             for command in step.commands:
                 self.run_command(command)
             return
-        for _ in range(TOKEN_CHECK_ROUNDS):
+        for again in range(TOKEN_CHECK_ROUNDS):
+            if again:
+                el.say("the reviewer changed its probes: check them again")
             before = _digest(probes)
             for command in step.commands:
                 self.run_command(command)
@@ -154,7 +174,6 @@ class Runner:
                     return
             if _digest(probes) == before:
                 return
-            el.say("the reviewer changed its probes: check them again")
 
     def run_command(self, command: str) -> None:
         """Fill in the known models, then run ``command``, or skip a ``usage`` command.
@@ -193,6 +212,8 @@ class Runner:
             return
         if sub == ["review"] and EMIT_PROMPT in args:
             self.check_draft(args)
+        if sub == ["audit"] and "--hypothesis" in args:
+            command += self.mock.submit_options()
         self.command(command)
 
     def check_draft(self, args: list[str]) -> None:
@@ -233,15 +254,29 @@ class Runner:
             self._recover_model(agent, args)
             el.say(f"resume: keeping existing {answer}")
             return
-        out = self.sh(args)
-        models = [line.removeprefix(MODEL_LINE).strip() for line in out.splitlines()
-                  if line.startswith(MODEL_LINE)]  # fmt: skip
-        if not models:
-            raise el.LoopError(f"`ask --agent {agent}` printed no model")
+        model = self._session(args)
         if agent in PLACEHOLDERS:
-            self.models[PLACEHOLDERS[agent]] = models[-1]
+            self.models[PLACEHOLDERS[agent]] = model
             if self.exchange_dir is not None and self._steps:
                 save_run(self.exchange_dir, self._steps, self.models)
+
+    def _session(self, args: list[str]) -> str:
+        """Run one ``ask`` session and return the model that it printed.
+
+        Args:
+            args: The ``ask`` command's arguments.
+
+        Raises:
+            el.LoopError: ``ask`` failed or printed no model.
+        """
+        if self.direct is not None and (model := self.direct(args)) is not None:
+            return model
+        models = [line.removeprefix(MODEL_LINE).strip() for line in self.sh(args).splitlines()
+                  if line.startswith(MODEL_LINE)]  # fmt: skip
+        if not models:
+            agent = args[args.index("--agent") + 1]
+            raise el.LoopError(f"`ask --agent {agent}` printed no model")
+        return models[-1]
 
     def _recover_model(self, agent: str, args: list[str]) -> None:
         """Fill ``agent``'s placeholder from ``--provider`` when resuming a finished ``ask``.
@@ -290,7 +325,10 @@ def runner(options: el.Options, exchange_dir: Path | None = None):
         >>> runner(el.Options("a/p", "b/r")) is None
         True
     """
-    return None if options.asks is None else Runner(exchange_dir=exchange_dir)
+    if options.asks is None:
+        return None
+    direct = direct_review if options.asks.session else direct_answer
+    return Runner(exchange_dir=exchange_dir, direct=direct, mock_reviewer=options.asks.mock)
 
 
 def draw_work(options: el.Options, plan) -> tuple[list[Step], Runner | None]:
@@ -404,51 +442,6 @@ def _ask_answer(args: list[str]) -> Path | None:
     return prompt.with_name(name) if name else None
 
 
-def save_run(exchange_dir: Path, steps: list[Step], models: dict[str, str]) -> Path:
-    """Write ``steps`` and known ``models`` to ``run.json`` inside ``exchange_dir`` (#9215).
-
-    Args:
-        exchange_dir: The draw's exchange directory.
-        steps: The draw's work steps.
-        models: Placeholders mapped to discovered model IDs.
-
-    Returns:
-        Path to the written ``run.json`` file.
-    """
-    exchange_dir.mkdir(parents=True, exist_ok=True)
-    path = exchange_dir / RUN_STATE
-    payload = {
-        "steps": [{"title": s.title, "commands": s.commands, "note": s.note} for s in steps],
-        "models": dict(models),
-    }
-    path.write_text(json.dumps(payload, indent=2) + "\n")
-    return path
-
-
-def load_run(exchange_dir: Path) -> tuple[list[Step], dict[str, str]]:
-    """Read saved steps and discovered models from ``exchange_dir / run.json`` (#9215).
-
-    Args:
-        exchange_dir: The stopped draw's exchange directory.
-
-    Returns:
-        ``(steps, models)`` from ``run.json``.
-
-    Raises:
-        el.LoopError: ``run.json`` is missing or invalid.
-    """
-    path = exchange_dir / RUN_STATE
-    if not path.is_file():
-        raise el.LoopError(f"no {RUN_STATE} in {exchange_dir}: nothing to resume")
-    try:
-        raw = json.loads(path.read_text())
-        steps = [Step(s["title"], list(s["commands"]), s.get("note", "")) for s in raw["steps"]]
-        models = dict(raw.get("models", {}))
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise el.LoopError(f"cannot read {path}: {exc}") from exc
-    return steps, models
-
-
 def resume_run(exchange_dir: Path, runner_obj: Runner | None = None) -> None:
     """Resume a stopped ``--ask`` run from ``exchange_dir`` without resetting (#9215).
 
@@ -457,7 +450,9 @@ def resume_run(exchange_dir: Path, runner_obj: Runner | None = None) -> None:
         runner_obj: Optional :class:`Runner` (tests pass one with fakes).
     """
     steps, models = load_run(exchange_dir)
-    run = runner_obj or Runner(models=models, exchange_dir=exchange_dir, resume=True)
+    run = runner_obj or Runner(
+        models=models, exchange_dir=exchange_dir, resume=True, direct=direct_answer
+    )
     if runner_obj is not None:
         run.models.update(models)
         run.resume = True

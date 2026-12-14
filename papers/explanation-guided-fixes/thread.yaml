@@ -1,0 +1,22 @@
+# The paper's X thread (labinacan/social/thread.py, #5833). Each blurb gives
+# numbers from the paper only. {link} is the paper's URL.
+- section: Introduction
+  text: >-
+    Pythia-70m answers "A spider has eight legs and a tricycle has three" with " legs". An
+    explanation says where the error comes from. Is that the best place to fix it? {link}
+- section: Which site fixes the most failures for the least change?
+  text: >-
+    We fitted 47 fix settings. At the explanation's MLP layers, the best fix corrects 0.88 of
+    unseen failures. At every MLP, 0.91, for less change to ordinary text. Random heads reach
+    0.84.
+  media: [frontier]
+- section: What does each fix break?
+  text: >-
+    On 817 explained neuron poles, each fix breaks about as many as a random change at its
+    sites. A placebo that learns the wrong answers breaks as many. The traffic map, made before any
+    fix, ranks the seven fixes by what they break (Spearman ρ = 0.86).
+  media: [reports]
+- section: Conclusion
+  text: >-
+    So far, the explanation did not choose a better site, as Hase et al. (2023) found for
+    causal tracing. But the traffic map foresaw what each site breaks. {link}

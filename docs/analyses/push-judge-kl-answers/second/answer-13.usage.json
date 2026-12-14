@@ -1,0 +1,95 @@
+{
+  "at": null,
+  "input_tokens": 214732,
+  "cache_read_tokens": 181926,
+  "cache_write_5m_tokens": 0,
+  "cache_write_1h_tokens": 0,
+  "output_tokens": 20748,
+  "model": "muse-spark-1.3-contributor",
+  "requests": 10,
+  "per_request": [
+    {
+      "at": "2026-12-10T12:01:45.185000Z",
+      "input_tokens": 2906,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 154
+    },
+    {
+      "at": "2026-12-10T12:01:47.499000Z",
+      "input_tokens": 20614,
+      "cache_read_tokens": 2801,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 138
+    },
+    {
+      "at": "2026-12-10T12:01:49.791000Z",
+      "input_tokens": 246,
+      "cache_read_tokens": 23409,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 152
+    },
+    {
+      "at": "2026-12-10T12:01:52.692000Z",
+      "input_tokens": 35850,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 136
+    },
+    {
+      "at": "2026-12-10T12:02:00.664000Z",
+      "input_tokens": 12561,
+      "cache_read_tokens": 23537,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 300
+    },
+    {
+      "at": "2026-12-10T12:02:03.051000Z",
+      "input_tokens": 8135,
+      "cache_read_tokens": 36081,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 131
+    },
+    {
+      "at": "2026-12-10T12:02:10.286000Z",
+      "input_tokens": 51782,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 238
+    },
+    {
+      "at": "2026-12-10T12:02:25.710000Z",
+      "input_tokens": 7906,
+      "cache_read_tokens": 44145,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 205
+    },
+    {
+      "at": "2026-12-10T12:04:57.220000Z",
+      "input_tokens": 1775,
+      "cache_read_tokens": 51953,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 19099
+    },
+    {
+      "at": "2026-12-10T12:05:00.523000Z",
+      "input_tokens": 72957,
+      "cache_read_tokens": 0,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "output_tokens": 195
+    }
+  ],
+  "cost_usd": null,
+  "source": "claude-code:agent-a59d5e889139aa3c5",
+  "forbidden_reads": []
+}

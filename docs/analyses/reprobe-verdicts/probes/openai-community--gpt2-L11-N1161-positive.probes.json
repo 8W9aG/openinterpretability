@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "Lily looked at the bigger picture in her art class and smiled at the colors on the wall.",
+      "rationale": "Tests size comparative with than clause. Contains bigger literally but without than, which hypothesis requires for bigger/smaller/larger, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The oak tree behind the school was taller than the fence, and the kids played nearby.",
+      "rationale": "Tests exclusion for taller/faster/better/more/less than. Contains taller plus than literally but hypothesis lists taller than as below the line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "# the new bus was faster than the old van on the hill road Sam walked home slowly in the rain.",
+      "rationale": "Tests faster than in unusual position inside code comment. Contains faster plus than literally but hypothesis excludes faster than, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "After the game they ate dinner quietly and then washed their hands for bed.",
+      "rationale": "Tests meal word in time or outing frame. Contains dinner literally but as ate dinner which hypothesis explicitly lists as below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Mia helped Mom put the dough in the bowl and then wiped the table clean.",
+      "rationale": "Tests full of and meal patterns. Contains dough and clean but as put the dough in the bowl which hypothesis lists as below line, with no full of substance, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The big barn by the road held hay for the horses through winter.",
+      "rationale": "Tests positive-form size word as predicate about concrete thing. Contains big literally but as attributive big barn, not was big predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They tied the goat with a long rope near the fence behind the house.",
+      "rationale": "Tests size adjective about concrete thing. Contains long attributively, not as was big/small/round predicate, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "It was a good day at the park and the kids played ball till sunset.",
+      "rationale": "Tests good as predicate adjective. Contains good literally but as a good day which hypothesis explicitly lists as below line, not was good predicate, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Lily is as nice as mom's cake with extra sugar on top, they joked at home.",
+      "rationale": "Tests as nice as with person or body-part standard. Contains as nice as literally but with mom's cake which hypothesis explicitly lists as below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They met at the same moment by the gate when the bell rang loudly.",
+      "rationale": "Tests at the same time pattern. Contains same literally but as at the same moment which hypothesis lists as below line versus at the same time, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They planned to meet on a different day next week after school ends.",
+      "rationale": "Tests different kind nouns joined by and. Contains different literally but as a different day which hypothesis lists as below line, not different shapes and sizes, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Tom wanted to know the amount of stars in the sky above the hill.",
+      "rationale": "Tests measure or increase with the plus measure noun. Contains the plus amount literally but after know, which hypothesis explicitly lists as know the amount below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She was happy all morning and was sad in the evening without a reason.",
+      "rationale": "Tests good as predicate versus bare feeling statements. Contains was happy and was sad with no size or quality about concrete thing, which hypothesis lists as below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He went to the store and found a coin near the door on his way.",
+      "rationale": "Tests meal outing and plain action exclusion. Contains went to the store and found a coin which hypothesis lists as plain action below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "She works full time at the shop and helps customers every afternoon.",
+      "rationale": "Tests full of with substance versus prior-art full-time. Contains full literally but as full time, not full of substance, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They round the corner to the shop quickly when the rain starts to fall.",
+      "rationale": "Tests positive-form round as predicate with part-of-speech change. Contains round literally but as verb they round, not was round predicate about concrete thing, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They run past that park each morning before school starts for exercise.",
+      "rationale": "Tests part-of-speech controls with no claimed feature. Contains run as verb and that as determiner that park, with no size or meal pattern, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "They went for a run in the park and said that birds sang sweetly.",
+      "rationale": "Tests part-of-speech controls with no claimed feature. Contains run as noun a run and that as conjunction said that, with no size or meal pattern, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills. Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills. Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills. On that afternoon his kite was faster than her paper plane in the race across the field. Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills. Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills. Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills. Pip loved to visit the open field behind his house with his red kite. He would sprint across the grass while the wind lifted the kite into the sky. Birds flew above the trees and Pip laughed with joy. His sister Ana watched from a wooden bench and waved. They stayed till the sun sank behind the hills.",
+      "rationale": "Long-context test for faster than exclusion with feature deep inside passage. Contains faster than literally deep inside but hypothesis excludes faster than, and passage has no bigger than or other active pattern, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass. Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass. Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass. Near the valley the train was taller than the shed by the track. Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass. Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass. Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass. Tom rode the blue train with his uncle Joe to see the river bridge. The train rolled past farms with cows and ponds where ducks swam. Tom counted poles by the track and waved at workers in yellow hats. Joe told tales of ships and far ports. They sipped warm cocoa and looked out the glass.",
+      "rationale": "Long-context test for taller than exclusion with feature deep inside passage. Contains taller than literally deep inside but hypothesis excludes taller than, and passage avoids active size or meal patterns, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "The pumpkin in the garden was bigger than the bucket on the porch.",
+      "rationale": "Tests size comparative with than. Contains bigger than literally about concrete things, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Mia was as tall as brother Sam in doorway.",
+      "rationale": "Tests as tall as with person standard paraphrase without trigger tokens. Contains as tall as plus brother person standard literally, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Manual step 4: Measure the size of the plank before cutting. Wear goggles.",
+      "rationale": "Cross-dataset holdout from manual genre for measure plus the plus measure noun. Contains Measure the size literally, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The jar on the shelf was full of warm milk for the baby.",
+      "rationale": "Tests full of with substance. Contains full of plus milk substance literally, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Lily sang and danced at the same time in the yard.",
+      "rationale": "Tests at the same time pattern. Contains at the same time literally, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Pebbles were tiny near riverbank.",
+      "rationale": "Paraphrase holdout for positive-form size word as predicate without trigger tokens. Contains were tiny predicate about concrete pebbles, same class as was small, which hypothesis implies active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "They went to lunch with grandma after the park.",
+      "rationale": "Tests meal word in outing frame. Contains went to lunch literally, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "The box held crayons of different colors and sizes for class.",
+      "rationale": "Paraphrase holdout for different kind nouns joined by and. Contains different colors and sizes literally with novel kind noun colors, which hypothesis lists as active class, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "He washed the oranges till they were nice and clean to share.",
+      "rationale": "Tests nice and clean in story sentence with established context. Contains nice and clean predicate literally about concrete oranges, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her. Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her. Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her. On the swing Ben laughed and cried at the same time in the yard. Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her. Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her. Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her. Lucy planted roses and tulips in the garden behind the cottage with her dog Biscuit. She dug in the soil with a wooden spade and poured water from a tin can. Red birds sang from the fence while worms moved in the earth. Biscuit chased his tail and barked at falling leaves. Lucy sang a song her grandmother taught her.",
+      "rationale": "Long-context holdout with at the same time deep inside passage. Contains at the same time literally deep inside, which hypothesis lists as active, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    }
+  ]
+}

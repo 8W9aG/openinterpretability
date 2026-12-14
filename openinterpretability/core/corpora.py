@@ -11,6 +11,12 @@ from pydantic import Field
 
 from openinterpretability.core.strict import StrictModel
 
+# Dataset commits that the Hub no longer serves. A corpus that pins one cannot be rebuilt, so
+# a follow-up that must read the record's own corpus cannot run (#9016, #9285).
+GONE_REVISIONS = frozenset(
+    {("monology/pile-uncopyrighted", "5b57f8d280dd610b5ae1e18fd3724fdcb2a5407d")}
+)
+
 
 class CorpusSource(StrictModel):
     """Where a scan corpus came from.
@@ -91,6 +97,20 @@ class CorpusSource(StrictModel):
         description="ISO week (YYYY-Www) of the shared weekly corpus, when built with --weekly; "
         "None for ad-hoc or pre-#8209 corpora.",
     )
+
+    def rebuildable(self) -> bool:
+        """Return False if this sample or one of its components pins a gone dataset commit.
+
+        Returns:
+            True when no part pins a commit in :data:`GONE_REVISIONS`.
+
+        >>> part = dict(files="x", documents=1, seed=1, max_chars=1, sha256="0" * 64)
+        >>> CorpusSource(dataset="a/b", revision="c0ffee", **part).rebuildable()
+        True
+        """
+        if (self.dataset, self.revision) in GONE_REVISIONS:
+            return False
+        return all(part.rebuildable() for part in self.components or [])
 
     def __str__(self) -> str:
         how = f"{self.documents} docs, seed {self.seed}"

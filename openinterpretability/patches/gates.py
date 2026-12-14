@@ -23,6 +23,7 @@ output, a value in [0, 1] for each position. ``params``:
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -155,8 +156,27 @@ class Gates:
 
     def __init__(self, gates: dict[str, dict], load: Load):
         self.gates, self.load = gates, load
-        self.values: dict[str, torch.Tensor] = {}
-        self.cache: dict[str, torch.Tensor] = {}
+        self._pass = threading.local()  # one forward pass per thread (#10165)
+
+    def _own(self, name: str) -> dict[str, torch.Tensor]:
+        """The calling thread's dict ``name``, empty at the thread's first use.
+
+        Args:
+            name: ``values`` or ``cache``.
+        """
+        if not hasattr(self._pass, name):
+            setattr(self._pass, name, {})
+        return getattr(self._pass, name)
+
+    @property
+    def values(self) -> dict[str, torch.Tensor]:
+        """The hook point tensors that the calling thread's pass recorded."""
+        return self._own("values")
+
+    @property
+    def cache(self) -> dict[str, torch.Tensor]:
+        """The gate outputs of the calling thread's pass, by ref."""
+        return self._own("cache")
 
     def reset(self) -> None:
         """Forget the last forward pass."""

@@ -105,6 +105,26 @@ def test_an_item_that_fails_raises_in_the_caller(runners):
     assert _two_passes(streamed, TEXTS[0]) == _two_passes(runners[0], TEXTS[0])
 
 
+def test_a_layer_read_that_fails_raises_in_the_caller_and_does_not_hang(runners, monkeypatch):
+    # A read of a streamed layer can raise, for example a CUDA out-of-memory error on a
+    # full GPU. The other passes must not wait for that layer forever (#13295).
+    whole, streamed = runners
+    real = memory.OpenCheckpoint.__getitem__
+    reads = [0]
+
+    def failing(self, key):
+        reads[0] += 1
+        if reads[0] == 5:
+            raise RuntimeError("CUDA out of memory")
+        return real(self, key)
+
+    monkeypatch.setattr(memory.OpenCheckpoint, "__getitem__", failing)
+    with pytest.raises(RuntimeError, match="out of memory"):
+        _bounded(lambda: map_layer_major(streamed, lambda t: _two_passes(streamed, t), TEXTS))
+    # No layer stays loaded: the model streams pass by pass again, with the same result.
+    assert _two_passes(streamed, TEXTS[0]) == _two_passes(whole, TEXTS[0])
+
+
 def test_a_loop_inside_a_running_one_runs_in_order(runners):
     _, streamed = runners
 
@@ -133,3 +153,49 @@ def test_rescoring_a_streamed_scan_reads_each_layer_once(runners, monkeypatch):
     got = _bounded(lambda: scan_backend._measure(streamed, 1, 7, "positive")(texts))
     assert got == want
     assert streamed.layer_loads <= streamed.n_layers  # one sweep for all three passes
+
+
+def _patch_ops():
+    """A bias edit, gated added neurons and an added layer that reads another hook point.
+
+    Each one hands a tensor from one hook to a later hook of the same pass (#10165).
+    """
+    from openinterpretability.patches.schema import Op, ref
+    from openinterpretability.patches.tensors import put_tensor
+
+    torch.manual_seed(7)
+    d, t = 32, lambda *shape: put_tensor(torch.randn(*shape))
+    gate = {"function": {"kind": "linear_probe", "input": "blocks.0.hook_resid_post",
+                         "w": t(d), "b": 0.0}, "output": "soft"}  # fmt: skip
+    ops = [
+        Op(op_id="g", type="gate", params=gate),
+        Op(op_id="b", type="dense_add", targets=["blocks.1.mlp.b_out"], params={"delta": t(d)}),
+        Op(op_id="n", type="add_neurons", targets=["blocks.1.mlp.hook_out"], gate="g",
+           params={"W_in": t(4, d), "W_out": t(d, 4)}),
+        Op(op_id="l", type="add_layer", targets=["blocks.1.hook_resid_post"],
+           params={"W1": t(8, d), "W2": t(d, 8), "input": "blocks.0.hook_resid_post"}),
+    ]  # fmt: skip
+    return [(ref("p", op.op_id), op) for op in ops]
+
+
+def test_a_patch_on_a_streamed_model_reads_as_on_the_whole_model(runners, tmp_path, monkeypatch):
+    from openinterpretability.patches.apply import applied
+
+    monkeypatch.setenv("OPENINTERPRETABILITY_EVIDENCE_DIR", str(tmp_path / "evidence"))
+    whole, streamed = runners
+    ops = _patch_ops()
+    same = [f"word {c} abcabc" for c in "abcdef"]  # texts of the same length
+    texts = same + TEXTS  # and texts of different lengths
+
+    def read(runner, text):
+        return runner.run_with_interventions([text], None).double()
+
+    with applied(whole.model, ops):
+        expected = [read(whole, text) for text in texts]
+    base = [read(whole, text) for text in texts]
+    with applied(streamed.model, ops):
+        got = _bounded(lambda: map_layer_major(streamed, lambda t: read(streamed, t), texts))
+    assert streamed.layer_loads <= streamed.n_layers  # the passes ran at once
+    for want, have, unpatched in zip(expected, got, base, strict=True):
+        assert not torch.allclose(want, unpatched)  # the patch acts on each text
+        assert torch.equal(have, want)

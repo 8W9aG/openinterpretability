@@ -1,0 +1,28 @@
+{
+ "source": "media/nulls.svg",
+ "sha256": "4c3b38c588e60734e67fe4bd77127ab0e9b077c0995e2e7d2ac4c9f3deaef790",
+ "files": [
+  "social.png"
+ ],
+ "figures": {
+  "layers": {
+   "sha256": "750aee9f5a13dd4bc2f9fc7d42dc1e7f594ea1f3dc472d0fa9798805b9fcdf12",
+   "files": [
+    "social-layers.png"
+   ]
+  },
+  "nulls": {
+   "sha256": "4c3b38c588e60734e67fe4bd77127ab0e9b077c0995e2e7d2ac4c9f3deaef790",
+   "files": [
+    "social-nulls.png"
+   ]
+  },
+  "pair": {
+   "sha256": "0385ee1c3c172cc6ff8254d4b55615b27a21ab195c42ad0b5732cfa90dab87bd",
+   "files": [
+    "social-pair.mp4",
+    "social-pair.png"
+   ]
+  }
+ }
+}

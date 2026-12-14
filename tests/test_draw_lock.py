@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from click.testing import CliRunner
 
-from openinterpretability import cli_registry, planner_claims, priorities
+from openinterpretability import cli_registry, draw_steps, planner_claims, priorities
 from openinterpretability import experiment_loop as el
 from openinterpretability.cli import cli
 from openinterpretability.draw_steps import _claim
@@ -109,9 +109,22 @@ def test_a_draw_whose_lock_is_held_takes_the_next_unit():
     )
 
 
-def test_the_claim_step_of_a_locked_draw_removes_the_lock():
+class _FrozenClock:
+    """Stand-in for `datetime` in `draw_steps` whose `now` always returns `NOW`."""
+
+    @staticmethod
+    def now(tz=None):
+        """Return `NOW` in the time zone `tz`."""
+        return NOW.astimezone(tz)
+
+
+def test_the_claim_step_of_a_locked_draw_removes_the_lock(monkeypatch):
+    # The branch name ends with the time to the second (#6519). Freeze the clock, so that both
+    # calls build the same name when a second boundary falls between them (#13102).
+    monkeypatch.setattr(draw_steps, "datetime", _FrozenClock)
     c = Candidate(kind="revise", model="m", weight=1.0, rationale="", commands=[])
     plain = _claim(c, KEY, 1, known=True).commands
+    assert f"git switch -c experiment/{KEY}-revise-1203120000" in plain
     assert not any("unlock" in command for command in plain)
     locked = _claim(Candidate(**{**c.__dict__, "locked": True}), KEY, 1, known=True).commands
     assert locked == [*plain, f"uv run open-interpretability priorities unlock {KEY}"]
@@ -142,7 +155,7 @@ def test_next_locks_only_a_draw_that_will_claim(monkeypatch, options, locks):
     monkeypatch.setattr(planner_claims, "unit_claims", lambda: [])
     monkeypatch.setattr(cli_registry, "_refuse_while_paused", lambda: None)
     CliRunner().invoke(cli, ["next", *options])
-    assert seen["lock"] is (planner_claims.take_lock if locks else None)
+    assert seen["lock"] is (planner_claims.lock_unclaimed if locks else None)
 
 
 def test_the_loop_draws_with_the_lock(monkeypatch):
@@ -155,4 +168,44 @@ def test_the_loop_draws_with_the_lock(monkeypatch):
     monkeypatch.setattr(el, "reset", lambda: None)
     with pytest.raises(el.LoopError):
         el.iteration(el.Options("api/p", "api/r"), None, lambda: [])
-    assert seen[-1] == {"lock": take_lock}
+    assert seen[-1] == {"lock": planner_claims.lock_unclaimed}
+
+
+@pytest.mark.parametrize(
+    ("free", "claims", "got", "released"),
+    [
+        (True, [], True, []),
+        (True, [f"experiment: {KEY} (explore)"], False, [KEY]),  # claimed since the first read
+        (True, ["experiment: another-unit"], True, []),
+        (False, [], False, []),  # another draw's lock is not ours to release
+    ],
+)
+def test_the_claims_are_read_again_under_the_lock(monkeypatch, free, claims, got, released):
+    steps, gone = [], []
+    monkeypatch.setattr(
+        planner_claims, "take_lock", lambda key: steps.append(("lock", key)) or free
+    )
+    monkeypatch.setattr(planner_claims, "unit_claims", lambda: steps.append("claims") or claims)
+    monkeypatch.setattr(planner_claims, "release_lock", gone.append)
+    assert planner_claims.lock_unclaimed(KEY) is got
+    assert steps == [("lock", KEY), *(["claims"] if free else [])] and gone == released
+
+
+def test_an_iteration_runs_the_work_with_the_draws_own_runner(monkeypatch):
+    from openinterpretability import experiment_run
+
+    choice = SimpleNamespace(kind="explore", model="m/a")
+    runner, seen = object(), []
+    claim = SimpleNamespace(commands=[])
+    monkeypatch.setattr(el, "reset", lambda: None)
+    monkeypatch.setattr(el, "draw", lambda *a, **k: SimpleNamespace(choice=choice, seed=1))
+    monkeypatch.setattr(el, "draw_slug", lambda c: "m--a/L0/N1-positive")
+    work = ([claim, "work", "post"], runner)
+    monkeypatch.setattr(experiment_run, "draw_work", lambda options, plan: work)
+    monkeypatch.setattr(el, "pr_url", lambda: "url")
+    monkeypatch.setattr(el, "run_work", lambda *a, **_k: seen.append(a) or "VERIFIED")
+    monkeypatch.setattr(el, "land", lambda url: False)
+    options = el.Options("a/p", "b/r", until_verified=False)
+    monkeypatch.setattr(options.pending, "keep", lambda: [])  # it needs origin/main in the checkout
+    el.iteration(options, None, None)
+    assert seen == [(["work"], "explore", "m--a-L0-N1-positive", runner)]

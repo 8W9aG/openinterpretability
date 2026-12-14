@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from openinterpretability.ask_mock_review import mock_step
 from openinterpretability.draw_review import ASKED_PROPOSER, NO_OTHERS, Others, Step
 from openinterpretability.mock_review import (
     MAX_MOCK_REVIEW_ROUNDS,
@@ -252,11 +253,13 @@ def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> 
         if provider
         else _agent("neuron-proposer", prompt, f"{out}/ev.hypothesis.json")
     )
-    mock = [] if provider or c.kind == "sister" else [_mock_review(out)]
+    mock = []
+    if c.kind != "sister":
+        mock = [mock_step(out, provider) if provider else _mock_review(out)]
     submit_note = (
         "If the mock reviewer ran, add --mock-probes <path> (repeat per round) and "
         "--mock-reviewer-model external/<mock reviewer model ID> so provenance.costs records it."
-        if mock
+        if mock and not provider  # the runner of `ask` steps adds them (#9514)
         else ""
     )
     return [
@@ -268,7 +271,7 @@ def _scan(c, out, corpus, proposer, submission, provider: str | None = None) -> 
 
 
 def _ask(agent: str, prompt: str, provider: str) -> Step:
-    """``agent`` answers ``prompt`` in its own Claude Code session under ``provider`` (#9215).
+    """``agent`` answers ``prompt`` under ``provider``, with plain API calls or a session (#9215).
 
     Args:
         agent: The agent in ``.claude/agents/``.
@@ -280,7 +283,8 @@ def _ask(agent: str, prompt: str, provider: str) -> Step:
     """
     command = f"uv run open-interpretability ask --provider {provider} --agent {agent} {prompt}"
     return Step(
-        f"Have {provider} answer as `{agent}`: its own Claude Code session answers {prompt}",
+        f"Have {provider} answer as `{agent}`: `ask` answers {prompt}, with plain API calls or "
+        "a Claude Code session",
         [command],
         "It prints `model: external/<id>`. Record that model as the proposer.",
     )

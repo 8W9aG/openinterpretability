@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
+import threading
 from types import SimpleNamespace
 
 import pytest
 import torch
 from torch import nn
 
-from openinterpretability.patches.graph import Graph, hook_point, on_input, on_output, parse
+from openinterpretability.patches.graph import (
+    Graph,
+    PassStack,
+    hook_point,
+    on_input,
+    on_output,
+    parse,
+)
 from openinterpretability.patches.schema import PatchError
 
 
@@ -72,3 +80,24 @@ def test_an_input_hook_reads_and_replaces_hidden_states_passed_by_keyword():
     out, _ = module(hidden_states=torch.ones(2))
     handle.remove()
     assert torch.equal(out, torch.full((2,), 5.0))
+
+
+def _in_thread(fn):
+    out = []
+    worker = threading.Thread(target=lambda: out.append(fn()))
+    worker.start()
+    worker.join()
+    return out[0]
+
+
+def test_a_pass_stack_gives_each_thread_only_what_it_pushed():
+    stack, a, b = PassStack(), torch.zeros(1), torch.ones(2)
+    assert len(stack) == 0 and not stack
+    stack.push(a)
+    stack.push(b)
+    assert len(stack) == 2
+    assert _in_thread(lambda: len(stack)) == 0  # another thread starts empty
+    assert _in_thread(lambda: (stack.push(b), stack.pop())[1]) is b
+    assert len(stack) == 2  # and leaves this thread's stack as it was
+    assert stack.pop() is b and stack.pop() is a
+    assert len(stack) == 0

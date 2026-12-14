@@ -304,6 +304,7 @@ def patch_heads(
     effect: Effect,
     positions: Positions = "all",
     freeze_downstream: bool = False,
+    direct_effect: bool = False,
     batch_size: int = 8,
 ) -> list[float]:
     """``effect`` of patching each head's output, one at a time, from source into target.
@@ -320,18 +321,20 @@ def patch_heads(
         effect: Callable scoring patched logits against clean target logits.
         positions: Token positions to patch, either ``"all"`` or ``"last"``.
         freeze_downstream: Whether to freeze later MLP outputs to prevent self-repair.
+        direct_effect: Whether to also freeze later attention outputs, this layer's MLP
+            output and the final norm's scale, so that only the direct effect is measured.
         batch_size: Maximum heads patched per forward batch.
     """
+    from openinterpretability.harness.downstream import target_pass
     from openinterpretability.harness.memory import stream_rows
-    from openinterpretability.harness.patcher import ActivationPatcher
 
     d = runner.head_dim(layer)
     z_src = runner.head_outputs(source, layer).flatten(-2)  # [1, seq, n_heads * d]
     target_enc = runner.encode(target)
-    downstream = list(range(layer + 1, runner.n_layers)) if freeze_downstream else []
-    target_logits, _, downstream_out = ActivationPatcher(runner)._target_pass(
-        target_enc, downstream
-    )
+    target_logits, _, held = target_pass(
+        runner, target_enc, layer,
+        freeze_downstream=freeze_downstream, direct_effect=direct_effect, after_attention=True,
+    )  # fmt: skip
     if z_src.shape[0] != 1 or target_logits.shape[0] != 1:
         raise ValueError("patch_heads takes one source and one target prompt")
     if positions == "all" and z_src.shape[1] != target_logits.shape[1]:
@@ -345,8 +348,7 @@ def patch_heads(
         batch = {k: v.repeat(len(chunk), *[1] * (v.dim() - 1)) for k, v in target_enc.items()}
         inject = _head_patch_hook(z_src, chunk, d, span)
         n = len(chunk)
-        frozen = {i: _repeat(cached, n) for i, cached in downstream_out.items()}
-        patched = runner.run_with_interventions(batch, None, frozen, {layer: inject})
+        patched = held.run(runner, batch, head_interventions={layer: inject})
         effects += [effect(patched[row : row + 1], target_logits) for row in range(n)]
     return effects
 
@@ -376,14 +378,3 @@ def _head_patch_hook(z_src: torch.Tensor, chunk: list[int], d: int, span: slice)
         return z
 
     return inject
-
-
-def _repeat(cached: torch.Tensor, n: int):
-    """An output intervention returning ``cached`` for each of ``n`` batch rows.
-
-    Args:
-        cached: Clean downstream MLP output tensor for one prompt.
-        n: Number of batch rows to broadcast ``cached`` across.
-    """
-    value = cached.repeat(n, 1, 1)
-    return lambda _out: value

@@ -11,10 +11,13 @@ from openinterpretability.agents.proposer_line import (
     WEAK_BAND_TOP,
     WEAK_SNIPPETS,
     format_activation_line,
+    format_near_misses,
     weak_band_tokens,
     weak_snippet,
 )
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
+from openinterpretability.core.examples import NearMiss, NearMisses
+from openinterpretability.core.fence import fence
 from openinterpretability.core.schemas import (
     ActivatingExample,
     Histogram,
@@ -185,6 +188,49 @@ def test_the_proposal_prompt_and_propose_pass_the_sample_on(monkeypatch):
     with pytest.raises(RuntimeError, match="stop"):
         agent.propose(ident, examples, weak_sample=sample)
     assert "[[ dog]]" in seen["prompt"]
+
+
+BOUNDARY = (
+    "The unit's boundary is between these lists. The hypothesis must call the inactive "
+    "windows inactive and the weakly active windows active.\n\n"
+)
+
+
+def _near(tokens: list[str], peak: int, strength: float) -> NearMiss:
+    return NearMiss(example=_sampled(tokens, peak, strength), similarity=0.5)
+
+
+def test_the_near_miss_lists_show_whole_windows_and_mark_only_the_weak_peaks():
+    top = [_example(["b"], [SCALE / 2]), _example(["a"], [SCALE])]  # the largest sets the max
+    long = [f" w{i}" for i in range(32)]
+    inactive = _near(long, 30, LINE * SCALE / 2)
+    weak = [_near([" a", " dog"], 1, _weak(0.5)), _near([" cat"], 0, _weak(0.25))]
+    first = (
+        f"Near but inactive: corpus windows that read like the top snippets, but peak below "
+        f"{LINE:g} × max when measured alone:\n"
+        + fence(f"1. ({LINE / 2:.2f}) {''.join(long)}")
+        + "\n"
+    )
+    rows = f"1. ({_weak(0.5) / SCALE:.2f})  a[[ dog]]\n2. ({_weak(0.25) / SCALE:.2f}) [[ cat]]"
+    second = (
+        f"Near and weakly active: corpus windows that read like the top snippets, and peak "
+        f"from {LINE:g} to {WEAK_BAND_TOP:g} × max when measured alone, with the peak in [[ ]]:\n"
+        + fence(rows)
+        + "\n"
+    )
+    both = NearMisses(inactive=[inactive], weak=weak)
+    assert format_near_misses(both, top) == first + second + BOUNDARY
+    assert format_near_misses(NearMisses(inactive=[inactive]), top) == first + BOUNDARY
+    assert format_near_misses(NearMisses(weak=weak), top) == second + BOUNDARY
+    assert format_near_misses(NearMisses(), []) == ""
+
+
+def test_the_proposal_prompt_shows_the_near_misses_after_the_weak_band():
+    ident = NeuronIdentifier(model_name="m", layer=1, neuron_idx=2, pole="positive")
+    examples = [_example(["x", " cat"], [0.0, SCALE])]
+    near = NearMisses(weak=[_near([" dog"], 0, _weak(0.5))])
+    prompt = ProposerAgent.proposal_prompt(ident, examples, near_misses=near)
+    assert format_activation_line(examples) + format_near_misses(near, examples) in prompt
 
 
 def test_format_lens_and_confounds_include_unit_kind_and_top_tokens():

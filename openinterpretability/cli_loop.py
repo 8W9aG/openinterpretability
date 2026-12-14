@@ -54,12 +54,25 @@ from openinterpretability.cli_loop_helpers import (
     default="",
     help="A provider whose Claude Code sessions answer as the neuron-proposer and the "
     "neuron-reviewer (`open-interpretability ask`), with no driving session (#9215). "
-    "Not with --proposer, --reviewer, --provider or --batch.",
+    "Not with --proposer, --reviewer, --provider or --batch. Default, with no agent option: "
+    "chosen from the API keys found (#10128).",
 )
 @click.option(
     "--ask-reviewer",
     default="",
     help="With --ask: another provider for the reviewer's sessions. Default: --ask's.",
+)
+@click.option(
+    "--ask-mock-reviewer",
+    "ask_mock",
+    default="",
+    help="With --ask: another provider for the mock review of each draft. Default: --ask's.",
+)
+@click.option(
+    "--ask-session-proposer",
+    "ask_session",
+    is_flag=True,
+    help="With --ask: propose in a Claude Code session, not with plain API calls (#10093).",
 )
 @click.option(
     "--resume",
@@ -80,6 +93,12 @@ from openinterpretability.cli_loop_helpers import (
     show_default=True,
     type=click.FloatRange(0, 1),
     help="Exploration probability, as in `open-interpretability next`.",
+)
+@click.option(
+    "--priority-only",
+    is_flag=True,
+    help="Draw only units from the priority list. While every one is claimed, wait and draw "
+    "again; never explore (#10581).",
 )
 @click.option(
     "--corpus",
@@ -130,9 +149,12 @@ def loop_command(
     judge_model,
     ask_provider,
     ask_reviewer,
+    ask_mock,
+    ask_session,
     resume_dir,
     max_experiments,
     epsilon,
+    priority_only,
     corpus,
     worktree,
     one_heavy_job,
@@ -149,6 +171,9 @@ def loop_command(
     whole loop. Logs go to logs/loop/, one per experiment, and each prints a RESULT line.
     The loop honours `open-interpretability pause` and the stop file of scripts/experiment-loop.sh.
 
+    With no agent option, the loop chooses the --ask and --ask-reviewer providers from the
+    API keys it finds. It prints the pair that it chose (docs/providers.md).
+
     Args:
         proposer: LiteLLM proposer model name, or empty string for provider default.
         reviewer: LiteLLM reviewer model name, or empty string for provider default.
@@ -156,9 +181,12 @@ def loop_command(
         judge_model: Optional judge model override.
         ask_provider: Provider name for headless ``ask`` sessions.
         ask_reviewer: Optional separate provider name for ``ask`` reviewer sessions.
+        ask_mock: Optional separate provider name for the mock review.
+        ask_session: If ``True``, propose in a Claude Code session.
         resume_dir: Exchange directory of a stopped ``--ask`` run to resume, or ``None``.
         max_experiments: Maximum experiments to run, or ``0`` for no limit.
         epsilon: Exploration probability for planner draws.
+        priority_only: If ``True``, draw only priority units (``--priority-only``).
         corpus: Optional scan corpus file path.
         worktree: Detached git worktree path, or ``None`` for the default sibling directory.
         one_heavy_job: If ``True``, wait for the machine-wide heavy-job lock before loading.
@@ -179,11 +207,10 @@ def loop_command(
         raise SystemExit(explain_slots.run_slots(parallel, sys.argv, prefix="loop-run"))
     if resume_dir is not None:
         _resume_command(resume_dir, proposer, reviewer, provider, ask_provider, ask_reviewer,
-                        batch_size)  # fmt: skip
+                        batch_size, ask_mock, ask_session)  # fmt: skip
         return
-    proposer, reviewer, asks = _resolve_agents(
-        proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model, batch_size
-    )
+    agents = (proposer, reviewer, provider, ask_provider, ask_reviewer, judge_model, batch_size)
+    proposer, reviewer, asks = _resolve_agents(*agents, ask_mock, ask_session)
     shared = explain_slots.from_env()
     if shared is not None:
         worktree = worktree or explain_slots.slot_worktree()
@@ -197,6 +224,7 @@ def loop_command(
         batch = Batch(batch_size, batch_minutes)
     turns = {"until_verified": until_verified, "max_turns": max_turns}
     extra = {"judge": judge_model} if judge_model else {}
+    extra |= {"priority_only": True} if priority_only else {}
     raise SystemExit(
         run_loop(proposer, reviewer, plan_next, *options, **turns, batch=batch, asks=asks,
                  **extra)
@@ -206,7 +234,7 @@ def loop_command(
 def run_loop(
     proposer, reviewer, plan_next, max_experiments=0, epsilon=0.7, corpus=None, worktree=None,
     one_heavy_job=False, max_failures=3, out=None, until_verified=False, max_turns=3,
-    local=False, sessions=None, batch=None, judge=None, asks=None,
+    local=False, sessions=None, batch=None, judge=None, asks=None, priority_only=False,
 ) -> int:  # fmt: skip
     """Set up the loop's worktree, lock and runner cache, run it with ``plan_next``, and return.
 
@@ -241,6 +269,7 @@ def run_loop(
         batch: Optional ``Batch`` accumulator to land multiple experiments per PR.
         judge: Optional judge model name override.
         asks: Optional ``Asks`` configuration for ``ask`` sessions.
+        priority_only: If ``True``, draw only priority units, and wait while all are claimed.
     """
     import time
 
@@ -265,7 +294,7 @@ def run_loop(
     extra = {"judge": judge} if judge else {}
     options = Options(proposer, reviewer, epsilon, corpus, until_verified, max_turns,
                       local=local, sessions=sessions, batch=batch, asks=asks,
-                      **extra)  # fmt: skip
+                      priority_only=priority_only, **extra)  # fmt: skip
     claims = (lambda: []) if local else unit_claims
     loop = Loop(options, repo / "logs" / "loop", max_experiments, max_failures, plan_next,
                 claims, time.sleep)  # fmt: skip

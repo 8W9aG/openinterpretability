@@ -29,6 +29,7 @@ from openinterpretability.agents.proposer_line import (
     format_activation_line,
     format_correlated,
     format_lens,
+    format_near_misses,
 )
 from openinterpretability.agents.proposer_method import PROPOSER_METHOD
 from openinterpretability.agents.proposer_profiles import (  # noqa: F401  (re-exported)
@@ -51,6 +52,7 @@ from openinterpretability.core.schemas import (
     HeadProfile,
     Histogram,
     LookaheadProfile,
+    NearMisses,
     NeuronAuditSubmission,
     VocabularyLens,
 )
@@ -170,6 +172,7 @@ class ProposerAgent(LLMAgent):
         runner: NeuronHookRunner | None = None,
         histogram: Histogram | None = None,
         weak_sample: Sequence[ActivatingExample] = (),
+        near_misses: NearMisses | None = None,
     ) -> HypothesisDraft:
         """Ask the proposer for a hypothesis about ``identifier``.
 
@@ -193,11 +196,12 @@ class ProposerAgent(LLMAgent):
             runner: Optional model runner for live Call 1 self-check and refinement.
             histogram: Optional scan activation histogram used for active-share notes.
             weak_sample: Optional scan examples sampled from the weak activation band.
+            near_misses: Optional corpus windows like the top examples, not strongly active.
         """
         prompt = self.proposal_prompt(
             identifier, examples, lens, confounds, correlated, head_profile, attribution,
             dictionary_profile, first_token_floor, full_snippets, related, superposition_profile,
-            manifold, histogram, weak_sample,
+            manifold, histogram, weak_sample, near_misses,
         )  # fmt: skip
         draft = self.structured(HypothesisDraft, prompt)
         if runner is not None and not self.model.startswith("external/"):
@@ -227,13 +231,15 @@ class ProposerAgent(LLMAgent):
         manifold=None,
         histogram: Histogram | None = None,
         weak_sample: Sequence[ActivatingExample] = (),
+        near_misses: NearMisses | None = None,
     ) -> str:
         """Return the task text that the proposer answers.
 
         It gives the scan evidence for one unit, then what other research links to it.
         After the top snippets come the activation line, the active share from ``histogram``
         and weak-band snippets (#8946). These come from the top examples' windows. Then
-        come the windows of ``weak_sample``, the scan's sample across the corpus (#9072).
+        come the windows of ``weak_sample``, the scan's sample across the corpus (#9072), and
+        ``near_misses``, the windows most like the top examples (#9208).
         ``related`` is the unit's studied sister neurons
         (:func:`openinterpretability.sisters.format_sisters`).
 
@@ -253,6 +259,7 @@ class ProposerAgent(LLMAgent):
             manifold: Optional activation manifold summary for the unit.
             histogram: Optional scan activation histogram used for active-share notes.
             weak_sample: Optional scan examples sampled from the weak activation band.
+            near_misses: Optional corpus windows like the top examples, not strongly active.
         """
         prompt = f"{identifier.noun.capitalize()}: {identifier}\n\n"
         if first_token_floor:
@@ -275,6 +282,7 @@ class ProposerAgent(LLMAgent):
         prompt += format_activation_line(
             examples, histogram, first_token_floor, weak_sample=weak_sample
         )
+        prompt += format_near_misses(near_misses, examples)
         if lens is not None:
             prompt += format_lens(lens, identifier)
         if confounds is not None:

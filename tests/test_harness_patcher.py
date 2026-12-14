@@ -95,7 +95,7 @@ def test_patch_many_defaults_positions_and_stream_rows(monkeypatch):
             return {"input_ids": inputs}
 
         def run_with_interventions(
-            self, encoded, neuron_interventions=None, output_interventions=None
+            self, encoded, neuron_interventions=None, output_interventions=None, *_heads
         ):
             seen_frozen.append(bool(output_interventions))
             if neuron_interventions and 0 in neuron_interventions:
@@ -126,8 +126,9 @@ def test_resample_ablation_defaults_positions_freeze_and_target_argmax(monkeypat
     patcher = ActivationPatcher(stub)
     calls = []
 
-    def fake_patch(src, target, neuron, *, metric, positions, freeze_downstream):
+    def fake_patch(src, target, neuron, *, metric, positions, freeze_downstream, direct_effect):
         calls.append((metric, positions, freeze_downstream))
+        assert direct_effect is False
         return SimpleNamespace(metric_delta=0.0, recovery=0.0)
 
     monkeypatch.setattr(patcher, "patch", fake_patch)
@@ -158,7 +159,7 @@ def test_patch_default_metric_tracks_final_source_token():
             return {"input_ids": inputs}
 
         def run_with_interventions(
-            self, _encoded, neuron_interventions=None, _output_interventions=None
+            self, _encoded, neuron_interventions=None, _output_interventions=None, *_heads
         ):
             if neuron_interventions and 0 in neuron_interventions:
                 neuron_interventions[0](torch.zeros(1, 4, 2))

@@ -8,7 +8,7 @@ import json
 from openinterpretability.agents.judge import DetectionAnswer, FuzzingAnswer, ScoringTask
 from openinterpretability.core.explanation import ControlScore, ExplanationScores, ScoredWindow
 from openinterpretability.harness.explanation_scores import finalize_scores
-from openinterpretability.score_controls import gap_summary, other_unit_explanation
+from openinterpretability.score_controls import BROAD_DECOY, gap_summary, other_unit_explanation
 from tests.test_explanation_scores import flow, run, toy_record  # noqa: F401, F811  (fixtures)
 from tests.test_reproduce import draft  # noqa: F401  (fixture)
 
@@ -70,18 +70,21 @@ def test_two_step_scoring_with_controls(flow):  # noqa: F811
         "--window-tokens", 8, "--quantiles", 2, "--per-quantile", 3, "--controls",
         "--emit-task", "score.task.json")  # fmt: skip
     task = ScoringTask.model_validate_json((flow.path / "score.task.json").read_text())
-    assert [c.kind for c in task.controls] == ["empty", "other_unit"]
+    assert [c.kind for c in task.controls] == ["empty", "other_unit", "broad"]
+    broad = (flow.path / "score.control-broad.fuzzing.prompt.md").read_text()
+    assert BROAD_DECOY in broad and flow.sub.natural_language_explanation not in broad
     other = (flow.path / "score.control-other_unit.detection.prompt.md").read_text()
     assert "fires on vowels" in other and flow.sub.natural_language_explanation not in other
-    for name in ("score", "score.control-empty", "score.control-other_unit"):
+    for name in ("score", "score.control-empty", "score.control-other_unit", "score.control-broad"):
         (flow.path / f"{name}.detection.json").write_text(
             DetectionAnswer(active=[1]).model_dump_json()
         )
         (flow.path / f"{name}.fuzzing.json").write_text(FuzzingAnswer(correct=[]).model_dump_json())
     out = run("score", "--task", "score.task.json", "--judge-model", "external/judge").output
     assert "Control empty" in out and "Control other_unit from toy/L0/N7-negative" in out
+    assert "Control broad: detection" in out
     scores = ExplanationScores.model_validate_json((flow.path / "score.scores.json").read_text())
-    assert [c.kind for c in scores.controls] == ["empty", "other_unit"]
+    assert [c.kind for c in scores.controls] == ["empty", "other_unit", "broad"]
     assert all(c.detection is not None and c.fuzzing is not None for c in scores.controls)
 
 
@@ -117,11 +120,40 @@ def _task(fuzzing=True, controls=None):
     )  # fmt: skip
 
 
-def test_a_unit_alone_in_its_model_gets_only_the_empty_control(tmp_path):
+def test_a_unit_alone_in_its_model_gets_the_empty_and_broad_controls(tmp_path):
     from openinterpretability.score_controls import control_tasks
 
-    (control,) = control_tasks("toy/L1/N2-positive", 0, tmp_path / "wiki")
-    assert (control.kind, control.explanation, control.source_slug) == ("empty", "", None)
+    got = control_tasks("toy/L1/N2-positive", 0, tmp_path / "wiki")
+    assert [(c.kind, c.explanation, c.source_slug) for c in got] == [
+        ("empty", "", None),
+        ("broad", BROAD_DECOY, None),
+    ]
+
+
+def test_a_unit_with_another_in_its_model_gets_all_three_controls(tmp_path):
+    from openinterpretability.score_controls import control_tasks
+
+    wiki = tmp_path / "wiki"
+    _write(wiki, "toy/L0/N7-negative", "verified claim", "VERIFIED")
+    got = control_tasks("toy/L1/N2-positive", 0, wiki)
+    assert [(c.kind, c.explanation, c.source_slug) for c in got] == [
+        ("empty", "", None),
+        ("other_unit", "verified claim", "toy/L0/N7-negative"),
+        ("broad", BROAD_DECOY, None),
+    ]
+    assert BROAD_DECOY == "Fires on numbers and digits."
+
+
+def test_control_tasks_draws_the_decoy_with_its_seed(tmp_path):
+    from openinterpretability.score_controls import control_tasks
+
+    wiki = tmp_path / "wiki"
+    for i in range(20):
+        _write(wiki, f"toy/L0/N{i}-positive", f"claim {i}", "VERIFIED")
+    for seed in range(5):
+        other = control_tasks("toy/L1/N2-positive", seed, wiki)[1]
+        drawn = other_unit_explanation("toy/L1/N2-positive", seed, wiki)
+        assert (other.source_slug, other.explanation) == drawn
 
 
 def test_a_task_with_no_fuzzing_windows_writes_and_reads_only_detection(tmp_path):

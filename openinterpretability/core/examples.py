@@ -81,6 +81,27 @@ class ActivatingExample(StrictModel):
         return self
 
 
+class NearMiss(StrictModel):
+    """A corpus window that is like a top example, measured on its own (#9208).
+
+    ``similarity`` is the cosine of the window with its nearest top example.
+    """
+
+    example: ActivatingExample
+    similarity: float
+
+
+class NearMisses(StrictModel):
+    """Windows near the top examples on which the unit is not strong, most similar first.
+
+    ``inactive`` windows peak below the activation line. ``weak`` windows peak in the weak
+    band, from the line to :data:`WEAK_BAND_TOP` × the unit's max.
+    """
+
+    inactive: list[NearMiss] = Field(default_factory=list)
+    weak: list[NearMiss] = Field(default_factory=list)
+
+
 class OppositePole(StrictModel):
     """A neuron's other pole, read from the same scan as the audited pole.
 

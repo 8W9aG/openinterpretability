@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "bread rice milk water eggs butter cheese potato flour sugar salt beans corn pasta meat fish chicken soup",
+      "rationale": "Hard negative for the staple-food class of flat, structureless enumerations of ultra-high-frequency words with no split, punctuation or phrase boundary (the split 'oats' was removed), which the hypothesis says stays below the line; the redundancy rival predicts active here.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "apple banana orange grape lemon pear cherry plum lime fig date olive coconut",
+      "rationale": "Hard negative from the basic-foods class (fruit) as a flat space-separated list of common single-token fruit names; the names that split (peach, melon, berry, mango, kiwi, papaya) were removed so no token the hypothesis calls active appears.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "water tea coffee water tea coffee water tea coffee water tea coffee",
+      "rationale": "Hard negative from the repeated-words class: a short drink cycle of common words with no split, rare, punctuation or phrase boundary, which the hypothesis says stays quiet; the split opening 'tea' of the earlier version was removed.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "onion lettuce pepper cabbage spinach celery tomato garlic potato corn",
+      "rationale": "Hard negative for the basic-foods class (vegetables) as a flat list of common words, testing whether the food class stays quiet when the category is a different food group; the split vegetable names were removed.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "France Germany Italy Spain Japan China India Canada Mexico Brazil Russia Egypt Sweden Norway Turkey Greece Poland Ireland",
+      "rationale": "Hard negative from the countries class as a flat space-separated list of common country names with no punctuation, which the hypothesis says stays quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Australia Japan Mexico Germany Canada Egypt Brazil Peru Chile Austria Denmark Finland Portugal Norway Sweden Greece Ireland Israel",
+      "rationale": "Hard negative from the countries class, a second flat list that reuses only a few names, testing the country class at a different length and set.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Spain Italy Spain Italy Spain Italy Spain Italy Spain Italy Spain Italy Spain Italy Spain Italy",
+      "rationale": "Hard negative combining the countries class with the repeated-words class as a cycle of two country names, which the hypothesis predicts stays quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "I you he she it we they mine yours his hers ours theirs",
+      "rationale": "Hard negative from the personal-pronoun class as a flat unordered list with no punctuation, testing the pronoun class with the subject and possessive forms.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "me him her us them me him her us them me him her us them me him her us them",
+      "rationale": "Hard negative from the personal-pronoun class as an object-pronoun cycle, a repeated flat sequence of ultra-high-frequency words that the hypothesis says stays quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen",
+      "rationale": "Hard negative from the cardinal-number class as a memorized flat count sequence written in words, not digits, so it contains no digit token the hypothesis calls active.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "one thirty forty fifty sixty seventy eighty ninety hundred thousand million billion",
+      "rationale": "Hard negative from the cardinal-number class using round tens and large-number words as a flat list, testing the class edge away from the single digits; the split 'twenty' was removed.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "one two three one two three one two three one two three one two three one two three",
+      "rationale": "Hard negative from the cardinal-number class as a repeated cycle of three number words, which the hypothesis predicts stays quiet on repeated words.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday",
+      "rationale": "Hard negative from the days-of-week class as the flat weekday sequence, a memorized ultra-high-frequency list with no split or punctuation.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "Saturday Sunday Saturday Sunday Saturday Sunday Saturday Sunday Saturday Sunday Saturday Sunday",
+      "rationale": "Hard negative from the days-of-week class as a two-word weekend cycle, a repeated flat sequence that differs in word set from the full weekday list.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "January February March April May June July August September October November December",
+      "rationale": "Hard negative from the months class as the flat twelve-month sequence, a memorized ultra-high-frequency enumeration with no split or boundary.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "spring summer winter spring summer winter spring summer winter spring summer winter",
+      "rationale": "Hard negative from the seasons class as a repeated cycle of one category only; the earlier seasons-plus-directions list was mixed-category, which the hypothesis calls active, so it was replaced.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "up down left right north south east west up down left right north south east west",
+      "rationale": "Hard negative from the directions class as a repeated flat list of single-category direction words with no split, the split compound directions removed.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "yes yes yes yes yes yes yes yes yes yes yes yes yes yes yes yes",
+      "rationale": "Hard negative from the repeated-words class as a single word repeated many times, which the hypothesis predicts stays quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "go go go go go go go go go go go go go go go go",
+      "rationale": "Hard negative from the repeated-words class as a different single word repeated, testing repetition with a verb form and no shared vocabulary with the other repeats.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "no no no no no no no no no no no no no no no",
+      "rationale": "Hard negative from the repeated-words class as a third single-word repeat, completing the repeated-words edge set without any shared word with the other repeats.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, false]
+    },
+    {
+      "text": "After the storm, she finally repaired a broken fence near the old barn.",
+      "rationale": "Positive holdout: ordinary connected prose with determiners after a verb and a preposition, the phrase-onset case the hypothesis says is active; the subword rival predicts quiet because the words are common.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Ayer compramos pan, leche y huevos en el mercado cerca de casa.",
+      "rationale": "Positive holdout: Spanish prose, a non-English word case the hypothesis names as active, tested in a language outside the example set.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "मैंने कल बाज़ार से सब्ज़ियाँ और फल खरीदे।",
+      "rationale": "Positive holdout: Hindi in Devanagari script, the non-English and Devanagari-vowel-sign case the hypothesis lists as active, tested with a script not in the examples.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "for (i = 0; i < n; i++) total += values[i];",
+      "rationale": "Positive holdout: C-style code with the punctuation and comparison operator the hypothesis names as active, tested in a different programming construct from the examples.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "The phenomenological interpretations were quintessentially incomprehensible to nonspecialist readers.",
+      "rationale": "Positive holdout: a run of morphologically complex lower-frequency content words, the case the hypothesis names as active, tested with no punctuation trigger.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "In 2019 the council approved 8 new bus routes and 3 bike lanes.",
+      "rationale": "Positive holdout: digits inside ordinary prose, the digit class the hypothesis names as active, placed mid-sentence rather than at a list boundary.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "apples, Paris, 42, #store, $5, quickly, Tuesday, copper",
+      "rationale": "Positive holdout: a mixed-category punctuated list with digits, hash and dollar symbols, which the hypothesis explicitly names as active, contrasting with the flat single-category lists.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu",
+      "rationale": "Positive holdout: a Greek-letter cycle that the hypothesis names as active through non-English words such as theta, which tests the hypothesis against the redundancy rival's prediction of quiet on memorized cycles.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "red orange yellow green blue indigo violet red orange yellow green blue",
+      "rationale": "Positive holdout: a rainbow cycle containing the lower-frequency word indigo, which the hypothesis names as active, tested against the redundancy rival's prediction of quiet on memorized cycles.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, false]
+    },
+    {
+      "text": "Like most of the villagers, he wore a heavy wool coat among them.",
+      "rationale": "Positive holdout: a paraphrase of the phrase-onset feature using comparison and listing words not in the top examples, with determiners opening phrases in connected prose.",
+      "expected_active": true,
+      "rival_expected_active": [false, false, true]
+    }
+  ]
+}

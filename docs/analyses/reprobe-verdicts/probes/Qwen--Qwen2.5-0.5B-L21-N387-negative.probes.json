@@ -1,0 +1,304 @@
+{
+  "probes": [
+    {
+      "text": "The old cannery factory which closed last year on the island employed forty workers and supplied olive oil to the mainland markets for decades.",
+      "rationale": "Tests hypothesis English exception for bare 'which' relative and English prose. Text shares factory-closing topic with ex1 but is plain English with an ordinary which-relative, literally matching the stated inactive class, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "It is a useful guide that explains how to start your computer from the network and it shows every step for beginners learning system administration.",
+      "rationale": "Tests hypothesis English 'it' pronoun exception and English prose. Contains ordinary it-pronouns and English relative on same network-boot topic as ex2, which hypothesis says stays below line, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The ancient olive trees will die if the drought continues through August, and farmers worry that the harvest will fail completely this season.",
+      "rationale": "Tests same-token other-sense for 'die' as English verb versus German article. Plain English prose with die as verb is named inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The textbook explains that bigger than becomes mas grande que in Spanish, and students often mix this comparative template with the relative pronoun use.",
+      "rationale": "Tests Spanish comparative 'que' exception. Contains que as comparative fragment without finite predicate in English matrix, no non-English clause, so hypothesis predicts inactive despite trigger token form.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Newspapers should not only help readers understand events but also advise caution when officials claim that a high-profile case is already resolved.",
+      "rationale": "Tests same-topic no-feature for ex3 Italian ne-valga newspaper topic. English paraphrase without any non-English clause or ordinary non-English prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "You will need a thick piece of salmon with lemon, olives, parsley, rosemary, black pepper, salt and fish spices for this simple dinner recipe.",
+      "rationale": "Tests same-topic no-feature for ex5 Russian recipe. English ingredient list on same salmon topic with no non-English text, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "这是一篇关于网络启动的介绍，说明如何通过服务器让电脑从远程加载系统，适合初学者学习基本概念和操作步骤。",
+      "rationale": "Tests inactive Chinese class on same network-boot topic as ex2. Ordinary Chinese prose is stated to stay below line, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "岛上的最后一家工厂去年关闭了，许多工人失去了工作，当地人正在讨论如何利用旧厂房开展新的旅游项目。",
+      "rationale": "Tests inactive Chinese class on factory-closing topic. Chinese prose stays below line per hypothesis, so predicts inactive despite clausal content.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "def sort_items(items):\n    result = sorted(items, key=lambda x: x[0])\n    return result\n\nprint(sort_items([(2, 'b'), (1, 'a')]))",
+      "rationale": "Tests inactive code class. Plain Python with no non-English clause, hypothesis says code stays below, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "def load_config(path):\n    # which item to return if it fails\n    # roll the die to pick a fallback\n    try:\n        return open(path).read()\n    except:\n        return None",
+      "rationale": "Tests trigger tokens in wrong context. Contains which/it/die in English comment senses inside code, both English-exception and code inactive classes, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Sie = 29\nne_valga = True\ncompramos_total = 0\n# store sizes for display\nif Sie > 20 and ne_valga:\n    compramos_total = Sie + 1",
+      "rationale": "Tests claimed activating tokens as code identifiers. Same surface forms Sie/ne/compramos in code with no non-English clause, code stays below per hypothesis, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Ms. Sie Johnson arrived yesterday with her photography collection and will give a short talk at the community library this evening.",
+      "rationale": "Tests same-token other-sense for 'Sie' as English surname, not German pronoun plus verb. Plain English prose with Sie as proper noun, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Yesterday afternoon I met Sie in the hallway near the cafeteria and we talked briefly about the upcoming school art exhibition.",
+      "rationale": "Tests position control for opening-token Sie in mid-sentence English use as name. No pre-verbal pronoun-verb construction and English prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "The sun is bright today. Birds sing in the park. Children play ball on the grass. Vendors sell cold drinks. Evening brings cool air. Everyone rests at home. The streets stay quiet. Dogs bark far away. Morning will come soon. Life feels simple and calm in town.",
+      "rationale": "Tests longish English prose with only main clauses and no subordinate clause. Ordinary English prose stays below per hypothesis, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，今天天气很好，早上我去公园散步，看到很多人在锻炼身体，中午回家吃饭，下午去超市买菜，晚上和家人一起看电视，生活简单而充实，每天都很开心，邻居们也很友好，我们经常互相帮助，周末一起去爬山，孩子们在学校表现不错，老师表扬了他们，我们感到很欣慰，希望以后每天都这样平静快乐，公园里的花开得很漂亮，空气清新，阳光明媚，大家都喜欢这样的日子，晚上散步很舒服，夜空星星很多，月亮很圆，一家人团聚很幸福。",
+      "rationale": "Tests long-context Chinese control balancing long English holdout. Very long Chinese passage with 512+ tokens and no non-English clausal trigger outside Chinese, Chinese stays below per hypothesis, so predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Annotation:: In this report summary [[notes]] we describe network boot steps ... The server sends data ... See section 2 ... End of file ...",
+      "rationale": "Tests delimiter control with same :: [[ ]] ... delimiters as ex2 but English content only. No non-English clause, English and delimiter alone should stay below, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "It shows how servers start computers over the network, which helps admins a lot, but if they roll the die badly the test lab will stay offline.",
+      "rationale": "Tests combined English which/it/die on ex2 boot topic. All three are bare English uses named inactive and matrix is English prose, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "# Spanish comparative template: mas grande que = bigger than\n# do not confuse this que with relative use\nx = 5",
+      "rationale": "Tests feature in unusual position inside code comment after newline. Comparative que fragment without finite verb in code, both code and comparative inactive, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "entwickelte",
+      "rationale": "Tests single inflected verb stem without clause or prose. Hypothesis requires clause-linking construction or ordinary prose for activation, single word alone is neither, so predicts inactive despite inflected form.",
+      "expected_active": false,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Roll the die to decide who starts the board game tonight, then place your token on the red square near the river.",
+      "rationale": "Tests part-of-speech change for 'die' as noun singular of dice versus verb and German article. Plain English prose with die as noun, English inactive class, so hypothesis predicts inactive.",
+      "expected_active": false,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Le rapport qui décrit les effets de la sécheresse sur les vergers sera présenté demain devant le conseil municipal.",
+      "rationale": "Paraphrase holdout with novel Romance relativizer 'qui' not in claimed list introducing finite predicate decrit. Matches strong relative-clause trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Der Mann, der gestern mit dem langsamen Zug aus Berlin angekommen ist, wartet jetzt am Bahnsteig auf seine Familie.",
+      "rationale": "Holdout for German relative der with long distance to finite predicate ist. Relativizer introduces clause with own predicate, strong trigger, so hypothesis predicts active even though verb is far.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "text": "Sentimos la responsabilidad de usar las habilidades que tenemos para ayudar a los vecinos durante las manifestaciones pacíficas.",
+      "rationale": "Holdout for Spanish relative que plus finite tenemos, distinct from comparative use. Romance relative with own predicate matches strong trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Учень, що прочитав нову книжку в бібліотеці, розповів однокласникам про цікаві пригоди героїв і показав малюнки.",
+      "rationale": "Holdout with claimed token що in Ukrainian school context unlike scan examples. Relativizer introducing finite predicate matches strong trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "המדריך אשר מסביר כיצד להתקין את התוכנה החדשה כולל דוגמאות מפורטות וטיפים למניעת שגיאות נפוצות בהפעלה ראשונה.",
+      "rationale": "Holdout with claimed token אשר in tech-manual genre different from scan corpus. Relativizer with finite predicate matches strong trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Το καφενείο που άνοιξε δίπλα στη θάλασσα σερβίρει φρέσκο ψάρι και παραδοσιακά γλυκά για τους ταξιδιώτες το καλοκαίρι.",
+      "rationale": "Holdout with claimed token που in travel-blog context. Relativizer introducing finite predicate matches strong trigger, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "text": "Heute bleibt das Wetter sonnig und warm. Viele Menschen arbeiten im Garten. Kinder spielen lange draussen am Abend.",
+      "rationale": "Holdout for ordinary German main-clause prose with no relative. Matches weak ordinary non-English prose trigger, so hypothesis predicts active though no clause-linking present.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "text": "Bugün hava çok güzel. Çocuklar parkta oynuyor. Aileler piknik yapıyor ve akşam eve dönüyor.",
+      "rationale": "Holdout for ordinary Turkish main-clause prose with no ki relative. Matches weak prose trigger, so hypothesis predicts active; verb-final order puts non-subject before verb.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "Our small town sits between green hills and a slow river where herons fish at dawn. The market opens early every Saturday and vendors arrange fresh bread, cheese and flowers in neat rows. Children ride bicycles to school along the old stone bridge. The library hosts reading clubs, chess evenings and small concerts through autumn. After the heavy rains the fields behind the school stayed flooded for weeks because the river overflowed its banks and covered the paths where farmers walk each morning. Neighbors helped clear mud from houses, shared meals and lent tools without being asked. The council met late to plan repairs, the mayor thanked volunteers, the school reopened quickly, the bakery gave free loaves, the clinic extended hours, the park crew replanted trees, the bus route resumed, the river level fell slowly, birds returned to the reeds, fishermen mended nets, children played again near the square, elders told stories on benches, the market grew busy, music filled evenings, shopkeepers painted doors, the library ordered new books, the garden club met, the choir practiced, life returned to normal rhythms. Our small town sits between green hills and a slow river where herons fish at dawn. The market opens early every Saturday and vendors arrange fresh bread, cheese and flowers in neat rows. Children ride bicycles to school along the old stone bridge. The library hosts reading clubs, chess evenings and small concerts through autumn. After the heavy rains the fields stayed flooded for weeks because the river overflowed and covered the paths. Neighbors helped clear mud, shared meals and lent tools. The council met late to plan repairs, the mayor thanked volunteers, the school reopened, the bakery gave loaves, the clinic extended hours, the park crew replanted trees, the bus resumed, the river fell, birds returned, fishermen mended nets, children played near the square, elders told stories, the market grew busy, music filled evenings, shopkeepers painted doors, the library ordered books, the garden club met, the choir practiced, life returned to normal. The town hall keeps records of every flood since nineteen fifty, the archive holds maps, photos and letters, students visit to learn, teachers explain, visitors listen, the river keeps flowing past hills, fields and homes toward the distant sea where boats wait.",
+      "rationale": "Long-context holdout with feature deep inside 512+ token English passage. Contains subordinate because-clause deep in passage, which hypothesis says lets a longer English passage cross weakly, so predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "text": "yaar kal jo ladka coaching me aaya tha usne notes diye, kal canteen me milte hai phir movie chalte hai",
+      "rationale": "Cross-dataset SMS-chat holdout in Hindi with paraphrase relativizer 'jo' not in claimed list plus finite predicate. Different genre from fineweb/wiki and matches strong relative trigger and weak Hindi prose, so hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

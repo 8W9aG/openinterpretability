@@ -12,7 +12,11 @@ from typing import get_args
 
 import pytest
 
-from openinterpretability.agents.jev import SIMULATION_THRESHOLD
+from openinterpretability.agents.jev import (
+    CHANGE_THRESHOLD,
+    CLAIM_THRESHOLD,
+    SIMULATION_THRESHOLD,
+)
 from openinterpretability.agents.reviewer import ProbeSet
 from openinterpretability.agents.token_check import SKIPPED
 from openinterpretability.builder.statuses import MAP_STATUSES, STATUS_BADGE, STATUS_FILL, STOPPED
@@ -20,6 +24,7 @@ from openinterpretability.core.rivals import MAX_RIVALS
 from openinterpretability.core.schemas import (
     ACTIVATION_THRESHOLD,
     PROTOCOL_VERSION,
+    UNCONFIRMED,
     ReviewPolicy,
     VerdictStatus,
 )
@@ -42,7 +47,9 @@ _SPEC.loader.exec_module(check_line_limit)
 
 
 def test_site_statuses_are_the_verdicts_plus_contested_and_stopped():
-    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {"CONTESTED", STOPPED}
+    assert set(MAP_STATUSES) == set(get_args(VerdictStatus)) | {
+        "CONTESTED", UNCONFIRMED, STOPPED
+    }  # fmt: skip
     assert MAP_STATUSES[-1] == STOPPED  # any verdict in a cell wins over a stopped scan
     assert tuple(STATUS_FILL) == tuple(STATUS_BADGE) == MAP_STATUSES
 
@@ -157,6 +164,14 @@ def _quotes() -> list[tuple[str, str]]:
         (
             "docs/analyses/draft-simulator.md",
             f"`SIMULATION_THRESHOLD = {SIMULATION_THRESHOLD:g}`",
+        ),
+        (
+            "docs/analyses/disagreement-ranking.md",
+            f"`CLAIM_THRESHOLD = {CLAIM_THRESHOLD:g}`",
+        ),
+        (
+            "docs/analyses/disagreement-ranking.md",
+            f"`CHANGE_THRESHOLD = {CHANGE_THRESHOLD:g}`",
         ),
     ]
 

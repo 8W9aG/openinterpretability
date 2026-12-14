@@ -461,3 +461,24 @@ def record_mock_review_costs(probes_files: Sequence[Path], model: str | None) ->
         stem = probes_file.name.removesuffix(PROBES_SUFFIX)
         prompt_file = probes_file.with_name(stem + PROMPT_SUFFIX)
         costs.add_external(MOCK_REVIEWER_ROLE, model, prompt_file, probes_file)
+
+
+def _run_probes_mode(
+    evidence_file: Path, probes_file: Path, policy, as_json: bool, device: str, dtype: str
+) -> None:
+    """Load mock-reviewer probes, measure them on the unit, and print the report.
+
+    Args:
+        evidence_file: Path to the scan evidence JSON file.
+        probes_file: Path to the mock-reviewer ProbeSet JSON file.
+        policy: Review policy supplying gate thresholds.
+        as_json: Print JSON, not lines of text.
+        device: The device to run the model on.
+        dtype: The dtype to load the model in.
+    """
+    from openinterpretability.cli_measure import _echo_json, _load_evidence_runner
+
+    probes = load_mock_probes(probes_file)
+    evidence, runner = _load_evidence_runner(evidence_file, device, dtype)
+    report = measure_probes_report(runner, evidence, probes, policy)
+    _echo_json(report) if as_json else click.echo(format_mock_review_report(report))

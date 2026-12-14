@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # the IFTTT lint diffs against the PR's base branch
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -143,7 +143,11 @@ jobs:
         # Side by side, one process per core (#3266). It fails if the total is below
         # fail_under in .coveragerc (#3166). The packages come from `make -s packages`.
         # --durations shows the slowest tests, so a creep toward the timeout shows early.
+        # As in `make test`, the tests get a temporary folder of their own, and a file that
+        # they leave there fails the run (tests/conftest.py, #9983).
         run: |
+          export TMPDIR="$RUNNER_TEMP/tests" LABINACAN_TEMP_CHECK=1
+          mkdir "$TMPDIR"
           pytest -n auto $(make -s packages | sed 's/[^ ]*/--cov=&/g') \
             --cov-report=xml --cov-report=term --durations=15
       - name: Why a test worker died
@@ -184,7 +188,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -217,7 +221,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0  # the script diffs against the PR's base branch
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -305,7 +309,7 @@ jobs:
       PLAYWRIGHT_VERSION: 1.65.2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
