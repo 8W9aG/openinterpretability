@@ -1,0 +1,166 @@
+{
+  "seed": 10661,
+  "reviewer": "external/muse-spark-1.3",
+  "protocols": [
+    "0.10",
+    "0.11"
+  ],
+  "pools": {
+    "NEEDS_REVISION": 469,
+    "REJECTED": 181,
+    "VERIFIED": 348
+  },
+  "records": [
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N1329-negative",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1329-negative/20261209T010905Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N1329-negative.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N1409-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N1409-positive/20261204T094413Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N1409-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N15-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N15-positive/20261202T210453Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N15-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N2025-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N2025-positive/20261209T011700Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N2025-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N432-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N432-positive/20261125T192702Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N432-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N489-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N489-positive/20261208T221436Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N489-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N540-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N540-positive/20261209T135948Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N540-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N937-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N937-positive/20261209T011130Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N937-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L1/N1568-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L1/N1568-positive/20261206T220839Z.json",
+      "probes": "EleutherAI--pythia-70m-L1-N1568-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L1/N239-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L1/N239-positive/20261207T011345Z.json",
+      "probes": "EleutherAI--pythia-70m-L1-N239-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L1/N764-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L1/N764-positive/20261209T065804Z.json",
+      "probes": "EleutherAI--pythia-70m-L1-N764-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L2/N1238-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1238-positive/20261205T154920Z.json",
+      "probes": "EleutherAI--pythia-70m-L2-N1238-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L3/N1336-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1336-positive/20261128T034442Z.json",
+      "probes": "EleutherAI--pythia-70m-L3-N1336-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L3/N1350-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1350-positive/20261205T122735Z.json",
+      "probes": "EleutherAI--pythia-70m-L3-N1350-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L3/N531-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L3/N531-positive/20261204T145002Z.json",
+      "probes": "EleutherAI--pythia-70m-L3-N531-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L5/N1010-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1010-positive/20261205T035303Z.json",
+      "probes": "EleutherAI--pythia-70m-L5-N1010-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L5/N1410-negative",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L5/N1410-negative/20261209T062449Z.json",
+      "probes": "EleutherAI--pythia-70m-L5-N1410-negative.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L5/N858-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L5/N858-positive/20261122T215744Z.json",
+      "probes": "EleutherAI--pythia-70m-L5-N858-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L0/N0-negative",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L0/N0-negative/20261121T162059Z.json",
+      "probes": "EleutherAI--pythia-70m-L0-N0-negative.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L1/N92-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L1/N92-positive/20261202T055903Z.json",
+      "probes": "EleutherAI--pythia-70m-L1-N92-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L2/N1127-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1127-positive/20261209T123735Z.json",
+      "probes": "EleutherAI--pythia-70m-L2-N1127-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L2/N1798-negative",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1798-negative/20261202T121612Z.json",
+      "probes": "EleutherAI--pythia-70m-L2-N1798-negative.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L2/N1861-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L2/N1861-positive/20261124T073535Z.json",
+      "probes": "EleutherAI--pythia-70m-L2-N1861-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L2/N475-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L2/N475-positive/20261204T113256Z.json",
+      "probes": "EleutherAI--pythia-70m-L2-N475-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L3/N1094-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L3/N1094-positive/20261124T044427Z.json",
+      "probes": "EleutherAI--pythia-70m-L3-N1094-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L3/N582-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L3/N582-positive/20261120T062920Z.json",
+      "probes": "EleutherAI--pythia-70m-L3-N582-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L4/N638-negative",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L4/N638-negative/20261119T035432Z.json",
+      "probes": "EleutherAI--pythia-70m-L4-N638-negative.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L5/N166-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L5/N166-positive/20261127T163129Z.json",
+      "probes": "EleutherAI--pythia-70m-L5-N166-positive.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L5/N574-negative",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L5/N574-negative/20261127T144635Z.json",
+      "probes": "EleutherAI--pythia-70m-L5-N574-negative.probes.json"
+    },
+    {
+      "slug": "EleutherAI--pythia-70m/L5/N865-positive",
+      "record": "wiki/experiments/EleutherAI--pythia-70m/L5/N865-positive/20261204T235425Z.json",
+      "probes": "EleutherAI--pythia-70m-L5-N865-positive.probes.json"
+    }
+  ],
+  "note": "The Pythia-70m records of docs/analyses/reprobe-verdicts/sample.json (#13183)."
+}

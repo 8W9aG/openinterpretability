@@ -1,0 +1,184 @@
+{
+  "probes": [
+    {
+      "text": "Because the people in the family were taught by the states, the lot of the choice rather lose.",
+      "rationale": "Hard negative from the space-prefixed closed-class and common-word quiet classes: every token is in the quiet set, so the hypothesis predicts silence; the capitalised opener 'Because' is also a listed quiet form.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Hey, yes, ok, sorry, maybe, please, hello, thanks, hi, thank, bye, again.",
+      "rationale": "Hard negative from the space-prefixed greeting and filler class, all listed as quiet by the hypothesis; tests whether the filler list alone is silent.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Campaign rally, applause, speeches, louder, Cruz, Congressman, boost, Trump.",
+      "rationale": "Hard negative from the rally-vocabulary quiet class; every token is listed quiet, so the hypothesis predicts silence even though the capitalised forms would fire a capitalisation detector.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Why, since, hence, probably, rather, almost, enough, none.",
+      "rationale": "Hard negative from the listed space-prefixed common-word quiet class with a capitalised bare opener; tests a run of quiet tokens with no lowercase closed-class words.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Probably many people, family states, month lose taught vital rich great.",
+      "rationale": "Hard negative from the space-prefixed common-word quiet class (many, people, family, states, month, lose, taught, vital, rich, great), all listed quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Stage flags, note, bye, again, lot, subscribe, choose, decision.",
+      "rationale": "Hard negative from the listed common-word class plus attached commas and a full stop; tests the attached-punctuation quiet rule with content-word neighbours.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Because of the in to and is was were are be as at by from with for that.",
+      "rationale": "Hard negative from the space-prefixed closed-class quiet list (of, in, to, and, is, was, were, are, be, as, at, by, from, with, for, that); a long run of prepositions and auxiliaries with no trigger token.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "a but when because very much well, really, several, different, almost.",
+      "rationale": "Hard negative from the bare lowercase quiet forms (a, but, when, because, very, much, well) and the space-prefixed quiet forms; the opening bare 'a' is a listed quiet token.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "Oh, Um, Nice, Best, Great, Today, Just, During.",
+      "rationale": "Hard negative from the bare capitalised quiet starters; tests whether capitalised forms in the listed set stay silent under the hypothesis, against a capitalisation rival.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Since the rally was in the states, many people were at the applause.",
+      "rationale": "Hard negative mixing quiet closed-class words with rally vocabulary and common words, all listed quiet; tests the rally-silencing class inside a sentence.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Maybe the choice to choose is really rather enough, and that is by the decision.",
+      "rationale": "Hard negative built only from quiet closed-class and common words (choice, choose, decision, really, rather, enough) in a full sentence, testing the quiet set at sentence length.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Please, hi, the people were at the lot, and thanks to the family, none.",
+      "rationale": "Hard negative mixing filler words with closed-class words and common nouns, all listed quiet; tests whether a politeness filler silences a sentence of quiet tokens.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "very much well, but when in to of the states, as is be.",
+      "rationale": "Hard negative from bare lowercase quiet forms and space-prefixed closed-class words, all lowercase; tests the lowercase quiet set against a capitalisation rival.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, false]
+    },
+    {
+      "text": "Stage, louder, boost, the family, applause, and speeches, rally of many.",
+      "rationale": "Hard negative from the rally-vocabulary class (louder, boost, applause, speeches, rally) mixed with quiet closed-class and common words; every token is listed quiet.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Hence, choose, decision, probably, none, enough, choice, really.",
+      "rationale": "Hard negative from the listed common-word quiet class with a bare capitalised opener, testing a list of quiet content-like words with no closed-class glue.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Thank, the lot, hello, and very, much, well, thanks.",
+      "rationale": "Hard negative from the filler class and the quiet closed-class and bare-adverb forms (very, much, well), all listed quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Because the rally, the Congressman was at the campaign for the states with none.",
+      "rationale": "Hard negative containing rally vocabulary (rally, Congressman, campaign) in a sentence built from quiet closed-class words; tests whether the rally class is silent under the hypothesis.",
+      "expected_active": false,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "Since in the month, probably none was enough, and to be.",
+      "rationale": "Hard negative from quiet common words and closed-class words (month, probably, none, enough) with a bare capitalised opener, all listed quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "Yes, the people are rich and vital, and the states are great.",
+      "rationale": "Hard negative built from listed quiet words (yes, people, rich, vital, great, states) and closed-class words in an ordinary sentence shape; tests the quiet set against a plain prose sentence.",
+      "expected_active": false,
+      "rival_expected_active": [false, false, true]
+    },
+    {
+      "text": "Here, Some, However, During, Because, Today, Just, People.",
+      "rationale": "Hard negative from the bare capitalised quiet starters (Here, Some, However, During, Because, Today, Just, People), all listed quiet.",
+      "expected_active": false,
+      "rival_expected_active": [false, true, true]
+    },
+    {
+      "text": "\"I still haven't finished the chapter,\" she said, \"but the deadline is tomorrow.\"",
+      "rationale": "Positive holdout in dialogue with quotation marks and content words, using 'still' as a paraphrase of the claimed 'yet' sense; contains non-quiet tokens so the hypothesis predicts active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "# TODO: still need to return the parsed list before the loop ends",
+      "rationale": "Positive holdout in a code comment, a genre and syntactic role unlike the examples, with a '#' and ':' punctuation; the hypothesis predicts active on any non-quiet token.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Todavía no he terminado el informe, pero lo entregaré mañana por la mañana.",
+      "rationale": "Positive holdout in Spanish, a language unlike the scan's English examples; the hypothesis claims every language, so the non-quiet Spanish tokens predict active.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "Я ещё не закончил отчёт, но завтра он будет готов к утру.",
+      "rationale": "Positive holdout in Russian (Cyrillic), which the hypothesis lists as 1.0 active; expresses the not-yet sense without the claimed English tokens.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "photosynthesis converts light energy into chemical energy that cells store in glucose molecules.",
+      "rationale": "Positive holdout in lowercase expository prose with no capitals; the hypothesis predicts active on 'photosynthesis' and 'converts', while a capitalisation rival predicts silence.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "Hello everyone, thanks for joining us today, the quarterly earnings report is ready.",
+      "rationale": "Positive holdout that opens with greeting fillers but continues with non-quiet content words (everyone, joining, quarterly, earnings); the hypothesis predicts active on those tokens, while the rally rival predicts silence from the filler.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "The campaign rally drew huge applause as the candidate spoke about tax policy.",
+      "rationale": "Positive holdout using the rally vocabulary inside a sentence with non-quiet tokens (huge, candidate, spoke, policy); the hypothesis predicts active from those tokens, while the rally rival predicts silence.",
+      "expected_active": true,
+      "rival_expected_active": [true, false, true]
+    },
+    {
+      "text": "return items.reduce((sum, x) => sum + x.price, 0);",
+      "rationale": "Positive holdout in JavaScript code with brackets, an arrow and a dot; the hypothesis predicts active on the non-quiet code tokens and on the non-attached punctuation.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    },
+    {
+      "text": "we love spending long evenings with friends and family, though money is tight.",
+      "rationale": "Positive holdout in all-lowercase dialogue using the claimed content word 'love' and a 'we' trigger in a new context; the hypothesis predicts active while a capitalisation rival predicts silence.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, false]
+    },
+    {
+      "text": "As of now the bridge remains closed, and crews still have not finished the repairs.",
+      "rationale": "Positive holdout paraphrasing the not-yet sense with 'still' and 'have not finished' in a news register, using a capitalised opener and non-quiet words.",
+      "expected_active": true,
+      "rival_expected_active": [true, true, true]
+    }
+  ]
+}
