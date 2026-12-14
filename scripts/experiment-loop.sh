@@ -338,6 +338,7 @@ spent() {
 }
 
 # Every loop's ledgers and sessions logged today (UTC), as `open-interpretability costs` arguments.
+# openinterpretability/loop_budget.py's todays_logs reads the same files: change both together.
 todays_logs() {
   local f day
   day=$(date -u +%Y%m%d)
