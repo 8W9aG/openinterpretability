@@ -144,7 +144,16 @@ The scan cache doesn't add to this. A scan writes each batch to the cache file a
 
 `--memory stream` runs a model that doesn't fit in RAM, slowly. The decoder layers stay in the checkpoint's safetensors files on disk. Each forward pass reads a layer's weights when it reaches it, and frees them after (`openinterpretability/harness/memory.py`). The embeddings, the final norm and the output head stay in memory. So the peak is about one layer, those modules and one batch's activations. The layers are read in place, so streaming needs no more disk than the download. A mixture-of-experts checkpoint that stores each expert apart is the exception (below).
 
-It is not the default. With `--memory auto`, the default, a command streams only when it has to. That is when the weights at the chosen dtype, plus 3 GB, are more than the free memory: the GPU's with `--device cuda`, else RAM and swap. It then prints why. `--memory normal` never streams, and `$OPENINTERPRETABILITY_MEMORY_GB` plans for that much memory in place of what is free.
+It is not the default. With `--memory auto`, the default, a command streams only when it has to. The model needs its weights at the chosen dtype, plus a working margin. It streams when that is more than the free memory: the GPU's with `--device cuda`, else RAM and swap. It then prints why. On the CPU and MPS the margin is 3 GB, which includes the process's own runtime. On a GPU it is 4 times the weights, but not more than 3 GB (`memory.working_margin`, #13240). The runtime is not on the GPU, so 3 GB was far too much for a small model. Pythia-70m needed 3.3 GB in place of about 1.5 GB, and streamed from disk with 2.7 GB free. The p90 `peak_cuda_mb` of the stored records shows what a stage holds on the GPU above the weights:
+
+| Model | Weights on the GPU | Largest p90 stage | Margin above the weights | Margin / weights |
+| --- | --- | --- | --- | --- |
+| pythia-70m | 0.27 GB | 1.16 GB (input attribution) | 0.9 GB | 3.3 |
+| GPT-2 | 0.48 GB | 1.80 GB (scan) | 1.3 GB | 2.8 |
+| Qwen2.5-0.5B | 1.89 GB | 5.2 GB (scan) | 3.3 GB | 1.8 |
+| Qwen2.5-1.5B | 5.89 GB | 8.4 GB (scan) | 2.5 GB | 0.4 |
+
+The cap changes the plan only for a model whose weights are less than 0.75 GB. `--memory normal` never streams, and `$OPENINTERPRETABILITY_MEMORY_GB` plans for that much memory in place of what is free.
 
 With `--device cuda` a streamed model runs on the GPU. The embeddings, the final norm and the head stay there, and each layer is copied there when a pass reaches it. Each tensor is sent in the checkpoint's dtype and converted on the GPU. On an RTX 4070 Ti, a float32 pass of Qwen2.5-0.5B took 0.66 s that way, and 2.8 s converted on the CPU first. A 5,000-token Qwen2.5-0.5B audit took 44 s streamed onto the GPU and 27 s loaded whole on it. Qwen2.5-3B in float32 needs about 14.5 GB, and the GPU had 9.1 GB free. With `--memory auto` its 5,000-token audit streamed onto the GPU and took 167 s. Its unit's activations matched the model loaded whole on the CPU within 2.4e-6 of their peak, and its logits within 3.3e-5. The same audit on the CPU didn't finish in 30 minutes. Other runs shared that GPU and CPU, so these times are rough. `tests/test_cuda_streaming.py` checks that a model streamed onto a GPU measures what one loaded whole there does. It runs only where CUDA is, which CI's runners are not. With `--device mps` a streamed model runs on the CPU, since `from_pretrained` with a device map on MPS ends in a segmentation fault.
 

@@ -20,7 +20,7 @@ class MemoryPlan:
 
     stream: bool
     need_bytes: int | None  # weights at the chosen dtype, plus the working margin
-    available_bytes: int | None  # free RAM plus free swap
+    available_bytes: int | None  # free RAM plus free swap, or free GPU memory
     reason: str
 
 
