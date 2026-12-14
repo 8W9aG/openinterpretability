@@ -2,7 +2,7 @@
 
 **Citation.** Amiri Hayes (NJIT, work performed at MIT), Belinda Z. Li (MIT EECS) and Jacob Andreas (MIT EECS). "Explaining Attention with Program Synthesis". arXiv:2606.19317 [cs.LG, cs.AI], v3, 6 October 2026 (v1, 17 June 2026). Preprint, no venue given. [Paper](https://arxiv.org/abs/2606.19317). No code or data URL is in the paper, though Appendix A.4 promises a public code release. Synthesis used Claude Sonnet 4 (§2.2) and GPT-4o (Appendix A.4), at about \$150 in API cost. No funding statement appears. **Mismatch:** the arXiv abstract page still quotes v1 numbers ("average IoU above 75%", "only a 16% average perplexity increase"). The v3 HTML hedges them ("median IoU as high as 70%", "as low as a 16% average perplexity increase").
 
-**Status.** Planned. #3249 would use executable Python programs to explain attention heads and patch them into the model. No code, skill or protocol here depends on this paper yet.
+**Status.** Used. `open-interpretability head-program` (#3249) implements its attention-IoU metric and forward-pass attention-matrix replacement, paired with zero-ablation and uniform controls.
 
 **Read.** On 2026-12-14 a reading subagent fetched `https://arxiv.org/abs/2606.19317` (v1–v3 abstracts) and the full v3 HTML at `https://arxiv.org/html/2606.19317` (0 LaTeXML errors). It read every section, table, caption, reference and appendix verbatim. It also downloaded and inspected Figures 2, 3 and 4, and parsed exact coordinates from the SVGs of Figures 5(a), 5(b) and 6. It did not render Figures 1, 7, 8 or 9, though it read their captions verbatim. The reader was this page's author, a model, through that subagent's report.
 
