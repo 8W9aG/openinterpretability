@@ -238,3 +238,16 @@ openinterpretability/patches/graph.py::Graph.parameter  needs a loaded Hugging F
 openinterpretability/patches/graph.py::Graph.weight  needs a loaded Hugging Face model with canonical parameter paths; tests/test_patches_apply.py runs it on tiny models
 openinterpretability/patches/graph.py::hook_point  installs hooks on a loaded Hugging Face model's canonical graph; tests/test_patches_graph.py runs it on a tiny GPT-2
 openinterpretability/patches/graph.py::parameter_hook  installs weight-edit hooks on a loaded Hugging Face model's canonical graph; tests/test_patches_apply.py runs it on tiny models
+openinterpretability/agents/base.py::LLMAgent.structured  calls an LLM or polls external exchange files; tests/test_agents.py and tests/test_agents_base.py test it with stubs
+openinterpretability/agents/judge.py::ExplanationJudge.detect  calls an LLM or JEV judge model; tests/test_explanation_scores.py and tests/test_jev_judge.py test it with stubs
+openinterpretability/agents/judge.py::ExplanationJudge.fuzz  calls an LLM or JEV judge model; tests/test_agents_judge.py and tests/test_jev_judge.py test it with stubs
+openinterpretability/agents/narrator.py::Narrator.narrate  calls an LLM or external answerer; tests/test_explain_narrate.py tests it with stubs
+openinterpretability/agents/proposer.py::ProposerAgent.propose  calls an LLM; tests/test_agents.py and tests/test_proposer_refine.py test it with stubs
+openinterpretability/agents/proposer.py::ProposerAgent.proposal_prompt  calls wordnet.lexicon(), which downloads NLTK WordNet on first use; tests/test_agents.py and tests/test_wordnet.py test it
+openinterpretability/agents/proposer.py::measure_claims  needs a model runner; tests/test_agents.py and tests/test_measure_pairs.py run it on a toy or fake runner
+openinterpretability/agents/proposer.py::observed_delta  needs a model runner; tests/test_agents.py and tests/test_measure_pairs.py run it on a toy or fake runner
+openinterpretability/agents/review_measurements.py::settle_first_token_floor  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::measure_probes  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::measure_counterfactuals  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::lookahead_result  needs a model runner; tests/test_agents_reviewer.py runs it on a fake runner
+openinterpretability/agents/review_measurements.py::causal_readouts  needs a model runner; tests/test_agents_review_measurements.py tests it on a fake runner

@@ -31,6 +31,9 @@ def settle_first_token_floor(submission, runner, policy: ReviewPolicy):
         submission: Audit submission whose unit, scale and first-token floor are settled.
         runner: Model hook runner used to measure strengths when fields are missing.
         policy: Review policy supplying thresholds for first-token floor detection.
+
+    Returns:
+        Tuple ``(submission, unit, scale)`` with ``first_token_floor`` populated.
     """
     unit = submission_unit(submission)
     scale = submission.max_activation or max(
@@ -59,6 +62,10 @@ def measure_probes(runner, unit, probes, scale: float, threshold: float, inverse
         scale: Unit's maximum activation scale from the scan or counterfactuals.
         threshold: Minimum peak strength that counts a probe as active.
         inverse: Whether the submission claims an inverse feature.
+
+    Returns:
+        Tuple ``(results, measured_probes, actual)`` of all test results, measured probes
+        and measured boolean activity flags.
     """
     results: list[AdversarialTestResult] = []
     measured_probes, actual = [], []
@@ -96,6 +103,9 @@ def measure_counterfactuals(runner, unit, submission, scale: float, policy: Revi
         submission: Audit submission supplying the counterfactual pairs to test.
         scale: Unit's maximum activation used to normalize observed deltas.
         policy: Review policy giving absolute and relative delta tolerances.
+
+    Returns:
+        List of counterfactual :class:`AdversarialTestResult` entries.
     """
     results = []
     pairs = submission.counterfactuals
@@ -127,6 +137,10 @@ def lookahead_result(runner, unit, submission) -> AdversarialTestResult:
         runner: Model hook runner used to run ablation on the base prompts.
         unit: Audited unit whose ablation hook is applied.
         submission: Audit submission supplying base prompts and the claimed mechanism.
+
+    Returns:
+        Lookahead-consistency :class:`AdversarialTestResult` comparing claimed and
+        measured mechanisms.
     """
     prompts = [p.base_prompt for p in submission.counterfactuals]
     measured = ablation_profile(runner, prompts, unit.ablation(runner))
@@ -152,6 +166,9 @@ def causal_readouts(submission, runner, probes, policy: ReviewPolicy, scale: flo
         probes: Adversarial probes whose holdouts are included in joint ablation.
         policy: Review policy giving causal patching and partner selection settings.
         scale: Unit's maximum activation used to scale the minimum causal change.
+
+    Returns:
+        Tuple ``(causal, joint)`` of causal metrics and optional joint-ablation readout.
     """
     causal = causal_metrics(
         submission,

@@ -58,6 +58,15 @@ def has_syntax_labels(submission: NeuronAuditSubmission) -> bool:
 
     Args:
         submission: Audit submission whose top examples are checked for syntax labels.
+
+    Returns:
+        True when at least one top example carries a syntax-node peak label.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(top_examples=[SimpleNamespace(peak_labels={SYNTAX_NODE: "if"})])
+        >>> has_syntax_labels(sub)
+        True
     """
     return any(SYNTAX_NODE in (e.peak_labels or {}) for e in submission.top_examples)
 
@@ -67,6 +76,15 @@ def has_language_labels(submission: NeuronAuditSubmission) -> bool:
 
     Args:
         submission: Audit submission whose top examples are checked for language labels.
+
+    Returns:
+        True when at least one top example carries a language peak label.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(top_examples=[SimpleNamespace(peak_labels={LANGUAGE: "en"})])
+        >>> has_language_labels(sub)
+        True
     """
     return any(LANGUAGE in (e.peak_labels or {}) for e in submission.top_examples)
 
@@ -76,6 +94,15 @@ def has_pos_labels(submission: NeuronAuditSubmission) -> bool:
 
     Args:
         submission: Audit submission whose confound profile is checked for POS labels.
+
+    Returns:
+        True when the confound profile holds a part-of-speech label set.
+
+    Examples:
+        >>> from types import SimpleNamespace
+        >>> sub = SimpleNamespace(confounds=SimpleNamespace(labels={PART_OF_SPEECH: object()}))
+        >>> has_pos_labels(sub)
+        True
     """
     labels = submission.confounds.labels if submission.confounds else None
     return bool(labels) and PART_OF_SPEECH in labels
@@ -86,6 +113,13 @@ def pos_line(text: str) -> str:
 
     Args:
         text: Probe text to tag by part of speech.
+
+    Returns:
+        Indented ``parts of speech:`` line listing ``word/TAG`` pairs or ``none``.
+
+    Examples:
+        >>> pos_line("")
+        '   parts of speech: none'
     """
     from openinterpretability.names import pos_matches
 
@@ -98,6 +132,17 @@ def pos_flag(confounds: ConfoundProfile) -> str:
 
     Args:
         confounds: Confound profile from the scan, holding token and label R-squared stats.
+
+    Returns:
+        Proposer note when part of speech passes the variance and share cutoffs, else ``""``.
+
+    Examples:
+        >>> prof = ConfoundProfile(
+        ...     token_r2=0.1, position_r2=0.0, frequency_correlation=0.0,
+        ...     min_count=5, trigger_tokens=[], position_means=[],
+        ... )
+        >>> pos_flag(prof)
+        ''
     """
     found = (confounds.labels or {}).get(PART_OF_SPEECH)
     if found is None or found.r2 < max(POS_FLAG_R2, POS_FLAG_SHARE * confounds.token_r2):

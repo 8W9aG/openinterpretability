@@ -1,0 +1,1 @@
+- Add doctests and docstring sections for `openinterpretability/data/__init__.py` and 7 `openinterpretability/agents/` modules (`base`, `judge`, `narrator`, `probe_hints`, `proposer`, `proposer_profiles`, `review_measurements`) (#5479).
