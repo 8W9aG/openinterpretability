@@ -79,6 +79,16 @@ def test_a_corpus_shorter_than_the_sample_gives_its_whole_windows(tmp_path):
     assert [b.shape for b in batches] == [(1, keep.WINDOW)]
 
 
+def test_sample_windows_reads_corpus_jsonl_and_stops_at_the_sample(tmp_path, monkeypatch):
+    # The default corpus is corpus.jsonl in the working directory. The read stops once it
+    # holds the sample, so a later line, even one that is not JSON, is never read.
+    monkeypatch.chdir(tmp_path)
+    text = json.dumps({"text": "a" * keep.WINDOW})
+    (tmp_path / "corpus.jsonl").write_text(text + "\nnot json\n", encoding="utf-8")
+    batches = keep.sample_windows(FakeTokenizer(), tokens=keep.WINDOW)
+    assert [b.shape for b in batches] == [(1, keep.WINDOW)]
+
+
 def test_a_corpus_shorter_than_one_window_is_refused(tmp_path):
     corpus = tmp_path / "corpus.jsonl"
     corpus.write_text(json.dumps({"text": "a" * 10}) + "\n", encoding="utf-8")

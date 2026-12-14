@@ -79,7 +79,7 @@ def sample_windows(tokenizer, tokens: int = SAMPLE_TOKENS,
         ValueError: The corpus holds less than one window.
     """
     ids: list[int] = []
-    with open(corpus, encoding="utf-8") as f:
+    with open(corpus, encoding="utf-8") as f:  # pragma: no mutate, equivalent: codec case
         for line in f:
             ids += tokenizer(json.loads(line)["text"])["input_ids"]
             if len(ids) >= tokens:
