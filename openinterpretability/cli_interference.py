@@ -43,10 +43,34 @@ def _sides(base, changed: str | None, target, device: str, dtype: str, noise: Pa
         sides["changed"] = Patched(base, ops, f"patch {target.patch.id[:12]}")
         sides["floor:random"] = Patched(base, random_ops, "random patch", root)
         return sides, edited(ops)
+    _refuse_streamed("--model", base)  # before the second model loads
     other = _load_runner(changed, device, dtype)
+    _refuse_streamed("--changed", other)
     sides["changed"] = Plain(other, changed)
     sides["floor:random"] = Perturbed(base, other, "random change")
     return sides, set()
+
+
+def _refuse_streamed(option: str, runner) -> None:
+    """Stop with a usage error when ``runner`` streams its weights from disk.
+
+    The random-change floor is :class:`~openinterpretability.interference.floors.Perturbed`.
+    It adds noise to each weight of the base in memory, and keeps a copy of each weight. A
+    streamed model keeps its layers on disk and reads them again on each pass. So the noise
+    would be lost, and the copies would need the memory that streaming saves (#13294).
+
+    Args:
+        option: The command-line option that named the model, for the message.
+        runner: The loaded runner to check.
+    """
+    from openinterpretability.harness.memory import is_streamed
+
+    if is_streamed(runner.model):
+        raise click.UsageError(
+            f"the {option} model streams from disk, and --changed can't use a streamed model: "
+            "its random-change floor perturbs every weight in memory. Give it more memory, "
+            "use --memory normal, or compare with --patch (#13294)."
+        )
 
 
 @cli.command(name="interference")
