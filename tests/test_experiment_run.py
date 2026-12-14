@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -12,7 +13,14 @@ from openinterpretability import draw_steps
 from openinterpretability import experiment_loop as el
 from openinterpretability import experiment_run as er
 from openinterpretability.agents.token_check import prompt_path
-from openinterpretability.ask_run_state import RUN_STATE
+from openinterpretability.ask_run_state import (
+    INPUT_FLAGS,
+    RUN_STATE,
+    command_inputs,
+    command_output,
+    is_fresh,
+    run_workdir,
+)
 from openinterpretability.cli import cli
 from openinterpretability.draw_review import ASKED_PROPOSER, ASKED_REVIEWER, Step
 from openinterpretability.planner import Candidate, Plan
@@ -137,7 +145,8 @@ def test_an_ask_that_prints_no_model_stops_the_run():
 def test_a_comparison_in_a_command_is_not_a_placeholder():
     fake = Fake()
     _runner(fake).run_command("git commit -m 'a<b'")
-    assert fake.ran == ["git commit -m 'a<b'"]
+    _runner(fake).run_command("git commit -m usage")
+    assert fake.ran == ["git commit -m 'a<b'", "git commit -m usage"]
 
 
 def _check_step(probes: Path) -> Step:
@@ -397,6 +406,12 @@ def test_runner_start_and_ask_persist_run_state(tmp_path):
     assert loaded_models == {ASKED_PROPOSER: "external/p"}
     # With no exchange_dir, start() leaves nothing on disk.
     el.run_steps([Step("t", ["git status"])], er.Runner(command=lambda c: None))
+    # With exchange_dir set but start() not called (_steps empty), _ask does not write run.json.
+    unstarted = tmp_path / "unstarted"
+    er.Runner(sh=fake.sh, command=fake.command, exchange_dir=unstarted).run_command(
+        f"{oi} ask --provider muse --agent neuron-proposer ev.prompt.md"
+    )
+    assert not (unstarted / RUN_STATE).exists()
 
 
 def test_resume_skips_finished_outputs_and_recovers_asked_models(tmp_path, monkeypatch):
@@ -568,3 +583,109 @@ def test_next_steps_proposer_provider_and_invalid_provider(tmp_path, monkeypatch
         and "--reviewer-provider" in bad_rev.output
         and "unknown provider" in bad_rev.output
     )
+
+
+def _touch(path: Path, mtime: int, text: str = "{}") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    os.utime(path, (mtime, mtime))
+    return path
+
+
+def test_freshness_helpers_check_all_input_and_output_flags(tmp_path):
+    assert command_output(["review", "--probes", "p.json"]) is None
+    for flag in ("--evidence-out", "--emit-prompt", "--out"):
+        assert command_output(["cmd", flag, "out.json"]) == Path("out.json")
+    assert command_inputs(["git", "status"]) == []
+    args = ["cmd", *[tok for i, f in enumerate(INPUT_FLAGS) for tok in (f, f"in{i}.json")]]
+    assert command_inputs(args) == [Path(f"in{i}.json") for i in range(len(INPUT_FLAGS))]
+    missing = tmp_path / "missing.json"
+    out = _touch(tmp_path / "out.json", 2000)
+    older = _touch(tmp_path / "older.json", 1000)
+    same = _touch(tmp_path / "same.json", 2000)
+    newer = _touch(tmp_path / "newer.json", 3000)
+    assert not is_fresh(missing, (older,))
+    assert is_fresh(out, ())
+    assert is_fresh(out, (older, same, missing))
+    assert not is_fresh(out, (older, newer))
+
+
+def test_resume_reruns_stale_outputs_from_an_earlier_turn(tmp_path, monkeypatch):
+    monkeypatch.setattr(el, "say", lambda text: None)
+    oi = "uv run open-interpretability"
+    sub = _touch(tmp_path / "sub.json", 2000)
+    rev_prompt = _touch(tmp_path / "review.prompt.md", 2010, "turn 2 prompt")
+    probes = _touch(tmp_path / "review.probes.json", 1040)  # stale from turn 1
+    scores = _touch(tmp_path / "score.scores.json", 1050)  # stale from turn 1
+    steps = [
+        Step("Emit", [f"{oi} review --audit-file {sub} --emit-prompt {rev_prompt}"]),
+        Step("Review ask", [f"{oi} ask --provider deepseek --agent neuron-reviewer {rev_prompt}"]),
+        Step("Score", [f"{oi} score --audit-file {sub} --out {scores}"]),
+        Step("Final", [f"{oi} review --audit-file {sub} --probes {probes} "
+                       f"--agent-model {ASKED_REVIEWER} --explanation-scores {scores}"]),
+    ]  # fmt: skip
+    er.save_run(tmp_path, steps, {})
+    fake = Fake()
+    er.resume_run(tmp_path, runner_obj=er.Runner(sh=fake.sh, command=fake.command))
+    # Emit is fresh (2010 >= 2000) and skipped; stale probes ask, stale score, and final review run.
+    assert len(fake.ran) == 3
+    assert fake.ran[0].startswith(f"{oi} ask --provider deepseek --agent neuron-reviewer")
+    assert f"score --audit-file {sub} --out {scores}" in fake.ran[1]
+    assert f"--explanation-scores {scores}" in fake.ran[2]
+
+
+def test_resume_works_from_any_directory_and_restores_cwd(tmp_path, monkeypatch):
+    monkeypatch.setattr(el, "say", lambda text: None)
+    worktree = tmp_path / "wt"
+    other = tmp_path / "other"
+    other.mkdir()
+    exchange = worktree / "exchange" / "m-a-L0-N1-positive"
+    _touch(worktree / "wiki" / "experiments" / "rec.json", 2000)
+    _touch(exchange / "ev.json", 1000)  # stale relative to rec.json
+    oi = "uv run open-interpretability"
+    steps = [
+        Step(
+            "Scan",
+            [
+                f"{oi} audit --reuse-scan wiki/experiments/rec.json "
+                " --evidence-out exchange/m-a-L0-N1-positive/ev.json"
+            ],
+        )
+    ]
+    er.save_run(exchange, steps, {}, cwd=worktree)
+    monkeypatch.chdir(other)
+    seen_cwds: list[Path] = []
+
+    def fake_command(cmd: str) -> None:
+        seen_cwds.append(Path.cwd())
+        assert Path("wiki/experiments/rec.json").is_file()
+
+    rel_exchange = Path(os.path.relpath(exchange, other))
+    er.resume_run(rel_exchange, runner_obj=er.Runner(command=fake_command))
+    assert seen_cwds == [worktree.resolve()]
+    assert Path.cwd() == other.resolve()
+
+
+def test_run_workdir_fallback_and_missing_saved_cwd(tmp_path, monkeypatch):
+    monkeypatch.setattr(el, "say", lambda text: None)
+    worktree = tmp_path / "wt"
+    exchange = worktree / "exchange" / "unit-key"
+    exchange.mkdir(parents=True)
+    # Older run.json with no "cwd" under exchange/<key> infers the worktree root.
+    (exchange / RUN_STATE).write_text('{"steps": [], "models": {}}\n')
+    assert run_workdir(exchange) == worktree.resolve()
+    # Moved worktree (saved cwd missing) under exchange/<key> falls back to the worktree root.
+    er.save_run(exchange, [], {}, cwd=tmp_path / "deleted-wt")
+    assert run_workdir(exchange) == worktree.resolve()
+    # Older run.json outside exchange/ returns None and resumes in place.
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    (plain / RUN_STATE).write_text('{"steps": [{"title": "t", "commands": ["echo hi"]}]}\n')
+    assert run_workdir(plain) is None
+    ran: list[str] = []
+    er.resume_run(plain, runner_obj=er.Runner(command=ran.append))
+    assert ran == ["echo hi"]
+    # Missing saved cwd outside exchange/ raises LoopError.
+    er.save_run(plain, [], {}, cwd=tmp_path / "gone")
+    with pytest.raises(el.LoopError, match="saved working directory does not exist"):
+        run_workdir(plain)

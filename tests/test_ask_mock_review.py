@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -218,6 +219,24 @@ def test_resume_keeps_a_finished_mock_review(tmp_path, said):
     again.run(world.step)
     assert world.ran == [] and again.mock == first.mock
     assert said[-1] == f"resume: keeping the mock review in {world.out}/mock/mock.json"
+
+
+def test_resume_reruns_mock_review_when_draft_or_evidence_is_newer(tmp_path):
+    world = World(tmp_path, [json.dumps(PASSED)] * 3)
+    world.runner().run(world.step)
+    state = world.out / "mock" / "mock.json"
+    os.utime(state, (1000, 1000))
+    os.utime(world.draft, (2000, 2000))
+    world.ran.clear()
+    world.runner(resume=True).run(world.step)
+    assert world.kinds() == ["review", "ask:neuron-reviewer", "measure"]
+    os.utime(state, (2500, 2500))
+    evidence = world.out / "ev.json"
+    evidence.write_text("{}")
+    os.utime(evidence, (3000, 3000))
+    world.ran.clear()
+    world.runner(resume=True).run(world.step)
+    assert world.kinds() == ["review", "ask:neuron-reviewer", "measure"]
 
 
 def test_a_run_that_does_not_resume_ignores_an_old_mock_review(tmp_path):
