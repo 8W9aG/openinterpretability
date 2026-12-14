@@ -9,10 +9,9 @@ results. :func:`decide` judges the measures against :class:`AnswerPolicy`:
 - *Necessity.* Mean-ablating the route cuts the answer's log-probability by at least half
   the cut from ablating every unit. The cut is also 3× the mean cut of matched random sets.
 - *Sufficiency.* With only the route live, the answer comes back by at least half.
-- *Fallback baseline (rule 1.2, #6034).* When ablating every unit cuts less than 1 nat, the
-  units' effects cancel and the all-unit denominator has no scale. The ``route_cut`` gate
-  (at least 0.5 nats) replaces ``necessity`` and ``sufficiency``. The verdict records which
-  baseline decided.
+- *Fallback baseline.* Under rule 1.2 (#6034), ablating every unit can cut less than 1 nat.
+  Then the effects cancel. The ``route_cut`` gate (at least 0.5 nats) replaces
+  ``necessity`` and ``sufficiency``. The verdict records which baseline decided.
 - *Path patching.* The route's activations from each corrupted prompt move the answer by
   at least half the clean-to-corrupted gap. The proposer writes one corrupted prompt, and
   the reviewer writes 2–3 more (rule 1.1, #4892). On each, the 75th percentile of the
