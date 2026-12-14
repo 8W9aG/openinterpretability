@@ -104,6 +104,7 @@ def test_columns_verdict_columns_and_record_to_row_cover_with_and_without_verdic
         "sufficiency_score": None,
         "necessity_score": None,
         "hydra_mitigated": None,
+        "direct_effect": None,
         "causal_target": None,
         "tests_total": 0,
         "tests_passed": 0,
@@ -162,6 +163,7 @@ def test_columns_verdict_columns_and_record_to_row_cover_with_and_without_verdic
     assert row_no_json["sufficiency_score"] == 0.6
     assert row_no_json["necessity_score"] == 0.4
     assert row_no_json["hydra_mitigated"] is True
+    assert row_no_json["direct_effect"] is False
     assert row_no_json["reviewer_agent_model"] == "anthropic/claude-test"
     assert row_no_json["tests_total"] == 2
     assert row_no_json["tests_passed"] == 1

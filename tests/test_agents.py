@@ -591,6 +591,13 @@ def test_causal_metrics_defaults_freeze_later_mlps(ident, draft, monkeypatch):
     unfrozen = causal_metrics(sub, runner, freeze_downstream=False)
     assert not unfrozen.hydra_mitigated
     assert unfrozen.pairs != causal.pairs  # layer 2's MLP is frozen by default
+    assert not causal.direct_effect
+    # The toy model has no attention and no final norm, so its direct effect is the
+    # freeze's. Each later MLP's input stands in for the attention output that is held.
+    monkeypatch.setattr(runner, "attn_out", lambda layer: runner.layers[layer].mlp.up_proj)
+    direct = causal_metrics(sub, runner, freeze_downstream=False, direct_effect=True)
+    assert direct.hydra_mitigated and direct.direct_effect
+    assert direct.pairs == causal.pairs
 
 
 def test_causal_metrics_rank_against_matched_neurons(ident, toy_runner, draft):

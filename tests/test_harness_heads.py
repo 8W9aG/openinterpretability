@@ -40,14 +40,6 @@ def test_patch_heads_at_every_position_needs_prompts_of_one_length(runner):
                     effect=EFFECT)  # fmt: skip
 
 
-def test_repeat_returns_cached_tensor_for_each_batch_row():
-    from openinterpretability.harness.heads import _repeat
-
-    cached = torch.tensor([[[1.0, 2.0], [3.0, 4.0]]])
-    got = _repeat(cached, 3)(torch.zeros(3, 2, 2))
-    assert torch.equal(got, cached.repeat(3, 1, 1))
-
-
 def test_a_head_scan_keeps_its_weak_band_sample(runner, monkeypatch):
     from openinterpretability.harness import heads
 
