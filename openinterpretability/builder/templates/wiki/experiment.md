@@ -194,6 +194,11 @@ Neutral prompts continued greedily for up to {{ st.max_new_tokens }} tokens with
 **Fluency.** Each continuation's mean log-probability per token under the unsteered model, given the neutral prompt alone, averaged over the prompts, in nats (higher is more fluent): baseline {{ fl.baseline | num(2) }}, ablated {{ fl.ablated | num(2) }}; {% for m in st.multiples %}×{{ "%g" | format(m) }} clamped {{ fl.clamped[loop.index0] | num(2) }}, control {{ fl.control[loop.index0] | num(2) }}{{ "; " if not loop.last }}{% endfor %}{% if st.prompting_template %}; prompted {{ fl.prompted | num(2) }}{% endif %}.
 
 {% endif %}
+{% if st.concept_rate %}
+{% set cr = st.concept_rate %}
+**Concept rate.** The fraction of prompts whose continuation shows the claimed output effect, as {{ cr.judge_model }} read the {{ cr.texts }} distinct texts in one shuffled list, blind to the condition (seed {{ cr.seed }}): baseline {{ cr.baseline | num(2) }}, ablated {{ cr.ablated | num(2) }}; {% for m in st.multiples %}×{{ "%g" | format(m) }} clamped {{ cr.clamped[loop.index0] | num(2) }}, control {{ cr.control[loop.index0] | num(2) }}{{ "; " if not loop.last }}{% endfor %}{% if cr.prompted is not none %}; prompted {{ cr.prompted | num(2) }}{% endif %}.
+
+{% endif %}
 {% if st.prompting_template %}
 **Prompting baseline.** Each prompt continued with no intervention after a prefix that asks for the claimed output effect (the ↳ prompted rows): `{{ st.prompting_template | replace("\n", "⏎") }}`.
 

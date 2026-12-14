@@ -440,6 +440,7 @@ from openinterpretability import (  # noqa: E402, F401
     cli_scan,
     cli_score,
     cli_sisters,
+    cli_steering_effect,
     cli_superpositions,
     cli_sweep,
     cli_trajectories,

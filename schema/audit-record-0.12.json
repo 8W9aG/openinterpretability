@@ -4367,6 +4367,107 @@
    "title": "StageTiming",
    "type": "object"
   },
+  "SteeringConceptRate": {
+   "additionalProperties": false,
+   "description": "How often each condition's continuations show the claimed output effect (#10513).\n\nA judge reads the claimed ``output_effect`` and every distinct continuation, each\nafter its neutral prompt, in one shuffled list. The judge does not see which condition\nwrote which text. It names the texts that show the effect. Each value here is the\nfraction of prompts whose continuation the judge named. A value is ``None`` when the\ncondition has no texts. Reported, not gated.",
+   "properties": {
+    "ablated": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The rate of the ablated texts.",
+     "title": "Ablated"
+    },
+    "baseline": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The rate of the baseline texts.",
+     "title": "Baseline"
+    },
+    "clamped": {
+     "description": "The rate of the clamped texts, one per `multiples`.",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Clamped",
+     "type": "array"
+    },
+    "control": {
+     "description": "The rate of the control's texts, one per `multiples`.",
+     "items": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Control",
+     "type": "array"
+    },
+    "judge_model": {
+     "description": "The model that judged the texts.",
+     "minLength": 1,
+     "title": "Judge Model",
+     "type": "string"
+    },
+    "prompted": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The rate of the prompting baseline's texts. None when there is no prompting baseline.",
+     "title": "Prompted"
+    },
+    "seed": {
+     "description": "The seed that shuffled the texts for the judge.",
+     "title": "Seed",
+     "type": "integer"
+    },
+    "texts": {
+     "description": "The number of distinct texts that the judge read.",
+     "minimum": 0,
+     "title": "Texts",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "judge_model",
+    "seed",
+    "texts",
+    "baseline",
+    "ablated",
+    "clamped",
+    "control"
+   ],
+   "title": "SteeringConceptRate",
+   "type": "object"
+  },
   "SteeringControl": {
    "additionalProperties": false,
    "description": "A matched random control for the clamp, and the next-token KL of each (#5069).\n\nA neuron pole's control is a random other neuron in its layer, clamped to the same\nsigned value. A latent's control is a random direction with the norm of its decoder\nrow, added at its site times the same value. Each KL is KL(baseline \u2016 clamped) of the\nnext token after the last prompt token, averaged over the prompts. So a reader can\ntell the unit's drift from what any clamp of that size does. Reported, not gated.",
@@ -4571,6 +4672,18 @@
      "exclusiveMinimum": 0.0,
      "title": "Clamp Unit",
      "type": "number"
+    },
+    "concept_rate": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/SteeringConceptRate"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How often each condition's continuations show the claimed output effect, as a judge reads them (#10513). None when no judge has read them."
     },
     "control": {
      "anyOf": [

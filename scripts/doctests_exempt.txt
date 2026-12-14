@@ -193,3 +193,5 @@ openinterpretability/fix_checks.py::patch_problem  reads the patch store; tests/
 openinterpretability/patches/export.py::base_model  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
 openinterpretability/patches/export.py::export  loads a model and writes a model folder; tests/test_patches_export.py runs it in a temporary folder
 openinterpretability/patches/export.py::load_patched  loads a model from the Hub or a folder; tests/test_patches_export.py runs it on a tiny model in a temporary folder
+openinterpretability/agents/steering_judge.py::SteeringJudge.judge  calls an LLM; tests/test_steering_effect.py checks its call with a stub
+openinterpretability/cli_steering_effect.py::steering_effect  a Click command that rewrites a submission file; tests/test_steering_effect.py runs it in a temporary folder
