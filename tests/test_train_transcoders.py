@@ -314,8 +314,8 @@ def test_qwen15b_colab_notebook_structure_and_empty_outputs():
     intro = _cell_source(cells[0])
     assert "A100" in intro
     assert "H100" in intro
-    assert "45–75 minutes" in intro
-    assert "20–30 minutes" in intro
+    assert "3.5 hours" in intro
+    assert "12,241 s" in intro
     assert "MyDrive/openinterpretability/corpus.jsonl" in intro
 
     code_cells = [cell for cell in cells if cell["cell_type"] == "code"]

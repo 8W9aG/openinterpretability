@@ -273,6 +273,22 @@ DICTIONARIES: dict[str, DictionarySpec] = {
         context_tokens=1024,
         reference="openinterpretability, scripts/train_transcoders.py",
     ),
+    # The same recipe on Qwen2.5-1.5B (#6043), at lr 2e-4 on one A100. The Colab notebook
+    # is scripts/train_transcoders_qwen2.5-1.5b_colab.ipynb. Read at mlp_in, they fit
+    # 46–81% of the scan corpus's MLP output (L0 ~29). Without the skip path, they fit
+    # 7–31%, and 66% at layer 0. The card is in hf_models/.
+    "qwen2.5-1.5b-transcoders": DictionarySpec(
+        model_name="Qwen/Qwen2.5-1.5B",
+        kind="transcoder",
+        repo="sackfield/qwen2.5-1.5b-transcoders",
+        revision="a03be20435969bcf76485aeaaa9e025368ff2e09",
+        path="layer_{layer}.safetensors",
+        layers=tuple(range(28)),
+        input_site="mlp_in",
+        activation="jumprelu",
+        context_tokens=1024,
+        reference="openinterpretability, scripts/train_transcoders.py (#6043)",
+    ),
     # Run F of papers/spd-input-projections/ (#6048). It is an SPD of GPT-2 small with 4
     # copies of each neuron: C = 12,288, from scripts/train_spd.py --init split. Only the
     # down projections are here, because a latent must write the MLP's output. The weights

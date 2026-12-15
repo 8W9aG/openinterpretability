@@ -24,6 +24,7 @@ Until now, only one comparison could run: GPT-2 small against Dunefsky et al.'s 
 | `llama-scope-8b-mlp-saes` | Llama 3.1 8B | MLP-output SAEs (Llama Scope) | MLP output | 30–84% |
 | `llama-scope-8b-transcoders` | Llama 3.1 8B | Transcoders (Llama Scope) | MLP | 44–87% |
 | `qwen2.5-0.5b-transcoders` | Qwen2.5-0.5B | Skip transcoders (trained here) | MLP | 59–93% |
+| `qwen2.5-1.5b-transcoders` | Qwen2.5-1.5B | Skip transcoders (trained here) | MLP | 46–81% |
 
 Except where marked, fits are measured through position 1,024 on the scan corpus, leaving out each piece's first token. The comment above each preset gives how it was checked.
 
@@ -51,6 +52,12 @@ The Qwen transcoders bring several advantages over the other presets:
 - **Almost every latent is live.** At most 0.6% of latents per layer were dead at the end of training, and 0.06% at layer 18 on the smoke scan's 200k tokens. In the GPT-2 comparison, 21 of 61 random draws (about a third) hit dead latents. A dead draw can't be audited, which leaves the comparison open to "among the latents that fire". Here that caveat almost vanishes.
 - **The weights are skip transcoders.** A dense linear skip path carries the linear part of the MLP, so the sparse latents are left with the nonlinear part. Without the skip path, the fit falls to at most 34%.
 - **The pipeline is reproducible.** `scripts/train_transcoders.py`, pinned data and a fixed seed regenerate the weights. The Hub repository is pinned by commit, and its card, per-layer metadata and training log are tracked in `hf_models/`. CI keeps the Hub in line with them (`.github/workflows/hf-models.yml`, #3172). On a pull request it prints which tracked files differ from the Hub's `main`. On a push to `main` it uploads them in one Hub commit, with the `HF_MODELS_TOKEN` secret (`scripts/hf_models_sync.py`). It never uploads weights or deletes a Hub file. The preset's pinned revision stays where it is, because the loader reads only the weights at that revision.
+
+## The Qwen2.5-1.5B transcoders
+
+`qwen2.5-1.5b-transcoders` applies the same recipe to Qwen2.5-1.5B, the larger sibling of the default model (#6043). The set has 28 layers of 24,576 latents, k = 32, and the same 13.5M pile-10k tokens without the scan corpus's documents. It trained on one 40 GB A100 in Colab in 3.4 hours (`scripts/train_transcoders_qwen2.5-1.5b_colab.ipynb`). Its card, per-layer metadata and training log are in `hf_models/qwen2.5-1.5b-transcoders/`.
+
+It fits less well than the 0.5B set. On the scan corpus, the middle layers explain about half of the MLP output (0.46 at layer 13), and layers 0 and 27 explain 0.81. At most 0.52% of latents per layer were dead at the end of training. The run used the script's default learning rate of 2e-4, where the 0.5B set used 1e-3. So it is a weaker baseline, and a verdict on one of its latents should be read against the fit that its scan records.
 
 ## Parameter decompositions (SPD)
 
