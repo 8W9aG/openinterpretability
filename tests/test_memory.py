@@ -408,3 +408,58 @@ def test_plan_load_does_not_stream_when_the_checkpoint_cannot_be_read(monkeypatc
     monkeypatch.setattr(memory, "available_bytes", lambda _dev=None: 1)
     unknown = memory._plan_load("m", torch.float32, None, "cpu")
     assert unknown == memory.MemoryPlan(False, None, 1, "--memory auto")
+
+
+def test_close_checkpoint_releases_each_open_checkpoint_once(saved_gpt2, monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from torch import nn
+
+    from openinterpretability.harness.memory import OpenCheckpoint, close_checkpoint
+
+    class _Stub(dict):
+        index: dict = {}
+        state_dict: dict = {}
+
+    closes = []
+
+    class _SpyCheckpoint(OpenCheckpoint):
+        def close(self) -> None:
+            closes.append(id(self))
+            super().close()
+
+    shared = _SpyCheckpoint(_Stub())
+    shared.files["a.safetensors"] = object()
+    other = _SpyCheckpoint(_Stub())
+    other.files["b.safetensors"] = object()
+
+    a, b, c, d, e = (nn.Linear(2, 2) for _ in range(5))
+    b._hf_hook = SimpleNamespace(weights_map=SimpleNamespace(dataset=object()))
+    c._hf_hook = SimpleNamespace(weights_map=SimpleNamespace(dataset=shared))
+    d._hf_hook = SimpleNamespace(weights_map=SimpleNamespace(dataset=shared))
+    e._hf_hook = SimpleNamespace(weights_map=SimpleNamespace(dataset=other))
+    model = nn.Sequential(a, b, c, d, e)
+
+    assert close_checkpoint(model) == 2
+    assert closes == [id(shared), id(other)]
+    assert shared.files == {} and other.files == {}
+
+    # Also verify a real streamed model releases its open handle and can reopen on reuse.
+    streamed = _runner(saved_gpt2, "stream", monkeypatch, tmp_path)
+    out1 = streamed.run_with_interventions(["abcde"])
+    ckpts = {
+        id(m._hf_hook.weights_map.dataset): m._hf_hook.weights_map.dataset
+        for m in streamed.model.modules()
+        if isinstance(
+            getattr(getattr(getattr(m, "_hf_hook", None), "weights_map", None), "dataset", None),
+            OpenCheckpoint,
+        )
+    }
+    assert len(ckpts) == 1
+    (ckpt,) = ckpts.values()
+    assert len(ckpt.files) == 1
+    assert close_checkpoint(streamed.model) == 1
+    assert ckpt.files == {}
+    out2 = streamed.run_with_interventions(["abcde"])
+    torch.testing.assert_close(out1, out2)
+    assert len(ckpt.files) == 1

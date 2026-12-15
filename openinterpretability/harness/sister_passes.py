@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 import torch
 
 from openinterpretability.harness.hooks import NeuronHookRunner
+from openinterpretability.harness.memory_helpers import close_checkpoint
 from openinterpretability.harness.scan import BATCH_TOKENS
 from openinterpretability.harness.sister_pass_helpers import (  # noqa: F401 - re-exported
     _boundaries,
@@ -190,6 +191,7 @@ class _Stages:
         for job in jobs:
             job.readable, job.source_layers = readable, runner.n_layers
             job.source_revision = _revision(runner)
+        close_checkpoint(runner.model)
         del runner
         _free()
 
@@ -216,6 +218,7 @@ class _Stages:
         for job in jobs:
             job.matches = _top(corr[id(job)], every, widths, self.k)
             job.tokens = corr[id(job)].n
+        close_checkpoint(runner.model)
         del runner
         _free()
 
@@ -241,6 +244,7 @@ class _Stages:
                 job.check_corr = Correlations(len(job.by_layer[job.check_layer]))
         runner = self.load(*key)
         self._match_pass(runner, jobs, self.models[key].tokens)
+        close_checkpoint(runner.model)
         del runner
         _free()
 
@@ -301,6 +305,7 @@ class _Stages:
             corr = back[id(job)]
             best = _top(corr, every, widths, 1)  # pragma: no mutate, only m[0] is read
             job.back = [m[0] for m in best]
+        close_checkpoint(runner.model)
         del runner
         _free()
 

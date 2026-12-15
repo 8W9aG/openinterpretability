@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -30,6 +32,35 @@ ADVICE = {
     "probes that tell them apart; where they agree, the shared account may still be too "
     "broad or too narrow.",
 }
+
+
+def _verified_poles_by_model(
+    records: Sequence[AuditRecord], errata: Sequence, model_names: set[str]
+) -> dict[str, dict]:
+    """Return ``{model_name: {slug: (identifier, revisions)}}`` from one tree build.
+
+    Args:
+        records: Audit records used to build the model tree once.
+        errata: Errata entries applied when computing pole standings.
+        model_names: Target model names to collect VERIFIED poles for.
+    """
+    from openinterpretability.builder.tree import build_tree
+
+    revisions: dict[str, Counter] = defaultdict(Counter)
+    for r in records:
+        prov = r.submission.provenance
+        revisions[r.submission.identifier.slug][prov.model_revision if prov else None] += 1
+    out: dict[str, dict] = {name: {} for name in model_names}
+    for model in build_tree(records, errata):
+        if model.name not in out:
+            continue
+        for layer in model.layers:
+            for node in layer.units:
+                for standing in node.standings.values():
+                    if node.is_neuron and standing.verified:
+                        ident = standing.lead.record.submission.identifier
+                        out[model.name][ident.slug] = (ident, revisions[ident.slug])
+    return out
 
 
 def _pinned(revisions) -> str | None:

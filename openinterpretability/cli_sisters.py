@@ -126,8 +126,6 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
     texts, corpus_name, corpus_sha, _ = read_corpus(corpus)
     from openinterpretability.core.errata import load_errata
 
-    records = load_archive(wiki_dir)
-
     def load(name, revision):  # not cached: each stage frees its model before the next
         """Load ``name`` at ``revision``, in float32 on --device.
 
@@ -138,8 +136,8 @@ def sisters_command(wiki_dir, model_name, others, corpus, path, k, device):
         return _load(name, revision, device)
 
     wrote = sisters(
-        records, load, path, texts, todo, corpus=corpus_name, corpus_sha256=corpus_sha,
-        errata=load_errata(wiki_dir), k=k, echo=click.echo,
+        load_archive(wiki_dir), load, path, texts, todo, corpus=corpus_name,
+        corpus_sha256=corpus_sha, errata=load_errata(wiki_dir), k=k, echo=click.echo,
     )  # fmt: skip
     for (source, other), n in wrote.items():
         click.echo(f"Matched {n} poles of {source} against {other} → {path}")
