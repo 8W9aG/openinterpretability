@@ -324,7 +324,7 @@ def upload(
     if not api.repo_exists(evidence.EVIDENCE_REPO, repo_type="dataset"):
         api.create_repo(evidence.EVIDENCE_REPO, repo_type="dataset", private=False)
     with tempfile.TemporaryDirectory() as tmp:
-        for name in names:
+        for name in sorted(names):
             target = Path(tmp) / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(_read(name, root))
