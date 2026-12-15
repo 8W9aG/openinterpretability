@@ -325,14 +325,28 @@ class NeuronHookRunner:
             for handle in handles:
                 handle.remove()
 
+    def _forward_kwargs(self, encoded: Mapping[str, Any]) -> dict[str, Any]:
+        """Copy ``encoded`` and set ``use_cache=False`` when the model config supports it.
+
+        Args:
+            encoded: Keyword arguments for ``self.model``.
+        """
+        kwargs: dict[str, Any] = dict(encoded)
+        if hasattr(getattr(self.model, "config", None), "use_cache"):
+            kwargs.setdefault("use_cache", False)
+        return kwargs
+
     def forward(self, encoded: Mapping[str, torch.Tensor]) -> torch.Tensor:
         """Run the model and return its logits, with exact attention gradients on CUDA (#8774).
+
+        Passes ``use_cache=False`` when the model config supports it, so non-generational
+        passes skip per-layer KV caches (#13485).
 
         Args:
             encoded: Keyword tensor arguments (such as ``input_ids`` and ``attention_mask``).
         """
         with exact_attention_grads(self.device):
-            return logits_of(self.model(**encoded))
+            return logits_of(self.model(**self._forward_kwargs(encoded)))
 
     @torch.no_grad()
     def run_with_cache(
@@ -442,7 +456,7 @@ class NeuronHookRunner:
             inputs: Prompt text, sequence of prompts, token-id tensor, or encoded mapping.
             layer: Zero-based transformer layer index.
         """
-        output = self.model(**self.encode(inputs), output_attentions=True)
+        output = self.model(**self._forward_kwargs(self.encode(inputs)), output_attentions=True)
         attentions = getattr(output, "attentions", None)
         if not attentions or attentions[layer] is None:
             raise ArchitectureNotSupportedError(

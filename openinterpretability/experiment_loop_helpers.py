@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 from contextlib import contextmanager
@@ -380,3 +381,50 @@ def proposer_of(record_path: str | None) -> str | None:
         return None
     record = AuditRecord.model_validate_json(Path(record_path).read_text())
     return record.submission.submitting_agent_model
+
+
+OOM_RETRIES = 2  # in-process CUDA OOM retries, shrinking batches by SMALLER_BATCHES each time
+
+
+def _run_cli_with_oom_retry(cli, args: list[str]) -> None:
+    """Run ``cli.main`` in-process, retrying retryable CUDA OOMs with smaller batches (#13485).
+
+    Args:
+        cli: Click CLI group to invoke.
+        args: CLI arguments after ``open-interpretability``.
+    """
+    from openinterpretability import experiment_loop, runner_cache
+    from openinterpretability.harness import devices
+
+    previous = os.environ.get(devices.BATCH_SCALE_ENV)
+    attempt = 0
+    try:
+        while True:
+            try:
+                cli.main(args=args, prog_name="open-interpretability", standalone_mode=False)
+                return
+            except SystemExit as exc:
+                if exc.code not in (0, None):
+                    msg = f"`openinterpretability {args[0]}` exited {exc.code}"
+                    raise experiment_loop.LoopError(msg) from exc
+                return
+            except Exception as exc:
+                if (
+                    attempt >= OOM_RETRIES
+                    or devices.gpu_failed(exc) != "CUDA"
+                    or not devices.out_of_memory(exc)
+                ):
+                    raise
+                # Free aborted tensors and retry with smaller batches before abandoning the PR.
+                attempt += 1
+                runner_cache.release_gpu_memory()
+                scale = devices.batch_scale() * devices.SMALLER_BATCHES
+                os.environ[devices.BATCH_SCALE_ENV] = str(scale)
+                experiment_loop.say(
+                    f"CUDA out of memory; retrying `{args[0]}` with batches {scale}x smaller"
+                )
+    finally:
+        if previous is None:
+            os.environ.pop(devices.BATCH_SCALE_ENV, None)
+        else:
+            os.environ[devices.BATCH_SCALE_ENV] = previous
