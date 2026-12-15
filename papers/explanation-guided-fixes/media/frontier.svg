@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 561" width="760" height="561" role="img">
-<title>47 settings. The chosen fix, C-r1-mu1, fixes 0.91 of the unseen failures at a token KL of 0.028. The best setting at the explanation&#x27;s sites, B-r4-gated, fixes 0.88 at 0.043.</title>
+<title>70 settings. The chosen fix, F-full+heads-all-r1-mu1, fixes 0.84 of the unseen failures at a token KL of 0.011. The best setting at the explanation&#x27;s sites, B-r4-gated, fixes 0.88 at 0.043.</title>
 <style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--muted:#6b6a66;--neutral:#8a8985;--wash:#d9d8d2;--grid:#e8e7e2;--axis:#bdbcb5;--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--muted:#a3a299;--neutral:#8f8e86;--wash:#3f3f3b;--grid:#2c2c2a;--axis:#55554f;--c1:#3987e5;--c2:#d95926;--c3:#199e70}}
 .bg{fill:var(--surface)}
 text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;fill:var(--ink2);font-size:12px}
@@ -29,9 +29,9 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 .sneutral{stroke:var(--neutral)}.swash{stroke:var(--wash)}
 @keyframes g0{0%{opacity:0}8.0%{opacity:1}100%{opacity:1}}.g0{animation:g0 10s step-end infinite;opacity:1}@keyframes g1{0%{opacity:0}26.0%{opacity:1}100%{opacity:1}}.g1{animation:g1 10s step-end infinite;opacity:1}@keyframes g2{0%{opacity:0}44.0%{opacity:1}100%{opacity:1}}.g2{animation:g2 10s step-end infinite;opacity:1}@keyframes g3{0%{opacity:0}62.0%{opacity:1}100%{opacity:1}}.g3{animation:g3 10s step-end infinite;opacity:1}@keyframes front{0%{opacity:0}80.0%{opacity:1}100%{opacity:1}}.front{animation:front 10s step-end infinite;opacity:1}</style>
 <rect class="bg" width="760" height="561" rx="10"/>
-<text x="20.0" y="30.0" class="title">A fix at every MLP (C) beats every fix</text>
+<text x="20.0" y="30.0" class="title">MEMIT + early MLPs beats every fix</text>
 <text x="20.0" y="53.0" class="title">at the explanation&#x27;s sites on both axes</text>
-<text x="20.0" y="73.0" class="sub">Each mark is one fix setting, averaged over 2 folds of wordings and 3 training replicates.</text>
+<text x="20.0" y="73.0" class="sub">Each mark is one fix setting, averaged over 2 folds of wordings (and 3 replicates where trained).</text>
 <text x="20.0" y="91.0" class="sub">The line joins the settings that no other setting beats on both axes.</text>
 <path class="grid" d="M70.0 435.0L720.0 435.0"/>
 <text x="63.0" y="439.0" class="small" text-anchor="end">0.0</text>
@@ -59,15 +59,21 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <text x="720.0" y="450.0" class="small" text-anchor="middle">10</text>
 <path class="dip" d="M70.0 195.0L720.0 195.0"/>
 <text x="74.0" y="190.0" class="small">floor 0.8</text>
-<path class="line sneutral front" d="M127.2 413.5L178.1 366.3L219.0 322.7L389.1 162.6L397.5 158.0"/>
+<path class="line sneutral front" d="M70.0 422.3L127.2 413.5L129.6 356.9L219.0 322.7L275.5 320.2L275.8 293.1L277.8 277.4L298.1 255.8L337.3 182.8L338.7 181.0L339.8 164.2L389.1 162.6L397.5 158.0L545.4 156.4"/>
 <path class="fc3 ring g0" d="M404.2 366.6L413.2 366.6L413.2 375.6L404.2 375.6Z"/>
 <path class="fc3 ring g0" d="M122.7 409.0L131.7 409.0L131.7 418.0L122.7 418.0Z"/>
 <path class="fc3 ring g0" d="M173.6 361.8L182.6 361.8L182.6 370.8L173.6 370.8Z"/>
 <path class="fc3 ring g0" d="M214.5 318.2L223.5 318.2L223.5 327.2L214.5 327.2Z"/>
-<path class="fc3 ring g0" d="M287.5 429.0L296.5 429.0L296.5 438.0L287.5 438.0Z"/>
+<path class="fc3 ring g0" d="M287.6 429.0L296.6 429.0L296.6 438.0L287.6 438.0Z"/>
 <path class="fc3 ring g0" d="M295.3 390.8L304.3 390.8L304.3 399.8L295.3 399.8Z"/>
 <path class="fc3 ring g0" d="M300.9 374.6L309.9 374.6L309.9 383.6L300.9 383.6Z"/>
-<circle class="fc2 ring g1" cx="389.1" cy="162.6" r="7"/>
+<path class="fc3 ring g0" d="M125.1 352.4L134.1 352.4L134.1 361.4L125.1 361.4Z"/>
+<path class="fc3 ring g0" d="M65.5 417.8L74.5 417.8L74.5 426.8L65.5 426.8Z"/>
+<path class="fc3 ring g0" d="M275.9 297.4L284.9 297.4L284.9 306.4L275.9 306.4Z"/>
+<path class="fc3 ring g0" d="M293.6 251.3L302.6 251.3L302.6 260.3L293.6 260.3Z"/>
+<path class="fc3 ring g0" d="M271.3 288.6L280.3 288.6L280.3 297.6L271.3 297.6Z"/>
+<path class="fc3 ring g0" d="M271.0 315.7L280.0 315.7L280.0 324.7L271.0 324.7Z"/>
+<circle class="fc2 ring g1" cx="389.1" cy="162.6" r="5"/>
 <circle class="fc2 ring g1" cx="450.0" cy="166.0" r="5"/>
 <circle class="fc2 ring g1" cx="533.9" cy="163.8" r="5"/>
 <circle class="fc2 ring g1" cx="406.3" cy="163.5" r="5"/>
@@ -92,6 +98,22 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <circle class="fc2 ring g1" cx="452.8" cy="198.5" r="5"/>
 <circle class="fc2 ring g1" cx="458.6" cy="316.9" r="5"/>
 <circle class="fc2 ring g1" cx="419.0" cy="324.2" r="5"/>
+<circle class="fc2 ring g1" cx="252.6" cy="367.0" r="5"/>
+<circle class="fc2 ring g1" cx="245.0" cy="363.4" r="5"/>
+<circle class="fc2 ring g1" cx="434.1" cy="292.4" r="5"/>
+<circle class="fc2 ring g1" cx="405.1" cy="286.1" r="5"/>
+<circle class="fc2 ring g1" cx="350.5" cy="167.8" r="5"/>
+<circle class="fc2 ring g1" cx="339.8" cy="164.2" r="5"/>
+<circle class="fc2 ring g1" cx="338.7" cy="181.0" r="5"/>
+<circle class="fc2 ring g1" cx="337.3" cy="182.8" r="7"/>
+<circle class="fc2 ring g1" cx="578.9" cy="162.9" r="5"/>
+<circle class="fc2 ring g1" cx="545.4" cy="156.4" r="5"/>
+<circle class="fc2 ring g1" cx="555.8" cy="165.2" r="5"/>
+<circle class="fc2 ring g1" cx="495.7" cy="173.9" r="5"/>
+<circle class="fc2 ring g1" cx="449.6" cy="200.0" r="5"/>
+<circle class="fc2 ring g1" cx="390.5" cy="213.7" r="5"/>
+<circle class="fc2 ring g1" cx="277.8" cy="277.4" r="5"/>
+<circle class="fc2 ring g1" cx="373.7" cy="212.5" r="5"/>
 <path class="fc1 ring g2" d="M445.0 180.9L451.0 191.7L439.0 191.7Z"/>
 <path class="fc1 ring g2" d="M439.2 181.6L445.2 192.4L433.2 192.4Z"/>
 <path class="fc1 ring g2" d="M439.3 166.1L445.3 176.9L433.3 176.9Z"/>
@@ -100,6 +122,7 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <path class="fc1 ring g2" d="M445.3 229.3L451.3 240.1L439.3 240.1Z"/>
 <path class="fc1 ring g2" d="M449.8 183.0L455.8 193.8L443.8 193.8Z"/>
 <path class="fc1 ring g2" d="M429.0 186.9L435.0 197.7L423.0 197.7Z"/>
+<path class="fc1 ring g2" d="M425.2 189.6L431.2 200.4L419.2 200.4Z"/>
 <circle class="open sneutral g3" cx="403.9" cy="181.9" r="5"/>
 <circle class="open sneutral g3" cx="515.8" cy="189.7" r="5"/>
 <circle class="open sneutral g3" cx="412.9" cy="180.6" r="5"/>
@@ -107,15 +130,15 @@ text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetic
 <circle class="open sneutral g3" cx="409.3" cy="410.3" r="5"/>
 <circle class="open sneutral g3" cx="445.6" cy="404.0" r="5"/>
 <circle class="open sneutral g3" cx="424.9" cy="412.4" r="5"/>
-<text x="383.1" y="150.6" class="small front" text-anchor="end">chosen: C-r1-mu1</text>
+<text x="331.3" y="170.8" class="small front" text-anchor="end">chosen: F-full+heads-all-r1-mu1</text>
 <path class="grid g2" d="M413.7 178.7L471.7 215.0"/>
 <text x="473.7" y="221.0" class="small g2">best at the explanation&#x27;s sites: B-r4-gated</text>
 <text x="18.0" y="127.0" class="small">share of unseen failures fixed</text>
 <text x="395.0" y="466.0" class="small" text-anchor="middle">token KL from the base model on ordinary text (nats, log scale)</text>
 <path class="fc3 ring" d="M20.5 486.5L29.5 486.5L29.5 495.5L20.5 495.5Z"/>
-<text x="35.0" y="495.0" class="small">closed-form edit or prompt (E, F)</text>
+<text x="35.0" y="495.0" class="small">no-gradient edit or prompt (E, F, G, H)</text>
 <circle class="fc2 ring" cx="395.0" cy="491.0" r="5"/>
-<text x="405.0" y="495.0" class="small">site chosen without the explanation</text>
+<text x="405.0" y="495.0" class="small">site or arm chosen without the explanation</text>
 <path class="fc1 ring" d="M25.0 503.0L31.0 513.8L19.0 513.8Z"/>
 <text x="35.0" y="513.0" class="small">the explanation&#x27;s site (A, B)</text>
 <circle class="open sneutral" cx="395.0" cy="509.0" r="5"/>

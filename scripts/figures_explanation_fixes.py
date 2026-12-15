@@ -18,13 +18,14 @@ CYCLE = "10s"
 LABEL_CHAR = 6.2  # the mean width of a character of a small label, in pixels
 LOG_LOW, LOG_HIGH = -4.0, 1.0  # the token KL axis, as log10: 1e-4 to 10 nats (layer0 is at 1.05)
 GROUPS = (
-    ("edit", "square", "fc3 ring", "closed-form edit or prompt (E, F)"),
-    ("free", "circle", "fc2 ring", "site chosen without the explanation"),
+    ("edit", "square", "fc3 ring", "no-gradient edit or prompt (E, F, G, H)"),
+    ("free", "circle", "fc2 ring", "site or arm chosen without the explanation"),
     ("guided", "triangle", "fc1 ring", "the explanation's site (A, B)"),
     ("null", "circle", "open sneutral", "null: random heads (D), placebo (P)"),
 )  # fmt: skip
 NAMES = {"A": "copy heads (A)", "B": "fact-layer MLPs (B)", "C": "every MLP (C)",
          "D": "random heads (D)", "P": "placebo (P)", "mlp-early": "early MLPs",
+         "heads-all": "random heads", "heads-early": "random early heads",
          "F-rfull": "closed-form edit (F)"}  # fmt: skip
 
 
@@ -32,18 +33,19 @@ def group(setting: str) -> str:
     """The group of a setting, by how its site was chosen.
 
     Args:
-        setting: The setting, such as ``B-r1-mu1`` or ``F-full``.
+        setting: The setting, such as ``B-r1-mu1``, ``F-full`` or ``F-full+heads-all-r1-mu1``.
 
     Returns:
         ``edit``, ``free``, ``guided`` or ``null``.
 
     Examples:
-        >>> [group(s) for s in ("E", "F-alpha-r1", "B-r4-gated", "A-r1-mu1", "D-r1-mu1",
-        ...                     "P-r4-mu1", "layer3-mu1", "heads-all-r1-mu1")]
-        ['edit', 'edit', 'guided', 'guided', 'null', 'null', 'free', 'free']
+        >>> [group(s) for s in ("E", "F-alpha-r1", "G", "H", "B-r4-gated", "A-r1-mu1",
+        ...                     "D-r1-mu1", "P-r4-mu1", "layer3-mu1", "F-full+heads-all-r1-mu1")]
+        ['edit', 'edit', 'edit', 'edit', 'guided', 'guided', 'null', 'null', 'free', 'free']
     """
-    head = setting.split("-")[0]
-    if head in ("E", "F"):
+    part = setting.split("+")[-1]
+    head = part.split("-")[0]
+    if head in ("E", "F", "G", "H"):
         return "edit"
     if head in ("A", "B"):
         return "guided"
@@ -54,7 +56,8 @@ def label(draft: str) -> str:
     """A reader's name for a report's draft.
 
     Args:
-        draft: The draft, such as ``C-r1-f0-s0-mu1``.
+        draft: The draft, such as ``C-r1-f0-s0-mu1`` or
+            ``heads-all-r1-f0-s0-mu1-on-F-full-stack``.
 
     Returns:
         The site's name and the rank.
@@ -62,11 +65,14 @@ def label(draft: str) -> str:
     Examples:
         >>> label("mlp-early-r4-f0-s0-mu1"), label("F-rfull-f0-s0-mu1")
         ('early MLPs, rank 4', 'closed-form edit (F)')
+        >>> label("heads-all-r1-f0-s0-mu1-on-F-full-stack")
+        'MEMIT + random heads, rank 1'
     """
     head, rank = draft.split("-f0-")[0].rsplit("-r", 1)
     if head == "F":
         return NAMES["F-rfull"]
-    return f"{NAMES[head]}, rank {rank}"
+    name = f"{NAMES[head]}, rank {rank}"
+    return f"MEMIT + {name}" if "-on-F-full-stack" in draft else name
 
 
 def _shape(fig: Figure, shape: str, x: float, y: float, size: float, style: str) -> None:
@@ -115,7 +121,7 @@ def _legend(fig: Figure, y: float) -> None:
 
 
 def _frontier_title(chosen: dict, settings: list[dict]) -> list[str]:
-    """The title of Figure 1: does the chosen fix beat every fix at the explanation's sites?
+    """The title of Figure 1: does a frontier fix beat every fix at the explanation's sites?
 
     Args:
         chosen: The chosen setting's row.
@@ -124,10 +130,26 @@ def _frontier_title(chosen: dict, settings: list[dict]) -> list[str]:
     Returns:
         The two lines of the title.
     """
-    if all(chosen["generality"] > r["generality"] and chosen["interference"] < r["interference"]
-           for r in settings if group(r["setting"]) == "guided"):  # fmt: skip
+    guided = [r for r in settings if group(r["setting"]) == "guided"]
+
+    def beats_all(row: dict) -> bool:
+        """True when ``row`` beats every guided setting on both axes.
+
+        Args:
+            row: One setting row.
+        """
+        return all(row["generality"] > g["generality"] and row["interference"] < g["interference"]
+                   for g in guided)  # fmt: skip
+
+    if beats_all(chosen):
         site = NAMES[chosen["setting"].rsplit("-r", 1)[0]]
         return [f"A fix at {site} beats every fix", "at the explanation's sites on both axes"]
+    winners = [r for r in settings if r.get("frontier") and not r.get("control") and beats_all(r)]
+    if winners:
+        best = min(winners, key=lambda r: r["interference"])
+        part = best["setting"].split("+")[-1].rsplit("-r", 1)[0]
+        prefix = "MEMIT + " if "+" in best["setting"] else "A fix at "
+        return [f"{prefix}{NAMES[part]} beats every fix", "at the explanation's sites on both axes"]
     return ["No fix beats the best fix at the explanation's sites", "on both axes"]
 
 
@@ -146,8 +168,8 @@ def frontier(rows: list[dict]) -> Figure:
                  key=lambda r: r["generality"])  # fmt: skip
     fig = Figure(
         _frontier_title(chosen, settings),
-        ["Each mark is one fix setting, averaged over 2 folds of wordings and 3 training "
-         "replicates.",
+        ["Each mark is one fix setting, averaged over 2 folds of wordings (and 3 replicates "
+         "where trained).",
          "The line joins the settings that no other setting beats on both axes."],
         f"{len(settings)} settings. The chosen fix, {chosen['setting']}, fixes "
         f"{chosen['generality']:.2f} of the unseen failures at a token KL of "
