@@ -224,7 +224,7 @@ def test_a_failed_proposal_falls_back_and_an_unsupported_provider_uses_a_session
 
 def test_a_loop_proposes_with_plain_calls_unless_it_asks_for_a_session():
     def direct(**options):
-        asks = er.Asks("deepseek", "muse", "j/m", **options)
+        asks = er.Asks("deepseek", "zai", "j/m", **options)
         return er.runner(el.Options("a/p", "b/r", asks=asks)).direct
 
     assert direct() is lp.direct_answer

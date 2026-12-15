@@ -83,7 +83,7 @@ def test_a_plain_provider_never_drives_claude_code_and_never_falls_back(monkeypa
         ad.fall_back(GROQ, ad.DirectError("g: HTTP 400"))
     said = []
     monkeypatch.setattr(el, "say", said.append)
-    assert ad.fall_back(providers.load("muse"), ad.DirectError("x")) is None
+    assert ad.fall_back(providers.load("zai"), ad.DirectError("x")) is None
     assert said == ["the direct call failed, so a session answers: x"]
 
 

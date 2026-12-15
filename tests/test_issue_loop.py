@@ -246,9 +246,9 @@ def _stub_uv(tmp_path: Path) -> Path:
     The real ``uv run`` started a whole CLI, and on CI it synced .venv while other xdist
     workers used it (#8556). The stub returns the name that the CLI gives, found in-process.
     """
-    muse = CliRunner().invoke(cli, ["provider", "model", "muse"]).output.strip()
+    zai = CliRunner().invoke(cli, ["provider", "model", "zai"]).output.strip()
     stub = tmp_path / "uv"
-    stub.write_text(f'#!/bin/bash\n[[ "$*" == *"provider model muse" ]] && echo "{muse}"\n')
+    stub.write_text(f'#!/bin/bash\n[[ "$*" == *"provider model zai" ]] && echo "{zai}"\n')
     stub.chmod(0o755)
     return tmp_path
 
@@ -256,10 +256,10 @@ def _stub_uv(tmp_path: Path) -> Path:
 def test_the_loop_passes_the_judge_and_a_reviewing_provider_to_next(tmp_path):
     plain = _head(show="$STEP_MODELS|$REVIEWER").stdout.strip()
     assert plain.endswith(" --judge auto|anthropic/claude-opus-5-5") or "--judge auto" in plain
-    out = _head("--proposer", "external/deepseek-flash", "--reviewer-provider", "muse",
+    out = _head("--proposer", "external/deepseek-flash", "--reviewer-provider", "zai",
                 "--judge", "none", show="$STEP_MODELS|$REVIEWER",
                 path=str(_stub_uv(tmp_path))).stdout.strip()  # fmt: skip
-    assert out == "--reviewer-provider muse --judge none|external/muse-spark-1.3-contributor"
+    assert out == "--reviewer-provider zai --judge none|external/glm-5.3-flash[1m]"
 
 
 def test_no_test_subprocess_syncs_the_environment():

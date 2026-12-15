@@ -44,7 +44,7 @@ def loop_args(monkeypatch):
 
 
 @pytest.mark.parametrize("have, pair, independent", [
-    (("deepseek", "haiku", "muse", "groq"), ("deepseek", "haiku"), True),
+    (("deepseek", "haiku", "zai", "groq"), ("deepseek", "haiku"), True),
     (("deepseek",), ("deepseek", "deepseek"), False),
     (("haiku",), ("haiku", "haiku"), False),
 ])  # fmt: skip
@@ -84,6 +84,7 @@ def test_the_reason_names_both_lists():
 
 def test_no_default_uses_the_deprecated_muse_model():
     assert "muse" not in da.PROPOSERS + da.REVIEWERS  # deprecated about 2026-12-16 (#13183)
+    assert "muse" not in providers.profiles()
     assert providers.load("haiku").model == "claude-haiku-5-5"
     assert da._model("haiku") != da._model("deepseek")  # an independent reviewer
 
@@ -112,26 +113,26 @@ def test_a_reviewer_with_the_proposers_model_is_passed_over(monkeypatch):
 
 
 def test_an_option_always_wins(keys, loop_args):
-    keys("deepseek", "muse")
-    out = CliRunner().invoke(cli, ["loop", "--ask", "muse"])
+    keys("deepseek", "zai")
+    out = CliRunner().invoke(cli, ["loop", "--ask", "zai"])
     assert out.exit_code == 0 and "Agents:" not in out.output
-    assert (loop_args["asks"].proposer, loop_args["asks"].reviewer) == ("muse", "muse")
+    assert (loop_args["asks"].proposer, loop_args["asks"].reviewer) == ("zai", "zai")
     out = CliRunner().invoke(cli, ["loop", "--proposer", "a/p", "--reviewer", "b/r"])
     assert out.exit_code == 0 and loop_args["asks"] is None and loop_args["proposer"] == "a/p"
     for args in (["--proposer", "a/p"], ["--reviewer", "b/r"], ["--batch", "2"]):
         out = CliRunner().invoke(cli, ["loop", *args])
         assert out.exit_code == 2 and "give --proposer and --reviewer" in out.output
-    out = CliRunner().invoke(cli, ["loop", "--ask-reviewer", "muse"])
+    out = CliRunner().invoke(cli, ["loop", "--ask-reviewer", "zai"])
     assert out.exit_code == 2 and "--ask-reviewer needs --ask" in out.output
 
 
 def test_the_judge_mock_and_session_options_work_on_the_chosen_pair(keys, loop_args):
     keys("deepseek", "haiku")
-    args = ["--judge-model", "j/m", "--ask-mock-reviewer", "muse", "--ask-session-proposer"]
+    args = ["--judge-model", "j/m", "--ask-mock-reviewer", "zai", "--ask-session-proposer"]
     assert CliRunner().invoke(cli, ["loop", *args]).exit_code == 0
     asks = loop_args["asks"]
     assert (asks.proposer, asks.reviewer, asks.judge) == ("deepseek", "haiku", "j/m")
-    assert asks.mock == "muse" and asks.session
+    assert asks.mock == "zai" and asks.session
 
 
 def test_provider_pair_prints_the_names_alone_on_standard_output(keys):
